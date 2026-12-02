@@ -64,8 +64,8 @@ HTM uses LLM to automatically extract relevant tags from content:
 
 ```ruby
 HTM.configure do |config|
-  config.tag.provider = :ollama  # or :openai, :anthropic, etc.
-  config.tag.model = 'gemma3:latest'
+  config.tag.provider = :lms  # or :openai, :anthropic, :claude_code, etc.
+  config.tag.model = 'google/gemma-3-4b'
 end
 
 # Tags extracted automatically
@@ -154,7 +154,7 @@ relationships = htm.long_term_memory.topic_relationships(min_shared_nodes: 2)
 
 ```ruby
 # All tags as directory-style tree
-puts HTM::Models::Tag.all.tree_string
+puts HTM::Models::Tag.tree_string
 ```
 
 Output:
@@ -177,47 +177,47 @@ programming
 
 ```ruby
 # Generate Mermaid diagram
-mermaid = HTM::Models::Tag.all.tree_mermaid
+mermaid = HTM::Models::Tag.tree_mermaid
 File.write("tags.md", "```mermaid\n#{mermaid}\n```")
 
 # Left-to-right orientation
-mermaid = HTM::Models::Tag.all.tree_mermaid(direction: 'LR')
+mermaid = HTM::Models::Tag.tree_mermaid(direction: 'LR')
 ```
 
 ### SVG Diagram
 
 ```ruby
 # Generate SVG (dark theme, transparent background)
-svg = HTM::Models::Tag.all.tree_svg
+svg = HTM::Models::Tag.tree_svg
 File.write("tags.svg", svg)
 
 # With custom title
-svg = HTM::Models::Tag.all.tree_svg(title: "Knowledge Taxonomy")
+svg = HTM::Models::Tag.tree_svg(title: "Knowledge Taxonomy")
 ```
 
-## Rake Tasks
+## Asgard Tasks
 
 ```bash
 # Display text tree (all tags)
-rake htm:tags:tree
+asgard tags tree
 
 # Display tags with prefix
-rake 'htm:tags:tree[database]'
+asgard tags tree database
 
 # Export to Mermaid format
-rake htm:tags:mermaid
-rake 'htm:tags:mermaid[api]'
+asgard tags mermaid
+asgard tags mermaid api
 
 # Export to SVG
-rake htm:tags:svg
-rake 'htm:tags:svg[web]'
+asgard tags svg
+asgard tags svg web
 
 # Export all formats
-rake htm:tags:export
-rake 'htm:tags:export[database]'
+asgard tags export
+asgard tags export database
 
 # Rebuild all tags (regenerate via LLM)
-rake htm:tags:rebuild
+asgard tags rebuild
 ```
 
 ## Filtering by Tags

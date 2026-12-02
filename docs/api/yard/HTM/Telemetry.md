@@ -42,7 +42,7 @@ Histogram for embedding generation latency
 
 **@example Record latency**
 ```ruby
-Telemetry.embedding_latency.record(145, attributes: { 'provider' => 'ollama', 'status' => 'success' })
+Telemetry.embedding_latency.record(145, attributes: { 'provider' => 'lms', 'status' => 'success' })
 ```
 
 ### `enabled?()` <a id="method-c-enabled-3F"></a> <a id="enabled?-class_method"></a>
@@ -67,7 +67,7 @@ Measure execution time of a block and record to a histogram
 
 **@example Measure embedding generation**
 ```ruby
-result = Telemetry.measure(Telemetry.embedding_latency, 'provider' => 'ollama') do
+result = Telemetry.measure(Telemetry.embedding_latency, 'provider' => 'lms') do
   generate_embedding(text)
 end
 ```
@@ -105,5 +105,5 @@ Histogram for tag extraction latency
 
 **@example Record latency**
 ```ruby
-Telemetry.tag_latency.record(250, attributes: { 'provider' => 'ollama', 'status' => 'success' })
+Telemetry.tag_latency.record(250, attributes: { 'provider' => 'lms', 'status' => 'success' })
 ```

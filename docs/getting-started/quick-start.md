@@ -123,13 +123,14 @@ puts "=" * 60
 Create an HTM instance for your robot:
 
 ```ruby
-# Configure HTM globally (optional - defaults to Ollama for local development)
-# HTM uses RubyLLM which supports: :ollama, :openai, :anthropic, :gemini, :azure, :bedrock, :deepseek
+# Configure HTM globally (optional - defaults to LM Studio (:lms) for local development)
+# HTM uses RubyLLM which supports: :lms, :openai, :anthropic, :gemini, :azure, :bedrock, :deepseek,
+# :huggingface, :openrouter, plus chat-only :apfel, :claude_code, :codex, :copilot (tags/propositions only)
 HTM.configure do |config|
-  config.embedding.provider = :ollama           # or :openai, etc.
-  config.embedding.model = 'nomic-embed-text'   # provider-specific model
-  config.tag.provider = :ollama
-  config.tag.model = 'gemma3:latest'
+  config.embedding.provider = :lms                                 # or :openai, etc.
+  config.embedding.model = 'text-embedding-nomic-embed-text-v1.5'  # provider-specific model
+  config.tag.provider = :lms
+  config.tag.model = 'google/gemma-3-4b'
 end
 
 # Initialize HTM with a robot name
@@ -337,13 +338,13 @@ require 'htm'
 puts "My First HTM Application"
 puts "=" * 60
 
-# Step 1: Configure and initialize HTM (optional - uses Ollama by default)
-# Supports: :ollama, :openai, :anthropic, :gemini, :azure, :bedrock, :deepseek
+# Step 1: Configure and initialize HTM (optional - uses LM Studio by default)
+# Supports: :lms, :openai, :anthropic, :gemini, :azure, :bedrock, :deepseek
 HTM.configure do |config|
-  config.embedding.provider = :ollama
-  config.embedding.model = 'nomic-embed-text'
-  config.tag.provider = :ollama
-  config.tag.model = 'gemma3:latest'
+  config.embedding.provider = :lms
+  config.embedding.model = 'text-embedding-nomic-embed-text-v1.5'
+  config.tag.provider = :lms
+  config.tag.model = 'google/gemma-3-4b'
 end
 
 htm = HTM.new(
@@ -528,9 +529,9 @@ HTM.configure do |config|
   config.embedding.provider = :openai
   config.embedding.model = 'text-embedding-3-small'
 
-  # Or use Ollama locally with different model
-  # config.embedding.provider = :ollama
-  # config.embedding.model = 'mxbai-embed-large'
+  # Or use LM Studio locally with a different embedding model (see `lms ls`)
+  # config.embedding.provider = :lms
+  # config.embedding.model = 'text-embedding-mxbai-embed-large-v1'
 end
 
 # Try different recall strategies
@@ -602,13 +603,13 @@ htm.remember(
 
 ## Troubleshooting Quick Start
 
-### Issue: "Connection refused" error (Ollama)
+### Issue: "Connection refused" error (LM Studio)
 
-**Solution**: Make sure Ollama is running:
+**Solution**: Make sure the LM Studio server is running:
 
 ```bash
-curl http://localhost:11434/api/version
-# If this fails, start Ollama with: ollama serve
+curl http://localhost:1234/v1/models
+# If this fails, start it with: lms server start
 ```
 
 ### Issue: "API key invalid" error (cloud providers)
@@ -630,11 +631,12 @@ echo $HTM_DATABASE__URL
 
 ### Issue: Embeddings taking too long
 
-**Solution for Ollama**: Check the model is downloaded:
+**Solution for LM Studio**: Check the model is downloaded:
 
 ```bash
-ollama list | grep nomic-embed-text
-# Should show nomic-embed-text model
+lms ls | grep nomic-embed-text
+# Should show nomic-embed-text-v1.5
+# If missing: lms get nomic-embed-text-v1.5
 ```
 
 **Solution for cloud providers**: Check your internet connection and API status.

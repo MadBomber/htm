@@ -162,14 +162,15 @@ class HTM
         end
       end
 
-      # Returns a nested hash tree structure from the current scope
+      # Returns a nested hash tree structure of the tags in +dataset+
       #
+      # @param dataset [Sequel::Dataset] Tags to include (default: every active tag)
       # @return [Hash] Nested hash representing the tag hierarchy
       #
-      def self.tree
+      def self.tree(dataset = self.dataset)
         tree = {}
 
-        order(:name).select_map(:name).each do |tag_name|
+        dataset.order(:name).select_map(:name).each do |tag_name|
           parts = tag_name.split(':')
           current = tree
 
@@ -184,19 +185,21 @@ class HTM
 
       # Returns a formatted string representation of the tag tree
       #
+      # @param dataset [Sequel::Dataset] Tags to include (default: every active tag)
       # @return [String] Formatted tree string
       #
-      def self.tree_string
-        format_tree_branch(tree)
+      def self.tree_string(dataset = self.dataset)
+        format_tree_branch(tree(dataset))
       end
 
       # Returns a Mermaid flowchart representation of the tag tree
       #
       # @param direction [String] Flow direction: 'TD' (top-down), 'LR' (left-right), 'BT', 'RL'
+      # @param dataset [Sequel::Dataset] Tags to include (default: every active tag)
       # @return [String] Mermaid flowchart syntax
       #
-      def self.tree_mermaid(direction: 'TD')
-        tree_data = tree
+      def self.tree_mermaid(direction: 'TD', dataset: self.dataset)
+        tree_data = tree(dataset)
         return "flowchart #{direction}\n  empty[No tags]" if tree_data.empty?
 
         lines = ["flowchart #{direction}"]
@@ -211,10 +214,11 @@ class HTM
       # Returns an SVG representation of the tag tree
       #
       # @param title [String] Optional title for the SVG
+      # @param dataset [Sequel::Dataset] Tags to include (default: every active tag)
       # @return [String] SVG markup
       #
-      def self.tree_svg(title: 'HTM Tag Hierarchy')
-        tree_data = tree
+      def self.tree_svg(title: 'HTM Tag Hierarchy', dataset: self.dataset)
+        tree_data = tree(dataset)
         return empty_tree_svg(title) if tree_data.empty?
 
         stats = calculate_tree_stats(tree_data)

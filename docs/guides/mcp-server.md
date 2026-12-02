@@ -32,11 +32,13 @@ Before using the MCP server, ensure you have:
 
 3. **LLM provider configured** (for embeddings and tag extraction)
 
-   **Option A: Ollama (default for local development)**
+   **Option A: LM Studio (default for local development)**
+
+   Install LM Studio from [lmstudio.ai](https://lmstudio.ai) (it ships the `lms` CLI), then:
    ```bash
-   ollama serve
-   ollama pull nomic-embed-text
-   ollama pull gemma3:latest
+   lms get nomic-embed-text-v1.5
+   lms get google/gemma-3-4b
+   lms server start          # serves http://localhost:1234/v1
    ```
 
    **Option B: Cloud providers** (OpenAI, Anthropic, etc.)
@@ -57,7 +59,7 @@ The server logs to STDERR to avoid corrupting the JSON-RPC protocol on STDOUT.
 
 ## CLI Commands
 
-The `htm_mcp` executable includes management commands for database setup, diagnostics, and rake task execution:
+The `htm_mcp` executable includes management commands for database setup, diagnostics, and asgard task execution:
 
 | Command | Description |
 |---------|-------------|
@@ -69,9 +71,8 @@ The `htm_mcp` executable includes management commands for database setup, diagno
 | `htm_mcp stats` | Show memory statistics (nodes, tags, robots, database size) |
 | `htm_mcp version` | Show HTM version |
 | `htm_mcp help` | Show help with all environment variables |
-| `htm_mcp rake <task>` | Run any HTM rake task |
-| `htm_mcp rake -T` | List all available HTM rake tasks |
-| `htm_mcp rake -T <pattern>` | List HTM rake tasks matching pattern |
+| `htm_mcp tasks` | List HTM's asgard tasks (needs the asgard gem) |
+| `htm_mcp tasks <group> <task> [args]` | Run one, e.g. `htm_mcp tasks db stats` |
 
 ### First-Time Setup
 
@@ -104,71 +105,56 @@ Migration Status
   3 applied, 1 pending
 ```
 
-### Rake Task Passthrough
+### Asgard Task Passthrough
 
-The `htm_mcp rake` command allows you to run any HTM rake task directly through the MCP CLI. This is useful when working with HTM without a full Rails/Rake environment.
+`htm_mcp tasks` runs HTM's [asgard](https://github.com/MadBomber/asgard) tasks (the `db`, `enrich`, `files` and `tags` groups shipped in `lib/htm/loki/`) without a `.loki` file: `htm_mcp tasks db stats` runs what `asgard db stats` runs in a project that imports them. It needs the asgard gem (`gem install asgard`).
 
-**List all available tasks:**
-
-```bash
-$ htm_mcp rake -T
-# or
-$ htm_mcp rake --tasks
-
-HTM Rake Tasks
-================================================================================
-htm:db:console              # Open psql console to database
-htm:db:create               # Create the database if it doesn't exist
-htm:db:drop                 # Drop all HTM tables (WARNING: destructive!)
-htm:db:info                 # Show database information
-htm:db:migrate              # Run pending database migrations
-htm:db:purge_all            # Permanently delete all soft-deleted records
-...
-```
-
-**Filter tasks by pattern** (like standard `rake -T`):
+**List the tasks:**
 
 ```bash
-$ htm_mcp rake -T htm:jobs
+$ htm_mcp tasks
 
-HTM Rake Tasks
-================================================================================
-htm:jobs:process_all        # Process all pending jobs (embeddings, tags, propositions)
-htm:jobs:process_embeddings # Process pending embedding jobs
-htm:jobs:process_propositions # Process pending proposition extraction jobs
-htm:jobs:process_tags       # Process pending tag extraction jobs
-htm:jobs:stats              # Show job processing statistics
+Commands:
+  htm_mcp db SUBCOMMAND        # HTM database: create, setup, migrate, verify...
+  htm_mcp enrich SUBCOMMAND    # HTM node enrichment: process pending embeddi...
+  htm_mcp files SUBCOMMAND     # HTM file loading: load, load_dir, list, info...
+  htm_mcp tags SUBCOMMAND      # HTM tags: tree, mermaid, svg, export, rebuil...
+  ...
 
-$ htm_mcp rake -T db:rebuild
+$ htm_mcp tasks enrich help
 
-HTM Rake Tasks
-================================================================================
-htm:db:rebuild:embeddings   # Clear and regenerate all embeddings
-htm:db:rebuild:propositions # Extract propositions from all non-proposition nodes
+Commands:
+  htm_mcp enrich process_all           # Process all pending embeddings, tags and propositions
+  htm_mcp enrich process_embeddings    # Generate embeddings for nodes that have none
+  htm_mcp enrich process_propositions  # Extract propositions from nodes not yet processed
+  htm_mcp enrich process_tags          # Extract tags for nodes that have none
+  htm_mcp enrich stats                 # Show embedding and tag coverage of the nodes
+  ...
 ```
 
 **Run specific tasks:**
 
 ```bash
 # Database tasks
-$ htm_mcp rake htm:db:stats
-$ htm_mcp rake htm:db:verify
-$ htm_mcp rake htm:db:purge_all
+$ htm_mcp tasks db stats
+$ htm_mcp tasks db verify
+$ htm_mcp tasks db purge_all
 
-# Job processing tasks
-$ htm_mcp rake htm:jobs:process_all
-$ htm_mcp rake htm:jobs:process_embeddings
+# Enrichment (background job) tasks
+$ htm_mcp tasks enrich process_all
+$ htm_mcp tasks enrich process_embeddings
 
 # Tag tasks
-$ htm_mcp rake htm:tags:tree
-$ htm_mcp rake 'htm:tags:tree[database]'  # With argument
+$ htm_mcp tasks tags tree
+$ htm_mcp tasks tags tree database   # only tags under database
 
 # File tasks
-$ htm_mcp rake htm:files:list
-$ htm_mcp rake htm:files:sync
+$ htm_mcp tasks files list
+$ htm_mcp tasks files load path/to/file.md --force
+$ htm_mcp tasks files sync
 ```
 
-**Note:** Tasks requiring arguments use the standard rake syntax with brackets quoted for shell safety: `htm_mcp rake 'htm:files:load[path/to/file.md]'`
+Arguments are plain words and options follow the task name, as with `asgard`. See the [Asgard Tasks Reference](../development/asgard-tasks.md) for every task.
 
 ## Tools Reference
 
@@ -758,8 +744,8 @@ Memory statistics as JSON.
   "current_robot": "my-assistant",
   "robot_id": 5,
   "robot_initialized": true,
-  "embedding_provider": "ollama",  // or "openai", "gemini", etc.
-  "embedding_model": "nomic-embed-text"  // provider-specific model
+  "embedding_provider": "lms",  // or "openai", "gemini", etc.
+  "embedding_model": "text-embedding-nomic-embed-text-v1.5"  // provider-specific model
 }
 ```
 
@@ -1039,7 +1025,7 @@ export HTM_DATABASE__URL="postgresql://user@localhost:5432/htm_development"
 **Error: `could not connect to server`**
 1. Verify PostgreSQL is running
 2. Check your connection URL
-3. Test with: `rake htm:db:test`
+3. Test with: `asgard db verify`
 
 **Error: `extension "vector" does not exist`**
 ```bash
@@ -1063,12 +1049,12 @@ psql htm_development -c "CREATE EXTENSION IF NOT EXISTS pg_trgm;"
 
 ### Embedding/Tag Errors
 
-**Error: `Connection refused` (when using Ollama)**
-1. Start Ollama: `ollama serve`
-2. Pull required models:
+**Error: `Connection refused` (when using LM Studio)**
+1. Start the server: `lms server start` (check with `curl http://localhost:1234/v1/models`)
+2. Download required models:
    ```bash
-   ollama pull nomic-embed-text
-   ollama pull gemma3:latest
+   lms get nomic-embed-text-v1.5
+   lms get google/gemma-3-4b
    ```
 
 **Error: `API key invalid` (when using cloud providers)**
@@ -1109,15 +1095,15 @@ Run `htm_mcp help` for a complete list. Key variables:
 
 ### LLM Providers
 
-HTM uses RubyLLM which supports multiple providers. Defaults to Ollama for local development.
+HTM uses RubyLLM which supports multiple providers. Defaults to LM Studio (`lms`) for local development.
 
 | Variable | Description | Default |
 |----------|-------------|---------|
-| `HTM_EMBEDDING__PROVIDER` | Embedding provider (`ollama`, `openai`, `gemini`, etc.) | `ollama` |
-| `HTM_EMBEDDING__MODEL` | Embedding model (provider-specific) | `nomic-embed-text:latest` |
-| `HTM_TAG__PROVIDER` | Tag extraction provider | `ollama` |
-| `HTM_TAG__MODEL` | Tag model | `gemma3:latest` |
-| `HTM_PROVIDERS__OLLAMA__URL` | Ollama server URL (if using Ollama) | `http://localhost:11434` |
+| `HTM_EMBEDDING__PROVIDER` | Embedding provider (`lms`, `openai`, `gemini`, etc.) | `lms` |
+| `HTM_EMBEDDING__MODEL` | Embedding model (provider-specific) | `text-embedding-nomic-embed-text-v1.5` |
+| `HTM_TAG__PROVIDER` | Tag extraction provider (also `claude_code`, `codex`, `copilot`, `apfel`) | `lms` |
+| `HTM_TAG__MODEL` | Tag model | `google/gemma-3-4b` |
+| `HTM_PROVIDERS__LMS__URL` | LM Studio server URL (if using LM Studio) | `http://localhost:1234/v1` |
 
 ### Cloud Provider API Keys
 

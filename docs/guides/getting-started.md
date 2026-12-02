@@ -8,26 +8,28 @@ Before starting, ensure you have:
 
 1. **Ruby 3.2+** installed
 2. **PostgreSQL 16+** with pgvector and pg_trgm extensions
-3. **LLM Provider** configured - Ollama (default for local development), OpenAI, Anthropic, Gemini, or others via RubyLLM
+3. **LLM Provider** configured - LM Studio (`:lms`, default for local development), OpenAI, Anthropic, Gemini, or others via RubyLLM
 4. Basic understanding of Ruby and LLMs
 
 ### Configuring an LLM Provider
 
 HTM uses RubyLLM which supports multiple providers for generating embeddings and extracting tags.
 
-**Option A: Ollama (Recommended for Local Development)**
+**Option A: LM Studio (Recommended for Local Development)**
 
 ```bash
-# Install Ollama
-curl https://ollama.ai/install.sh | sh
+# Install LM Studio from https://lmstudio.ai (it ships the `lms` CLI)
 
-# Pull required models
-ollama pull nomic-embed-text
-ollama pull gemma3:latest
+# Download the default models
+lms get nomic-embed-text-v1.5      # embeddings (text-embedding-nomic-embed-text-v1.5)
+lms get google/gemma-3-4b          # tag and proposition extraction
 
-# Verify Ollama is running
-curl http://localhost:11434/api/version
+# Start the local server and verify it is serving
+lms server start
+curl http://localhost:1234/v1/models
 ```
+
+HTM's defaults already point at LM Studio (`http://localhost:1234/v1`); override the URL with `HTM_PROVIDERS__LMS__URL` if needed.
 
 **Option B: OpenAI (Recommended for Production)**
 
@@ -43,9 +45,11 @@ HTM.configure do |config|
 end
 ```
 
-**Option C: Other Providers** (Anthropic, Gemini, Azure, Bedrock, DeepSeek)
+**Option C: Other Providers** (Anthropic, Gemini, Azure, Bedrock, DeepSeek, HuggingFace, OpenRouter)
 
 Set the appropriate API key and configure HTM with your preferred provider.
+
+For tag and proposition extraction you can also use the chat-only providers `:claude_code`, `:codex` or `:copilot` (driven by their CLIs) or `:apfel` (Apple on-device Foundation Models). They cannot generate embeddings.
 
 !!! tip
     HTM uses vector embeddings to understand the semantic meaning of your memories, not just keyword matches. Any provider will work—choose based on your privacy, cost, and quality requirements.
@@ -486,17 +490,17 @@ htm.forget(node_id, soft: false, confirm: :confirmed)
 
 ### LLM Provider Connection Issues
 
-**If using Ollama:**
+**If using LM Studio:**
 
 ```bash
-# Check Ollama is running
-curl http://localhost:11434/api/version
+# Check the LM Studio server is running
+curl http://localhost:1234/v1/models
 
 # If not running, start it
-ollama serve
+lms server start
 
-# Verify the models are available
-ollama list
+# Verify the models are downloaded
+lms ls
 ```
 
 **If using cloud providers:**

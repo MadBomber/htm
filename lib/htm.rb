@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require_relative "htm/version"
+require_relative "htm/loki"
 require_relative "htm/errors"
 require_relative "htm/config"
 require_relative "htm/circuit_breaker"
@@ -25,6 +26,7 @@ require_relative "htm/observability"
 require_relative "htm/telemetry"
 require_relative "htm/working_memory_channel"
 require_relative "htm/robot_group"
+require_relative "htm/robots"
 
 require "pg"
 require "securerandom"

@@ -239,6 +239,34 @@ class TagServiceTest < Minitest::Test
     assert_equal ["user:preference", "framework:component"], result
   end
 
+  def test_names_written_with_inner_capitals_in_the_content_stay_plural
+    content = "AlchemyCMS sites can call ActiveAgents and active_jobs from Rails."
+    tags = %w[web:cms:alchemycms ai:activeagents ruby:active-jobs web:frameworks]
+
+    assert_equal %w[web:cms:alchemycms ai:activeagents ruby:active-jobs web:framework],
+                 HTM::TagService.validate_and_filter_tags(tags, content: content)
+  end
+
+  def test_proper_plurals_collects_camel_case_acronym_and_snake_case_names
+    names = HTM::TagService.proper_plurals("AlchemyCMS, ActiveAgents, DNS, active_jobs, Users and frameworks")
+
+    assert_equal %w[activeagents activejobs alchemycms dns], names.sort
+  end
+
+  def test_suffixes_that_are_never_plural_endings_are_kept
+    assert_equal "web:alchemycms", HTM::TagService.singularize_tag_levels("web:alchemycms")
+    assert_equal "js:nextjs", HTM::TagService.singularize_tag_levels("js:nextjs")
+    assert_equal "cloud:saas", HTM::TagService.singularize_tag_levels("cloud:saas")
+  end
+
+  def test_fixed_plural_phrases_and_operating_systems_are_kept
+    assert_equal "law:civil-rights", HTM::TagService.singularize_tag_levels("law:civil-rights")
+    assert_equal "os:chromeos", HTM::TagService.singularize_tag_levels("os:chromeos")
+    assert_equal "ml:mlops", HTM::TagService.singularize_tag_levels("ml:mlops")
+    assert_equal "media:video", HTM::TagService.singularize_tag_levels("media:videos")
+    assert_equal "biology:organism", HTM::TagService.singularize_tag_levels("biology:organisms")
+  end
+
   # Tests for parse_hierarchy
   def test_parse_hierarchy_single_level
     result = HTM::TagService.parse_hierarchy("database")

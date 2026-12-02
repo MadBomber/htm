@@ -14,15 +14,15 @@ database:
   port: 5432
   name: htm_example
 
-# Use local Ollama for embeddings
+# Use local LM Studio for embeddings
 embedding:
-  provider: ollama
-  model: nomic-embed-text:latest
+  provider: lms
+  model: text-embedding-nomic-embed-text-v1.5
 
-# Use local Ollama for tag extraction
+# Use local LM Studio for tag extraction
 tag:
-  provider: ollama
-  model: gemma3:latest
+  provider: lms
+  model: google/gemma-3-4b
 
 # Local development settings
 log_level: debug
@@ -30,5 +30,5 @@ telemetry_enabled: false
 
 # Provider endpoints
 providers:
-  ollama:
-    url: http://localhost:11434
+  lms:
+    url: http://localhost:1234/v1

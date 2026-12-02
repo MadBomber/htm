@@ -8,23 +8,23 @@ All examples use the `htm_examples` database, isolated from development and prod
 
 ```bash
 # One-time setup: create and configure examples database
-rake examples:setup
+asgard examples setup
 
 # Run the basic example
-rake examples:basic
+asgard examples basic
 
 # Run all standalone examples
-rake examples:all
+asgard examples all
 
 # Check examples database status
-rake examples:status
+asgard examples status
 ```
 
 ## Prerequisites
 
 1. **PostgreSQL Database** with pgvector extension:
    ```bash
-   # Create the examples database (done automatically by rake examples:setup)
+   # Create the examples database (done automatically by asgard examples setup)
    createdb htm_examples
    psql htm_examples -c "CREATE EXTENSION IF NOT EXISTS vector; CREATE EXTENSION IF NOT EXISTS pg_trgm;"
    ```
@@ -32,26 +32,31 @@ rake examples:status
    > **Note**: All examples use `HTM_ENV=examples` which connects to `htm_examples` database.
    > This isolation prevents examples from polluting development or production data.
 
-2. **Ollama** (recommended for local LLM):
+2. **LM Studio** (default local LLM provider, `:lms`):
    ```bash
-   ollama pull nomic-embed-text  # For embeddings
-   ollama pull gemma3            # For tag extraction
+   # Install LM Studio from https://lmstudio.ai (it ships the `lms` CLI)
+   lms server start                      # serves http://localhost:1234/v1
+   lms get nomic-embed-text-v1.5         # For embeddings
+   lms get google/gemma-3-4b             # For tag extraction
    ```
+
+   LM Studio loads models on the first request, so `lms load` is optional.
 
 3. **Ruby Dependencies**:
    ```bash
    bundle install
    ```
 
-## Available Rake Tasks
+## Available Asgard Tasks
 
 ```bash
-rake examples:setup    # Set up examples database (create + setup schema)
-rake examples:reset    # Reset examples database (drop + create + setup)
-rake examples:basic    # Run basic_usage example
-rake examples:all      # Run all standalone examples
-rake examples:status   # Show examples database status
-rake example           # Alias for examples:basic
+asgard examples setup    # Set up examples database (create + setup schema)
+asgard examples reset    # Reset examples database (drop + create + setup)
+asgard examples basic    # Run basic_usage example
+asgard examples all      # Run all standalone examples
+asgard examples status   # Show examples database status
+asgard examples timeframe_demo  # Run the timeframe demo
+asgard examples          # Same as asgard examples basic
 ```
 
 ---
@@ -83,7 +88,7 @@ ruby examples/01_basic_usage.rb
 ```
 
 **Features:**
-- HTM configuration with Ollama provider
+- HTM configuration with LM Studio provider
 - Robot initialization
 - Storing memories with `remember()`
 - Retrieving memories with `recall()` using timeframes
@@ -118,7 +123,7 @@ ruby show_config.rb
 HTM_CONF=./custom_config.yml ruby show_config.rb
 
 # Override with environment variables
-HTM_EMBEDDING__MODEL=mxbai-embed-large ruby show_config.rb
+HTM_EMBEDDING__MODEL=text-embedding-mxbai-embed-large-v1 ruby show_config.rb
 
 # Different environment
 HTM_ENV=production ruby show_config.rb
@@ -139,7 +144,7 @@ ruby examples/03_custom_llm_configuration.rb
 ```
 
 **Features:**
-- Default configuration (RubyLLM + Ollama)
+- Default configuration (RubyLLM + LM Studio)
 - Custom lambdas for embedding generation
 - Custom lambdas for tag extraction
 - Service object integration pattern
@@ -194,7 +199,7 @@ ruby examples/05_timeframe_demo.rb
 
 **Full-featured HTM demonstration with RubyLLM integration.**
 
-A standalone application showing complete HTM workflow with database connection, Ollama integration, memory operations, and multiple search strategies.
+A standalone application showing complete HTM workflow with database connection, LM Studio integration, memory operations, and multiple search strategies.
 
 ```bash
 ruby examples/06_example_app/app.rb
@@ -274,7 +279,7 @@ bundle exec ruby app.rb
 
 **Model Context Protocol (MCP) client for AI assistants.**
 
-An interactive chat client that connects to an MCP server via STDIO and uses a local Ollama model for conversation. This enables AI assistants like Claude Desktop to use HTM's memory capabilities.
+An interactive chat client that connects to an MCP server via STDIO using RubyLLM's built-in MCP client (`RubyLLM::MCP`) and uses a local LM Studio model for conversation. This enables AI assistants like Claude Desktop to use HTM's memory capabilities.
 
 ```bash
 ruby examples/09_mcp_client.rb
@@ -282,7 +287,7 @@ ruby examples/09_mcp_client.rb
 
 **Features:**
 - Prompts for robot name on startup (or uses `HTM_ROBOT_NAME` env var)
-- Calls `SetRobotTool` to establish robot identity with the server
+- Calls the server's `SetRobotTool` (exposed as `HTMMCPSetRobotTool`) to establish robot identity
 - Offers to restore previous session from working memory
 - Connects to MCP server automatically via STDIO transport
 - Interactive chat loop with tool calling
@@ -301,10 +306,10 @@ ruby examples/09_mcp_client.rb
 $ ruby examples/09_mcp_client.rb
 Connecting to HTM MCP server...
 [✓] Connected to HTM MCP server
-[✓] Found 9 tools:
-    - SetRobotTool: Set the robot identity for this session...
-    - GetRobotTool: Get information about the current robot...
-    - GetWorkingMemoryTool: Get all working memory contents...
+[✓] Found 23 tools:
+    - HTMMCPSetRobotTool: Set the robot identity for this session...
+    - HTMMCPGetRobotTool: Get information about the current robot...
+    - HTMMCPGetWorkingMemoryTool: Get all working memory contents...
     ...
 
 Enter your robot name (or press Enter for default): alice-assistant
@@ -316,7 +321,7 @@ Found 3 memories in working memory from previous session.
 Restore previous session? (y/N): y
 [✓] Will restore 3 memories after chat setup
 
-Initializing chat with gpt-oss:latest...
+Initializing chat with openai/gpt-oss-20b...
 [✓] Chat initialized with tools attached
 Restoring 3 memories to chat context...
 [✓] Restored 3 memories to chat context
@@ -326,7 +331,7 @@ HTM MCP Client - AI Chat with Memory Tools
 ======================================================================
 
 Robot: alice-assistant
-Model: gpt-oss:latest (via Ollama)
+Model: openai/gpt-oss-20b (via LM Studio)
 ...
 
 you> What's the API rate limit?
@@ -336,14 +341,14 @@ assistant> The API rate limit is 1000 requests per minute.
 
 **Additional dependencies:**
 ```bash
-gem install fast-mcp ruby_llm-mcp
-ollama pull gpt-oss  # Or your preferred model
+lms server start
+lms get openai/gpt-oss-20b  # Or another model that supports tool calling
 ```
 
 **Environment Variables:**
 - `HTM_DATABASE__URL` - PostgreSQL connection (required)
-- `OLLAMA_URL` - Ollama server URL (default: http://localhost:11434)
-- `OLLAMA_MODEL` - Model to use (default: gpt-oss:latest)
+- `HTM_PROVIDERS__LMS__URL` - LM Studio server URL (default: http://localhost:1234/v1)
+- `CHAT_MODEL` - LM Studio model id to chat with (default: openai/gpt-oss-20b)
 - `HTM_ROBOT_NAME` - Robot name (optional, prompts if not set)
 
 ---
@@ -464,7 +469,7 @@ examples/
 ├── 05_timeframe_demo.rb                # Time-based filtering
 ├── 06_example_app/
 │   ├── app.rb                          # Full-featured demo app
-│   └── Rakefile
+│   └── .loki                           # asgard tasks, importing HTM's
 ├── 07_cli_app/
 │   ├── htm_cli.rb                      # Interactive CLI
 │   └── README.md                       # Detailed CLI documentation

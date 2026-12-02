@@ -4,7 +4,8 @@ class HTM
   class Config
     module Validator
       SUPPORTED_PROVIDERS = %i[
-        openai anthropic gemini azure ollama
+        openai anthropic gemini azure lms apfel
+        claude_code codex copilot
         huggingface openrouter bedrock deepseek
       ].freeze
 

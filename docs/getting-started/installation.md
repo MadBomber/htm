@@ -8,7 +8,7 @@ Before installing HTM, ensure you have:
 
 - **Ruby 3.2 or higher** - HTM requires modern Ruby features
 - **PostgreSQL 17+** - For the database backend
-- **LLM Provider** - For generating embeddings and tags (Ollama is the default for local development, but OpenAI, Anthropic, Gemini, and others are also supported via RubyLLM)
+- **LLM Provider** - For generating embeddings and tags (LM Studio is the default for local development, but OpenAI, Anthropic, Gemini, and others are also supported via RubyLLM)
 
 ### Check Your Ruby Version
 
@@ -164,64 +164,57 @@ HTM uses RubyLLM to generate vector embeddings and extract tags. RubyLLM support
 
 | Provider | Best For | API Key Required |
 |----------|----------|------------------|
-| **Ollama** (default) | Local development, privacy, no API costs | No |
+| **LM Studio** (`:lms`, default) | Local development, privacy, no API costs | No |
 | **OpenAI** | Production, high-quality embeddings | Yes (`OPENAI_API_KEY`) |
 | **Anthropic** | Tag extraction with Claude models | Yes (`ANTHROPIC_API_KEY`) |
 | **Gemini** | Google Cloud integration | Yes (`GEMINI_API_KEY`) |
 | **Azure** | Enterprise Azure deployments | Yes (Azure credentials) |
 | **Bedrock** | AWS integration | Yes (AWS credentials) |
 | **DeepSeek** | Cost-effective alternative | Yes (`DEEPSEEK_API_KEY`) |
+| **HuggingFace**, **OpenRouter** | Hosted model catalogs | Yes |
+| **apfel** (`:apfel`) | Apple on-device Foundation Models; chat only (tags, propositions) | No |
+| **Claude Code**, **Codex**, **Copilot** (`:claude_code`, `:codex`, `:copilot`) | Chat-only providers backed by those CLIs; tags and propositions, not embeddings | Uses the CLI's own login |
 
-### Option A: Ollama (Recommended for Local Development)
+The `:lms`, `:apfel`, `:claude_code`, `:codex` and `:copilot` providers come from the `ruby_llm-providers-*` gems. They are runtime dependencies of HTM and are loaded automatically, so no extra `require` is needed.
 
-Ollama runs locally with no API costs and keeps your data private.
+### Option A: LM Studio (Recommended for Local Development)
 
-#### Install Ollama
+LM Studio runs models locally with no API costs and keeps your data private. It serves an OpenAI-compatible API on `http://localhost:1234/v1`.
 
-**macOS:**
-```bash
-# Option 1: Direct download
-curl https://ollama.ai/install.sh | sh
+#### Install LM Studio
 
-# Option 2: Homebrew
-brew install ollama
-```
+Download LM Studio for macOS, Linux or Windows from [https://lmstudio.ai](https://lmstudio.ai). It ships the `lms` command-line tool; if `lms` is not on your PATH after installing, run LM Studio once and follow its prompt to install the CLI.
 
-**Linux:**
-```bash
-curl https://ollama.ai/install.sh | sh
-```
-
-**Windows:**
-Download the installer from [https://ollama.ai/download](https://ollama.ai/download)
-
-#### Start Ollama Service
+#### Start the LM Studio Server
 
 ```bash
-# Ollama typically starts automatically
+lms server start
+
 # Verify it's running:
-curl http://localhost:11434/api/version
+curl http://localhost:1234/v1/models
 ```
 
-#### Pull Required Models
+#### Download Required Models
 
 ```bash
-# Download embedding model
-ollama pull nomic-embed-text
+# Download embedding model (768 dimensions)
+lms get nomic-embed-text-v1.5
 
-# Download tag extraction model
-ollama pull gemma3:latest
+# Download tag and proposition extraction model
+lms get google/gemma-3-4b
 
 # Verify models are available
-ollama list
+lms ls
 ```
+
+HTM refers to these models as `text-embedding-nomic-embed-text-v1.5` and `google/gemma-3-4b` (LM Studio model ids have no `:latest` suffix). LM Studio loads a model just in time on its first request, so `lms load` is optional.
 
 #### Configure Environment (Optional)
 
-If Ollama is running on a different host or port:
+If LM Studio is running on a different host or port:
 
 ```bash
-export OLLAMA_URL="http://custom-host:11434"
+export HTM_PROVIDERS__LMS__URL="http://custom-host:1234/v1"
 ```
 
 ### Option B: OpenAI (Recommended for Production)
@@ -264,7 +257,7 @@ end
 ```
 
 !!! tip "Mix and Match Providers"
-    You can use different providers for embeddings and tags. For example, use Ollama for local embedding generation and OpenAI for tag extraction.
+    You can use different providers for embeddings and tags. For example, use LM Studio for local embedding generation and OpenAI for tag extraction.
 
 ## Step 5: Initialize HTM Database Schema
 
@@ -289,10 +282,10 @@ require 'htm'
 HTM::Database.setup
 ```
 
-### Option C: Using Rake Task (if available)
+### Option C: Using Asgard Task (if available)
 
 ```bash
-rake htm:db:setup
+asgard db setup
 ```
 
 This creates the following tables:
@@ -337,7 +330,7 @@ htm = HTM.new(
   robot_name: "Test Robot",
   working_memory_size: 128_000
 )
-# Uses configured provider, or defaults to Ollama
+# Uses configured provider, or defaults to LM Studio (:lms)
 
 puts "✓ HTM initialized successfully"
 puts "  Robot ID: #{htm.robot_id}"
@@ -391,7 +384,8 @@ HTM uses the following environment variables:
 | `HTM_DATABASE__USER` | Database user | `postgres` | No |
 | `HTM_DATABASE__PASSWORD` | Database password | - | No |
 | `HTM_DATABASE__PORT` | Database port | `5432` | No |
-| `OLLAMA_URL` | Ollama API URL (if using Ollama) | `http://localhost:11434` | No |
+| `HTM_PROVIDERS__LMS__URL` | LM Studio server URL (if using LM Studio) | `http://localhost:1234/v1` | No |
+| `HTM_PROVIDERS__LMS__API_KEY` | LM Studio API key (only if you enabled auth) | - | No |
 | `OPENAI_API_KEY` | OpenAI API key (if using OpenAI) | - | No |
 | `ANTHROPIC_API_KEY` | Anthropic API key (if using Anthropic) | - | No |
 | `GEMINI_API_KEY` | Gemini API key (if using Gemini) | - | No |
@@ -403,8 +397,8 @@ Create a configuration file for easy loading:
 ```bash
 # ~/.bashrc__htm
 export HTM_DATABASE__URL="postgres://user:pass@host:port/db?sslmode=require"
-# Ollama (for local development)
-export OLLAMA_URL="http://localhost:11434"
+# LM Studio (for local development; this is the default URL)
+export HTM_PROVIDERS__LMS__URL="http://localhost:1234/v1"
 
 # Or use cloud providers:
 # export OPENAI_API_KEY="sk-..."
@@ -442,23 +436,23 @@ pg_ctl status
 
 ### LLM Provider Connection Issues
 
-**Error**: `Connection refused` (Ollama) or `API key invalid` (cloud providers)
+**Error**: `Connection refused` (LM Studio) or `API key invalid` (cloud providers)
 
-**Solutions for Ollama**:
+**Solutions for LM Studio**:
 
 ```bash
-# 1. Check if Ollama is running
-curl http://localhost:11434/api/version
+# 1. Check if the LM Studio server is running
+curl http://localhost:1234/v1/models
 
-# 2. Start Ollama (macOS)
-# Check Activity Monitor or menu bar
+# 2. Start the server
+lms server start
 
-# 3. Restart Ollama service
-killall ollama
-ollama serve
+# 3. Restart the server
+lms server stop
+lms server start
 
-# 4. Verify embedding model is installed
-ollama list | grep nomic-embed-text
+# 4. Verify the embedding model is downloaded
+lms ls | grep nomic-embed-text
 ```
 
 **Solutions for Cloud Providers**:
@@ -545,7 +539,7 @@ If you encounter issues:
 ## Additional Resources
 
 - **RubyLLM Documentation**: [https://rubyllm.com/](https://rubyllm.com/) - Multi-provider LLM interface
-- **Ollama Documentation**: [https://ollama.ai/](https://ollama.ai/) - Local LLM provider
+- **LM Studio Documentation**: [https://lmstudio.ai/docs](https://lmstudio.ai/docs) - Local LLM provider
 - **OpenAI API**: [https://platform.openai.com/docs/](https://platform.openai.com/docs/) - Cloud embeddings
 - **pgvector Documentation**: [https://github.com/pgvector/pgvector](https://github.com/pgvector/pgvector)
 - **PostgreSQL Documentation**: [https://www.postgresql.org/docs/](https://www.postgresql.org/docs/)

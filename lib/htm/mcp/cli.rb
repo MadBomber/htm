@@ -21,7 +21,7 @@ class HTM
             verify    Verify database connection and extensions
             stats     Show memory statistics
             config    Output default configuration to STDOUT
-            rake      Run HTM rake tasks (use -T [pattern] to list)
+            tasks     Run HTM's asgard tasks: db, enrich, files, tags (needs the asgard gem)
             version   Show HTM version
             help      Show this help message
 
@@ -45,21 +45,21 @@ class HTM
               HTM_DATABASE__POOL_SIZE       Connection pool size (default: 10)
 
             Embedding:
-              HTM_EMBEDDING__PROVIDER       Provider (default: ollama)
-              HTM_EMBEDDING__MODEL          Model (default: nomic-embed-text:latest)
+              HTM_EMBEDDING__PROVIDER       Provider (default: lms)
+              HTM_EMBEDDING__MODEL          Model (default: text-embedding-nomic-embed-text-v1.5)
               HTM_EMBEDDING__DIMENSIONS     Dimensions (default: 768)
               HTM_EMBEDDING__TIMEOUT        Timeout seconds (default: 120)
               HTM_EMBEDDING__MAX_DIMENSION  Max dimensions (default: 2000)
 
             Tag Extraction:
-              HTM_TAG__PROVIDER             Provider (default: ollama)
-              HTM_TAG__MODEL                Model (default: gemma3:latest)
+              HTM_TAG__PROVIDER             Provider (default: lms)
+              HTM_TAG__MODEL                Model (default: google/gemma-3-4b)
               HTM_TAG__TIMEOUT              Timeout seconds (default: 180)
               HTM_TAG__MAX_DEPTH            Max hierarchy depth (default: 4)
 
             Proposition Extraction:
-              HTM_PROPOSITION__PROVIDER     Provider (default: ollama)
-              HTM_PROPOSITION__MODEL        Model (default: gemma3:latest)
+              HTM_PROPOSITION__PROVIDER     Provider (default: lms)
+              HTM_PROPOSITION__MODEL        Model (default: google/gemma-3-4b)
               HTM_PROPOSITION__TIMEOUT      Timeout seconds (default: 180)
               HTM_PROPOSITION__ENABLED      Enable extraction (default: true)
 
@@ -71,7 +71,9 @@ class HTM
               HTM_JOB__BACKEND              Backend: fiber (default), thread, inline, active_job, sidekiq
 
             Provider API Keys:
-              HTM_PROVIDERS__OLLAMA__URL           Ollama URL (default: http://localhost:11434)
+              HTM_PROVIDERS__LMS__URL              LM Studio URL (default: http://localhost:1234/v1)
+              HTM_PROVIDERS__LMS__API_KEY          LM Studio API key (only if the server requires auth)
+              HTM_PROVIDERS__APFEL__URL            apfel URL (unset: the apfel gem's own base URL)
               HTM_PROVIDERS__OPENAI__API_KEY       OpenAI API key
               HTM_PROVIDERS__ANTHROPIC__API_KEY    Anthropic API key
               HTM_PROVIDERS__GEMINI__API_KEY       Google Gemini API key
@@ -108,18 +110,14 @@ class HTM
             # Start MCP server (for Claude Desktop)
             htm_mcp
 
-            # List available rake tasks
-            htm_mcp rake -T
-            htm_mcp rake --tasks
+            # List HTM's tasks, or one group's
+            htm_mcp tasks
+            htm_mcp tasks db help
 
-            # List tasks matching a pattern
-            htm_mcp rake -T htm:jobs
-            htm_mcp rake -T db
-
-            # Run rake tasks
-            htm_mcp rake htm:db:stats
-            htm_mcp rake htm:tags:tree
-            htm_mcp rake 'htm:tags:tree[database]'
+            # Run tasks
+            htm_mcp tasks db stats
+            htm_mcp tasks tags tree database
+            htm_mcp tasks files load docs/guide.md --force
 
           CLAUDE DESKTOP CONFIGURATION:
             Add to ~/.config/claude/claude_desktop_config.json:
@@ -406,8 +404,8 @@ class HTM
           run_stats
         when 'config'
           output_default_config
-        when 'rake'
-          run_rake(args[1..] || [])
+        when 'tasks'
+          run_tasks(args[1..] || [])
         when 'server', 'stdio', nil
           # Return false to indicate server should start
           # 'stdio' is accepted for compatibility with MCP clients that pass it as an argument
@@ -449,98 +447,41 @@ class HTM
       end
 
       def command?(arg)
-        %w[help version setup init verify stats config server stdio rake].include?(arg.downcase)
+        %w[help version setup init verify stats config server stdio tasks].include?(arg.downcase)
       end
 
-      def run_rake(args)
-        require 'rake'
-
-        # Handle --tasks / -T to list available tasks (with optional pattern)
-        if args.empty? || args.first == '--tasks' || args.first == '-T'
-          # Check for optional pattern after -T/--tasks
-          pattern = nil
-          if ['--tasks', '-T'].include?(args.first)
-            pattern = args[1] # May be nil if no pattern provided
-          end
-          list_rake_tasks(pattern: pattern)
-          return
-        end
-
-        task_name = args.shift
-
-        # Load HTM rake tasks
-        load_htm_rake_tasks
-
-        # Split "task[arg1,arg2]" into the task name and its arguments
-        name, task_args = Rake.application.parse_task_string(task_name)
-
-        unless Rake::Task.task_defined?(name)
-          warn "Unknown rake task: #{name}"
-          warn "Run 'htm_mcp rake --tasks' to see available tasks."
-          exit 1
-        end
-
-        begin
-          Rake::Task[name].invoke(*task_args)
-        rescue => e
-          warn "Rake task failed: #{e.message}"
-          warn e.backtrace.first(5).join("\n") if ENV['DEBUG']
-          exit 1
-        end
+      # Run HTM's asgard tasks (lib/htm/loki/*.loki) without a .loki file:
+      # `htm_mcp tasks db stats` runs what `asgard db stats` runs in a project
+      # that imports them. No arguments lists the tasks.
+      #
+      # @param args [Array<String>] The asgard command line
+      # @return [Object] the task's result
+      #
+      def run_tasks(args)
+        tasks = load_htm_tasks
+        # Each task runs at most once per asgard invocation; start a fresh one
+        [tasks, *tasks.subcommand_classes.values].uniq.each(&:_reset_ran!)
+        tasks.start(args.empty? ? ["help"] : args)
       end
 
-      def load_htm_rake_tasks
-        # Clear any existing tasks to avoid conflicts
-        Rake::TaskManager.record_task_metadata = true
-        Rake.application = Rake::Application.new
-        Rake.application.init('htm_mcp')
-
-        # Load all HTM task files
-        tasks_dir = File.expand_path('../../tasks', __dir__)
-        Dir.glob(File.join(tasks_dir, '*.rake')).each do |rake_file|
-          load rake_file
-        end
+      # Load asgard and HTM's task files into its Tasks class
+      #
+      # @return [Class] Tasks
+      #
+      def load_htm_tasks
+        require_asgard
+        import "#{Asgard.glob_escape(HTM.loki_dir)}/*.loki"
+        [Tasks, *Tasks.subcommand_classes.values].uniq.each(&:validate_deps!)
+        Tasks
       end
 
-      def list_rake_tasks(pattern: nil)
-        load_htm_rake_tasks
-
-        # Collect tasks with descriptions, sorted by name
-        tasks = Rake.application.tasks
-                    .select { |t| t.comment && t.name.start_with?('htm:') }
-                    .sort_by(&:name)
-
-        # Filter by pattern if provided (matches task name)
-        if pattern
-          tasks = tasks.select { |t| t.name.include?(pattern) }
-        end
-
-        if tasks.empty?
-          if pattern
-            puts "No HTM rake tasks matching '#{pattern}'"
-          else
-            puts "No HTM rake tasks found"
-          end
-          return
-        end
-
-        if pattern
-          puts "HTM rake tasks matching '#{pattern}':"
-        else
-          puts "Available HTM rake tasks:"
-        end
-        puts
-
-        # Find max task name length for alignment
-        max_len = tasks.map { |t| t.name.length }.max || 0
-
-        tasks.each do |task|
-          printf "  %-#{max_len}s  # %s\n", task.name, task.comment
-        end
-
-        puts
-        puts "Run with: htm_mcp rake <task_name>"
-        puts "Example:  htm_mcp rake htm:db:stats"
+      # Require the asgard gem, or exit with how to install it
+      def require_asgard
+        require "asgard"
+      rescue LoadError
+        warn "htm_mcp tasks runs HTM's asgard tasks; install asgard first:"
+        warn "  gem install asgard"
+        exit 1
       end
 
       private

@@ -184,6 +184,7 @@ nav:
           - File Loading: guides/file-loading.md
           - Telemetry: guides/telemetry.md
           - Search Strategies: guides/search-strategies.md
+          - Robot Teams: guides/robot-teams.md
       - Examples:
           - examples/index.md
           - Basic Usage: examples/basic-usage.md
@@ -352,22 +353,23 @@ nav:
       - Setup: development/setup.md
       - Testing: development/testing.md
       - Contributing: development/contributing.md
-      - Rake Tasks Reference: development/rake-tasks.md
+      - Asgard Tasks Reference: development/asgard-tasks.md
       - Database Schema: development/schema.md
       - Database Tables:
-          - database/README.md
+          - database/INDEX.md
+          - About These Docs: database/README.md
           - Core Tables:
-              - Robots: database/public.robots.md
-              - Nodes: database/public.nodes.md
-              - Tags: database/public.tags.md
-              - File Sources: database/public.file_sources.md
+              - Robots: database/robots.md
+              - Nodes: database/nodes.md
+              - Tags: database/tags.md
+              - File Sources: database/file_sources.md
           - Join Tables:
-              - Node Tags: database/public.node_tags.md
-              - Robot Nodes: database/public.robot_nodes.md
-              - Node Relationships: database/public.node_relationships.md
+              - Node Tags: database/node_tags.md
+              - Robot Nodes: database/robot_nodes.md
+              - Node Relationships: database/node_relationships.md
           - System:
-              - Schema Migrations: database/public.schema_migrations.md
+              - Schema Migrations: database/schema_migrations.md
       - Multi-Framework Support: multi_framework_support.md
-      - Database Rake Tasks: database_rake_tasks.md
-      - Using Rake Tasks: using_rake_tasks_in_your_app.md
+      - Database Tasks: database_asgard_tasks.md
+      - Using Asgard Tasks: using_asgard_tasks_in_your_app.md
       - Setup Local Database: setup_local_database.md

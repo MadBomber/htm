@@ -14,7 +14,7 @@ class VariableDimensionsTest < Minitest::Test
   def test_supported_providers_constant
     assert_instance_of Array, HTM::Config::SUPPORTED_PROVIDERS
     assert_includes HTM::Config::SUPPORTED_PROVIDERS, :openai
-    assert_includes HTM::Config::SUPPORTED_PROVIDERS, :ollama
+    assert_includes HTM::Config::SUPPORTED_PROVIDERS, :lms
     assert_includes HTM::Config::SUPPORTED_PROVIDERS, :anthropic
   end
 
@@ -22,7 +22,7 @@ class VariableDimensionsTest < Minitest::Test
     defaults = HTM::Config::DEFAULT_DIMENSIONS
     assert_instance_of Hash, defaults
     assert_equal 1536, defaults[:openai]
-    assert_equal 768, defaults[:ollama]
+    assert_equal 768, defaults[:lms]
   end
 
   def test_embedding_service_validates_dimensions

@@ -1,0 +1,49 @@
+# frozen_string_literal: true
+
+class HTM
+  module Robots
+    module Teams
+      # Folds near-duplicate memories into one.
+      #
+      # Each unreviewed node is paired with its nearest neighbor by embedding;
+      # only pairs closer than consolidator.max_distance (cosine) reach a robot.
+      # A proposition is never compared with the node it was extracted from.
+      class Consolidator < Team
+        SLUG = 'consolidator'
+
+        def system_prompt
+          <<~TEXT.strip
+            You consolidate duplicate memories. Two memories are duplicates when they
+            state the same facts, even in different words. Merge duplicates, keeping the
+            clearer or more complete one; if each adds a detail the other lacks, write
+            merged content that keeps every fact and drops nothing that is true.
+            Memories that are related but say different things are not duplicates.
+          TEXT
+        end
+
+        def tool_classes = [Tools::MergeNodes]
+
+        def pending(limit)
+          Robots::Neighbors.unreviewed_with_nearest(unreviewed_sql, limit: limit, neighbors: 1)
+                           .map { { node_id: it[:node_id], other_id: it[:neighbor_id], distance: it[:distance] } }
+        end
+
+        def needs_robot?(pair)
+          !pair[:other_id].nil? && pair[:distance].to_f <= setting(:max_distance).to_f
+        end
+
+        def brief(pair)
+          <<~TEXT
+            Are these memories duplicates? (cosine distance #{pair[:distance].to_f.round(3)})
+
+            #{node_lines([pair[:node_id], pair[:other_id]])}
+          TEXT
+        end
+
+        private
+
+        def mark_reviewed(pair) = mark_nodes_reviewed([pair[:node_id]])
+      end
+    end
+  end
+end

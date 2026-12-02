@@ -16,7 +16,7 @@
 #
 # Before running examples:
 #   1. Create the examples database: createdb htm_examples
-#   2. Set up schema: HTM_ENV=examples rake htm:db:setup
+#   2. Set up schema: HTM_ENV=examples asgard db setup
 #   3. Run example: ruby examples/01_basic_usage.rb
 
 $LOAD_PATH.unshift File.expand_path("../lib", __dir__)
@@ -137,7 +137,7 @@ module ExamplesHelper
 
         Please set up the examples database:
           1. createdb htm_examples
-          2. HTM_ENV=examples rake htm:db:setup
+          2. HTM_ENV=examples asgard db setup
 
         Then run the example again.
       ERROR

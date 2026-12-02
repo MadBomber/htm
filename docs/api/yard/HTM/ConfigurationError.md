@@ -15,6 +15,6 @@ Common causes:
 
 **`@example`**
 ```ruby
-HTM_ENV=staginr rake htm:db:create  # => raises ConfigurationError
-HTM_ENV=defaults rake htm:db:setup  # => raises ConfigurationError
+HTM_ENV=staginr asgard db create  # => raises ConfigurationError
+HTM_ENV=defaults asgard db setup  # => raises ConfigurationError
 ```

@@ -40,11 +40,11 @@ class HTM
   #
   # @example Configure with XDG user config (~/.config/htm/htm.yml)
   #   embedding:
-  #     provider: ollama
-  #     model: nomic-embed-text:latest
+  #     provider: lms
+  #     model: text-embedding-nomic-embed-text-v1.5
   #   providers:
-  #     ollama:
-  #       url: http://localhost:11434
+  #     lms:
+  #       url: http://localhost:1234/v1
   #
   # @example Configure with Ruby block
   #   HTM.configure do |config|
@@ -80,13 +80,22 @@ class HTM
     # Validation
     # ==========================================================================
 
+    # Provider gems that register themselves with RubyLLM when required
+    PROVIDER_GEMS = %w[
+      ruby_llm/providers/lms
+      ruby_llm/providers/apfel
+      ruby_llm/providers/claude_code
+      ruby_llm/providers/codex
+      ruby_llm/providers/copilot
+    ].freeze
+
     # Default embedding dimensions by provider
     DEFAULT_DIMENSIONS = {
       openai: 1536,
       anthropic: 1024,
       gemini: 768,
       azure: 1536,
-      ollama: 768,
+      lms: 768,
       huggingface: 768,
       openrouter: 1536,
       bedrock: 1536,
@@ -110,12 +119,6 @@ class HTM
     # ==========================================================================
     # Instance Methods
     # ==========================================================================
-
-    def initialize(...)
-      super
-      @ollama_models_refreshed = false
-      @ollama_refresh_mutex = Mutex.new
-    end
 
     # ==========================================================================
     # Convenience Accessors (for common nested values)
@@ -268,8 +271,16 @@ class HTM
       providers.azure&.api_version
     end
 
-    def ollama_url
-      providers.ollama&.url || 'http://localhost:11434'
+    def lms_url
+      providers.lms&.url || 'http://localhost:1234/v1'
+    end
+
+    def lms_api_key
+      providers.lms&.api_key
+    end
+
+    def apfel_url
+      providers.apfel&.url
     end
 
     def huggingface_api_key
@@ -366,35 +377,79 @@ class HTM
       File.join(base, 'htm', 'htm.yml')
     end
 
+    # Hash keys as Symbols, all the way down
+    #
+    # @param value [Object]
+    # @return [Object]
+    def self.symbolize_keys_deep(value)
+      return value unless value.is_a?(Hash)
+
+      value.to_h { |k, v| [k.respond_to?(:to_sym) ? k.to_sym : k, symbolize_keys_deep(v)] }
+    end
+
+    # Merges the config sources (bundled defaults, XDG file, project file,
+    # HTM_* env vars) with every key a Symbol. The env loader yields String
+    # keys while the file loaders yield Symbols; merged as-is, "proposition"
+    # from one HTM_PROPOSITION__* variable sat beside :proposition from the
+    # XDG file and replaced that whole section on assignment.
+    #
+    # The loaders also run under HTM's environment (HTM_ENV first):
+    # myway_config's defaults loader knows only RAILS_ENV and RACK_ENV, so
+    # under HTM_ENV=test it handed back the development section.
+    #
+    # Both fixes are upstream in MadBomber/myway_config#3; drop this override
+    # once a myway_config release carries them.
+    def load_from_sources(base_config, **)
+      source_filter = self.class.configuration_sources
+      self.class.with_environment(self.class.env) do
+        Anyway.loaders.each do |(id, loader)|
+          next if source_filter && !source_filter.include?(id)
+
+          Anyway::Utils.deep_merge!(base_config, self.class.symbolize_keys_deep(loader.call(**)))
+        end
+      end
+      base_config
+    end
+
+    # Runs the block with Anyway::Settings.current_environment set to +env+
+    #
+    # @param env [String]
+    # @return [Object] the block's value
+    def self.with_environment(env)
+      saved = Anyway::Settings.current_environment
+      Anyway::Settings.current_environment = env
+      yield
+    ensure
+      Anyway::Settings.current_environment = saved
+    end
+
     def self.active_xdg_config_file
       MywayConfig::Loaders::XdgConfigLoader.find_config_file(config_name)
     end
 
     # ==========================================================================
-    # Ollama Helpers
+    # RubyLLM Helpers
     # ==========================================================================
 
-    def normalize_ollama_model(model_name)
-      return model_name if model_name.nil? || model_name.empty?
-      return model_name if model_name.include?(':')
+    # Loads RubyLLM and registers the provider gems that are not built in
+    def self.load_ruby_llm!
+      require 'ruby_llm'
+      PROVIDER_GEMS.each { |path| require path }
+    end
 
-      "#{model_name}:latest"
+    # An OpenAI-compatible base URL ending in /v1, as the lms and apfel providers expect
+    #
+    # @param url [String] e.g. http://localhost:1234 or http://localhost:1234/v1/
+    # @return [String]
+    def self.openai_api_base(url)
+      base = url.to_s.sub(%r{/+\z}, '')
+      base.end_with?('/v1') ? base : "#{base}/v1"
     end
 
     def configure_ruby_llm(provider = nil)
-      require 'ruby_llm'
+      self.class.load_ruby_llm!
       provider ||= embedding_provider
       RubyLLM.configure { |config| apply_provider_config(config, provider) }
-    end
-
-    def refresh_ollama_models!
-      @ollama_refresh_mutex.synchronize do
-        unless @ollama_models_refreshed
-          require 'ruby_llm'
-          RubyLLM.models.refresh!
-          @ollama_models_refreshed = true
-        end
-      end
     end
 
     def reset_to_defaults
@@ -439,7 +494,7 @@ class HTM
 
     def coerce_provider_sections
       return unless providers.is_a?(MywayConfig::ConfigSection)
-      %i[openai anthropic gemini azure ollama huggingface openrouter bedrock deepseek].each do |provider|
+      %i[openai anthropic gemini azure lms apfel huggingface openrouter bedrock deepseek].each do |provider|
         value = providers[provider]
         providers[provider] = MywayConfig::ConfigSection.new(value) if value.is_a?(Hash)
       end
@@ -458,7 +513,7 @@ class HTM
     end
 
     def apply_openai_provider_config(config)
-      config.openai_api_key      = openai_api_key     if openai_api_key
+      config.openai_api_key = openai_api_key     if openai_api_key
       config.openai_organization_id = openai_organization if openai_organization
       config.openai_project_id      = openai_project      if openai_project
     end
@@ -477,9 +532,13 @@ class HTM
       config.azure_api_version = azure_api_version if azure_api_version && config.respond_to?(:azure_api_version=)
     end
 
-    def apply_ollama_provider_config(config)
-      base = ollama_url.sub(%r{/+$}, '')
-      config.ollama_api_base = base.end_with?('/v1') ? base : "#{base}/v1"
+    def apply_lms_provider_config(config)
+      config.lms_api_base = self.class.openai_api_base(lms_url)
+      config.lms_api_key  = lms_api_key if lms_api_key
+    end
+
+    def apply_apfel_provider_config(config)
+      config.apfel_api_base = self.class.openai_api_base(apfel_url) if apfel_url
     end
 
     def apply_huggingface_provider_config(config)

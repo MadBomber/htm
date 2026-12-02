@@ -8,7 +8,7 @@ This example demonstrates the various ways to configure LLM providers for embedd
 
 HTM uses RubyLLM for multi-provider LLM support. This example shows:
 
-- Using default configuration (Ollama)
+- Using default configuration (LM Studio)
 - Custom lambda-based embeddings and tags
 - Service object integration
 - Mixed configuration patterns
@@ -22,14 +22,14 @@ ruby examples/custom_llm_configuration.rb
 
 ## Configuration Patterns
 
-### Default Configuration (Ollama)
+### Default Configuration (LM Studio)
 
 ```ruby
 HTM.configure  # Uses defaults from config files
 
 htm = HTM.new(robot_name: "DefaultBot")
-# Uses: ollama/nomic-embed-text for embeddings
-# Uses: ollama/gemma3:latest for tag extraction
+# Uses: lms/text-embedding-nomic-embed-text-v1.5 for embeddings
+# Uses: lms/google/gemma-3-4b for tag extraction
 ```
 
 ### Custom Lambda Functions
@@ -88,7 +88,7 @@ HTM.configure do |config|
   config.tag.model = 'claude-3-haiku-20240307'
 
   # Provider-specific settings
-  config.providers.ollama.url = 'http://localhost:11434'
+  config.providers.lms.url = 'http://localhost:1234/v1'
   config.providers.openai.api_key = ENV['OPENAI_API_KEY']
 end
 ```
@@ -111,11 +111,11 @@ end
 
 ## Supported Providers
 
-HTM uses RubyLLM which supports:
+HTM uses RubyLLM plus the `ruby_llm-providers-*` gems (installed with HTM and required automatically), which support:
 
 | Provider | Embedding Models | Chat Models |
 |----------|-----------------|-------------|
-| Ollama (default) | `nomic-embed-text`, `mxbai-embed-large` | `gemma3`, `llama3`, `mistral` |
+| LM Studio, `:lms` (default) | `text-embedding-nomic-embed-text-v1.5`, `text-embedding-mxbai-embed-large-v1` | `google/gemma-3-4b`, `qwen/qwen3-4b`, `openai/gpt-oss-20b` |
 | OpenAI | `text-embedding-3-small`, `text-embedding-3-large` | `gpt-4o-mini`, `gpt-4o` |
 | Anthropic | - | `claude-3-haiku`, `claude-3-sonnet` |
 | Google Gemini | `text-embedding-004` | `gemini-1.5-flash`, `gemini-1.5-pro` |
@@ -123,12 +123,16 @@ HTM uses RubyLLM which supports:
 | HuggingFace | Various | Various |
 | AWS Bedrock | Titan, Cohere | Claude, Llama |
 | DeepSeek | - | `deepseek-chat` |
+| apfel, `:apfel` | - | Apple on-device Foundation Models |
+| Claude Code / Codex / Copilot, `:claude_code` / `:codex` / `:copilot` | - | CLI-backed; suitable for tag and proposition extraction |
+
+The chat-only providers (`apfel`, `claude_code`, `codex`, `copilot`) cannot generate embeddings; pair them with an embedding provider such as `:lms` or `:openai`.
 
 ## Environment Variables
 
 ```bash
-# Ollama (default)
-export OLLAMA_URL="http://localhost:11434"
+# LM Studio (default)
+export HTM_PROVIDERS__LMS__URL="http://localhost:1234/v1"
 
 # OpenAI
 export OPENAI_API_KEY="sk-..."

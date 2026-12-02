@@ -7,7 +7,7 @@
 # locally installed Prometheus and Grafana (via Homebrew).
 #
 # Prerequisites:
-#   1. Set up examples database: rake examples:setup
+#   1. Set up examples database: asgard examples setup
 #   2. brew install grafana prometheus
 #   3. gem install prometheus-client webrick
 #
@@ -459,14 +459,14 @@ class TelemetryDemo
     @jobs_counter.increment(labels: { job: 'embedding', status: 'success' })
     @embedding_histogram.observe(
       rand(50..200),
-      labels: { provider: 'ollama', status: 'success' }
+      labels: { provider: 'lms', status: 'success' }
     )
 
     # Record successful tag job
     @jobs_counter.increment(labels: { job: 'tags', status: 'success' })
     @tag_histogram.observe(
       rand(500..2000),
-      labels: { provider: 'ollama', status: 'success' }
+      labels: { provider: 'lms', status: 'success' }
     )
 
     # Occasionally record failures for demo variety

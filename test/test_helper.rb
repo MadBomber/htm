@@ -35,7 +35,7 @@ if ENV['HTM_DATABASE__URL'] && !ENV['HTM_DATABASE__URL'].include?('_test')
     Running tests against development or production databases can corrupt data.
 
     To fix, either:
-      1. Run tests via: rake test (recommended)
+      1. Run tests via: asgard test (recommended)
       2. Set: export HTM_DATABASE__URL="postgresql://#{ENV.fetch('USER', nil)}@localhost:5432/#{service_name}_test"
       3. Unset HTM_DATABASE__URL and let defaults.yml handle it
 
@@ -47,14 +47,14 @@ require "htm"
 require "minitest/autorun"
 require "tiktoken_ruby"
 
-# Mock embedding service for tests that don't require real Ollama
+# Mock embedding service for tests that don't require a real LM Studio server
 class MockEmbeddingService
   attr_reader :provider, :llm_client, :dimensions
 
-  def initialize(provider = :ollama, model: 'gpt-oss', ollama_url: nil, dimensions: nil, cache_size: 1000)
+  def initialize(provider = :lms, model: 'gpt-oss', lms_url: nil, dimensions: nil, cache_size: 1000)
     @provider = provider
     @model = model
-    @ollama_url = ollama_url || ENV['OLLAMA_URL'] || 'http://localhost:11434'
+    @lms_url = lms_url || ENV['LMS_API_BASE'] || 'http://localhost:1234/v1'
     # Default to 1536 for most common embedding models
     # Database now supports up to 3072 dimensions (will auto-pad)
     # Respect HTM_EMBEDDINGS_DIMENSION if set
@@ -123,20 +123,19 @@ class MockEmbeddingService
   end
 end
 
-# Helper to check if Ollama is available
-def ollama_available?
-  return @ollama_available if defined?(@ollama_available)
+# Helper to check if the LM Studio server is up
+def lms_available?
+  return @lms_available if defined?(@lms_available)
 
   begin
     require 'net/http'
-    uri = URI.parse(ENV['OLLAMA_URL'] || 'http://localhost:11434')
-    response = Net::HTTP.get_response(uri)
-    @ollama_available = response.is_a?(Net::HTTPSuccess) || response.is_a?(Net::HTTPOK)
-  rescue
-    @ollama_available = false
+    uri = URI.parse("#{HTM::Config.openai_api_base(ENV['LMS_API_BASE'] || 'http://localhost:1234')}/models")
+    @lms_available = Net::HTTP.get_response(uri).is_a?(Net::HTTPSuccess)
+  rescue StandardError
+    @lms_available = false
   end
 
-  @ollama_available
+  @lms_available
 end
 
 # Configure HTM with mock services for testing

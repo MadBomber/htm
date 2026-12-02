@@ -60,7 +60,7 @@
       </button>
     <% end %>
     <div class="mt-2 flex items-center justify-center gap-3 text-xs text-gray-500">
-      <% current_provider = @chat.model&.provider || 'ollama' %>
+      <% current_provider = @chat.model&.provider || 'lms' %>
       <% current_model_name = @chat.model&.model_id %>
 
       <!-- Provider dropdown -->

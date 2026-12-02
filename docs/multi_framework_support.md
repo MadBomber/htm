@@ -93,7 +93,7 @@ Rails auto-configuration happens via `HTM::Railtie`:
 - Uses Rails.logger
 - Uses ActiveJob for background jobs
 - Inline jobs in test environment
-- Rake tasks auto-loaded
+- HTM's asgard tasks available by importing them from the app's `.loki`
 
 ---
 
@@ -243,7 +243,7 @@ bundle exec ruby app.rb
 - Automatic configuration via Railtie
 - ActiveJob integration
 - Rails logger integration
-- Rake tasks loaded automatically
+- HTM's asgard tasks importable from the app's `.loki` (see [Using HTM's Asgard Tasks](using_asgard_tasks_in_your_app.md))
 - Test environment auto-configured
 
 **Setup:**
@@ -253,8 +253,8 @@ gem 'htm'
 
 # config/initializers/htm.rb (optional)
 HTM.configure do |config|
-  config.embedding.model = 'nomic-embed-text'
-  config.tag.model = 'llama3'
+  config.embedding.model = 'text-embedding-nomic-embed-text-v1.5'
+  config.tag.model = 'google/gemma-3-4b'
 end
 ```
 
@@ -474,7 +474,7 @@ register_htm  # Auto-configures Sidekiq
 ### CLI Applications
 1. Use `:inline` backend for predictability
 2. Add progress indicators for user feedback
-3. Handle Ollama connection errors gracefully
+3. Handle LLM provider connection errors gracefully (e.g. LM Studio server not started)
 4. Consider caching for repeated queries
 
 ### Sinatra Applications

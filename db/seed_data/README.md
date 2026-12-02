@@ -8,12 +8,12 @@ The seeding process uses environment variables for configuration. All settings h
 
 ### LLM Provider Settings
 
-- `HTM_EMBEDDING__PROVIDER` - Embedding provider (default: `ollama`)
-- `HTM_EMBEDDING__MODEL` - Embedding model (default: `nomic-embed-text:latest`)
+- `HTM_EMBEDDING__PROVIDER` - Embedding provider (default: `lms`, LM Studio)
+- `HTM_EMBEDDING__MODEL` - Embedding model (default: `text-embedding-nomic-embed-text-v1.5`)
 - `HTM_EMBEDDING__DIMENSIONS` - Embedding dimensions (default: `768`)
-- `HTM_TAG__PROVIDER` - Tag extraction provider (default: `ollama`)
-- `HTM_TAG__MODEL` - Tag extraction model (default: `gemma3:latest`)
-- `HTM_PROVIDERS__OLLAMA__URL` - Ollama server URL (default: `http://localhost:11434`)
+- `HTM_TAG__PROVIDER` - Tag extraction provider (default: `lms`)
+- `HTM_TAG__MODEL` - Tag extraction model (default: `google/gemma-3-4b`)
+- `HTM_PROVIDERS__LMS__URL` - LM Studio server URL (default: `http://localhost:1234/v1`)
 
 ### Timeout Settings
 
@@ -73,7 +73,7 @@ To add new seed data:
 
 1. Create a new `.md` file in this directory
 2. Follow the format above with `## Header` sections
-3. Run `rake htm:db:seed` to populate the database
+3. Run `asgard db seed` to populate the database
 
 The filename (without extension) will be used as the source identifier for all nodes
 created from that file.
@@ -92,7 +92,7 @@ France is known for the Eiffel Tower...
 Japan is an island nation...
 ```
 
-Running `rake htm:db:seed` will create:
+Running `asgard db seed` will create:
 - 2 memory nodes
 - Both with `source: "countries"`
 - Each with embeddings (768-dimensional vectors)

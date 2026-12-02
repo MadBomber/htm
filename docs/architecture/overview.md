@@ -64,7 +64,7 @@ HTM implements a layered architecture with clear separation of concerns between 
 - **Client-Side Generation**: Generate embeddings before database insertion
 - **Token Counting**: Estimate token counts for strings
 - **Model Management**: Handle different models per provider
-- **Multi-Provider Support**: Ollama (default), OpenAI, Anthropic, Gemini, Azure, Bedrock, DeepSeek via RubyLLM
+- **Multi-Provider Support**: LM Studio (`:lms`, default), OpenAI, Gemini, Azure, Bedrock, DeepSeek and others via RubyLLM
 
 !!! info "Architecture Change (October 2025)"
     Embeddings are generated client-side in Ruby before database insertion. This provides reliable, cross-platform operation without complex database extension dependencies.
@@ -261,7 +261,7 @@ gem 'tiktoken_ruby', '~> 0.0.6'      # Token counting (OpenAI-compatible)
 
 | Provider | Models | Dimensions | Speed | Cost |
 |----------|--------|------------|-------|------|
-| **Ollama** (default) | nomic-embed-text, mxbai-embed-large | 384-1024 | Fast (local) | Free |
+| **LM Studio** (`:lms`, default) | text-embedding-nomic-embed-text-v1.5 | 768 | Fast (local) | Free |
 | **OpenAI** | text-embedding-3-small, text-embedding-3-large | 1536-3072 | Fast (API) | $0.0001/1K tokens |
 | **Gemini** | text-embedding-004 | 768 | Fast (API) | Varies |
 | **Azure** | OpenAI models via Azure | 1536 | Fast (API) | Enterprise pricing |
@@ -275,7 +275,7 @@ gem 'tiktoken_ruby', '~> 0.0.6'      # Token counting (OpenAI-compatible)
 Based on typical production workloads with 10,000 nodes in long-term memory (client-side embeddings):
 
 !!! info "Performance Characteristics"
-    Client-side embedding generation provides reliable, debuggable operation. Latency includes HTTP call to Ollama/OpenAI for embedding generation.
+    Client-side embedding generation provides reliable, debuggable operation. Latency includes HTTP call to LM Studio/OpenAI for embedding generation.
 
 | Operation | Median | P95 | P99 | Notes |
 |-----------|--------|-----|-----|-------|

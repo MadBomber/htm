@@ -28,7 +28,7 @@ Uses pg_dump to create a clean SQL schema file without data
 - **`@return`** [void]
 
 ### `generate_docs(db_url = nil)` <a id="method-c-generate_docs"></a> <a id="generate_docs-class_method"></a>
-Generate database documentation using tbls
+Generate as-built database documentation (Markdown + ERDs) using pgdd
 - **`@param`** `db_url` [String] Database connection URL (uses ENV['HTM_DATABASE__URL'] if not provided)
 - **`@return`** [void]
 

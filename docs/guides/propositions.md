@@ -41,8 +41,8 @@ A proposition is an atomic factual statement that:
 # Via configuration block
 HTM.configure do |config|
   config.proposition.enabled = true
-  config.proposition.provider = :ollama  # or :openai, :anthropic, etc.
-  config.proposition.model = 'gemma3:latest'
+  config.proposition.provider = :lms  # or :openai, :anthropic, :claude_code, etc.
+  config.proposition.model = 'google/gemma-3-4b'
 end
 
 # Or via environment variable
@@ -55,10 +55,14 @@ Proposition extraction uses LLM chat completion. Configure your preferred provid
 
 | Provider | Model Examples |
 |----------|----------------|
-| `:ollama` (default) | `gemma3:latest`, `llama3`, `mistral` |
+| `:lms` (LM Studio, default) | `google/gemma-3-4b`, or any chat model downloaded in LM Studio |
 | `:openai` | `gpt-4o-mini`, `gpt-4o` |
 | `:anthropic` | `claude-3-haiku-20240307` |
 | `:gemini` | `gemini-1.5-flash` |
+| `:claude_code`, `:codex`, `:copilot` | Chat via the respective CLI (no embeddings) |
+| `:apfel` | Apple on-device Foundation Models |
+| `:claude_code`, `:codex`, `:copilot` | Chat via the respective CLI (no embeddings) |
+| `:apfel` | Apple on-device Foundation Models |
 
 ```ruby
 HTM.configure do |config|
@@ -184,7 +188,7 @@ Proposition extraction adds latency:
 
 | Provider | Typical Latency |
 |----------|-----------------|
-| Ollama (local) | 1-3 seconds |
+| LM Studio (local) | 1-3 seconds |
 | OpenAI | 0.5-1 second |
 | Anthropic | 0.5-1 second |
 
@@ -234,8 +238,8 @@ config.proposition.provider = :openai
 config.proposition.model = 'gpt-4o'
 
 # Balanced (faster, local)
-config.proposition.provider = :ollama
-config.proposition.model = 'gemma3:latest'
+config.proposition.provider = :lms
+config.proposition.model = 'google/gemma-3-4b'
 ```
 
 ### Selective Extraction
@@ -250,11 +254,11 @@ htm.remember("Simple fact that doesn't need decomposition.")
 HTM.config.proposition.enabled = original_setting
 ```
 
-## Rake Tasks
+## Asgard Tasks
 
 ```bash
 # Rebuild all propositions (clears and regenerates)
-rake htm:db:rebuild:propositions
+asgard db rebuild_propositions
 ```
 
 ## Related Documentation

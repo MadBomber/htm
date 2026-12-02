@@ -3,15 +3,20 @@
 
 # MCP Client Example for HTM
 #
-# This example demonstrates using ruby_llm-mcp to connect to the
-# HTM MCP server and interact with it through a chat interface
-# using a local Ollama model.
+# This example demonstrates using RubyLLM's built-in MCP client
+# (RubyLLM::MCP, part of ruby_llm 2.1+) to connect to the HTM MCP server
+# and interact with it through a chat interface using a local
+# LM Studio model.
 #
 # Prerequisites:
-# 1. Set up examples database: rake examples:setup
-# 2. Install gems: gem install ruby_llm-mcp
-# 3. Have Ollama running with gpt-oss model: ollama pull gpt-oss
+# 1. Set up examples database: asgard examples setup
+# 2. Install LM Studio (https://lmstudio.ai) and start its server: lms server start
+# 3. Download a chat model that supports tool calling: lms get openai/gpt-oss-20b
 # 4. The htm_mcp executable must be available (this client will launch it)
+#
+# Environment:
+#   CHAT_MODEL              - LM Studio model id (default: openai/gpt-oss-20b)
+#   HTM_PROVIDERS__LMS__URL - LM Studio server URL (default: http://localhost:1234/v1)
 #
 # Usage:
 #   ruby examples/09_mcp_client.rb
@@ -25,13 +30,28 @@
 
 require_relative 'examples_helper'
 require 'ruby_llm'
-require 'ruby_llm/mcp'
+require 'json'
 
 # Configuration
-OLLAMA_MODEL    = ENV.fetch('OLLAMA_MODEL', 'gpt-oss:latest')
-OLLAMA_URL      = ENV.fetch('OLLAMA_URL', 'http://localhost:11434')
+CHAT_PROVIDER   = :lms
+CHAT_MODEL      = ENV.fetch('CHAT_MODEL', 'openai/gpt-oss-20b')
 MCP_SERVER_PATH = File.expand_path('../bin/htm_mcp', __dir__)
 ENV_ROBOT_NAME  = ENV['HTM_ROBOT_NAME']  # nil if not set, allows prompting
+
+# The HTM MCP server, launched as a child process speaking MCP over stdio.
+# A stdio server inherits only a short list of safe environment variables,
+# so pass along the HTM_* settings (database, providers) and Bundler's.
+class HTMMemoryServer < RubyLLM::MCP
+  command RbConfig.ruby, MCP_SERVER_PATH
+  env(**ENV.select { |key, _| key.start_with?('HTM_', 'BUNDLE') || key == 'RUBYOPT' }.transform_keys(&:to_sym))
+  timeout 60 # seconds; embedding generation can be slow on a cold model
+end
+
+# FastMcp names HTM's tools after their classes (e.g. HTMMCPStatsTool),
+# so look tools up by suffix.
+def find_tool(tools, suffix)
+  tools.find { |tool| tool.name.end_with?(suffix) }
+end
 
 class HTMMcpClient
   attr_reader :robot_name
@@ -67,58 +87,43 @@ class HTMMcpClient
       exit 1
     end
 
-    # Check Ollama is running
+    # Check the LM Studio server is running
     require 'net/http'
+    models_url = "#{HTM::Config.openai_api_base(HTM.config.lms_url)}/models"
     begin
-      uri = URI(OLLAMA_URL)
-      Net::HTTP.get_response(uri)
+      response = Net::HTTP.get_response(URI(models_url))
+      raise "HTTP #{response.code}" unless response.is_a?(Net::HTTPSuccess)
     rescue StandardError => e
-      warn "Error: Cannot connect to Ollama at #{OLLAMA_URL}"
+      warn "Error: Cannot connect to LM Studio at #{models_url}"
       warn "  #{e.message}"
-      warn 'Please ensure Ollama is running: ollama serve'
+      warn 'Please ensure the LM Studio server is running: lms server start'
       exit 1
     end
   end
 
 
   def setup_ruby_llm
-    # Configure RubyLLM for Ollama
-    RubyLLM.configure do |config|
-      ollama_api_base = OLLAMA_URL.end_with?('/v1') ? OLLAMA_URL : "#{OLLAMA_URL}/v1"
-      config.ollama_api_base = ollama_api_base
-    end
+    # Configure RubyLLM for LM Studio exactly as HTM does
+    # (registers the :lms provider and sets lms_api_base from HTM.config.lms_url)
+    HTM.config.configure_ruby_llm(CHAT_PROVIDER)
   end
 
 
   def setup_mcp_client
     puts 'Connecting to HTM MCP server...'
 
-    @mcp_client = RubyLLM::MCP.client(
-      name: 'htm-memory',
-      transport_type: :stdio,
-      request_timeout: 60_000, # 60 seconds (in ms) for Ollama embedding generation
-      config: {
-        command: RbConfig.ruby,
-        args: [MCP_SERVER_PATH],
-        env: {
-          'HTM_DATABASE__URL' => ENV['HTM_DATABASE__URL'],
-          'OLLAMA_URL' => OLLAMA_URL
-        }
-      }
-    )
+    # The server process starts on the first request (listing the tools)
+    @mcp_client = HTMMemoryServer.new
 
-    # Wait for server to be ready
-    sleep 0.5
-
-    if @mcp_client.alive?
+    begin
+      @tools = @mcp_client.tools
       puts '[✓] Connected to HTM MCP server'
-    else
-      warn '[✗] Failed to connect to HTM MCP server'
+    rescue StandardError => e
+      warn "[✗] Failed to connect to HTM MCP server: #{e.message}"
       exit 1
     end
 
     # List available tools
-    @tools = @mcp_client.tools
     puts "[✓] Found #{@tools.length} tools:"
     @tools.each do |tool|
       puts "    - #{tool.name}: #{tool.description[0..60]}..."
@@ -152,19 +157,19 @@ class HTMMcpClient
     puts 'Setting robot identity on MCP server...'
 
     # Find the SetRobotTool
-    set_robot_tool = @tools.find { |t| t.name == 'SetRobotTool' }
+    set_robot_tool = find_tool(@tools, 'SetRobotTool')
 
     unless set_robot_tool
       warn '[⚠] SetRobotTool not found - using default robot identity'
       return
     end
 
-    # Call SetRobotTool directly via MCP
+    # Call SetRobotTool directly via MCP (returns a RubyLLM::MCP::Result)
     result = set_robot_tool.call(name: @robot_name)
 
     # Parse the result
     begin
-      response = JSON.parse(result.is_a?(String) ? result : result.to_s)
+      response = JSON.parse(result.text)
       if response['success']
         puts "[✓] Robot identity set: #{response['robot_name']} (id=#{response['robot_id']}, nodes=#{response['node_count']})"
       else
@@ -179,18 +184,15 @@ class HTMMcpClient
 
   def check_working_memory
     # Check if there's working memory to restore
-    get_wm_tool = @tools.find { |t| t.name == 'GetWorkingMemoryTool' }
+    get_wm_tool = find_tool(@tools, 'GetWorkingMemoryTool')
     @working_memory_to_restore = nil
     return unless get_wm_tool
 
-    result = get_wm_tool.call({})
+    result = get_wm_tool.call
 
-    # Extract JSON from MCP Content object
-    json_str = result.respond_to?(:text) ? result.text : result.to_s
+    # RubyLLM::MCP::Result#text holds the tool's JSON text
+    json_str = result.text
     response = JSON.parse(json_str)
-
-    # Debug: show what we got
-    puts "[Debug] Working memory check: success=#{response['success']}, count=#{response['count']}"
 
     return unless response['success'] && response['count'].to_i > 0
 
@@ -243,19 +245,9 @@ class HTMMcpClient
 
 
   def setup_chat
-    puts "Initializing chat with #{OLLAMA_MODEL}..."
+    puts "Initializing chat with #{CHAT_MODEL}..."
 
-    @chat = RubyLLM.chat(
-      model: OLLAMA_MODEL,
-      provider: :ollama,
-      assume_model_exists: true
-    )
-
-    # Attach MCP tools to the chat
-    @chat.with_tools(*@tools)
-
-    # Set up tool call logging
-    setup_tool_callbacks
+    @chat = build_chat
 
     puts '[✓] Chat initialized with tools attached'
   end
@@ -268,7 +260,7 @@ class HTMMcpClient
     puts '=' * 70
     puts
     puts "Robot: #{@robot_name}"
-    puts "Model: #{OLLAMA_MODEL} (via Ollama)"
+    puts "Model: #{CHAT_MODEL} (via LM Studio)"
     puts "MCP Server: #{MCP_SERVER_PATH}"
     puts
     puts 'Available tools:'
@@ -369,7 +361,7 @@ class HTMMcpClient
         resources.each do |resource|
           puts
           puts "#{resource.uri}"
-          puts "  #{resource.name}" if resource.respond_to?(:name)
+          puts "  #{resource.name}" if resource.name
         end
       end
     rescue StandardError => e
@@ -383,32 +375,17 @@ class HTMMcpClient
     puts "\nMemory Statistics:"
     puts '-' * 50
 
-    stats_tool = @tools.find { |t| t.name == 'StatsTool' }
+    stats_tool = find_tool(@tools, 'StatsTool')
     unless stats_tool
       puts '  StatsTool not available'
       puts
       return
     end
 
-    result = stats_tool.call({})
+    result = stats_tool.call
 
-    # Handle different response types from MCP
-    # RubyLLM::MCP::Content objects have a .text attribute
-    json_str = case result
-               when String then result
-               when Hash then result.to_json
-               else
-                 # Try to extract text from MCP Content objects
-                 if result.respond_to?(:text)
-                   result.text
-                 elsif result.respond_to?(:content)
-                   result.content.is_a?(String) ? result.content : result.content.to_s
-                 else
-                   result.to_s
-                 end
-               end
-
-    response = JSON.parse(json_str)
+    # RubyLLM::MCP::Result#text holds the tool's JSON text
+    response = JSON.parse(result.text)
 
     if response['success']
       robot = response['current_robot']
@@ -443,18 +420,17 @@ class HTMMcpClient
     puts "\nTags:"
     puts '-' * 50
 
-    tags_tool = @tools.find { |t| t.name == 'ListTagsTool' }
+    tags_tool = find_tool(@tools, 'ListTagsTool')
     unless tags_tool
       puts '  ListTagsTool not available'
       puts
       return
     end
 
-    result = tags_tool.call({})
+    result = tags_tool.call
 
-    # Extract JSON from MCP Content object
-    json_str = result.respond_to?(:text) ? result.text : result.to_s
-    response = JSON.parse(json_str)
+    # RubyLLM::MCP::Result#text holds the tool's JSON text
+    response = JSON.parse(result.text)
 
     if response['success']
       tags = response['tags']
@@ -479,30 +455,32 @@ class HTMMcpClient
 
 
   def clear_chat
-    @chat = RubyLLM.chat(
-      model: OLLAMA_MODEL,
-      provider: :ollama,
-      assume_model_exists: true
-    )
-    @chat.with_tools(*@tools)
-    setup_tool_callbacks
+    @chat = build_chat
 
     puts '[✓] Chat history cleared'
     puts
   end
 
 
-  def setup_tool_callbacks
-    @chat.on_tool_call do |tool_call|
+  # A fresh chat with the MCP server's tools attached and tool call logging.
+  # LM Studio is a local provider, so RubyLLM accepts any model id and
+  # LM Studio just-in-time loads the model on the first request.
+  def build_chat
+    chat = RubyLLM.chat(model: CHAT_MODEL, provider: CHAT_PROVIDER)
+    chat.with_mcp(@mcp_client)
+    setup_tool_callbacks(chat)
+    chat
+  end
+
+  def setup_tool_callbacks(chat)
+    chat.before_tool_call do |tool_call|
       puts "\n[Tool Call] #{tool_call.name}"
       puts "  Arguments: #{tool_call.arguments.inspect}"
     end
 
-    @chat.on_tool_result do |tool_call, result|
-      # tool_call may be a Content object, so safely get the name
-      tool_name = tool_call.respond_to?(:name) ? tool_call.name : tool_call.class.name.split('::').last
-      puts "[Tool Result] #{tool_name}"
-      display_result = result.to_s
+    chat.after_tool_result do |result|
+      puts '[Tool Result]'
+      display_result = result.respond_to?(:text) ? result.text.to_s : result.to_s
       display_result = display_result[0..200] + '...' if display_result.length > 200
       puts "  Result: #{display_result}"
       puts
@@ -511,17 +489,9 @@ class HTMMcpClient
 
 
   def cleanup
-    @mcp_client&.close if @mcp_client.respond_to?(:close)
+    @mcp_client&.close
   end
 end
 
 # Main entry point
-begin
-  require 'ruby_llm/mcp'
-rescue LoadError
-  warn 'Error: ruby_llm-mcp gem not found.'
-  warn 'Install it with: gem install ruby_llm-mcp'
-  exit 1
-end
-
 HTMMcpClient.new.run

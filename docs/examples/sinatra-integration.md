@@ -23,9 +23,10 @@ export HTM_DATABASE__URL="postgresql://user@localhost:5432/htm_development"
 # Redis for Sidekiq (optional)
 export REDIS_URL="redis://localhost:6379/0"
 
-# Ollama for embeddings and tags
-ollama pull nomic-embed-text
-ollama pull gemma3:latest
+# LM Studio for embeddings and tags (install from https://lmstudio.ai)
+lms server start
+lms get nomic-embed-text-v1.5
+lms get google/gemma-3-4b
 ```
 
 ## Setup
@@ -194,7 +195,7 @@ HTM automatically uses Sidekiq for background jobs when available:
 |----------|---------|-------------|
 | `HTM_DATABASE__URL` | (required) | PostgreSQL connection URL |
 | `REDIS_URL` | `redis://localhost:6379/0` | Redis URL for Sidekiq |
-| `OLLAMA_URL` | `http://localhost:11434` | Ollama server URL |
+| `HTM_PROVIDERS__LMS__URL` | `http://localhost:1234/v1` | LM Studio server URL |
 | `SESSION_SECRET` | (random) | Session encryption secret |
 
 ## Testing with curl

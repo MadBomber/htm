@@ -22,13 +22,8 @@ class HTM
 
       def build_default_embedding_generator
         lambda do |text|
-          require 'ruby_llm' unless defined?(RubyLLM)
-
           configure_ruby_llm(embedding_provider)
-          refresh_ollama_models! if embedding_provider == :ollama
-
-          model = embedding_provider == :ollama ? normalize_ollama_model(embedding_model) : embedding_model
-          response = ruby_llm_context(embedding_timeout).embed(text, model: model)
+          response = ruby_llm_context(embedding_timeout).embed(text, model: embedding_model, provider: embedding_provider)
           embedding = extract_embedding_from_response(response)
 
           unless embedding.is_a?(Array) && embedding.all?(Numeric)
@@ -41,17 +36,12 @@ class HTM
 
       def build_default_tag_extractor
         lambda do |text, existing_ontology = []|
-          require 'ruby_llm' unless defined?(RubyLLM)
-
           configure_ruby_llm(tag_provider)
-          refresh_ollama_models! if tag_provider == :ollama
-
-          model = tag_provider == :ollama ? normalize_ollama_model(tag_model) : tag_model
 
           prompt = build_tag_extraction_prompt(text, existing_ontology)
           system_prompt = build_tag_system_prompt
 
-          chat = ruby_llm_context(tag_timeout).chat(model: model)
+          chat = ruby_llm_context(tag_timeout).chat(model: tag_model, provider: tag_provider)
           chat.with_instructions(system_prompt)
           response = chat.ask(prompt)
 
@@ -61,17 +51,12 @@ class HTM
 
       def build_default_proposition_extractor
         lambda do |text|
-          require 'ruby_llm' unless defined?(RubyLLM)
-
           configure_ruby_llm(proposition_provider)
-          refresh_ollama_models! if proposition_provider == :ollama
-
-          model = proposition_provider == :ollama ? normalize_ollama_model(proposition_model) : proposition_model
 
           prompt = build_proposition_extraction_prompt(text)
           system_prompt = build_proposition_system_prompt
 
-          chat = ruby_llm_context(proposition_timeout).chat(model: model)
+          chat = ruby_llm_context(proposition_timeout).chat(model: proposition_model, provider: proposition_provider)
           chat.with_instructions(system_prompt)
           response = chat.ask(prompt)
 

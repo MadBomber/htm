@@ -49,8 +49,8 @@ defaults:
   # Access: HTM.config.embedding.provider, HTM.config.embedding.model, etc.
   # ---------------------------------------------------------------------------
   embedding:
-    provider: :ollama
-    model: nomic-embed-text:latest
+    provider: :lms
+    model: text-embedding-nomic-embed-text-v1.5
     dimensions: 768
     timeout: 120
     max_dimension: 2000
@@ -65,8 +65,8 @@ defaults:
   #   %{taxonomy_context} - existing taxonomy info or new taxonomy message
   # ---------------------------------------------------------------------------
   tag:
-    provider: :ollama
-    model: gemma3:latest
+    provider: :lms
+    model: google/gemma-3-4b
     timeout: 180
     max_depth: 4
 
@@ -110,8 +110,8 @@ defaults:
   #   %{text} - the content to extract propositions from
   # ---------------------------------------------------------------------------
   proposition:
-    provider: :ollama
-    model: gemma3:latest
+    provider: :lms
+    model: google/gemma-3-4b
     timeout: 180
     enabled: true
     min_length: 10
@@ -199,6 +199,34 @@ defaults:
     backend: :fiber
 
   # ---------------------------------------------------------------------------
+  # Robot Teams (robot_lab) - background memory maintenance
+  # Access: HTM.config.robots.batch_size, HTM.config.robots.consolidator.max_distance
+  # Run them with: asgard robots work (constant attention) or HTM::Robots.start
+  # provider/model default to the tag provider/model; the model must call tools.
+  # ---------------------------------------------------------------------------
+  robots:
+    provider: ~
+    model: ~
+    teams: tag_curator,consolidator,contradiction_detector,archivist
+    batch_size: 5        # cases per team per cycle
+    idle_seconds: 60     # pause after a cycle that found nothing to do
+
+    tag_curator:
+      min_similarity: 0.6       # pg_trgm similarity of two tag names
+
+    consolidator:
+      max_distance: 0.08        # cosine distance at or below which two memories may be duplicates
+
+    contradiction_detector:
+      max_distance: 0.25        # neighbors between consolidator.max_distance and this may conflict
+
+    archivist:
+      cold_after_days: 90       # not accessed for this long...
+      max_access_count: 1       # ...and used at most this often
+      min_group: 3              # memories needed under one tag before a digest is written
+      max_group: 12             # most memories in one digest
+
+  # ---------------------------------------------------------------------------
   # General Settings
   # Access: HTM.config.week_start, HTM.config.connection_timeout, etc.
   # ---------------------------------------------------------------------------
@@ -228,8 +256,12 @@ defaults:
       endpoint: ~
       api_version: "2024-02-01"
 
-    ollama:
-      url: http://localhost:11434
+    lms:
+      url: http://localhost:1234/v1
+      api_key: ~
+
+    apfel:
+      url: ~
 
     huggingface:
       api_key: ~
@@ -249,16 +281,12 @@ defaults:
 # Development Environment Overrides
 # =============================================================================
 development:
-  database:
-    name: htm_development
   log_level: :debug
 
 # =============================================================================
 # Test Environment Overrides
 # =============================================================================
 test:
-  database:
-    name: htm_test
   job:
     backend: :inline
   log_level: :warn
@@ -278,8 +306,6 @@ production:
 # Examples Environment Overrides (for running example scripts)
 # =============================================================================
 examples:
-  database:
-    name: htm_examples
   job:
     backend: :inline
   log_level: :info

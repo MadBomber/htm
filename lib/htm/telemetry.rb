@@ -141,7 +141,7 @@ class HTM
       # @return [OpenTelemetry::Metrics::Histogram, NullInstrument]
       #
       # @example Record latency
-      #   Telemetry.embedding_latency.record(145, attributes: { 'provider' => 'ollama', 'status' => 'success' })
+      #   Telemetry.embedding_latency.record(145, attributes: { 'provider' => 'lms', 'status' => 'success' })
       #
       def embedding_latency
         @embedding_latency ||= meter.create_histogram(
@@ -156,7 +156,7 @@ class HTM
       # @return [OpenTelemetry::Metrics::Histogram, NullInstrument]
       #
       # @example Record latency
-      #   Telemetry.tag_latency.record(250, attributes: { 'provider' => 'ollama', 'status' => 'success' })
+      #   Telemetry.tag_latency.record(250, attributes: { 'provider' => 'lms', 'status' => 'success' })
       #
       def tag_latency
         @tag_latency ||= meter.create_histogram(
@@ -208,7 +208,7 @@ class HTM
       # @return [Object] The result of the block
       #
       # @example Measure embedding generation
-      #   result = Telemetry.measure(Telemetry.embedding_latency, 'provider' => 'ollama') do
+      #   result = Telemetry.measure(Telemetry.embedding_latency, 'provider' => 'lms') do
       #     generate_embedding(text)
       #   end
       #
