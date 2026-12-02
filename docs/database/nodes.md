@@ -2,7 +2,7 @@
 
 Core memory storage for conversation messages and context
 
-**Kind:** table · **Primary key:** id · **Rows:** ~2,001 (estimate) · **Size:** 40.4 MB
+**Kind:** table · **Primary key:** id · **Rows:** ~2,002 (estimate) · **Size:** 36.5 MB
 
 ## Relations
 
@@ -23,22 +23,22 @@ Solid edges are database foreign keys; dashed edges are polymorphic associations
 
 ## Columns
 
-| Column              | Type                     | Null | Default                           | Key               | Description                                                         |
-| ------------------- | ------------------------ | ---- | --------------------------------- | ----------------- | ------------------------------------------------------------------- |
-| id                  | bigint                   | NO   | nextval('nodes_id_seq'::regclass) | PK                |                                                                     |
-| content             | text                     | NO   |                                   |                   | The conversation message/utterance content                          |
-| access_count        | integer                  | NO   | 0                                 |                   | Number of times this node has been accessed/retrieved               |
-| created_at          | timestamp with time zone | YES  | CURRENT_TIMESTAMP                 |                   | When this memory was created                                        |
-| updated_at          | timestamp with time zone | YES  | CURRENT_TIMESTAMP                 |                   | When this memory was last modified                                  |
-| last_accessed       | timestamp with time zone | YES  | CURRENT_TIMESTAMP                 |                   | When this memory was last accessed                                  |
-| token_count         | integer                  | YES  |                                   |                   | Number of tokens in the content (for context budget management)     |
-| embedding           | vector(2000)             | YES  |                                   |                   | Vector embedding (max 2000 dimensions) for semantic search          |
-| embedding_dimension | integer                  | YES  |                                   |                   | Actual number of dimensions used in the embedding vector (max 2000) |
-| content_hash        | character varying(64)    | YES  |                                   | UQ                | SHA-256 hash of content for deduplication                           |
-| deleted_at          | timestamp with time zone | YES  |                                   |                   | Soft delete timestamp - node is considered deleted when set         |
-| source_id           | bigint                   | YES  |                                   | FK → file_sources | Reference to source file (for file-loaded nodes)                    |
-| chunk_position      | integer                  | YES  |                                   |                   | Position within source file (0-indexed)                             |
-| metadata            | jsonb                    | NO   | {}                                |                   | Flexible metadata storage (memory_type, importance, source, etc.)   |
+| Column              | Type                     | Null | Default                           | Key               | Description                                                                                            |
+| ------------------- | ------------------------ | ---- | --------------------------------- | ----------------- | ------------------------------------------------------------------------------------------------------ |
+| id                  | bigint                   | NO   | nextval('nodes_id_seq'::regclass) | PK                |                                                                                                        |
+| content             | text                     | NO   |                                   |                   | The conversation message/utterance content                                                             |
+| access_count        | integer                  | NO   | 0                                 |                   | Number of times this node has been accessed/retrieved                                                  |
+| created_at          | timestamp with time zone | YES  | CURRENT_TIMESTAMP                 |                   | When this memory was created                                                                           |
+| updated_at          | timestamp with time zone | YES  | CURRENT_TIMESTAMP                 |                   | When this memory was last modified                                                                     |
+| last_accessed       | timestamp with time zone | YES  | CURRENT_TIMESTAMP                 |                   | When this memory was last accessed                                                                     |
+| token_count         | integer                  | YES  |                                   |                   | Number of tokens in the content (for context budget management)                                        |
+| embedding           | sparsevec(2000)          | YES  |                                   |                   | Sparse vector embedding (sparsevec, 2000 dimensions, at most 1000 non-zero values) for semantic search |
+| embedding_dimension | integer                  | YES  |                                   |                   | Actual number of dimensions used in the embedding vector (max 2000)                                    |
+| content_hash        | character varying(64)    | YES  |                                   | UQ                | SHA-256 hash of content for deduplication                                                              |
+| deleted_at          | timestamp with time zone | YES  |                                   |                   | Soft delete timestamp - node is considered deleted when set                                            |
+| source_id           | bigint                   | YES  |                                   | FK → file_sources | Reference to source file (for file-loaded nodes)                                                       |
+| chunk_position      | integer                  | YES  |                                   |                   | Position within source file (0-indexed)                                                                |
+| metadata            | jsonb                    | NO   | {}                                |                   | Flexible metadata storage (memory_type, importance, source, etc.)                                      |
 
 ## Indexes
 
@@ -83,8 +83,9 @@ Solid edges are database foreign keys; dashed edges are polymorphic associations
 
 ## Migrations
 
-| Version | Migration                                              | Changes to this table                                                                                                                                                                                                                                                            |
-| ------- | ------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 00004   | [create_nodes](../../db/migrate/00004_create_nodes.rb) | `create_table`, `add_index created_at`, `add_index updated_at`, `add_index last_accessed`, `add_index access_count`, `add_index content_hash`, `add_index deleted_at`, `add_index source_id`, `add_index [source_id, chunk_position]`, `CREATE INDEX (SQL)`, `ALTER TABLE (SQL)` |
+| Version | Migration                                                                                  | Changes to this table                                                                                                                                                                                                                                                            |
+| ------- | ------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 00004   | [create_nodes](../../db/migrate/00004_create_nodes.rb)                                     | `create_table`, `add_index created_at`, `add_index updated_at`, `add_index last_accessed`, `add_index access_count`, `add_index content_hash`, `add_index deleted_at`, `add_index source_id`, `add_index [source_id, chunk_position]`, `CREATE INDEX (SQL)`, `ALTER TABLE (SQL)` |
+| 00010   | [convert_embedding_to_sparsevec](../../db/migrate/00010_convert_embedding_to_sparsevec.rb) | `UPDATE (SQL)`, `CREATE INDEX (SQL)`                                                                                                                                                                                                                                             |
 
 [Back to the index](INDEX.md)

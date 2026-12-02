@@ -405,7 +405,7 @@ class HybridSearchRRFTest < Minitest::Test
 
     sql = ltm.send(:build_hybrid_cte_sql,
                    query_literal: HTM.db.literal("test query"),
-                   embedding_literal: HTM.db.literal("[0.1,0.2,0.3]"),
+                   embedding_literal: HTM.db.literal("{1:0.1,2:0.2,3:0.3}/2000"),
                    tag_literals: nil,
                    additional_sql: "",
                    additional_sql_n: "",
@@ -450,7 +450,7 @@ class HybridSearchRRFTest < Minitest::Test
 
     sql = ltm.send(:build_hybrid_cte_sql,
                    query_literal: HTM.db.literal("test query"),
-                   embedding_literal: HTM.db.literal("[0.1,0.2,0.3]"),
+                   embedding_literal: HTM.db.literal("{1:0.1,2:0.2,3:0.3}/2000"),
                    tag_literals: "'database:postgresql'",
                    additional_sql: "",
                    additional_sql_n: "",

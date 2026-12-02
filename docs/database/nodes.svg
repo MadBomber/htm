@@ -60,10 +60,10 @@
 <text xml:space="preserve" text-anchor="start" x="372.75" y="-212.6" font-family="Arial" font-size="12.00" fill="#9aa4b2">[integer]</text>
 </a>
 </g>
-<g id="a_node1_8"><a xlink:href="nodes.md" xlink:title="Vector embedding (max 2000 dimensions) for semantic search">
+<g id="a_node1_8"><a xlink:href="nodes.md" xlink:title="Sparse vector embedding (sparsevec, 2000 dimensions, at most 1000 non&#45;zero values) for semantic search">
 <polygon fill="none" stroke="#c8d1dc" points="297.5,-173.5 297.5,-201.75 531.25,-201.75 531.25,-173.5 297.5,-173.5"/>
 <text xml:space="preserve" text-anchor="start" x="304.5" y="-184.35" font-family="Arial" font-size="12.00" fill="#e6e6e6">embedding </text>
-<text xml:space="preserve" text-anchor="start" x="367.5" y="-184.35" font-family="Arial" font-size="12.00" fill="#9aa4b2">[vector(2000)]</text>
+<text xml:space="preserve" text-anchor="start" x="367.5" y="-184.35" font-family="Arial" font-size="12.00" fill="#9aa4b2">[sparsevec(2000)]</text>
 </a>
 </g>
 <g id="a_node1_9"><a xlink:href="nodes.md" xlink:title="Actual number of dimensions used in the embedding vector (max 2000)">

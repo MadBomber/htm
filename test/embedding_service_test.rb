@@ -26,7 +26,6 @@ class EmbeddingServiceTest < Minitest::Test
     assert result.key?(:embedding)
     assert result.key?(:dimension)
     assert result.key?(:storage_embedding)
-    assert result.key?(:storage_dimension)
   end
 
   def test_generate_returns_correct_dimensions
@@ -38,34 +37,39 @@ class EmbeddingServiceTest < Minitest::Test
     result = HTM::EmbeddingService.generate("test content")
 
     assert_equal 512, result[:dimension]
-    assert_equal HTM::EmbeddingService.max_dimension, result[:storage_dimension]
   end
 
-  def test_generate_pads_embedding_to_max_dimension
+  def test_generate_stores_sparsevec_without_padding
     HTM.configuration.embedding_generator = lambda { |_text|
-      [0.1, 0.2, 0.3]  # Only 3 dimensions
+      [0.1, 0.0, 0.3]
     }
 
     result = HTM::EmbeddingService.generate("test content")
 
-    # Original dimension should be 3
     assert_equal 3, result[:dimension]
-    # Storage should be padded to MAX_DIMENSION
-    assert_equal HTM::EmbeddingService.max_dimension, result[:storage_dimension]
-    # Storage format should contain all 2000 values
-    assert_match(/^\[.*\]$/, result[:storage_embedding])
+    assert_equal "{1:0.1,3:0.3}/#{HTM::SqlBuilder::MAX_EMBEDDING_DIMENSION}", result[:storage_embedding]
   end
 
   def test_generate_truncates_oversized_embeddings
-    oversized = Array.new(3000) { |i| i * 0.001 }
+    # Mostly zeros so the truncated embedding stays under the non-zero limit
+    oversized = Array.new(3000) { |i| (i % 10).zero? ? 0.5 : 0.0 }
 
     HTM.configuration.embedding_generator = ->(_text) { oversized }
 
     result = HTM::EmbeddingService.generate("test content")
 
-    # Should truncate to MAX_DIMENSION
     assert_equal HTM::EmbeddingService.max_dimension, result[:dimension]
-    assert_equal HTM::EmbeddingService.max_dimension, result[:storage_dimension]
+  end
+
+  def test_generate_rejects_embeddings_with_too_many_nonzero_values
+    HTM.configuration.embedding_generator = lambda { |_text|
+      Array.new(HTM::SqlBuilder::MAX_SPARSE_NONZERO + 1) { 0.5 }
+    }
+
+    error = assert_raises(HTM::EmbeddingError) do
+      HTM::EmbeddingService.generate("test content")
+    end
+    assert_match(/non-zero values/, error.message)
   end
 
   # Validation tests
@@ -119,30 +123,23 @@ class EmbeddingServiceTest < Minitest::Test
 
   # Storage formatting tests
 
-  def test_format_for_storage_produces_valid_format
+  def test_format_for_storage_produces_sparsevec_literal
     embedding = [0.1, -0.2, 0.3]
     result = HTM::EmbeddingService.format_for_storage(embedding)
 
-    assert_equal "[0.1,-0.2,0.3]", result
+    assert_equal "{1:0.1,2:-0.2,3:0.3}/#{HTM::SqlBuilder::MAX_EMBEDDING_DIMENSION}", result
   end
 
-  def test_pad_embedding_pads_short_embeddings
+  def test_truncate_embedding_keeps_short_embeddings
     short = [1.0, 2.0, 3.0]
-    padded = HTM::EmbeddingService.pad_embedding(short)
 
-    assert_equal HTM::EmbeddingService.max_dimension, padded.length
-    assert_equal 1.0, padded[0]
-    assert_equal 2.0, padded[1]
-    assert_equal 3.0, padded[2]
-    assert_equal 0.0, padded[3]
-    assert_equal 0.0, padded[-1]
+    assert_equal short, HTM::EmbeddingService.truncate_embedding(short)
   end
 
-  def test_pad_embedding_returns_original_if_already_max
-    full = Array.new(HTM::EmbeddingService.max_dimension) { |i| i * 0.001 }
-    padded = HTM::EmbeddingService.pad_embedding(full)
+  def test_truncate_embedding_cuts_to_max_dimension
+    long = Array.new(HTM::EmbeddingService.max_dimension + 5) { |i| i * 0.001 }
 
-    assert_equal full, padded
+    assert_equal HTM::EmbeddingService.max_dimension, HTM::EmbeddingService.truncate_embedding(long).length
   end
 
   # Circuit breaker tests

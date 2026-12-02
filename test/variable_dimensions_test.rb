@@ -44,16 +44,12 @@ class VariableDimensionsTest < Minitest::Test
     end
   end
 
-  def test_embedding_service_pads_to_max_dimensions
-    service = HTM::EmbeddingService
+  def test_embedding_service_stores_any_dimension_without_padding
+    small_embedding = Array.new(100) { rand(0.1..1.0) }
+    stored = HTM::EmbeddingService.format_for_storage(small_embedding)
 
-    # Small embedding should be padded
-    small_embedding = Array.new(100) { rand(-1.0..1.0) }
-    padded = service.pad_embedding(small_embedding)
-
-    assert_equal HTM::EmbeddingService.max_dimension, padded.length
-    assert_equal small_embedding, padded[0...100]
-    assert_equal Array.new(1900, 0.0), padded[100..]
+    assert_equal 100, stored.scan(/\d+:/).size
+    assert stored.end_with?("}/#{HTM::LongTermMemory::MAX_VECTOR_DIMENSION}")
   end
 
   def test_tag_service_validates_format

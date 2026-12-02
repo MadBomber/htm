@@ -139,8 +139,7 @@ class HTM
         query_embedding = embedding_service.embed(query)
         has_embedding   = query_embedding.is_a?(Array) && query_embedding.any?
         embedding_literal = if has_embedding
-                              padded = HTM::SqlBuilder.pad_embedding(query_embedding)
-                              HTM.db.literal(HTM::SqlBuilder.sanitize_embedding(padded))
+                              HTM.db.literal(HTM::SqlBuilder.sanitize_embedding(query_embedding))
                             end
         tag_literals = search_tags.any? ? search_tags.map { |t| HTM.db.literal(t) }.join(', ') : nil
         { query_literal: query_literal, embedding_literal: embedding_literal, tag_literals: tag_literals }
@@ -280,7 +279,7 @@ class HTM
         <<~SQL.chomp
           vector_rerank AS (
             SELECT id,
-                   1 - (embedding <=> #{embedding_literal}::vector) as similarity
+                   1 - (embedding <=> #{embedding_literal}::sparsevec) as similarity
             FROM nodes
             WHERE id IN (SELECT id FROM all_candidate_ids)
             AND embedding IS NOT NULL
@@ -359,8 +358,7 @@ class HTM
           return []
         end
 
-        padded_embedding = HTM::SqlBuilder.pad_embedding(query_embedding)
-        embedding_str = HTM::SqlBuilder.sanitize_embedding(padded_embedding)
+        embedding_str = HTM::SqlBuilder.sanitize_embedding(query_embedding)
 
         # Build filter conditions
         timeframe_condition = HTM::SqlBuilder.timeframe_condition(timeframe)
@@ -376,10 +374,10 @@ class HTM
         embedding_literal = HTM.db.literal(embedding_str)
         sql = <<~SQL
           SELECT id, content, access_count, created_at, token_count,
-                 1 - (embedding <=> #{embedding_literal}::vector) as similarity
+                 1 - (embedding <=> #{embedding_literal}::sparsevec) as similarity
           FROM nodes
           #{where_clause}
-          ORDER BY embedding <=> #{embedding_literal}::vector
+          ORDER BY embedding <=> #{embedding_literal}::sparsevec
           LIMIT ?
         SQL
 

@@ -59,12 +59,7 @@ class HTM
             }
           else
             # Prepare embedding if provided
-            embedding_str = nil
-            if embedding
-              # Use centralized padding and sanitization
-              padded_embedding = HTM::SqlBuilder.pad_embedding(embedding)
-              embedding_str = HTM::SqlBuilder.sanitize_embedding(padded_embedding)
-            end
+            embedding_str = embedding && HTM::SqlBuilder.sanitize_embedding(embedding)
 
             # Create new node
             node = HTM::Models::Node.create(
@@ -72,6 +67,7 @@ class HTM
               content_hash: content_hash,
               token_count: token_count,
               embedding: embedding_str,
+              embedding_dimension: embedding&.length,
               metadata: metadata
             )
 

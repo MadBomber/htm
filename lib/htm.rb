@@ -755,7 +755,7 @@ class HTM
     # Generate embedding using EmbeddingService
     #
     # @param text [String] Text to embed
-    # @return [Array<Float>] Embedding vector (original, not padded)
+    # @return [Array<Float>] Embedding vector as returned by the provider
     #
     def embed(text)
       result = HTM::EmbeddingService.generate(text)

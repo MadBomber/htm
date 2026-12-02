@@ -2,7 +2,7 @@
 
 Join table connecting nodes to tags (many-to-many)
 
-**Kind:** table · **Primary key:** id · **Rows:** ~6,292 (estimate) · **Size:** 1.5 MB
+**Kind:** table · **Primary key:** id · **Rows:** ~10,691 (estimate) · **Size:** 2.2 MB
 
 ## Relations
 

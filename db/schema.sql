@@ -258,7 +258,7 @@ CREATE TABLE public.nodes (
     updated_at timestamp with time zone DEFAULT CURRENT_TIMESTAMP,
     last_accessed timestamp with time zone DEFAULT CURRENT_TIMESTAMP,
     token_count integer,
-    embedding public.vector(2000),
+    embedding public.sparsevec(2000),
     embedding_dimension integer,
     content_hash character varying(64),
     deleted_at timestamp with time zone,
@@ -316,7 +316,7 @@ COMMENT ON COLUMN public.nodes.token_count IS 'Number of tokens in the content (
 -- Name: COLUMN nodes.embedding; Type: COMMENT; Schema: public; Owner: -
 --
 
-COMMENT ON COLUMN public.nodes.embedding IS 'Vector embedding (max 2000 dimensions) for semantic search';
+COMMENT ON COLUMN public.nodes.embedding IS 'Sparse vector embedding (sparsevec, 2000 dimensions, at most 1000 non-zero values) for semantic search';
 
 --
 -- Name: COLUMN nodes.embedding_dimension; Type: COMMENT; Schema: public; Owner: -
@@ -781,7 +781,7 @@ CREATE INDEX idx_nodes_deleted_at ON public.nodes USING btree (deleted_at);
 -- Name: idx_nodes_embedding; Type: INDEX; Schema: public; Owner: -
 --
 
-CREATE INDEX idx_nodes_embedding ON public.nodes USING hnsw (embedding public.vector_cosine_ops) WITH (m='16', ef_construction='64');
+CREATE INDEX idx_nodes_embedding ON public.nodes USING hnsw (embedding public.sparsevec_cosine_ops) WITH (m='16', ef_construction='64');
 
 --
 -- Name: idx_nodes_last_accessed; Type: INDEX; Schema: public; Owner: -
@@ -932,4 +932,4 @@ ALTER TABLE ONLY public.robot_nodes
 -- PostgreSQL database dump complete
 --
 
-\unrestrict w7upGmgsSOptbQDRWSmlGQx3H1ForwMj2X115QW1LhH1csS9lg06winM4mrfbpS
+\unrestrict r5HVxKizRFgLe6GIzMSgfBsbNFwhx5tQNnapiYumLc0fRS1kd6bKviejpcFJVgn

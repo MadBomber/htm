@@ -6,7 +6,7 @@ class HTM
   # Provides class methods for building SQL conditions for:
   # - Timeframe filtering (single range or multiple ranges)
   # - Metadata filtering (JSONB containment)
-  # - Embedding sanitization and padding (SQL injection prevention)
+  # - Embedding conversion to pgvector sparsevec literals (SQL injection prevention)
   # - LIKE pattern sanitization (wildcard injection prevention)
   #
   # All methods use proper escaping and parameterization to prevent SQL injection.
@@ -21,63 +21,93 @@ class HTM
   #
   # @example Sanitize an embedding
   #   HTM::SqlBuilder.sanitize_embedding([0.1, 0.2, 0.3])
-  #   # => "[0.1,0.2,0.3]"
+  #   # => "{1:0.1,2:0.2,3:0.3}/2000"
   #
   # @example Sanitize a LIKE pattern
   #   HTM::SqlBuilder.sanitize_like_pattern("test%pattern")
   #   # => "test\\%pattern"
   #
   class SqlBuilder
-    # Maximum embedding dimension supported by pgvector with HNSW index
+    # Declared dimension of the nodes.embedding sparsevec column
     MAX_EMBEDDING_DIMENSION = 2000
 
+    # pgvector's HNSW index on sparsevec accepts at most this many non-zero elements
+    MAX_SPARSE_NONZERO = 1000
+
     class << self
-      # Sanitize embedding for SQL use
+      # Convert an embedding to a pgvector sparsevec literal
       #
-      # Validates that all values are numeric and converts to safe PostgreSQL vector format.
-      # This prevents SQL injection by ensuring only valid numeric values are included.
+      # Validates that all values are finite numbers, drops zeros, and writes the
+      # remaining values with 1-based positions. Only numbers reach the SQL, so
+      # the result is safe to bind or quote.
       #
-      # @param embedding [Array<Numeric>] Embedding vector
-      # @return [String] Sanitized vector string for PostgreSQL (e.g., "[0.1,0.2,0.3]")
-      # @raise [ArgumentError] If embedding contains non-numeric values
+      # @param embedding [Array<Numeric>] Dense embedding vector
+      # @param dimension [Integer] Declared sparsevec dimension
+      # @return [String] Sparsevec literal (e.g., "{1:0.1,3:0.3}/2000")
+      # @raise [ArgumentError] If the embedding is empty, too long, or not numeric
       #
-      def sanitize_embedding(embedding)
-        unless embedding.is_a?(Array)
-          raise ArgumentError, "Embedding must be an Array, got #{embedding.class}"
-        end
+      def sanitize_embedding(embedding, dimension: MAX_EMBEDDING_DIMENSION)
+        validate_embedding!(embedding, dimension)
 
-        if embedding.empty?
-          raise ArgumentError, "Embedding cannot be empty"
-        end
-
-        # Find invalid values for detailed error message
-        invalid_indices = []
+        pairs = []
         embedding.each_with_index do |v, i|
-          unless v.is_a?(Numeric) && v.respond_to?(:finite?) && v.finite?
-            invalid_indices << i
-          end
+          f = v.to_f
+          pairs << "#{i + 1}:#{f}" unless f.zero?
         end
 
-        unless invalid_indices.empty?
-          sample = invalid_indices.first(5).map { |i| "index #{i}: #{embedding[i].inspect}" }.join(", ")
+        "{#{pairs.join(',')}}/#{dimension}"
+      end
+
+      # Parse a pgvector sparsevec literal into a dense Array
+      #
+      # @param raw [String, Array, nil] Sparsevec text (e.g., "{1:0.1,3:0.3}/2000")
+      # @param length [Integer, nil] Length of the returned Array; defaults to the
+      #   highest non-zero position
+      # @return [Array<Float>, nil] Dense embedding
+      #
+      def parse_embedding(raw, length: nil)
+        return nil if raw.nil?
+        return raw.map(&:to_f) if raw.is_a?(Array)
+
+        body = raw.to_s[/\{([^}]*)\}/, 1] or raise ArgumentError, "Not a sparsevec literal: #{raw.to_s[0, 40]}"
+        pairs = body.split(',').map do |pair|
+          index, value = pair.split(':')
+          [index.to_i - 1, value.to_f]
+        end
+
+        size = length || (pairs.empty? ? 0 : pairs.map(&:first).max + 1)
+        dense = Array.new(size, 0.0)
+        pairs.each { |index, value| dense[index] = value if index < size }
+        dense
+      end
+
+      # Raise unless +embedding+ can be stored as a sparsevec of +dimension+
+      #
+      # @param embedding [Array<Numeric>] Dense embedding vector
+      # @param dimension [Integer] Declared sparsevec dimension
+      # @raise [ArgumentError] If the embedding is invalid
+      #
+      def validate_embedding!(embedding, dimension = MAX_EMBEDDING_DIMENSION)
+        raise ArgumentError, "Embedding must be an Array, got #{embedding.class}" unless embedding.is_a?(Array)
+        raise ArgumentError, "Embedding cannot be empty" if embedding.empty?
+
+        if embedding.length > dimension
+          raise ArgumentError, "Embedding has #{embedding.length} dimensions, more than #{dimension}"
+        end
+
+        invalid = embedding.each_index.reject do |i|
+          v = embedding[i]
+          v.is_a?(Numeric) && v.respond_to?(:finite?) && v.finite?
+        end
+        unless invalid.empty?
+          sample = invalid.first(5).map { |i| "index #{i}: #{embedding[i].inspect}" }.join(", ")
           raise ArgumentError, "Embedding contains invalid values at #{sample}"
         end
 
-        "[#{embedding.map(&:to_f).join(',')}]"
-      end
+        nonzero = embedding.count { !it.to_f.zero? }
+        return if nonzero <= MAX_SPARSE_NONZERO
 
-      # Pad embedding to target dimension
-      #
-      # Pads embedding with zeros to reach the target dimension for pgvector compatibility.
-      #
-      # @param embedding [Array<Numeric>] Embedding vector
-      # @param target_dimension [Integer] Target dimension (default: MAX_EMBEDDING_DIMENSION)
-      # @return [Array<Numeric>] Padded embedding
-      #
-      def pad_embedding(embedding, target_dimension: MAX_EMBEDDING_DIMENSION)
-        return embedding if embedding.length >= target_dimension
-
-        embedding + Array.new(target_dimension - embedding.length, 0.0)
+        raise ArgumentError, "Embedding has #{nonzero} non-zero values; the sparsevec HNSW index allows #{MAX_SPARSE_NONZERO}"
       end
 
       # Sanitize a string for use in SQL LIKE patterns

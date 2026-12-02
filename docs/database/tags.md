@@ -2,7 +2,7 @@
 
 Unique tag names for categorization
 
-**Kind:** table · **Primary key:** id · **Rows:** ~1,096 (estimate) · **Size:** 1.4 MB
+**Kind:** table · **Primary key:** id · **Rows:** ~2,441 (estimate) · **Size:** 1.7 MB
 
 ## Relations
 

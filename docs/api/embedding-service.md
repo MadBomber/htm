@@ -20,7 +20,8 @@ The chat-only providers (`:anthropic`, `:apfel`, `:claude_code`, `:codex`, `:cop
 **Architecture:**
 - Ruby application generates embeddings via RubyLLM
 - RubyLLM handles provider-specific API calls
-- Embeddings are padded to `embedding.max_dimension` (2000) and passed to PostgreSQL during INSERT
+- Embeddings are stored unpadded as a pgvector `sparsevec(2000)`: only non-zero values are written, so a 768-dimension embedding takes no space for the other 1,232 positions
+- The sparsevec HNSW index accepts at most 1,000 non-zero values per vector (`HTM::SqlBuilder::MAX_SPARSE_NONZERO`), so dense models with more than 1,000 dimensions (e.g. OpenAI's 1536-dimension `text-embedding-3-small`) are rejected with `HTM::EmbeddingError`
 - `GenerateEmbeddingJob` calls the service in the background after a node is saved (ADR-016)
 
 ## Class Definition
@@ -29,7 +30,7 @@ The chat-only providers (`:anthropic`, `:apfel`, `:claude_code`, `:codex`, `:cop
 class HTM::EmbeddingService
   def self.generate(text)              # => Hash
   def self.validate_embedding!(embedding)
-  def self.pad_embedding(embedding)    # => Array<Float>
+  def self.truncate_embedding(embedding) # => Array<Float>
   def self.format_for_storage(embedding) # => String
   def self.max_dimension               # => Integer
   def self.circuit_breaker             # => HTM::CircuitBreaker
@@ -83,12 +84,11 @@ HTM::EmbeddingService.generate(text) → Hash
 |-----|------|-------------|
 | `:embedding` | Array<Float> | Embedding as returned by the provider (truncated if over the max) |
 | `:dimension` | Integer | Its dimension |
-| `:storage_embedding` | String | Padded embedding formatted for pgvector |
-| `:storage_dimension` | Integer | Padded dimension (`max_dimension`) |
+| `:storage_embedding` | String | pgvector sparsevec literal, e.g. `"{1:0.1,2:0.2}/2000"` |
 
 #### Raises
 
-- `HTM::EmbeddingError` - If the provider call fails or the response is invalid
+- `HTM::EmbeddingError` - If the provider call fails, the response is invalid, or it has more than 1,000 non-zero values
 - `HTM::CircuitBreakerOpenError` - If too many recent calls have failed
 
 #### Examples
@@ -119,17 +119,17 @@ end
 
 Raises `HTM::EmbeddingError` unless the value is a non-empty Array of finite numbers.
 
-### `pad_embedding(embedding)` {: #pad_embedding }
+### `truncate_embedding(embedding)` {: #truncate_embedding }
 
-Pads an embedding with `0.0` up to `max_dimension`. Embeddings already at or above the maximum are returned unchanged.
+Cuts an embedding down to `max_dimension` values, logging a warning when values are dropped. Shorter embeddings are returned unchanged.
 
 ### `format_for_storage(embedding)` {: #format_for_storage }
 
-Formats an embedding as a pgvector literal, e.g. `"[0.1,0.2,0.3]"`.
+Formats an embedding as a pgvector sparsevec literal with 1-based positions and zeros dropped, e.g. `[0.1, 0.0, 0.3]` becomes `"{1:0.1,3:0.3}/2000"`. Delegates to `HTM::SqlBuilder.sanitize_embedding`, raising `HTM::EmbeddingError` instead of `ArgumentError`.
 
 ### `max_dimension` {: #max_dimension }
 
-Returns `HTM.configuration.max_embedding_dimension` (default 2000).
+Returns `HTM.configuration.max_embedding_dimension` (default 2000), capped at the column's declared dimension (`HTM::SqlBuilder::MAX_EMBEDDING_DIMENSION`).
 
 ### `circuit_breaker` / `reset_circuit_breaker!` {: #circuit_breaker }
 

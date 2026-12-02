@@ -133,7 +133,7 @@ class HTM
     #
     def embed!(node)
       result = HTM::EmbeddingService.generate(node.content)
-      node.update(embedding: result[:storage_embedding])
+      node.update(embedding: result[:storage_embedding], embedding_dimension: result[:dimension])
     end
 
     # Extract +node+'s propositions and store each as a proposition node
