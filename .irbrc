@@ -26,7 +26,7 @@ HTM.configure do |config|
   config.embedding.model = 'text-embedding-nomic-embed-text-v1.5'
   config.embedding.dimensions = 768
   config.tag.provider = :lms
-  config.tag.model = 'google/gemma-3-4b'
+  config.tag.model = 'openai/gpt-oss-20b'
 end
 puts "✓ HTM configured (inline jobs, LM Studio provider at #{HTM.config.lms_url})"
 
@@ -65,7 +65,7 @@ def llm(provider: :lms)
   RubyLLM
 end
 
-def chat(message, model: 'google/gemma-3-4b', provider: :lms)
+def chat(message, model: 'openai/gpt-oss-20b', provider: :lms)
   llm(provider:).chat(model:, provider:).ask(message).content
 end
 

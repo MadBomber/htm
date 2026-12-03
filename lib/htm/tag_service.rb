@@ -235,6 +235,7 @@ class HTM
     # Skips:
     # - Proper nouns and technical terms (Rails, MkDocs, etc.)
     # - Words ending in -ics (analytics, robotics, etc.)
+    # - Words ending in -sis (diagnosis, necropsis, etc.)
     # - Words that don't end in common plural patterns
     #
     # @param tag [String] Tag with potentially plural levels
@@ -276,6 +277,10 @@ class HTM
 
       # Skip words ending in -ss (class, access, etc.)
       return level if level.end_with?('ss')
+
+      # Skip words ending in -sis: singular medical and scientific terms
+      # (diagnosis, necropsis, dyserythropoiesis), never plurals
+      return level if level.end_with?('sis')
 
       # Skip single-letter or very short words
       return level if level.length <= 2

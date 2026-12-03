@@ -147,7 +147,8 @@ class HTM
         restore = keep.include?(plural.delete('-')) ||
                   (plural.end_with?(*HTM::TagService::NEVER_PLURAL_SUFFIXES) &&
                    !level.end_with?(*HTM::TagService::NEVER_PLURAL_SUFFIXES)) ||
-                  skip_list_plural?(level)
+                  skip_list_plural?(level) ||
+                  plural.end_with?('sis') # necropsi -> necropsis
         restore ? plural : level
       end
 

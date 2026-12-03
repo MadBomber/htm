@@ -21,6 +21,12 @@ class RestorePluralNameTest < Minitest::Test
     assert_equal 'os:chromeos', restored('os:chromeo')
   end
 
+  def test_sis_terms_get_their_s_back
+    assert_equal 'medicine:genetics:dyserythropoiesis', restored('medicine:genetics:dyserythropoiesi')
+    assert_equal 'medicine:cell-death:necropsis', restored('medicine:cell-death:necropsi')
+    assert_equal 'medicine:diagnosis', restored('medicine:diagnosis')
+  end
+
   def test_ordinary_singulars_and_real_words_stay
     assert_equal 'web:framework:async-http', restored('web:framework:async-http')
     assert_equal 'web:async-io', restored('web:async-io')

@@ -226,6 +226,14 @@ class TagServiceTest < Minitest::Test
     assert_equal "religion:ethics", HTM::TagService.singularize_tag_levels("religion:ethics")
   end
 
+  def test_singularize_tag_levels_preserves_sis_words
+    # Words ending in -sis are singular medical and scientific terms
+    assert_equal "medicine:necropsis", HTM::TagService.singularize_tag_levels("medicine:necropsis")
+    assert_equal "hematology:dyserythropoiesis", HTM::TagService.singularize_tag_levels("hematology:dyserythropoiesis")
+    assert_equal "medicine:diagnosis", HTM::TagService.singularize_tag_levels("medicine:diagnosis")
+    assert_equal "biology:cell-mitosis", HTM::TagService.singularize_tag_levels("biology:cell-mitosis")
+  end
+
   def test_singularize_tag_levels_preserves_ous_words
     # Words ending in -ous are adjectives, not plurals
     assert_equal "victory:victorious", HTM::TagService.singularize_tag_levels("victory:victorious")
