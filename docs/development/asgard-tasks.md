@@ -134,6 +134,7 @@ Each export task takes an optional tag prefix.
 | `tags mermaid [PREFIX]` | Write a Mermaid flowchart to `tags.md` |
 | `tags svg [PREFIX]` | Write an SVG diagram (dark theme, transparent background) to `tags.svg` |
 | `tags export [PREFIX]` | Write `tags.txt`, `tags.md` and `tags.svg` |
+| `tags graph [PREFIX] [-o FILE] [--title TEXT]` | Write an interactive force-directed graph of the nodes under PREFIX and their shared-tag links (`node_relationships`) to one HTML file (default `tags_graph.html`). The data and d3 are embedded, so it opens from disk; if d3 cannot be downloaded the page loads it from the CDN |
 | `tags rebuild` | Delete every tag and extract them again for every node through the LLM (asks first) |
 | `tags restore_plurals [PREFIX] [--apply]` | List tags whose plural names the old singularizer trimmed (`alchemycm`, `ruby-on-rail`); `--apply` renames them, subtrees included |
 | `tags cleanup` | Soft delete node_tags rows of deleted nodes and tags with no active nodes (asks first) |

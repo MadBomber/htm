@@ -171,5 +171,6 @@ end
 require_relative "admin/database_commands"
 require_relative "admin/enrich_commands"
 require_relative "admin/tag_commands"
+require_relative "admin/tag_graph"
 require_relative "admin/file_commands"
 require_relative "admin/yard_docs"

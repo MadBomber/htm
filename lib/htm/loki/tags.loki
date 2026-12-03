@@ -5,6 +5,7 @@
 #   asgard tags tree                # the whole hierarchy as text
 #   asgard tags tree database       # only tags under database
 #   asgard tags export ai           # tags.txt, tags.md and tags.svg for ai*
+#   asgard tags graph medicine      # interactive node graph in tags_graph.html
 
 require_relative "../loki"
 
@@ -23,6 +24,11 @@ class HTMTagsCommands < Tasks
   desc "export [PREFIX]", "Export the tags to tags.txt, tags.md and tags.svg"
   def export(prefix = nil) = htm_task { it::TagCommands.export(prefix) }
 
+  desc "graph [PREFIX]", "Write an interactive graph of the nodes under PREFIX and their shared-tag links to one HTML file"
+  method_option :output, type: :string, default: "tags_graph.html", aliases: "-o", desc: "File to write"
+  method_option :title, type: :string, desc: "Page title (default names the prefix)"
+  def graph(prefix = nil) = htm_task { it::TagGraph.write(prefix, path: options[:output], title: options[:title]) }
+
   desc "rebuild", "Delete every tag and extract them again for every node via the LLM (asks first)"
   def rebuild = htm_task { it::TagCommands.rebuild }
 
@@ -35,6 +41,6 @@ class HTMTagsCommands < Tasks
 end
 
 class Tasks
-  desc "tags SUBCOMMAND", "HTM tags: tree, mermaid, svg, export, rebuild, restore_plurals, cleanup"
+  desc "tags SUBCOMMAND", "HTM tags: tree, mermaid, svg, export, graph, rebuild, restore_plurals, cleanup"
   subcommand "tags", HTMTagsCommands
 end
