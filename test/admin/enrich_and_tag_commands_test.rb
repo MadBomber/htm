@@ -55,6 +55,21 @@ class EnrichProcessTagsTest < Minitest::Test
     assert_equal [@prefix, "#{@prefix}:b", leaf], @node.reload.tag_names.sort
   end
 
+  def test_process_tags_rebuilds_the_node_tag_links
+    related = []
+    only_this_node = HTM::Models::Node.where(id: @node.id)
+
+    HTM::Admin::EnrichCommands.stub(:nodes_without_tags, ->(*) { only_this_node }) do
+      HTM::TagService.stub(:extract, ["#{@prefix}:b"]) do
+        HTM::Jobs::GenerateRelationshipsJob.stub(:perform, ->(node_id:) { related << node_id }) do
+          HTM::Admin::EnrichCommands.process_tags(out: StringIO.new)
+        end
+      end
+    end
+
+    assert_equal [@node.id], related
+  end
+
   def test_process_tags_reports_nothing_pending
     out = StringIO.new
     result = HTM::Admin::EnrichCommands.stub(:nodes_without_tags, ->(*) { HTM::Models::Node.where(id: -1) }) do

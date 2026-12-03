@@ -439,8 +439,8 @@ class HTM
   # Load a single file into long-term memory
   #
   # Reads a text-based file (starting with markdown), chunks it by paragraph,
-  # and stores each chunk as a node. YAML frontmatter is preserved as metadata
-  # on the first chunk.
+  # and stores each chunk as a node. YAML frontmatter is parsed and stored on
+  # the file source (HTM::Models::FileSource#frontmatter), not in chunk text.
   #
   # @param path [String] Path to file
   # @param force [Boolean] Force re-sync even if mtime unchanged (default: false)

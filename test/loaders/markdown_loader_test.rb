@@ -96,7 +96,7 @@ class MarkdownLoaderTest < Minitest::Test
     assert_equal %w[ruby testing], source.frontmatter['tags']
   end
 
-  def test_load_file_prepends_frontmatter_to_first_chunk
+  def test_load_file_keeps_frontmatter_out_of_chunk_text
     content = <<~MD
       ---
       title: Test Doc
@@ -112,8 +112,9 @@ class MarkdownLoaderTest < Minitest::Test
     source = HTM::Models::FileSource[result[:file_source_id]]
     first_chunk = source.chunks.first
 
-    assert_includes first_chunk.content, 'title: Test Doc'
-    assert_includes first_chunk.content, 'First paragraph'
+    assert_equal 'Test Doc', source.frontmatter['title']
+    assert first_chunk.content.start_with?('First paragraph'), first_chunk.content
+    refute(source.chunks.any? { it.content.include?('title: Test Doc') })
   end
 
   # Skip unchanged files

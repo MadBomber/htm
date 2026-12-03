@@ -8,7 +8,7 @@ class HTM
     # Markdown file loader
     #
     # Loads markdown files into HTM long-term memory with support for:
-    # - YAML frontmatter parsing (stored as metadata on first chunk)
+    # - YAML frontmatter parsing (stored on the file source, not in chunk text)
     # - Paragraph-based chunking
     # - Re-sync on file changes (via mtime comparison)
     # - Duplicate detection via content_hash
@@ -63,8 +63,10 @@ class HTM
         end
 
         frontmatter, body = extract_frontmatter(content)
+        # The frontmatter is kept on the file source only: in chunk text it
+        # would be embedded, tagged and split into propositions as if it
+        # were part of the document
         chunks = @chunker.chunk_with_metadata(body)
-        prepend_frontmatter_to_chunk(frontmatter, chunks)
 
         source.save if is_new
         result = sync_chunks(source, chunks)
@@ -119,12 +121,6 @@ class HTM
         content = File.read(expanded_path, encoding: 'BINARY')
         HTM.logger.warn "File #{path} has non-UTF-8 encoding, some characters may be replaced"
         content.encode('UTF-8', invalid: :replace, undef: :replace, replace: '?')
-      end
-
-      def prepend_frontmatter_to_chunk(frontmatter, chunks)
-        return unless frontmatter.any? && chunks.any?
-        frontmatter_yaml = YAML.dump(frontmatter).sub(/\A---\n/, "---\n")
-        chunks[0][:text] = "#{frontmatter_yaml}---\n\n#{chunks[0][:text]}"
       end
 
       def update_existing_chunk(node, position, chunk_cursor)
