@@ -31,10 +31,10 @@ class StartupPromptTest < Minitest::Test
   end
 
   def test_mcp_guidance_only_when_asked
-    refute_includes render(user: nil), "RecallTool"
+    refute_includes render(user: nil), "get_working_memory"
 
     text = render(user: nil, channel: :mcp)
-    %w[SetRobotTool GetWorkingMemoryTool RecallTool RememberTool].each { assert_includes text, it }
+    %w[set_robot get_working_memory recall remember].each { assert_includes text, it }
   end
 
   def test_unknown_channel_raises

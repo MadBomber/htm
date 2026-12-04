@@ -36,11 +36,11 @@ class HTM
     MCP_TOOLS = <<~PROMPT
 
       Your long-term memory tools (HTM MCP server):
-      - SetRobotTool: call it first, with your name, so your memories are attributed to you.
-      - GetWorkingMemoryTool: restore what you were working on in a previous session.
-      - RecallTool: search memory (strategy "hybrid" finds both keyword and meaning matches).
-      - FindByTopicTool and SearchTagsTool: browse memory by tag.
-      - RememberTool: store a new memory, with tags.
+      - set_robot: call it first, with your name, so your memories are attributed to you.
+      - get_working_memory: restore what you were working on in a previous session.
+      - recall: search memory (strategy "hybrid" finds both keyword and meaning matches).
+      - find_by_topic and search_tags: browse memory by tag.
+      - remember: store a new memory, with tags.
     PROMPT
 
     # Guidance added for each way a robot reaches HTM

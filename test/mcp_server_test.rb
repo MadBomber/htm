@@ -594,7 +594,7 @@ class MCPServerTest < Minitest::Test
     content = HTM::MCP::StartupPromptResource.new.content
 
     assert_includes content, "You are #{HTM::MCP::Session.robot_name},"
-    assert_includes content, "RecallTool"
+    assert_includes content, "get_working_memory"
   end
 
   def test_startup_prompt_resource_before_set_robot
@@ -1005,9 +1005,7 @@ class MCPServerTest < Minitest::Test
     return if defined?(HTM::MCP::RESOURCES)
 
     # Load the MCP module files
-    require_relative '../lib/htm/mcp/tools'
-    require_relative '../lib/htm/mcp/group_tools'
-    require_relative '../lib/htm/mcp/resources'
+    require_relative '../lib/htm/mcp/server'
 
     # Set up a silent logger for tests
     HTM::MCP::Session.attach_logger(Logger.new(IO::NULL))

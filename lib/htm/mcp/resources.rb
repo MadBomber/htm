@@ -2,6 +2,7 @@
 
 require 'fast_mcp'
 require_relative 'tool_support'
+require_relative '../admin'
 
 class HTM
   module MCP
@@ -91,6 +92,46 @@ class HTM
       end
     end
 
+    # Resource: Active configuration (no credentials)
+    class ConfigResource < FastMcp::Resource
+      uri           "htm://config"
+      resource_name "HTM Configuration"
+      mime_type     "application/json"
+
+      def content
+        config = HTM.configuration
+        {
+          environment:          config.environment,
+          embedding:            { provider: config.embedding_provider, model: config.embedding_model,
+                                  dimensions: config.embedding_dimensions },
+          tag:                  { provider: config.tag_provider, model: config.tag_model },
+          proposition:          { provider: config.proposition_provider, model: config.proposition_model,
+                                  enabled: config.extract_propositions },
+          chunking:             { chunk_size: config.chunk_size, chunk_overlap: config.chunk_overlap },
+          job_backend:          config.job_backend,
+          week_start:           config.week_start,
+          robots:               HTM::Robots.settings.slice(:provider, :model, :teams, :batch_size, :idle_seconds)
+        }.to_json
+      end
+    end
+
+    # Resource: Loaded files
+    class FileSourcesResource < FastMcp::Resource
+      uri           "htm://files"
+      resource_name "HTM Loaded Files"
+      mime_type     "application/json"
+
+      def content
+        files = HTM::Models::FileSource.order(:file_path).all.map do |source|
+          { file_path: source.file_path, chunk_count: source.chunks_dataset.count,
+            sync_state: HTM::Admin::FileCommands.sync_state(source).to_s,
+            last_synced_at: source.last_synced_at&.iso8601 }
+        end
+
+        { count: files.length, totals: HTM::Admin::FileCommands.file_totals, files: }.to_json
+      end
+    end
+
     # Resource: Startup prompt telling the robot how to use its long-term memory
     class StartupPromptResource < FastMcp::Resource
       uri           "htm://prompts/startup"
@@ -115,7 +156,9 @@ class HTM
       MemoryStatsResource,
       TagHierarchyResource,
       RecentMemoriesResource,
-      RobotGroupsResource
+      RobotGroupsResource,
+      ConfigResource,
+      FileSourcesResource
     ].freeze
   end
 end

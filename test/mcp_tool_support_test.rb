@@ -2,9 +2,7 @@
 
 require "test_helper"
 require "fast_mcp"
-require "htm/mcp/tools"
-require "htm/mcp/group_tools"
-require "htm/mcp/resources"
+require "htm/mcp/server"
 
 # HTM::MCP::ToolSupport: the helpers the MCP tools share, without a database
 class MCPToolSupportTest < Minitest::Test
@@ -84,5 +82,42 @@ class MCPToolSupportTest < Minitest::Test
 
     assert_equal [false, true], result.values_at("fuzzy", "exact")
     ltm.verify
+  end
+
+  def test_tools_have_snake_case_names
+    assert_equal "set_robot", HTM::MCP::SetRobotTool.tool_name
+    assert_equal "get_group_working_memory", HTM::MCP::GetGroupWorkingMemoryTool.tool_name
+    assert_equal HTM::MCP::ALL_TOOLS.size, HTM::MCP::ALL_TOOLS.map(&:tool_name).uniq.size
+  end
+
+  def test_timeframe_input
+    assert_nil @host.timeframe_input(" ")
+    assert_equal :auto, @host.timeframe_input("AUTO")
+    assert_equal "last week", @host.timeframe_input("last week")
+
+    range = @host.timeframe_input("2026-01-01T00:00:00Z..2026-02-01T00:00:00Z")
+    assert_equal [Time.utc(2026, 1, 1), Time.utc(2026, 2, 1)], [range.begin, range.end]
+
+    since = @host.timeframe_input("2026-01-01")
+    assert_equal Time.parse("2026-01-01"), since.begin
+  end
+
+  def test_only_the_exact_word_confirms
+    assert_equal :confirmed, @host.htm_confirmation("confirmed")
+    assert_nil @host.htm_confirmation("yes")
+    assert_nil @host.htm_confirmation(nil)
+  end
+
+  def test_guarded_turns_errors_into_failures
+    result = JSON.parse(@host.guarded { raise ArgumentError, "bad" })
+
+    assert_equal({ "success" => false, "error" => "bad" }, result)
+  end
+
+  def test_robot_team_tools_reject_unknown_teams
+    result = JSON.parse(HTM::MCP::RobotTeamsStatusTool.new.call(teams: ["janitor"]))
+
+    refute result["success"]
+    assert_match(/Unknown team\(s\): janitor/, result["error"])
   end
 end

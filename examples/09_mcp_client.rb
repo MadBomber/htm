@@ -47,10 +47,9 @@ class HTMMemoryServer < RubyLLM::MCP
   timeout 60 # seconds; embedding generation can be slow on a cold model
 end
 
-# FastMcp names HTM's tools after their classes (e.g. HTMMCPStatsTool),
-# so look tools up by suffix.
-def find_tool(tools, suffix)
-  tools.find { |tool| tool.name.end_with?(suffix) }
+# Look a tool up by its MCP name (e.g. 'set_robot')
+def find_tool(tools, name)
+  tools.find { |tool| tool.name == name }
 end
 
 class HTMMcpClient
@@ -156,15 +155,15 @@ class HTMMcpClient
   def set_robot_identity
     puts 'Setting robot identity on MCP server...'
 
-    # Find the SetRobotTool
-    set_robot_tool = find_tool(@tools, 'SetRobotTool')
+    # Find the set_robot tool
+    set_robot_tool = find_tool(@tools, 'set_robot')
 
     unless set_robot_tool
-      warn '[⚠] SetRobotTool not found - using default robot identity'
+      warn '[⚠] set_robot tool not found - using default robot identity'
       return
     end
 
-    # Call SetRobotTool directly via MCP (returns a RubyLLM::MCP::Result)
+    # Call set_robot directly via MCP (returns a RubyLLM::MCP::Result)
     result = set_robot_tool.call(name: @robot_name)
 
     # Parse the result
@@ -176,7 +175,7 @@ class HTMMcpClient
         warn "[⚠] Failed to set robot identity: #{response['error']}"
       end
     rescue JSON::ParserError => e
-      warn "[⚠] Could not parse SetRobotTool response: #{e.message}"
+      warn "[⚠] Could not parse set_robot response: #{e.message}"
     end
     puts
   end
@@ -184,7 +183,7 @@ class HTMMcpClient
 
   def check_working_memory
     # Check if there's working memory to restore
-    get_wm_tool = find_tool(@tools, 'GetWorkingMemoryTool')
+    get_wm_tool = find_tool(@tools, 'get_working_memory')
     @working_memory_to_restore = nil
     return unless get_wm_tool
 
@@ -375,9 +374,9 @@ class HTMMcpClient
     puts "\nMemory Statistics:"
     puts '-' * 50
 
-    stats_tool = find_tool(@tools, 'StatsTool')
+    stats_tool = find_tool(@tools, 'stats')
     unless stats_tool
-      puts '  StatsTool not available'
+      puts '  stats tool not available'
       puts
       return
     end
@@ -420,9 +419,9 @@ class HTMMcpClient
     puts "\nTags:"
     puts '-' * 50
 
-    tags_tool = find_tool(@tools, 'ListTagsTool')
+    tags_tool = find_tool(@tools, 'list_tags')
     unless tags_tool
-      puts '  ListTagsTool not available'
+      puts '  list_tags tool not available'
       puts
       return
     end

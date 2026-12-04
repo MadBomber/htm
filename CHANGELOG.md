@@ -24,6 +24,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **tbls** - `.tbls.yml`, the tbls helpers in `HTM::Database`, and `docs/database/schema.json`
 
 ### Added
+- **MCP server covers the current HTM API** - 49 tools (was 23) and two new resources
+  - Tool names are snake_case (`set_robot`, `recall`, ...) instead of the class-derived `HTMMCPSetRobotTool`; read-only and destructive tools carry MCP annotations
+  - `recall`/`group_recall` take `timeframe` (`auto`, natural language via `HTM::Timeframe`, or ISO8601 `start..end`), `metadata`, `query_tags` and `with_relevance`, and return each result's metadata
+  - `forget` takes `permanent` + `confirm: "confirmed"`; new `forget_content`, `list_deleted`, `purge_deleted`
+  - Nodes and working memory: `get_node`, `tag_node`, `untag_node`, `related_nodes`, `extract_propositions`, `list_robots`, `assemble_context`, `clear_working_memory`; `set_robot` reloads the robot's working memory from the database
+  - Tags: `popular_tags`, `topic_relationships`, `search_by_tags`, `tag_tree` (text, Mermaid, SVG)
+  - Files: `load_file`, `load_directory`, `list_files`, `file_info`, `unload_file`, `sync_files`
+  - Maintenance: `robot_teams_status`, `run_robot_teams`, `enrich_pending`
+  - Groups: `clear_group_working_memory`, `transfer_working_memory`
+  - Resources `htm://config` (no credentials) and `htm://files`; `stats` reports working memory, enrichment backlog, propositions, files and relationships
 - **Robot teams (`HTM::Robots`, built on [robot_lab](https://github.com/MadBomber/robot_lab))** - background teams that maintain memory and act directly: `tag_curator` (merges duplicate tags), `consolidator` (merges near-duplicate nodes), `contradiction_detector` (retires contradicted nodes), `archivist` (digests cold nodes). Run with `asgard robots work|once|status` or `HTM::Robots.start`; configured under `robots:`. See `docs/guides/robot-teams.md`
 - **Provider gems** - `ruby_llm-providers-lms`, `-apfel`, `-claude_code`, `-codex` and `-copilot` are runtime dependencies, registered by `HTM::Config.load_ruby_llm!`; `:apfel`, `:claude_code`, `:codex` and `:copilot` are supported providers
 - **`docs/llms.txt`** - AI-discoverability index following the llmstxt.org convention

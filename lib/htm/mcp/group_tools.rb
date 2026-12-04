@@ -1,7 +1,6 @@
 # frozen_string_literal: true
 
-require 'fast_mcp'
-require_relative 'tool_support'
+require_relative 'tool'
 
 class HTM
   module MCP
@@ -32,9 +31,7 @@ class HTM
     end
 
     # Tool: Create a new robot group
-    class CreateGroupTool < FastMcp::Tool
-      include ToolSupport
-
+    class CreateGroupTool < Tool
       description "Create a new robot group for coordinating multiple robots with shared working memory"
 
       arguments do
@@ -81,9 +78,8 @@ class HTM
     end
 
     # Tool: List all robot groups
-    class ListGroupsTool < FastMcp::Tool
-      include ToolSupport
-
+    class ListGroupsTool < Tool
+      read_only!
       description "List all robot groups in this session with their status"
 
       arguments do
@@ -115,9 +111,8 @@ class HTM
     end
 
     # Tool: Get detailed group status
-    class GetGroupStatusTool < FastMcp::Tool
-      include ToolSupport
-
+    class GetGroupStatusTool < Tool
+      read_only!
       description "Get detailed status of a specific robot group"
 
       arguments do
@@ -139,9 +134,7 @@ class HTM
     end
 
     # Tool: Join current robot to an existing group
-    class JoinGroupTool < FastMcp::Tool
-      include ToolSupport
-
+    class JoinGroupTool < Tool
       description "Join the current robot to an existing robot group"
 
       arguments do
@@ -175,9 +168,7 @@ class HTM
     end
 
     # Tool: Leave a robot group
-    class LeaveGroupTool < FastMcp::Tool
-      include ToolSupport
-
+    class LeaveGroupTool < Tool
       description "Remove the current robot from a robot group"
 
       arguments do
@@ -206,9 +197,7 @@ class HTM
     end
 
     # Tool: Remember via group (syncs to all members)
-    class GroupRememberTool < FastMcp::Tool
-      include ToolSupport
-
+    class GroupRememberTool < Tool
       description "Store information in a robot group's shared working memory (syncs to all members)"
 
       arguments do
@@ -242,39 +231,42 @@ class HTM
     end
 
     # Tool: Recall from group's shared memory
-    class GroupRecallTool < FastMcp::Tool
-      include ToolSupport
-
-      description "Search and retrieve memories from a robot group's shared working memory"
+    class GroupRecallTool < Tool
+      read_only!
+      description "Search memories through a robot group's primary robot. Accepts the same " \
+                  "timeframe, metadata, query_tags and with_relevance options as recall."
 
       arguments do
         required(:group_name).filled(:string).description("Name of the robot group")
         required(:query).filled(:string).description("Search query")
         optional(:limit).filled(:integer).description("Maximum number of results (default: 10)")
         optional(:strategy).filled(:string).description("Search strategy: 'vector', 'fulltext', or 'hybrid' (default: 'hybrid')")
+        optional(:timeframe).filled(:string).description(
+          "Time filter: 'auto' (extract from the query), natural language ('last week'), or ISO8601 'start..end'"
+        )
+        optional(:metadata).hash.description("Only memories whose metadata contains these key-value pairs")
+        optional(:query_tags).array(:string).description("Tags to boost relevance scoring (with_relevance)")
+        optional(:with_relevance).filled(:bool).description("Rank by the composite relevance score (default: false)")
       end
 
-      def call(group_name:, query:, limit: 10, strategy: 'hybrid')
+      def call(group_name:, query:, limit: 10, strategy: 'hybrid', **)
         log_info "GroupRecallTool called: group=#{group_name.inspect}, query=#{query.inspect}"
 
         with_group(group_name) do |group|
-          results = group.recall(query, limit:, strategy: strategy.to_sym)
-          count   = results.length
+          guarded do
+            rows    = group.recall(query, **recall_options(limit:, strategy:, **))
+            results = recall_entries(rows)
 
-          log_info "GroupRecallTool complete: found #{count} memories"
+            log_info "GroupRecallTool complete: found #{results.length} memories"
 
-          { success: true, group_name:, query:, strategy:, count:, results: }.to_json
+            success(group_name:, query:, strategy:, count: results.length, results:)
+          end
         end
-      rescue StandardError => e
-        log_error "GroupRecallTool error: #{e.message}"
-        failure(e.message)
       end
     end
 
     # Tool: Promote a passive robot to active
-    class PromoteRobotTool < FastMcp::Tool
-      include ToolSupport
-
+    class PromoteRobotTool < Tool
       description "Promote a passive robot to active status in a group"
 
       arguments do
@@ -303,9 +295,7 @@ class HTM
     end
 
     # Tool: Trigger automatic failover
-    class FailoverTool < FastMcp::Tool
-      include ToolSupport
-
+    class FailoverTool < Tool
       description "Trigger automatic failover - promotes first passive robot to active"
 
       arguments do
@@ -333,9 +323,7 @@ class HTM
     end
 
     # Tool: Force sync all group members
-    class SyncGroupTool < FastMcp::Tool
-      include ToolSupport
-
+    class SyncGroupTool < Tool
       description "Force synchronization of all group members' working memory"
 
       arguments do
@@ -366,9 +354,8 @@ class HTM
     end
 
     # Tool: Get group's shared working memory contents
-    class GetGroupWorkingMemoryTool < FastMcp::Tool
-      include ToolSupport
-
+    class GetGroupWorkingMemoryTool < Tool
+      read_only!
       description "Get all nodes in a group's shared working memory"
 
       arguments do
@@ -397,10 +384,51 @@ class HTM
       end
     end
 
-    # Tool: Shutdown a robot group
-    class ShutdownGroupTool < FastMcp::Tool
-      include ToolSupport
+    # Tool: Clear a group's shared working memory
+    class ClearGroupWorkingMemoryTool < Tool
+      description "Clear a robot group's shared working memory for every member. The memories stay in long-term memory."
 
+      arguments do
+        required(:group_name).filled(:string).description("Name of the robot group")
+      end
+
+      def call(group_name:)
+        log_info "ClearGroupWorkingMemoryTool called: group=#{group_name.inspect}"
+
+        with_group(group_name) do |group|
+          guarded { success(group_name:, cleared: group.clear_working_memory) }
+        end
+      end
+    end
+
+    # Tool: Move working memory between group members
+    class TransferWorkingMemoryTool < Tool
+      description "Transfer working memory from one group member to another (e.g., hand off context " \
+                  "before a robot leaves). Clears the source by default."
+
+      arguments do
+        required(:group_name).filled(:string).description("Name of the robot group")
+        required(:from_robot).filled(:string).description("Member whose working memory is transferred")
+        required(:to_robot).filled(:string).description("Member that receives it")
+        optional(:clear_source).filled(:bool).description("Clear the source robot's working memory afterwards (default: true)")
+      end
+
+      def call(group_name:, from_robot:, to_robot:, clear_source: true)
+        log_info "TransferWorkingMemoryTool called: group=#{group_name.inspect}, #{from_robot} -> #{to_robot}"
+
+        with_group(group_name) do |group|
+          guarded do
+            transferred = group.transfer_working_memory(from_robot, to_robot, clear_source:)
+
+            success(group_name:, from_robot:, to_robot:, clear_source:, transferred:)
+          end
+        end
+      end
+    end
+
+    # Tool: Shutdown a robot group
+    class ShutdownGroupTool < Tool
+      destructive!
       description "Shutdown a robot group and release its resources"
 
       arguments do
@@ -433,6 +461,8 @@ class HTM
       PromoteRobotTool,
       FailoverTool,
       SyncGroupTool,
+      ClearGroupWorkingMemoryTool,
+      TransferWorkingMemoryTool,
       ShutdownGroupTool
     ].freeze
   end
