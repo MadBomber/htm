@@ -68,11 +68,12 @@ class HTM
       # @raise [HTM::Admin::Error] when the connection fails
       #
       def verify(config = HTM::SequelConfig.load_database_config, out: $stdout)
-        out.puts "Verifying HTM database connection (#{HTM.env})..."
-        out.puts "  Host: #{config[:host]}"
-        out.puts "  Port: #{config[:port]}"
-        out.puts "  Database: #{config[:database]}"
-        out.puts "  User: #{config[:username]}"
+        Admin.print_counts("Verifying HTM database connection (#{HTM.env})...", {
+          'Host' => config[:host],
+          'Port' => config[:port],
+          'Database' => config[:database],
+          'User' => config[:username]
+        }, out:)
 
         conn = pg_connect(config)
         version = pgvector_version(conn)
@@ -201,19 +202,14 @@ class HTM
       # @return [Array<Integer>]
       #
       def missing_proposition_source_ids
-        ids = HTM::Models::Node
-              .where(Sequel.lit("metadata->>'is_proposition' = ?", 'true'))
-              .exclude(Sequel.lit("metadata->>'source_node_id' IS NULL"))
-              .select_map(Sequel.lit("(metadata->>'source_node_id')::integer"))
-              .uniq
+        ids = HTM::Models::Node.proposition_source_ids
         ids - HTM::Models::Node.with_deleted.where(id: ids).select_map(:id)
       end
 
       # @return [Sequel::Dataset] proposition nodes whose source is in +source_ids+
       def propositions_from(source_ids)
-        HTM::Models::Node
-          .where(Sequel.lit("metadata->>'is_proposition' = ?", 'true'))
-          .where(Sequel.lit("(metadata->>'source_node_id')::integer") => source_ids)
+        HTM::Models::Node.propositions
+                         .where(Sequel.lit("(metadata->>'source_node_id')::integer") => source_ids)
       end
 
       # @return [Sequel::Dataset] rows of +model+ (node_tags, robot_nodes) pointing to missing nodes
@@ -325,10 +321,11 @@ class HTM
 
         out.puts "\nHTM Embeddings Rebuild"
         out.puts "=" * 50
-        out.puts "Current state:"
-        out.puts "  Total active nodes: #{total}"
-        out.puts "  With embeddings: #{with_embeddings}"
-        out.puts "  Without embeddings: #{total - with_embeddings}"
+        Admin.print_counts("Current state:", {
+          'Total active nodes' => total,
+          'With embeddings' => with_embeddings,
+          'Without embeddings' => total - with_embeddings
+        }, out:)
         out.puts "\nThis will regenerate embeddings for ALL #{total} nodes."
         out.puts "This operation may take a long time depending on your LLM provider."
         return aborted(out) unless Admin.confirmed?("\nType 'yes' to confirm: ", input:, out:)
@@ -338,11 +335,12 @@ class HTM
         out.puts "\nGenerating embeddings for #{total} nodes..."
         counts = Admin.each_with_progress(nodes.dataset, 'Embedding', out:) { |node, _bar| Admin.embed!(node) }
 
-        out.puts "\nRebuild complete!"
-        out.puts "  Nodes processed: #{total}"
-        out.puts "  Successful: #{counts[:ok]}"
-        out.puts "  Errors: #{counts[:failed]}"
-        out.puts "  Nodes with embeddings: #{nodes.exclude(embedding: nil).count}"
+        Admin.print_counts("\nRebuild complete!", {
+          'Nodes processed' => total,
+          'Successful' => counts[:ok],
+          'Errors' => counts[:failed],
+          'Nodes with embeddings' => nodes.exclude(embedding: nil).count
+        }, out:)
         counts
       end
 
@@ -357,9 +355,10 @@ class HTM
 
         out.puts "\nHTM Propositions Rebuild"
         out.puts "=" * 50
-        out.puts "Current state:"
-        out.puts "  Source nodes (non-propositions): #{sources.count}"
-        out.puts "  Existing proposition nodes: #{existing}"
+        Admin.print_counts("Current state:", {
+          'Source nodes (non-propositions)' => sources.count,
+          'Existing proposition nodes' => existing
+        }, out:)
         out.puts "\nThis will extract propositions from ALL #{sources.count} source nodes."
         out.puts "Existing proposition nodes will be deleted and regenerated."
         out.puts "This operation may take a long time depending on your LLM provider."
@@ -373,11 +372,12 @@ class HTM
         out.puts "\nExtracting propositions from #{sources.count} nodes..."
         counts = extract_all_propositions(sources, Admin.proposition_robot('proposition_rebuilder'), out)
 
-        out.puts "\nRebuild complete!"
-        out.puts "  Source nodes processed: #{counts[:ok]}"
-        out.puts "  Propositions created: #{counts[:created]}"
-        out.puts "  Errors: #{counts[:failed]}"
-        out.puts "  Total proposition nodes: #{HTM::Models::Node.propositions.count}"
+        Admin.print_counts("\nRebuild complete!", {
+          'Source nodes processed' => counts[:ok],
+          'Propositions created' => counts[:created],
+          'Errors' => counts[:failed],
+          'Total proposition nodes' => HTM::Models::Node.propositions.count
+        }, out:)
         counts
       end
 

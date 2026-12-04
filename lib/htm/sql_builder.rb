@@ -201,6 +201,47 @@ class HTM
         end
       end
 
+      # SQL for a nearest-neighbor query; binds the embedding twice, then the limit
+      #
+      # @param filters [Array<String>] extra conditions to AND into the WHERE clause
+      # @return [String]
+      #
+      def vector_search_sql(filters = [])
+        conditions = ["embedding IS NOT NULL", "deleted_at IS NULL", *filters]
+        <<~SQL
+          SELECT id, content, access_count, created_at, token_count,
+                 1 - (embedding <=> ?::sparsevec) as similarity
+          FROM nodes
+          WHERE #{conditions.join(' AND ')}
+          ORDER BY embedding <=> ?::sparsevec
+          LIMIT ?
+        SQL
+      end
+
+      # Timeframe and metadata filter conditions, for the searches to AND together
+      #
+      # @param timeframe [nil, Range, Array<Range>] Time range(s)
+      # @param metadata [Hash, nil] Metadata the node must contain
+      # @param table_alias [String, nil] Table alias (default: none)
+      # @return [Array<String>] zero, one or two SQL conditions
+      #
+      def filter_conditions(timeframe, metadata, table_alias: nil)
+        [
+          timeframe_condition(timeframe, table_alias:),
+          metadata_condition(metadata, table_alias:)
+        ].compact
+      end
+
+      # Filter conditions as an "AND ..." suffix for a WHERE clause
+      #
+      # @param (see #filter_conditions)
+      # @return [String] "" when there is nothing to filter
+      #
+      def and_filter_conditions(timeframe, metadata, table_alias: nil)
+        conditions = filter_conditions(timeframe, metadata, table_alias:)
+        conditions.empty? ? "" : "AND #{conditions.join(' AND ')}"
+      end
+
       # Build SQL condition for metadata filtering (JSONB containment)
       #
       # @param metadata [Hash] Metadata to filter by

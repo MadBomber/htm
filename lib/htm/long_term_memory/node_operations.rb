@@ -203,6 +203,15 @@ class HTM
           last_accessed: Sequel.lit('NOW()')
         )
       end
+
+      # Give the rows string keys and record an access for each one
+      #
+      # @param rows [Array<Hash>] search result rows with an :id or 'id' key
+      # @return [Array<Hash>] the rows with string keys
+      #
+      def accessed_rows(rows)
+        rows.map { it.transform_keys(&:to_s) }.tap { |keyed| track_access(keyed.map { it['id'] }) }
+      end
     end
   end
 end

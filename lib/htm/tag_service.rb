@@ -18,9 +18,7 @@ class HTM
   class TagService
     TAG_FORMAT = /\A[a-z0-9-]+(:[a-z0-9-]+)*\z/  # Validation regex
 
-    # Circuit breaker for tag extraction API calls
-    @circuit_breaker = nil
-    @circuit_breaker_mutex = Mutex.new
+    extend HTM::CircuitBreaker::Guarded
 
     class << self
       # Maximum tag hierarchy depth (configurable, default 4)
@@ -29,32 +27,6 @@ class HTM
       #
       def max_depth
         HTM.configuration.max_tag_depth
-      end
-
-      # Get or create the circuit breaker for tag service
-      #
-      # @return [HTM::CircuitBreaker] The circuit breaker instance
-      #
-      def circuit_breaker
-        config = HTM.configuration
-        @circuit_breaker_mutex.synchronize do
-          @circuit_breaker ||= HTM::CircuitBreaker.new(
-            name: 'tag_service',
-            failure_threshold: config.circuit_breaker_failure_threshold,
-            reset_timeout: config.circuit_breaker_reset_timeout,
-            half_open_max_calls: config.circuit_breaker_half_open_max_calls
-          )
-        end
-      end
-
-      # Reset the circuit breaker (useful for testing)
-      #
-      # @return [void]
-      #
-      def reset_circuit_breaker!
-        @circuit_breaker_mutex.synchronize do
-          @circuit_breaker&.reset!
-        end
       end
     end
 

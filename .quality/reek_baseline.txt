@@ -1,7 +1,7 @@
 57	lib/htm.rb
-6	lib/htm/admin.rb
+7	lib/htm/admin.rb
 25	lib/htm/admin/database_commands.rb
-10	lib/htm/admin/enrich_commands.rb
+9	lib/htm/admin/enrich_commands.rb
 28	lib/htm/admin/file_commands.rb
 15	lib/htm/admin/tag_commands.rb
 28	lib/htm/admin/tag_graph.rb
@@ -13,7 +13,7 @@
 5	lib/htm/config/validator.rb
 42	lib/htm/database.rb
 3	lib/htm/database_docs.rb
-11	lib/htm/embedding_service.rb
+8	lib/htm/embedding_service.rb
 9	lib/htm/integrations/sinatra.rb
 22	lib/htm/job_adapter.rb
 7	lib/htm/jobs/generate_embedding_job.rb
@@ -24,10 +24,10 @@
 30	lib/htm/loaders/markdown_loader.rb
 2	lib/htm/loki.rb
 3	lib/htm/long_term_memory.rb
-8	lib/htm/long_term_memory/fulltext_search.rb
-89	lib/htm/long_term_memory/hybrid_search.rb
+4	lib/htm/long_term_memory/fulltext_search.rb
+84	lib/htm/long_term_memory/hybrid_search.rb
 12	lib/htm/long_term_memory/node_operations.rb
-45	lib/htm/long_term_memory/relevance_scorer.rb
+44	lib/htm/long_term_memory/relevance_scorer.rb
 2	lib/htm/long_term_memory/robot_operations.rb
 69	lib/htm/long_term_memory/tag_operations.rb
 8	lib/htm/long_term_memory/vector_search.rb
@@ -43,8 +43,8 @@
 1	lib/htm/models/robot.rb
 4	lib/htm/models/robot_node.rb
 53	lib/htm/models/tag.rb
-29	lib/htm/observability.rb
-12	lib/htm/proposition_service.rb
+23	lib/htm/observability.rb
+9	lib/htm/proposition_service.rb
 19	lib/htm/query_cache.rb
 1	lib/htm/railtie.rb
 31	lib/htm/robot_group.rb
@@ -59,8 +59,8 @@
 4	lib/htm/robots/teams/tag_curator.rb
 5	lib/htm/robots/tools.rb
 16	lib/htm/sequel_config.rb
-27	lib/htm/sql_builder.rb
-16	lib/htm/tag_service.rb
+29	lib/htm/sql_builder.rb
+13	lib/htm/tag_service.rb
 7	lib/htm/telemetry.rb
 16	lib/htm/timeframe.rb
 11	lib/htm/timeframe_extractor.rb

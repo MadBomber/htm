@@ -41,11 +41,12 @@ class HTM
           out.puts "Skipped: File unchanged since last sync."
           out.puts "Use --force to reload anyway."
         else
-          out.puts "Loaded successfully:"
-          out.puts "  File source ID: #{result[:file_source_id]}"
-          out.puts "  Chunks created: #{result[:chunks_created]}"
-          out.puts "  Chunks updated: #{result[:chunks_updated]}"
-          out.puts "  Chunks deleted: #{result[:chunks_deleted]}"
+          Admin.print_counts("Loaded successfully:", {
+            'File source ID' => result[:file_source_id],
+            'Chunks created' => result[:chunks_created],
+            'Chunks updated' => result[:chunks_updated],
+            'Chunks deleted' => result[:chunks_deleted]
+          }, out:)
         end
         result
       end
@@ -81,12 +82,13 @@ class HTM
 
         totals = load_totals(results)
         out.puts
-        out.puts "Summary:"
-        out.puts "  Files processed: #{totals[:files]}"
-        out.puts "  Files skipped (unchanged): #{totals[:skipped]}"
-        out.puts "  Total chunks created: #{totals[:created]}"
-        out.puts "  Total chunks updated: #{totals[:updated]}"
-        out.puts "  Total chunks deleted: #{totals[:deleted]}"
+        Admin.print_counts("Summary:", {
+          'Files processed' => totals[:files],
+          'Files skipped (unchanged)' => totals[:skipped],
+          'Total chunks created' => totals[:created],
+          'Total chunks updated' => totals[:updated],
+          'Total chunks deleted' => totals[:deleted]
+        }, out:)
         results
       end
 
@@ -134,12 +136,13 @@ class HTM
         source = find_source(path) or raise Admin::Error, "Error: File not loaded: #{path}"
 
         out.puts "File: #{source.file_path}"
-        out.puts "-" * 60
-        out.puts "  ID: #{source.id}"
-        out.puts "  File size: #{source.file_size} bytes"
-        out.puts "  Last synced: #{source.last_synced_at}"
-        out.puts "  Needs sync: #{{ missing: 'File missing!', needs_sync: 'Yes', synced: 'No' }.fetch(sync_state(source))}"
-        out.puts "  Created: #{source.created_at}"
+        Admin.print_counts("-" * 60, {
+          'ID' => source.id,
+          'File size' => "#{source.file_size} bytes",
+          'Last synced' => source.last_synced_at,
+          'Needs sync' => { missing: 'File missing!', needs_sync: 'Yes', synced: 'No' }.fetch(sync_state(source)),
+          'Created' => source.created_at
+        }, out:)
         out.puts
         print_frontmatter(source.frontmatter, out)
 
@@ -185,10 +188,11 @@ class HTM
           counts[sync_source(source, memory, out)] += 1
         end
         out.puts
-        out.puts "Summary:"
-        out.puts "  Synced: #{totals[:synced]}"
-        out.puts "  Skipped (unchanged): #{totals[:skipped]}"
-        out.puts "  Missing files: #{totals[:missing]}"
+        Admin.print_counts("Summary:", {
+          'Synced' => totals[:synced],
+          'Skipped (unchanged)' => totals[:skipped],
+          'Missing files' => totals[:missing]
+        }, out:)
         totals
       end
 
@@ -221,10 +225,11 @@ class HTM
         }
 
         out.puts "File Loading Statistics"
-        out.puts "=" * 40
-        out.puts "  Total files loaded: #{totals[:files]}"
-        out.puts "  Total chunks: #{totals[:chunks]}"
-        out.puts "  Files needing sync: #{totals[:needs_sync]}"
+        Admin.print_counts("=" * 40, {
+          'Total files loaded' => totals[:files],
+          'Total chunks' => totals[:chunks],
+          'Files needing sync' => totals[:needs_sync]
+        }, out:)
         out.puts "  Missing files: #{totals[:missing]}" if totals[:missing].positive?
         out.puts "  Average chunks per file: #{(totals[:chunks].to_f / totals[:files]).round(1)}" if totals[:files].positive?
         totals

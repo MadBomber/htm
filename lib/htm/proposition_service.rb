@@ -41,37 +41,7 @@ class HTM
       /no text provided/i
     ].freeze
 
-    # Circuit breaker for proposition extraction API calls
-    @circuit_breaker = nil
-    @circuit_breaker_mutex = Mutex.new
-
-    class << self
-      # Get or create the circuit breaker for proposition service
-      #
-      # @return [HTM::CircuitBreaker] The circuit breaker instance
-      #
-      def circuit_breaker
-        config = HTM.configuration
-        @circuit_breaker_mutex.synchronize do
-          @circuit_breaker ||= HTM::CircuitBreaker.new(
-            name: 'proposition_service',
-            failure_threshold: config.circuit_breaker_failure_threshold,
-            reset_timeout: config.circuit_breaker_reset_timeout,
-            half_open_max_calls: config.circuit_breaker_half_open_max_calls
-          )
-        end
-      end
-
-      # Reset the circuit breaker (useful for testing)
-      #
-      # @return [void]
-      #
-      def reset_circuit_breaker!
-        @circuit_breaker_mutex.synchronize do
-          @circuit_breaker&.reset!
-        end
-      end
-    end
+    extend HTM::CircuitBreaker::Guarded
 
     # Extract propositions from text content
     #

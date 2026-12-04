@@ -108,6 +108,18 @@ class HTM
       end
     end
 
+    # Print +title+, then one indented "Label: value" line per entry of +counts+
+    #
+    # @param title [String]
+    # @param counts [Hash{String => Object}] label => value, printed in order
+    # @param out [IO]
+    # @return [void]
+    #
+    def print_counts(title, counts, out: $stdout)
+      out.puts title
+      counts.each { |label, value| out.puts "  #{label}: #{value}" }
+    end
+
     # @return [Float, Integer] +part+ as a percentage of +whole+ (one decimal), 0 when +whole+ is zero
     def percentage(part, whole)
       return 0 if whole.zero?

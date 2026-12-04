@@ -79,6 +79,17 @@ class HTM
           where(Sequel.lit("metadata IS NULL OR metadata->>'is_proposition' IS NULL OR metadata->>'is_proposition' != 'true'"))
         end
 
+        # Ids of the nodes the propositions in this dataset were extracted from
+        #
+        # @return [Array<Integer>] distinct metadata.source_node_id values
+        #
+        def proposition_source_ids
+          propositions
+            .exclude(Sequel.lit("metadata->>'source_node_id' IS NULL"))
+            .distinct
+            .select_map(Sequel.lit("(metadata->>'source_node_id')::integer"))
+        end
+
         # Soft delete scopes
         def deleted
           # unfiltered drops the default deleted_at IS NULL scope

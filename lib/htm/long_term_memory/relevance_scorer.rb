@@ -160,12 +160,7 @@ class HTM
       # @return [Array<Hash>] Candidate nodes as hashes
       #
       def fetch_candidates_by_timeframe(timeframe:, metadata:, limit:)
-        timeframe_condition = HTM::SqlBuilder.timeframe_condition(timeframe)
-        metadata_condition = HTM::SqlBuilder.metadata_condition(metadata)
-
-        conditions = ['deleted_at IS NULL']
-        conditions << timeframe_condition if timeframe_condition
-        conditions << metadata_condition if metadata_condition
+        conditions = ['deleted_at IS NULL', *HTM::SqlBuilder.filter_conditions(timeframe, metadata)]
 
         sql = <<~SQL
           SELECT id, content, access_count, created_at, token_count

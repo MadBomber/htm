@@ -1,5 +1,7 @@
 # frozen_string_literal: true
 
+require_relative 'node_lookup'
+
 class HTM
   module Jobs
     # Background job to compute and upsert weighted edges between nodes.
@@ -20,6 +22,8 @@ class HTM
     MAX_EDGES_PER_NODE   = 50
 
     class GenerateRelationshipsJob
+      extend NodeLookup
+
       # Compute and persist relationship edges for a node.
       #
       # @param node_id [Integer] ID of the node to process
@@ -47,12 +51,6 @@ class HTM
 
       class << self
         private
-
-        def find_node(node_id)
-          node = HTM::Models::Node.first(id: node_id)
-          HTM.logger.warn "GenerateRelationshipsJob: Node #{node_id} not found" unless node
-          node
-        end
 
         # Return candidate neighbor rows [{target_id:, weight:}] sorted by weight desc.
         # Uses a single SQL query to compute Jaccard similarity for all tag-sharing nodes.

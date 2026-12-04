@@ -3,6 +3,8 @@
 require_relative '../errors'
 require_relative '../tag_service'
 
+require_relative 'node_lookup'
+
 class HTM
   module Jobs
     # Background job to generate and associate tags for nodes
@@ -11,6 +13,8 @@ class HTM
     # @see ADR-015: Hierarchical Tag Ontology and LLM Extraction
     #
     class GenerateTagsJob
+      extend NodeLookup
+
       # Generate tags for a node
       #
       # @param node_id [Integer] ID of the node to process
@@ -44,12 +48,6 @@ class HTM
 
       class << self
         private
-
-        def find_node(node_id)
-          node = HTM::Models::Node.first(id: node_id)
-          HTM.logger.warn "GenerateTagsJob: Node #{node_id} not found" unless node
-          node
-        end
 
         def extract_tags_for(node)
           existing_ontology = HTM::Models::Tag

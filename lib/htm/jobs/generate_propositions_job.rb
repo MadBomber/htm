@@ -3,6 +3,8 @@
 require_relative '../errors'
 require_relative '../proposition_service'
 
+require_relative 'node_lookup'
+
 class HTM
   module Jobs
     # Background job to extract propositions from nodes and create new nodes
@@ -10,6 +12,8 @@ class HTM
     # @see PropositionService
     #
     class GeneratePropositionsJob
+      extend NodeLookup
+
       # Generate propositions for a node
       #
       # @param node_id [Integer] ID of the node to process
@@ -39,12 +43,6 @@ class HTM
 
       class << self
         private
-
-        def find_node(node_id)
-          node = HTM::Models::Node.first(id: node_id)
-          HTM.logger.warn "GeneratePropositionsJob: Node #{node_id} not found" unless node
-          node
-        end
 
         def create_proposition_nodes(propositions, source_node_id:, robot_id:)
           propositions.count do |text|

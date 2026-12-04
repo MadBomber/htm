@@ -59,46 +59,33 @@ class HTM
       # @return [Array<Hash>] Matching nodes
       #
       def search_uncached(timeframe:, query:, limit:, embedding_service:, metadata: {})
-        # Generate query embedding client-side
-        query_embedding = embedding_service.embed(query)
+        accessed_rows(fetch_vector_rows(query:, embedding_service:, timeframe:, metadata:, limit:))
+      end
 
-        # Validate embedding before use
+      # Nodes nearest +query+ by cosine distance, without access tracking
+      #
+      # Shared by vector search and hybrid search's vector candidates.
+      #
+      # @param query [String] Search query
+      # @param embedding_service [Object] Service to generate the query embedding
+      # @param timeframe [nil, Range, Array<Range>] Time filter
+      # @param metadata [Hash] Metadata filter
+      # @param limit [Integer] Maximum rows
+      # @return [Array<Hash>] rows with string keys, including 'similarity';
+      #   [] when the embedding service returns no embedding
+      #
+      def fetch_vector_rows(query:, embedding_service:, timeframe:, metadata:, limit:)
+        query_embedding = embedding_service.embed(query)
         unless query_embedding.is_a?(Array) && query_embedding.any?
           HTM.logger.error("Invalid embedding returned from embedding service")
           return []
         end
 
-        # Convert to a sparsevec literal (validates all values are numeric)
+        # Validates that every value is numeric before it reaches SQL
         embedding_str = HTM::SqlBuilder.sanitize_embedding(query_embedding)
+        sql = HTM::SqlBuilder.vector_search_sql(HTM::SqlBuilder.filter_conditions(timeframe, metadata))
 
-        # Build filter conditions
-        timeframe_condition = HTM::SqlBuilder.timeframe_condition(timeframe)
-        metadata_condition = HTM::SqlBuilder.metadata_condition(metadata)
-
-        conditions = ["embedding IS NOT NULL", "deleted_at IS NULL"]
-        conditions << timeframe_condition if timeframe_condition
-        conditions << metadata_condition if metadata_condition
-
-        where_clause = "WHERE #{conditions.join(' AND ')}"
-
-        # Use parameterized query for embedding
-        sql = <<~SQL
-          SELECT id, content, access_count, created_at, token_count,
-                 1 - (embedding <=> ?::sparsevec) as similarity
-          FROM nodes
-          #{where_clause}
-          ORDER BY embedding <=> ?::sparsevec
-          LIMIT ?
-        SQL
-
-        result = HTM.db.fetch(sql, embedding_str, embedding_str, limit).all
-
-        # Track access for retrieved nodes
-        node_ids = result.map { |r| r[:id] }
-        track_access(node_ids)
-
-        # Convert to hash with string keys for compatibility
-        result.map { |r| r.transform_keys(&:to_s) }
+        HTM.db.fetch(sql, embedding_str, embedding_str, limit).all.map { it.transform_keys(&:to_s) }
       end
     end
   end

@@ -132,36 +132,26 @@ class HTM
         }
       end
 
-      # Get circuit breaker states for all services
+      # Get circuit breaker states for every service guarded by one
       #
-      # @return [Hash] Circuit breaker states:
-      #   - :embedding_service - State and failure count
-      #   - :tag_service - State and failure count
+      # @return [Hash{Symbol => Hash}] :embedding_service, :tag_service and
+      #   :proposition_service, each { state:, failure_count:, last_failure_time: }
       #
       def circuit_breaker_stats
-        stats = {}
-
-        if defined?(HTM::EmbeddingService)
-          cb = HTM::EmbeddingService.circuit_breaker
-          stats[:embedding_service] = {
-            state: cb.state,
-            failure_count: cb.failure_count,
-            last_failure_time: cb.last_failure_time
-          }
+        guarded_services.transform_values do |service|
+          service.circuit_breaker.stats.slice(:state, :failure_count, :last_failure_time)
         end
-
-        if defined?(HTM::TagService)
-          cb = HTM::TagService.circuit_breaker
-          stats[:tag_service] = {
-            state: cb.state,
-            failure_count: cb.failure_count,
-            last_failure_time: cb.last_failure_time
-          }
-        end
-
-        stats
       rescue StandardError => e
         { error: e.message }
+      end
+
+      # Services that call an LLM through a circuit breaker
+      #
+      # @return [Hash{Symbol => Class}] keyed by circuit breaker name
+      #
+      def guarded_services
+        [HTM::EmbeddingService, HTM::TagService, HTM::PropositionService]
+          .to_h { [it.circuit_breaker_name.to_sym, it] }
       end
 
       # Record query timing for metrics
@@ -293,14 +283,13 @@ class HTM
       end
 
       def check_circuit_breakers(checks, issues)
-        cb_stats = circuit_breaker_stats
-        if cb_stats[:embedding_service]
-          checks[:embedding_circuit] = cb_stats[:embedding_service][:state] != :open
-          issues << "Embedding service circuit breaker open" unless checks[:embedding_circuit]
+        circuit_breaker_stats.each do |service, stats|
+          next unless stats.is_a?(Hash)
+
+          label = service.to_s.delete_suffix('_service')
+          checks[:"#{label}_circuit"] = stats[:state] != :open
+          issues << "#{label.capitalize} service circuit breaker open" if stats[:state] == :open
         end
-        return unless cb_stats[:tag_service]
-        checks[:tag_circuit] = cb_stats[:tag_service][:state] != :open
-        issues << "Tag service circuit breaker open" unless checks[:tag_circuit]
       end
 
       def check_extensions(checks, issues)

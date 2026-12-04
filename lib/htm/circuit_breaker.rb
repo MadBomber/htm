@@ -32,6 +32,57 @@ class HTM
     DEFAULT_RESET_TIMEOUT = 60         # Seconds before trying half-open
     DEFAULT_HALF_OPEN_MAX_CALLS = 3    # Successful calls to close circuit
 
+    # Build a circuit breaker with HTM's configured thresholds
+    #
+    # @param name [String] Identifier for this circuit breaker
+    # @param config [HTM::Config] Source of the thresholds
+    # @return [HTM::CircuitBreaker]
+    #
+    def self.from_config(name, config = HTM.configuration)
+      new(
+        name:,
+        failure_threshold: config.circuit_breaker_failure_threshold,
+        reset_timeout: config.circuit_breaker_reset_timeout,
+        half_open_max_calls: config.circuit_breaker_half_open_max_calls
+      )
+    end
+
+    # Gives a service class one lazily built, thread-safe circuit breaker
+    #
+    # The breaker is named after the class (EmbeddingService -> "embedding_service").
+    #
+    # @example
+    #   class TagService
+    #     extend HTM::CircuitBreaker::Guarded
+    #   end
+    #   TagService.circuit_breaker.call { llm_request }
+    #
+    module Guarded
+      def self.extended(service)
+        service.instance_variable_set(:@circuit_breaker_mutex, Mutex.new)
+      end
+
+      # @return [String] snake_case name of the extending class
+      def circuit_breaker_name
+        name.split('::').last.gsub(/([a-z\d])([A-Z])/, '\1_\2').downcase
+      end
+
+      # @return [HTM::CircuitBreaker] this service's circuit breaker
+      def circuit_breaker
+        @circuit_breaker_mutex.synchronize do
+          @circuit_breaker ||= HTM::CircuitBreaker.from_config(circuit_breaker_name)
+        end
+      end
+
+      # Reset the circuit breaker (useful for testing)
+      #
+      # @return [void]
+      #
+      def reset_circuit_breaker!
+        @circuit_breaker_mutex.synchronize { @circuit_breaker&.reset! }
+      end
+    end
+
     # Initialize a new circuit breaker
     #
     # @param name [String] Identifier for this circuit breaker (for logging)

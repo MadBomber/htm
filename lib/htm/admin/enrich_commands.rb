@@ -23,14 +23,7 @@ class HTM
       end
 
       # @return [Array<Integer>] ids of nodes that already have proposition nodes
-      def proposition_source_ids
-        HTM::Models::Node
-          .where(Sequel.lit("metadata->>'is_proposition' = ?", 'true'))
-          .exclude(Sequel.lit("metadata->>'source_node_id' IS NULL"))
-          .select_map(Sequel.lit("metadata->>'source_node_id'"))
-          .map(&:to_i)
-          .uniq
-      end
+      def proposition_source_ids = HTM::Models::Node.proposition_source_ids
 
       # @return [Sequel::Dataset] non-proposition nodes no proposition points back to
       def nodes_without_propositions(processed_ids = proposition_source_ids)
@@ -114,10 +107,11 @@ class HTM
         out.puts "Processing #{pending.count} nodes for proposition extraction..."
         out.puts "(Nodes already processed: #{processed.size})\n"
         counts = DatabaseCommands.extract_all_propositions(pending, Admin.proposition_robot('proposition_extractor'), out)
-        out.puts "\nCompleted:"
-        out.puts "  Nodes processed: #{counts[:ok]}"
-        out.puts "  Propositions created: #{counts[:created]}"
-        out.puts "  Failed: #{counts[:failed]}"
+        Admin.print_counts("\nCompleted:", {
+          'Nodes processed' => counts[:ok],
+          'Propositions created' => counts[:created],
+          'Failed' => counts[:failed]
+        }, out:)
         counts
       end
 
@@ -192,9 +186,10 @@ class HTM
 
         out.puts "Processing #{dataset.count} pending #{what} jobs...\n"
         counts = Admin.each_with_progress(dataset, title, out:, &)
-        out.puts "\nCompleted:"
-        out.puts "  Processed: #{counts[:ok]}"
-        out.puts "  Failed: #{counts[:failed]}"
+        Admin.print_counts("\nCompleted:", {
+          'Processed' => counts[:ok],
+          'Failed' => counts[:failed]
+        }, out:)
         counts
       end
 

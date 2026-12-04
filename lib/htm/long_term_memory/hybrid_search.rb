@@ -350,38 +350,7 @@ class HTM
       # @return [Array<Hash>] Results with similarity scores
       #
       def fetch_vector_candidates(query:, embedding_service:, timeframe:, metadata:, limit:)
-        # Generate query embedding
-        query_embedding = embedding_service.embed(query)
-
-        unless query_embedding.is_a?(Array) && query_embedding.any?
-          HTM.logger.error("Invalid embedding returned from embedding service")
-          return []
-        end
-
-        embedding_str = HTM::SqlBuilder.sanitize_embedding(query_embedding)
-
-        # Build filter conditions
-        timeframe_condition = HTM::SqlBuilder.timeframe_condition(timeframe)
-        metadata_condition = HTM::SqlBuilder.metadata_condition(metadata)
-
-        conditions = ["embedding IS NOT NULL", "deleted_at IS NULL"]
-        conditions << timeframe_condition if timeframe_condition
-        conditions << metadata_condition if metadata_condition
-
-        where_clause = "WHERE #{conditions.join(' AND ')}"
-
-        # NOTE: Using Sequel.lit for the vector comparison since it needs special handling
-        embedding_literal = HTM.db.literal(embedding_str)
-        sql = <<~SQL
-          SELECT id, content, access_count, created_at, token_count,
-                 1 - (embedding <=> #{embedding_literal}::sparsevec) as similarity
-          FROM nodes
-          #{where_clause}
-          ORDER BY embedding <=> #{embedding_literal}::sparsevec
-          LIMIT ?
-        SQL
-
-        HTM.db.fetch(sql, limit).all.map { |r| r.transform_keys(&:to_s) }
+        fetch_vector_rows(query:, embedding_service:, timeframe:, metadata:, limit:)
       end
 
       # Fetch candidates using full-text search
@@ -393,13 +362,7 @@ class HTM
       # @return [Array<Hash>] Results with text rank scores
       #
       def fetch_fulltext_candidates(query:, timeframe:, metadata:, limit:)
-        timeframe_condition = HTM::SqlBuilder.timeframe_condition(timeframe)
-        metadata_condition = HTM::SqlBuilder.metadata_condition(metadata)
-
-        additional_conditions = []
-        additional_conditions << timeframe_condition if timeframe_condition
-        additional_conditions << metadata_condition if metadata_condition
-        additional_sql = additional_conditions.any? ? "AND #{additional_conditions.join(' AND ')}" : ""
+        additional_sql = HTM::SqlBuilder.and_filter_conditions(timeframe, metadata)
 
         # Combined tsvector + trigram search (same as fulltext_search.rb)
         # Escape the query for safe interpolation in trigram comparisons
@@ -469,14 +432,7 @@ class HTM
 
         return [] if search_tags.empty?
 
-        # Build filter conditions
-        timeframe_condition = HTM::SqlBuilder.timeframe_condition(timeframe, table_alias: 'n')
-        metadata_condition = HTM::SqlBuilder.metadata_condition(metadata, table_alias: 'n')
-
-        additional_conditions = []
-        additional_conditions << timeframe_condition if timeframe_condition
-        additional_conditions << metadata_condition if metadata_condition
-        additional_sql = additional_conditions.any? ? "AND #{additional_conditions.join(' AND ')}" : ""
+        additional_sql = HTM::SqlBuilder.and_filter_conditions(timeframe, metadata, table_alias: 'n')
 
         # Find nodes with matching tags
         # Use Sequel's literal to safely quote tag names

@@ -15,9 +15,7 @@ class HTM
   # The actual LLM call is delegated to HTM.configuration.embedding_generator
   #
   class EmbeddingService
-    # Circuit breaker for embedding API calls
-    @circuit_breaker = nil
-    @circuit_breaker_mutex = Mutex.new
+    extend HTM::CircuitBreaker::Guarded
 
     class << self
       # Maximum embedding dimension: the configured limit, capped at the
@@ -27,32 +25,6 @@ class HTM
       #
       def max_dimension
         [HTM.configuration.max_embedding_dimension, HTM::SqlBuilder::MAX_EMBEDDING_DIMENSION].min
-      end
-
-      # Get or create the circuit breaker for embedding service
-      #
-      # @return [HTM::CircuitBreaker] The circuit breaker instance
-      #
-      def circuit_breaker
-        config = HTM.configuration
-        @circuit_breaker_mutex.synchronize do
-          @circuit_breaker ||= HTM::CircuitBreaker.new(
-            name: 'embedding_service',
-            failure_threshold: config.circuit_breaker_failure_threshold,
-            reset_timeout: config.circuit_breaker_reset_timeout,
-            half_open_max_calls: config.circuit_breaker_half_open_max_calls
-          )
-        end
-      end
-
-      # Reset the circuit breaker (useful for testing)
-      #
-      # @return [void]
-      #
-      def reset_circuit_breaker!
-        @circuit_breaker_mutex.synchronize do
-          @circuit_breaker&.reset!
-        end
       end
     end
 

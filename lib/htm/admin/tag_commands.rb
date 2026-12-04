@@ -110,11 +110,12 @@ class HTM
           HTM::Jobs::GenerateTagsJob.perform(node_id: node.id)
         end
 
-        out.puts "\nRebuild complete!"
-        out.puts "  Nodes processed: #{node_count}"
-        out.puts "  Errors: #{counts[:failed]}"
-        out.puts "  Tags created: #{HTM::Models::Tag.count}"
-        out.puts "  Node-tag associations: #{HTM::Models::NodeTag.count}"
+        Admin.print_counts("\nRebuild complete!", {
+          'Nodes processed' => node_count,
+          'Errors' => counts[:failed],
+          'Tags created' => HTM::Models::Tag.count,
+          'Node-tag associations' => HTM::Models::NodeTag.count
+        }, out:)
         counts
       end
 

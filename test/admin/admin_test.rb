@@ -19,6 +19,14 @@ class AdminTest < Minitest::Test
     assert_equal "Sure? ", out.string
   end
 
+  def test_print_counts
+    out = StringIO.new
+
+    HTM::Admin.print_counts("Summary:", { 'Synced' => 2, 'Missing files' => 0 }, out:)
+
+    assert_equal "Summary:\n  Synced: 2\n  Missing files: 0\n", out.string
+  end
+
   def test_percentage
     assert_equal 0, HTM::Admin.percentage(3, 0)
     assert_in_delta 33.3, HTM::Admin.percentage(1, 3)

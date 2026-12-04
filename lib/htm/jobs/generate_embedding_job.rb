@@ -3,6 +3,8 @@
 require_relative '../errors'
 require_relative '../embedding_service'
 
+require_relative 'node_lookup'
+
 class HTM
   module Jobs
     # Background job to generate and store vector embeddings for nodes
@@ -10,6 +12,8 @@ class HTM
     # @see ADR-016: Async Embedding and Tag Generation
     #
     class GenerateEmbeddingJob
+      extend NodeLookup
+
       # Generate embedding for a node
       #
       # @param node_id [Integer] ID of the node to process
@@ -40,12 +44,6 @@ class HTM
 
       class << self
         private
-
-        def find_node(node_id)
-          node = HTM::Models::Node.first(id: node_id)
-          HTM.logger.warn "GenerateEmbeddingJob: Node #{node_id} not found" unless node
-          node
-        end
 
         def elapsed_ms(start_time)
           ((Process.clock_gettime(Process::CLOCK_MONOTONIC) - start_time) * 1000).round
