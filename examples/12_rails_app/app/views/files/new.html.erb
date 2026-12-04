@@ -190,7 +190,7 @@
   <div class="rounded-lg bg-gray-800/50 border border-gray-700 p-4">
     <h3 class="text-sm font-medium text-gray-300 mb-2">How File Loading Works</h3>
     <ul class="text-xs text-gray-400 space-y-1 list-disc list-inside">
-      <li>Markdown files are split into chunks using the Baran gem's markdown-aware splitter</li>
+      <li>Markdown files are split into chunks at headings, paragraphs and sentence ends</li>
       <li>Each chunk becomes a separate memory node with its own embedding and tags</li>
       <li>YAML frontmatter is extracted and stored as file metadata</li>
       <li>Files are tracked by path with mtime-based change detection for efficient re-sync</li>
