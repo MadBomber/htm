@@ -10205,7 +10205,7 @@
 </span><span id="__span-16-3"><a id="__codelineno-16-3" name="__codelineno-16-3" href="#__codelineno-16-3"></a><span class="w">  </span><span class="ss">query</span><span class="p">:,</span>
 </span><span id="__span-16-4"><a id="__codelineno-16-4" name="__codelineno-16-4" href="#__codelineno-16-4"></a><span class="w">  </span><span class="ss">limit</span><span class="p">:,</span>
 </span><span id="__span-16-5"><a id="__codelineno-16-5" name="__codelineno-16-5" href="#__codelineno-16-5"></a><span class="w">  </span><span class="ss">embedding_service</span><span class="p">:,</span>
-</span><span id="__span-16-6"><a id="__codelineno-16-6" name="__codelineno-16-6" href="#__codelineno-16-6"></a><span class="w">  </span><span class="ss">prefilter_limit</span><span class="p">:</span><span class="w"> </span><span class="mi">100</span>
+</span><span id="__span-16-6"><a id="__codelineno-16-6" name="__codelineno-16-6" href="#__codelineno-16-6"></a><span class="w">  </span><span class="ss">candidate_limit</span><span class="p">:</span><span class="w"> </span><span class="mi">100</span>
 </span><span id="__span-16-7"><a id="__codelineno-16-7" name="__codelineno-16-7" href="#__codelineno-16-7"></a><span class="p">)</span>
 </span></code></pre></div>
 <h4 id="parameters_7">Parameters<a class="headerlink" href="#parameters_7" title="Permanent link">&para;</a></h4>
@@ -10244,10 +10244,10 @@
 <td>Service for embeddings</td>
 </tr>
 <tr>
-<td><code>prefilter_limit</code></td>
+<td><code>candidate_limit</code></td>
 <td>Integer</td>
 <td><code>100</code></td>
-<td>Candidates to consider</td>
+<td>Base candidates per search; fulltext, tag and vector each take <code>candidate_limit × 3</code> from all nodes before RRF fusion</td>
 </tr>
 </tbody>
 </table>
