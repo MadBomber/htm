@@ -3368,6 +3368,17 @@
   
 </li>
         
+          <li class="md-nav__item">
+  <a href="#topic_matchers" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        TOPIC_MATCHERS
+      
+    </span>
+  </a>
+  
+</li>
+        
       </ul>
     </nav>
   
@@ -3386,32 +3397,10 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
-  <a href="#popular_tags_cache-rw" class="md-nav__link">
+  <a href="#popular_tag_names-r" class="md-nav__link">
     <span class="md-ellipsis">
       
-        popular_tags_cache [RW]
-      
-    </span>
-  </a>
-  
-</li>
-        
-          <li class="md-nav__item">
-  <a href="#popular_tags_cache_expires_at-rw" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        popular_tags_cache_expires_at [RW]
-      
-    </span>
-  </a>
-  
-</li>
-        
-          <li class="md-nav__item">
-  <a href="#popular_tags_mutex-rw" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        popular_tags_mutex [RW]
+        popular_tag_names [R]
       
     </span>
   </a>
@@ -3458,10 +3447,10 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#find_query_matching_tagsquery-include_extracted-false" class="md-nav__link">
+  <a href="#find_query_matching_tagsquery" class="md-nav__link">
     <span class="md-ellipsis">
       
-        find_query_matching_tags(query, include_extracted: false)
+        find_query_matching_tags(query)
       
     </span>
   </a>
@@ -3491,10 +3480,10 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#nodes_by_topictopic_path-exact-false-fuzzy-false-min_similarity-default_tag_similarity_threshold-limit-50" class="md-nav__link">
+  <a href="#nodes_by_topictopic_path-exact-nil-fuzzy-nil-min_similarity-default_tag_similarity_threshold-limit-50" class="md-nav__link">
     <span class="md-ellipsis">
       
-        nodes_by_topic(topic_path, exact: false, fuzzy: false, min_similarity: DEFAULT_TAG_SIMILARITY_THRESHOLD, limit: 50)
+        nodes_by_topic(topic_path, exact: nil, fuzzy: nil, min_similarity: DEFAULT_TAG_SIMILARITY_THRESHOLD, limit: 50)
       
     </span>
   </a>
@@ -3517,6 +3506,17 @@
     <span class="md-ellipsis">
       
         popular_tags(limit: 20, timeframe: nil)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#query_tag_matchesquery" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        query_tag_matches(query)
       
     </span>
   </a>
@@ -7771,6 +7771,17 @@
   
 </li>
         
+          <li class="md-nav__item">
+  <a href="#topic_matchers" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        TOPIC_MATCHERS
+      
+    </span>
+  </a>
+  
+</li>
+        
       </ul>
     </nav>
   
@@ -7789,32 +7800,10 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
-  <a href="#popular_tags_cache-rw" class="md-nav__link">
+  <a href="#popular_tag_names-r" class="md-nav__link">
     <span class="md-ellipsis">
       
-        popular_tags_cache [RW]
-      
-    </span>
-  </a>
-  
-</li>
-        
-          <li class="md-nav__item">
-  <a href="#popular_tags_cache_expires_at-rw" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        popular_tags_cache_expires_at [RW]
-      
-    </span>
-  </a>
-  
-</li>
-        
-          <li class="md-nav__item">
-  <a href="#popular_tags_mutex-rw" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        popular_tags_mutex [RW]
+        popular_tag_names [R]
       
     </span>
   </a>
@@ -7861,10 +7850,10 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#find_query_matching_tagsquery-include_extracted-false" class="md-nav__link">
+  <a href="#find_query_matching_tagsquery" class="md-nav__link">
     <span class="md-ellipsis">
       
-        find_query_matching_tags(query, include_extracted: false)
+        find_query_matching_tags(query)
       
     </span>
   </a>
@@ -7894,10 +7883,10 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#nodes_by_topictopic_path-exact-false-fuzzy-false-min_similarity-default_tag_similarity_threshold-limit-50" class="md-nav__link">
+  <a href="#nodes_by_topictopic_path-exact-nil-fuzzy-nil-min_similarity-default_tag_similarity_threshold-limit-50" class="md-nav__link">
     <span class="md-ellipsis">
       
-        nodes_by_topic(topic_path, exact: false, fuzzy: false, min_similarity: DEFAULT_TAG_SIMILARITY_THRESHOLD, limit: 50)
+        nodes_by_topic(topic_path, exact: nil, fuzzy: nil, min_similarity: DEFAULT_TAG_SIMILARITY_THRESHOLD, limit: 50)
       
     </span>
   </a>
@@ -7920,6 +7909,17 @@
     <span class="md-ellipsis">
       
         popular_tags(limit: 20, timeframe: nil)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#query_tag_matchesquery" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        query_tag_matches(query)
       
     </span>
   </a>
@@ -8088,13 +8088,13 @@ more fuzzy matches, higher = stricter matching</p>
 <h3 id="popular_tags_cache_ttl"><code>POPULAR_TAGS_CACHE_TTL</code> <a id="constant-POPULAR_TAGS_CACHE_TTL"></a> <a id="POPULAR_TAGS_CACHE_TTL-constant"></a><a class="headerlink" href="#popular_tags_cache_ttl" title="Permanent link">&para;</a></h3>
 <p>Cache TTL for popular tags (5 minutes) This eliminates expensive RANDOM()
 queries on every tag extraction</p>
+<h3 id="topic_matchers"><code>TOPIC_MATCHERS</code> <a id="constant-TOPIC_MATCHERS"></a> <a id="TOPIC_MATCHERS-constant"></a><a class="headerlink" href="#topic_matchers" title="Permanent link">&para;</a></h3>
+<p>How nodes_by_topic matches tag names against the topic path</p>
 <h2 id="attributes">Attributes<a class="headerlink" href="#attributes" title="Permanent link">&para;</a></h2>
-<h3 id="popular_tags_cache-rw"><code>popular_tags_cache</code> [RW] <a id="attribute-c-popular_tags_cache"></a> <a id="popular_tags_cache-class_method"></a><a class="headerlink" href="#popular_tags_cache-rw" title="Permanent link">&para;</a></h3>
-<p>Returns the value of attribute popular_tags_cache.</p>
-<h3 id="popular_tags_cache_expires_at-rw"><code>popular_tags_cache_expires_at</code> [RW] <a id="attribute-c-popular_tags_cache_expires_at"></a> <a id="popular_tags_cache_expires_at-class_method"></a><a class="headerlink" href="#popular_tags_cache_expires_at-rw" title="Permanent link">&para;</a></h3>
-<p>Returns the value of attribute popular_tags_cache_expires_at.</p>
-<h3 id="popular_tags_mutex-rw"><code>popular_tags_mutex</code> [RW] <a id="attribute-c-popular_tags_mutex"></a> <a id="popular_tags_mutex-class_method"></a><a class="headerlink" href="#popular_tags_mutex-rw" title="Permanent link">&para;</a></h3>
-<p>Returns the value of attribute popular_tags_mutex.</p>
+<h3 id="popular_tag_names-r"><code>popular_tag_names</code> [R] <a id="attribute-c-popular_tag_names"></a> <a id="popular_tag_names-class_method"></a><a class="headerlink" href="#popular_tag_names-r" title="Permanent link">&para;</a></h3>
+<ul>
+<li><strong><code>@return</code></strong> [ExpiringValue] Cache of popular tag names for ontology context</li>
+</ul>
 <h2 id="public-instance-methods">Public Instance Methods<a class="headerlink" href="#public-instance-methods" title="Permanent link">&para;</a></h2>
 <h3 id="add_tagnode_id-tag"><code>add_tag(node_id:, tag:)</code> <a id="method-i-add_tag"></a> <a id="add_tag-instance_method"></a><a class="headerlink" href="#add_tagnode_id-tag" title="Permanent link">&para;</a></h3>
 <p>Add a tag to a node (creates tag and all parent tags)</p>
@@ -8113,15 +8113,12 @@ also creates and associates the parent tags "database" and
 <p>Batch load tags for multiple nodes (avoids N+1 queries)
 - <strong><code>@param</code></strong> <code>node_ids</code> [Array<Integer>] Node database IDs
 - <strong><code>@return</code></strong> [Hash&lt;Integer, Array<String>&gt;] Map of node_id to array of tag names</p>
-<h3 id="find_query_matching_tagsquery-include_extracted-false"><code>find_query_matching_tags(query, include_extracted: false)</code> <a id="method-i-find_query_matching_tags"></a> <a id="find_query_matching_tags-instance_method"></a><a class="headerlink" href="#find_query_matching_tagsquery-include_extracted-false" title="Permanent link">&para;</a></h3>
+<h3 id="find_query_matching_tagsquery"><code>find_query_matching_tags(query)</code> <a id="method-i-find_query_matching_tags"></a> <a id="find_query_matching_tags-instance_method"></a><a class="headerlink" href="#find_query_matching_tagsquery" title="Permanent link">&para;</a></h3>
 <p>Find tags that match terms in the query</p>
 <p>Searches the tags table for tags where any hierarchy level matches query
-words. Uses semantic extraction via LLM to find relevant tags.</p>
-<p>Performance: Uses a single UNION query instead of multiple sequential queries.
+words. Uses semantic extraction via LLM to find relevant tags.
 - <strong><code>@param</code></strong> <code>query</code> [String] Search query
-- <strong><code>@param</code></strong> <code>include_extracted</code> [Boolean] If true, returns hash with :extracted and :matched keys
-- <strong><code>@return</code></strong> [Array<String>] Matching tag names (default)
-- <strong><code>@return</code></strong> [Hash] If include_extracted: { extracted: [...], matched: [...] }</p>
+- <strong><code>@return</code></strong> [Array<String>] Matching tag names (see #query_tag_matches for the extracted tags too)</p>
 <h3 id="get_node_tagsnode_id"><code>get_node_tags(node_id)</code> <a id="method-i-get_node_tags"></a> <a id="get_node_tags-instance_method"></a><a class="headerlink" href="#get_node_tagsnode_id" title="Permanent link">&para;</a></h3>
 <p>Get tags for a specific node
 - <strong><code>@param</code></strong> <code>node_id</code> [Integer] Node database ID
@@ -8130,7 +8127,7 @@ words. Uses semantic extraction via LLM to find relevant tags.</p>
 <p>Get topics for a specific node
 - <strong><code>@param</code></strong> <code>node_id</code> [Integer] Node database ID
 - <strong><code>@return</code></strong> [Array<String>] Topic paths</p>
-<h3 id="nodes_by_topictopic_path-exact-false-fuzzy-false-min_similarity-default_tag_similarity_threshold-limit-50"><code>nodes_by_topic(topic_path, exact: false, fuzzy: false, min_similarity: DEFAULT_TAG_SIMILARITY_THRESHOLD, limit: 50)</code> <a id="method-i-nodes_by_topic"></a> <a id="nodes_by_topic-instance_method"></a><a class="headerlink" href="#nodes_by_topictopic_path-exact-false-fuzzy-false-min_similarity-default_tag_similarity_threshold-limit-50" title="Permanent link">&para;</a></h3>
+<h3 id="nodes_by_topictopic_path-exact-nil-fuzzy-nil-min_similarity-default_tag_similarity_threshold-limit-50"><code>nodes_by_topic(topic_path, exact: nil, fuzzy: nil, min_similarity: DEFAULT_TAG_SIMILARITY_THRESHOLD, limit: 50)</code> <a id="method-i-nodes_by_topic"></a> <a id="nodes_by_topic-instance_method"></a><a class="headerlink" href="#nodes_by_topictopic_path-exact-nil-fuzzy-nil-min_similarity-default_tag_similarity_threshold-limit-50" title="Permanent link">&para;</a></h3>
 <p>Retrieve nodes by ontological topic</p>
 <p>Matching modes (in order of precedence):
 *   exact: true - Only exact tag name match
@@ -8151,6 +8148,11 @@ words. Uses semantic extraction via LLM to find relevant tags.</p>
 - <strong><code>@param</code></strong> <code>limit</code> [Integer] Number of tags to return (capped at MAX_TAG_QUERY_LIMIT)
 - <strong><code>@param</code></strong> <code>timeframe</code> [Range, nil] Optional time range filter
 - <strong><code>@return</code></strong> [Array<Hash>] Tags with usage counts</p>
+<h3 id="query_tag_matchesquery"><code>query_tag_matches(query)</code> <a id="method-i-query_tag_matches"></a> <a id="query_tag_matches-instance_method"></a><a class="headerlink" href="#query_tag_matchesquery" title="Permanent link">&para;</a></h3>
+<p>Tags extracted from the query, and the stored tags they match</p>
+<p>Performance: Uses a single UNION query instead of multiple sequential queries.
+- <strong><code>@param</code></strong> <code>query</code> [String] Search query
+- <strong><code>@return</code></strong> [Hash] { extracted: [...], matched: [...] }</p>
 <h3 id="search_tagsquery-limit-20-min_similarity-default_tag_similarity_threshold"><code>search_tags(query, limit: 20, min_similarity: DEFAULT_TAG_SIMILARITY_THRESHOLD)</code> <a id="method-i-search_tags"></a> <a id="search_tags-instance_method"></a><a class="headerlink" href="#search_tagsquery-limit-20-min_similarity-default_tag_similarity_threshold" title="Permanent link">&para;</a></h3>
 <p>Fuzzy search for tags using trigram similarity</p>
 <p>Uses PostgreSQL pg_trgm extension to find tags that are similar to the query

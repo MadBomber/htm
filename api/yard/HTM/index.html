@@ -3086,6 +3086,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#loki_dir" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        loki_dir()
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#production" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -3147,10 +3158,10 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#forgetnode_id-soft-true-confirm-false" class="md-nav__link">
+  <a href="#forgetnode_id-soft-true-confirm-nil" class="md-nav__link">
     <span class="md-ellipsis">
       
-        forget(node_id, soft: true, confirm: false)
+        forget(node_id, soft: true, confirm: nil)
       
     </span>
   </a>
@@ -3158,10 +3169,10 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#forget_contentcontent_substring-soft-true-confirm-false" class="md-nav__link">
+  <a href="#forget_contentcontent_substring-soft-true-confirm-nil" class="md-nav__link">
     <span class="md-ellipsis">
       
-        forget_content(content_substring, soft: true, confirm: false)
+        forget_content(content_substring, soft: true, confirm: nil)
       
     </span>
   </a>
@@ -3213,10 +3224,10 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#purge_deletedolder_than-confirm-false" class="md-nav__link">
+  <a href="#purge_deletedolder_than-confirm-nil" class="md-nav__link">
     <span class="md-ellipsis">
       
-        purge_deleted(older_than:, confirm: false)
+        purge_deleted(older_than:, confirm: nil)
       
     </span>
   </a>
@@ -8173,6 +8184,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#loki_dir" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        loki_dir()
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#production" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -8234,10 +8256,10 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#forgetnode_id-soft-true-confirm-false" class="md-nav__link">
+  <a href="#forgetnode_id-soft-true-confirm-nil" class="md-nav__link">
     <span class="md-ellipsis">
       
-        forget(node_id, soft: true, confirm: false)
+        forget(node_id, soft: true, confirm: nil)
       
     </span>
   </a>
@@ -8245,10 +8267,10 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#forget_contentcontent_substring-soft-true-confirm-false" class="md-nav__link">
+  <a href="#forget_contentcontent_substring-soft-true-confirm-nil" class="md-nav__link">
     <span class="md-ellipsis">
       
-        forget_content(content_substring, soft: true, confirm: false)
+        forget_content(content_substring, soft: true, confirm: nil)
       
     </span>
   </a>
@@ -8300,10 +8322,10 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#purge_deletedolder_than-confirm-false" class="md-nav__link">
+  <a href="#purge_deletedolder_than-confirm-nil" class="md-nav__link">
     <span class="md-ellipsis">
       
-        purge_deleted(older_than:, confirm: false)
+        purge_deleted(older_than:, confirm: nil)
       
     </span>
   </a>
@@ -8455,13 +8477,17 @@
 <td>Object</td>
 </tr>
 <tr>
+<td><strong>Includes</strong></td>
+<td><a href="FileMemory/">HTM::FileMemory</a></td>
+</tr>
+<tr>
 <td><strong>Defined in</strong></td>
-<td>lib/htm.rb, lib/htm/config.rb, lib/htm/errors.rb, lib/htm/mcp/cli.rb, lib/htm/railtie.rb, lib/htm/version.rb, lib/htm/database.rb, lib/htm/mcp/tools.rb, lib/htm/migration.rb, lib/htm/telemetry.rb, lib/htm/timeframe.rb, lib/htm/mcp/server.rb, lib/htm/models/tag.rb, lib/htm/job_adapter.rb, lib/htm/models/node.rb, lib/htm/query_cache.rb, lib/htm/robot_group.rb, lib/htm/sql_builder.rb, lib/htm/tag_service.rb, lib/htm/models/robot.rb, lib/htm/mcp/resources.rb, lib/htm/observability.rb, lib/htm/sequel_config.rb, lib/htm/config/builder.rb, lib/htm/working_memory.rb, lib/htm/circuit_breaker.rb, lib/htm/config/database.rb, lib/htm/mcp/group_tools.rb, lib/htm/models/node_tag.rb, lib/htm/config/validator.rb, lib/htm/long_term_memory.rb, lib/htm/embedding_service.rb, lib/htm/models/robot_node.rb, lib/htm/models/file_source.rb, lib/htm/proposition_service.rb, lib/htm/timeframe_extractor.rb, lib/htm/integrations/sinatra.rb, lib/htm/jobs/generate_tags_job.rb, lib/htm/working_memory_channel.rb, lib/htm/loaders/markdown_loader.rb, lib/htm/loaders/markdown_chunker.rb, lib/htm/models/node_relationship.rb, lib/htm/jobs/generate_embedding_job.rb, lib/htm/workflows/remember_workflow.rb, lib/htm/jobs/generate_propositions_job.rb, lib/htm/long_term_memory/hybrid_search.rb, lib/htm/long_term_memory/vector_search.rb, lib/htm/jobs/generate_relationships_job.rb, lib/htm/long_term_memory/tag_operations.rb, lib/htm/long_term_memory/fulltext_search.rb, lib/htm/long_term_memory/node_operations.rb, lib/htm/long_term_memory/relevance_scorer.rb, lib/htm/long_term_memory/robot_operations.rb</td>
+<td>lib/htm.rb, lib/htm/loki.rb, lib/htm/admin.rb, lib/htm/config.rb, lib/htm/errors.rb, lib/htm/robots.rb, lib/htm/mcp/cli.rb, lib/htm/railtie.rb, lib/htm/version.rb, lib/htm/database.rb, lib/htm/tag_tree.rb, lib/htm/mcp/tools.rb, lib/htm/migration.rb, lib/htm/telemetry.rb, lib/htm/timeframe.rb, lib/htm/mcp/server.rb, lib/htm/models/tag.rb, lib/htm/file_memory.rb, lib/htm/job_adapter.rb, lib/htm/models/node.rb, lib/htm/query_cache.rb, lib/htm/robot_group.rb, lib/htm/robots/team.rb, lib/htm/sql_builder.rb, lib/htm/tag_service.rb, lib/htm/models/robot.rb, lib/htm/robots/tools.rb, lib/htm/class_methods.rb, lib/htm/database_docs.rb, lib/htm/mcp/resources.rb, lib/htm/observability.rb, lib/htm/sequel_config.rb, lib/htm/config/builder.rb, lib/htm/config/readers.rb, lib/htm/robots/actions.rb, lib/htm/working_memory.rb, lib/htm/admin/tag_graph.rb, lib/htm/admin/yard_docs.rb, lib/htm/circuit_breaker.rb, lib/htm/config/coercion.rb, lib/htm/config/database.rb, lib/htm/input_validator.rb, lib/htm/mcp/group_tools.rb, lib/htm/models/node_tag.rb, lib/htm/node_enrichment.rb, lib/htm/request_options.rb, lib/htm/config/validator.rb, lib/htm/jobs/node_lookup.rb, lib/htm/long_term_memory.rb, lib/htm/mcp/tool_support.rb, lib/htm/robots/neighbors.rb, lib/htm/embedding_service.rb, lib/htm/models/robot_node.rb, lib/htm/robots/supervisor.rb, lib/htm/admin/tag_commands.rb, lib/htm/loaders/chunk_sync.rb, lib/htm/models/file_source.rb, lib/htm/admin/file_commands.rb, lib/htm/jobs/llm_call_timer.rb, lib/htm/proposition_service.rb, lib/htm/timeframe_extractor.rb, lib/htm/integrations/sinatra.rb, lib/htm/jobs/failure_logging.rb, lib/htm/mcp/error_suggestion.rb, lib/htm/working_memory/entry.rb, lib/htm/working_memory/store.rb, lib/htm/admin/enrich_commands.rb, lib/htm/jobs/generate_tags_job.rb, lib/htm/robot_group/cache_sync.rb, lib/htm/robot_group/membership.rb, lib/htm/robots/teams/archivist.rb, lib/htm/working_memory_channel.rb, lib/htm/admin/database_commands.rb, lib/htm/loaders/markdown_loader.rb, lib/htm/config/ruby_llm_settings.rb, lib/htm/loaders/markdown_chunker.rb, lib/htm/models/node_relationship.rb, lib/htm/robots/teams/tag_curator.rb, lib/htm/robots/teams/consolidator.rb, lib/htm/jobs/generate_embedding_job.rb, lib/htm/workflows/remember_workflow.rb, lib/htm/jobs/generate_propositions_job.rb, lib/htm/long_term_memory/hybrid_search.rb, lib/htm/long_term_memory/vector_search.rb, lib/htm/jobs/generate_relationships_job.rb, lib/htm/long_term_memory/tag_operations.rb, lib/htm/long_term_memory/fulltext_search.rb, lib/htm/long_term_memory/node_operations.rb, lib/htm/long_term_memory/relevance_scorer.rb, lib/htm/long_term_memory/robot_operations.rb, lib/htm/robot_group/working_memory_ledger.rb, lib/htm/robots/teams/contradiction_detector.rb</td>
 </tr>
 </tbody>
 </table>
-<p>examples/robot_groups/lib/htm/working_memory_channel.rb frozen_string_literal:
-true</p>
+<p>HTM (Hierarchical Temporal Memory): memory management for LLM robots (see
+lib/htm.rb). This file adds its Sequel connection.</p>
 <h2 id="constants">Constants<a class="headerlink" href="#constants" title="Permanent link">&para;</a></h2>
 <h3 id="max_array_size"><code>MAX_ARRAY_SIZE</code> <a id="constant-MAX_ARRAY_SIZE"></a> <a id="MAX_ARRAY_SIZE-constant"></a><a class="headerlink" href="#max_array_size" title="Permanent link">&para;</a></h3>
 <p>Not documented.</p>
@@ -8512,7 +8538,7 @@ true</p>
 <h3 id="embedtext"><code>embed(text)</code> <a id="method-c-embed"></a> <a id="embed-class_method"></a><a class="headerlink" href="#embedtext" title="Permanent link">&para;</a></h3>
 <p>Generate embedding using EmbeddingService
 - <strong><code>@param</code></strong> <code>text</code> [String] Text to embed
-- <strong><code>@return</code></strong> [Array<Float>] Embedding vector (original, not padded)</p>
+- <strong><code>@return</code></strong> [Array<Float>] Embedding vector as returned by the provider</p>
 <h3 id="env"><code>env()</code> <a id="method-c-env"></a> <a id="env-class_method"></a><a class="headerlink" href="#env" title="Permanent link">&para;</a></h3>
 <p>Get current environment
 - <strong><code>@return</code></strong> [String] Current environment name</p>
@@ -8528,6 +8554,16 @@ true</p>
 <h3 id="logger"><code>logger()</code> <a id="method-c-logger"></a> <a id="logger-class_method"></a><a class="headerlink" href="#logger" title="Permanent link">&para;</a></h3>
 <p>Get configured logger
 - <strong><code>@return</code></strong> [Logger] Configured logger instance</p>
+<h3 id="loki_dir"><code>loki_dir()</code> <a id="method-c-loki_dir"></a> <a id="loki_dir-class_method"></a><a class="headerlink" href="#loki_dir" title="Permanent link">&para;</a></h3>
+<p>The directory holding HTM's asgard task files (lib/htm/loki/*.loki).</p>
+<p>Requiring this file loads nothing else, so a host application's .loki can find
+the task files without paying for HTM itself until a task runs:</p>
+<div class="language-text highlight"><pre><span></span><code>require "htm/loki"
+import "#{Asgard.glob_escape(HTM.loki_dir)}/*.loki"
+</code></pre></div>
+<ul>
+<li><strong><code>@return</code></strong> [String] Absolute path of lib/htm/loki</li>
+</ul>
 <h3 id="production"><code>production?()</code> <a id="method-c-production-3F"></a> <a id="production?-class_method"></a><a class="headerlink" href="#production" title="Permanent link">&para;</a></h3>
 <p>Check if running in production environment
 - <strong><code>@return</code></strong> [Boolean]</p>
@@ -8545,7 +8581,7 @@ in-memory cache. Nodes remain in long-term memory.
 <p><strong><code>@example</code></strong>
 <div class="language-ruby highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="n">htm</span><span class="o">.</span><span class="n">clear_working_memory</span><span class="w">  </span><span class="c1"># =&gt; 5</span>
 </span></code></pre></div></p>
-<h3 id="forgetnode_id-soft-true-confirm-false"><code>forget(node_id, soft: true, confirm: false)</code> <a id="method-i-forget"></a> <a id="forget-instance_method"></a><a class="headerlink" href="#forgetnode_id-soft-true-confirm-false" title="Permanent link">&para;</a></h3>
+<h3 id="forgetnode_id-soft-true-confirm-nil"><code>forget(node_id, soft: true, confirm: nil)</code> <a id="method-i-forget"></a> <a id="forget-instance_method"></a><a class="headerlink" href="#forgetnode_id-soft-true-confirm-nil" title="Permanent link">&para;</a></h3>
 <p>Forget a memory node (soft delete by default, permanent delete requires
 confirmation)</p>
 <p>By default, performs a soft delete (sets deleted_at timestamp). The node
@@ -8554,6 +8590,7 @@ confirm: :confirmed for permanent deletion.
 - <strong><code>@param</code></strong> <code>node_id</code> [Integer] ID of the node to delete
 - <strong><code>@param</code></strong> <code>soft</code> [Boolean] If true (default), soft delete; if false, permanent delete
 - <strong><code>@param</code></strong> <code>confirm</code> [Symbol] Must be :confirmed to proceed with permanent deletion
+- <strong><code>@raise</code></strong> [HTM::ValidationError] if node_id is not a positive Integer
 - <strong><code>@raise</code></strong> [ArgumentError] if permanent deletion requested without confirmation
 - <strong><code>@raise</code></strong> [HTM::NotFoundError] if node doesn't exist
 - <strong><code>@return</code></strong> [Boolean] true if deleted</p>
@@ -8564,7 +8601,7 @@ confirm: :confirmed for permanent deletion.
 <p><strong><a class="magiclink magiclink-github magiclink-mention" href="https://github.com/example" title="GitHub User: example">@example</a> Permanent delete (requires confirmation)</strong>
 <div class="language-ruby highlight"><pre><span></span><code><span id="__span-4-1"><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="n">htm</span><span class="o">.</span><span class="n">forget</span><span class="p">(</span><span class="n">node_id</span><span class="p">,</span><span class="w"> </span><span class="ss">soft</span><span class="p">:</span><span class="w"> </span><span class="kp">false</span><span class="p">,</span><span class="w"> </span><span class="ss">confirm</span><span class="p">:</span><span class="w"> </span><span class="ss">:confirmed</span><span class="p">)</span>
 </span></code></pre></div></p>
-<h3 id="forget_contentcontent_substring-soft-true-confirm-false"><code>forget_content(content_substring, soft: true, confirm: false)</code> <a id="method-i-forget_content"></a> <a id="forget_content-instance_method"></a><a class="headerlink" href="#forget_contentcontent_substring-soft-true-confirm-false" title="Permanent link">&para;</a></h3>
+<h3 id="forget_contentcontent_substring-soft-true-confirm-nil"><code>forget_content(content_substring, soft: true, confirm: nil)</code> <a id="method-i-forget_content"></a> <a id="forget_content-instance_method"></a><a class="headerlink" href="#forget_contentcontent_substring-soft-true-confirm-nil" title="Permanent link">&para;</a></h3>
 <p>Forget all nodes whose content includes the given string</p>
 <p>Performs a soft delete on all matching nodes. The nodes remain in the database
 but are excluded from queries. Use case-insensitive LIKE matching.
@@ -8583,19 +8620,19 @@ but are excluded from queries. Use case-insensitive LIKE matching.
 </span></code></pre></div></p>
 <h3 id="initializeworking_memory_size-128_000-robot_name-nil-db_config-nil-db_pool_size-5-db_query_timeout-30_000-db_cache_size-1000-db_cache_ttl-300"><code>initialize(working_memory_size: 128_000, robot_name: nil, db_config: nil, db_pool_size: 5, db_query_timeout: 30_000, db_cache_size: 1000, db_cache_ttl: 300)</code> <a id="method-i-initialize"></a> <a id="initialize-instance_method"></a><a class="headerlink" href="#initializeworking_memory_size-128_000-robot_name-nil-db_config-nil-db_pool_size-5-db_query_timeout-30_000-db_cache_size-1000-db_cache_ttl-300" title="Permanent link">&para;</a></h3>
 <p>Initialize a new HTM instance
-- <strong><code>@param</code></strong> <code>working_memory_size</code> [Integer] Maximum tokens for working memory (default: 128,000)
-- <strong><code>@param</code></strong> <code>robot_name</code> [String] Human-readable name for this robot (auto-generated if not provided)
-- <strong><code>@param</code></strong> <code>db_config</code> [Hash] Database configuration (uses ENV['HTM_DATABASE__URL'] if not provided)
-- <strong><code>@param</code></strong> <code>db_pool_size</code> [Integer] Database connection pool size (default: 5)
-- <strong><code>@param</code></strong> <code>db_query_timeout</code> [Integer] Database query timeout in milliseconds (default: 30000)
-- <strong><code>@param</code></strong> <code>db_cache_size</code> [Integer] Number of database query results to cache (default: 1000, use 0 to disable)
-- <strong><code>@param</code></strong> <code>db_cache_ttl</code> [Integer] Database cache TTL in seconds (default: 300)
+- <strong><code>@param</code></strong> <code>working_memory_size</code> [Integer] Maximum tokens for working memory
+- <strong><code>@param</code></strong> <code>robot_name</code> [String, nil] Human-readable name for this robot (auto-generated if nil)
+- <strong><code>@param</code></strong> <code>db_config</code> [Hash, nil] Database configuration (uses ENV['HTM_DATABASE__URL'] if nil)
+- <strong><code>@param</code></strong> <code>db_pool_size</code> [Integer] Database connection pool size
+- <strong><code>@param</code></strong> <code>db_query_timeout</code> [Integer] Database query timeout in milliseconds
+- <strong><code>@param</code></strong> <code>db_cache_size</code> [Integer] Number of database query results to cache (0 disables)
+- <strong><code>@param</code></strong> <code>db_cache_ttl</code> [Integer] Database cache TTL in seconds
 - <strong><code>@return</code></strong> [HTM] a new instance of HTM</p>
 <h3 id="load_directorypath-pattern-md-force-false"><code>load_directory(path, pattern: '**/*.md', force: false)</code> <a id="method-i-load_directory"></a> <a id="load_directory-instance_method"></a><a class="headerlink" href="#load_directorypath-pattern-md-force-false" title="Permanent link">&para;</a></h3>
 <p>Load all matching files from a directory into long-term memory
 - <strong><code>@param</code></strong> <code>path</code> [String] Directory path
-- <strong><code>@param</code></strong> <code>pattern</code> [String] Glob pattern (default: '**/*.md')
-- <strong><code>@param</code></strong> <code>force</code> [Boolean] Force re-sync even if unchanged (default: false)
+- <strong><code>@param</code></strong> <code>pattern</code> [String] Glob pattern
+- <strong><code>@param</code></strong> <code>force</code> [Boolean] Force re-sync even if unchanged
 - <strong><code>@return</code></strong> [Array<Hash>] Results for each file</p>
 <p><strong><a class="magiclink magiclink-github magiclink-mention" href="https://github.com/example" title="GitHub User: example">@example</a> Load all markdown files recursively</strong>
 <div class="language-ruby highlight"><pre><span></span><code><span id="__span-7-1"><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a><span class="n">results</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">htm</span><span class="o">.</span><span class="n">load_directory</span><span class="p">(</span><span class="s1">'/path/to/docs'</span><span class="p">)</span>
@@ -8606,10 +8643,10 @@ but are excluded from queries. Use case-insensitive LIKE matching.
 <h3 id="load_filepath-force-false"><code>load_file(path, force: false)</code> <a id="method-i-load_file"></a> <a id="load_file-instance_method"></a><a class="headerlink" href="#load_filepath-force-false" title="Permanent link">&para;</a></h3>
 <p>Load a single file into long-term memory</p>
 <p>Reads a text-based file (starting with markdown), chunks it by paragraph, and
-stores each chunk as a node. YAML frontmatter is preserved as metadata on the
-first chunk.
+stores each chunk as a node. YAML frontmatter is parsed and stored on the file
+source (HTM::Models::FileSource#frontmatter), not in chunk text.
 - <strong><code>@param</code></strong> <code>path</code> [String] Path to file
-- <strong><code>@param</code></strong> <code>force</code> [Boolean] Force re-sync even if mtime unchanged (default: false)
+- <strong><code>@param</code></strong> <code>force</code> [Boolean] Force re-sync even if mtime unchanged
 - <strong><code>@return</code></strong> [Hash] Result with keys:
 - :file_path [String] Absolute path to file
 - :chunks_created [Integer] Number of new chunks created
@@ -8631,7 +8668,7 @@ first chunk.
 <div class="language-ruby highlight"><pre><span></span><code><span id="__span-11-1"><a id="__codelineno-11-1" name="__codelineno-11-1" href="#__codelineno-11-1"></a><span class="n">nodes</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">htm</span><span class="o">.</span><span class="n">nodes_from_file</span><span class="p">(</span><span class="s1">'/path/to/doc.md'</span><span class="p">)</span>
 </span><span id="__span-11-2"><a id="__codelineno-11-2" name="__codelineno-11-2" href="#__codelineno-11-2"></a><span class="n">nodes</span><span class="o">.</span><span class="n">each</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="o">|</span><span class="n">node</span><span class="o">|</span><span class="w"> </span><span class="nb">puts</span><span class="w"> </span><span class="n">node</span><span class="o">.</span><span class="n">content</span><span class="w"> </span><span class="p">}</span>
 </span></code></pre></div></p>
-<h3 id="purge_deletedolder_than-confirm-false"><code>purge_deleted(older_than:, confirm: false)</code> <a id="method-i-purge_deleted"></a> <a id="purge_deleted-instance_method"></a><a class="headerlink" href="#purge_deletedolder_than-confirm-false" title="Permanent link">&para;</a></h3>
+<h3 id="purge_deletedolder_than-confirm-nil"><code>purge_deleted(older_than:, confirm: nil)</code> <a id="method-i-purge_deleted"></a> <a id="purge_deleted-instance_method"></a><a class="headerlink" href="#purge_deletedolder_than-confirm-nil" title="Permanent link">&para;</a></h3>
 <p>Permanently delete all soft-deleted nodes older than specified time
 - <strong><code>@param</code></strong> <code>older_than</code> [Time, ActiveSupport::Duration] Purge nodes soft-deleted before this time
 - <strong><code>@param</code></strong> <code>confirm</code> [Symbol] Must be :confirmed to proceed
@@ -8655,11 +8692,12 @@ first chunk.
 - String: Natural language (e.g., "last week", "few days ago")
 - :auto: Extract timeframe from topic query automatically
 - <strong><code>@param</code></strong> <code>limit</code> [Integer] Maximum number of nodes to retrieve (default: 20)
-- <strong><code>@param</code></strong> <code>strategy</code> [Symbol] Search strategy (:vector, :fulltext, :hybrid) (default: :vector)
+- <strong><code>@param</code></strong> <code>strategy</code> [Symbol] Search strategy (:vector, :fulltext, :hybrid) (default: :fulltext)
 - <strong><code>@param</code></strong> <code>with_relevance</code> [Boolean] Include dynamic relevance scores (default: false)
 - <strong><code>@param</code></strong> <code>query_tags</code> [Array<String>] Tags to boost relevance (default: [])
 - <strong><code>@param</code></strong> <code>raw</code> [Boolean] Return full node hashes (true) or just content strings (false) (default: false)
 - <strong><code>@param</code></strong> <code>metadata</code> [Hash] Filter by metadata fields using JSONB containment (default: {})
+- <strong><code>@raise</code></strong> [ValidationError] for an invalid option value
 - <strong><code>@return</code></strong> [Array<String>, Array<Hash>] Content strings (raw: false) or full node hashes (raw: true)</p>
 <p><strong><a class="magiclink magiclink-github magiclink-mention" href="https://github.com/example" title="GitHub User: example">@example</a> Basic usage - no time filter (returns content strings)</strong>
 <div class="language-ruby highlight"><pre><span></span><code><span id="__span-14-1"><a id="__codelineno-14-1" name="__codelineno-14-1" href="#__codelineno-14-1"></a><span class="n">memories</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">htm</span><span class="o">.</span><span class="n">recall</span><span class="p">(</span><span class="s2">"PostgreSQL"</span><span class="p">)</span>
@@ -8701,6 +8739,7 @@ and hierarchical tags are automatically extracted by LLM in the background.
 <h3 id="restorenode_id"><code>restore(node_id)</code> <a id="method-i-restore"></a> <a id="restore-instance_method"></a><a class="headerlink" href="#restorenode_id" title="Permanent link">&para;</a></h3>
 <p>Restore a soft-deleted memory node
 - <strong><code>@param</code></strong> <code>node_id</code> [Integer] ID of the soft-deleted node to restore
+- <strong><code>@raise</code></strong> [HTM::ValidationError] if node_id is not a positive Integer
 - <strong><code>@raise</code></strong> [HTM::NotFoundError] if node doesn't exist or isn't deleted
 - <strong><code>@return</code></strong> [Boolean] true if restored</p>
 <p><strong><code>@example</code></strong>

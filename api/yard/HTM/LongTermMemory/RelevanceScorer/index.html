@@ -3459,21 +3459,10 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#relevance_max" class="md-nav__link">
+  <a href="#relevance_range" class="md-nav__link">
     <span class="md-ellipsis">
       
-        RELEVANCE_MAX
-      
-    </span>
-  </a>
-  
-</li>
-        
-          <li class="md-nav__item">
-  <a href="#relevance_min" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        RELEVANCE_MIN
+        RELEVANCE_RANGE
       
     </span>
   </a>
@@ -3509,10 +3498,10 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
-  <a href="#calculate_relevancenode-query_tags-vector_similarity-nil-node_tags-nil" class="md-nav__link">
+  <a href="#calculate_relevancenode-query_tags-node_tags-nil" class="md-nav__link">
     <span class="md-ellipsis">
       
-        calculate_relevance(node:, query_tags: [], vector_similarity: nil, node_tags: nil)
+        calculate_relevance(node:, query_tags: [], node_tags: nil)
       
     </span>
   </a>
@@ -3520,10 +3509,10 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#fetch_candidates_by_timeframetimeframe-metadata-limit" class="md-nav__link">
+  <a href="#fetch_candidates_by_timeframefilters" class="md-nav__link">
     <span class="md-ellipsis">
       
-        fetch_candidates_by_timeframe(timeframe:, metadata:, limit:)
+        fetch_candidates_by_timeframe(filters)
       
     </span>
   </a>
@@ -3542,10 +3531,10 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#search_by_tagstags-match_all-false-timeframe-nil-limit-20" class="md-nav__link">
+  <a href="#search_by_tagstags-match-any-timeframe-nil-limit-20" class="md-nav__link">
     <span class="md-ellipsis">
       
-        search_by_tags(tags:, match_all: false, timeframe: nil, limit: 20)
+        search_by_tags(tags:, match: :any, timeframe: nil, limit: 20)
       
     </span>
   </a>
@@ -7700,21 +7689,10 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#relevance_max" class="md-nav__link">
+  <a href="#relevance_range" class="md-nav__link">
     <span class="md-ellipsis">
       
-        RELEVANCE_MAX
-      
-    </span>
-  </a>
-  
-</li>
-        
-          <li class="md-nav__item">
-  <a href="#relevance_min" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        RELEVANCE_MIN
+        RELEVANCE_RANGE
       
     </span>
   </a>
@@ -7750,10 +7728,10 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
-  <a href="#calculate_relevancenode-query_tags-vector_similarity-nil-node_tags-nil" class="md-nav__link">
+  <a href="#calculate_relevancenode-query_tags-node_tags-nil" class="md-nav__link">
     <span class="md-ellipsis">
       
-        calculate_relevance(node:, query_tags: [], vector_similarity: nil, node_tags: nil)
+        calculate_relevance(node:, query_tags: [], node_tags: nil)
       
     </span>
   </a>
@@ -7761,10 +7739,10 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#fetch_candidates_by_timeframetimeframe-metadata-limit" class="md-nav__link">
+  <a href="#fetch_candidates_by_timeframefilters" class="md-nav__link">
     <span class="md-ellipsis">
       
-        fetch_candidates_by_timeframe(timeframe:, metadata:, limit:)
+        fetch_candidates_by_timeframe(filters)
       
     </span>
   </a>
@@ -7783,10 +7761,10 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#search_by_tagstags-match_all-false-timeframe-nil-limit-20" class="md-nav__link">
+  <a href="#search_by_tagstags-match-any-timeframe-nil-limit-20" class="md-nav__link">
     <span class="md-ellipsis">
       
-        search_by_tags(tags:, match_all: false, timeframe: nil, limit: 20)
+        search_by_tags(tags:, match: :any, timeframe: nil, limit: 20)
       
     </span>
   </a>
@@ -7985,44 +7963,39 @@ config.relevance_recency_half_life_hours (default: 168 = 1 week)</p>
 <p>Access frequency normalization</p>
 <h3 id="default_neutral_score"><code>DEFAULT_NEUTRAL_SCORE</code> <a id="constant-DEFAULT_NEUTRAL_SCORE"></a> <a id="DEFAULT_NEUTRAL_SCORE-constant"></a><a class="headerlink" href="#default_neutral_score" title="Permanent link">&para;</a></h3>
 <p>Default score when signal is unavailable</p>
-<h3 id="relevance_max"><code>RELEVANCE_MAX</code> <a id="constant-RELEVANCE_MAX"></a> <a id="RELEVANCE_MAX-constant"></a><a class="headerlink" href="#relevance_max" title="Permanent link">&para;</a></h3>
-<p>Not documented.</p>
-<h3 id="relevance_min"><code>RELEVANCE_MIN</code> <a id="constant-RELEVANCE_MIN"></a> <a id="RELEVANCE_MIN-constant"></a><a class="headerlink" href="#relevance_min" title="Permanent link">&para;</a></h3>
+<h3 id="relevance_range"><code>RELEVANCE_RANGE</code> <a id="constant-RELEVANCE_RANGE"></a> <a id="RELEVANCE_RANGE-constant"></a><a class="headerlink" href="#relevance_range" title="Permanent link">&para;</a></h3>
 <p>Not documented.</p>
 <h3 id="relevance_scale"><code>RELEVANCE_SCALE</code> <a id="constant-RELEVANCE_SCALE"></a> <a id="RELEVANCE_SCALE-constant"></a><a class="headerlink" href="#relevance_scale" title="Permanent link">&para;</a></h3>
 <p>Final score scaling</p>
 <h2 id="public-instance-methods">Public Instance Methods<a class="headerlink" href="#public-instance-methods" title="Permanent link">&para;</a></h2>
-<h3 id="calculate_relevancenode-query_tags-vector_similarity-nil-node_tags-nil"><code>calculate_relevance(node:, query_tags: [], vector_similarity: nil, node_tags: nil)</code> <a id="method-i-calculate_relevance"></a> <a id="calculate_relevance-instance_method"></a><a class="headerlink" href="#calculate_relevancenode-query_tags-vector_similarity-nil-node_tags-nil" title="Permanent link">&para;</a></h3>
+<h3 id="calculate_relevancenode-query_tags-node_tags-nil"><code>calculate_relevance(node:, query_tags: [], node_tags: nil)</code> <a id="method-i-calculate_relevance"></a> <a id="calculate_relevance-instance_method"></a><a class="headerlink" href="#calculate_relevancenode-query_tags-node_tags-nil" title="Permanent link">&para;</a></h3>
 <p>Calculate dynamic relevance score for a node given query context
 - <strong><code>@param</code></strong> <code>node</code> [Hash] Node data with similarity, tags, created_at, access_count
 - <strong><code>@param</code></strong> <code>query_tags</code> [Array<String>] Tags associated with the query
-- <strong><code>@param</code></strong> <code>vector_similarity</code> [Float, nil] Pre-computed vector similarity (0-1)
 - <strong><code>@param</code></strong> <code>node_tags</code> [Array<String>, nil] Pre-loaded tags for this node (avoids N+1 query)
 - <strong><code>@return</code></strong> [Float] Composite relevance score (RELEVANCE_MIN to RELEVANCE_MAX)</p>
-<h3 id="fetch_candidates_by_timeframetimeframe-metadata-limit"><code>fetch_candidates_by_timeframe(timeframe:, metadata:, limit:)</code> <a id="method-i-fetch_candidates_by_timeframe"></a> <a id="fetch_candidates_by_timeframe-instance_method"></a><a class="headerlink" href="#fetch_candidates_by_timeframetimeframe-metadata-limit" title="Permanent link">&para;</a></h3>
+<h3 id="fetch_candidates_by_timeframefilters"><code>fetch_candidates_by_timeframe(filters)</code> <a id="method-i-fetch_candidates_by_timeframe"></a> <a id="fetch_candidates_by_timeframe-instance_method"></a><a class="headerlink" href="#fetch_candidates_by_timeframefilters" title="Permanent link">&para;</a></h3>
 <p>Fetch candidates by timeframe using raw SQL (avoids ORM overhead)
-- <strong><code>@param</code></strong> <code>timeframe</code> [nil, Range, Array<Range>] Time range(s) to search
-- <strong><code>@param</code></strong> <code>metadata</code> [Hash] Filter by metadata fields
-- <strong><code>@param</code></strong> <code>limit</code> [Integer] Maximum results
-- <strong><code>@return</code></strong> [Array<Hash>] Candidate nodes as hashes</p>
+- <strong><code>@param</code></strong> <code>filters</code> [Hash] timeframe: (nil, Range or Array<Range>), metadata: (Hash), limit: (Integer)
+- <strong><code>@return</code></strong> [Array<Hash>] Candidate nodes as hashes, newest first</p>
 <h3 id="recency_half_life_hours"><code>recency_half_life_hours()</code> <a id="method-i-recency_half_life_hours"></a> <a id="recency_half_life_hours-instance_method"></a><a class="headerlink" href="#recency_half_life_hours" title="Permanent link">&para;</a></h3>
 <p>Not documented.</p>
-<h3 id="search_by_tagstags-match_all-false-timeframe-nil-limit-20"><code>search_by_tags(tags:, match_all: false, timeframe: nil, limit: 20)</code> <a id="method-i-search_by_tags"></a> <a id="search_by_tags-instance_method"></a><a class="headerlink" href="#search_by_tagstags-match_all-false-timeframe-nil-limit-20" title="Permanent link">&para;</a></h3>
+<h3 id="search_by_tagstags-match-any-timeframe-nil-limit-20"><code>search_by_tags(tags:, match: :any, timeframe: nil, limit: 20)</code> <a id="method-i-search_by_tags"></a> <a id="search_by_tags-instance_method"></a><a class="headerlink" href="#search_by_tagstags-match-any-timeframe-nil-limit-20" title="Permanent link">&para;</a></h3>
 <p>Search nodes by tags
 - <strong><code>@param</code></strong> <code>tags</code> [Array<String>] Tags to search for
-- <strong><code>@param</code></strong> <code>match_all</code> [Boolean] If true, match ALL tags; if false, match ANY tag
-- <strong><code>@param</code></strong> <code>timeframe</code> [Range, nil] Optional time range filter
+- <strong><code>@param</code></strong> <code>match</code> [Symbol] :any (a node carries at least one tag) or :all (every tag)
+- <strong><code>@param</code></strong> <code>timeframe</code> [Range, Array<Range>, nil] Optional time range filter
 - <strong><code>@param</code></strong> <code>limit</code> [Integer] Maximum results
 - <strong><code>@return</code></strong> [Array<Hash>] Matching nodes with relevance scores</p>
 <h3 id="search_with_relevancetimeframe-query-nil-query_tags-limit-20-embedding_service-nil-metadata"><code>search_with_relevance(timeframe:, query: nil, query_tags: [], limit: 20, embedding_service: nil, metadata: {})</code> <a id="method-i-search_with_relevance"></a> <a id="search_with_relevance-instance_method"></a><a class="headerlink" href="#search_with_relevancetimeframe-query-nil-query_tags-limit-20-embedding_service-nil-metadata" title="Permanent link">&para;</a></h3>
 <p>Search with dynamic relevance scoring</p>
 <p>Returns nodes with calculated relevance scores based on query context
 - <strong><code>@param</code></strong> <code>timeframe</code> [nil, Range, Array<Range>] Time range(s) to search (nil = no filter)
+- <strong><code>@param</code></strong> <code>limit</code> [Integer] Maximum results
 - <strong><code>@param</code></strong> <code>query</code> [String, nil] Search query
 - <strong><code>@param</code></strong> <code>query_tags</code> [Array<String>] Tags to match
-- <strong><code>@param</code></strong> <code>limit</code> [Integer] Maximum results
 - <strong><code>@param</code></strong> <code>embedding_service</code> [Object, nil] Service to generate embeddings
-- <strong><code>@param</code></strong> <code>metadata</code> [Hash] Filter by metadata fields (default: {})
+- <strong><code>@param</code></strong> <code>metadata</code> [Hash] Filter by metadata fields
 - <strong><code>@return</code></strong> [Array<Hash>] Nodes with relevance scores</p>
 <h3 id="weight_access"><code>weight_access()</code> <a id="method-i-weight_access"></a> <a id="weight_access-instance_method"></a><a class="headerlink" href="#weight_access" title="Permanent link">&para;</a></h3>
 <p>Not documented.</p>

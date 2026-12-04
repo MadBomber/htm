@@ -84,7 +84,7 @@
     <div data-md-component="skip">
       
         
-        <a href="#class-htmsequelconfig" class="md-skip">
+        <a href="#module-htmsequelconfig" class="md-skip">
           Skip to content
         </a>
       
@@ -5977,6 +5977,34 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
+  <a href="#constants" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Constants
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Constants">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#model_loading" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        MODEL_LOADING
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#attributes" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -6072,10 +6100,10 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#establish_connectionload_models-true" class="md-nav__link">
+  <a href="#establish_connectionload_models-nil" class="md-nav__link">
     <span class="md-ellipsis">
       
-        establish_connection!(load_models: true)
+        establish_connection!(load_models: nil)
       
     </span>
   </a>
@@ -7644,6 +7672,34 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
+  <a href="#constants" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Constants
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Constants">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#model_loading" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        MODEL_LOADING
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#attributes" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -7739,10 +7795,10 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#establish_connectionload_models-true" class="md-nav__link">
+  <a href="#establish_connectionload_models-nil" class="md-nav__link">
     <span class="md-ellipsis">
       
-        establish_connection!(load_models: true)
+        establish_connection!(load_models: nil)
       
     </span>
   </a>
@@ -7909,7 +7965,7 @@
   
 
 
-<h1 id="class-htmsequelconfig">Class HTM::SequelConfig <a id="class-HTM-SequelConfig"></a><a class="headerlink" href="#class-htmsequelconfig" title="Permanent link">&para;</a></h1>
+<h1 id="module-htmsequelconfig">Module HTM::SequelConfig <a id="module-HTM-SequelConfig"></a><a class="headerlink" href="#module-htmsequelconfig" title="Permanent link">&para;</a></h1>
 <table>
 <thead>
 <tr>
@@ -7918,10 +7974,6 @@
 </tr>
 </thead>
 <tbody>
-<tr>
-<td><strong>Inherits</strong></td>
-<td>Object</td>
-</tr>
 <tr>
 <td><strong>Defined in</strong></td>
 <td>lib/htm/sequel_config.rb</td>
@@ -7934,6 +7986,11 @@
 *   Programmatic configuration via HTM.configure</p>
 <p>Sequel is fiber-safe by design, making it ideal for async/fiber-based
 concurrency patterns used in HTM's job processing.</p>
+<h2 id="constants">Constants<a class="headerlink" href="#constants" title="Permanent link">&para;</a></h2>
+<h3 id="model_loading"><code>MODEL_LOADING</code> <a id="constant-MODEL_LOADING"></a> <a id="MODEL_LOADING-constant"></a><a class="headerlink" href="#model_loading" title="Permanent link">&para;</a></h3>
+<p>What establish_connection! does with the models once connected, by its
+load_models: value. false leaves them unloaded (migrations on a fresh
+database); any other value loads them once their tables exist.</p>
 <h2 id="attributes">Attributes<a class="headerlink" href="#attributes" title="Permanent link">&para;</a></h2>
 <h3 id="db-r"><code>db</code> [R] <a id="attribute-c-db"></a> <a id="db-class_method"></a><a class="headerlink" href="#db-r" title="Permanent link">&para;</a></h3>
 <p>Database connection instance
@@ -7956,10 +8013,11 @@ concurrency patterns used in HTM's job processing.</p>
 <p>Ensure models are loaded</p>
 <p>Call this after migrations to ensure models are available
 - <strong><code>@return</code></strong> [void]</p>
-<h3 id="establish_connectionload_models-true"><code>establish_connection!(load_models: true)</code> <a id="method-c-establish_connection-21"></a> <a id="establish_connection!-class_method"></a><a class="headerlink" href="#establish_connectionload_models-true" title="Permanent link">&para;</a></h3>
+<h3 id="establish_connectionload_models-nil"><code>establish_connection!(load_models: nil)</code> <a id="method-c-establish_connection-21"></a> <a id="establish_connection!-class_method"></a><a class="headerlink" href="#establish_connectionload_models-nil" title="Permanent link">&para;</a></h3>
 <p>Establish database connection from HTM::Config
-- <strong><code>@param</code></strong> <code>load_models</code> [Boolean] Whether to load models after connection (default: true)
-Set to false when running migrations on a fresh database
+- <strong><code>@param</code></strong> <code>load_models</code> [Boolean, nil] false to skip loading the models
+after connecting (when running migrations on a fresh database);
+loaded otherwise
 - <strong><code>@return</code></strong> [Sequel::Database] The database connection</p>
 <h3 id="executesql"><code>execute(sql)</code> <a id="method-c-execute"></a> <a id="execute-class_method"></a><a class="headerlink" href="#executesql" title="Permanent link">&para;</a></h3>
 <p>Run raw SQL

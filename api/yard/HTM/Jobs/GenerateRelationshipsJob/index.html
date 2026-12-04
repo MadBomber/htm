@@ -7647,11 +7647,25 @@
 <td>Object</td>
 </tr>
 <tr>
+<td><strong>Extended by</strong></td>
+<td><a href="../NodeLookup/">HTM::Jobs::NodeLookup</a></td>
+</tr>
+<tr>
 <td><strong>Defined in</strong></td>
 <td>lib/htm/jobs/generate_relationships_job.rb</td>
 </tr>
 </tbody>
 </table>
+<p>Background job to compute and upsert weighted edges between nodes.</p>
+<p>Runs after GenerateTagsJob so the node's tags are already present. For each
+node, finds all other nodes sharing at least one tag and computes Jaccard
+similarity as the edge weight:</p>
+<div class="language-text highlight"><pre><span></span><code>weight = |tags(A) ∩ tags(B)| / |tags(A) ∪ tags(B)|
+</code></pre></div>
+<p>Both directions are stored (A→B and B→A) so the CTE traversal only needs WHERE
+source_id IN (seeds) with a plain btree index hit.</p>
+<p>Edges with weight below MIN_WEIGHT_THRESHOLD are skipped. At most
+MAX_EDGES_PER_NODE edges are created (highest-weight first).</p>
 <h2 id="public-class-methods">Public Class Methods<a class="headerlink" href="#public-class-methods" title="Permanent link">&para;</a></h2>
 <h3 id="performnode_id"><code>perform(node_id:)</code> <a id="method-c-perform"></a> <a id="perform-class_method"></a><a class="headerlink" href="#performnode_id" title="Permanent link">&para;</a></h3>
 <p>Compute and persist relationship edges for a node.

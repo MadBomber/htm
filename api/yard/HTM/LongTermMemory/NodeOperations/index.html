@@ -3269,6 +3269,17 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
+  <a href="#accessed_rowsrows" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        accessed_rows(rows)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#addcontent-robot_id-token_count-0-embedding-nil-metadata" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -3302,10 +3313,10 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#link_robot_to_noderobot_id-node-working_memory-false" class="md-nav__link">
+  <a href="#link_robot_to_noderobot_id-node" class="md-nav__link">
     <span class="md-ellipsis">
       
-        link_robot_to_node(robot_id:, node:, working_memory: false)
+        link_robot_to_node(robot_id:, node:)
       
     </span>
   </a>
@@ -7595,6 +7606,17 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
+  <a href="#accessed_rowsrows" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        accessed_rows(rows)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#addcontent-robot_id-token_count-0-embedding-nil-metadata" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -7628,10 +7650,10 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#link_robot_to_noderobot_id-node-working_memory-false" class="md-nav__link">
+  <a href="#link_robot_to_noderobot_id-node" class="md-nav__link">
     <span class="md-ellipsis">
       
-        link_robot_to_node(robot_id:, node:, working_memory: false)
+        link_robot_to_node(robot_id:, node:)
       
     </span>
   </a>
@@ -7809,6 +7831,10 @@
 *   Robot-node linking with remember tracking
 *   Bulk access tracking</p>
 <h2 id="public-instance-methods">Public Instance Methods<a class="headerlink" href="#public-instance-methods" title="Permanent link">&para;</a></h2>
+<h3 id="accessed_rowsrows"><code>accessed_rows(rows)</code> <a id="method-i-accessed_rows"></a> <a id="accessed_rows-instance_method"></a><a class="headerlink" href="#accessed_rowsrows" title="Permanent link">&para;</a></h3>
+<p>Give the rows string keys and record an access for each one
+- <strong><code>@param</code></strong> <code>rows</code> [Array<Hash>] search result rows with an :id or 'id' key
+- <strong><code>@return</code></strong> [Array<Hash>] the rows with string keys</p>
 <h3 id="addcontent-robot_id-token_count-0-embedding-nil-metadata"><code>add(content:, robot_id:, token_count: 0, embedding: nil, metadata: {})</code> <a id="method-i-add"></a> <a id="add-instance_method"></a><a class="headerlink" href="#addcontent-robot_id-token_count-0-embedding-nil-metadata" title="Permanent link">&para;</a></h3>
 <p>Add a node to long-term memory (with deduplication)</p>
 <p>If content already exists (by content_hash), links the robot to the existing
@@ -7828,11 +7854,12 @@ node and updates timestamps. Otherwise creates a new node.
 <p>Check if a node exists
 - <strong><code>@param</code></strong> <code>node_id</code> [Integer] Node database ID
 - <strong><code>@return</code></strong> [Boolean] True if node exists</p>
-<h3 id="link_robot_to_noderobot_id-node-working_memory-false"><code>link_robot_to_node(robot_id:, node:, working_memory: false)</code> <a id="method-i-link_robot_to_node"></a> <a id="link_robot_to_node-instance_method"></a><a class="headerlink" href="#link_robot_to_noderobot_id-node-working_memory-false" title="Permanent link">&para;</a></h3>
-<p>Link a robot to a node (create or update robot_node record)
+<h3 id="link_robot_to_noderobot_id-node"><code>link_robot_to_node(robot_id:, node:)</code> <a id="method-i-link_robot_to_node"></a> <a id="link_robot_to_node-instance_method"></a><a class="headerlink" href="#link_robot_to_noderobot_id-node" title="Permanent link">&para;</a></h3>
+<p>Link a robot to a node (create or update robot_node record)</p>
+<p>An existing link records that the robot remembered the node again; a new link
+starts outside working memory.
 - <strong><code>@param</code></strong> <code>robot_id</code> [Integer] Robot ID
 - <strong><code>@param</code></strong> <code>node</code> [HTM::Models::Node] Node to link
-- <strong><code>@param</code></strong> <code>working_memory</code> [Boolean] Whether node is in working memory (default: false)
 - <strong><code>@return</code></strong> [HTM::Models::RobotNode] The robot_node link record</p>
 <h3 id="mark_evictedrobot_id-node_ids"><code>mark_evicted(robot_id:, node_ids:)</code> <a id="method-i-mark_evicted"></a> <a id="mark_evicted-instance_method"></a><a class="headerlink" href="#mark_evictedrobot_id-node_ids" title="Permanent link">&para;</a></h3>
 <p>Mark nodes as evicted from working memory</p>

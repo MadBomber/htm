@@ -5897,10 +5897,10 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
-  <a href="#register_htm" class="md-nav__link">
+  <a href="#register_htmlogger-nil" class="md-nav__link">
     <span class="md-ellipsis">
       
-        register_htm()
+        register_htm(logger: nil)
       
     </span>
   </a>
@@ -7518,10 +7518,10 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
-  <a href="#register_htm" class="md-nav__link">
+  <a href="#register_htmlogger-nil" class="md-nav__link">
     <span class="md-ellipsis">
       
-        register_htm()
+        register_htm(logger: nil)
       
     </span>
   </a>
@@ -7652,21 +7652,24 @@
 </tr>
 </tbody>
 </table>
+<p>Sinatra's base application class, reopened to add register_htm</p>
 <h2 id="public-class-methods">Public Class Methods<a class="headerlink" href="#public-class-methods" title="Permanent link">&para;</a></h2>
-<h3 id="register_htm"><code>register_htm()</code> <a id="method-c-register_htm"></a> <a id="register_htm-class_method"></a><a class="headerlink" href="#register_htm" title="Permanent link">&para;</a></h3>
+<h3 id="register_htmlogger-nil"><code>register_htm(logger: nil)</code> <a id="method-c-register_htm"></a> <a id="register_htm-class_method"></a><a class="headerlink" href="#register_htmlogger-nil" title="Permanent link">&para;</a></h3>
 <p>Register HTM with Sinatra application</p>
 <p>Automatically configures HTM for Sinatra apps:
 *   Adds helpers
 *   Adds middleware
-*   Configures logger
-<strong><code>@example</code></strong>
+*   Configures the logger (when given) and the job backend
+- <strong><code>@param</code></strong> <code>logger</code> [Logger, nil] Logger for HTM; nil leaves HTM's own</p>
+<p><strong><code>@example</code></strong>
 <div class="language-ruby highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="k">class</span><span class="w"> </span><span class="nc">MyApp</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="no">Sinatra</span><span class="o">::</span><span class="no">Base</span>
-</span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a><span class="w">  </span><span class="n">register_htm</span>
-</span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>
-</span><span id="__span-0-4"><a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a><span class="w">  </span><span class="n">post</span><span class="w"> </span><span class="s1">'/remember'</span><span class="w"> </span><span class="k">do</span>
-</span><span id="__span-0-5"><a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a><span class="w">    </span><span class="n">remember</span><span class="p">(</span><span class="n">params</span><span class="o">[</span><span class="ss">:content</span><span class="o">]</span><span class="p">)</span>
-</span><span id="__span-0-6"><a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a><span class="w">  </span><span class="k">end</span>
-</span><span id="__span-0-7"><a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a><span class="k">end</span>
+</span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a><span class="w">  </span><span class="n">set</span><span class="w"> </span><span class="ss">:logger</span><span class="p">,</span><span class="w"> </span><span class="no">Logger</span><span class="o">.</span><span class="n">new</span><span class="p">(</span><span class="vg">$stdout</span><span class="p">)</span>
+</span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a><span class="w">  </span><span class="n">register_htm</span><span class="w"> </span><span class="ss">logger</span><span class="p">:</span><span class="w"> </span><span class="n">logger</span>
+</span><span id="__span-0-4"><a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a>
+</span><span id="__span-0-5"><a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a><span class="w">  </span><span class="n">post</span><span class="w"> </span><span class="s1">'/remember'</span><span class="w"> </span><span class="k">do</span>
+</span><span id="__span-0-6"><a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a><span class="w">    </span><span class="n">remember</span><span class="p">(</span><span class="n">params</span><span class="o">[</span><span class="ss">:content</span><span class="o">]</span><span class="p">)</span>
+</span><span id="__span-0-7"><a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a><span class="w">  </span><span class="k">end</span>
+</span><span id="__span-0-8"><a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a><span class="k">end</span>
 </span></code></pre></div></p>
 
 

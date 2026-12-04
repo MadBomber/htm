@@ -3027,6 +3027,17 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
+  <a href="#callables" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        CALLABLES
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#supported_job_backends" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -3053,6 +3064,45 @@
     <span class="md-ellipsis">
       
         SUPPORTED_WEEK_STARTS
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#public-class-methods" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Public Class Methods
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Public Class Methods">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#choice_errorname-value-choices" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        choice_error(name, value, choices)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#implementsobject-messages" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        implements?(object, *messages)
       
     </span>
   </a>
@@ -7645,6 +7695,17 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
+  <a href="#callables" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        CALLABLES
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#supported_job_backends" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -7671,6 +7732,45 @@
     <span class="md-ellipsis">
       
         SUPPORTED_WEEK_STARTS
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#public-class-methods" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Public Class Methods
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Public Class Methods">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#choice_errorname-value-choices" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        choice_error(name, value, choices)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#implementsobject-messages" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        implements?(object, *messages)
       
     </span>
   </a>
@@ -7902,13 +8002,30 @@
 </tr>
 </tbody>
 </table>
+<p>Checks on loaded settings (providers, job backend, week start, relevance
+weights) and on the callables set in Ruby</p>
 <h2 id="constants">Constants<a class="headerlink" href="#constants" title="Permanent link">&para;</a></h2>
+<h3 id="callables"><code>CALLABLES</code> <a id="constant-CALLABLES"></a> <a id="CALLABLES-constant"></a><a class="headerlink" href="#callables" title="Permanent link">&para;</a></h3>
+<p>Settings that must be callable</p>
 <h3 id="supported_job_backends"><code>SUPPORTED_JOB_BACKENDS</code> <a id="constant-SUPPORTED_JOB_BACKENDS"></a> <a id="SUPPORTED_JOB_BACKENDS-constant"></a><a class="headerlink" href="#supported_job_backends" title="Permanent link">&para;</a></h3>
 <p>Not documented.</p>
 <h3 id="supported_providers"><code>SUPPORTED_PROVIDERS</code> <a id="constant-SUPPORTED_PROVIDERS"></a> <a id="SUPPORTED_PROVIDERS-constant"></a><a class="headerlink" href="#supported_providers" title="Permanent link">&para;</a></h3>
 <p>Not documented.</p>
 <h3 id="supported_week_starts"><code>SUPPORTED_WEEK_STARTS</code> <a id="constant-SUPPORTED_WEEK_STARTS"></a> <a id="SUPPORTED_WEEK_STARTS-constant"></a><a class="headerlink" href="#supported_week_starts" title="Permanent link">&para;</a></h3>
 <p>Not documented.</p>
+<h2 id="public-class-methods">Public Class Methods<a class="headerlink" href="#public-class-methods" title="Permanent link">&para;</a></h2>
+<h3 id="choice_errorname-value-choices"><code>choice_error(name, value, choices)</code> <a id="method-c-choice_error"></a> <a id="choice_error-class_method"></a><a class="headerlink" href="#choice_errorname-value-choices" title="Permanent link">&para;</a></h3>
+<p>The error for a value outside its allowed choices
+- <strong><code>@param</code></strong> <code>name</code> [#to_s] setting name for the message
+- <strong><code>@param</code></strong> <code>value</code> [Object]
+- <strong><code>@param</code></strong> <code>choices</code> [Array<Symbol>]
+- <strong><code>@return</code></strong> [String, nil] the message, or nil when value is allowed</p>
+<h3 id="implementsobject-messages"><code>implements?(object, *messages)</code> <a id="method-c-implements-3F"></a> <a id="implements?-class_method"></a><a class="headerlink" href="#implementsobject-messages" title="Permanent link">&para;</a></h3>
+<ul>
+<li><strong><code>@param</code></strong> <code>object</code> [Object]</li>
+<li><strong><code>@param</code></strong> <code>messages</code> [Array<Symbol>]</li>
+<li><strong><code>@return</code></strong> [Boolean] whether object has a public method for every message</li>
+</ul>
 <h2 id="public-instance-methods">Public Instance Methods<a class="headerlink" href="#public-instance-methods" title="Permanent link">&para;</a></h2>
 <h3 id="validate_callables"><code>validate_callables()</code> <a id="method-i-validate_callables"></a> <a id="validate_callables-instance_method"></a><a class="headerlink" href="#validate_callables" title="Permanent link">&para;</a></h3>
 <ul>

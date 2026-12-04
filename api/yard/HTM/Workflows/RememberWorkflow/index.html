@@ -4364,6 +4364,67 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#public-class-methods" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Public Class Methods
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Public Class Methods">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#passthroughaction" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        passthrough(&amp;action)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#pipeline_stepsstore" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        pipeline_steps(store)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#saving_stepstore" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        saving_step(store)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#with_contextresult-values" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        with_context(result, values)
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#public-instance-methods" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -7617,6 +7678,67 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#public-class-methods" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Public Class Methods
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Public Class Methods">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#passthroughaction" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        passthrough(&amp;action)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#pipeline_stepsstore" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        pipeline_steps(store)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#saving_stepstore" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        saving_step(store)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#with_contextresult-values" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        with_context(result, values)
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#public-instance-methods" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -7814,12 +7936,34 @@ embedding generation, tag extraction, and proposition extraction.</p>
 <p>Returns the value of attribute htm.</p>
 <h3 id="pipeline-r"><code>pipeline</code> [R] <a id="attribute-i-pipeline"></a> <a id="pipeline-instance_method"></a><a class="headerlink" href="#pipeline-r" title="Permanent link">&para;</a></h3>
 <p>Returns the value of attribute pipeline.</p>
+<h2 id="public-class-methods">Public Class Methods<a class="headerlink" href="#public-class-methods" title="Permanent link">&para;</a></h2>
+<h3 id="passthroughaction"><code>passthrough(&amp;action)</code> <a id="method-c-passthrough"></a> <a id="passthrough-class_method"></a><a class="headerlink" href="#passthroughaction" title="Permanent link">&para;</a></h3>
+<p>A step that runs <code>action</code> on the node's state and passes the value on
+unchanged
+- <strong><code>@return</code></strong> [Proc]
+- <strong><code>@yieldparam</code></strong> <code>state</code> [NodeState]</p>
+<h3 id="pipeline_stepsstore"><code>pipeline_steps(store)</code> <a id="method-c-pipeline_steps"></a> <a id="pipeline_steps-class_method"></a><a class="headerlink" href="#pipeline_stepsstore" title="Permanent link">&para;</a></h3>
+<p>The workflow's steps
+- <strong><code>@param</code></strong> <code>store</code> [#call] saves the node (see saving_step)
+- <strong><code>@return</code></strong> [Hash{Symbol =&gt; Array}] step name =&gt; [callable, dependencies]</p>
+<h3 id="saving_stepstore"><code>saving_step(store)</code> <a id="method-c-saving_step"></a> <a id="saving_step-class_method"></a><a class="headerlink" href="#saving_stepstore" title="Permanent link">&para;</a></h3>
+<p>A step that saves the node, recording what <code>store</code> returns in the context
+- <strong><code>@param</code></strong> <code>store</code> [#call] takes the workflow input as keywords and returns
+a Hash of context key =&gt; value
+- <strong><code>@return</code></strong> [Proc]</p>
+<h3 id="with_contextresult-values"><code>with_context(result, values)</code> <a id="method-c-with_context"></a> <a id="with_context-class_method"></a><a class="headerlink" href="#with_contextresult-values" title="Permanent link">&para;</a></h3>
+<ul>
+<li><strong><code>@param</code></strong> <code>result</code> [SimpleFlow::Result]</li>
+<li><strong><code>@param</code></strong> <code>values</code> [Hash] context key =&gt; value</li>
+<li><strong><code>@return</code></strong> [SimpleFlow::Result] result with every value added to its context</li>
+</ul>
 <h2 id="public-instance-methods">Public Instance Methods<a class="headerlink" href="#public-instance-methods" title="Permanent link">&para;</a></h2>
 <h3 id="callcontent-tags-metadata"><code>call(content:, tags: [], metadata: {})</code> <a id="method-i-call"></a> <a id="call-instance_method"></a><a class="headerlink" href="#callcontent-tags-metadata" title="Permanent link">&para;</a></h3>
 <p>Execute the remember workflow
 - <strong><code>@param</code></strong> <code>content</code> [String] Content to remember
 - <strong><code>@param</code></strong> <code>tags</code> [Array<String>] Manual tags to assign
 - <strong><code>@param</code></strong> <code>metadata</code> [Hash] Metadata for the node
+- <strong><code>@raise</code></strong> [HTM::Error]
 - <strong><code>@return</code></strong> [Integer] Node ID of the created memory</p>
 <h3 id="execution_plan"><code>execution_plan()</code> <a id="method-i-execution_plan"></a> <a id="execution_plan-instance_method"></a><a class="headerlink" href="#execution_plan" title="Permanent link">&para;</a></h3>
 <p>Get execution plan

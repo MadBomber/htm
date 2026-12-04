@@ -3809,6 +3809,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#frontmatter_valuekey" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        frontmatter_value(key)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#needs_synccurrent_mtime-nil" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -7706,6 +7717,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#frontmatter_valuekey" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        frontmatter_value(key)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#needs_synccurrent_mtime-nil" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -7904,6 +7926,10 @@ differences between filesystem and database timestamps</p>
 <h3 id="frontmatter_tags"><code>frontmatter_tags()</code> <a id="method-i-frontmatter_tags"></a> <a id="frontmatter_tags-instance_method"></a><a class="headerlink" href="#frontmatter_tags" title="Permanent link">&para;</a></h3>
 <p>Extract tags from frontmatter
 - <strong><code>@return</code></strong> [Array<String>] Tag names from frontmatter 'tags' field</p>
+<h3 id="frontmatter_valuekey"><code>frontmatter_value(key)</code> <a id="method-i-frontmatter_value"></a> <a id="frontmatter_value-instance_method"></a><a class="headerlink" href="#frontmatter_valuekey" title="Permanent link">&para;</a></h3>
+<p>Look up a frontmatter key; String and Symbol keys are equivalent
+- <strong><code>@param</code></strong> <code>key</code> [Symbol, String] Frontmatter key
+- <strong><code>@return</code></strong> [Object, nil] The value, or nil when absent or frontmatter is not a hash</p>
 <h3 id="needs_synccurrent_mtime-nil"><code>needs_sync?(current_mtime = nil)</code> <a id="method-i-needs_sync-3F"></a> <a id="needs_sync?-instance_method"></a><a class="headerlink" href="#needs_synccurrent_mtime-nil" title="Permanent link">&para;</a></h3>
 <p>Check if file needs re-sync based on mtime
 - <strong><code>@param</code></strong> <code>current_mtime</code> [Time, nil] Current file modification time

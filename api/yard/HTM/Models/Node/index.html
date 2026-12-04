@@ -3557,6 +3557,34 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
+  <a href="#constants" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Constants
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Constants">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#distance_operators" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        DISTANCE_OPERATORS
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#public-class-methods" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -7732,6 +7760,34 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
+  <a href="#constants" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Constants
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Constants">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#distance_operators" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        DISTANCE_OPERATORS
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#public-class-methods" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -8099,6 +8155,10 @@
 <td>Object</td>
 </tr>
 <tr>
+<td><strong>Includes</strong></td>
+<td><a href="SoftDeletion/">HTM::Models::Node::SoftDeletion</a>, <a href="VectorSimilarity/">HTM::Models::Node::VectorSimilarity</a></td>
+</tr>
+<tr>
 <td><strong>Defined in</strong></td>
 <td>lib/htm/models/node.rb</td>
 </tr>
@@ -8107,6 +8167,9 @@
 <p>Node model - represents a memory node (conversation message)</p>
 <p>Nodes are globally unique by content (via content_hash) and can be linked to
 multiple robots through the robot_nodes join table.</p>
+<h2 id="constants">Constants<a class="headerlink" href="#constants" title="Permanent link">&para;</a></h2>
+<h3 id="distance_operators"><code>DISTANCE_OPERATORS</code> <a id="constant-DISTANCE_OPERATORS"></a> <a id="DISTANCE_OPERATORS-constant"></a><a class="headerlink" href="#distance_operators" title="Permanent link">&para;</a></h3>
+<p>pgvector distance operators by metric name; anything else is cosine (&lt;=&gt;)</p>
 <h2 id="public-class-methods">Public Class Methods<a class="headerlink" href="#public-class-methods" title="Permanent link">&para;</a></h2>
 <h3 id="find_by_contentcontent"><code>find_by_content(content)</code> <a id="method-c-find_by_content"></a> <a id="find_by_content-class_method"></a><a class="headerlink" href="#find_by_contentcontent" title="Permanent link">&para;</a></h3>
 <p>Find a node by content hash, or return nil
@@ -8135,8 +8198,9 @@ multiple robots through the robot_nodes join table.</p>
 <p>Check if node is soft-deleted
 - <strong><code>@return</code></strong> [Boolean] true if deleted_at is set</p>
 <h3 id="embedding"><code>embedding()</code> <a id="method-i-embedding"></a> <a id="embedding-instance_method"></a><a class="headerlink" href="#embedding" title="Permanent link">&para;</a></h3>
-<p>Override embedding getter to return Array instead of String pgvector stores as
-string format "[0.1,0.2,...]" and we need Array<Float></p>
+<p>Override embedding getter to return a dense Array instead of String pgvector
+returns sparsevec text "{1:0.1,2:0.2,...}/2000"; zeros are restored up to
+embedding_dimension (or the last non-zero position)</p>
 <h3 id="embedding_array"><code>embedding_array()</code> <a id="method-i-embedding_array"></a> <a id="embedding_array-instance_method"></a><a class="headerlink" href="#embedding_array" title="Permanent link">&para;</a></h3>
 <p>Get embedding as an Array (handles both String and Array storage) Note: The
 <code>embedding</code> getter already returns Array, this is an alias for compatibility
@@ -8144,12 +8208,11 @@ string format "[0.1,0.2,...]" and we need Array<Float></p>
 <h3 id="nearest_neighborslimit-10-distance-cosine"><code>nearest_neighbors(limit: 10, distance: "cosine")</code> <a id="method-i-nearest_neighbors"></a> <a id="nearest_neighbors-instance_method"></a><a class="headerlink" href="#nearest_neighborslimit-10-distance-cosine" title="Permanent link">&para;</a></h3>
 <p>Find nearest neighbors to this node's embedding
 - <strong><code>@param</code></strong> <code>limit</code> [Integer] number of neighbors to return (default: 10)
-- <strong><code>@param</code></strong> <code>distance</code> [String] distance metric (default: "cosine")
+- <strong><code>@param</code></strong> <code>distance</code> [String] distance metric ("cosine" (default), "euclidean", "inner_product")
 - <strong><code>@return</code></strong> [Array<Node>] ordered by distance (closest first)</p>
 <h3 id="neighbor_distance"><code>neighbor_distance()</code> <a id="method-i-neighbor_distance"></a> <a id="neighbor_distance-instance_method"></a><a class="headerlink" href="#neighbor_distance" title="Permanent link">&para;</a></h3>
-<p>Accessor for neighbor_distance from nearest_neighbors query Works with both:
-*   Instance method (stores in <a class="magiclink magiclink-github magiclink-mention" href="https://github.com/neighbor_distance" title="GitHub User: neighbor_distance">@neighbor_distance</a>)
-*   Dataset method (stores in values hash from SELECT)</p>
+<p>Accessor for neighbor_distance, the column both nearest_neighbors methods add
+to the SELECT</p>
 <h3 id="proposition"><code>proposition?()</code> <a id="method-i-proposition-3F"></a> <a id="proposition?-instance_method"></a><a class="headerlink" href="#proposition" title="Permanent link">&para;</a></h3>
 <p>Check if node is a proposition (extracted atomic fact)
 - <strong><code>@return</code></strong> [Boolean] true if metadata['is_proposition'] is true</p>

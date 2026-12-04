@@ -5491,10 +5491,32 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
+  <a href="#extensions" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        EXTENSIONS
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#pool_critical_threshold" class="md-nav__link">
     <span class="md-ellipsis">
       
         POOL_CRITICAL_THRESHOLD
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#pool_log_levels" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        POOL_LOG_LEVELS
       
     </span>
   </a>
@@ -5567,6 +5589,17 @@
     <span class="md-ellipsis">
       
         connection_pool_stats()
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#guarded_services" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        guarded_services()
       
     </span>
   </a>
@@ -7689,10 +7722,32 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
+  <a href="#extensions" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        EXTENSIONS
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#pool_critical_threshold" class="md-nav__link">
     <span class="md-ellipsis">
       
         POOL_CRITICAL_THRESHOLD
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#pool_log_levels" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        POOL_LOG_LEVELS
       
     </span>
   </a>
@@ -7765,6 +7820,17 @@
     <span class="md-ellipsis">
       
         connection_pool_stats()
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#guarded_services" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        guarded_services()
       
     </span>
   </a>
@@ -8015,8 +8081,12 @@
 </span><span id="__span-2-5"><a id="__codelineno-2-5" name="__codelineno-2-5" href="#__codelineno-2-5"></a><span class="k">end</span>
 </span></code></pre></div></p>
 <h2 id="constants">Constants<a class="headerlink" href="#constants" title="Permanent link">&para;</a></h2>
+<h3 id="extensions"><code>EXTENSIONS</code> <a id="constant-EXTENSIONS"></a> <a id="EXTENSIONS-constant"></a><a class="headerlink" href="#extensions" title="Permanent link">&para;</a></h3>
+<p>Health check key =&gt; PostgreSQL extension name</p>
 <h3 id="pool_critical_threshold"><code>POOL_CRITICAL_THRESHOLD</code> <a id="constant-POOL_CRITICAL_THRESHOLD"></a> <a id="POOL_CRITICAL_THRESHOLD-constant"></a><a class="headerlink" href="#pool_critical_threshold" title="Permanent link">&para;</a></h3>
 <p>75% utilization triggers warning</p>
+<h3 id="pool_log_levels"><code>POOL_LOG_LEVELS</code> <a id="constant-POOL_LOG_LEVELS"></a> <a id="POOL_LOG_LEVELS-constant"></a><a class="headerlink" href="#pool_log_levels" title="Permanent link">&para;</a></h3>
+<p>Pool status =&gt; [log level, label] for statuses worth logging</p>
 <h3 id="pool_warning_threshold"><code>POOL_WARNING_THRESHOLD</code> <a id="constant-POOL_WARNING_THRESHOLD"></a> <a id="POOL_WARNING_THRESHOLD-constant"></a><a class="headerlink" href="#pool_warning_threshold" title="Permanent link">&para;</a></h3>
 <p>Connection pool utilization thresholds</p>
 <h2 id="public-class-methods">Public Class Methods<a class="headerlink" href="#public-class-methods" title="Permanent link">&para;</a></h2>
@@ -8024,10 +8094,9 @@
 <p>Get query cache statistics
 - <strong><code>@return</code></strong> [Hash, nil] Cache stats or nil if unavailable</p>
 <h3 id="circuit_breaker_stats"><code>circuit_breaker_stats()</code> <a id="method-c-circuit_breaker_stats"></a> <a id="circuit_breaker_stats-class_method"></a><a class="headerlink" href="#circuit_breaker_stats" title="Permanent link">&para;</a></h3>
-<p>Get circuit breaker states for all services
-- <strong><code>@return</code></strong> [Hash] Circuit breaker states:
-- :embedding_service - State and failure count
-- :tag_service - State and failure count</p>
+<p>Get circuit breaker states for every service guarded by one
+- <strong><code>@return</code></strong> [Hash{Symbol =&gt; Hash}] :embedding_service, :tag_service and
+:proposition_service, each { state:, failure_count:, last_failure_time: }</p>
 <h3 id="collect_all"><code>collect_all()</code> <a id="method-c-collect_all"></a> <a id="collect_all-class_method"></a><a class="headerlink" href="#collect_all" title="Permanent link">&para;</a></h3>
 <p>Collect all observability metrics
 - <strong><code>@return</code></strong> [Hash] Comprehensive metrics including:
@@ -8047,6 +8116,9 @@
 - :utilization - Usage percentage (0.0-1.0)
 - :status - Health status (:healthy, :warning, :critical, :exhausted)
 - :wait_timeout - Connection wait timeout (ms)</p>
+<h3 id="guarded_services"><code>guarded_services()</code> <a id="method-c-guarded_services"></a> <a id="guarded_services-class_method"></a><a class="headerlink" href="#guarded_services" title="Permanent link">&para;</a></h3>
+<p>Services that call an LLM through a circuit breaker
+- <strong><code>@return</code></strong> [Hash{Symbol =&gt; Class}] keyed by circuit breaker name</p>
 <h3 id="health_check"><code>health_check()</code> <a id="method-c-health_check"></a> <a id="health_check-class_method"></a><a class="headerlink" href="#health_check" title="Permanent link">&para;</a></h3>
 <p>Perform comprehensive health check
 - <strong><code>@return</code></strong> [Hash] Health check results:

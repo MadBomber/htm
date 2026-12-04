@@ -3899,6 +3899,17 @@
   
 </li>
         
+          <li class="md-nav__item">
+  <a href="#rejection_logs" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        REJECTION_LOGS
+      
+    </span>
+  </a>
+  
+</li>
+        
       </ul>
     </nav>
   
@@ -3928,10 +3939,32 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#circuit_breaker_name" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        circuit_breaker_name()
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#extractcontent" class="md-nav__link">
     <span class="md-ellipsis">
       
         extract(content)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#keep_propositionproposition" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        keep_proposition?(proposition)
       
     </span>
   </a>
@@ -3987,6 +4020,17 @@
     <span class="md-ellipsis">
       
         parse_propositions(raw_propositions)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#rejection_reasonproposition" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        rejection_reason(proposition)
       
     </span>
   </a>
@@ -7655,6 +7699,17 @@
   
 </li>
         
+          <li class="md-nav__item">
+  <a href="#rejection_logs" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        REJECTION_LOGS
+      
+    </span>
+  </a>
+  
+</li>
+        
       </ul>
     </nav>
   
@@ -7684,10 +7739,32 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#circuit_breaker_name" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        circuit_breaker_name()
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#extractcontent" class="md-nav__link">
     <span class="md-ellipsis">
       
         extract(content)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#keep_propositionproposition" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        keep_proposition?(proposition)
       
     </span>
   </a>
@@ -7743,6 +7820,17 @@
     <span class="md-ellipsis">
       
         parse_propositions(raw_propositions)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#rejection_reasonproposition" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        rejection_reason(proposition)
       
     </span>
   </a>
@@ -7901,6 +7989,10 @@
 <td>Object</td>
 </tr>
 <tr>
+<td><strong>Extended by</strong></td>
+<td><a href="../CircuitBreaker/Guarded/">HTM::CircuitBreaker::Guarded</a></td>
+</tr>
+<tr>
 <td><strong>Defined in</strong></td>
 <td>lib/htm/proposition_service.rb</td>
 </tr>
@@ -7929,16 +8021,27 @@ statements that can be stored as independent memory nodes. Each proposition:
 <h3 id="meta_response_patterns"><code>META_RESPONSE_PATTERNS</code> <a id="constant-META_RESPONSE_PATTERNS"></a> <a id="META_RESPONSE_PATTERNS-constant"></a><a class="headerlink" href="#meta_response_patterns" title="Permanent link">&para;</a></h3>
 <p>Patterns that indicate meta-responses (LLM asking for input instead of
 extracting)</p>
+<h3 id="rejection_logs"><code>REJECTION_LOGS</code> <a id="constant-REJECTION_LOGS"></a> <a id="REJECTION_LOGS-constant"></a><a class="headerlink" href="#rejection_logs" title="Permanent link">&para;</a></h3>
+<p>How each logged rejection is reported: [log level, message builder]</p>
 <h2 id="public-class-methods">Public Class Methods<a class="headerlink" href="#public-class-methods" title="Permanent link">&para;</a></h2>
 <h3 id="circuit_breaker"><code>circuit_breaker()</code> <a id="method-c-circuit_breaker"></a> <a id="circuit_breaker-class_method"></a><a class="headerlink" href="#circuit_breaker" title="Permanent link">&para;</a></h3>
-<p>Get or create the circuit breaker for proposition service
-- <strong><code>@return</code></strong> [HTM::CircuitBreaker] The circuit breaker instance</p>
+<ul>
+<li><strong><code>@return</code></strong> [HTM::CircuitBreaker] this service's circuit breaker</li>
+</ul>
+<h3 id="circuit_breaker_name"><code>circuit_breaker_name()</code> <a id="method-c-circuit_breaker_name"></a> <a id="circuit_breaker_name-class_method"></a><a class="headerlink" href="#circuit_breaker_name" title="Permanent link">&para;</a></h3>
+<ul>
+<li><strong><code>@return</code></strong> [String] snake_case name of the extending class</li>
+</ul>
 <h3 id="extractcontent"><code>extract(content)</code> <a id="method-c-extract"></a> <a id="extract-class_method"></a><a class="headerlink" href="#extractcontent" title="Permanent link">&para;</a></h3>
 <p>Extract propositions from text content
 - <strong><code>@param</code></strong> <code>content</code> [String] Text to analyze
 - <strong><code>@raise</code></strong> [CircuitBreakerOpenError] If circuit breaker is open
 - <strong><code>@raise</code></strong> [PropositionError] If extraction fails
 - <strong><code>@return</code></strong> [Array<String>] Array of atomic propositions</p>
+<h3 id="keep_propositionproposition"><code>keep_proposition?(proposition)</code> <a id="method-c-keep_proposition-3F"></a> <a id="keep_proposition?-class_method"></a><a class="headerlink" href="#keep_propositionproposition" title="Permanent link">&para;</a></h3>
+<p>Decide whether to keep a proposition, logging why it is dropped
+- <strong><code>@param</code></strong> <code>proposition</code> [String] Proposition to check
+- <strong><code>@return</code></strong> [Boolean] True if the proposition is valid</p>
 <h3 id="max_length"><code>max_length()</code> <a id="method-c-max_length"></a> <a id="max_length-class_method"></a><a class="headerlink" href="#max_length" title="Permanent link">&para;</a></h3>
 <p>Get maximum character length from config
 - <strong><code>@return</code></strong> [Integer] Maximum character count for valid propositions</p>
@@ -7956,6 +8059,11 @@ extracting)</p>
 <p>Parse proposition response (handles string or array input)
 - <strong><code>@param</code></strong> <code>raw_propositions</code> [String, Array] Raw response from extractor
 - <strong><code>@return</code></strong> [Array<String>] Parsed proposition strings</p>
+<h3 id="rejection_reasonproposition"><code>rejection_reason(proposition)</code> <a id="method-c-rejection_reason"></a> <a id="rejection_reason-class_method"></a><a class="headerlink" href="#rejection_reasonproposition" title="Permanent link">&para;</a></h3>
+<p>Why a proposition is not valid
+- <strong><code>@param</code></strong> <code>proposition</code> [String] Proposition to check
+- <strong><code>@return</code></strong> [Symbol, nil] :too_short, :too_long, :no_words, :few_words,
+:meta_response, or nil when the proposition is valid</p>
 <h3 id="reset_circuit_breaker"><code>reset_circuit_breaker!()</code> <a id="method-c-reset_circuit_breaker-21"></a> <a id="reset_circuit_breaker!-class_method"></a><a class="headerlink" href="#reset_circuit_breaker" title="Permanent link">&para;</a></h3>
 <p>Reset the circuit breaker (useful for testing)
 - <strong><code>@return</code></strong> [void]</p>

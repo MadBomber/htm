@@ -4274,6 +4274,17 @@
   
 </li>
         
+          <li class="md-nav__item">
+  <a href="#sync_policies" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        SYNC_POLICIES
+      
+    </span>
+  </a>
+  
+</li>
+        
       </ul>
     </nav>
   
@@ -7600,6 +7611,17 @@
   
 </li>
         
+          <li class="md-nav__item">
+  <a href="#sync_policies" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        SYNC_POLICIES
+      
+    </span>
+  </a>
+  
+</li>
+        
       </ul>
     </nav>
   
@@ -7776,7 +7798,7 @@
 </table>
 <p>Markdown file loader</p>
 <p>Loads markdown files into HTM long-term memory with support for:
-*   YAML frontmatter parsing (stored as metadata on first chunk)
+*   YAML frontmatter parsing (stored on the file source, not in chunk text)
 *   Paragraph-based chunking
 *   Re-sync on file changes (via mtime comparison)
 *   Duplicate detection via content_hash</p>
@@ -7793,6 +7815,8 @@
 <p>Not documented.</p>
 <h3 id="max_file_size"><code>MAX_FILE_SIZE</code> <a id="constant-MAX_FILE_SIZE"></a> <a id="MAX_FILE_SIZE-constant"></a><a class="headerlink" href="#max_file_size" title="Permanent link">&para;</a></h3>
 <p>10 MB maximum file size</p>
+<h3 id="sync_policies"><code>SYNC_POLICIES</code> <a id="constant-SYNC_POLICIES"></a> <a id="SYNC_POLICIES-constant"></a><a class="headerlink" href="#sync_policies" title="Permanent link">&para;</a></h3>
+<p>load_file's force flag =&gt; how to sync the file</p>
 <h2 id="public-instance-methods">Public Instance Methods<a class="headerlink" href="#public-instance-methods" title="Permanent link">&para;</a></h2>
 <h3 id="initializehtm_instance-chunk_size-nil-chunk_overlap-nil"><code>initialize(htm_instance, chunk_size: nil, chunk_overlap: nil)</code> <a id="method-i-initialize"></a> <a id="initialize-instance_method"></a><a class="headerlink" href="#initializehtm_instance-chunk_size-nil-chunk_overlap-nil" title="Permanent link">&para;</a></h3>
 <ul>
@@ -7810,7 +7834,7 @@
 <h3 id="load_filepath-force-false"><code>load_file(path, force: false)</code> <a id="method-i-load_file"></a> <a id="load_file-instance_method"></a><a class="headerlink" href="#load_filepath-force-false" title="Permanent link">&para;</a></h3>
 <p>Load a single markdown file into long-term memory
 - <strong><code>@param</code></strong> <code>path</code> [String] Path to markdown file
-- <strong><code>@param</code></strong> <code>force</code> [Boolean] Force re-sync even if mtime unchanged
+- <strong><code>@param</code></strong> <code>force</code> [Boolean] Force re-sync even if mtime and content are unchanged
 - <strong><code>@return</code></strong> [Hash] Load result with keys:
 - :file_path [String] Absolute path to file
 - :chunks_created [Integer] Number of new chunks created

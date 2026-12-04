@@ -5748,6 +5748,24 @@
         
       
       
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Sinatra
+  
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
       <a href="./" class="md-nav__link md-nav__link--active">
         
   
@@ -5764,6 +5782,77 @@
   
 
       </a>
+      
+        
+
+  
+
+<nav class="md-nav md-nav--secondary" aria-label="On this page">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      On this page
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#public-class-methods" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Public Class Methods
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Public Class Methods">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#configurelogger-nil" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        configure!(logger: nil)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#connect" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        connect!()
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#job_backend" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        job_backend()
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+    </ul>
+  
+</nav>
       
     </li>
   
@@ -7432,6 +7521,64 @@
     
   
   
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      On this page
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#public-class-methods" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Public Class Methods
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Public Class Methods">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#configurelogger-nil" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        configure!(logger: nil)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#connect" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        connect!()
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#job_backend" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        job_backend()
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+    </ul>
+  
 </nav>
                   </div>
                 </div>
@@ -7568,6 +7715,15 @@
 </span><span id="__span-0-18"><a id="__codelineno-0-18" name="__codelineno-0-18" href="#__codelineno-0-18"></a><span class="w">  </span><span class="k">end</span>
 </span><span id="__span-0-19"><a id="__codelineno-0-19" name="__codelineno-0-19" href="#__codelineno-0-19"></a><span class="k">end</span>
 </span></code></pre></div></p>
+<h2 id="public-class-methods">Public Class Methods<a class="headerlink" href="#public-class-methods" title="Permanent link">&para;</a></h2>
+<h3 id="configurelogger-nil"><code>configure!(logger: nil)</code> <a id="method-c-configure-21"></a> <a id="configure!-class_method"></a><a class="headerlink" href="#configurelogger-nil" title="Permanent link">&para;</a></h3>
+<p>Configures HTM for a Sinatra app: the app's logger when one is given, and
+Sidekiq for background jobs when it is loaded (threads otherwise)
+- <strong><code>@param</code></strong> <code>logger</code> [Logger, nil] Logger HTM should write to</p>
+<h3 id="connect"><code>connect!()</code> <a id="method-c-connect-21"></a> <a id="connect!-class_method"></a><a class="headerlink" href="#connect" title="Permanent link">&para;</a></h3>
+<p>Establishes the initial connection (Sequel handles pooling automatically)</p>
+<h3 id="job_backend"><code>job_backend()</code> <a id="method-c-job_backend"></a> <a id="job_backend-class_method"></a><a class="headerlink" href="#job_backend" title="Permanent link">&para;</a></h3>
+<p>:sidekiq when Sidekiq is loaded, :thread otherwise</p>
 
 
 

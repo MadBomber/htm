@@ -4308,6 +4308,45 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#public-class-methods" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Public Class Methods
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Public Class Methods">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#normalizetext" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        normalize(text)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#settingsgiven" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        settings(**given)
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#public-instance-methods" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -7606,6 +7645,45 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#public-class-methods" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Public Class Methods
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Public Class Methods">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#normalizetext" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        normalize(text)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#settingsgiven" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        settings(**given)
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#public-instance-methods" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -7796,6 +7874,15 @@ respects markdown structure (headers, code blocks, etc.).</p>
 <p>Returns the value of attribute chunk_overlap.</p>
 <h3 id="chunk_size-r"><code>chunk_size</code> [R] <a id="attribute-i-chunk_size"></a> <a id="chunk_size-instance_method"></a><a class="headerlink" href="#chunk_size-r" title="Permanent link">&para;</a></h3>
 <p>Returns the value of attribute chunk_size.</p>
+<h2 id="public-class-methods">Public Class Methods<a class="headerlink" href="#public-class-methods" title="Permanent link">&para;</a></h2>
+<h3 id="normalizetext"><code>normalize(text)</code> <a id="method-c-normalize"></a> <a id="normalize-class_method"></a><a class="headerlink" href="#normalizetext" title="Permanent link">&para;</a></h3>
+<p>Prepare text for splitting
+- <strong><code>@param</code></strong> <code>text</code> [String, nil]
+- <strong><code>@return</code></strong> [String, nil] text with normalized line endings, or nil when blank</p>
+<h3 id="settingsgiven"><code>settings(**given)</code> <a id="method-c-settings"></a> <a id="settings-class_method"></a><a class="headerlink" href="#settingsgiven" title="Permanent link">&para;</a></h3>
+<p>Chunk sizes to use: the given ones, falling back to HTM.configuration for any
+left nil
+- <strong><code>@return</code></strong> [Hash] :chunk_size and :chunk_overlap</p>
 <h2 id="public-instance-methods">Public Instance Methods<a class="headerlink" href="#public-instance-methods" title="Permanent link">&para;</a></h2>
 <h3 id="chunktext"><code>chunk(text)</code> <a id="method-i-chunk"></a> <a id="chunk-instance_method"></a><a class="headerlink" href="#chunktext" title="Permanent link">&para;</a></h3>
 <p>Split text into markdown-aware chunks (text only)
