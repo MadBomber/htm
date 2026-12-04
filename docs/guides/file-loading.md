@@ -210,35 +210,35 @@ source.author          # Frontmatter author (convenience)
 source.frontmatter_tags # Tags from frontmatter
 ```
 
-## Asgard Tasks
+## Command Line
 
-HTM provides asgard tasks for file management:
+The `htm files` commands manage loaded files (see the [Command Line reference](cli.md)):
 
 ```bash
 # Load a single file
-asgard files load docs/guide.md
+htm files load docs/guide.md
 
 # Load directory
-asgard files load_dir docs/
-asgard files load_dir docs/ "**/*.md"
+htm files load_dir docs/
+htm files load_dir docs/ "**/*.md"
 
 # List loaded files
-asgard files list
+htm files list
 
 # Show file details
-asgard files info docs/guide.md
+htm files info docs/guide.md
 
 # Unload a file
-asgard files unload docs/guide.md
+htm files unload docs/guide.md
 
 # Sync all files (reload changed)
-asgard files sync
+htm files sync
 
 # Show statistics
-asgard files stats
+htm files stats
 
-# Force reload with FORCE=true
-asgard files load docs/guide.md --force
+# Force reload
+htm files load docs/guide.md --force
 ```
 
 ## Best Practices
@@ -278,8 +278,8 @@ HTM.configure { |c| c.chunking.chunk_size = 2048 }
 ### Regular Sync for Updated Content
 
 ```ruby
-# Sync all loaded files periodically (via asgard task)
-# asgard files sync  # Re-checks all FileSource records
+# Sync all loaded files periodically (from the command line)
+# htm files sync  # Re-checks all FileSource records
 ```
 
 ## Example: Building a Knowledge Base

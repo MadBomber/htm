@@ -172,33 +172,33 @@ HTM File Loader Example
 Example completed successfully!
 ```
 
-## Asgard Tasks
+## Command Line
 
 ```bash
 # Load a single file
-asgard files load docs/guide.md
+htm files load docs/guide.md
 
 # Load directory
-asgard files load_dir docs/
-asgard files load_dir docs/ "**/*.md"
+htm files load_dir docs/
+htm files load_dir docs/ "**/*.md"
 
 # List loaded files
-asgard files list
+htm files list
 
 # Show file details
-asgard files info docs/guide.md
+htm files info docs/guide.md
 
 # Unload a file
-asgard files unload docs/guide.md
+htm files unload docs/guide.md
 
 # Sync all files
-asgard files sync
+htm files sync
 
 # Show statistics
-asgard files stats
+htm files stats
 
 # Force reload
-asgard files load docs/guide.md --force
+htm files load docs/guide.md --force
 ```
 
 ## See Also

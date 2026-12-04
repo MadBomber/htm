@@ -254,10 +254,7 @@ class HTM
 
         with_group(group_name) do |group|
           guarded do
-            rows    = group.recall(query, **recall_options(limit:, strategy:, **))
-            results = recall_entries(rows)
-
-            log_info "GroupRecallTool complete: found #{results.length} memories"
+            results = recall_results(group, query, "GroupRecallTool", limit:, strategy:, **)
 
             success(group_name:, query:, strategy:, count: results.length, results:)
           end

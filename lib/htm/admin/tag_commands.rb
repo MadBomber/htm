@@ -2,7 +2,7 @@
 
 class HTM
   module Admin
-    # The `asgard tags ...` commands: show, export, rebuild, clean up and
+    # The `htm tags ...` commands: show, export, rebuild, clean up and
     # repair the tag hierarchy
     #
     # The module functions are the task entry points and the helpers that
@@ -163,7 +163,7 @@ class HTM
         targets.to_h { |kind, dataset| [kind, counts[kind].positive? ? dataset.update(deleted_at: now) : 0] }
       end
 
-      # The `asgard tags ...` commands, reporting to +out+
+      # The `htm tags ...` commands, reporting to +out+
       #
       # @example
       #   HTM::Admin::TagCommands::Console.new(out: StringIO.new).tree("ai")

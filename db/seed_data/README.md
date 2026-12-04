@@ -73,7 +73,7 @@ To add new seed data:
 
 1. Create a new `.md` file in this directory
 2. Follow the format above with `## Header` sections
-3. Run `asgard db seed` to populate the database
+3. Run `htm db seed` to populate the database
 
 The filename (without extension) will be used as the source identifier for all nodes
 created from that file.
@@ -92,7 +92,7 @@ France is known for the Eiffel Tower...
 Japan is an island nation...
 ```
 
-Running `asgard db seed` will create:
+Running `htm db seed` will create:
 - 2 memory nodes
 - Both with `source: "countries"`
 - Each with embeddings (768-dimensional vectors)

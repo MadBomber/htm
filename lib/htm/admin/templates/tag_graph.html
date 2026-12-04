@@ -7,7 +7,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Literata:opsz,wght@7..72,400;7..72,600&family=Inter:wght@400;500;600&display=swap">
 <!--
-  Written by `asgard tags graph` (HTM::Admin::TagGraph). The graph data and
+  Written by `htm tags graph` (HTM::Admin::TagGraph). The graph data and
   d3 are embedded below, so the file opens straight from disk.
 -->
 <style>
@@ -93,7 +93,7 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--acc);outline-of
   </div>
   <aside class="panel" id="panel" aria-live="polite"></aside>
 </section>
-<footer class="band foot">Snapshot of <code>{{DATABASE}}</code> taken {{GENERATED}}. Link weight is the Jaccard overlap of two nodes' tags, as computed by <code>GenerateRelationshipsJob</code>; links under 0.1 are never stored. Drag to pan, scroll or pinch to zoom, click a node for its details. Regenerate with <code>asgard tags graph</code>.</footer>
+<footer class="band foot">Snapshot of <code>{{DATABASE}}</code> taken {{GENERATED}}. Link weight is the Jaccard overlap of two nodes' tags, as computed by <code>GenerateRelationshipsJob</code>; links under 0.1 are never stored. Drag to pan, scroll or pinch to zoom, click a node for its details. Regenerate with <code>htm tags graph</code>.</footer>
 <script type="application/json" id="graph-data">{{DATA}}</script>
 {{D3}}
 <script>

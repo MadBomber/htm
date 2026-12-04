@@ -156,7 +156,7 @@ export HTM_DATABASE__URL="postgresql://postgres@localhost:5432/htm_development"
 bundle install
 
 # 3. Initialize database schema
-asgard db setup
+bundle exec bin/htm db setup
 
 # 4. Run tests
 asgard test
@@ -213,7 +213,8 @@ HTM/
 ├── CLAUDE.md                     # AI assistant instructions
 ├── Gemfile
 ├── htm.gemspec
-├── .loki                        # asgard tasks (imports lib/htm/loki/*.loki)
+├── bin/htm                      # htm command line (MCP server, db, tags, files, ...)
+├── .loki                        # asgard tasks for developing HTM
 └── test.loki, examples.loki, doc.loki  # repo-only asgard tasks
 ```
 

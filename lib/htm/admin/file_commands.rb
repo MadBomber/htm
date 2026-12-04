@@ -2,7 +2,7 @@
 
 class HTM
   module Admin
-    # The `asgard files ...` commands: load markdown files into long-term
+    # The `htm files ...` commands: load markdown files into long-term
     # memory and keep them in sync
     #
     # The module functions are the task entry points and the helpers that
@@ -134,7 +134,7 @@ class HTM
         content.length > 60 ? "#{text}..." : text
       end
 
-      # The `asgard files ...` commands, reporting to +out+ and loading
+      # The `htm files ...` commands, reporting to +out+ and loading
       # through +memory+ (an HTM; the FileLoader robot when nil)
       #
       # @example

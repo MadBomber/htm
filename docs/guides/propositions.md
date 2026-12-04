@@ -254,11 +254,11 @@ htm.remember("Simple fact that doesn't need decomposition.")
 HTM.config.proposition.enabled = original_setting
 ```
 
-## Asgard Tasks
+## Command Line
 
 ```bash
 # Rebuild all propositions (clears and regenerates)
-asgard db rebuild_propositions
+htm db rebuild_propositions
 ```
 
 ## Related Documentation

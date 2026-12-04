@@ -11,8 +11,8 @@ require_relative '../../lib/htm/migration'
 #
 # For each such chunk this strips the block, updates content_hash and clears
 # what was derived from the old text: the embedding, the tag links and the
-# tag co-occurrence links. `asgard enrich process_embeddings` and
-# `asgard enrich process_tags` then regenerate them. Propositions already
+# tag co-occurrence links. `htm enrich process_embeddings` and
+# `htm enrich process_tags` then regenerate them. Propositions already
 # extracted from the chunk are kept.
 #
 # A chunk whose stripped text matches another node's content (content_hash

@@ -8,6 +8,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Changed
+- **`htm` command line replaces `htm_mcp` and the gem-shipped asgard tasks** - `bin/htm` is a [Thor](https://github.com/rails/thor) CLI (`HTM::CLI`, `lib/htm/cli.rb`). `htm mcp` starts the MCP server (no arguments now prints help instead); `db`, `enrich`, `files`, `robots` and `tags` are its subcommand groups (`lib/htm/cli/*.rb`), with the same commands and options the asgard tasks had; `htm config`, `htm env` and `htm version` round it out. Every command takes `-c/--config PATH`. Database errors now print a fix-it suggestion from every command
+  - MCP client configs change from `"command": "htm_mcp"` to `"command": "htm", "args": ["mcp"]`
+  - `htm_mcp setup`/`init`, `verify` and `stats` became `htm db setup`, `htm db verify` and `htm db stats`; `htm_mcp --config` without a path became `htm config`; `htm_mcp tasks ...` became `htm ...`
+  - `thor` is a runtime dependency
 - **LM Studio (`:lms`) replaces Ollama as the default provider** - embeddings default to `text-embedding-nomic-embed-text-v1.5` (768 dimensions), tags and propositions to `google/gemma-3-4b`; `providers.lms.url` (default `http://localhost:1234/v1`) and `providers.lms.api_key` replace `providers.ollama.url`. `:ollama` is no longer a supported provider; `ollama_url`, `normalize_ollama_model` and `refresh_ollama_models!` are gone
 - **ruby_llm 2.2.3** - required version raised from 1.x; embedding, tag and proposition calls now pass `provider:` explicitly. The `ruby_llm-mcp` development dependency was removed (RubyLLM 2.x ships `RubyLLM::MCP`)
 - **Rake replaced by [asgard](https://github.com/MadBomber/asgard) tasks in `.loki` files** - HTM's maintenance tasks ship in the gem as `lib/htm/loki/{db,enrich,files,tags}.loki` (`HTM.loki_dir`); a host app imports them with `require "htm/loki"; import "#{Asgard.glob_escape(HTM.loki_dir)}/*.loki"`. Repo-only tasks live in `test.loki`, `examples.loki` and `doc.loki`, imported by `.loki`. See `docs/development/asgard-tasks.md` for the rake-to-asgard mapping
@@ -20,6 +24,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - `pgdd` and `activerecord` added as development dependencies; Graphviz `dot` required for diagrams
 
 ### Removed
+- **Gem-shipped asgard tasks** - `lib/htm/loki.rb`, `lib/htm/loki/*.loki`, `HTM.loki_dir` and `HTM::LokiSupport` (now `HTM::CLI::Support`, used by the repo-only `examples.loki` and `doc.loki`). Host applications run `htm` instead of importing HTM's tasks; `docs/using_asgard_tasks_in_your_app.md` is gone
+- **`htm_mcp` and `HTM::MCP::CLI`** - replaced by `htm`; `HTM::MCP::ErrorSuggestion` moved to `HTM::CLI::ErrorSuggestion`
 - **Rake** - `Rakefile`, `lib/tasks/*.rake`, `lib/htm/tasks.rb`, the Railtie's `rake_tasks` block and the `rake` development dependency
 - **tbls** - `.tbls.yml`, the tbls helpers in `HTM::Database`, and `docs/database/schema.json`
 

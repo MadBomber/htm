@@ -217,13 +217,9 @@ class HTM
         log_info "RecallTool called: query=#{query.inspect}, strategy=#{strategy}, limit=#{limit}, robot=#{robot_name}"
 
         guarded do
-          rows    = htm.recall(query, **recall_options(limit:, strategy:, **))
-          results = recall_entries(rows)
-          count   = results.length
+          results = recall_results(htm, query, "Recall", limit:, strategy:, **)
 
-          log_info "Recall complete: found #{count} memories"
-
-          { success: true, query:, strategy:, robot_name:, count:, results: }.to_json
+          { success: true, query:, strategy:, robot_name:, count: results.length, results: }.to_json
         end
       end
     end

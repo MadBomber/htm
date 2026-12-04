@@ -250,7 +250,7 @@ echo $HTM_DATABASE__URL
 psql $HTM_DATABASE__URL -c "SELECT version();"
 
 # Initialize schema if needed
-cd ../.. && asgard db setup
+cd ../.. && bundle exec bin/htm db setup
 ```
 
 ### LM Studio Connection Errors

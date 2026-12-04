@@ -26,8 +26,7 @@ Gem::Specification.new do |spec|
   spec.metadata['rubygems_mfa_required'] = 'true'
 
   # Specify which files should be added to the gem when it is released.
-  # The repo-root *.loki task files are for developing htm; the gem ships
-  # lib/htm/loki/*.loki, which host applications import (HTM.loki_dir).
+  # The repo-root *.loki task files are for developing htm only.
   spec.files = Dir.chdir(__dir__) do
     `git ls-files -z`.split("\x0").reject do |f|
       (File.expand_path(f) == __FILE__) ||
@@ -35,9 +34,8 @@ Gem::Specification.new do |spec|
         (!f.include?("/") && f.end_with?(".loki"))
     end
   end
-  spec.files |= Dir.glob("lib/htm/loki/*.loki", base: __dir__)
   spec.bindir = "bin"
-  spec.executables = ["htm_mcp"]
+  spec.executables = ["htm"]
   spec.require_paths = ["lib"]
 
   # Runtime dependencies
@@ -57,6 +55,7 @@ Gem::Specification.new do |spec|
   spec.add_dependency "ruby-progressbar"
   spec.add_dependency "chronic"
   spec.add_dependency "fast-mcp"
+  spec.add_dependency "thor", "~> 1.3"                              # the htm command line
   spec.add_dependency "baran"
   spec.add_dependency "myway_config", ">= 0.1.2"
   spec.add_dependency "simple_flow"

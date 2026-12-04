@@ -4,7 +4,7 @@ require 'logger'
 require 'fast_mcp'
 require 'ruby_llm'
 
-require_relative 'cli'
+require_relative '../cli/error_suggestion'
 require_relative 'tools'
 require_relative 'node_tools'
 require_relative 'tag_tools'
@@ -23,7 +23,7 @@ class HTM
       module_function
 
       def start
-        CLI.check_database_config!
+        check_database_config!
         verify_database_connection!
         configure_logging!
         configure_htm!
@@ -35,14 +35,30 @@ class HTM
         server.start
       end
 
+      # Exit with how to configure the database when none is configured (env,
+      # --config file, ~/.config/htm/htm.yml or defaults)
+      def check_database_config!
+        return if HTM.config.database_configured?
+
+        startup_error "Error: Database not configured.",
+                      "Set HTM_DATABASE__URL or HTM_DATABASE__NAME, or database.url / database.name",
+                      "in a config file (--config FILE or ~/.config/htm/htm.yml).",
+                      "Run 'htm env' for details."
+      end
+
       def verify_database_connection!
         HTM::SequelConfig.establish_connection!
         # Quick connectivity test
         HTM.db.execute("SELECT 1")
       rescue => e
-        warn "Error: Cannot connect to database."
-        warn e.message
-        CLI.print_error_suggestion(e.message)
+        startup_error "Error: Cannot connect to database.", e.message, "",
+                      *HTM::CLI::ErrorSuggestion.for_error(e.message)
+      end
+
+      # Print +lines+ to stderr, then exit 1. Not warn: it is silent once HTM
+      # sets $VERBOSE to nil, and stdout belongs to the MCP protocol
+      def startup_error(*lines)
+        $stderr.puts(*lines) # rubocop:disable Style/StderrPuts
         exit 1
       end
 

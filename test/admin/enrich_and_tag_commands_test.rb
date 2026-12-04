@@ -7,7 +7,7 @@ require 'securerandom'
 require 'stringio'
 require 'tmpdir'
 
-# The helpers behind `asgard enrich ...` and `asgard tags ...` that need no database.
+# The helpers behind `htm enrich ...` and `htm tags ...` that need no database.
 class EnrichAndTagHelpersTest < Minitest::Test
   def test_tag_depth_counts_by_colons
     names = %w[a a:b a:b:c d d:e]
@@ -23,7 +23,7 @@ class EnrichAndTagHelpersTest < Minitest::Test
   end
 end
 
-# `asgard enrich process_tags` against the test database. Guards the
+# `htm enrich process_tags` against the test database. Guards the
 # regression where it linked only the leaf tag an extraction returned
 # (a:b:c), never its parents (a, a:b), unlike every other tagging path.
 class EnrichProcessTagsTest < Minitest::Test
@@ -81,7 +81,7 @@ class EnrichProcessTagsTest < Minitest::Test
   end
 end
 
-# `asgard tags tree|export PREFIX` against the test database. Guards the
+# `htm tags tree|export PREFIX` against the test database. Guards the
 # regression where the rake tasks called tree_string on a Sequel dataset
 # (or an Array, without a prefix), which neither has.
 class TagCommandsTest < Minitest::Test

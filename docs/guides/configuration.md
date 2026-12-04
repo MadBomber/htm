@@ -34,18 +34,20 @@ export HTM_CONF=/path/to/my/htm.yml
 
 ### Dump Default Configuration
 
-Use the `htm_mcp config` command to output the default configuration schema:
+Use the `htm config` command to output the default configuration schema:
 
 ```bash
 # Print defaults to stdout
-htm_mcp config
+htm config
 
 # Save to a config file
-htm_mcp config > config/htm.yml
+htm config > config/htm.yml
 
 # Save to XDG location
-htm_mcp config > ~/.config/htm/htm.yml
+htm config > ~/.config/htm/htm.yml
 ```
+
+Any `htm` command loads a config file given with `-c PATH` / `--config PATH`, e.g. `htm mcp --config config/htm.yml` (see the [Command Line reference](cli.md)).
 
 ### Minimal Config File
 

@@ -4,7 +4,7 @@
 | --- | --- |
 | **Defined in** | lib/htm/admin/database_commands.rb |
 
-The `asgard db ...` commands that are more than one HTM::Database call
+The `htm db ...` commands that are more than one HTM::Database call
 
 ## Constants
 ### `DROP_PROMPT` <a id="constant-DROP_PROMPT"></a> <a id="DROP_PROMPT-constant"></a>

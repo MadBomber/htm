@@ -195,29 +195,29 @@ File.write("tags.svg", svg)
 svg = HTM::Models::Tag.tree_svg(title: "Knowledge Taxonomy")
 ```
 
-## Asgard Tasks
+## Command Line
 
 ```bash
 # Display text tree (all tags)
-asgard tags tree
+htm tags tree
 
 # Display tags with prefix
-asgard tags tree database
+htm tags tree database
 
 # Export to Mermaid format
-asgard tags mermaid
-asgard tags mermaid api
+htm tags mermaid
+htm tags mermaid api
 
 # Export to SVG
-asgard tags svg
-asgard tags svg web
+htm tags svg
+htm tags svg web
 
 # Export all formats
-asgard tags export
-asgard tags export database
+htm tags export
+htm tags export database
 
 # Rebuild all tags (regenerate via LLM)
-asgard tags rebuild
+htm tags rebuild
 ```
 
 ## Filtering by Tags

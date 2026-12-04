@@ -5,15 +5,14 @@ require 'asgard'
 require 'open3'
 require 'stringio'
 
-# Loads HTM's task files into this process's asgard Tasks class once: the
-# gem-shipped ones (lib/htm/loki) and the repo-only ones (test, examples,
-# doc). Not .loki itself, which also imports the shared dev/ files.
+# Loads the repo-only task files (test, examples, doc) into this process's
+# asgard Tasks class once. Not .loki itself, which also imports the shared
+# dev/ files.
 module HTMLokiFiles
   ROOT = File.expand_path('..', __dir__)
 
   def self.load!
     @load ||= begin
-      import "#{Asgard.glob_escape(HTM.loki_dir)}/*.loki"
       %w[test.loki examples.loki doc.loki].each { import File.join(Asgard.glob_escape(ROOT), it) }
       true
     end
@@ -25,25 +24,14 @@ class LokiTasksTest < Minitest::Test
     HTMLokiFiles.load!
   end
 
-  def test_loki_dir_holds_the_gem_task_files
-    assert_equal File.expand_path('../lib/htm/loki', __dir__), HTM.loki_dir
-    %w[db enrich files tags].each { assert_path_exists File.join(HTM.loki_dir, "#{it}.loki") }
-  end
-
   def test_subcommands_are_registered
-    %w[db enrich files tags examples doc].each do |name|
+    %w[examples doc].each do |name|
       assert_includes Tasks.subcommands, name
     end
   end
 
   def test_each_group_has_the_converted_tasks
     expected = {
-      HTMDbCommands => %w[create setup migrate status drop reset verify console seed info stats
-                          schema_dump schema_load rebuild_embeddings rebuild_propositions purge_all],
-      HTMEnrichCommands => %w[stats process_embeddings process_tags process_propositions process_all
-                              reprocess_embeddings failed clear_all],
-      HTMTagsCommands => %w[tree mermaid svg export rebuild cleanup],
-      HTMFilesCommands => %w[load load_dir list info unload sync stats],
       ExamplesCommands => %w[setup reset basic timeframe_demo all status],
       DocCommands => %w[db yard yard_server yard_stats fix_anchors clean all]
     }
@@ -98,20 +86,6 @@ class LokiTasksTest < Minitest::Test
     assert_equal File.foreach(__FILE__).count, stats[:lines]
   end
 
-  def test_htm_task_turns_an_admin_error_into_an_exit
-    task = HTMDbCommands.new
-    _out, err = capture_io do
-      error = assert_raises(SystemExit) { task.send(:htm_task) { raise HTM::Admin::Error, "nope" } }
-      refute_predicate error, :success?
-    end
-
-    assert_includes err, "nope"
-  end
-
-  def test_htm_task_lets_other_errors_through
-    assert_raises(ArgumentError) { HTMDbCommands.new.send(:htm_task) { raise ArgumentError } }
-  end
-
   private
 
   # Kernel#warn is silent while $VERBOSE is nil, as it is once HTM loads
@@ -152,7 +126,7 @@ class AsgardHelpTest < Minitest::Test
                                       chdir: HTMLokiFiles::ROOT, stdin_data: '')
 
     assert status.success?, err
-    %w[db enrich files tags examples doc test].each do |group|
+    %w[examples doc test].each do |group|
       assert_match(/^  asgard #{group}\b/, out)
     end
   end

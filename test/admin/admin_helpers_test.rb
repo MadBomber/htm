@@ -44,7 +44,7 @@ class AdminConsoleTest < Minitest::Test
   end
 end
 
-# The printing helpers of `asgard db purge_all`
+# The printing helpers of `htm db purge_all`
 class DatabaseCommandsPurgeReportTest < Minitest::Test
   COUNTS = {
     deleted_nodes: 1, deleted_node_tags: 2, deleted_robot_nodes: 3, orphaned_propositions: 4,
@@ -77,7 +77,7 @@ class DatabaseCommandsPurgeReportTest < Minitest::Test
   end
 end
 
-# The `asgard files ...` helpers that need no database
+# The `htm files ...` helpers that need no database
 class FileCommandsReportTest < Minitest::Test
   def test_load_counts_labels_a_load_result
     result = { file_source_id: 4, chunks_created: 3, chunks_updated: 1, chunks_deleted: 0 }
@@ -97,7 +97,7 @@ class FileCommandsReportTest < Minitest::Test
   end
 end
 
-# The `asgard tags ...` helpers and dispatch that need no database
+# The `htm tags ...` helpers and dispatch that need no database
 class TagCommandsHelpersTest < Minitest::Test
   Target = Struct.new(:updated) do
     def update(**) = (self.updated = true) && 4

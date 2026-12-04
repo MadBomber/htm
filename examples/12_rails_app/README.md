@@ -69,7 +69,7 @@ createdb htm_examples
 psql htm_examples -c "CREATE EXTENSION IF NOT EXISTS vector; CREATE EXTENSION IF NOT EXISTS pg_trgm;"
 
 # Initialize HTM schema
-bundle exec htm_mcp setup      # or: asgard db setup, from a .loki that imports HTM's tasks
+bundle exec htm db setup
 
 # Ensure LM Studio models are available
 lms server start
@@ -108,7 +108,7 @@ The app features a dark theme with:
    - Sets job backend to `:active_job` (or `:inline` in test env)
    - Verifies database connection in development
 
-   HTM's maintenance tasks are asgard tasks (`asgard db setup`, ...), not Rake tasks.
+   HTM's maintenance commands come from the `htm` executable (`bundle exec htm db setup`, ...), not Rake tasks.
 
 3. The `ApplicationController` provides a `htm` helper method that creates an HTM instance scoped to the current robot (session-based)
 

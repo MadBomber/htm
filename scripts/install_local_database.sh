@@ -305,6 +305,6 @@ echo "  Status: $PG_BIN/pg_ctl -D $PG_DATA status"
 echo
 echo "Next steps:"
 echo "  1. cd /Users/dewayne/sandbox/git_repos/madbomber/htm"
-echo "  2. asgard db setup"
-echo "  3. asgard db seed"
+echo "  2. htm db setup"
+echo "  3. htm db seed"
 echo

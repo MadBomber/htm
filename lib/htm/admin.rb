@@ -4,12 +4,12 @@ require 'ruby-progressbar'
 require_relative "../htm"
 
 class HTM
-  # Operational commands behind HTM's asgard tasks (lib/htm/loki/*.loki).
+  # Operational commands behind the htm command line (lib/htm/cli/*.rb).
   #
-  # Each task is a thin wrapper that parses its arguments and calls one
+  # Each command is a thin wrapper that parses its arguments and calls one
   # method here. The methods write their report to +out+ and read any
-  # confirmation from +input+, so they run the same from a task, a console
-  # or a test.
+  # confirmation from +input+, so they run the same from the command line,
+  # a console or a test.
   #
   # @example
   #   require "htm/admin"

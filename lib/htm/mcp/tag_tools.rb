@@ -113,7 +113,13 @@ class HTM
       read_only!
       description "Render the tag hierarchy (or the branch under a prefix) as a text tree, a Mermaid flowchart, or SVG"
 
-      FORMATS    = %w[text mermaid svg].freeze
+      # How each format draws a tag tree
+      RENDERERS = {
+        'text'    => ->(dataset, _direction) { HTM::Models::Tag.tree_string(dataset) },
+        'mermaid' => ->(dataset, direction) { HTM::Models::Tag.tree_mermaid(direction:, dataset:) },
+        'svg'     => ->(dataset, _direction) { HTM::Models::Tag.tree_svg(dataset:) }
+      }.freeze
+      FORMATS    = RENDERERS.keys.freeze
       DIRECTIONS = %w[TD LR BT RL].freeze
 
       arguments do
@@ -137,14 +143,7 @@ class HTM
 
       private
 
-      def render(format, dataset, direction)
-        tag = HTM::Models::Tag
-        case format
-        when 'mermaid' then tag.tree_mermaid(direction:, dataset:)
-        when 'svg'     then tag.tree_svg(dataset:)
-        else tag.tree_string(dataset)
-        end
-      end
+      def render(format, dataset, direction) = RENDERERS.fetch(format).call(dataset, direction)
     end
 
     # Tag analysis tools for registration

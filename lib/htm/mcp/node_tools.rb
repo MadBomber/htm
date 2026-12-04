@@ -18,8 +18,9 @@ class HTM
         log_info "GetNodeTool called: node_id=#{node_id}"
 
         guarded do
-          node   = find_node!(node_id)
-          source = node.source_id && HTM::Models::FileSource[node.source_id]
+          node      = find_node!(node_id)
+          source_id = node.source_id
+          source    = source_id && HTM::Models::FileSource[source_id]
 
           success(node: { **node_detail(node), source_file: source&.file_path })
         end
@@ -174,12 +175,13 @@ class HTM
 
         guarded do
           node = find_node!(node_id)
-          next failure("Node #{node_id} is not tagged '#{tag}'") unless node.tag_names.include?(tag)
+          tags = node.tag_names
+          next failure("Node #{node_id} is not tagged '#{tag}'") unless tags.include?(tag)
 
           node.remove_tag(tag)
           session_htm.long_term_memory.clear_cache!
 
-          success(node_id:, removed: tag, tags: node.tag_names.sort)
+          success(node_id:, removed: tag, tags: (tags - [tag]).sort)
         end
       end
     end

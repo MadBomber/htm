@@ -1,7 +1,9 @@
 # frozen_string_literal: true
 
+require "thor"
+
 class HTM
-  module MCP
+  class CLI < Thor
     # A fix-it hint for a database error. It applies to a (downcased) error
     # message that contains every `all` substring, at least one `any`
     # substring when any are given, and none of the `none` substrings.
@@ -17,6 +19,26 @@ class HTM
       end
 
       def lines_for(dbname) = lines.map { it.sub("{dbname}", dbname.to_s) }
+
+      # The fix-it lines for a database error message, naming the configured
+      # database (HTM_DATABASE__URL or HTM_DATABASE__NAME)
+      #
+      # @param message [String]
+      # @param database [String, nil] a database name or connection URL
+      # @return [Array<String>]
+      #
+      def self.for_error(message, database = ENV["HTM_DATABASE__URL"] || ENV.fetch("HTM_DATABASE__NAME", nil))
+        text = message.to_s.downcase
+        suggestion = self::ALL.find { it.applies_to?(text) } || self::FALLBACK
+        suggestion.lines_for(database_name(database))
+      end
+
+      # The database name in a connection URL, or the value itself when it is a name
+      def self.database_name(url_or_name)
+        return url_or_name unless url_or_name&.include?("://")
+
+        url_or_name[%r{/([^/?]+)(?:\?|$)}, 1] || "htm_development"
+      end
     end
 
     # Suggestions for database errors, most specific first
@@ -26,7 +48,7 @@ class HTM
         none:  ["role"],
         lines: ["Suggestion: The database does not exist. Create it with:",
                 "  createdb {dbname}",
-                "Then initialize the schema with:", "  htm_mcp setup"]
+                "Then initialize the schema with:", "  htm db setup"]
       ),
       ErrorSuggestion.new(
         any:   ["password authentication failed", "no password supplied"],
@@ -69,7 +91,7 @@ class HTM
 
     # Shown when no suggestion applies
     ErrorSuggestion::FALLBACK = ErrorSuggestion.new(
-      lines: ["Suggestion: Run 'htm_mcp help' for configuration details."]
+      lines: ["Suggestion: Run 'htm env' for the configuration variables."]
     )
   end
 end

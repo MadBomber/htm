@@ -35,7 +35,7 @@ class RestorePluralNameTest < Minitest::Test
   end
 end
 
-# `asgard tags restore_plurals --apply` against the test database
+# `htm tags restore_plurals --apply` against the test database
 class RestorePluralsApplyTest < Minitest::Test
   def setup
     skip_without_database

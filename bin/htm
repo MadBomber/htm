@@ -1,0 +1,9 @@
+#!/usr/bin/env ruby
+# frozen_string_literal: true
+
+# The htm command line: `htm mcp` starts the MCP server, `htm help` lists
+# the rest.
+
+require_relative "../lib/htm/cli"
+
+HTM::CLI.start(ARGV)

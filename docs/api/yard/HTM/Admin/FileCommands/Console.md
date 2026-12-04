@@ -5,7 +5,7 @@
 | **Inherits** | Admin::Console |
 | **Defined in** | lib/htm/admin/file_commands.rb |
 
-The `asgard files ...` commands, reporting to `out` and loading through
+The `htm files ...` commands, reporting to `out` and loading through
 `memory` (an HTM; the FileLoader robot when nil)
 
 **`@example`**

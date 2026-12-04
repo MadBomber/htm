@@ -263,14 +263,17 @@ end
 
 Run the database setup to create HTM's tables and schema:
 
-### Option A: Using htm_mcp CLI (Recommended)
+### Option A: Using the htm CLI (Recommended)
 
 ```bash
+# Create the database (with pgvector and pg_trgm) if it doesn't exist
+htm db create
+
 # Initialize the database schema
-htm_mcp setup
+htm db setup
 
 # Verify the setup
-htm_mcp verify
+htm db verify
 ```
 
 ### Option B: Using Ruby
@@ -280,12 +283,6 @@ require 'htm'
 
 # Run database setup
 HTM::Database.setup
-```
-
-### Option C: Using Asgard Task (if available)
-
-```bash
-asgard db setup
 ```
 
 This creates the following tables:
@@ -298,22 +295,27 @@ This creates the following tables:
 !!! success "Schema Created"
     You'll see confirmation messages as each table and index is created.
 
-### htm_mcp CLI Commands
+### htm CLI Commands
 
-The `htm_mcp` executable provides commands for database management:
+The gem installs an `htm` executable that starts the MCP server and manages HTM from the command line:
 
 | Command | Description |
 |---------|-------------|
-| `htm_mcp setup` | Initialize database schema |
-| `htm_mcp verify` | Verify connection, extensions, and migrations |
-| `htm_mcp stats` | Show memory statistics |
-| `htm_mcp help` | Show all commands and environment variables |
-| `htm_mcp` | Start the MCP server |
+| `htm db setup` | Initialize database schema |
+| `htm db verify` | Verify the connection and pgvector |
+| `htm db status` | Show applied and pending migrations |
+| `htm db stats` | Show memory statistics |
+| `htm env` | List the configuration environment variables |
+| `htm config` | Print the default configuration (YAML) |
+| `htm help` | Show every command (`db`, `enrich`, `files`, `robots`, `tags`, ...) |
+| `htm mcp` | Start the MCP server |
 
 ```bash
 # Check statistics after setup
-htm_mcp stats
+htm db stats
 ```
+
+Every command accepts `-c PATH` / `--config PATH` to load a YAML config file. See the [Command Line reference](../guides/cli.md) for every command.
 
 ## Step 6: Verify Installation
 

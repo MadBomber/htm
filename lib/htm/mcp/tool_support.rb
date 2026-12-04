@@ -81,13 +81,14 @@ class HTM
           updated_at:          node.updated_at&.iso8601,
           last_accessed:       node.last_accessed&.iso8601,
           deleted_at:          node.deleted_at&.iso8601,
-          embedding_dimension: node.embedding_dimension,
-          has_embedding:       !node.embedding_dimension.nil?,
+          **embedding_state(node.embedding_dimension),
           proposition:         node.proposition?,
           source_id:           node.source_id,
           chunk_position:      node.chunk_position
         }
       end
+
+      def embedding_state(dimension) = { embedding_dimension: dimension, has_embedding: !dimension.nil? }
 
       # The Node (tags loaded) with the given id, or nil
       def node_with_tags(id) = HTM::Models::Node.eager(:tags).first(id:)
@@ -120,13 +121,22 @@ class HTM
         Time.parse(first)..Time.parse(last)
       end
 
-      # Keyword options for HTM#recall (raw rows) from MCP arguments
-      def recall_options(limit:, strategy:, timeframe: nil, metadata: nil, query_tags: nil, with_relevance: nil)
+      # Keyword options for HTM#recall (raw rows) from MCP arguments; +filters+
+      # are the optional timeframe:, metadata:, query_tags: and with_relevance:
+      def recall_options(limit:, strategy:, **filters)
         {
           limit:, strategy: strategy.to_s.to_sym, raw: true,
-          timeframe: timeframe_input(timeframe), metadata: metadata || {},
-          query_tags: query_tags || [], with_relevance: with_relevance == true
+          timeframe: timeframe_input(filters[:timeframe]), metadata: filters.fetch(:metadata, nil) || {},
+          query_tags: filters.fetch(:query_tags, nil) || [], with_relevance: filters[:with_relevance] == true
         }
+      end
+
+      # Recall +query+ from +memory+ (an HTM or HTM::RobotGroup) as result
+      # entries, logging the count under +label+; keywords go to recall_options
+      def recall_results(memory, query, label, **)
+        results = recall_entries(memory.recall(query, **recall_options(**)))
+        log_info "#{label} complete: found #{results.length} memories"
+        results
       end
 
       # Raw recall rows as result entries with tags and metadata; rows whose

@@ -1,6 +1,6 @@
 # HTM
 
-> HTM (Hierarchical Temporal Memory) is a Ruby gem that gives LLM robots a durable, shared, long-term memory on PostgreSQL + pgvector. It pairs token-limited working memory with never-forget long-term storage, supports semantic (vector), full-text, and hybrid search over temporal data, and ships an `htm_mcp` Model Context Protocol server so any MCP client (Claude Desktop, Claude Code, AIA) can remember and recall across sessions. What one robot learns, all robots can recall.
+> HTM (Hierarchical Temporal Memory) is a Ruby gem that gives LLM robots a durable, shared, long-term memory on PostgreSQL + pgvector. It pairs token-limited working memory with never-forget long-term storage, supports semantic (vector), full-text, and hybrid search over temporal data, and ships an `htm` command line whose `htm mcp` starts a Model Context Protocol server so any MCP client (Claude Desktop, Claude Code, AIA) can remember and recall across sessions. What one robot learns, all robots can recall.
 
 ## Docs
 
@@ -22,9 +22,9 @@
 ## MCP
 
 - [MCP Server guide](https://madbomber.github.io/htm/guides/mcp-server/): connect AI tools to shared memory.
-- CLI: `htm_mcp` — starts the server; also `htm_mcp setup`, `verify`, `stats`, and `help`.
+- CLI: `htm mcp` starts the server; `htm db setup`, `htm db verify`, `htm db stats`, `htm env` and `htm help` manage HTM. [Command Line reference](https://madbomber.github.io/htm/guides/cli/).
 - Exposes 49 snake_case tools (memory, nodes, tags, files, robot teams and robot groups) plus resources: `htm://statistics`, `htm://config`, `htm://files`, `htm://tags/hierarchy`, `htm://memories/recent`, and `htm://groups`.
-- [MCP client example](https://madbomber.github.io/htm/examples/mcp-client/): wiring an MCP client to `htm_mcp`.
+- [MCP client example](https://madbomber.github.io/htm/examples/mcp-client/): wiring an MCP client to `htm mcp`.
 
 ## Examples
 

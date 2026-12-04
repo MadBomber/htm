@@ -4,7 +4,7 @@
 | --- | --- |
 | **Defined in** | lib/htm/admin/enrich_commands.rb |
 
-The `asgard enrich ...` commands: catch up on, inspect and redo the work HTM's
+The `htm enrich ...` commands: catch up on, inspect and redo the work HTM's
 background jobs do for each node (embeddings, tags, propositions).
 
 ## Constants

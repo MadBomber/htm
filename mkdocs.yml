@@ -167,8 +167,9 @@ extra:
 nav:
   - Home:
       - Overview: index.md
-      - MCP (htm_mcp):
-          - Server (htm_mcp): guides/mcp-server.md
+      - Command Line (htm): guides/cli.md
+      - MCP (htm mcp):
+          - Server (htm mcp): guides/mcp-server.md
           - Example Usage: examples/mcp-client.md
       - Robots!:
           - robots/index.md
@@ -282,7 +283,6 @@ nav:
               - RememberWorkflow: api/yard/HTM/Workflows/RememberWorkflow.md
           - MCP:
               - MCP: api/yard/HTM/MCP.md
-              - CLI: api/yard/HTM/MCP/CLI.md
               - CreateGroupTool: api/yard/HTM/MCP/CreateGroupTool.md
               - FailoverTool: api/yard/HTM/MCP/FailoverTool.md
               - FindByTopicTool: api/yard/HTM/MCP/FindByTopicTool.md
@@ -370,6 +370,4 @@ nav:
           - System:
               - Schema Migrations: database/schema_migrations.md
       - Multi-Framework Support: multi_framework_support.md
-      - Database Tasks: database_asgard_tasks.md
-      - Using Asgard Tasks: using_asgard_tasks_in_your_app.md
       - Setup Local Database: setup_local_database.md

@@ -27,6 +27,20 @@ detectors:
       - "HTM::Loaders::MarkdownLoader#load_file"
       - "HTM::Loaders::MarkdownLoader#load_directory"
       - "HTM::RobotGroup#transfer_working_memory"
+      # An MCP tool's call keywords are its JSON input schema (force:, permanent:, ...)
+      - "/HTM::MCP::\\w+Tool#call/"
+
+  # A Thor command class has one public method per command, so its method
+  # count is the size of its command group.
+  TooManyMethods:
+    exclude:
+      - "/HTM::CLI/"
+
+  # An MCP tool's call is handed its JSON arguments, flags included, and acts
+  # on them.
+  ControlParameter:
+    exclude:
+      - "/HTM::MCP::\\w+Tool#call/"
 
   # Short methods, but not five-statement methods.
   TooManyStatements:
@@ -66,3 +80,14 @@ detectors:
     public_methods_only: true
     exclude:
       - "/HTM::LongTermMemory::/"
+      # FastMcp calls a resource's content on an instance
+      - "/HTM::MCP::\\w+Resource#content/"
+
+directories:
+  # The MCP layer is an adapter: its helpers turn a model into a JSON-ready
+  # hash (node_detail, source_summary) or an MCP argument into what HTM takes
+  # (timeframe_input, recall_options, team_names), so they read their
+  # argument more than self by design.
+  "lib/htm/mcp":
+    FeatureEnvy:
+      enabled: false

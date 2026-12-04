@@ -60,17 +60,15 @@ Everything you need to know about contributing code, documentation, or bug repor
 - Documentation requirements
 
 ### [Asgard Tasks Reference](asgard-tasks.md)
-Complete reference for HTM's asgard tasks (defined in `.loki` files) covering database management, documentation, file loading, node enrichment, and tag management.
+Reference for the repository-only asgard tasks (defined in `.loki` files) used to develop HTM. HTM's operational commands (`db`, `enrich`, `files`, `robots`, `tags`) are `htm` subcommands; see the [Command Line reference](../guides/cli.md).
 
 **Topics covered:**
 
-- Database tasks (`asgard db ...`) - setup, migrations, maintenance
+- Test tasks (`asgard test ...`) - the suite against `htm_test`
+- Example tasks (`asgard examples ...`) - run the examples against `htm_examples`
 - Documentation tasks (`asgard doc ...`) - YARD, MkDocs, database docs
-- File loading tasks (`asgard files ...`) - load, sync, unload files
-- Enrichment tasks (`asgard enrich ...`) - process embeddings, tags, propositions
-- Tag tasks (`asgard tags ...`) - visualization and management
-- Repository tasks - tests, examples, statistics
-- The rake-to-asgard command mapping
+- Shared development tasks - build, install, release, quality gates
+- The rake-to-asgard/`htm` command mapping
 
 ### [Database Schema](schema.md)
 Deep dive into HTM's database architecture, tables, indexes, and PostgreSQL optimization strategies.
@@ -102,7 +100,7 @@ bundle install
 source ~/.bashrc__tiger
 
 # Verify setup
-asgard db verify
+bundle exec bin/htm db verify
 ```
 
 ### 2. Run the Tests

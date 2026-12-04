@@ -93,7 +93,7 @@ Rails auto-configuration happens via `HTM::Railtie`:
 - Uses Rails.logger
 - Uses ActiveJob for background jobs
 - Inline jobs in test environment
-- HTM's asgard tasks available by importing them from the app's `.loki`
+- HTM's maintenance commands available through the `htm` executable (`bundle exec htm db setup`)
 
 ---
 
@@ -243,7 +243,7 @@ bundle exec ruby app.rb
 - Automatic configuration via Railtie
 - ActiveJob integration
 - Rails logger integration
-- HTM's asgard tasks importable from the app's `.loki` (see [Using HTM's Asgard Tasks](using_asgard_tasks_in_your_app.md))
+- HTM's maintenance commands available through the `htm` executable (see the [Command Line reference](guides/cli.md))
 - Test environment auto-configured
 
 **Setup:**

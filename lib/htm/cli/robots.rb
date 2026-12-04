@@ -1,0 +1,62 @@
+# frozen_string_literal: true
+
+# HTM robot team tasks: htm robots SUBCOMMAND
+#
+# The robot_lab teams that maintain long-term memory (see
+# docs/guides/robot-teams.md). TEAMS are any of tag_curator, consolidator,
+# contradiction_detector, archivist; none means robots.teams from the config.
+#
+#   htm robots work                 # constant attention, until Ctrl-C
+#   htm robots once tag_curator     # one batch per team, then exit
+#   htm robots status               # cases waiting per team
+
+require_relative "group"
+
+class HTM
+  class CLI < Thor
+    # The robot team commands (htm robots SUBCOMMAND): run and inspect the memory maintenance teams
+    class Robots < Thor
+      include Group
+
+      # Shown as "1000+": status stops counting a team's cases here
+      STATUS_LIMIT = 1000
+
+      desc "work [TEAMS...]", "Keep the robot teams working on memory until interrupted (Ctrl-C)"
+      def work(*teams) = htm_robots { work_until_interrupted(it, names(teams)) }
+
+      desc "once [TEAMS...]", "Give each robot team one batch, then exit"
+      def once(*teams) = htm_robots { puts "Handled #{it.supervisor(names(teams)).cycle} cases." }
+
+      desc "status [TEAMS...]", "Show how many cases wait for each robot team (SQL only, no LLM calls)"
+      def status(*teams) = htm_robots { print_status(it.status(names(teams), limit: STATUS_LIMIT)) }
+
+      private
+
+      def names(teams) = teams.empty? ? nil : teams
+
+      # Connects HTM and yields HTM::Robots; an unknown team name ends the task cleanly
+      def htm_robots
+        htm_admin.connect!
+        yield HTM::Robots
+      rescue ArgumentError => e
+        abort e.message
+      end
+
+      def work_until_interrupted(robots, team_names)
+        stopping = false
+        on_interrupt { stopping = true }
+        puts "Robot teams at work: #{robots.teams(team_names).map(&:slug).join(', ')} (Ctrl-C to stop)"
+        sup = robots.run_until(-> { stopping }, names: team_names)
+        puts "Stopped after #{sup.cycles} cycles."
+      end
+
+      def on_interrupt(&) = %w[INT TERM].each { |sig| trap(sig, &) }
+
+      def print_status(counts)
+        counts.each do |slug, count|
+          puts format("  %<slug>-24s %<count>s", slug: slug, count: count >= STATUS_LIMIT ? "#{STATUS_LIMIT}+" : count)
+        end
+      end
+    end
+  end
+end

@@ -202,7 +202,7 @@ defaults:
   # ---------------------------------------------------------------------------
   # Robot Teams (robot_lab) - background memory maintenance
   # Access: HTM.config.robots.batch_size, HTM.config.robots.consolidator.max_distance
-  # Run them with: asgard robots work (constant attention) or HTM::Robots.start
+  # Run them with: htm robots work (constant attention) or HTM::Robots.start
   # provider/model default to the tag provider/model; the model must call tools.
   # ---------------------------------------------------------------------------
   robots:

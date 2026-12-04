@@ -86,7 +86,7 @@ psql -d htm_development -c "CREATE EXTENSION IF NOT EXISTS pg_trgm;"
 ## Step 6: Run HTM Database Setup
 
 ```bash
-asgard db setup
+htm db setup
 ```
 
 This will:
@@ -107,7 +107,7 @@ Creating HTM schema...
 ## Step 7: Test with Sample Data
 
 ```bash
-asgard db seed
+htm db seed
 ```
 
 This will:
@@ -125,19 +125,21 @@ Note: This requires LM Studio to be running locally for embedding generation.
 ✓ Database seeded with 6 conversation messages (3 exchanges)
 ```
 
-## Available Asgard Tasks
+## Available Database Commands
 
 ```bash
-asgard db setup      # Set up database schema and run migrations
-asgard db migrate    # Run pending migrations
-asgard db status     # Show migration status
-asgard db drop       # Drop all HTM tables (WARNING: destructive!)
-asgard db reset      # Drop all tables and set up again
-asgard db verify     # Test database connection
-asgard db console    # Open PostgreSQL console
-asgard db seed       # Seed database with sample data
-asgard db info       # Show database info (size, tables, extensions)
+htm db setup      # Set up database schema and run migrations
+htm db migrate    # Run pending migrations
+htm db status     # Show migration status
+htm db drop       # Drop all HTM tables (WARNING: destructive!)
+htm db reset      # Drop all tables and set up again
+htm db verify     # Test database connection
+htm db console    # Open PostgreSQL console
+htm db seed       # Seed database with sample data
+htm db info       # Show database info (size, tables, extensions)
 ```
+
+`htm help` lists every command; see the [Command Line reference](guides/cli.md).
 
 ## Troubleshooting
 
@@ -201,7 +203,7 @@ direnv allow
 Check database info:
 
 ```bash
-asgard db info
+htm db info
 ```
 
 Should show:
