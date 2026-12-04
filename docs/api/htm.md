@@ -36,8 +36,6 @@ HTM.new(
   working_memory_size: 128_000,
   robot_name: nil,
   db_config: nil,
-  db_pool_size: 5,
-  db_query_timeout: 30_000,
   db_cache_size: 1000,
   db_cache_ttl: 300
 )
@@ -50,10 +48,10 @@ HTM.new(
 | `working_memory_size` | Integer | `128_000` | Maximum tokens for working memory |
 | `robot_name` | String, nil | `"robot_#{uuid[0..7]}"` | Human-readable name |
 | `db_config` | Hash, nil | From `ENV['HTM_DATABASE__URL']` | Database configuration |
-| `db_pool_size` | Integer | `5` | Database connection pool size |
-| `db_query_timeout` | Integer | `30_000` | Query timeout in milliseconds |
 | `db_cache_size` | Integer | `1000` | Query cache size (0 to disable) |
 | `db_cache_ttl` | Integer | `300` | Cache TTL in seconds |
+
+The connection pool is shared by every HTM instance in the process. Size it and set its timeouts with `database.pool_size`, `database.timeout` and `database.statement_timeout` (see [Configuration](../guides/configuration.md#database-configuration)).
 
 #### Returns
 

@@ -16,7 +16,7 @@ class HTM
       PROVIDER_SECTIONS = %i[openai anthropic gemini azure lms apfel huggingface openrouter bedrock deepseek].freeze
 
       # Database settings that must be Integers
-      DATABASE_INTEGERS = %i[port pool_size timeout].freeze
+      DATABASE_INTEGERS = %i[port pool_size timeout statement_timeout].freeze
 
       # @param value [Object] a setting value
       # @return [Integer, Object] the value as an Integer, or nil/Integer values unchanged

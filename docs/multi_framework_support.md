@@ -304,7 +304,7 @@ HTM is thread-safe for concurrent web requests:
 
 ⚠️ **Considerations:**
 - Each HTM instance is independent
-- Connection pool sized appropriately (`db_pool_size`)
+- Connection pool sized appropriately (`database.pool_size`, shared by every HTM instance in the process)
 - Concurrent node creation is safe
 - Shared memory across robots (by design)
 
@@ -349,10 +349,10 @@ end
 
 ### Connection Pool Settings
 ```ruby
-htm = HTM.new(
-  db_pool_size: 10,         # Max connections
-  db_query_timeout: 30_000  # 30 seconds
-)
+HTM.configure do |config|
+  config.database.pool_size = 10              # Max connections (process-wide)
+  config.database.statement_timeout = 30_000  # 30 seconds, on every pooled connection
+end
 ```
 
 ---
@@ -413,8 +413,8 @@ end
 
 **Solution:**
 ```ruby
-# Increase connection pool
-htm = HTM.new(db_pool_size: 20)
+# Increase connection pool (or set HTM_DATABASE__POOL_SIZE=20)
+HTM.configure { |config| config.database.pool_size = 20 }
 
 # Check for shared state (anti-pattern)
 # DON'T:

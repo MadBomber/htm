@@ -109,8 +109,9 @@ database:
   name: ~
   user: ~
   password: ~
-  pool_size: 10
-  timeout: 5000
+  pool_size: 10             # connections in the process-wide pool
+  timeout: 5000             # ms to wait for a free pooled connection
+  statement_timeout: 30000  # ms before PostgreSQL cancels a query
   sslmode: prefer
 ```
 
@@ -123,6 +124,7 @@ HTM_DATABASE__NAME=htm_development
 HTM_DATABASE__USER=postgres
 HTM_DATABASE__PASSWORD=secret
 HTM_DATABASE__POOL_SIZE=10
+HTM_DATABASE__STATEMENT_TIMEOUT=30000
 ```
 
 ### Embedding Configuration
@@ -351,7 +353,8 @@ service:
 | `HTM_DATABASE__USER` | Database user | - |
 | `HTM_DATABASE__PASSWORD` | Database password | - |
 | `HTM_DATABASE__POOL_SIZE` | Connection pool size | `10` |
-| `HTM_DATABASE__TIMEOUT` | Query timeout (ms) | `5000` |
+| `HTM_DATABASE__TIMEOUT` | Wait for a free pooled connection (ms) | `5000` |
+| `HTM_DATABASE__STATEMENT_TIMEOUT` | Query timeout on every pooled connection (ms) | `30000` |
 | `HTM_DATABASE__SSLMODE` | SSL mode | `prefer` |
 
 ### Embedding

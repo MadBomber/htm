@@ -621,21 +621,24 @@ end
 
 ### Hybrid Search Parameters
 
-**Prefilter Limit**
+**Candidate Limit**
 
-The number of candidates considered from each source (fulltext and tags):
+Each search (full-text, tags and vector) runs over all memories and keeps its
+top `candidate_limit × 3` results before they are fused. No search filters
+another, so a memory that is semantically close to the query but shares no
+keyword or tag with it is still found.
 
 ```ruby
 # In LongTermMemory#search_hybrid:
-# prefilter_limit: 100 (default)
+# candidate_limit: 100 (default)
 
-# Direct access with custom prefilter
+# Direct access with more candidates per search
 results = htm.long_term_memory.search_hybrid(
   timeframe: (Time.now - 365*24*3600)..Time.now,
   query: "database optimization",
   limit: 10,
   embedding_service: HTM::EmbeddingService.new,
-  prefilter_limit: 200  # More candidates
+  candidate_limit: 200  # More candidates per search
 )
 ```
 

@@ -181,8 +181,8 @@ class RequestOptionsTest < Minitest::Test
   end
 
   # HTM.new defaults
-  SETTINGS = { working_memory_size: 128_000, robot_name: nil, db_config: nil, db_pool_size: 5,
-               db_query_timeout: 30_000, db_cache_size: 1000, db_cache_ttl: 300 }.freeze
+  SETTINGS = { working_memory_size: 128_000, robot_name: nil, db_config: nil,
+               db_cache_size: 1000, db_cache_ttl: 300 }.freeze
 
   # HTM#recall defaults
   RECALL = { timeframe: nil, limit: 20, strategy: :fulltext, with_relevance: false,
