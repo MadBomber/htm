@@ -42,16 +42,16 @@ class ExamplesDbCommandsTest < Minitest::Test
 
   private
 
-  def run_ruby(*args)
+  def run_ruby(*)
     env = { 'PATH' => "#{@shim_dir}:#{ENV.fetch('PATH')}", 'HTM_DATABASE__URL' => nil, 'HTM_SERVICE__NAME' => nil }
-    Open3.capture2e(env, RbConfig.ruby, *args, chdir: ROOT)
+    Open3.capture2e(env, RbConfig.ruby, *, chdir: ROOT)
   end
 
   def assert_targets_examples_server(commands)
     calls = File.readlines(@log, chomp: true)
     user = ENV.fetch('USER')
 
-    assert_equal commands, calls.map { |call| call.split.first }
+    assert_equal(commands, calls.map { |call| call.split.first })
     calls.each do |call|
       assert_includes call, "-h localhost -p 5432 -U #{user}", call
     end

@@ -1,0 +1,15 @@
+# typos configuration: https://github.com/crate-ci/typos
+[files]
+# pg_dump writes a random \restrict token into the schema dump
+extend-exclude = ["db/schema.sql"]
+
+[default.extend-words]
+# Deliberate misspellings used to demonstrate fuzzy (pg_trgm) matching
+postgrsql = "postgrsql"
+retreval = "retreval"
+# "as a service" suffix (saas, paas) that the tag singularizer leaves alone
+aas = "aas"
+# Accepted spelling
+unparseable = "unparseable"
+# Thor truncates long help lines ("rebuil...") in the quoted CLI output
+rebuil = "rebuil"

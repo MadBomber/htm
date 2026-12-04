@@ -88,26 +88,55 @@ class HTM
       # @raise [ArgumentError] If the embedding is invalid
       #
       def validate_embedding!(embedding, dimension = MAX_EMBEDDING_DIMENSION)
+        validate_embedding_shape!(embedding, dimension)
+        validate_embedding_values!(embedding)
+        validate_embedding_sparsity!(embedding)
+      end
+
+      # Raise unless +embedding+ is a non-empty Array no longer than +dimension+
+      #
+      # @param embedding [Object] Candidate embedding
+      # @param dimension [Integer] Declared sparsevec dimension
+      # @raise [ArgumentError] If the shape is wrong
+      #
+      def validate_embedding_shape!(embedding, dimension)
         raise ArgumentError, "Embedding must be an Array, got #{embedding.class}" unless embedding.is_a?(Array)
         raise ArgumentError, "Embedding cannot be empty" if embedding.empty?
+        return if embedding.length <= dimension
 
-        if embedding.length > dimension
-          raise ArgumentError, "Embedding has #{embedding.length} dimensions, more than #{dimension}"
-        end
+        raise ArgumentError, "Embedding has #{embedding.length} dimensions, more than #{dimension}"
+      end
 
-        invalid = embedding.each_index.reject do |i|
-          v = embedding[i]
-          v.is_a?(Numeric) && v.respond_to?(:finite?) && v.finite?
-        end
-        unless invalid.empty?
-          sample = invalid.first(5).map { |i| "index #{i}: #{embedding[i].inspect}" }.join(", ")
-          raise ArgumentError, "Embedding contains invalid values at #{sample}"
-        end
+      # Raise unless every value in +embedding+ is a finite number
+      #
+      # @param embedding [Array] Candidate embedding
+      # @raise [ArgumentError] Naming up to five offending indexes
+      #
+      def validate_embedding_values!(embedding)
+        invalid = embedding.each_index.reject { |i| finite_number?(embedding[i]) }
+        return if invalid.empty?
 
+        sample = invalid.first(5).map { |i| "index #{i}: #{embedding[i].inspect}" }.join(", ")
+        raise ArgumentError, "Embedding contains invalid values at #{sample}"
+      end
+
+      # Raise if +embedding+ has more non-zero values than the HNSW index allows
+      #
+      # @param embedding [Array<Numeric>] Embedding of finite numbers
+      # @raise [ArgumentError] If there are more than MAX_SPARSE_NONZERO non-zero values
+      #
+      def validate_embedding_sparsity!(embedding)
         nonzero = embedding.count { !it.to_f.zero? }
         return if nonzero <= MAX_SPARSE_NONZERO
 
         raise ArgumentError, "Embedding has #{nonzero} non-zero values; the sparsevec HNSW index allows #{MAX_SPARSE_NONZERO}"
+      end
+
+      # @param value [Object]
+      # @return [Boolean] true if +value+ is a finite Numeric
+      #
+      def finite_number?(value)
+        value.is_a?(Numeric) && value.respond_to?(:finite?) && value.finite?
       end
 
       # Sanitize a string for use in SQL LIKE patterns
