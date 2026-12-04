@@ -104,7 +104,7 @@ All robots share a single global memory database with attribution tracking, enab
 
 Three search strategies implemented (vector, full-text, hybrid) with temporal filtering, allowing users to choose the best approach for their query type while combining semantic understanding with keyword precision.
 
-**Key Decision**: Hybrid search as default, combining full-text pre-filtering with vector reranking.
+**Key Decision**: Hybrid search as default, combining full-text, tag and vector searches with Reciprocal Rank Fusion (the original full-text pre-filter was removed in 2026-12, issue #13).
 
 **Read more**: [ADR-005: RAG-Based Retrieval](005-rag-retrieval.md)
 

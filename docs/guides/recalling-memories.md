@@ -305,9 +305,9 @@ memories = htm.recall(
 
 **How it works**:
 
-1. First, runs full-text search to find keyword matches (prefilter)
-2. Then, ranks those results by vector similarity
-3. Combines precision of keywords with understanding of semantics
+1. Runs full-text, tag and vector searches, each over all memories
+2. Ranks each result list on its own score
+3. Merges the lists with Reciprocal Rank Fusion: a memory found by more than one search ranks above one found by a single search
 
 **Best for**:
 
@@ -326,8 +326,9 @@ memories = htm.recall(
   strategy: :hybrid
 )
 
-# Prefilter: Finds all memories mentioning "PostgreSQL" or "database"
-# Ranking: Orders by semantic similarity to "scaling" concepts
+# Full-text: memories mentioning "PostgreSQL" or "database"
+# Vector: memories semantically close to "scaling our database", keywords or not
+# Fusion: memories in both lists rank highest
 ```
 
 !!! tip "When to Use Hybrid"

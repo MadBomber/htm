@@ -360,7 +360,7 @@ search_hybrid(
   query:,
   limit:,
   embedding_service:,
-  prefilter_limit: 100
+  candidate_limit: 100
 )
 ```
 
@@ -372,7 +372,7 @@ search_hybrid(
 | `query` | String | *required* | Search query |
 | `limit` | Integer | *required* | Maximum final results |
 | `embedding_service` | Object | *required* | Service for embeddings |
-| `prefilter_limit` | Integer | `100` | Candidates to consider |
+| `candidate_limit` | Integer | `100` | Base candidates per search; fulltext, tag and vector each take `candidate_limit × 3` from all nodes before RRF fusion |
 
 #### Returns
 

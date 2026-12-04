@@ -253,7 +253,7 @@ HTM is **not thread-safe** by default. Each instance maintains its own working m
 
 For large memory stores (>100K nodes):
 
-- Use hybrid search with appropriate `prefilter_limit`
+- Use hybrid search with an appropriate `candidate_limit`
 - Purge soft-deleted nodes periodically with `htm.purge_deleted`
 - Add partial indexes for frequently filtered columns
 
