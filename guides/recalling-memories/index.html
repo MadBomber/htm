@@ -8770,9 +8770,9 @@
 </span></code></pre></div>
 <p><strong>How it works</strong>:</p>
 <ol>
-<li>Runs full-text, tag and vector searches, each over all memories</li>
-<li>Ranks each result list on its own score</li>
-<li>Merges the lists with Reciprocal Rank Fusion: a memory found by more than one search ranks above one found by a single search</li>
+<li>First, runs full-text search to find keyword matches (prefilter)</li>
+<li>Then, ranks those results by vector similarity</li>
+<li>Combines precision of keywords with understanding of semantics</li>
 </ol>
 <p><strong>Best for</strong>:</p>
 <ul>
@@ -8789,9 +8789,8 @@
 </span><span id="__span-8-5"><a id="__codelineno-8-5" name="__codelineno-8-5" href="#__codelineno-8-5"></a><span class="w">  </span><span class="ss">strategy</span><span class="p">:</span><span class="w"> </span><span class="ss">:hybrid</span>
 </span><span id="__span-8-6"><a id="__codelineno-8-6" name="__codelineno-8-6" href="#__codelineno-8-6"></a><span class="p">)</span>
 </span><span id="__span-8-7"><a id="__codelineno-8-7" name="__codelineno-8-7" href="#__codelineno-8-7"></a>
-</span><span id="__span-8-8"><a id="__codelineno-8-8" name="__codelineno-8-8" href="#__codelineno-8-8"></a><span class="c1"># Full-text: memories mentioning "PostgreSQL" or "database"</span>
-</span><span id="__span-8-9"><a id="__codelineno-8-9" name="__codelineno-8-9" href="#__codelineno-8-9"></a><span class="c1"># Vector: memories semantically close to "scaling our database", keywords or not</span>
-</span><span id="__span-8-10"><a id="__codelineno-8-10" name="__codelineno-8-10" href="#__codelineno-8-10"></a><span class="c1"># Fusion: memories in both lists rank highest</span>
+</span><span id="__span-8-8"><a id="__codelineno-8-8" name="__codelineno-8-8" href="#__codelineno-8-8"></a><span class="c1"># Prefilter: Finds all memories mentioning "PostgreSQL" or "database"</span>
+</span><span id="__span-8-9"><a id="__codelineno-8-9" name="__codelineno-8-9" href="#__codelineno-8-9"></a><span class="c1"># Ranking: Orders by semantic similarity to "scaling" concepts</span>
 </span></code></pre></div>
 <div class="admonition tip">
 <p class="admonition-title">When to Use Hybrid</p>

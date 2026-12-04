@@ -8672,10 +8672,6 @@
 <p><strong>Date</strong>: 2025-10-25 (Updated: 2025-10-27)</p>
 <p><strong>Decision Makers</strong>: Dewayne VanHoozer, Claude (Anthropic)</p>
 <hr />
-<div class="admonition warning">
-<p class="admonition-title">Update (December 2026)</p>
-<p>Hybrid search no longer pre-filters by keyword (2026-12-04, issue <a class="magiclink magiclink-github magiclink-issue" href="https://github.com/madbomber/htm/issues/13" title="GitHub Issue: madbomber/htm #13">#13</a>): full-text, tag and vector searches each run over the whole corpus and Reciprocal Rank Fusion merges them. <code>prefilter_limit</code> is now <code>candidate_limit</code>. The pre-filter design below is historical.</p>
-</div>
 <div class="admonition info">
 <p class="admonition-title">Architecture Update (October 2025)</p>
 <p>Following the reversal of ADR-011, query embeddings are now generated client-side in Ruby using <code>EmbeddingService</code> before being passed to SQL for vector similarity search. This provides a reliable, cross-platform solution.</p>
