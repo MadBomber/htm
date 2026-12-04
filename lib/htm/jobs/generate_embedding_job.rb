@@ -23,7 +23,7 @@ class HTM
 
         begin
           result = HTM::EmbeddingService.generate(node.content)
-          node.update(embedding: result[:storage_embedding])
+          node.update(embedding: result[:storage_embedding], embedding_dimension: result[:dimension])
           record_telemetry(provider, start_time, 'success', :embedding)
           HTM.logger.info "GenerateEmbeddingJob: Generated embedding for node #{node_id} (#{result[:dimension]} dimensions)"
         rescue HTM::CircuitBreakerOpenError

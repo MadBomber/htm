@@ -108,7 +108,7 @@ Vector search finds memories based on semantic similarity using embeddings.
 ```
 User Query: "database optimization techniques"
       ↓
-   Embedding via RubyLLM (Ollama, OpenAI, etc.)
+   Embedding via RubyLLM (LM Studio, OpenAI, etc.)
       ↓
   [0.234, -0.567, 0.123, ...]  ← Vector representation
       ↓
@@ -927,7 +927,7 @@ end
 
 ```ruby
 # If vector search returns nothing:
-# 1. Check your LLM provider is accessible (Ollama running, API key set, etc.)
+# 1. Check your LLM provider is accessible (LM Studio server running, API key set, etc.)
 # 2. Try broader query
 # 3. Widen timeframe
 # 4. Fall back to full-text

@@ -26,12 +26,16 @@ Gem::Specification.new do |spec|
   spec.metadata['rubygems_mfa_required'] = 'true'
 
   # Specify which files should be added to the gem when it is released.
+  # The repo-root *.loki task files are for developing htm; the gem ships
+  # lib/htm/loki/*.loki, which host applications import (HTM.loki_dir).
   spec.files = Dir.chdir(__dir__) do
     `git ls-files -z`.split("\x0").reject do |f|
       (File.expand_path(f) == __FILE__) ||
-        f.start_with?(*%w[test/ spec/ features/ .git .github appveyor Gemfile])
+        f.start_with?(*%w[test/ spec/ features/ .git .github appveyor Gemfile]) ||
+        (!f.include?("/") && f.end_with?(".loki"))
     end
   end
+  spec.files |= Dir.glob("lib/htm/loki/*.loki", base: __dir__)
   spec.bindir = "bin"
   spec.executables = ["htm_mcp"]
   spec.require_paths = ["lib"]
@@ -41,7 +45,14 @@ Gem::Specification.new do |spec|
   spec.add_dependency "sequel", ">= 5.0"
   spec.add_dependency "sequel_pg"
   spec.add_dependency "tiktoken_ruby"
-  spec.add_dependency "ruby_llm"
+  spec.add_dependency "ruby_llm", ">= 2.2.3", "< 3"
+  # Local and CLI-backed LLM providers (registered with RubyLLM on load)
+  spec.add_dependency "ruby_llm-providers-lms", ">= 0.2.1"          # LM Studio (default provider)
+  spec.add_dependency "ruby_llm-providers-apfel", ">= 0.2.1"        # Apple Foundation Models via apfel
+  spec.add_dependency "ruby_llm-providers-claude_code", ">= 0.0.1"  # Claude Code CLI
+  spec.add_dependency "ruby_llm-providers-codex", ">= 0.0.1"        # OpenAI Codex CLI
+  spec.add_dependency "ruby_llm-providers-copilot", ">= 0.0.1"      # GitHub Copilot CLI
+  spec.add_dependency "robot_lab", ">= 0.6.2"                       # background robot teams that curate memory
   spec.add_dependency "lru_redux"
   spec.add_dependency "ruby-progressbar"
   spec.add_dependency "chronic"

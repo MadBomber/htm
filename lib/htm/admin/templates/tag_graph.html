@@ -1,0 +1,295 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{TITLE}}</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Literata:opsz,wght@7..72,400;7..72,600&family=Inter:wght@400;500;600&display=swap">
+<!--
+  Written by `asgard tags graph` (HTM::Admin::TagGraph). The graph data and
+  d3 are embedded below, so the file opens straight from disk.
+-->
+<style>
+/* VOICE work: a research figure for one person exploring their own memory store
+   IDEA a journal's network figure plate, inked in a few printing colours
+   PICTURE the live force-directed network of tagged nodes, coloured by tag branch or source
+   COLOUR white plate / ink #10131a; prussian, carmine, violet, ochre, teal, magenta, olive, umber
+   TYPE Literata for the title and figures, Inter for labels and controls
+   LAYOUT laptop: title row with figures, then network (1fr) beside a node panel (340px); phone: title, network, panel */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0f1217);--ink:light-dark(#10131a,#e8eaef);--mute:light-dark(#5b6170,#a2a8b6);--rule:light-dark(#e3e5ea,#262b35);--zone:light-dark(#f5f6f8,#161a22);--acc:light-dark(#c1121f,#ff6b74);
+--c0:light-dark(#0b4f8a,#6fb1f0);--c1:light-dark(#c1121f,#ff6b74);--c2:light-dark(#6a3d9a,#b99be0);--c3:light-dark(#a8690c,#f0b44c);--c4:light-dark(#0f766e,#4fd1c5);--c5:light-dark(#be185d,#f472b6);--c6:light-dark(#4d7c0f,#a3d65c);--c7:light-dark(#7c4a2d,#d6a07a);--other:light-dark(#8a8f98,#7d8494)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(20px,3vw,40px) max(4vw,16px)}
+.head{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:24px 40px;align-items:end;border-bottom:1px solid var(--rule)}
+h1{font:600 clamp(30px,4vw,46px)/1.05 Literata,Georgia,serif;letter-spacing:-.02em;margin:0 0 10px;text-wrap:balance}
+.lede{margin:0;color:var(--mute);max-width:62ch}
+.lede b{color:var(--ink);font-weight:600}
+.figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(6.5em,1fr));gap:12px}
+.figs div{border-top:2px solid var(--ink);padding-top:6px}
+.figs strong{display:block;font:600 clamp(24px,3vw,32px)/1.1 Literata,Georgia,serif;font-variant-numeric:tabular-nums}
+.figs span{font-size:13px;color:var(--mute)}
+.main{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:24px;padding-top:20px}
+.ctl{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;margin-bottom:12px;font-size:14px}
+.ctl label{display:flex;align-items:center;gap:8px;white-space:nowrap}
+input[type=range]{width:150px;accent-color:var(--ink);height:28px}
+input[type=search]{font:16px Inter,sans-serif;padding:8px 12px;border:1px solid var(--rule);border-radius:6px;background:var(--bg);color:var(--ink);width:15em}
+input[type=checkbox]{width:18px;height:18px;accent-color:var(--ink)}
+.seg{display:inline-flex;border:1px solid var(--rule);border-radius:6px;overflow:hidden}
+.seg button{font:500 14px Inter,sans-serif;border:0;background:none;color:var(--mute);padding:9px 14px;cursor:pointer;min-height:40px}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+button:focus-visible,input:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.fig{position:relative;height:min(72svh,700px);min-height:420px;background:var(--zone);border-radius:8px;overflow:hidden}
+.fig canvas{position:absolute;inset:0;width:100%;height:100%;cursor:grab;touch-action:none}
+.fig canvas.hover{cursor:pointer}
+.status{position:absolute;left:12px;bottom:10px;font-size:13px;color:var(--mute);pointer-events:none}
+.tip{position:absolute;pointer-events:none;max-width:300px;background:var(--bg);border:1px solid var(--rule);border-radius:6px;padding:8px 10px;font-size:13px;line-height:1.4;box-shadow:0 4px 14px color-mix(in srgb,var(--ink) 12%,transparent);display:none}
+.legend{display:flex;flex-wrap:wrap;gap:6px 8px;margin-top:12px}
+.legend button{display:flex;align-items:center;gap:7px;font:13px Inter,sans-serif;color:var(--ink);background:none;border:1px solid var(--rule);border-radius:20px;padding:6px 12px;cursor:pointer;min-height:36px}
+.legend button[aria-pressed=true]{border-color:var(--ink);background:var(--zone)}
+.legend i{width:11px;height:11px;border-radius:50%;flex:none}
+.legend em{font-style:normal;color:var(--mute);font-variant-numeric:tabular-nums}
+.panel{border-left:1px solid var(--rule);padding-left:22px;font-size:15px}
+.panel h2{font:600 22px/1.2 Literata,Georgia,serif;margin:0 0 4px}
+.kind{font-size:13px;color:var(--mute);margin:0 0 12px}
+.content{background:var(--zone);border-radius:6px;padding:12px 14px;margin:0 0 14px;line-height:1.5;max-height:240px;overflow:auto;overflow-wrap:anywhere}
+.panel h3{font:600 14px Inter,sans-serif;margin:16px 0 6px}
+.tags{display:flex;flex-wrap:wrap;gap:6px}
+.tags span{font-size:13px;background:var(--zone);border-radius:4px;padding:2px 7px;overflow-wrap:anywhere}
+.nbrs{list-style:none;margin:0;padding:0;max-height:300px;overflow:auto}
+.nbrs button{display:grid;grid-template-columns:10px minmax(0,1fr) auto;gap:8px;align-items:baseline;width:100%;text-align:left;background:none;border:0;border-bottom:1px solid var(--rule);padding:8px 2px;font:13px/1.4 Inter,sans-serif;color:var(--ink);cursor:pointer}
+.nbrs button:hover{background:var(--zone)}
+.nbrs i{width:9px;height:9px;border-radius:50%;align-self:center}
+.nbrs span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.nbrs b{font-weight:600;font-variant-numeric:tabular-nums}
+.src{font-size:13px;color:var(--mute);margin-top:14px;overflow-wrap:anywhere}
+.src a{color:var(--ink)}
+.foot{font-size:13px;color:var(--mute);border-top:1px solid var(--rule)}
+@media(max-width:900px){.main{grid-template-columns:minmax(0,1fr)}.panel{border-left:0;padding-left:0;border-top:1px solid var(--rule);padding-top:18px}.head{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){.fig{height:62svh;min-height:360px}input[type=search]{width:100%}.ctl label.grow{flex:1 1 100%}}
+</style>
+</head>
+<body>
+<header class="band head">
+  <div>
+    <h1>{{TITLE}}</h1>
+    <p class="lede" id="lede">Memory nodes linked by shared tags. Loading data…</p>
+  </div>
+  <div class="figs" id="figs"></div>
+</header>
+<section class="band main">
+  <div>
+    <div class="ctl">
+      <label for="w">Min link weight <input type="range" id="w" min="0.1" max="1" step="0.05" value="0.35"><b id="wv">0.35</b></label>
+      <span class="seg" role="group" aria-label="Colour nodes by"><button type="button" id="byB" aria-pressed="true">Tag branch</button><button type="button" id="byA" aria-pressed="false">Source</button></span>
+      <label for="props"><input type="checkbox" id="props" checked> Propositions</label>
+      <label class="grow" for="q"><input type="search" id="q" placeholder="Find text or tag" autocomplete="off"></label>
+    </div>
+    <div class="fig" id="fig"><canvas id="cv" aria-label="Network of memory nodes"></canvas><div class="tip" id="tip"></div><div class="status" id="status">Loading graph…</div></div>
+    <div class="legend" id="legend"></div>
+  </div>
+  <aside class="panel" id="panel" aria-live="polite"></aside>
+</section>
+<footer class="band foot">Snapshot of <code>{{DATABASE}}</code> taken {{GENERATED}}. Link weight is the Jaccard overlap of two nodes' tags, as computed by <code>GenerateRelationshipsJob</code>; links under 0.1 are never stored. Drag to pan, scroll or pinch to zoom, click a node for its details. Regenerate with <code>asgard tags graph</code>.</footer>
+<script type="application/json" id="graph-data">{{DATA}}</script>
+{{D3}}
+<script>
+{
+const COLORS = 8, BRANCH_COLORS = 6;
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const cv = $('cv'), ctx = cv.getContext('2d'), fig = $('fig'), tip = $('tip');
+const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+let data, nodes, byId, adj, srcById, colorBy = 'b', isolate = null, sel = null, pinned = false, fitted = false, hover = null, query = '';
+let transform = d3.zoomIdentity, W = 0, H = 0, sim, links = [], pal = {};
+
+function readPalette() {
+  // light-dark() resolves only on use, so read each colour back through an element
+  const probe = document.createElement('i'); document.body.appendChild(probe);
+  const res = v => { probe.style.color = `var(${v})`; return getComputedStyle(probe).color; };
+  pal.c = Array.from({ length: COLORS }, (_, i) => res('--c' + i));
+  pal.other = res('--other'); pal.ink = res('--ink'); pal.mute = res('--mute'); pal.bg = res('--zone');
+  probe.remove();
+}
+const branchKey = n => data.branches.indexOf(n.b) >= 0 ? n.b : 'other';
+const sourceKey = n => n.s ?? 'none';
+const groupOf = n => colorBy === 'b' ? branchKey(n) : sourceKey(n);
+function colorOf(n) {
+  const i = colorBy === 'b' ? data.branches.indexOf(n.b) : data.sources.findIndex(s => s.id === n.s);
+  return i >= 0 && i < (colorBy === 'b' ? BRANCH_COLORS : COLORS) ? pal.c[i] : pal.other;
+}
+const short = (s, n = 110) => s.length > n ? s.slice(0, n - 2) + '…' : s;
+const plural = (n, word) => `${n.toLocaleString()} ${word}${n === 1 ? '' : 's'}`;
+
+function figures() {
+  const props = nodes.filter(n => n.p).length, top = data.branches[0];
+  const scope = data.meta.prefix ? ` tagged under <b>${esc(data.meta.prefix)}</b>` : '';
+  const lead = top ? ` <b>${esc(top)}</b> is the main branch of ${nodes.filter(n => n.b === top).length} of them; raise the weight to see tighter clusters.` : '';
+  $('lede').innerHTML = `${plural(nodes.length, 'memory node')}${scope} from ${plural(data.sources.length, 'source')}, joined by ${plural(data.edges.length, 'shared-tag link')}.${lead}`;
+  $('figs').innerHTML = [[nodes.length, 'nodes'], [props, 'propositions'], [data.edges.length, 'tag links'], [data.sources.length, 'sources']]
+    .map(([v, l]) => `<div><strong>${esc(v.toLocaleString())}</strong><span>${esc(l)}</span></div>`).join('');
+}
+
+function legend() {
+  const groups = colorBy === 'b'
+    ? data.branches.slice(0, BRANCH_COLORS).map(b => ({ k: b, label: b }))
+    : data.sources.slice(0, COLORS).map(s => ({ k: s.id, label: short(s.title, 46) }));
+  const rest = nodes.filter(n => !groups.some(g => g.k === groupOf(n)));
+  if (rest.length) groups.push({ k: '__rest', label: colorBy === 'b' ? 'other branches' : 'other sources' });
+  $('legend').innerHTML = groups.map((g, i) => {
+    const count = g.k === '__rest' ? rest.length : nodes.filter(n => groupOf(n) === g.k).length;
+    const color = g.k === '__rest' ? pal.other : pal.c[i];
+    return `<button type="button" data-k="${esc(g.k)}" aria-pressed="${isolate === g.k}" title="${esc(g.label)}"><i style="background:${color}"></i>${esc(g.label)} <em>${count}</em></button>`;
+  }).join('');
+}
+
+function inGroup(n) {
+  if (!isolate) return true;
+  if (isolate !== '__rest') return groupOf(n) === isolate;
+  return colorOf(n) === pal.other;
+}
+
+function rebuild(alpha = 0.6) {
+  const w = +$('w').value; $('wv').textContent = w.toFixed(2);
+  const vis = new Set(nodes.filter(n => $('props').checked || !n.p).map(n => n.id));
+  links = data.edges.filter(e => e[2] >= w && vis.has(e[0]) && vis.has(e[1])).map(e => ({ source: byId.get(e[0]), target: byId.get(e[1]), w: e[2] }));
+  sim.nodes(nodes.filter(n => vis.has(n.id)));
+  sim.force('link').links(links);
+  sim.alpha(reduce ? 0 : alpha).restart();
+  if (reduce) { for (let i = 0; i < 200; i++) sim.tick(); draw(); }
+  $('status').textContent = `Showing ${vis.size.toLocaleString()} nodes and ${links.length.toLocaleString()} of ${data.edges.length.toLocaleString()} links`;
+}
+
+function matches(n) { if (!query) return true; const q = query.toLowerCase(); return n.c.toLowerCase().includes(q) || n.t.some(t => t.includes(q)); }
+
+function draw() {
+  ctx.save(); ctx.clearRect(0, 0, W, H);
+  ctx.translate(transform.x, transform.y); ctx.scale(transform.k, transform.k);
+  const lit = sel && pinned ? new Set([sel.id, ...adj.get(sel.id).map(x => x.id)]) : null;
+  ctx.lineWidth = 1 / transform.k;
+  for (const l of links) {
+    const on = lit ? (l.source === sel || l.target === sel) : true;
+    ctx.globalAlpha = on ? (lit ? 0.75 : 0.06 + l.w * 0.3) : 0.025;
+    ctx.strokeStyle = on && lit ? colorOf(sel) : pal.mute;
+    ctx.beginPath(); ctx.moveTo(l.source.x, l.source.y); ctx.lineTo(l.target.x, l.target.y); ctx.stroke();
+  }
+  for (const n of sim.nodes()) {
+    const dim = (lit && !lit.has(n.id)) || !inGroup(n) || !matches(n);
+    ctx.globalAlpha = dim ? 0.13 : 1;
+    const r = n.p ? 4 : 7.5;
+    ctx.beginPath(); ctx.arc(n.x, n.y, r, 0, 2 * Math.PI);
+    ctx.fillStyle = colorOf(n); ctx.fill();
+    if (!n.p) { ctx.lineWidth = 2 / transform.k; ctx.strokeStyle = pal.bg; ctx.stroke(); ctx.lineWidth = 1 / transform.k; }
+    if (n === sel || n === hover) { ctx.globalAlpha = 1; ctx.beginPath(); ctx.arc(n.x, n.y, r + 4 / transform.k, 0, 2 * Math.PI); ctx.lineWidth = 2 / transform.k; ctx.strokeStyle = pal.ink; ctx.stroke(); ctx.lineWidth = 1 / transform.k; }
+  }
+  ctx.restore();
+}
+
+function tagList(tags) { return tags.map(t => `<span>${esc(t)}</span>`).join(''); }
+
+function panel(n) {
+  const src = srcById.get(n.s);
+  const nb = adj.get(n.id).slice().sort((a, b) => b.w - a.w);
+  const pre = data.meta.prefix, deep = (a, b) => b.split(':').length - a.split(':').length || a.localeCompare(b);
+  const under = pre ? n.t.filter(t => t.startsWith(pre + ':')).sort(deep).map(t => t.slice(pre.length + 1)) : n.t.slice().sort(deep);
+  const other = pre ? n.t.filter(t => t !== pre && !t.startsWith(pre + ':')) : [];
+  const where = src ? (src.url ? `<a href="${esc(src.url)}" target="_blank" rel="noopener">${esc(src.title)}</a>` : esc(src.title)) : '';
+  $('panel').innerHTML = `
+    <h2>Node ${esc(n.id)}</h2>
+    <p class="kind">${n.p ? 'Proposition' : 'Memory'} · ${esc(n.b)} · ${esc(plural(nb.length, 'link'))}</p>
+    <p class="content">${esc(n.c)}</p>
+    <h3>${pre ? `Tags under ${esc(pre)}` : 'Tags'}</h3><div class="tags">${tagList(under) || '<span>none</span>'}</div>
+    ${other.length ? `<h3>Other tags</h3><div class="tags">${tagList(other)}</div>` : ''}
+    <h3>Strongest links</h3>
+    <ul class="nbrs">${nb.slice(0, 40).map(x => `<li><button type="button" data-id="${esc(x.id)}"><i style="background:${colorOf(byId.get(x.id))}"></i><span>${esc(short(byId.get(x.id).c))}</span><b>${x.w.toFixed(2)}</b></button></li>`).join('') || '<li>none</li>'}</ul>
+    ${src ? `<p class="src">From ${where}${src.detail ? ', ' + esc(src.detail) : ''}</p>` : ''}`;
+}
+
+function fit() {
+  const on = new Set(links.flatMap(l => [l.source, l.target]));
+  const ns = sim.nodes().filter(n => on.has(n));
+  if (!ns.length) return;
+  const xs = ns.map(n => n.x).sort((a, b) => a - b), ys = ns.map(n => n.y).sort((a, b) => a - b);
+  const q = (a, f) => a[Math.floor((a.length - 1) * f)];
+  const x0 = q(xs, 0.02), x1 = q(xs, 0.98), y0 = q(ys, 0.02), y1 = q(ys, 0.98);
+  const k = Math.min(4, 0.85 * Math.min(W / (x1 - x0 || 1), H / (y1 - y0 || 1)));
+  d3.select(cv).transition().duration(reduce ? 0 : 600).call(zoom.transform, d3.zoomIdentity.translate(W / 2, H / 2).scale(k).translate(-(x0 + x1) / 2, -(y0 + y1) / 2));
+}
+
+function select(n, center, pin = true) {
+  sel = n; pinned = pin; panel(n); draw();
+  if (center && n.x != null) d3.select(cv).transition().duration(reduce ? 0 : 500).call(zoom.translateTo, n.x, n.y);
+}
+
+function nodeAt(ev) {
+  const [mx, my] = d3.pointer(ev, cv); const [x, y] = transform.invert([mx, my]);
+  const n = sim.find(x, y, 12 / transform.k);
+  return n && ((n.x - x) ** 2 + (n.y - y) ** 2) <= ((n.p ? 4 : 7.5) + 6 / transform.k) ** 2 ? n : null;
+}
+
+const zoom = d3.zoom().scaleExtent([0.1, 8]).on('zoom', ev => { transform = ev.transform; draw(); });
+
+function size() {
+  const r = fig.getBoundingClientRect(), dpr = window.devicePixelRatio || 1;
+  W = r.width; H = r.height; cv.width = W * dpr; cv.height = H * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  if (sim) draw();
+}
+
+function start(d) {
+  data = d; nodes = d.nodes; byId = new Map(nodes.map(n => [n.id, n]));
+  srcById = new Map(d.sources.map(s => [s.id, s]));
+  adj = new Map(nodes.map(n => [n.id, []]));
+  for (const [s, t, w] of d.edges) { adj.get(s)?.push({ id: t, w }); adj.get(t)?.push({ id: s, w }); }
+  readPalette(); figures(); legend();
+  if (!nodes.length) { $('status').textContent = 'No nodes to show'; return; }
+  sim = d3.forceSimulation().force('charge', d3.forceManyBody().strength(-38).distanceMax(400))
+    .force('link', d3.forceLink().strength(l => 0.08 + l.w * 0.5).distance(l => 70 - l.w * 40))
+    .force('collide', d3.forceCollide(n => (n.p ? 5 : 9))).force('x', d3.forceX().strength(0.04)).force('y', d3.forceY().strength(0.04))
+    .on('tick', draw).on('end', () => { if (!fitted) { fitted = true; fit(); } });
+  size(); transform = d3.zoomIdentity.translate(W / 2, H / 2).scale(0.8);
+  d3.select(cv).call(zoom).call(zoom.transform, transform);
+  rebuild(1);
+  const hub = nodes.filter(n => !n.p).sort((a, b) => adj.get(b.id).length - adj.get(a.id).length)[0] || nodes[0];
+  select(hub, false, false);
+  if (reduce) { fitted = true; fit(); }
+}
+
+function refresh() { if (!data) return; readPalette(); legend(); if (sel) panel(sel); if (sim) draw(); }
+
+cv.addEventListener('pointermove', ev => {
+  if (!sim) return;
+  const n = nodeAt(ev); cv.classList.toggle('hover', !!n);
+  if (n !== hover) { hover = n; draw(); }
+  if (n) { const [mx, my] = d3.pointer(ev, fig); tip.style.display = 'block'; tip.textContent = short(n.c);
+    tip.style.left = Math.min(mx + 14, W - 310) + 'px'; tip.style.top = Math.min(my + 14, H - 90) + 'px'; }
+  else tip.style.display = 'none';
+});
+cv.addEventListener('pointerleave', () => { tip.style.display = 'none'; hover = null; if (sim) draw(); });
+cv.addEventListener('click', ev => { if (!sim) return; const n = nodeAt(ev); if (n) select(n, false); else if (pinned) { pinned = false; draw(); } });
+$('panel').addEventListener('click', ev => { const b = ev.target.closest('button[data-id]'); if (b) select(byId.get(+b.dataset.id), true); });
+$('legend').addEventListener('click', ev => { const b = ev.target.closest('button[data-k]'); if (!b) return; isolate = isolate === b.dataset.k ? null : b.dataset.k; legend(); if (sim) draw(); });
+$('w').addEventListener('input', () => sim && rebuild(0.4));
+$('props').addEventListener('change', () => sim && rebuild(0.5));
+$('q').addEventListener('input', ev => {
+  if (!sim) return;
+  query = ev.target.value.trim();
+  const hit = query && sim.nodes().find(matches); if (hit) select(hit, false, false); else draw();
+});
+for (const [id, k] of [['byB', 'b'], ['byA', 'a']]) $(id).addEventListener('click', () => {
+  colorBy = k; isolate = null; $('byB').setAttribute('aria-pressed', k === 'b'); $('byA').setAttribute('aria-pressed', k === 'a');
+  refresh();
+});
+const ro = new ResizeObserver(() => sim && size()); ro.observe(fig);
+const themeObs = new MutationObserver(refresh);
+themeObs.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change', refresh);
+
+try { start(JSON.parse($('graph-data').textContent)); }
+catch (err) { $('status').textContent = 'Could not read the embedded graph data: ' + err.message; }
+}
+</script>
+</body>
+</html>

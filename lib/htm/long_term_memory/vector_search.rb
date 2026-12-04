@@ -68,11 +68,8 @@ class HTM
           return []
         end
 
-        # Pad embedding to target dimension
-        padded_embedding = HTM::SqlBuilder.pad_embedding(query_embedding)
-
-        # Sanitize embedding for safe SQL use (validates all values are numeric)
-        embedding_str = HTM::SqlBuilder.sanitize_embedding(padded_embedding)
+        # Convert to a sparsevec literal (validates all values are numeric)
+        embedding_str = HTM::SqlBuilder.sanitize_embedding(query_embedding)
 
         # Build filter conditions
         timeframe_condition = HTM::SqlBuilder.timeframe_condition(timeframe)
@@ -87,10 +84,10 @@ class HTM
         # Use parameterized query for embedding
         sql = <<~SQL
           SELECT id, content, access_count, created_at, token_count,
-                 1 - (embedding <=> ?::vector) as similarity
+                 1 - (embedding <=> ?::sparsevec) as similarity
           FROM nodes
           #{where_clause}
-          ORDER BY embedding <=> ?::vector
+          ORDER BY embedding <=> ?::sparsevec
           LIMIT ?
         SQL
 

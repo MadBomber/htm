@@ -195,13 +195,13 @@ Before committing, ensure all tests pass:
 
 ```bash
 # Run all tests
-rake test
+asgard test
 
 # Run specific test file
 ruby test/your_feature_test.rb
 
 # Run with verbose output
-rake test TESTOPTS="-v"
+asgard test_verbose
 ```
 
 All tests must pass before submitting a pull request.
@@ -258,7 +258,7 @@ Implements partial index for active (non-deleted) memories to improve
 query performance. This reduces index size and speeds up reads.
 
 
-- Adds compress_old_memories rake task
+- Adds compress_old_memories asgard task
 - Updates schema with compression settings
 - Adds tests for compression policy
 - Documents compression in schema guide
@@ -548,7 +548,7 @@ Update
 
 Ensure your pull request:
 
-- [ ] **Passes all tests** - Run `rake test`
+- [ ] **Passes all tests** - Run `asgard test`
 - [ ] **Includes new tests** - For new features or bug fixes
 - [ ] **Updates documentation** - If behavior changes
 - [ ] **Follows code style** - Consistent with existing code
@@ -563,7 +563,7 @@ Include this checklist in your PR description:
 ```markdown
 ## Checklist
 
-- [ ] Tests pass locally (`rake test`)
+- [ ] Tests pass locally (`asgard test`)
 - [ ] Added tests for new functionality
 - [ ] Updated documentation (if applicable)
 - [ ] Followed code style guidelines
@@ -689,7 +689,7 @@ memories = htm.recall(
 Array of memory hashes with relevance scores.
 
 !!! warning
-    Hybrid search requires Ollama to be running for embedding generation.
+    Hybrid search requires the configured embedding provider (LM Studio by default) to be running.
 ```
 
 ## Release Process

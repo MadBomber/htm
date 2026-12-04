@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require_relative "htm/version"
+require_relative "htm/loki"
 require_relative "htm/errors"
 require_relative "htm/config"
 require_relative "htm/circuit_breaker"
@@ -25,6 +26,7 @@ require_relative "htm/observability"
 require_relative "htm/telemetry"
 require_relative "htm/working_memory_channel"
 require_relative "htm/robot_group"
+require_relative "htm/robots"
 
 require "pg"
 require "securerandom"
@@ -437,8 +439,8 @@ class HTM
   # Load a single file into long-term memory
   #
   # Reads a text-based file (starting with markdown), chunks it by paragraph,
-  # and stores each chunk as a node. YAML frontmatter is preserved as metadata
-  # on the first chunk.
+  # and stores each chunk as a node. YAML frontmatter is parsed and stored on
+  # the file source (HTM::Models::FileSource#frontmatter), not in chunk text.
   #
   # @param path [String] Path to file
   # @param force [Boolean] Force re-sync even if mtime unchanged (default: false)
@@ -753,7 +755,7 @@ class HTM
     # Generate embedding using EmbeddingService
     #
     # @param text [String] Text to embed
-    # @return [Array<Float>] Embedding vector (original, not padded)
+    # @return [Array<Float>] Embedding vector as returned by the provider
     #
     def embed(text)
       result = HTM::EmbeddingService.generate(text)

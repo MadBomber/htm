@@ -26,9 +26,9 @@ Learn how to set up your development environment, clone the repository, install 
 - Cloning the repository
 - Installing Ruby and dependencies
 - Setting up PostgreSQL for development
-- Configuring Ollama for embeddings
+- Configuring LM Studio for embeddings and tag extraction
 - Running tests and examples
-- Development tools and rake tasks
+- Development tools and asgard tasks
 - Troubleshooting common setup issues
 
 ### [Testing Guide](testing.md)
@@ -59,18 +59,18 @@ Everything you need to know about contributing code, documentation, or bug repor
 - Code review expectations
 - Documentation requirements
 
-### [Rake Tasks Reference](rake-tasks.md)
-Complete reference for all 44 HTM rake tasks covering database management, documentation, file loading, background jobs, and tag management.
+### [Asgard Tasks Reference](asgard-tasks.md)
+Complete reference for HTM's asgard tasks (defined in `.loki` files) covering database management, documentation, file loading, node enrichment, and tag management.
 
 **Topics covered:**
 
-- Database tasks (`htm:db:*`) - setup, migrations, maintenance
-- Documentation tasks (`htm:doc:*`) - YARD, MkDocs, diagrams
-- File loading tasks (`htm:files:*`) - load, sync, unload files
-- Job tasks (`htm:jobs:*`) - process embeddings, tags, propositions
-- Tag tasks (`htm:tags:*`) - visualization and management
-- Common workflows and examples
-- Troubleshooting guide
+- Database tasks (`asgard db ...`) - setup, migrations, maintenance
+- Documentation tasks (`asgard doc ...`) - YARD, MkDocs, database docs
+- File loading tasks (`asgard files ...`) - load, sync, unload files
+- Enrichment tasks (`asgard enrich ...`) - process embeddings, tags, propositions
+- Tag tasks (`asgard tags ...`) - visualization and management
+- Repository tasks - tests, examples, statistics
+- The rake-to-asgard command mapping
 
 ### [Database Schema](schema.md)
 Deep dive into HTM's database architecture, tables, indexes, and PostgreSQL optimization strategies.
@@ -102,14 +102,14 @@ bundle install
 source ~/.bashrc__tiger
 
 # Verify setup
-rake db_test
+asgard db verify
 ```
 
 ### 2. Run the Tests
 
 ```bash
 # Run all tests
-rake test
+asgard test
 
 # Run specific test file
 ruby test/htm_test.rb
@@ -128,7 +128,7 @@ git checkout -b feature/your-feature-name
 # ... edit files ...
 
 # Run tests to verify
-rake test
+asgard test
 
 # Commit with descriptive message
 git commit -m "Add feature: your feature description"
@@ -278,13 +278,13 @@ HTM is built with modern Ruby tools:
 - **PostgreSQL 17**: Robust relational database with pgvector and pg_trgm
 - **pgvector**: Vector similarity search
 - **RubyLLM**: LLM client library for embeddings
-- **Ollama**: Local embedding generation
+- **LM Studio**: Local embedding generation and tag extraction (default `:lms` provider)
 
 ### Development Tools
 
 - **Minitest**: Testing framework
 - **Minitest Reporters**: Beautiful test output
-- **Rake**: Task automation
+- **asgard**: Task runner (`.loki` task files)
 - **Bundler**: Dependency management
 - **debug_me**: Debugging utility
 - **MkDocs**: Documentation generation

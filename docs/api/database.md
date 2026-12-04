@@ -259,17 +259,17 @@ htm = HTM.new(db_config: HTM::Database.default_config)
 For detailed database schema documentation, see:
 
 - **[Database Schema Documentation](../development/schema.md)** - Query patterns, optimization tips, and best practices
-- **[Database Tables Overview](../database/README.md)** - Auto-generated table reference with ER diagram
+- **[Database Tables Overview](../database/INDEX.md)** - Auto-generated table reference with ER diagram
 
 ### Quick Reference
 
 | Table | Purpose |
 |-------|---------|
-| [robots](../database/public.robots.md) | Robot registry for multi-robot tracking |
-| [nodes](../database/public.nodes.md) | Primary memory storage with vector embeddings |
-| [tags](../database/public.tags.md) | Hierarchical tag names for categorization |
-| [robot_nodes](../database/public.robot_nodes.md) | Robot-to-node associations (hive mind, working memory) |
-| [node_tags](../database/public.node_tags.md) | Node-to-tag associations |
+| [robots](../database/robots.md) | Robot registry for multi-robot tracking |
+| [nodes](../database/nodes.md) | Primary memory storage with vector embeddings |
+| [tags](../database/tags.md) | Hierarchical tag names for categorization |
+| [robot_nodes](../database/robot_nodes.md) | Robot-to-node associations (hive mind, working memory) |
+| [node_tags](../database/node_tags.md) | Node-to-tag associations |
 
 ### Required Extensions
 
@@ -545,7 +545,7 @@ end
 
 # Good:
 # Run once during deployment:
-# rake htm:db:setup -> HTM::Database.setup
+# asgard db setup -> HTM::Database.setup
 ```
 
 ### 4. Handle Missing Configuration
@@ -566,6 +566,6 @@ end
 - [HTM API](htm.md) - Main class that uses Database config
 - [LongTermMemory API](long-term-memory.md) - Uses database for storage
 - [Database Schema](../development/schema.md) - Query patterns, optimization tips, and best practices
-- [Database Tables](../database/README.md) - Auto-generated table reference with ER diagram
+- [Database Tables](../database/INDEX.md) - Auto-generated table reference with ER diagram
 - [pgvector Documentation](https://github.com/pgvector/pgvector) - Vector search
 - [pg_trgm Documentation](https://www.postgresql.org/docs/current/pgtrgm.html) - Trigram fuzzy matching

@@ -75,7 +75,7 @@ class HTM
       parsed_tags = parse_tags(raw_tags)
 
       # Validate and filter tags
-      validate_and_filter_tags(parsed_tags)
+      validate_and_filter_tags(parsed_tags, content: content)
     rescue HTM::CircuitBreakerOpenError, HTM::TagError
       raise
     rescue StandardError => e
@@ -104,14 +104,17 @@ class HTM
     # Validate and filter tags
     #
     # @param tags [Array<String>] Parsed tags
+    # @param content [String, nil] The text the tags came from; names it
+    #   spells like AlchemyCMS stay plural (see proper_plurals)
     # @return [Array<String>] Valid tags only
     #
-    def self.validate_and_filter_tags(tags)
+    def self.validate_and_filter_tags(tags, content: nil)
       valid_tags = []
+      keep = proper_plurals(content)
 
       tags.each do |tag|
         # Normalize: convert plural levels to singular
-        tag = singularize_tag_levels(tag)
+        tag = singularize_tag_levels(tag, keep: keep)
         # Check format
         unless tag.match?(TAG_FORMAT)
           HTM.logger.warn "TagService: Invalid tag format, skipping: #{tag}"
@@ -198,7 +201,31 @@ class HTM
       analytics statistics mathematics physics ethics dynamics
       graphics linguistics economics robotics
       pages windows
+      dns gps sms aws https rss news rights
+      ios ipados watchos tvos visionos chromeos webos
+      mlops gitops finops secops devsecops llmops aiops
     ].freeze
+
+    # Endings no English plural has, so a level ending in one is a name
+    # (alchemycms, nextjs, saas), never a plural to trim
+    NEVER_PLURAL_SUFFIXES = %w[cms js aas].freeze
+
+    # Words in +content+ that end in "s" and are spelled as names:
+    # an inner capital (AlchemyCMS, ActiveAgents, DNS) or an underscore
+    # (active_jobs). Returned lowercased without "_" or "-", the way a tag
+    # level is compared with them.
+    #
+    # @param content [String, nil]
+    # @return [Array<String>]
+    #
+    def self.proper_plurals(content)
+      return [] if content.nil? || content.empty?
+
+      content.scan(/[A-Za-z][A-Za-z0-9_]*[sS]\b/)
+             .select { |word| word[1..].match?(/[A-Z_]/) }
+             .map { it.downcase.delete('_') }
+             .uniq
+    end
 
     # Normalize tag levels to singular form
     #
@@ -208,15 +235,17 @@ class HTM
     # Skips:
     # - Proper nouns and technical terms (Rails, MkDocs, etc.)
     # - Words ending in -ics (analytics, robotics, etc.)
+    # - Words ending in -sis (diagnosis, necropsis, etc.)
     # - Words that don't end in common plural patterns
     #
     # @param tag [String] Tag with potentially plural levels
+    # @param keep [Array<String>] names to leave plural (see proper_plurals)
     # @return [String] Tag with all levels singularized
     #
-    def self.singularize_tag_levels(tag)
+    def self.singularize_tag_levels(tag, keep: [])
       levels = tag.split(':')
       singularized = levels.map do |level|
-        singularize_level(level)
+        singularize_level(level, keep: keep)
       end
       singularized.join(':')
     rescue NoMethodError
@@ -227,11 +256,18 @@ class HTM
     # Singularize a single tag level with safety checks
     #
     # @param level [String] Single tag level
+    # @param keep [Array<String>] names to leave plural (see proper_plurals)
     # @return [String] Singularized level or original if skipped
     #
-    def self.singularize_level(level)
-      # Skip if in the skip list
-      return level if SINGULARIZE_SKIP_LIST.include?(level.downcase)
+    def self.singularize_level(level, keep: [])
+      # Skip names the source text spells as names (AlchemyCMS, active_jobs)
+      return level if keep.include?(level.downcase.delete('-_'))
+
+      # Skip if the level, or the last word of a hyphenated level, is in the skip list
+      return level if SINGULARIZE_SKIP_LIST.include?(level.downcase.split('-').last)
+
+      # Skip endings no plural has (alchemycms, nextjs, saas)
+      return level if level.end_with?(*NEVER_PLURAL_SUFFIXES)
 
       # Skip words ending in -ics (usually singular: analytics, robotics, etc.)
       return level if level.end_with?('ics')
@@ -241,6 +277,10 @@ class HTM
 
       # Skip words ending in -ss (class, access, etc.)
       return level if level.end_with?('ss')
+
+      # Skip words ending in -sis: singular medical and scientific terms
+      # (diagnosis, necropsis, dyserythropoiesis), never plurals
+      return level if level.end_with?('sis')
 
       # Skip single-letter or very short words
       return level if level.length <= 2

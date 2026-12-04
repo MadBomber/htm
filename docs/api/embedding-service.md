@@ -4,127 +4,70 @@ Client-side embedding generation service for HTM.
 
 ## Overview
 
-`HTM::EmbeddingService` generates vector embeddings for text content before database insertion. It uses RubyLLM to support multiple embedding providers:
+`HTM::EmbeddingService` turns text into vector embeddings before database insertion. It wraps the configured embedding generator (`HTM.configuration.embedding_generator`), which calls RubyLLM, and adds response validation, dimension handling, storage formatting and circuit-breaker protection.
 
-- **Ollama** - Local embedding server (default for development)
+Embedding providers available through RubyLLM:
+
+- **LM Studio** (`:lms`) - Local OpenAI-compatible server (default)
 - **OpenAI** - OpenAI's embedding models
-- **Anthropic** - For tag extraction (via chat models)
 - **Gemini** - Google's embedding models
 - **Azure** - Azure OpenAI deployments
 - **Bedrock** - AWS Bedrock models
-- **DeepSeek** - DeepSeek embeddings
+- **HuggingFace**, **OpenRouter**, **DeepSeek** - Hosted embedding APIs
 
-The service also provides token counting for working memory management.
+The chat-only providers (`:anthropic`, `:apfel`, `:claude_code`, `:codex`, `:copilot`) can be used for tag and proposition extraction but cannot produce embeddings.
 
 **Architecture:**
 - Ruby application generates embeddings via RubyLLM
 - RubyLLM handles provider-specific API calls
-- Embeddings are passed to PostgreSQL during INSERT
-- Simple, reliable, cross-platform operation
+- Embeddings are stored unpadded as a pgvector `sparsevec(2000)`: only non-zero values are written, so a 768-dimension embedding takes no space for the other 1,232 positions
+- The sparsevec HNSW index accepts at most 1,000 non-zero values per vector (`HTM::SqlBuilder::MAX_SPARSE_NONZERO`), so dense models with more than 1,000 dimensions (e.g. OpenAI's 1536-dimension `text-embedding-3-small`) are rejected with `HTM::EmbeddingError`
+- `GenerateEmbeddingJob` calls the service in the background after a node is saved (ADR-016)
 
 ## Class Definition
 
 ```ruby
 class HTM::EmbeddingService
-  attr_reader :provider, :model, :dimensions
+  def self.generate(text)              # => Hash
+  def self.validate_embedding!(embedding)
+  def self.truncate_embedding(embedding) # => Array<Float>
+  def self.format_for_storage(embedding) # => String
+  def self.max_dimension               # => Integer
+  def self.circuit_breaker             # => HTM::CircuitBreaker
+  def self.reset_circuit_breaker!
 end
 ```
 
-## Initialization
+All methods are class methods; there is no instance to construct. The provider and model come from HTM's global configuration.
 
-### `new(provider, **options)` {: #new }
-
-Create a new embedding service instance.
-
-```ruby
-HTM::EmbeddingService.new(
-  provider = :ollama,
-  model: 'nomic-embed-text',
-  dimensions: nil
-)
-```
-
-#### Parameters
-
-| Parameter | Type | Default | Description |
-|-----------|------|---------|-------------|
-| `provider` | Symbol | `:ollama` | Embedding provider (`:ollama`, `:openai`, `:gemini`, `:azure`, `:bedrock`, `:deepseek`) |
-| `model` | String | Provider-dependent | Model name for the provider |
-| `dimensions` | Integer, nil | Auto-detected | Expected embedding dimensions |
-
-**Provider-specific configuration** is handled via environment variables (see RubyLLM documentation).
-
-#### Returns
-
-`HTM::EmbeddingService` - Configured embedding service instance
-
-#### Raises
-
-- `HTM::EmbeddingError` - If provider is invalid or configuration fails
-
-#### Examples
-
-**Default configuration (uses Ollama):**
-
-```ruby
-service = HTM::EmbeddingService.new
-# Uses Ollama with nomic-embed-text (768 dimensions)
-```
-
-**Ollama with custom model:**
-
-```ruby
-service = HTM::EmbeddingService.new(
-  :ollama,
-  model: 'mxbai-embed-large',
-  dimensions: 1024
-)
-```
-
-**OpenAI configuration:**
-
-```ruby
-# Requires OPENAI_API_KEY environment variable
-service = HTM::EmbeddingService.new(
-  :openai,
-  model: 'text-embedding-3-small',
-  dimensions: 1536
-)
-```
-
-**Gemini configuration:**
-
-```ruby
-# Requires GEMINI_API_KEY environment variable
-service = HTM::EmbeddingService.new(
-  :gemini,
-  model: 'text-embedding-004',
-  dimensions: 768
-)
-```
-
-**HTM global configuration (recommended):**
+## Configuration
 
 ```ruby
 HTM.configure do |config|
-  config.embedding.provider = :openai  # or :ollama, :gemini, etc.
-  config.embedding.model = 'text-embedding-3-small'
+  config.embedding.provider = :lms                                  # default
+  config.embedding.model    = 'text-embedding-nomic-embed-text-v1.5' # default, 768 dimensions
+  config.embedding.dimensions = 768
 end
+```
 
-htm = HTM.new(robot_name: "Assistant")
-# EmbeddingService configured automatically from global config
+Or via environment variables:
+
+```bash
+export HTM_EMBEDDING__PROVIDER=openai
+export HTM_EMBEDDING__MODEL=text-embedding-3-small
+export HTM_EMBEDDING__DIMENSIONS=1536
 ```
 
 ---
 
-## Instance Methods
+## Class Methods
 
-### `embed(text)` {: #embed }
+### `generate(text)` {: #generate }
 
-Generate embedding vector for text.
+Generate, validate and format an embedding for text.
 
 ```ruby
-embed(text) → Array<Float>
+HTM::EmbeddingService.generate(text) → Hash
 ```
 
 #### Parameters
@@ -135,93 +78,62 @@ embed(text) → Array<Float>
 
 #### Returns
 
-`Array<Float>` - Embedding vector (dimensions depend on model)
+`Hash`:
+
+| Key | Type | Description |
+|-----|------|-------------|
+| `:embedding` | Array<Float> | Embedding as returned by the provider (truncated if over the max) |
+| `:dimension` | Integer | Its dimension |
+| `:storage_embedding` | String | pgvector sparsevec literal, e.g. `"{1:0.1,2:0.2}/2000"` |
 
 #### Raises
 
-- `HTM::EmbeddingError` - If embedding generation fails
-- `ArgumentError` - If text is nil or empty
+- `HTM::EmbeddingError` - If the provider call fails, the response is invalid, or it has more than 1,000 non-zero values
+- `HTM::CircuitBreakerOpenError` - If too many recent calls have failed
 
 #### Examples
 
 ```ruby
-service = HTM::EmbeddingService.new(:ollama)
-
-# Generate embedding
-embedding = service.embed("PostgreSQL with TimescaleDB")
-# => [0.023, -0.441, 0.182, ..., 0.091]  # 768 dimensions
-
-puts embedding.length  # => 768 (for nomic-embed-text)
+result = HTM::EmbeddingService.generate("PostgreSQL with TimescaleDB")
+result[:dimension]        # => 768 (text-embedding-nomic-embed-text-v1.5)
+result[:embedding].first(3) # => [0.023, -0.441, 0.182]
 ```
 
 **Error handling:**
 
 ```ruby
 begin
-  embedding = service.embed("some text")
+  HTM::EmbeddingService.generate("some text")
+rescue HTM::CircuitBreakerOpenError
+  # Provider has failed repeatedly; wait for the reset timeout
 rescue HTM::EmbeddingError => e
-  puts "Embedding failed: #{e.message}"
-  # For Ollama: Check if running with `curl http://localhost:11434/api/tags`
-  # For cloud providers: Check API key is set correctly
+  warn "Embedding failed: #{e.message}"
+  # For LM Studio: check the server with `curl http://localhost:1234/v1/models`
+  # For cloud providers: check the API key is set correctly
 end
 ```
 
-#### Implementation Details
-
-All providers are handled through RubyLLM, which provides a consistent interface across providers.
-
-**Ollama:** Local HTTP calls, requires Ollama server running
-
-**OpenAI:** Cloud API calls, requires `OPENAI_API_KEY`
-
-**Gemini:** Cloud API calls, requires `GEMINI_API_KEY`
-
-**Azure:** Cloud API calls, requires Azure credentials
-
-**Bedrock:** AWS API calls, requires AWS credentials
-
 ---
 
-### `count_tokens(text)` {: #count_tokens }
+### `validate_embedding!(embedding)` {: #validate_embedding }
 
-Count tokens in text for working memory management.
+Raises `HTM::EmbeddingError` unless the value is a non-empty Array of finite numbers.
 
-```ruby
-count_tokens(text) → Integer
-```
+### `truncate_embedding(embedding)` {: #truncate_embedding }
 
-#### Parameters
+Cuts an embedding down to `max_dimension` values, logging a warning when values are dropped. Shorter embeddings are returned unchanged.
 
-| Parameter | Type | Description |
-|-----------|------|-------------|
-| `text` | String | Text to count tokens for |
+### `format_for_storage(embedding)` {: #format_for_storage }
 
-#### Returns
+Formats an embedding as a pgvector sparsevec literal with 1-based positions and zeros dropped, e.g. `[0.1, 0.0, 0.3]` becomes `"{1:0.1,3:0.3}/2000"`. Delegates to `HTM::SqlBuilder.sanitize_embedding`, raising `HTM::EmbeddingError` instead of `ArgumentError`.
 
-`Integer` - Approximate token count
+### `max_dimension` {: #max_dimension }
 
-#### Examples
+Returns `HTM.configuration.max_embedding_dimension` (default 2000), capped at the column's declared dimension (`HTM::SqlBuilder::MAX_EMBEDDING_DIMENSION`).
 
-```ruby
-service = HTM::EmbeddingService.new
+### `circuit_breaker` / `reset_circuit_breaker!` {: #circuit_breaker }
 
-tokens = service.count_tokens("Hello, world!")
-# => 4
-
-tokens = service.count_tokens("The quick brown fox jumps over the lazy dog")
-# => 10
-```
-
-**Used internally by HTM:**
-
-```ruby
-htm.add_message(
-  "This is a long conversation message...",
-  speaker: "user"
-)
-# HTM calls embedding_service.count_tokens() internally
-# to manage working memory token budget
-```
+Access or reset the shared circuit breaker that guards embedding calls. Thresholds come from the `circuit_breaker` config section.
 
 ---
 
@@ -229,54 +141,59 @@ htm.add_message(
 
 HTM uses RubyLLM which supports multiple providers. Choose based on your requirements for privacy, cost, and quality.
 
-### Ollama (Default for Development)
+### LM Studio (Default)
 
-**Status**: ✅ Fully implemented
-
-Local embedding server with various models.
+Local, OpenAI-compatible model server. HTM talks to it through the `:lms` provider from the `ruby_llm-providers-lms` gem, which HTM requires automatically.
 
 **Installation:**
 
 ```bash
-# macOS/Linux
-curl https://ollama.ai/install.sh | sh
+# Install LM Studio from https://lmstudio.ai (it ships the `lms` CLI)
 
-# Pull embedding model
-ollama pull nomic-embed-text
+# Download the embedding model
+lms get nomic-embed-text-v1.5
+
+# Start the server (http://localhost:1234/v1)
+lms server start
+
+# Verify
+curl http://localhost:1234/v1/models
 ```
+
+LM Studio loads a model on its first request; `lms load <model>` preloads it and `lms ls` lists what is downloaded.
 
 **Models:**
 
-| Model | Dimensions | Speed | Use Case |
-|-------|------------|-------|----------|
-| `nomic-embed-text` | 768 | Fast | General-purpose (default) |
-| `mxbai-embed-large` | 1024 | Medium | Higher quality embeddings |
-| `all-minilm` | 384 | Very fast | Lower quality, fast search |
+| Model id | Dimensions | Use Case |
+|----------|------------|----------|
+| `text-embedding-nomic-embed-text-v1.5` | 768 | General-purpose (default) |
+
+Any embedding model you download in LM Studio works; use the id shown by `curl http://localhost:1234/v1/models` (LM Studio ids have no `:latest` suffix) and set `embedding.dimensions` to match.
 
 **Configuration:**
 
 ```ruby
 HTM.configure do |config|
-  config.embedding.provider = :ollama
-  config.embedding.model = 'nomic-embed-text'
+  config.embedding.provider = :lms
+  config.embedding.model = 'text-embedding-nomic-embed-text-v1.5'
 end
 ```
 
+The server URL defaults to `http://localhost:1234/v1`. Override it with `providers.lms.url` in `htm.yml` or `HTM_PROVIDERS__LMS__URL`; set `HTM_PROVIDERS__LMS__API_KEY` only if your server requires a key.
+
 **Advantages:**
-- ✅ Free (no API costs)
-- ✅ Private (data never leaves your machine)
-- ✅ Fast (local generation)
-- ✅ Works offline
+- Free (no API costs)
+- Private (data never leaves your machine)
+- Fast (local generation)
+- Works offline
 
 **Disadvantages:**
-- ❌ Requires local installation
-- ❌ Uses local compute resources
+- Requires local installation
+- Uses local compute resources
 
 ---
 
 ### OpenAI (Recommended for Production)
-
-**Status**: ✅ Fully implemented
 
 Uses OpenAI's embedding API.
 
@@ -301,14 +218,14 @@ end
 | `text-embedding-3-large` | 3072 | Fast | $0.00013/1K tokens |
 
 **Advantages:**
-- ✅ High quality embeddings
-- ✅ No local installation required
-- ✅ Managed service
+- High quality embeddings
+- No local installation required
+- Managed service
 
 **Disadvantages:**
-- ❌ API costs
-- ❌ Requires internet connection
-- ❌ Data sent to cloud
+- API costs
+- Requires internet connection
+- Data sent to cloud
 
 ---
 
@@ -351,12 +268,12 @@ See the [RubyLLM documentation](https://rubyllm.com/) for complete provider conf
 
 ### Common Errors
 
-**Ollama not running:**
+**LM Studio server not running:**
 
-```ruby
-# Error: Failed to connect to Ollama
-# Solution: Start Ollama
-system("ollama serve")
+```bash
+# Error: Failed to open TCP connection to localhost:1234
+# Solution: start the server
+lms server start
 ```
 
 **API key missing (cloud providers):**
@@ -365,16 +282,16 @@ system("ollama serve")
 # Error: API key not set
 # Solution: Set environment variable
 ENV['OPENAI_API_KEY'] = 'sk-...'     # For OpenAI
-ENV['ANTHROPIC_API_KEY'] = 'sk-...'  # For Anthropic
 ENV['GEMINI_API_KEY'] = '...'        # For Gemini
 ```
 
-**Invalid model (Ollama):**
+**Model not found (LM Studio):**
 
-```ruby
-# Error: Model not found
-# Solution: Pull the model first
-system("ollama pull nomic-embed-text")
+```bash
+# Error: model not found
+# Solution: download the model, then confirm its id
+lms get nomic-embed-text-v1.5
+curl http://localhost:1234/v1/models
 ```
 
 ### Exception Types
@@ -387,12 +304,11 @@ system("ollama pull nomic-embed-text")
 
 ### Latency Benchmarks
 
-Based on typical production workloads:
+Indicative figures:
 
 | Provider | Model | Latency (P50) | Latency (P95) | Cost per 1K embeds |
 |----------|-------|---------------|---------------|---------------------|
-| Ollama | nomic-embed-text | 20ms | 40ms | Free |
-| Ollama | mxbai-embed-large | 30ms | 60ms | Free |
+| LM Studio | text-embedding-nomic-embed-text-v1.5 | 20ms | 40ms | Free |
 | OpenAI | text-embedding-3-small | 40ms | 80ms | $0.10 |
 | Gemini | text-embedding-004 | 50ms | 90ms | Varies |
 
@@ -401,33 +317,19 @@ Based on typical production workloads:
 - Text length (longer text = more tokens = slower)
 - Model size (larger models = slower)
 - System load (CPU/GPU utilization)
+- First request to LM Studio includes JIT model loading
 
 ### Optimization Tips
 
-**Use appropriate model size:**
-
 ```ruby
-# Fast but lower quality (Ollama)
-HTM.configure { |c| c.embedding.model = 'all-minilm' }
-
-# Balanced - Ollama (recommended for development)
-HTM.configure { |c| c.embedding.model = 'nomic-embed-text' }
+# Local - LM Studio (default, recommended for development)
+HTM.configure { |c| c.embedding.model = 'text-embedding-nomic-embed-text-v1.5' }
 
 # High quality - OpenAI (recommended for production)
 HTM.configure do |c|
   c.embedding.provider = :openai
   c.embedding.model = 'text-embedding-3-small'
-end
-```
-
-**Batch operations:**
-
-```ruby
-# HTM automatically generates embeddings for each message
-# No special batching API needed
-messages.each do |msg|
-  htm.add_message(msg, speaker: "user")
-  # Embedding generated for each message
+  c.embedding.dimensions = 1536
 end
 ```
 
@@ -435,38 +337,26 @@ end
 
 ## Integration with HTM
 
-### Automatic Initialization
-
-HTM initializes `EmbeddingService` automatically:
-
-```ruby
-HTM.configure do |config|
-  config.embedding.provider = :ollama  # or :openai, :gemini, etc.
-  config.embedding.model = 'nomic-embed-text'
-end
-
-htm = HTM.new(robot_name: "Assistant")
-# EmbeddingService is ready to use internally
-```
-
 ### Embedding Generation Flow
 
 ```mermaid
 sequenceDiagram
     participant App as Application
     participant HTM as HTM
+    participant Job as GenerateEmbeddingJob
     participant ES as EmbeddingService
     participant LLM as LLM Provider (via RubyLLM)
     participant DB as PostgreSQL
 
-    App->>HTM: add_message(content)
-    HTM->>ES: embed(content)
-    ES->>LLM: Generate embedding
-    LLM->>ES: embedding vector
-    ES->>HTM: Array<Float>
-    HTM->>DB: INSERT with embedding
-    DB->>HTM: node_id
+    App->>HTM: remember(content)
+    HTM->>DB: INSERT node (no embedding yet)
     HTM->>App: node_id
+    HTM->>Job: enqueue
+    Job->>ES: generate(content)
+    ES->>LLM: embed
+    LLM->>ES: embedding vector
+    ES->>Job: Hash (embedding + storage format)
+    Job->>DB: UPDATE node embedding
 ```
 
 ### Query Embedding
@@ -474,7 +364,6 @@ sequenceDiagram
 Search queries also generate embeddings:
 
 ```ruby
-# User searches for "database performance"
 results = htm.recall(
   "database performance",
   timeframe: "last week",
@@ -482,8 +371,8 @@ results = htm.recall(
 )
 
 # Internally:
-# 1. embedding_service.embed("database performance")
-# 2. SQL vector search using embedding
+# 1. EmbeddingService.generate("database performance")
+# 2. SQL vector search using the embedding
 # 3. Return similar nodes
 ```
 
@@ -496,52 +385,39 @@ results = htm.recall(
 ```ruby
 require 'htm'
 
-# Create service
-service = HTM::EmbeddingService.new(:ollama)
-
-# Generate embedding
 text = "PostgreSQL with TimescaleDB handles time-series data efficiently"
-embedding = service.embed(text)
+result = HTM::EmbeddingService.generate(text)
 
-puts "Embedding dimensions: #{embedding.length}"
-puts "First 5 values: #{embedding[0..4]}"
-
-# Count tokens
-tokens = service.count_tokens(text)
-puts "Token count: #{tokens}"
+puts "Embedding dimensions: #{result[:dimension]}"
+puts "First 5 values: #{result[:embedding].first(5)}"
 ```
 
-### Multiple Providers
+### Switching Providers
 
 ```ruby
-# Configure for development (Ollama)
+# Development (LM Studio)
 HTM.configure do |config|
-  config.embedding.provider = :ollama
-  config.embedding.model = 'nomic-embed-text'
+  config.embedding.provider = :lms
+  config.embedding.model = 'text-embedding-nomic-embed-text-v1.5'
 end
 
-# Configure for production (OpenAI)
+# Production (OpenAI)
 HTM.configure do |config|
   config.embedding.provider = :openai
   config.embedding.model = 'text-embedding-3-small'
+  config.embedding.dimensions = 1536
 end
 
 # Same interface regardless of provider
-embedding = HTM::EmbeddingService.new.embed("test")
+HTM::EmbeddingService.generate("test")
 ```
 
-### Custom Model Dimensions
+### Custom Embedding Generator
 
 ```ruby
-# Specify dimensions explicitly
-service = HTM::EmbeddingService.new(
-  :ollama,
-  model: 'custom-model',
-  dimensions: 512
-)
-
-embedding = service.embed("text")
-# Embedding will be padded/truncated to 512 dimensions
+HTM.configure do |config|
+  config.embedding_generator = ->(text) { MyEmbedder.embed(text) } # must return Array<Numeric>
+end
 ```
 
 ---
@@ -550,7 +426,7 @@ embedding = service.embed("text")
 
 - [HTM API](htm.md) - Main HTM class
 - [LongTermMemory API](long-term-memory.md) - Storage layer
-- [ADR-003: Default Embedding Provider](../architecture/adrs/003-ollama-embeddings.md) - Architecture decision for defaults
+- [ADR-003: Default Embedding Provider](../architecture/adrs/003-ollama-embeddings.md) - Original (historical) decision for defaults
 - [RubyLLM Documentation](https://rubyllm.com/) - Multi-provider LLM interface
-- [Ollama Documentation](https://ollama.ai/docs) - Local LLM provider
+- [LM Studio Documentation](https://lmstudio.ai/docs) - Local LLM provider
 - [OpenAI Embeddings](https://platform.openai.com/docs/guides/embeddings) - Cloud embeddings

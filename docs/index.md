@@ -69,14 +69,14 @@ Here's how simple it is to get started with HTM:
 ```ruby
 require 'htm'
 
-# Configure HTM globally (optional - defaults to Ollama for local development)
+# Configure HTM globally (optional - defaults to LM Studio for local development)
 # HTM uses RubyLLM which supports multiple providers:
-# :ollama (default), :openai, :anthropic, :gemini, :azure, :bedrock, :deepseek
+# :lms (default), :openai, :anthropic, :gemini, :azure, :bedrock, :deepseek, ...
 HTM.configure do |config|
-  config.embedding.provider = :ollama           # or :openai, etc.
-  config.embedding.model = 'nomic-embed-text'   # provider-specific model
-  config.tag.provider = :ollama
-  config.tag.model = 'gemma3:latest'
+  config.embedding.provider = :lms                                  # or :openai, etc.
+  config.embedding.model = 'text-embedding-nomic-embed-text-v1.5'   # provider-specific model
+  config.tag.provider = :lms
+  config.tag.model = 'google/gemma-3-4b'
 end
 
 # Initialize HTM for your robot
@@ -138,7 +138,7 @@ HTM consists of several key components working together:
 - **HTM API**: Main interface for all memory operations
 - **WorkingMemory**: Token-limited in-memory cache for immediate LLM use
 - **LongTermMemory**: PostgreSQL-backed durable storage
-- **EmbeddingService**: Generates vector embeddings via RubyLLM (supports Ollama, OpenAI, Anthropic, Gemini, Azure, Bedrock, DeepSeek, and more)
+- **EmbeddingService**: Generates vector embeddings via RubyLLM (supports LM Studio, OpenAI, Gemini, Azure, Bedrock, DeepSeek, and more)
 - **Database**: Schema management and connection pooling
 
 ## Memory Types

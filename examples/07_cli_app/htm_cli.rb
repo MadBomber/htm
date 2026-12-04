@@ -10,32 +10,29 @@
 # - Database persistence
 #
 # Prerequisites:
-# 1. Set up examples database: rake examples:setup
+# 1. Set up examples database: asgard examples setup
 # 2. Install dependencies: bundle install
 #
 # Usage:
 #   ruby examples/07_cli_app/htm_cli.rb
 #
 # Environment:
-#   OLLAMA_URL - Ollama server URL (default: http://localhost:11434)
+#   HTM_PROVIDERS__LMS__URL - LM Studio server URL (default: http://localhost:1234/v1)
 #
 
 require_relative '../examples_helper'
 require 'io/console'
 require 'ruby_llm'
 
-PROVIDER = :ollama
-MODEL    = 'gpt-oss:latest'
+PROVIDER = :lms
+MODEL    = 'google/gemma-3-4b'
 
-# Configure RubyLLM for Ollama provider (same pattern as HTM uses)
-RubyLLM.configure do |config|
-  ollama_url = ENV.fetch('OLLAMA_URL', 'http://localhost:11434')
-  ollama_api_base = ollama_url.end_with?('/v1') ? ollama_url : "#{ollama_url}/v1"
-  config.ollama_api_base = ollama_api_base
-end
+# Configure RubyLLM for the LM Studio provider exactly as HTM does
+# (loads the provider gems and sets lms_api_base from HTM.config.lms_url)
+HTM.config.configure_ruby_llm(PROVIDER)
 
-# Create chat with Ollama model - use assume_model_exists to bypass registry check
-# AI = RubyLLM.chat(model: MODEL, provider: PROVIDER, assume_model_exists: true)
+# LM Studio is a local provider: RubyLLM assumes any model id exists and
+# LM Studio just-in-time loads the model on the first request.
 
 class HTMCli
   def initialize
@@ -382,16 +379,17 @@ end
 ExamplesHelper.reset_if_requested!
 ExamplesHelper.require_database!
 
-# Check Ollama connection (optional but recommended)
+# Check LM Studio connection (optional but recommended)
 begin
   require 'net/http'
-  uri = URI(ENV['OLLAMA_URL'] || 'http://localhost:11434')
+  uri = URI("#{HTM::Config.openai_api_base(HTM.config.lms_url)}/models")
   response = Net::HTTP.get_response(uri)
+  raise "HTTP #{response.code}" unless response.is_a?(Net::HTTPSuccess)
 rescue StandardError => e
   puts
-  puts "[⚠] Warning: Cannot connect to Ollama (#{e.message})"
+  puts "[⚠] Warning: Cannot connect to LM Studio (#{e.message})"
   puts "    Embeddings and tags will not be generated"
-  puts "    Install Ollama: https://ollama.ai"
+  puts "    Install LM Studio from https://lmstudio.ai, then run: lms server start"
   puts
   puts "Continue anyway? (y/n) "
   answer = gets.chomp.downcase

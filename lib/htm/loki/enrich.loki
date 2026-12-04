@@ -1,0 +1,45 @@
+# frozen_string_literal: true
+
+# HTM enrichment tasks: asgard enrich SUBCOMMAND
+#
+# Catch up on, inspect and redo what HTM's background jobs add to each node:
+# embeddings, tags and propositions. (Named enrich because asgard's own
+# `jobs` command manages background shell jobs.)
+#
+#   asgard enrich stats
+#   asgard enrich process_all
+
+require_relative "../loki"
+
+class HTMEnrichCommands < Tasks
+  include HTM::LokiSupport
+
+  desc "stats", "Show embedding and tag coverage of the nodes"
+  def stats = htm_task { it::EnrichCommands.stats }
+
+  desc "process_embeddings", "Generate embeddings for nodes that have none"
+  def process_embeddings = htm_task { it::EnrichCommands.process_embeddings }
+
+  desc "process_tags", "Extract tags for nodes that have none"
+  def process_tags = htm_task { it::EnrichCommands.process_tags }
+
+  desc "process_propositions", "Extract propositions from nodes not yet processed"
+  def process_propositions = htm_task { it::EnrichCommands.process_propositions }
+
+  desc "process_all", "Process all pending embeddings, tags and propositions"
+  def process_all = htm_task { it::EnrichCommands.process_all }
+
+  desc "reprocess_embeddings", "Regenerate the embedding of every node (asks first)"
+  def reprocess_embeddings = htm_task { it::EnrichCommands.reprocess_embeddings }
+
+  desc "failed", "Show nodes over an hour old still without an embedding or tags"
+  def failed = htm_task { it::EnrichCommands.failed }
+
+  desc "clear_all", "Clear every embedding and tag, for testing (asks first)"
+  def clear_all = htm_task { it::EnrichCommands.clear_all }
+end
+
+class Tasks
+  desc "enrich SUBCOMMAND", "HTM node enrichment: process pending embeddings, tags and propositions"
+  subcommand "enrich", HTMEnrichCommands
+end

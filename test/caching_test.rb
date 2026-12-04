@@ -81,7 +81,7 @@ class CachingTest < Minitest::Test
   end
 
   def test_embedding_cache_can_be_disabled
-    service_no_cache = MockEmbeddingService.new(:ollama, model: 'gpt-oss', cache_size: 0)
+    service_no_cache = MockEmbeddingService.new(:lms, model: 'gpt-oss', cache_size: 0)
 
     # Cache should be disabled
     assert_nil service_no_cache.cache_stats

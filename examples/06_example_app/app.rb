@@ -4,7 +4,7 @@
 # This demonstrates a simple application using the HTM gem with full RubyLLM integration.
 #
 # Prerequisites:
-# 1. Set up examples database: rake examples:setup
+# 1. Set up examples database: asgard examples setup
 # 2. Install dependencies: bundle install
 #
 # Run via:
@@ -32,36 +32,38 @@ class ExampleApp
       c.logger = Logger.new($stdout)
       c.logger.level = Logger::INFO
 
-      # Configure embedding generation (using Ollama)
-      c.embedding.provider = :ollama
-      c.embedding.model = 'nomic-embed-text'
+      # Configure embedding generation (using LM Studio)
+      c.embedding.provider = :lms
+      c.embedding.model = 'text-embedding-nomic-embed-text-v1.5'
       c.embedding.dimensions = 768
-      c.providers.ollama.url = ENV['OLLAMA_URL'] || 'http://localhost:11434'
+      c.providers.lms.url = ENV['HTM_PROVIDERS__LMS__URL'] || 'http://localhost:1234/v1'
 
-      # Configure tag extraction (using Ollama - using smaller/faster model)
-      c.tag.provider = :ollama
-      c.tag.model = 'gemma3'  # Smaller model (3.3GB) for faster tag generation
+      # Configure tag extraction (using LM Studio - small, fast model)
+      c.tag.provider = :lms
+      c.tag.model = 'google/gemma-3-4b'
 
       # Apply default implementations
       c.reset_to_defaults
     end
 
-    puts "✓ Configured with Ollama:"
+    puts "✓ Configured with LM Studio:"
     puts "  - Embeddings: #{HTM.configuration.embedding_model}"
     puts "  - Tags: #{HTM.configuration.tag_model}"
-    puts "  - Ollama URL: #{HTM.configuration.ollama_url}"
+    puts "  - LM Studio URL: #{HTM.configuration.lms_url}"
 
-    # Check if Ollama is running
-    puts "\nChecking Ollama connection..."
+    # Check if the LM Studio server is running
+    puts "\nChecking LM Studio connection..."
     begin
       require 'net/http'
-      uri = URI(HTM.configuration.ollama_url)
+      uri = URI("#{HTM::Config.openai_api_base(HTM.configuration.lms_url)}/models")
       response = Net::HTTP.get_response(uri)
-      puts "✓ Ollama is running"
+      raise "HTTP #{response.code}" unless response.is_a?(Net::HTTPSuccess)
+
+      puts "✓ LM Studio server is running"
     rescue StandardError => e
-      puts "⚠ Warning: Cannot connect to Ollama (#{e.message})"
+      puts "⚠ Warning: Cannot connect to LM Studio (#{e.message})"
       puts "  Embeddings and tags will not be generated."
-      puts "  Install Ollama: https://ollama.ai"
+      puts "  Install LM Studio from https://lmstudio.ai, then run: lms server start"
     end
 
     # Create HTM instance

@@ -35,11 +35,11 @@ export HTM_PROVIDERS__OPENAI__API_KEY=sk-xxx
 **@example Configure with XDG user config (~/.config/htm/htm.yml)**
 ```ruby
 embedding:
-  provider: ollama
-  model: nomic-embed-text:latest
+  provider: lms
+  model: text-embedding-nomic-embed-text-v1.5
 providers:
-  ollama:
-    url: http://localhost:11434
+  lms:
+    url: http://localhost:1234/v1
 ```
 
 **@example Configure with Ruby block**
@@ -85,6 +85,14 @@ Not documented.
 ### `env()` <a id="method-c-env"></a> <a id="env-class_method"></a>
 Not documented.
 
+### `load_ruby_llm!()` <a id="method-c-load_ruby_llm-21"></a> <a id="load_ruby_llm!-class_method"></a>
+Loads RubyLLM and registers the provider gems that are not built in (lms, apfel, claude_code, codex, copilot)
+
+### `openai_api_base(url)` <a id="method-c-openai_api_base"></a> <a id="openai_api_base-class_method"></a>
+An OpenAI-compatible base URL ending in /v1, as the lms and apfel providers expect
+- **`@param`** [String] url e.g. http://localhost:1234 or http://localhost:1234/v1/
+- **`@return`** [String]
+
 ### `valid_environment?()` <a id="method-c-valid_environment-3F"></a> <a id="valid_environment?-class_method"></a>
 Check if current environment is valid (defined in config)
 - **`@return`** [Boolean] true if environment has a config section
@@ -107,6 +115,9 @@ Extract the actual database name from URL or config
 - **`@return`** [String, nil] the database name
 
 ### `anthropic_api_key()` <a id="method-i-anthropic_api_key"></a> <a id="anthropic_api_key-instance_method"></a>
+Not documented.
+
+### `apfel_url()` <a id="method-i-apfel_url"></a> <a id="apfel_url-instance_method"></a>
 Not documented.
 
 ### `azure_api_key()` <a id="method-i-azure_api_key"></a> <a id="azure_api_key-instance_method"></a>
@@ -251,17 +262,16 @@ Instance Methods
 ### `job_backend()` <a id="method-i-job_backend"></a> <a id="job_backend-instance_method"></a>
 Job backend convenience accessor
 
+### `lms_api_key()` <a id="method-i-lms_api_key"></a> <a id="lms_api_key-instance_method"></a>
+Not documented.
+
+### `lms_url()` <a id="method-i-lms_url"></a> <a id="lms_url-instance_method"></a>
+LM Studio server URL (default: http://localhost:1234/v1)
+
 ### `max_embedding_dimension()` <a id="method-i-max_embedding_dimension"></a> <a id="max_embedding_dimension-instance_method"></a>
 Not documented.
 
 ### `max_tag_depth()` <a id="method-i-max_tag_depth"></a> <a id="max_tag_depth-instance_method"></a>
-Not documented.
-
-### `normalize_ollama_model(model_name)` <a id="method-i-normalize_ollama_model"></a> <a id="normalize_ollama_model-instance_method"></a>
-
-Ollama Helpers
-
-### `ollama_url()` <a id="method-i-ollama_url"></a> <a id="ollama_url-instance_method"></a>
 Not documented.
 
 ### `openai_api_key()` <a id="method-i-openai_api_key"></a> <a id="openai_api_key-instance_method"></a>
@@ -293,9 +303,6 @@ Not documented.
 Proposition convenience accessors
 
 ### `proposition_timeout()` <a id="method-i-proposition_timeout"></a> <a id="proposition_timeout-instance_method"></a>
-Not documented.
-
-### `refresh_ollama_models!()` <a id="method-i-refresh_ollama_models-21"></a> <a id="refresh_ollama_models!-instance_method"></a>
 Not documented.
 
 ### `relevance_access_weight()` <a id="method-i-relevance_access_weight"></a> <a id="relevance_access_weight-instance_method"></a>

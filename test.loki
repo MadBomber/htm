@@ -1,0 +1,90 @@
+# frozen_string_literal: true
+
+# htm's test suite and code statistics.
+#
+# Replaces the shared test, test_check and test_verbose (dev/quality.loki):
+# those run `bundle exec minitest`, and htm's suite must always run against
+# the htm_test database, never the one the shell points at.
+#
+#   asgard test                                  # the whole suite
+#   asgard test test/tag_service_test.rb -n /parent/
+#   asgard test_check                            # as a quality gate
+
+require "shellwords"
+
+class Tasks
+  # Loads the files named in ARGV (every test/**/*_test.rb when none are)
+  # and leaves the rest of ARGV, e.g. -n /pattern/, to Minitest.
+  HTM_TEST_LOADER = <<~RUBY.tr("\n", ";").freeze
+    files = ARGV.select { File.file?(it) }
+    ARGV.replace(ARGV - files)
+    (files.empty? ? Dir["test/**/*_test.rb"] : files).each { require File.expand_path(it) }
+  RUBY
+
+  desc "test [ARGS]", "Run the test suite against htm_test; ARGS pass through (e.g. asgard test test/foo_test.rb -n /bar/)"
+  def test(*args)
+    sh htm_test_command(args)
+  end
+
+  desc "test_verbose [ARGS]", "Run the test suite against htm_test with verbose output; ARGS pass through"
+  def test_verbose(*args)
+    sh htm_test_command(["-v", *args])
+  end
+
+  desc "Run the test suite against htm_test (quality gate)"
+  def test_check
+    run_gate(:test, "Tests", htm_test_command([], env: false), summary: /\d+ runs,/,
+                                                         env: project_ruby_env.merge(htm_env_for("test")))
+  end
+
+  desc "Show library and test line counts"
+  def stats
+    totals = %w[lib test].to_h { [it, code_stats(Dir.glob("#{it}/**/*.rb"))] }
+    puts <<~STATS
+
+      HTM Gem Statistics:
+      #{'=' * 60}
+      Library:
+        Files: #{totals['lib'][:files]}
+        Lines: #{totals['lib'][:lines]}
+
+      Tests:
+        Files: #{totals['test'][:files]}
+        Lines: #{totals['test'][:lines]}
+
+      Total lines: #{totals.values.sum { it[:lines] }}
+      #{'=' * 60}
+    STATS
+  end
+
+  private
+
+  # The environment that points HTM at the <service>_<name> database on
+  # localhost, whatever +env+ (the shell's) says. Warns when it overrides a
+  # HTM_DATABASE__URL that names another database.
+  #
+  # @return [Hash{String => String}] HTM_ENV and HTM_DATABASE__URL
+  def htm_env_for(name, env = ENV)
+    service = env["HTM_SERVICE__NAME"] || "htm"
+    url     = "postgresql://#{env.fetch('USER', nil)}@localhost:5432/#{service}_#{name}"
+    current = env["HTM_DATABASE__URL"]
+    if current && !current.include?("_#{name}")
+      warn "WARNING: HTM_DATABASE__URL was set to '#{current}'"
+      warn "         Overriding to use #{name} database: #{url}"
+    end
+    { "HTM_ENV" => name, "HTM_DATABASE__URL" => url }
+  end
+
+  # "K=v K2=v2 " for a shell command line
+  def env_prefix(vars) = vars.map { |key, value| "#{key}=#{Shellwords.escape(value)} " }.join
+
+  # The command that runs the suite (or the files in +args+) against
+  # htm_test; env: false leaves the variables to the caller.
+  def htm_test_command(args, env: true)
+    prefix = env ? env_prefix(htm_env_for("test")) : ""
+    "#{prefix}bundle exec ruby -Ilib:test -e #{Shellwords.escape(HTM_TEST_LOADER)} -- #{args.shelljoin}".strip
+  end
+
+  # { files:, lines: } over +files+
+  def code_stats(files) = { files: files.size, lines: files.sum { File.foreach(it).count } }
+end

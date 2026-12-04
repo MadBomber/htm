@@ -4,7 +4,7 @@ class MessagesController < ApplicationController
   def create
     @chat = Chat.find(params[:chat_id])
     user_content = params[:content]
-    provider = @chat.model&.provider || 'ollama'
+    provider = @chat.model&.provider || 'lms'
 
     # Configure provider once at request start (clean slate)
     configure_provider_cleanly(provider)
@@ -22,7 +22,8 @@ class MessagesController < ApplicationController
 
     # Use acts_as_chat - the chat object handles its own LLM configuration
     @chat.assume_model_exists = true
-    @chat.with_instructions(system_prompt, replace: true)
+    # RubyLLM 2.x: with_instructions replaces any existing system prompt by default
+    @chat.with_instructions(system_prompt)
 
     begin
       @chat.ask(user_content)
@@ -134,8 +135,8 @@ class MessagesController < ApplicationController
     end
 
     # Create Model record from string name
-    model_name = stored_value.presence || ENV.fetch('CHAT_MODEL', 'gemma3:latest')
-    model = Model.find_or_create_by!(model_id: model_name, provider: 'ollama') do |m|
+    model_name = stored_value.presence || ENV.fetch('CHAT_MODEL', 'google/gemma-3-4b')
+    model = Model.find_or_create_by!(model_id: model_name, provider: 'lms') do |m|
       m.name = model_name
     end
 
@@ -157,15 +158,9 @@ class MessagesController < ApplicationController
   def configure_provider_cleanly(provider)
     Rails.logger.info "=== Configuring provider: #{provider} ==="
 
-    # Reset OpenAI config to prevent cross-contamination between providers
-    # (LM Studio uses openai_api_base which affects other providers)
-    reset_openai_config unless provider == 'lmstudio'
-
     case provider
-    when 'ollama'
-      configure_ollama
-    when 'lmstudio'
-      configure_lmstudio
+    when 'lms'
+      configure_lms
     when 'gpustack'
       configure_gpustack
     else
@@ -173,23 +168,11 @@ class MessagesController < ApplicationController
     end
   end
 
-  def reset_openai_config
-    RubyLLM.config.openai_api_base = nil
-    RubyLLM.config.openai_api_key = ENV['OPENAI_API_KEY']
-  end
-
-  def configure_ollama
-    base_url = ENV.fetch('OLLAMA_URL', 'http://localhost:11434')
-    base_url = "#{base_url}/v1" unless base_url.end_with?('/v1')
-    RubyLLM.config.ollama_api_base = base_url
-    Rails.logger.info "  Ollama API: #{base_url}"
-  end
-
-  def configure_lmstudio
-    base_url = ENV.fetch('LMSTUDIO_URL', 'http://localhost:1234')
-    base_url = "#{base_url}/v1" unless base_url.end_with?('/v1')
-    RubyLLM.config.openai_api_base = base_url
-    RubyLLM.config.openai_api_key = 'lm-studio'
+  # LM Studio has its own RubyLLM provider (:lms), so it no longer borrows
+  # the OpenAI settings. HTM.config.lms_url comes from HTM_PROVIDERS__LMS__URL.
+  def configure_lms
+    base_url = HTM::Config.openai_api_base(HTM.config.lms_url)
+    RubyLLM.config.lms_api_base = base_url
     Rails.logger.info "  LM Studio API: #{base_url}"
   end
 
@@ -200,7 +183,7 @@ class MessagesController < ApplicationController
   end
 
   def configure_cloud_provider(provider)
-    provider_class = RubyLLM.providers.find { |p| p.name.split('::').last.downcase == provider }
+    provider_class = RubyLLM.providers.find { |p| p.slug == provider }
     return unless provider_class
 
     provider_class.configuration_requirements.each do |config_key|

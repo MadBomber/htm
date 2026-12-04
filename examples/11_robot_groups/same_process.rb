@@ -19,7 +19,7 @@
 #    synchronization of in-memory working memory across robots.
 #
 # Prerequisites:
-# 1. Set up examples database: rake examples:setup
+# 1. Set up examples database: asgard examples setup
 # 2. Install dependencies: bundle install
 #
 # Run via:
@@ -41,11 +41,11 @@ begin
   # Configure HTM
   puts "\n1. Configuring HTM..."
   HTM.configure do |config|
-    config.embedding.provider = :ollama
-    config.embedding.model = 'nomic-embed-text:latest'
+    config.embedding.provider = :lms
+    config.embedding.model = 'text-embedding-nomic-embed-text-v1.5'
     config.embedding.dimensions = 768
-    config.tag.provider = :ollama
-    config.tag.model = 'gemma3:latest'
+    config.tag.provider = :lms
+    config.tag.model = 'google/gemma-3-4b'
   end
   puts '✓ HTM configured'
 

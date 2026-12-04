@@ -221,7 +221,7 @@ memories = htm.recall(
 
 **How it works**:
 
-1. Converts your topic to a vector embedding via your configured provider (Ollama, OpenAI, etc.)
+1. Converts your topic to a vector embedding via your configured provider (LM Studio, OpenAI, etc.)
 2. Finds memories with similar embeddings using cosine similarity
 3. Returns results ordered by semantic similarity
 
@@ -867,7 +867,7 @@ htm.recall("...", timeframe: "...", limit: 100, raw: true)
 
 ### LLM Provider Connection Issues
 
-If vector search fails (Ollama not running, API key invalid, etc.):
+If vector search fails (LM Studio server not running, API key invalid, etc.):
 
 ```ruby
 begin

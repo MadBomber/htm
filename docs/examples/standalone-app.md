@@ -20,9 +20,10 @@ The standalone example demonstrates:
 # PostgreSQL with pgvector
 export HTM_DATABASE__URL="postgresql://user@localhost:5432/htm_development"
 
-# Ollama for embeddings and tags
-ollama pull nomic-embed-text
-ollama pull gemma3:latest
+# LM Studio for embeddings and tags (install from https://lmstudio.ai)
+lms server start
+lms get nomic-embed-text-v1.5
+lms get google/gemma-3-4b
 ```
 
 ## Running
@@ -45,15 +46,15 @@ HTM.configure do |c|
   c.logger = Logger.new($stdout)
   c.logger.level = Logger::INFO
 
-  # Embedding generation (using Ollama)
-  c.embedding.provider = :ollama
-  c.embedding.model = 'nomic-embed-text'
+  # Embedding generation (using LM Studio)
+  c.embedding.provider = :lms
+  c.embedding.model = 'text-embedding-nomic-embed-text-v1.5'
   c.embedding.dimensions = 768
-  c.providers.ollama.url = ENV['OLLAMA_URL'] || 'http://localhost:11434'
+  c.providers.lms.url = ENV['HTM_PROVIDERS__LMS__URL'] || 'http://localhost:1234/v1'
 
-  # Tag extraction (using Ollama)
-  c.tag.provider = :ollama
-  c.tag.model = 'gemma3'
+  # Tag extraction (using LM Studio)
+  c.tag.provider = :lms
+  c.tag.model = 'google/gemma-3-4b'
 
   # Apply default implementations
   c.reset_to_defaults
@@ -137,13 +138,13 @@ Checking database connection...
 ✓ Database configured: htm_development @ localhost
 
 Configuring HTM with RubyLLM...
-✓ Configured with Ollama:
-  - Embeddings: nomic-embed-text
-  - Tags: gemma3
-  - Ollama URL: http://localhost:11434
+✓ Configured with LM Studio:
+  - Embeddings: text-embedding-nomic-embed-text-v1.5
+  - Tags: google/gemma-3-4b
+  - LM Studio URL: http://localhost:1234/v1
 
-Checking Ollama connection...
-✓ Ollama is running
+Checking LM Studio connection...
+✓ LM Studio server is running
 
 Initializing HTM...
 

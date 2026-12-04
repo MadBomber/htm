@@ -7,7 +7,7 @@
 # for embedding generation and tag extraction, as well as using defaults.
 #
 # Prerequisites:
-# 1. Set up examples database: rake examples:setup
+# 1. Set up examples database: asgard examples setup
 # 2. Install dependencies: bundle install
 #
 # Run via:
@@ -22,8 +22,8 @@ ExamplesHelper.print_environment
 ExamplesHelper.reset_if_requested!
 ExamplesHelper.require_database!
 
-# Example 1: Use Default Configuration (RubyLLM with Ollama)
-puts "\n1. Using Default Configuration (RubyLLM + Ollama)"
+# Example 1: Use Default Configuration (RubyLLM with LM Studio)
+puts "\n1. Using Default Configuration (RubyLLM + LM Studio)"
 puts "-" * 50
 
 HTM.configure  # Uses defaults
@@ -130,14 +130,14 @@ puts "-" * 50
 
 HTM.configure do |config|
   # Customize the default RubyLLM configuration using nested syntax
-  config.embedding.provider = :ollama
-  config.embedding.model = 'nomic-embed-text'
+  config.embedding.provider = :lms
+  config.embedding.model = 'text-embedding-nomic-embed-text-v1.5'
   config.embedding.dimensions = 768
 
-  config.tag.provider = :ollama
-  config.tag.model = 'llama3'
+  config.tag.provider = :lms
+  config.tag.model = 'google/gemma-3-4b'
 
-  config.providers.ollama.url = ENV['OLLAMA_URL'] || 'http://localhost:11434'
+  config.providers.lms.url = ENV['HTM_PROVIDERS__LMS__URL'] || 'http://localhost:1234/v1'
 
   # Reset to use these new settings with default implementations
   config.reset_to_defaults
@@ -147,7 +147,7 @@ htm = HTM.new(robot_name: "ConfiguredDefaultBot")
 puts "✓ HTM initialized with configured default settings"
 puts "  Embedding model: #{HTM.configuration.embedding_model}"
 puts "  Tag model: #{HTM.configuration.tag_model}"
-puts "  Ollama URL: #{HTM.configuration.ollama_url}"
+puts "  LM Studio URL: #{HTM.configuration.lms_url}"
 
 # Example 6: Integration with HTM Operations
 puts "\n6. Using Custom Configuration in HTM Operations"
@@ -188,6 +188,6 @@ puts "Applications can configure HTM by:"
 puts "1. Using HTM.configure with a block"
 puts "2. Providing embedding_generator callable (String → Array<Float>)"
 puts "3. Providing tag_extractor callable (String, Array<String> → Array<String>)"
-puts "4. Or using sensible defaults with RubyLLM + Ollama"
+puts "4. Or using sensible defaults with RubyLLM + LM Studio"
 puts "\nHTM delegates all LLM operations to these configured methods,"
 puts "allowing complete flexibility in LLM infrastructure."

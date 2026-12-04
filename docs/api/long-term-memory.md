@@ -147,7 +147,7 @@ result = ltm.add(
   content: "Vector search is powerful",
   token_count: 5,
   robot_id: 1,
-  embedding: [0.1, 0.2, 0.3, ...]  # Will be padded to 2000 dims
+  embedding: [0.1, 0.2, 0.3, ...]  # Stored as sparsevec(2000), no padding
 )
 ```
 
@@ -741,7 +741,7 @@ Primary memory storage:
 - `content_hash` - VARCHAR(64) UNIQUE (SHA-256 for deduplication)
 - `access_count` - INTEGER (retrieval count)
 - `token_count` - INTEGER
-- `embedding` - vector(2000)
+- `embedding` - sparsevec(2000)
 - `embedding_dimension` - INTEGER
 - `created_at`, `updated_at`, `last_accessed` - TIMESTAMPTZ
 - `in_working_memory` - BOOLEAN

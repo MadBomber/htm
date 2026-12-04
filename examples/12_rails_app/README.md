@@ -24,7 +24,7 @@ A full-stack Rails application demonstrating HTM integration with a compelling U
 
 - Ruby 3.2+ (required by Rails 8.x)
 - PostgreSQL 17+ with pgvector and pg_trgm extensions
-- Ollama running locally (for embeddings and tag extraction)
+- LM Studio server running locally (`lms server start`; for embeddings, tag extraction, and the default chat provider)
 - direnv (for automatic environment setup)
 
 ## Setup
@@ -39,10 +39,11 @@ This project uses [direnv](https://direnv.net/) to automatically configure envir
 |----------|-------|---------|
 | `HTM_ENV` | `examples` | HTM environment name |
 | `HTM_DATABASE__URL` | `postgresql://...htm_examples` | HTM database connection |
-| `HTM_EMBEDDING__PROVIDER` | `ollama` | Embedding provider |
-| `HTM_EMBEDDING__MODEL` | `embeddinggemma` | Embedding model |
-| `HTM_TAG__PROVIDER` | `ollama` | Tag extraction provider |
-| `HTM_TAG__MODEL` | `phi4` | Tag extraction model |
+| `HTM_EMBEDDING__PROVIDER` | `lms` | Embedding provider (LM Studio) |
+| `HTM_EMBEDDING__MODEL` | `text-embedding-nomic-embed-text-v1.5` | Embedding model |
+| `HTM_TAG__PROVIDER` | `lms` | Tag extraction provider (LM Studio) |
+| `HTM_TAG__MODEL` | `google/gemma-3-4b` | Tag extraction model |
+| `HTM_PROVIDERS__LMS__URL` | `http://localhost:1234/v1` | LM Studio server URL |
 | `HTM_PROPOSITION__ENABLED` | `true` | Enable proposition extraction |
 
 To verify your environment is configured:
@@ -68,11 +69,12 @@ createdb htm_examples
 psql htm_examples -c "CREATE EXTENSION IF NOT EXISTS vector; CREATE EXTENSION IF NOT EXISTS pg_trgm;"
 
 # Initialize HTM schema
-bundle exec rake htm:db:setup
+bundle exec htm_mcp setup      # or: asgard db setup, from a .loki that imports HTM's tasks
 
-# Ensure Ollama models are available
-ollama pull embeddinggemma
-ollama pull phi4
+# Ensure LM Studio models are available
+lms server start
+lms get nomic-embed-text-v1.5
+lms get google/gemma-3-4b
 ```
 
 **Note:** This app uses two databases:
@@ -104,8 +106,9 @@ The app features a dark theme with:
 2. When Rails boots, the Railtie automatically:
    - Configures HTM to use `Rails.logger`
    - Sets job backend to `:active_job` (or `:inline` in test env)
-   - Loads HTM rake tasks
    - Verifies database connection in development
+
+   HTM's maintenance tasks are asgard tasks (`asgard db setup`, ...), not Rake tasks.
 
 3. The `ApplicationController` provides a `htm` helper method that creates an HTM instance scoped to the current robot (session-based)
 

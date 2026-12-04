@@ -63,7 +63,7 @@ class HTM
     include RelevanceScorer
 
     DEFAULT_QUERY_TIMEOUT = 30_000  # milliseconds (30 seconds)
-    MAX_VECTOR_DIMENSION = 2000  # Maximum supported dimension with HNSW index (pgvector limitation)
+    MAX_VECTOR_DIMENSION = HTM::SqlBuilder::MAX_EMBEDDING_DIMENSION  # Declared dimension of nodes.embedding (sparsevec)
     DEFAULT_CACHE_SIZE = 1000  # Number of queries to cache
     DEFAULT_CACHE_TTL = 300    # Cache lifetime in seconds (5 minutes)
 

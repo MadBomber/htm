@@ -143,8 +143,8 @@ export HTM_CHUNKING__CHUNK_OVERLAP=50
 HTM File Loader Example
 ============================================================
 
-1. Configuring HTM with Ollama provider...
-   Configured with Ollama provider
+1. Configuring HTM with LM Studio provider...
+   Configured with LM Studio provider
 
 2. Initializing HTM...
    Robot: FileLoaderDemo (ID: 1)
@@ -172,33 +172,33 @@ HTM File Loader Example
 Example completed successfully!
 ```
 
-## Rake Tasks
+## Asgard Tasks
 
 ```bash
 # Load a single file
-rake 'htm:files:load[docs/guide.md]'
+asgard files load docs/guide.md
 
 # Load directory
-rake 'htm:files:load_dir[docs/]'
-rake 'htm:files:load_dir[docs/,**/*.md]'
+asgard files load_dir docs/
+asgard files load_dir docs/ "**/*.md"
 
 # List loaded files
-rake htm:files:list
+asgard files list
 
 # Show file details
-rake 'htm:files:info[docs/guide.md]'
+asgard files info docs/guide.md
 
 # Unload a file
-rake 'htm:files:unload[docs/guide.md]'
+asgard files unload docs/guide.md
 
 # Sync all files
-rake htm:files:sync
+asgard files sync
 
 # Show statistics
-rake htm:files:stats
+asgard files stats
 
 # Force reload
-FORCE=true rake 'htm:files:load[docs/guide.md]'
+asgard files load docs/guide.md --force
 ```
 
 ## See Also

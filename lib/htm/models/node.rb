@@ -25,19 +25,11 @@ class HTM
       plugin :validation_helpers
       plugin :timestamps, update_on_create: true
 
-      # Override embedding getter to return Array instead of String
-      # pgvector stores as string format "[0.1,0.2,...]" and we need Array<Float>
+      # Override embedding getter to return a dense Array instead of String
+      # pgvector returns sparsevec text "{1:0.1,2:0.2,...}/2000"; zeros are
+      # restored up to embedding_dimension (or the last non-zero position)
       def embedding
-        raw = super
-        return nil if raw.nil?
-        return raw if raw.is_a?(Array)
-
-        # Parse string format: "[0.1,0.2,0.3]"
-        if raw.is_a?(String)
-          raw.gsub(/[\[\]]/, '').split(',').map(&:to_f)
-        else
-          raw.to_a
-        end
+        HTM::SqlBuilder.parse_embedding(super, length: embedding_dimension)
       end
 
       # Validations
@@ -111,8 +103,7 @@ class HTM
         def nearest_neighbors(column, query_embedding, distance: "cosine")
           return where(Sequel.lit('1=0')) unless query_embedding.is_a?(Array) && query_embedding.any?
 
-          # Convert embedding to vector string format
-          vector_str = "[#{query_embedding.map(&:to_f).join(',')}]"
+          vector_str = HTM::SqlBuilder.sanitize_embedding(query_embedding)
 
           # Select distance operator based on metric
           operator = case distance.to_s
@@ -123,9 +114,9 @@ class HTM
 
           # Return dataset with distance calculation
           select_all(:nodes)
-            .select_append(Sequel.lit("(#{column} #{operator} ?::vector) AS neighbor_distance", vector_str))
+            .select_append(Sequel.lit("(#{column} #{operator} ?::sparsevec) AS neighbor_distance", vector_str))
             .exclude(column => nil)
-            .order(Sequel.lit("#{column} #{operator} ?::vector", vector_str))
+            .order(Sequel.lit("#{column} #{operator} ?::sparsevec", vector_str))
         end
       end
 
@@ -200,20 +191,20 @@ class HTM
         emb = embedding_array
         return [] if emb.nil? || emb.empty?
 
-        vector_str = "[#{emb.join(',')}]"
+        vector_str = HTM::SqlBuilder.sanitize_embedding(emb)
 
         sql = <<-SQL
-          SELECT nodes.*, (embedding <=> '#{vector_str}'::vector) AS neighbor_distance
+          SELECT nodes.*, (embedding <=> ?::sparsevec) AS neighbor_distance
           FROM nodes
           WHERE embedding IS NOT NULL
             AND deleted_at IS NULL
-            AND id != #{id}
-          ORDER BY embedding <=> '#{vector_str}'::vector
-          LIMIT #{limit}
+            AND id != ?
+          ORDER BY embedding <=> ?::sparsevec
+          LIMIT ?
         SQL
 
         # Use call() to create instances from raw hashes without mass assignment restrictions
-        db.fetch(sql).all.map do |row|
+        db.fetch(sql, vector_str, id, vector_str, limit.to_i).all.map do |row|
           node = self.class.call(row)
           # Store neighbor_distance as an instance variable
           node.instance_variable_set(:@neighbor_distance, row[:neighbor_distance])
@@ -247,19 +238,17 @@ class HTM
         query_embedding = other.is_a?(Node) ? other.embedding_array : other
         return nil unless embedding_array && query_embedding
 
-        # Handle query_embedding that might be a String
-        if query_embedding.is_a?(String)
-          query_embedding = query_embedding.gsub(/[\[\]]/, '').split(',').map(&:to_f)
-        end
+        # Handle query_embedding given as sparsevec text
+        query_embedding = HTM::SqlBuilder.parse_embedding(query_embedding) if query_embedding.is_a?(String)
 
         unless query_embedding.is_a?(Array) && query_embedding.all? { |v| v.is_a?(Numeric) && v.finite? }
           return nil
         end
 
-        vector_str = "[#{query_embedding.map(&:to_f).join(',')}]"
+        vector_str = HTM::SqlBuilder.sanitize_embedding(query_embedding)
 
         result = self.class.db.fetch(
-          "SELECT 1 - (embedding <=> ?::vector) AS similarity FROM nodes WHERE id = ?",
+          "SELECT 1 - (embedding <=> ?::sparsevec) AS similarity FROM nodes WHERE id = ?",
           vector_str, id
         ).first
 

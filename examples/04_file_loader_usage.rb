@@ -10,7 +10,7 @@
 # - Unloading files
 #
 # Prerequisites:
-# 1. Set up examples database: rake examples:setup
+# 1. Set up examples database: asgard examples setup
 # 2. Install dependencies: bundle install
 #
 # Run via:
@@ -28,17 +28,17 @@ ExamplesHelper.reset_if_requested!
 ExamplesHelper.require_database!
 
 begin
-  # Configure HTM globally (uses Ollama by default)
-  puts "\n1. Configuring HTM with Ollama provider..."
+  # Configure HTM globally (uses LM Studio by default)
+  puts "\n1. Configuring HTM with LM Studio provider..."
   HTM.configure do |config|
-    config.embedding.provider = :ollama
-    config.embedding.model = 'nomic-embed-text:latest'
+    config.embedding.provider = :lms
+    config.embedding.model = 'text-embedding-nomic-embed-text-v1.5'
     config.embedding.dimensions = 768
-    config.tag.provider = :ollama
-    config.tag.model = 'gemma3:latest'
+    config.tag.provider = :lms
+    config.tag.model = 'google/gemma-3-4b'
     config.reset_to_defaults
   end
-  puts "   Configured with Ollama provider"
+  puts "   Configured with LM Studio provider"
 
   # Initialize HTM
   puts "\n2. Initializing HTM..."
@@ -159,14 +159,14 @@ begin
   puts "  - htm.load_directory(path, pattern: '**/*.md', force: false)"
   puts "  - htm.nodes_from_file(path)"
   puts "  - htm.unload_file(path)"
-  puts "\nRake tasks:"
-  puts "  - rake htm:files:load[path]"
-  puts "  - rake htm:files:load_dir[path,pattern]"
-  puts "  - rake htm:files:list"
-  puts "  - rake htm:files:info[path]"
-  puts "  - rake htm:files:unload[path]"
-  puts "  - rake htm:files:sync"
-  puts "  - rake htm:files:stats"
+  puts "\nAsgard tasks:"
+  puts "  - asgard files load path"
+  puts "  - asgard files load_dir path pattern"
+  puts "  - asgard files list"
+  puts "  - asgard files info path"
+  puts "  - asgard files unload path"
+  puts "  - asgard files sync"
+  puts "  - asgard files stats"
 
 rescue => e
   puts "\nError: #{e.message}"

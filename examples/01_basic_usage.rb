@@ -4,11 +4,11 @@
 # Basic usage example for HTM
 #
 # Prerequisites:
-# 1. Set up examples database: rake examples:setup
+# 1. Set up examples database: asgard examples setup
 # 2. Install dependencies: bundle install
 #
 # Run via:
-#   rake examples:basic
+#   asgard examples basic
 #   # or
 #   ruby examples/01_basic_usage.rb
 
@@ -22,21 +22,21 @@ ExamplesHelper.reset_if_requested!
 ExamplesHelper.require_database!
 
 begin
-  # Configure HTM globally (uses Ollama by default from defaults.yml)
-  puts "\n1. Configuring HTM with Ollama provider..."
+  # Configure HTM globally (uses LM Studio by default from defaults.yml)
+  puts "\n1. Configuring HTM with LM Studio provider..."
   HTM.configure do |config|
-    config.embedding.provider = :ollama
-    config.embedding.model = 'nomic-embed-text:latest'
+    config.embedding.provider = :lms
+    config.embedding.model = 'text-embedding-nomic-embed-text-v1.5'
     config.embedding.dimensions = 768
-    config.tag.provider = :ollama
-    config.tag.model = 'gemma3:latest'
+    config.tag.provider = :lms
+    config.tag.model = 'google/gemma-3-4b'
     # Use inline job backend for synchronous execution in examples
     # (In production, use :thread or :sidekiq for async processing)
     config.job.backend = :inline
     # Quiet the logs for cleaner output
     config.log_level = :warn
   end
-  puts "✓ HTM configured with Ollama provider (inline job backend)"
+  puts "✓ HTM configured with LM Studio provider (inline job backend)"
 
   # Initialize HTM for 'Code Helper' robot
   puts "\n2. Initializing HTM for 'Code Helper' robot..."

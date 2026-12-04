@@ -210,35 +210,35 @@ source.author          # Frontmatter author (convenience)
 source.frontmatter_tags # Tags from frontmatter
 ```
 
-## Rake Tasks
+## Asgard Tasks
 
-HTM provides rake tasks for file management:
+HTM provides asgard tasks for file management:
 
 ```bash
 # Load a single file
-rake 'htm:files:load[docs/guide.md]'
+asgard files load docs/guide.md
 
 # Load directory
-rake 'htm:files:load_dir[docs/]'
-rake 'htm:files:load_dir[docs/,**/*.md]'
+asgard files load_dir docs/
+asgard files load_dir docs/ "**/*.md"
 
 # List loaded files
-rake htm:files:list
+asgard files list
 
 # Show file details
-rake 'htm:files:info[docs/guide.md]'
+asgard files info docs/guide.md
 
 # Unload a file
-rake 'htm:files:unload[docs/guide.md]'
+asgard files unload docs/guide.md
 
 # Sync all files (reload changed)
-rake htm:files:sync
+asgard files sync
 
 # Show statistics
-rake htm:files:stats
+asgard files stats
 
 # Force reload with FORCE=true
-FORCE=true rake 'htm:files:load[docs/guide.md]'
+asgard files load docs/guide.md --force
 ```
 
 ## Best Practices
@@ -278,8 +278,8 @@ HTM.configure { |c| c.chunking.chunk_size = 2048 }
 ### Regular Sync for Updated Content
 
 ```ruby
-# Sync all loaded files periodically (via rake task)
-# rake htm:files:sync  # Re-checks all FileSource records
+# Sync all loaded files periodically (via asgard task)
+# asgard files sync  # Re-checks all FileSource records
 ```
 
 ## Example: Building a Knowledge Base

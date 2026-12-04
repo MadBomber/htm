@@ -1,0 +1,41 @@
+# frozen_string_literal: true
+
+# Example application task file for asgard (https://github.com/MadBomber/asgard).
+#
+# HTM's tasks (db, enrich, files, tags) come from the htm gem's task files.
+# In your own application, find them through the installed gem:
+#
+#   require "htm/loki"
+#   import "#{Asgard.glob_escape(HTM.loki_dir)}/*.loki"
+#
+# This example lives inside the htm repository, so it loads the working
+# copy's lib/ instead.
+#
+#   asgard              # start the application
+#   asgard bootstrap    # set up the HTM schema, then start
+#   asgard db help      # every HTM database task
+
+require_relative "../../lib/htm/loki"
+import "#{Asgard.glob_escape(HTM.loki_dir)}/*.loki"
+
+class Tasks
+  default_task :start
+
+  desc "Start the example application"
+  def start
+    require_relative "app"
+    ExampleApp.run
+  end
+
+  desc "Set up the HTM database schema, then start the application"
+  def bootstrap
+    sh "asgard db setup"
+    start
+  end
+
+  desc "Reset the database for development: drop, set up and seed (destructive)"
+  def dev_reset
+    sh "asgard db reset"
+    sh "asgard db seed"
+  end
+end

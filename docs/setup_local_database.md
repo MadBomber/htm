@@ -6,11 +6,11 @@ This guide walks through setting up a local PostgreSQL database with all require
 
 - macOS with Homebrew installed
 - PostgreSQL 14+ (PostgreSQL 17.6 recommended)
-- Ollama running locally at `http://localhost:11434`
+- LM Studio server running locally at `http://localhost:1234/v1` (`lms server start`), with `nomic-embed-text-v1.5` and `google/gemma-3-4b` downloaded (`lms get ...`)
 
 ## Why Local Database?
 
-For local development, you'll want a PostgreSQL database on your machine for faster development and testing. HTM generates embeddings client-side using Ollama before inserting into the database.
+For local development, you'll want a PostgreSQL database on your machine for faster development and testing. HTM generates embeddings client-side using LM Studio before inserting into the database.
 
 ## Step 1: Install PostgreSQL
 
@@ -54,10 +54,10 @@ export HTM_DATABASE__PASSWORD=
 export HTM_DATABASE__URL="postgresql://${HTM_DATABASE__USER}@${HTM_DATABASE__HOST}:${HTM_DATABASE__PORT}/${HTM_DATABASE__NAME}?sslmode=prefer"
 
 # Client-side embedding generation
-export HTM_EMBEDDING__PROVIDER=ollama
-export HTM_EMBEDDING__MODEL=embeddinggemma
+export HTM_EMBEDDING__PROVIDER=lms
+export HTM_EMBEDDING__MODEL=text-embedding-nomic-embed-text-v1.5
 export HTM_EMBEDDING__DIMENSIONS=768
-export HTM_PROVIDERS__OLLAMA__URL=http://localhost:11434
+export HTM_PROVIDERS__LMS__URL=http://localhost:1234/v1
 ```
 
 Reload environment:
@@ -86,7 +86,7 @@ psql -d htm_development -c "CREATE EXTENSION IF NOT EXISTS pg_trgm;"
 ## Step 6: Run HTM Database Setup
 
 ```bash
-be rake htm:db:setup
+asgard db setup
 ```
 
 This will:
@@ -107,36 +107,36 @@ Creating HTM schema...
 ## Step 7: Test with Sample Data
 
 ```bash
-be rake htm:db:seed
+asgard db seed
 ```
 
 This will:
 1. Initialize HTM with real EmbeddingService
 2. Create 6 sample conversation messages
-3. Generate embeddings client-side using your local Ollama
+3. Generate embeddings client-side using your local LM Studio server
 
 Expected output:
 
 ```
 Seeding database with sample data...
-Note: This requires Ollama to be running locally for embedding generation.
+Note: This requires LM Studio to be running locally for embedding generation.
 
   Creating sample conversation...
 ✓ Database seeded with 6 conversation messages (3 exchanges)
 ```
 
-## Available Rake Tasks
+## Available Asgard Tasks
 
 ```bash
-rake htm:db:setup      # Set up database schema and run migrations
-rake htm:db:migrate    # Run pending migrations
-rake htm:db:status     # Show migration status
-rake htm:db:drop       # Drop all HTM tables (WARNING: destructive!)
-rake htm:db:reset      # Drop and recreate database
-rake htm:db:test       # Test database connection
-rake htm:db:console    # Open PostgreSQL console
-rake htm:db:seed       # Seed database with sample data
-rake htm:db:info       # Show database info (size, tables, extensions)
+asgard db setup      # Set up database schema and run migrations
+asgard db migrate    # Run pending migrations
+asgard db status     # Show migration status
+asgard db drop       # Drop all HTM tables (WARNING: destructive!)
+asgard db reset      # Drop all tables and set up again
+asgard db verify     # Test database connection
+asgard db console    # Open PostgreSQL console
+asgard db seed       # Seed database with sample data
+asgard db info       # Show database info (size, tables, extensions)
 ```
 
 ## Troubleshooting
@@ -160,17 +160,17 @@ psql -d htm_development -c "CREATE EXTENSION IF NOT EXISTS vector;"
 psql -d htm_development -c "CREATE EXTENSION IF NOT EXISTS pg_trgm;"
 ```
 
-### Error: "Connection refused" to Ollama
+### Error: "Connection refused" to LM Studio
 
-**Problem:** Ollama not running or not accessible.
+**Problem:** The LM Studio server is not running or not accessible.
 
 **Solution:**
 ```bash
-# Check Ollama is running
-curl http://localhost:11434/api/tags
+# Check the LM Studio server is running
+curl http://localhost:1234/v1/models
 
-# Start Ollama if not running
-ollama serve
+# Start it if not running
+lms server start
 ```
 
 ### Error: "Database configuration not found"
@@ -201,7 +201,7 @@ direnv allow
 Check database info:
 
 ```bash
-be rake htm:db:info
+asgard db info
 ```
 
 Should show:
@@ -238,9 +238,9 @@ Database Size: XX MB
 
 Once your local database is set up:
 
-1. Run tests: `rake test`
+1. Run tests: `asgard test`
 2. Start using HTM in your application
-3. Embeddings will be generated client-side using Ollama
+3. Embeddings will be generated client-side using LM Studio
 4. Check operations_log table to see all HTM operations
 
 ## Architecture Notes
@@ -248,8 +248,8 @@ Once your local database is set up:
 With this setup:
 
 - **PostgreSQL** runs on your localhost
-- **Ollama** runs on your localhost at port 11434
-- **HTM Ruby client** connects to both PostgreSQL and Ollama
+- **LM Studio** runs on your localhost at port 1234
+- **HTM Ruby client** connects to both PostgreSQL and LM Studio
 - **Embeddings** are generated client-side before database insertion
 - **Simple, reliable architecture** that works on all platforms
 

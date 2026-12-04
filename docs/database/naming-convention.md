@@ -35,7 +35,7 @@ Without strict enforcement, dangerous misconfigurations can go undetected:
 HTM_ENV=test
 HTM_DATABASE__URL="postgresql://user@host/htm_production"
 
-rake htm:db:drop  # DISASTER: Drops production database!
+asgard db drop  # DISASTER: Drops production database!
 ```
 
 With the naming convention enforced, this command fails immediately:
@@ -59,7 +59,7 @@ HTM_ENV=production
 # service.name = "htm" (default)
 HTM_DATABASE__URL="postgresql://user@host/payroll_production"
 
-rake htm:db:setup  # DISASTER: Corrupts payroll application's data!
+asgard db setup  # DISASTER: Corrupts payroll application's data!
 ```
 
 With enforcement, this fails:
@@ -79,7 +79,7 @@ Error: Database name does not follow naming convention!
 
 The naming convention is validated at these points:
 
-1. **All rake tasks** that depend on `htm:db:validate` (setup, migrate, drop, etc.)
+1. **Every database task** (`asgard db setup`, `migrate`, `drop`, ...): loading HTM's configuration validates it
 2. **Programmatic access** via `HTM.config.validate_database_name!`
 
 ### No Bypass Option
@@ -164,23 +164,23 @@ config.expected_database_name  # => "htm_test"
 config.actual_database_name    # => Extracted from URL or config
 ```
 
-## Rake Task Validation
+## Asgard Task Validation
 
-All database-related rake tasks run validation automatically:
+All database-related asgard tasks run validation automatically:
 
 ```bash
 # These all validate the naming convention first:
-rake htm:db:setup
-rake htm:db:migrate
-rake htm:db:drop
-rake htm:db:reset
-rake htm:db:create
+asgard db setup
+asgard db migrate
+asgard db drop
+asgard db reset
+asgard db create
 ```
 
-To validate manually without performing any operation:
+To check the configuration without changing anything:
 
 ```bash
-rake htm:db:validate
+asgard db verify
 ```
 
 ## Migration Guide

@@ -506,7 +506,7 @@ htm.memory_stats[:working_memory]
 htm.remember(large_documentation)
 
 # HTM automatically:
-# 1. Generates embedding (Ollama: ~50ms)
+# 1. Generates embedding (LM Studio: ~50ms)
 # 2. Stores in long-term memory (PostgreSQL: ~30ms)
 # 3. Checks working memory space: 5000 + 127500 > 128000 (no space!)
 # 4. Evicts low-importance old nodes to free 4500+ tokens

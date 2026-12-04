@@ -51,11 +51,11 @@ end
 
 # Configure HTM with logger to stderr (keep stdout clean for JSON)
 HTM.configure do |config|
-  config.embedding.provider = :ollama
-  config.embedding.model = 'nomic-embed-text:latest'
+  config.embedding.provider = :lms
+  config.embedding.model = 'text-embedding-nomic-embed-text-v1.5'
   config.embedding.dimensions = 768
-  config.tag.provider = :ollama
-  config.tag.model = 'gemma3:latest'
+  config.tag.provider = :lms
+  config.tag.model = 'google/gemma-3-4b'
   config.logger = Logger.new($stderr, level: Logger::WARN)
 end
 

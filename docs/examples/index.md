@@ -58,7 +58,7 @@ htm.forget(node_id)
 ```ruby
 HTM.configure do |config|
   # Use any RubyLLM-supported provider
-  config.embedding.provider = :openai  # or :ollama, :anthropic, etc.
+  config.embedding.provider = :openai  # or :lms, :gemini, etc.
   config.embedding.model = 'text-embedding-3-small'
 
   config.tag.provider = :openai
@@ -82,19 +82,26 @@ nodes = htm.nodes_from_file("docs/guide.md")
 Most examples require:
 
 1. **PostgreSQL** with pgvector extension
-2. **LLM Provider** - Ollama (default), OpenAI, Anthropic, etc.
+2. **LLM Provider** - LM Studio (default), OpenAI, Anthropic, etc.
 3. **Ruby 3.2+** with HTM gem installed
 
-### Ollama Setup (Default Provider)
+### LM Studio Setup (Default Provider)
 
 ```bash
-# Install Ollama
-curl https://ollama.ai/install.sh | sh
+# Install LM Studio from https://lmstudio.ai (it ships the `lms` CLI)
 
-# Pull required models
-ollama pull nomic-embed-text  # For embeddings
-ollama pull gemma3:latest     # For tag extraction
+# Start the local server (http://localhost:1234/v1)
+lms server start
+
+# Download required models
+lms get nomic-embed-text-v1.5   # For embeddings
+lms get google/gemma-3-4b       # For tag extraction
+
+# Verify the server is up
+curl http://localhost:1234/v1/models
 ```
+
+LM Studio loads a model on its first request, so `lms load` is optional.
 
 ### Using Cloud Providers
 

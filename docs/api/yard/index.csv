@@ -13,14 +13,14 @@ HTM::MCP::CLI.command?,Method,HTM/MCP/CLI.md#method-c-command-3F
 HTM::MCP::CLI.deep_merge,Method,HTM/MCP/CLI.md#method-c-deep_merge
 HTM::MCP::CLI.extract_dbname,Method,HTM/MCP/CLI.md#method-c-extract_dbname
 HTM::MCP::CLI.handle_config_option,Method,HTM/MCP/CLI.md#method-c-handle_config_option
-HTM::MCP::CLI.list_rake_tasks,Method,HTM/MCP/CLI.md#method-c-list_rake_tasks
 HTM::MCP::CLI.load_config_file,Method,HTM/MCP/CLI.md#method-c-load_config_file
-HTM::MCP::CLI.load_htm_rake_tasks,Method,HTM/MCP/CLI.md#method-c-load_htm_rake_tasks
+HTM::MCP::CLI.load_htm_tasks,Method,HTM/MCP/CLI.md#method-c-load_htm_tasks
 HTM::MCP::CLI.output_default_config,Method,HTM/MCP/CLI.md#method-c-output_default_config
 HTM::MCP::CLI.print_error_suggestion,Method,HTM/MCP/CLI.md#method-c-print_error_suggestion
 HTM::MCP::CLI.print_help,Method,HTM/MCP/CLI.md#method-c-print_help
 HTM::MCP::CLI.run,Method,HTM/MCP/CLI.md#method-c-run
-HTM::MCP::CLI.run_rake,Method,HTM/MCP/CLI.md#method-c-run_rake
+HTM::MCP::CLI.require_asgard,Method,HTM/MCP/CLI.md#method-c-require_asgard
+HTM::MCP::CLI.run_tasks,Method,HTM/MCP/CLI.md#method-c-run_tasks
 HTM::MCP::CLI.run_setup,Method,HTM/MCP/CLI.md#method-c-run_setup
 HTM::MCP::CLI.run_stats,Method,HTM/MCP/CLI.md#method-c-run_stats
 HTM::MCP::CLI.run_verify,Method,HTM/MCP/CLI.md#method-c-run_verify
@@ -231,6 +231,7 @@ HTM::Config.DEFAULT_DIMENSIONS,Constant,HTM/Config.md#constant-DEFAULT_DIMENSION
 HTM::Config.BOOLEAN_STRINGS,Constant,HTM/Config.md#constant-BOOLEAN_STRINGS
 HTM::Config.actual_database_name,Method,HTM/Config.md#method-i-actual_database_name
 HTM::Config.anthropic_api_key,Method,HTM/Config.md#method-i-anthropic_api_key
+HTM::Config.apfel_url,Method,HTM/Config.md#method-i-apfel_url
 HTM::Config.azure_api_key,Method,HTM/Config.md#method-i-azure_api_key
 HTM::Config.azure_api_version,Method,HTM/Config.md#method-i-azure_api_version
 HTM::Config.azure_endpoint,Method,HTM/Config.md#method-i-azure_endpoint
@@ -274,10 +275,10 @@ HTM::Config.gemini_api_key,Method,HTM/Config.md#method-i-gemini_api_key
 HTM::Config.huggingface_api_key,Method,HTM/Config.md#method-i-huggingface_api_key
 HTM::Config.initialize,Method,HTM/Config.md#method-i-initialize
 HTM::Config.job_backend,Method,HTM/Config.md#method-i-job_backend
+HTM::Config.lms_api_key,Method,HTM/Config.md#method-i-lms_api_key
+HTM::Config.lms_url,Method,HTM/Config.md#method-i-lms_url
 HTM::Config.max_embedding_dimension,Method,HTM/Config.md#method-i-max_embedding_dimension
 HTM::Config.max_tag_depth,Method,HTM/Config.md#method-i-max_tag_depth
-HTM::Config.normalize_ollama_model,Method,HTM/Config.md#method-i-normalize_ollama_model
-HTM::Config.ollama_url,Method,HTM/Config.md#method-i-ollama_url
 HTM::Config.openai_api_key,Method,HTM/Config.md#method-i-openai_api_key
 HTM::Config.openai_organization,Method,HTM/Config.md#method-i-openai_organization
 HTM::Config.openai_project,Method,HTM/Config.md#method-i-openai_project
@@ -288,7 +289,6 @@ HTM::Config.parse_tag_response,Method,HTM/Config.md#method-i-parse_tag_response
 HTM::Config.proposition_model,Method,HTM/Config.md#method-i-proposition_model
 HTM::Config.proposition_provider,Method,HTM/Config.md#method-i-proposition_provider
 HTM::Config.proposition_timeout,Method,HTM/Config.md#method-i-proposition_timeout
-HTM::Config.refresh_ollama_models!,Method,HTM/Config.md#method-i-refresh_ollama_models-21
 HTM::Config.relevance_access_weight,Method,HTM/Config.md#method-i-relevance_access_weight
 HTM::Config.relevance_recency_half_life_hours,Method,HTM/Config.md#method-i-relevance_recency_half_life_hours
 HTM::Config.relevance_recency_weight,Method,HTM/Config.md#method-i-relevance_recency_weight
@@ -316,6 +316,8 @@ HTM::Config.validate_settings!,Method,HTM/Config.md#method-i-validate_settings-2
 HTM::Config.validate_week_start,Method,HTM/Config.md#method-i-validate_week_start
 HTM::Config.active_xdg_config_file,Method,HTM/Config.md#method-c-active_xdg_config_file
 HTM::Config.env,Method,HTM/Config.md#method-c-env
+HTM::Config.load_ruby_llm!,Method,HTM/Config.md#method-c-load_ruby_llm-21
+HTM::Config.openai_api_base,Method,HTM/Config.md#method-c-openai_api_base
 HTM::Config.valid_environment?,Method,HTM/Config.md#method-c-valid_environment-3F
 HTM::Config.validate_environment!,Method,HTM/Config.md#method-c-validate_environment-21
 HTM::Config.xdg_config_file,Method,HTM/Config.md#method-c-xdg_config_file

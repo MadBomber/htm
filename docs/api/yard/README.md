@@ -159,7 +159,7 @@ For MCP integration, database setup, and configuration options, see the [full do
 
 - Ruby 3.0+
 - PostgreSQL with pgvector and pg_trgm extensions
-- Ollama (default) or any local/private provider for embeddings and classifications
+- [LM Studio](https://lmstudio.ai) (default, `:lms` provider) or any supported local or cloud provider for embeddings and classifications
 
 ## Documentation
 

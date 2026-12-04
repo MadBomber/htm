@@ -32,14 +32,13 @@ Not documented.
 Handle -c / --config option, modifying args in place Returns true if config
 was loaded, nil otherwise
 
-### `list_rake_tasks(pattern: nil)` <a id="method-c-list_rake_tasks"></a> <a id="list_rake_tasks-class_method"></a>
-Not documented.
-
 ### `load_config_file(path)` <a id="method-c-load_config_file"></a> <a id="load_config_file-class_method"></a>
 Not documented.
 
-### `load_htm_rake_tasks()` <a id="method-c-load_htm_rake_tasks"></a> <a id="load_htm_rake_tasks-class_method"></a>
-Not documented.
+### `load_htm_tasks()` <a id="method-c-load_htm_tasks"></a> <a id="load_htm_tasks-class_method"></a>
+Load asgard and HTM's task files into its Tasks class
+
+**@return** [Class] Tasks
 
 ### `output_default_config()` <a id="method-c-output_default_config"></a> <a id="output_default_config-class_method"></a>
 Not documented.
@@ -53,8 +52,15 @@ Not documented.
 ### `run(args)` <a id="method-c-run"></a> <a id="run-class_method"></a>
 Not documented.
 
-### `run_rake(args)` <a id="method-c-run_rake"></a> <a id="run_rake-class_method"></a>
-Not documented.
+### `require_asgard()` <a id="method-c-require_asgard"></a> <a id="require_asgard-class_method"></a>
+Require the asgard gem, or exit with how to install it
+
+### `run_tasks(args)` <a id="method-c-run_tasks"></a> <a id="run_tasks-class_method"></a>
+Run HTM's asgard tasks (lib/htm/loki/*.loki) without a .loki file: `htm_mcp tasks db stats` runs what `asgard db stats` runs in a project that imports them. No arguments lists the tasks.
+
+**@param** `args` [Array<String>] The asgard command line
+
+**@return** [Object] the task's result
 
 ### `run_setup()` <a id="method-c-run_setup"></a> <a id="run_setup-class_method"></a>
 Not documented.
