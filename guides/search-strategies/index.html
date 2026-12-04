@@ -8998,18 +8998,21 @@
 </span><span id="__span-30-16"><a id="__codelineno-30-16" name="__codelineno-30-16" href="#__codelineno-30-16"></a><span class="k">end</span>
 </span></code></pre></div>
 <h3 id="hybrid-search-parameters">Hybrid Search Parameters<a class="headerlink" href="#hybrid-search-parameters" title="Permanent link">&para;</a></h3>
-<p><strong>Prefilter Limit</strong></p>
-<p>The number of candidates considered from each source (fulltext and tags):</p>
+<p><strong>Candidate Limit</strong></p>
+<p>Each search (full-text, tags and vector) runs over all memories and keeps its
+top <code>candidate_limit × 3</code> results before they are fused. No search filters
+another, so a memory that is semantically close to the query but shares no
+keyword or tag with it is still found.</p>
 <div class="language-ruby highlight"><pre><span></span><code><span id="__span-31-1"><a id="__codelineno-31-1" name="__codelineno-31-1" href="#__codelineno-31-1"></a><span class="c1"># In LongTermMemory#search_hybrid:</span>
-</span><span id="__span-31-2"><a id="__codelineno-31-2" name="__codelineno-31-2" href="#__codelineno-31-2"></a><span class="c1"># prefilter_limit: 100 (default)</span>
+</span><span id="__span-31-2"><a id="__codelineno-31-2" name="__codelineno-31-2" href="#__codelineno-31-2"></a><span class="c1"># candidate_limit: 100 (default)</span>
 </span><span id="__span-31-3"><a id="__codelineno-31-3" name="__codelineno-31-3" href="#__codelineno-31-3"></a>
-</span><span id="__span-31-4"><a id="__codelineno-31-4" name="__codelineno-31-4" href="#__codelineno-31-4"></a><span class="c1"># Direct access with custom prefilter</span>
+</span><span id="__span-31-4"><a id="__codelineno-31-4" name="__codelineno-31-4" href="#__codelineno-31-4"></a><span class="c1"># Direct access with more candidates per search</span>
 </span><span id="__span-31-5"><a id="__codelineno-31-5" name="__codelineno-31-5" href="#__codelineno-31-5"></a><span class="n">results</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">htm</span><span class="o">.</span><span class="n">long_term_memory</span><span class="o">.</span><span class="n">search_hybrid</span><span class="p">(</span>
 </span><span id="__span-31-6"><a id="__codelineno-31-6" name="__codelineno-31-6" href="#__codelineno-31-6"></a><span class="w">  </span><span class="ss">timeframe</span><span class="p">:</span><span class="w"> </span><span class="p">(</span><span class="no">Time</span><span class="o">.</span><span class="n">now</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="mi">365</span><span class="o">*</span><span class="mi">24</span><span class="o">*</span><span class="mi">3600</span><span class="p">)</span><span class="o">..</span><span class="no">Time</span><span class="o">.</span><span class="n">now</span><span class="p">,</span>
 </span><span id="__span-31-7"><a id="__codelineno-31-7" name="__codelineno-31-7" href="#__codelineno-31-7"></a><span class="w">  </span><span class="ss">query</span><span class="p">:</span><span class="w"> </span><span class="s2">"database optimization"</span><span class="p">,</span>
 </span><span id="__span-31-8"><a id="__codelineno-31-8" name="__codelineno-31-8" href="#__codelineno-31-8"></a><span class="w">  </span><span class="ss">limit</span><span class="p">:</span><span class="w"> </span><span class="mi">10</span><span class="p">,</span>
 </span><span id="__span-31-9"><a id="__codelineno-31-9" name="__codelineno-31-9" href="#__codelineno-31-9"></a><span class="w">  </span><span class="ss">embedding_service</span><span class="p">:</span><span class="w"> </span><span class="no">HTM</span><span class="o">::</span><span class="no">EmbeddingService</span><span class="o">.</span><span class="n">new</span><span class="p">,</span>
-</span><span id="__span-31-10"><a id="__codelineno-31-10" name="__codelineno-31-10" href="#__codelineno-31-10"></a><span class="w">  </span><span class="ss">prefilter_limit</span><span class="p">:</span><span class="w"> </span><span class="mi">200</span><span class="w">  </span><span class="c1"># More candidates</span>
+</span><span id="__span-31-10"><a id="__codelineno-31-10" name="__codelineno-31-10" href="#__codelineno-31-10"></a><span class="w">  </span><span class="ss">candidate_limit</span><span class="p">:</span><span class="w"> </span><span class="mi">200</span><span class="w">  </span><span class="c1"># More candidates per search</span>
 </span><span id="__span-31-11"><a id="__codelineno-31-11" name="__codelineno-31-11" href="#__codelineno-31-11"></a><span class="p">)</span>
 </span></code></pre></div>
 <h3 id="optimizing-hybrid-search">Optimizing Hybrid Search<a class="headerlink" href="#optimizing-hybrid-search" title="Permanent link">&para;</a></h3>
