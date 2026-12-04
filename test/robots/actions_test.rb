@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require_relative '../test_helper'
+require 'minitest/mock'
 require 'securerandom'
 
 # HTM::Robots::Actions: the database operations behind the robot tools
@@ -89,11 +90,19 @@ class RobotsActionsTest < Minitest::Test
     drop = make_node
     merged = "#{PREFIX} merged #{SecureRandom.hex(4)}"
 
-    HTM::Robots::Actions.merge_nodes(keep_id: keep.id, drop_ids: [drop.id], content: merged)
+    HTM::Models::Node.where(id: keep.id).update(embedding: HTM::SqlBuilder.sanitize_embedding([0.1] * 768), embedding_dimension: 768)
+    enqueued = []
+
+    HTM::JobAdapter.stub(:enqueue, ->(job, **params) { enqueued << [job, params, HTM.db.in_transaction?] }) do
+      HTM::Robots::Actions.merge_nodes(keep_id: keep.id, drop_ids: [drop.id], content: merged)
+    end
 
     keep.refresh
     assert_equal merged, keep.content
     assert_equal HTM::Models::Node.generate_content_hash(merged), keep.content_hash
+    assert_nil keep.embedding, "the stale embedding must go so the job re-embeds the new content"
+    assert_equal [[HTM::Jobs::GenerateEmbeddingJob, { node_id: keep.id }, false],
+                  [HTM::Jobs::GenerateTagsJob, { node_id: keep.id }, false]], enqueued
   end
 
   def test_merge_nodes_needs_something_to_drop

@@ -201,9 +201,12 @@ class HTM
         clash = HTM::Models::Node.with_deleted.where(content_hash:).exclude(id: [keep_id, *ignore_ids]).first
         raise ArgumentError, "merged content already exists as node #{clash.id}" if clash
 
-        keep.update(content:, content_hash:)
-        HTM::JobAdapter.enqueue(HTM::Jobs::GenerateEmbeddingJob, node_id: keep_id)
-        HTM::JobAdapter.enqueue(HTM::Jobs::GenerateTagsJob, node_id: keep_id)
+        keep.update(content:, content_hash:, embedding: nil, embedding_dimension: nil)
+        # After commit: the jobs may run on another connection
+        HTM.db.after_commit do
+          HTM::JobAdapter.enqueue(HTM::Jobs::GenerateEmbeddingJob, node_id: keep_id)
+          HTM::JobAdapter.enqueue(HTM::Jobs::GenerateTagsJob, node_id: keep_id)
+        end
       end
 
       def retire_node(node, metadata)

@@ -2,6 +2,10 @@
 
 require 'sequel'
 
+# Key connection checkout by fiber, not thread: jobs on the default :fiber
+# backend run concurrently in one thread, and fibers sharing a connection
+# read each other's query results (or deadlock)
+Sequel.extension :fiber_concurrency
 # HTM (Hierarchical Temporal Memory): memory management for LLM robots (see
 # lib/htm.rb). This file adds its Sequel connection.
 class HTM
@@ -11,8 +15,8 @@ class HTM
   # - Environment variables (HTM_DATABASE__URL, HTM_DATABASE__HOST, etc.)
   # - Programmatic configuration via HTM.configure
   #
-  # Sequel is fiber-safe by design, making it ideal for async/fiber-based
-  # concurrency patterns used in HTM's job processing.
+  # Each fiber checks out its own pooled connection (the fiber_concurrency
+  # extension), so the fiber job backend can run jobs concurrently.
   #
   module SequelConfig
     # What establish_connection! does with the models once connected, by its
@@ -181,7 +185,7 @@ class HTM
 
       private
 
-      # Open a fiber-safe connection with HTM's extensions and session settings
+      # Open a connection pool with HTM's extensions and session settings
       #
       # @param config [Hash] Database configuration
       # @return [Sequel::Database]
@@ -191,9 +195,7 @@ class HTM
           max_connections: config[:pool] || 5,
           pool_timeout: pool_timeout(config),
           connect_sqls: session_sqls(config),
-          # Fiber-safe settings - important for async gem compatibility
           preconnect: :concurrently,
-          # Use threaded mode which works well with fibers
           single_threaded: false
         })
 

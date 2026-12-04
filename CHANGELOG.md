@@ -28,6 +28,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - New `HTM::DatabaseDocs` drives pgdd as a library (HTM is not a Rails app) over a throwaway ActiveRecord connection
   - `pgdd` and `activerecord` added as development dependencies; Graphviz `dot` required for diagrams
 
+### Fixed
+- **Fiber job backend shared one database connection** - Sequel hands out connections per thread, so concurrent `:fiber` jobs used the same connection and got each other's results (`Node N not found`, `'input' field is required` from an empty embedding input) or hung. `HTM::SequelConfig` now loads Sequel's `fiber_concurrency` extension, giving each fiber its own connection
+- **One duplicate proposition dropped the rest** - `GeneratePropositionsJob` raised on the first proposition whose text was already stored (`content_hash is already taken`), losing the propositions after it. Duplicates, including repeats within one extraction and soft-deleted nodes, are now skipped
+- **Merged nodes kept their old embedding** - `HTM::Robots::Actions.merge_nodes` with new `content` left the stale embedding, which `GenerateEmbeddingJob` then refused to replace. The embedding is cleared, and the embedding and tag jobs are enqueued after the transaction commits so they see the new content
+
 ### Removed
 - **Gem-shipped asgard tasks** - `lib/htm/loki.rb`, `lib/htm/loki/*.loki`, `HTM.loki_dir` and `HTM::LokiSupport` (now `HTM::CLI::Support`, used by the repo-only `examples.loki` and `doc.loki`). Host applications run `htm` instead of importing HTM's tasks; `docs/using_asgard_tasks_in_your_app.md` is gone
 - **`htm_mcp` and `HTM::MCP::CLI`** - replaced by `htm`; `HTM::MCP::ErrorSuggestion` moved to `HTM::CLI::ErrorSuggestion`

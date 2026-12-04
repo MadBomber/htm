@@ -49,8 +49,12 @@ class HTM
           HTM.logger.info "GeneratePropositionsJob: Created #{created} proposition nodes from node #{node_id}"
         end
 
+        # Store each new proposition as a node; text already stored (an
+        # earlier extraction, or repeated in this one) is skipped
         def create_proposition_nodes(propositions, source_node_id:, robot_id:)
-          propositions.count do |text|
+          propositions.uniq.count do |text|
+            next false if HTM::Models::Node.with_deleted.first(content_hash: HTM::Models::Node.generate_content_hash(text))
+
             prop_node_id = HTM::Models::Node.create(
               content: text,
               token_count: HTM.count_tokens(text),
