@@ -6,11 +6,18 @@ require 'ruby_llm'
 
 require_relative 'cli'
 require_relative 'tools'
+require_relative 'node_tools'
+require_relative 'tag_tools'
+require_relative 'file_tools'
+require_relative 'robot_team_tools'
 require_relative 'group_tools'
 require_relative 'resources'
 
 class HTM
   module MCP
+    # Every tool the server registers
+    ALL_TOOLS = (TOOLS + NODE_TOOLS + TAG_TOOLS + FILE_TOOLS + ROBOT_TEAM_TOOLS + GROUP_TOOLS).freeze
+
     # MCP Server setup and lifecycle management
     module Server
       module_function
@@ -76,8 +83,7 @@ class HTM
       end
 
       def register_tools(server)
-        # Individual robot/memory tools, then group tools
-        (TOOLS + GROUP_TOOLS).each { |tool| server.register_tool(tool) }
+        ALL_TOOLS.each { |tool| server.register_tool(tool) }
       end
 
       def register_resources(server)

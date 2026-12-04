@@ -125,8 +125,6 @@ class HTM
         end
       end
 
-      private
-
       # Frontmatter as a Hash with String keys. Sequel::Postgres::JSONBHash
       # delegates to a Hash without inheriting from it, so it is accepted
       # explicitly.

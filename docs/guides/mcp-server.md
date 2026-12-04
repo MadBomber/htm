@@ -8,12 +8,17 @@ The MCP server (`bin/htm_mcp`) uses [FastMCP](https://github.com/yjacket/fast-mc
 
 ### Key Features
 
-- **Session-based robot identity**: Each client session has its own robot identity
-- **Full HTM API access**: Remember, recall, forget, restore, and manage tags
-- **Session restore**: Restore previous session context from working memory
-- **Fuzzy search**: Typo-tolerant tag and topic search
-- **Resource access**: Query statistics, tag hierarchy, and recent memories
-- **Robot Groups (High-Availability)**: Coordinate multiple robots with shared working memory, failover, and real-time sync
+- **Session-based robot identity**: Each client session has its own robot identity; `set_robot` reloads that robot's working memory
+- **Full HTM API access**: Remember, recall (timeframe, metadata and relevance filters), forget, restore, purge, and node-level tag editing
+- **Working memory**: Assemble an LLM context string, clear it, or restore it from a previous session
+- **Tag analysis**: Popular tags, co-occurring tags, tag search, and the tag tree as text, Mermaid or SVG
+- **File loading**: Load, inspect, sync and unload markdown files
+- **Propositions and relationships**: Extract atomic facts; follow the node relationship graph
+- **Maintenance**: Robot-team status and one-shot runs, plus catch-up enrichment (embeddings, tags, propositions)
+- **Resource access**: Statistics, configuration, loaded files, tag hierarchy, and recent memories
+- **Robot Groups (High-Availability)**: Coordinate multiple robots with shared working memory, failover, transfer and real-time sync
+
+Tool names are snake_case (`set_robot`, `recall`, `load_file`, ...). Tools that only read are marked read-only and tools that delete are marked destructive (MCP tool annotations), so clients can ask before running them. Every tool returns JSON with `success: true`, or `success: false` and an `error` message.
 
 ## Prerequisites
 
@@ -158,9 +163,9 @@ Arguments are plain words and options follow the task name, as with `asgard`. Se
 
 ## Tools Reference
 
-### SetRobotTool
+### set_robot
 
-Set the robot identity for this session. **Call this first** to establish your robot name.
+Set the robot identity for this session. **Call this first** to establish your robot name. The robot's working memory from earlier sessions is reloaded (as many nodes as fit the token budget).
 
 **Parameters:**
 - `name` (String, required): The robot name (will be created if it doesn't exist)
@@ -172,6 +177,7 @@ Set the robot identity for this session. **Call this first** to establish your r
   "robot_id": 5,
   "robot_name": "my-assistant",
   "node_count": 12,
+  "working_memory_nodes": 8,
   "message": "Robot 'my-assistant' is now active for this session"
 }
 ```
@@ -183,7 +189,7 @@ Set robot name to "research-bot"
 
 ---
 
-### GetRobotTool
+### get_robot
 
 Get information about the current robot for this session.
 
@@ -205,7 +211,7 @@ Get information about the current robot for this session.
 
 ---
 
-### GetWorkingMemoryTool
+### get_working_memory
 
 Get all working memory contents for the current robot. Use this to restore a previous session.
 
@@ -233,7 +239,7 @@ Get all working memory contents for the current robot. Use this to restore a pre
 
 ---
 
-### RememberTool
+### remember
 
 Store information in HTM long-term memory with optional tags.
 
@@ -262,7 +268,7 @@ Remember that the user prefers Ruby over Python for scripting tasks
 
 ---
 
-### RecallTool
+### recall
 
 Search and retrieve memories from HTM using semantic, full-text, or hybrid search.
 
@@ -270,7 +276,10 @@ Search and retrieve memories from HTM using semantic, full-text, or hybrid searc
 - `query` (String, required): Search query (natural language or keywords)
 - `limit` (Integer, optional): Maximum results (default: 10)
 - `strategy` (String, optional): Search strategy - `"vector"`, `"fulltext"`, or `"hybrid"` (default: `"hybrid"`)
-- `timeframe` (String, optional): Time filter - `"today"`, `"this week"`, `"this month"`, or ISO8601 date range
+- `timeframe` (String, optional): Time filter. `"auto"` extracts it from the query ("what did we decide last week"); natural language (`"today"`, `"yesterday"`, `"last week"`, `"this month"`, `"since monday"`) is parsed by `HTM::Timeframe`; `"2024-01-01T00:00:00Z..2024-02-01T00:00:00Z"` is an ISO8601 range; a lone ISO8601 date means "since then"
+- `metadata` (Hash, optional): Only memories whose metadata contains these pairs (JSONB `@>`)
+- `query_tags` (Array<String>, optional): Tags that boost relevance (with `with_relevance`)
+- `with_relevance` (Boolean, optional): Rank by HTM's composite relevance score (semantic, tag, recency and access) (default: false)
 
 **Returns:**
 ```json
@@ -299,12 +308,14 @@ Recall what we discussed about database architecture last week
 
 ---
 
-### ForgetTool
+### forget
 
-Soft-delete a memory from HTM (can be restored later).
+Soft-delete a memory from HTM (can be restored later), or delete it permanently.
 
 **Parameters:**
 - `node_id` (Integer, required): The ID of the node to forget
+- `permanent` (Boolean, optional): Delete permanently (default: false)
+- `confirm` (String, optional): Must be `"confirmed"` when `permanent` is true
 
 **Returns:**
 ```json
@@ -318,7 +329,7 @@ Soft-delete a memory from HTM (can be restored later).
 
 ---
 
-### RestoreTool
+### restore
 
 Restore a soft-deleted memory.
 
@@ -337,7 +348,7 @@ Restore a soft-deleted memory.
 
 ---
 
-### ListTagsTool
+### list_tags
 
 List all tags in HTM, optionally filtered by prefix.
 
@@ -360,7 +371,7 @@ List all tags in HTM, optionally filtered by prefix.
 
 ---
 
-### SearchTagsTool
+### search_tags
 
 Search for tags using fuzzy matching (typo-tolerant). Use this when you're unsure of exact tag names.
 
@@ -385,7 +396,7 @@ Search for tags using fuzzy matching (typo-tolerant). Use this when you're unsur
 
 ---
 
-### FindByTopicTool
+### find_by_topic
 
 Find memory nodes by topic/tag with optional fuzzy matching for typo tolerance.
 
@@ -417,7 +428,7 @@ Find memory nodes by topic/tag with optional fuzzy matching for typo tolerance.
 
 ---
 
-### StatsTool
+### stats
 
 Get statistics about HTM memory usage.
 
@@ -445,11 +456,171 @@ Get statistics about HTM memory usage.
 }
 ```
 
+## Node and Working Memory Tools
+
+### get_node
+
+Get one memory in full: content, tags, metadata, token and access counts, timestamps, embedding status (not the vector), proposition flag and source file. Finds soft-deleted nodes too.
+
+**Parameters:**
+- `node_id` (Integer, required)
+
+---
+
+### forget_content
+
+Forget every memory whose content contains the text (case-insensitive).
+
+**Parameters:**
+- `content` (String, required): Text to look for
+- `permanent` (Boolean, optional): Delete permanently (default: false)
+- `confirm` (String, optional): Must be `"confirmed"` when `permanent` is true
+
+**Returns:** `{ "success": true, "count": 2, "node_ids": [12, 40], ... }`
+
+---
+
+### list_deleted
+
+List soft-deleted memories, newest deletions first, with `deleted_at`.
+
+**Parameters:**
+- `limit` (Integer, optional): default 20
+
+---
+
+### purge_deleted
+
+Permanently delete memories soft-deleted before a cutoff.
+
+**Parameters:**
+- `older_than_days` (Integer, optional): default 30
+- `older_than` (String, optional): ISO8601 cutoff; overrides `older_than_days`
+- `confirm` (String, required): Must be `"confirmed"`
+
+---
+
+### clear_working_memory
+
+Clear the current robot's working memory. Memories stay in long-term memory.
+
+---
+
+### assemble_context
+
+Assemble the robot's working memory into one context string for an LLM prompt.
+
+**Parameters:**
+- `strategy` (String, optional): `"recent"`, `"frequent"` or `"balanced"` (default)
+- `max_tokens` (Integer, optional): Token budget (default: the working memory size)
+
+**Returns:** `{ "success": true, "strategy": "balanced", "node_count": 12, "token_count": 1830, "context": "..." }`
+
+---
+
+### tag_node / untag_node
+
+`tag_node` adds tags to a node (`node_id`, `tags`); parents are created too, so `a:b:c` also adds `a` and `a:b`. `untag_node` removes one exact tag (`node_id`, `tag`). Both return the node's tags.
+
+---
+
+### related_nodes
+
+Follow the node relationship graph (edges weighted by shared tags), strongest first.
+
+**Parameters:**
+- `node_id` (Integer, required)
+- `limit` (Integer, optional): default 10
+- `min_weight` (Float, optional): 0.0-1.0, default 0.0
+
+---
+
+### extract_propositions
+
+Break text into atomic, self-contained facts with the configured proposition model.
+
+**Parameters:**
+- `text` (String, required)
+- `remember` (Boolean, optional): Store each proposition as a memory (default: false)
+
+---
+
+### list_robots
+
+List the robots sharing memory (the hive mind), most recently active first, with node counts.
+
+**Parameters:**
+- `limit` (Integer, optional): default 50
+
+## Tag Analysis Tools
+
+### popular_tags
+
+The most used tags. **Parameters:** `limit` (default 20), `timeframe` (natural language or ISO8601 range).
+
+### topic_relationships
+
+Pairs of tags used on the same memories. **Parameters:** `min_shared_nodes` (default 2), `limit` (default 50).
+
+### search_by_tags
+
+Memories carrying `tags`, ranked by relevance. **Parameters:** `tags` (required), `match` (`"any"` default, or `"all"`), `limit` (default 20), `timeframe`.
+
+### tag_tree
+
+The tag hierarchy, or the branch under `prefix`, as `format` `"text"` (default), `"mermaid"` (with `direction` `TD`/`LR`/`BT`/`RL`) or `"svg"`.
+
+## File Tools
+
+Paths are resolved against the server's working directory; any readable markdown file can be loaded.
+
+### load_file
+
+Chunk a markdown file into memories and track it for re-sync. Unchanged files are skipped unless `force` is true.
+
+**Parameters:** `path` (required), `force` (Boolean)
+
+**Returns:** `{ "success": true, "file_path": "/abs/docs/guide.md", "file_source_id": 3, "chunks_created": 5, "chunks_updated": 0, "chunks_deleted": 0, "skipped": false }`
+
+### load_directory
+
+Load every file matching `pattern` (default `"**/*.md"`) under `path`. Returns per-file results and totals.
+
+### list_files
+
+Loaded files with chunk counts and `sync_state` (`"synced"`, `"needs_sync"` or `"missing"`).
+
+### file_info
+
+A loaded file's frontmatter, sync state and (unless `include_chunks` is false) its chunks.
+
+### unload_file
+
+Soft-delete a file's chunks and forget the file source.
+
+### sync_files
+
+Reload every loaded file that changed on disk. Returns the synced, skipped (unchanged) and missing files.
+
+## Maintenance Tools
+
+### robot_teams_status
+
+Cases waiting for each memory-maintenance robot team (`tag_curator`, `consolidator`, `contradiction_detector`, `archivist`). SQL only; no LLM calls. **Parameters:** `teams` (optional; default the configured teams).
+
+### run_robot_teams
+
+Run one batch of each team. Teams act directly (merging tags and near-duplicate memories, retiring contradicted memories, archiving cold ones); removals are soft deletes that `restore` undoes. Uses the configured LLM. See the [Robot Teams guide](robot-teams.md). **Parameters:** `teams` (optional).
+
+### enrich_pending
+
+Do what background jobs missed: embeddings and tags for nodes without them, and propositions for nodes not yet decomposed. **Parameters:** `kinds` (any of `"embeddings"`, `"tags"`, `"propositions"`; default all).
+
 ## Robot Group Tools
 
 Robot Groups enable high-availability configurations with multiple robots sharing working memory. Groups support active/passive roles, automatic failover, and real-time synchronization via PostgreSQL LISTEN/NOTIFY.
 
-### CreateGroupTool
+### create_group
 
 Create a new robot group with shared working memory.
 
@@ -473,7 +644,7 @@ Create a new robot group with shared working memory.
 
 ---
 
-### ListGroupsTool
+### list_groups
 
 List all active robot groups in the current MCP session.
 
@@ -501,7 +672,7 @@ List all active robot groups in the current MCP session.
 
 ---
 
-### GetGroupStatusTool
+### get_group_status
 
 Get detailed status of a robot group.
 
@@ -530,7 +701,7 @@ Get detailed status of a robot group.
 
 ---
 
-### JoinGroupTool
+### join_group
 
 Add a robot to an existing group.
 
@@ -552,7 +723,7 @@ Add a robot to an existing group.
 
 ---
 
-### LeaveGroupTool
+### leave_group
 
 Remove a robot from a group.
 
@@ -572,7 +743,7 @@ Remove a robot from a group.
 
 ---
 
-### GroupRememberTool
+### group_remember
 
 Store memory shared across all group members. Only the active robot can write to group memory.
 
@@ -596,15 +767,16 @@ Store memory shared across all group members. Only the active robot can write to
 
 ---
 
-### GroupRecallTool
+### group_recall
 
-Recall memories from a group's shared context.
+Recall memories through the group's primary robot.
 
 **Parameters:**
 - `group_name` (String, required): The target group
 - `query` (String, required): Search query
 - `limit` (Integer, optional): Maximum results (default: 10)
 - `strategy` (String, optional): `"vector"`, `"fulltext"`, or `"hybrid"` (default: `"hybrid"`)
+- `timeframe`, `metadata`, `query_tags`, `with_relevance` (optional): As for [recall](#recall)
 
 **Returns:**
 ```json
@@ -626,7 +798,7 @@ Recall memories from a group's shared context.
 
 ---
 
-### GetGroupWorkingMemoryTool
+### get_group_working_memory
 
 Get a group's working memory contents.
 
@@ -654,7 +826,7 @@ Get a group's working memory contents.
 
 ---
 
-### PromoteRobotTool
+### promote_robot
 
 Promote a passive robot to active role. The current active robot becomes passive.
 
@@ -675,7 +847,7 @@ Promote a passive robot to active role. The current active robot becomes passive
 
 ---
 
-### FailoverTool
+### failover
 
 Trigger failover to the next available robot in the group.
 
@@ -695,7 +867,7 @@ Trigger failover to the next available robot in the group.
 
 ---
 
-### SyncGroupTool
+### sync_group
 
 Manually synchronize group state across all members.
 
@@ -714,7 +886,30 @@ Manually synchronize group state across all members.
 
 ---
 
-### ShutdownGroupTool
+### clear_group_working_memory
+
+Clear the group's shared working memory for every member. Memories stay in long-term memory.
+
+**Parameters:**
+- `group_name` (String, required)
+
+---
+
+### transfer_working_memory
+
+Hand one member's working memory to another (e.g., before a robot leaves the group).
+
+**Parameters:**
+- `group_name` (String, required)
+- `from_robot` (String, required)
+- `to_robot` (String, required)
+- `clear_source` (Boolean, optional): Clear the source robot's working memory afterwards (default: true)
+
+**Returns:** `{ "success": true, "transferred": 15, ... }`
+
+---
+
+### shutdown_group
 
 Gracefully shutdown a robot group, removing all members.
 
@@ -795,6 +990,14 @@ Active robot groups and their status:
   ]
 }
 ```
+
+### htm://config
+
+The active configuration, without credentials: environment, embedding/tag/proposition providers and models, chunking, job backend, week start, and robot-team settings.
+
+### htm://files
+
+Loaded files with chunk counts and sync state, plus totals.
 
 ## Client Configuration
 
@@ -995,15 +1198,15 @@ This will find `database:postgresql` even with the typo.
 ### How Sessions Work
 
 1. **Per-client isolation**: Each MCP client spawns its own server process
-2. **Robot identity**: The `SetRobotTool` establishes which robot you're using
+2. **Robot identity**: The `set_robot` tool establishes which robot you're using
 3. **Working memory**: Each robot has its own working memory tracked in the database
 4. **Hive mind**: All robots share the same long-term memory
 
 ### Best Practices
 
-1. **Always set robot identity first**: Call `SetRobotTool` at the start of each session
+1. **Always set robot identity first**: Call `set_robot` at the start of each session
 2. **Use consistent robot names**: Use the same name to maintain continuity
-3. **Restore previous sessions**: Use `GetWorkingMemoryTool` to restore context
+3. **Restore previous sessions**: Use `get_working_memory` to restore context
 4. **Use descriptive robot names**: e.g., `"code-review-assistant"`, `"project-x-helper"`
 
 ## Troubleshooting

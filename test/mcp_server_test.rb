@@ -984,9 +984,7 @@ class MCPServerTest < Minitest::Test
     return if defined?(HTM::MCP::RESOURCES)
 
     # Load the MCP module files
-    require_relative '../lib/htm/mcp/tools'
-    require_relative '../lib/htm/mcp/group_tools'
-    require_relative '../lib/htm/mcp/resources'
+    require_relative '../lib/htm/mcp/server'
 
     # Set up a silent logger for tests
     HTM::MCP::Session.attach_logger(Logger.new(IO::NULL))

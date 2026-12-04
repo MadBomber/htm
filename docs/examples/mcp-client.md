@@ -55,10 +55,10 @@ HTM.config.configure_ruby_llm(:lms)
 
 ### Set Robot Identity
 
-FastMCP names HTM's tools after their classes (`HTMMCPSetRobotTool`, `HTMMCPStatsTool`, ...), so the example looks them up by suffix. Calling a tool returns a `RubyLLM::MCP::Result` whose `text` holds the tool's JSON.
+HTM's tools have snake_case names (`set_robot`, `stats`, ...), so the example looks them up by name. Calling a tool returns a `RubyLLM::MCP::Result` whose `text` holds the tool's JSON.
 
 ```ruby
-set_robot_tool = @tools.find { |t| t.name.end_with?('SetRobotTool') }
+set_robot_tool = @tools.find { |t| t.name == 'set_robot' }
 result = set_robot_tool.call(name: "My Assistant")
 JSON.parse(result.text) # => {"success" => true, "robot_name" => "My Assistant", ...}
 ```
@@ -79,10 +79,10 @@ JSON.parse(result.text) # => {"success" => true, "robot_name" => "My Assistant",
 
 # Natural language interactions
 response = @chat.ask("Remember that the API rate limit is 1000 requests per minute")
-# The LLM will call the RememberTool automatically
+# The LLM will call the remember tool automatically
 
 response = @chat.ask("What do you know about databases?")
-# The LLM will call the RecallTool and summarize results
+# The LLM will call the recall tool and summarize results
 ```
 
 ### Session Restoration
@@ -90,7 +90,7 @@ response = @chat.ask("What do you know about databases?")
 The client can restore previous session context:
 
 ```ruby
-get_wm_tool = @tools.find { |t| t.name.end_with?('GetWorkingMemoryTool') }
+get_wm_tool = @tools.find { |t| t.name == 'get_working_memory' }
 response = JSON.parse(get_wm_tool.call.text)
 
 if response['count'].to_i > 0
@@ -117,24 +117,24 @@ end
 
 ## Available MCP Tools
 
-The server exposes each tool with an `HTMMCP` prefix (for example `HTMMCPRememberTool`).
+The server exposes 49 tools with snake_case names. The client uses these most; see the [MCP Server Guide](../guides/mcp-server.md#tools-reference) for the rest (node editing, tag analysis, file loading, robot teams, groups).
 
 | Tool | Description |
 |------|-------------|
-| `SetRobotTool` | Set the current robot identity |
-| `RememberTool` | Store information in memory |
-| `RecallTool` | Query memories by topic |
-| `ForgetTool` | Delete a memory by ID |
-| `ListTagsTool` | List all hierarchical tags |
-| `StatsTool` | Show memory statistics |
-| `GetWorkingMemoryTool` | Get current working memory |
+| `set_robot` | Set the current robot identity |
+| `remember` | Store information in memory |
+| `recall` | Query memories by topic |
+| `forget` | Delete a memory by ID |
+| `list_tags` | List all hierarchical tags |
+| `stats` | Show memory statistics |
+| `get_working_memory` | Get current working memory |
 
 ## Example Interactions
 
 ```
 you> Remember that the PostgreSQL connection string is in the DATABASE_URL env var
 
-[Tool Call] HTMMCPRememberTool
+[Tool Call] remember
   Arguments: {"content" => "PostgreSQL connection string is in DATABASE_URL env var"}
 [Tool Result]
   Result: {"success": true, "node_id": 42}
@@ -143,7 +143,7 @@ Assistant> I've stored that information about the PostgreSQL connection string.
 
 you> What do you know about databases?
 
-[Tool Call] HTMMCPRecallTool
+[Tool Call] recall
   Arguments: {"query" => "databases", "limit" => 5}
 [Tool Result]
   Result: {"memories": [...]}

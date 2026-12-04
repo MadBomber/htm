@@ -1,11 +1,22 @@
 # frozen_string_literal: true
 
+require 'time'
+
 class HTM
   module MCP
     # Private helpers shared by the MCP tool and resource classes: session
-    # access, logging through the session logger, JSON responses, and the
-    # node and robot shapes the tools return.
+    # access, logging through the session logger, JSON responses, argument
+    # conversion, and the node and robot shapes the tools return.
     module ToolSupport
+      # Score columns of a recall row, by strategy: hybrid, vector, fulltext
+      SCORE_KEYS = %w[rrf_score similarity rank].freeze
+
+      # The value a caller passes as confirm: to allow a permanent delete
+      CONFIRMATION = 'confirmed'
+
+      # Errors a tool reports as a failure response instead of raising
+      TOOL_ERRORS = [HTM::Error, ArgumentError, Sequel::Error, SystemCallError].freeze
+
       private
 
       def session_htm = Session.htm_instance
@@ -19,6 +30,24 @@ class HTM
       # JSON failure response carrying an error message
       def failure(message) = { success: false, error: message }.to_json
 
+      # JSON success response
+      def success(**fields) = { success: true, **fields }.to_json
+
+      # Runs the block, turning an HTM, argument or database error into a
+      # failure response
+      def guarded
+        yield
+      rescue *TOOL_ERRORS => e
+        log_error "#{self.class.name&.split("::")&.last} error: #{e.message}"
+        failure(e.message)
+      end
+
+      # True when a destructive operation was confirmed with "confirmed"
+      def confirmed?(confirm) = confirm.to_s == CONFIRMATION
+
+      # The confirm: value HTM expects for a permanent delete
+      def htm_confirmation(confirm) = confirmed?(confirm) ? :confirmed : nil
+
       # The robot_id/robot_name pair for an HTM instance
       def robot_identity(htm) = { robot_id: htm.robot_id, robot_name: htm.robot_name }
 
@@ -27,6 +56,9 @@ class HTM
 
       # Names of a node's tags
       def tag_names(node) = node.tags.map(&:name)
+
+      # A node's metadata as a plain Hash
+      def metadata_of(node) = node.metadata.to_h
 
       # A node as id/content/tags/created_at; content_limit truncates content
       def node_summary(node, content_limit: nil)
@@ -39,8 +71,83 @@ class HTM
         }
       end
 
+      # Everything about a node except its embedding vector
+      def node_detail(node)
+        {
+          **node_summary(node),
+          metadata:            metadata_of(node),
+          token_count:         node.token_count,
+          access_count:        node.access_count,
+          updated_at:          node.updated_at&.iso8601,
+          last_accessed:       node.last_accessed&.iso8601,
+          deleted_at:          node.deleted_at&.iso8601,
+          embedding_dimension: node.embedding_dimension,
+          has_embedding:       !node.embedding_dimension.nil?,
+          proposition:         node.proposition?,
+          source_id:           node.source_id,
+          chunk_position:      node.chunk_position
+        }
+      end
+
       # The Node (tags loaded) with the given id, or nil
       def node_with_tags(id) = HTM::Models::Node.eager(:tags).first(id:)
+
+      # The Node with the given id, soft-deleted or not
+      #
+      # @raise [HTM::NotFoundError] when there is no such node
+      def find_node!(id)
+        HTM::Models::Node.with_deleted.eager(:tags).first(id:) or raise HTM::NotFoundError, "Node #{id} not found"
+      end
+
+      # Converts the timeframe argument to what HTM#recall accepts:
+      # "auto" extracts it from the query, "start..end" is an ISO8601 range,
+      # an ISO8601 date or time means since then, anything else is natural
+      # language ("today", "last week", "few days ago", ...)
+      #
+      # @raise [ArgumentError] for an unparseable ISO8601 value
+      def timeframe_input(text)
+        text = text.to_s.strip
+        return if text.empty?
+        return :auto if text.casecmp?('auto')
+        return iso_range(text) if text.include?('..')
+        return Time.parse(text)..Time.now if text.match?(/\A\d{4}-\d{2}-\d{2}/)
+
+        text
+      end
+
+      def iso_range(text)
+        first, last = text.split('..', 2)
+        Time.parse(first)..Time.parse(last)
+      end
+
+      # Keyword options for HTM#recall (raw rows) from MCP arguments
+      def recall_options(limit:, strategy:, timeframe: nil, metadata: nil, query_tags: nil, with_relevance: nil)
+        {
+          limit:, strategy: strategy.to_s.to_sym, raw: true,
+          timeframe: timeframe_input(timeframe), metadata: metadata || {},
+          query_tags: query_tags || [], with_relevance: with_relevance == true
+        }
+      end
+
+      # Raw recall rows as result entries with tags and metadata; rows whose
+      # node is gone are dropped
+      def recall_entries(rows)
+        nodes = HTM::Models::Node.where(id: rows.map { it['id'] }).eager(:tags).all.to_h { [it.id, it] }
+        rows.filter_map do |row|
+          node = nodes[row['id']] or next
+          {
+            id:         node.id,
+            content:    row['content'],
+            tags:       tag_names(node),
+            metadata:   metadata_of(node),
+            created_at: node.created_at.iso8601,
+            score:      recall_score(row),
+            relevance:  row['relevance']&.to_f&.round(4)
+          }.compact
+        end
+      end
+
+      def recall_score(row) = row.values_at(*SCORE_KEYS).compact.first&.to_f&.round(4)
 
       # The named robot group, or nil
       def find_group(name) = GroupSession.get_group(name)
@@ -53,6 +160,16 @@ class HTM
       def with_group(name)
         group = find_group(name)
         group ? yield(group) : group_not_found(name)
+      end
+
+      # Runs the block with $stdout pointed at $stderr: MCP speaks JSON-RPC on
+      # STDOUT, so anything a library prints there would corrupt the protocol
+      def quietly
+        original = $stdout
+        $stdout  = $stderr
+        yield
+      ensure
+        $stdout = original
       end
     end
   end

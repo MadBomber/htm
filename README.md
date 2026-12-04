@@ -41,7 +41,7 @@ HTM is a Ruby gem that provides durable, shared memory for LLM-powered applicati
 
 ### MCP Server — Connect Any AI Tool
 
-HTM includes a Model Context Protocol server with 23 tools for memory management. Connect Claude Desktop, Claude Code, AIA, or any MCP-compatible client:
+HTM includes a Model Context Protocol server with 49 tools covering memory, tags, files, robot teams and robot groups. Connect Claude Desktop, Claude Code, AIA, or any MCP-compatible client:
 
 ```json
 {
@@ -143,7 +143,7 @@ For MCP integration, database setup, and configuration options, see the [full do
 
 | Feature | Description |
 |---------|-------------|
-| **MCP Server** | 23 tools for AI assistant integration |
+| **MCP Server** | 49 tools for AI assistant integration |
 | **Hive Mind** | Shared memory across all robots |
 | **Vector Search** | Semantic retrieval with pgvector |
 | **Hybrid Search** | Combines vector + full-text matching |

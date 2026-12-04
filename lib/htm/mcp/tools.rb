@@ -1,7 +1,6 @@
 # frozen_string_literal: true
 
-require 'fast_mcp'
-require_relative 'tool_support'
+require_relative 'tool'
 
 class HTM
   module MCP
@@ -19,12 +18,12 @@ class HTM
         end
 
         def htm_instance
-          @htm_instance ||= HTM.new(robot_name: DEFAULT_ROBOT_NAME)
+          @htm_instance ||= build(DEFAULT_ROBOT_NAME)
         end
 
         def set_robot(name)
           @robot_name   = name
-          @htm_instance = HTM.new(robot_name: name)
+          @htm_instance = build(name)
           logger&.info "Robot set: #{name} (id=#{@htm_instance.robot_id})"
           @htm_instance
         end
@@ -36,14 +35,36 @@ class HTM
         def robot_initialized?
           @robot_name != nil
         end
+
+        private
+
+        # An HTM instance for the robot, its working memory refilled from the
+        # database so context survives a server restart
+        def build(name)
+          HTM.new(robot_name: name).tap { restore_working_memory(it) }
+        end
+
+        # Loads the nodes the database marks as in the robot's working memory,
+        # oldest first, while they fit the token budget
+        def restore_working_memory(htm)
+          working_memory = htm.working_memory
+          HTM::Models::RobotNode.where(robot_id: htm.robot_id).in_working_memory
+                                .eager(:node).order(:last_remembered_at).all
+                                .filter_map(&:node).each do |node|
+            tokens = node.token_count.to_i
+            next unless working_memory.has_space?(tokens)
+
+            working_memory.add_from_sync(id: node.id, content: node.content, token_count: tokens,
+                                         created_at: node.created_at)
+          end
+        end
       end
     end
 
     # Tool: Set the robot identity for this session
-    class SetRobotTool < FastMcp::Tool
-      include ToolSupport
-
-      description "Set the robot identity for this session. Call this first to establish your robot name."
+    class SetRobotTool < Tool
+      description "Set the robot identity for this session. Call this first to establish your robot name. " \
+                  "The robot's working memory from earlier sessions is restored."
 
       arguments do
         required(:name).filled(:string).description("The robot name (will be created if it doesn't exist)")
@@ -55,18 +76,18 @@ class HTM
         htm = Session.set_robot(name)
 
         {
-          success:    true,
+          success:              true,
           **robot_identity(htm),
-          node_count: robot_record(htm).node_count,
-          message:    "Robot '#{name}' is now active for this session"
+          node_count:           robot_record(htm).node_count,
+          working_memory_nodes: htm.working_memory.node_count,
+          message:              "Robot '#{name}' is now active for this session"
         }.to_json
       end
     end
 
     # Tool: Get current robot info
-    class GetRobotTool < FastMcp::Tool
-      include ToolSupport
-
+    class GetRobotTool < Tool
+      read_only!
       description "Get information about the current robot for this session"
 
       arguments do
@@ -87,9 +108,8 @@ class HTM
     end
 
     # Tool: Get working memory contents for session restore
-    class GetWorkingMemoryTool < FastMcp::Tool
-      include ToolSupport
-
+    class GetWorkingMemoryTool < Tool
+      read_only!
       description "Get all working memory contents for the current robot. Use this to restore a previous session."
 
       arguments do
@@ -137,10 +157,9 @@ class HTM
     end
 
     # Tool: Remember information
-    class RememberTool < FastMcp::Tool
-      include ToolSupport
-
-      description "Store information in HTM long-term memory with optional tags"
+    class RememberTool < Tool
+      description "Store information in HTM long-term memory with optional tags and metadata. " \
+                  "Embeddings, tags (and propositions, when enabled) are added in the background."
 
       arguments do
         required(:content).filled(:string).description("The content to remember")
@@ -151,137 +170,94 @@ class HTM
       def call(content:, tags: [], metadata: {})
         log_info "RememberTool called: content=#{content[0..50].inspect}..."
 
-        htm     = session_htm
-        node_id = htm.remember(content, tags:, metadata:)
-        node    = HTM::Models::Node.eager(:tags).first!(id: node_id)
-        names   = tag_names(node)
+        guarded do
+          htm     = session_htm
+          node_id = htm.remember(content, tags:, metadata:)
+          node    = HTM::Models::Node.eager(:tags).first!(id: node_id)
+          names   = tag_names(node)
 
-        log_info "Memory stored: node_id=#{node_id}, robot=#{htm.robot_name}, tags=#{names}"
+          log_info "Memory stored: node_id=#{node_id}, robot=#{htm.robot_name}, tags=#{names}"
 
-        {
-          success:        true,
-          node_id:,
-          **robot_identity(htm),
-          content:        node.content,
-          tags:           names,
-          created_at:     node.created_at.iso8601
-        }.to_json
+          {
+            success:    true,
+            node_id:,
+            **robot_identity(htm),
+            content:    node.content,
+            tags:       names,
+            created_at: node.created_at.iso8601
+          }.to_json
+        end
       end
     end
 
     # Tool: Recall memories
-    class RecallTool < FastMcp::Tool
-      include ToolSupport
-
-      description "Search and retrieve memories from HTM using semantic, full-text, or hybrid search"
+    class RecallTool < Tool
+      read_only!
+      description "Search and retrieve memories from HTM using semantic (vector), full-text, or hybrid search, " \
+                  "optionally filtered by time and metadata. Found memories join the robot's working memory."
 
       arguments do
         required(:query).filled(:string).description("Search query - can be natural language or keywords")
         optional(:limit).filled(:integer).description("Maximum number of results (default: 10)")
         optional(:strategy).filled(:string).description("Search strategy: 'vector', 'fulltext', or 'hybrid' (default: 'hybrid')")
-        optional(:timeframe).filled(:string).description("Filter by time: 'today', 'this week', 'this month', or ISO8601 date range")
+        optional(:timeframe).filled(:string).description(
+          "Time filter: natural language ('today', 'yesterday', 'last week', 'few days ago', 'last month'), " \
+          "'auto' to extract it from the query, an ISO8601 range 'start..end', or an ISO8601 date (since then)"
+        )
+        optional(:metadata).hash.description("Only memories whose metadata contains these key-value pairs")
+        optional(:query_tags).array(:string).description("Tags that boost relevance (used with with_relevance)")
+        optional(:with_relevance).filled(:bool).description(
+          "Rank by a composite relevance score (semantic, tag, recency, access) and return it (default: false)"
+        )
       end
 
-      def call(query:, limit: 10, strategy: 'hybrid', timeframe: nil)
+      def call(query:, limit: 10, strategy: 'hybrid', **)
         htm        = session_htm
         robot_name = htm.robot_name
         log_info "RecallTool called: query=#{query.inspect}, strategy=#{strategy}, limit=#{limit}, robot=#{robot_name}"
 
-        memories = htm.recall(query, **recall_options(limit, strategy, timeframe))
-        results  = memories.filter_map { recall_entry(it) }
-        count    = results.length
+        guarded do
+          rows    = htm.recall(query, **recall_options(limit:, strategy:, **))
+          results = recall_entries(rows)
+          count   = results.length
 
-        log_info "Recall complete: found #{count} memories"
+          log_info "Recall complete: found #{count} memories"
 
-        { success: true, query:, strategy:, robot_name:, count:, results: }.to_json
-      end
-
-      private
-
-      # Options for HTM#recall; an unparseable timeframe becomes nil (no filter)
-      def recall_options(limit, strategy, timeframe)
-        options = { limit:, strategy: strategy.to_sym, raw: true }
-        options[:timeframe] = parse_timeframe(timeframe) if timeframe
-        options
-      end
-
-      # A raw recall row as a result entry, or nil when its node is gone
-      def recall_entry(memory)
-        id   = memory['id']
-        node = HTM::Models::Node.eager(:tags).first(id:)
-        return unless node
-
-        {
-          id:,
-          content:    memory['content'],
-          tags:       node.tags.map(&:name),
-          created_at: memory['created_at'],
-          score:      memory['combined_score'] || memory['similarity']
-        }
-      end
-
-      def parse_timeframe(timeframe)
-        now = Time.now
-        case timeframe.downcase
-        when 'today'
-          # Beginning of today
-          Time.new(now.year, now.month, now.day)..now
-        when 'this week'
-          # 7 days ago
-          (now - (7 * 24 * 60 * 60))..now
-        when 'this month'
-          # 30 days ago
-          (now - (30 * 24 * 60 * 60))..now
-        else
-          # Try to parse as ISO8601 range (start..end)
-          if timeframe.include?('..')
-            parts = timeframe.split('..')
-            Time.parse(parts[0])..Time.parse(parts[1])
-          else
-            # Single date - from that date to now
-            Time.parse(timeframe)..now
-          end
+          { success: true, query:, strategy:, robot_name:, count:, results: }.to_json
         end
-      rescue ArgumentError
-        nil # Invalid timeframe, skip filtering
       end
     end
 
     # Tool: Forget a memory
-    class ForgetTool < FastMcp::Tool
-      include ToolSupport
-
-      description "Soft-delete a memory from HTM (can be restored later)"
+    class ForgetTool < Tool
+      destructive!
+      description "Forget a memory. Soft-deletes by default (recoverable with restore); " \
+                  "permanent: true deletes it for good and requires confirm: 'confirmed'."
 
       arguments do
         required(:node_id).filled(:integer).description("The ID of the node to forget")
+        optional(:permanent).filled(:bool).description("Delete permanently instead of soft-deleting (default: false)")
+        optional(:confirm).filled(:string).description("Must be 'confirmed' when permanent is true")
       end
 
-      def call(node_id:)
+      def call(node_id:, permanent: false, confirm: nil)
         htm        = session_htm
         robot_name = htm.robot_name
-        log_info "ForgetTool called: node_id=#{node_id}, robot=#{robot_name}"
+        log_info "ForgetTool called: node_id=#{node_id}, permanent=#{permanent}, robot=#{robot_name}"
 
-        htm.forget(node_id)
+        guarded do
+          htm.forget(node_id, soft: !permanent, confirm: htm_confirmation(confirm))
 
-        log_info "Memory soft-deleted: node_id=#{node_id}"
+          log_info "Memory #{permanent ? 'permanently deleted' : 'soft-deleted'}: node_id=#{node_id}"
 
-        {
-          success:    true,
-          node_id:,
-          robot_name:,
-          message:    "Memory soft-deleted. Use restore to recover."
-        }.to_json
-      rescue HTM::NotFoundError, Sequel::NoMatchingRow
-        log_warn "ForgetTool failed: node #{node_id} not found"
-        failure("Node #{node_id} not found")
+          message = permanent ? "Memory permanently deleted." : "Memory soft-deleted. Use restore to recover."
+          { success: true, node_id:, robot_name:, permanent:, message: }.to_json
+        end
       end
     end
 
     # Tool: Restore a forgotten memory
-    class RestoreTool < FastMcp::Tool
-      include ToolSupport
-
+    class RestoreTool < Tool
       description "Restore a soft-deleted memory"
 
       arguments do
@@ -293,26 +269,19 @@ class HTM
         robot_name = htm.robot_name
         log_info "RestoreTool called: node_id=#{node_id}, robot=#{robot_name}"
 
-        htm.restore(node_id)
+        guarded do
+          htm.restore(node_id)
 
-        log_info "Memory restored: node_id=#{node_id}"
+          log_info "Memory restored: node_id=#{node_id}"
 
-        {
-          success:    true,
-          node_id:,
-          robot_name:,
-          message:    "Memory restored successfully"
-        }.to_json
-      rescue HTM::NotFoundError, Sequel::NoMatchingRow
-        log_warn "RestoreTool failed: node #{node_id} not found"
-        failure("Node #{node_id} not found")
+          { success: true, node_id:, robot_name:, message: "Memory restored successfully" }.to_json
+        end
       end
     end
 
     # Tool: List tags
-    class ListTagsTool < FastMcp::Tool
-      include ToolSupport
-
+    class ListTagsTool < Tool
+      read_only!
       description "List all tags in HTM, optionally filtered by prefix"
 
       arguments do
@@ -340,9 +309,8 @@ class HTM
     end
 
     # Tool: Search tags with fuzzy matching
-    class SearchTagsTool < FastMcp::Tool
-      include ToolSupport
-
+    class SearchTagsTool < Tool
+      read_only!
       description "Search for tags using fuzzy matching (typo-tolerant). Use this when you're unsure of exact tag names."
 
       arguments do
@@ -378,9 +346,8 @@ class HTM
     end
 
     # Tool: Find nodes by topic with fuzzy option
-    class FindByTopicTool < FastMcp::Tool
-      include ToolSupport
-
+    class FindByTopicTool < Tool
+      read_only!
       description "Find memory nodes by topic/tag with optional fuzzy matching for typo tolerance"
 
       arguments do
@@ -415,10 +382,10 @@ class HTM
     end
 
     # Tool: Get memory statistics
-    class StatsTool < FastMcp::Tool
-      include ToolSupport
-
-      description "Get statistics about HTM memory usage"
+    class StatsTool < Tool
+      read_only!
+      description "Get statistics about HTM memory: nodes, enrichment coverage (embeddings, tags, propositions), " \
+                  "tags, robots, loaded files, relationships, and this session's working memory"
 
       arguments do
       end
@@ -441,23 +408,42 @@ class HTM
       private
 
       def current_robot(htm)
-        id = htm.robot_id
-        { name: htm.robot_name, id:, memory_summary: HTM::Models::Robot[id].memory_summary }
+        id             = htm.robot_id
+        working_memory = htm.working_memory
+        {
+          name:           htm.robot_name,
+          id:,
+          memory_summary: HTM::Models::Robot[id].memory_summary,
+          working_memory: {
+            nodes:       working_memory.node_count,
+            tokens:      working_memory.token_count,
+            max_tokens:  working_memory.max_tokens,
+            utilization: working_memory.utilization_percentage
+          }
+        }
       end
 
-      # Node, tag and robot counts across all of memory
+      # Node, tag, robot, file and relationship counts across all of memory
       # NOTE: Node uses set_dataset to exclude deleted, so .count returns active nodes
       def memory_statistics
-        nodes = HTM::Models::Node
+        nodes  = HTM::Models::Node
+        active = nodes.count
+        with_embeddings = nodes.with_embeddings.count
+        with_tags       = nodes.with_tags.count
         {
-          nodes:  {
-            active:          nodes.count,
-            deleted:         nodes.deleted.count,
-            with_embeddings: nodes.with_embeddings.count,
-            with_tags:       nodes.with_tags.count
+          nodes:         {
+            active:,
+            deleted:            nodes.deleted.count,
+            with_embeddings:,
+            without_embeddings: active - with_embeddings,
+            with_tags:,
+            without_tags:       active - with_tags,
+            propositions:       nodes.propositions.count
           },
-          tags:   { total: HTM::Models::Tag.count },
-          robots: { total: HTM::Models::Robot.count }
+          tags:          { total: HTM::Models::Tag.count },
+          robots:        { total: HTM::Models::Robot.count },
+          files:         { total: HTM::Models::FileSource.count, chunks: nodes.exclude(source_id: nil).count },
+          relationships: { total: HTM::Models::NodeRelationship.count }
         }
       end
     end
