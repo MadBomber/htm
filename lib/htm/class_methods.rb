@@ -93,6 +93,18 @@ class HTM
       HTM::TagService.extract(text, existing_ontology: existing_ontology)
     end
 
+    # System prompt telling a robot how to use HTM as its long-term memory
+    #
+    # @param robot_name [String, nil] The robot's name
+    # @param user [String, nil] The person the robot works with (default: $USER)
+    # @param channel [Symbol] :api (Ruby) or :mcp (adds the MCP tool guidance)
+    # @return [String]
+    # @see HTM::StartupPrompt
+    #
+    def startup_prompt(robot_name: nil, user: ENV.fetch('USER', nil), channel: :api)
+      HTM::StartupPrompt.render(robot_name:, user:, channel:)
+    end
+
     # Extract propositions using PropositionService
     #
     # @param text [String] Text to analyze

@@ -581,6 +581,27 @@ class MCPServerTest < Minitest::Test
   end
 
   # ============================================================
+  # HTM::MCP::StartupPromptResource Tests (issue #12)
+  # ============================================================
+
+  def test_startup_prompt_resource_uri_and_registration
+    assert_equal "htm://prompts/startup", HTM::MCP::StartupPromptResource.uri
+    assert_includes HTM::MCP::RESOURCES, HTM::MCP::StartupPromptResource
+  end
+
+  def test_startup_prompt_resource_names_the_session_robot
+    HTM::MCP::Session.set_robot("prompt_test_#{rand(10_000)}")
+    content = HTM::MCP::StartupPromptResource.new.content
+
+    assert_includes content, "You are #{HTM::MCP::Session.robot_name},"
+    assert_includes content, "RecallTool"
+  end
+
+  def test_startup_prompt_resource_before_set_robot
+    assert_includes HTM::MCP::StartupPromptResource.new.content, "You are the robot,"
+  end
+
+  # ============================================================
   # MCPGroupSession Module Tests
   # ============================================================
 
