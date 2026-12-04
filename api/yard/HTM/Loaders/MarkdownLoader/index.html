@@ -7739,7 +7739,8 @@
 <p>Markdown file loader</p>
 <p>Loads markdown files into HTM long-term memory with support for:
 *   YAML frontmatter parsing (stored on the file source, not in chunk text)
-*   Paragraph-based chunking
+*   Markdown-aware chunking that cuts at headings, paragraphs and sentence
+    ends
 *   Re-sync on file changes (via mtime comparison)
 *   Duplicate detection via content_hash</p>
 <p><strong><a class="magiclink magiclink-github magiclink-mention" href="https://github.com/example" title="GitHub User: example">@example</a> Load a single file</strong>

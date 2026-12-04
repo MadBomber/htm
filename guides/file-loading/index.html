@@ -8141,13 +8141,15 @@
 </span><span id="__span-6-5"><a id="__codelineno-6-5" name="__codelineno-6-5" href="#__codelineno-6-5"></a><span class="n">source</span><span class="o">.</span><span class="n">frontmatter</span><span class="w">      </span><span class="c1"># =&gt; { "title" =&gt; "...", "author" =&gt; "...", ... }</span>
 </span></code></pre></div>
 <h2 id="chunking-strategy">Chunking Strategy<a class="headerlink" href="#chunking-strategy" title="Permanent link">&para;</a></h2>
-<p>HTM uses the <a href="https://github.com/baran">Baran gem</a> with <code>MarkdownSplitter</code> for intelligent chunking that respects markdown structure:</p>
-<ul>
-<li><strong>Headers</strong>: Chunks break at header boundaries</li>
-<li><strong>Code blocks</strong>: Code blocks are kept intact</li>
-<li><strong>Horizontal rules</strong>: Natural section breaks</li>
-<li><strong>Configurable size</strong>: Control chunk size and overlap</li>
-</ul>
+<p><code>HTM::Loaders::MarkdownChunker</code> splits a file into chunks of at most <code>chunk_size</code> characters, cutting at the coarsest markdown boundary that makes the pieces fit:</p>
+<ol>
+<li><strong>Headers</strong> (<code>#</code> through <code>######</code>)</li>
+<li><strong>Closing code fences</strong> and <strong>horizontal rules</strong></li>
+<li><strong>Blank lines</strong> (paragraphs)</li>
+<li><strong>Sentence ends</strong> (<code>.</code>, <code>!</code> or <code>?</code> followed by a capitalized word or a list/figure label such as <code>b,</code>)</li>
+<li><strong>Lines</strong>, then <strong>words</strong>, then raw characters, used only when a single sentence is longer than <code>chunk_size</code></li>
+</ol>
+<p>So a long paragraph is split between sentences, never inside one. Adjacent pieces are packed into chunks up to <code>chunk_size</code>; the overlap repeats the previous chunk's trailing whole sentences (or paragraphs) that fit in <code>chunk_overlap</code>, so chunks still start on a sentence. A heading split from the long section it introduces joins that section's first chunk. Each chunk's <code>cursor</code> is its character offset in the file (after the frontmatter is removed).</p>
 <h3 id="configuration">Configuration<a class="headerlink" href="#configuration" title="Permanent link">&para;</a></h3>
 <div class="language-ruby highlight"><pre><span></span><code><span id="__span-7-1"><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a><span class="c1"># Global configuration</span>
 </span><span id="__span-7-2"><a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a><span class="no">HTM</span><span class="o">.</span><span class="n">configure</span><span class="w"> </span><span class="k">do</span><span class="w"> </span><span class="o">|</span><span class="n">config</span><span class="o">|</span>

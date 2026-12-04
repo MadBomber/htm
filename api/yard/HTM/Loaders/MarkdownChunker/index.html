@@ -4299,6 +4299,56 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
+  <a href="#constants" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Constants
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Constants">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#boundaries" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        BOUNDARIES
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#heading" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        HEADING
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#sentence_end" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        SENTENCE_END
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#attributes" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -7546,6 +7596,56 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
+  <a href="#constants" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Constants
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Constants">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#boundaries" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        BOUNDARIES
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#heading" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        HEADING
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#sentence_end" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        SENTENCE_END
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#attributes" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -7792,23 +7892,36 @@
 </tr>
 </tbody>
 </table>
-<p>Markdown-aware text chunker using Baran</p>
-<p>Wraps Baran::MarkdownSplitter to provide intelligent text chunking that
-respects markdown structure (headers, code blocks, etc.).</p>
+<p>Markdown-aware text chunker</p>
+<p>Splits text into chunks of at most chunk_size characters, cutting at the
+coarsest markdown boundary that makes the pieces fit: headers, closing code
+fences, horizontal rules, blank lines, then sentence ends. Lines, words and
+finally raw characters are used only for a single sentence longer than
+chunk_size, so chunks start and end on sentences whenever possible. Chunk
+overlap carries whole trailing pieces (sentences, paragraphs) into the next
+chunk, never partial ones.</p>
 <p><strong><a class="magiclink magiclink-github magiclink-mention" href="https://github.com/example" title="GitHub User: example">@example</a> Basic usage</strong>
 <div class="language-ruby highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="n">chunker</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="no">MarkdownChunker</span><span class="o">.</span><span class="n">new</span>
 </span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a><span class="n">chunks</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">chunker</span><span class="o">.</span><span class="n">chunk</span><span class="p">(</span><span class="s2">"# Header</span><span class="se">\n\n</span><span class="s2">Paragraph text.</span><span class="se">\n\n</span><span class="s2">## Subheader</span><span class="se">\n\n</span><span class="s2">More text."</span><span class="p">)</span>
-</span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a><span class="c1"># =&gt; ["# Header\n\nParagraph text.", "## Subheader\n\nMore text."]</span>
 </span></code></pre></div></p>
 <p><strong><a class="magiclink magiclink-github magiclink-mention" href="https://github.com/example" title="GitHub User: example">@example</a> With custom chunk size</strong>
 <div class="language-ruby highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="n">chunker</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="no">MarkdownChunker</span><span class="o">.</span><span class="n">new</span><span class="p">(</span><span class="ss">chunk_size</span><span class="p">:</span><span class="w"> </span><span class="mi">512</span><span class="p">,</span><span class="w"> </span><span class="ss">chunk_overlap</span><span class="p">:</span><span class="w"> </span><span class="mi">50</span><span class="p">)</span>
 </span><span id="__span-1-2"><a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a><span class="n">chunks</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">chunker</span><span class="o">.</span><span class="n">chunk</span><span class="p">(</span><span class="n">long_text</span><span class="p">)</span>
 </span></code></pre></div></p>
-<p><strong><a class="magiclink magiclink-github magiclink-mention" href="https://github.com/example" title="GitHub User: example">@example</a> With full metadata (includes cursor positions)</strong>
+<p><strong><a class="magiclink magiclink-github magiclink-mention" href="https://github.com/example" title="GitHub User: example">@example</a> With cursor positions</strong>
 <div class="language-ruby highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="n">chunker</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="no">MarkdownChunker</span><span class="o">.</span><span class="n">new</span>
 </span><span id="__span-2-2"><a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a><span class="n">chunks</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">chunker</span><span class="o">.</span><span class="n">chunk_with_metadata</span><span class="p">(</span><span class="n">text</span><span class="p">)</span>
-</span><span id="__span-2-3"><a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a><span class="c1"># =&gt; [{ text: "...", cursor: 0, metadata: nil }, { text: "...", cursor: 156, metadata: nil }]</span>
+</span><span id="__span-2-3"><a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a><span class="c1"># =&gt; [{ text: "...", cursor: 0 }, { text: "...", cursor: 156 }]</span>
 </span></code></pre></div></p>
+<h2 id="constants">Constants<a class="headerlink" href="#constants" title="Permanent link">&para;</a></h2>
+<h3 id="boundaries"><code>BOUNDARIES</code> <a id="constant-BOUNDARIES"></a> <a id="BOUNDARIES-constant"></a><a class="headerlink" href="#boundaries" title="Permanent link">&para;</a></h3>
+<p>Places to cut, coarsest first; each cut falls at the end of a match</p>
+<h3 id="heading"><code>HEADING</code> <a id="constant-HEADING"></a> <a id="HEADING-constant"></a><a class="headerlink" href="#heading" title="Permanent link">&para;</a></h3>
+<p>Not documented.</p>
+<h3 id="sentence_end"><code>SENTENCE_END</code> <a id="constant-SENTENCE_END"></a> <a id="SENTENCE_END-constant"></a><a class="headerlink" href="#sentence_end" title="Permanent link">&para;</a></h3>
+<p>End of a sentence: terminal punctuation, optional closing quotes, brackets or
+emphasis, whitespace, then a capitalized word or a lowercase list/figure-panel
+label such as "b," or "c)"</p>
 <h2 id="attributes">Attributes<a class="headerlink" href="#attributes" title="Permanent link">&para;</a></h2>
 <h3 id="chunk_overlap-r"><code>chunk_overlap</code> [R] <a id="attribute-i-chunk_overlap"></a> <a id="chunk_overlap-instance_method"></a><a class="headerlink" href="#chunk_overlap-r" title="Permanent link">&para;</a></h3>
 <p>Returns the value of attribute chunk_overlap.</p>
@@ -7829,16 +7942,15 @@ left nil
 - <strong><code>@param</code></strong> <code>text</code> [String] Text to chunk
 - <strong><code>@return</code></strong> [Array<String>] Array of text chunks</p>
 <h3 id="chunk_with_metadatatext"><code>chunk_with_metadata(text)</code> <a id="method-i-chunk_with_metadata"></a> <a id="chunk_with_metadata-instance_method"></a><a class="headerlink" href="#chunk_with_metadatatext" title="Permanent link">&para;</a></h3>
-<p>Split text and return full chunk data (with cursor positions)</p>
-<p>Returns Baran's full output including:
-*   :text [String] The chunk content
-*   :cursor [Integer] Character offset where chunk starts in original text
+<p>Split text into chunks with their positions
 - <strong><code>@param</code></strong> <code>text</code> [String] Text to chunk
-- <strong><code>@return</code></strong> [Array<Hash>] Array of chunk hashes with :text and :cursor</p>
+- <strong><code>@return</code></strong> [Array<Hash>] :text (stripped chunk) and :cursor (character
+offset of the chunk's first character in the line-ending-normalized text)</p>
 <h3 id="initializechunk_size-nil-chunk_overlap-nil"><code>initialize(chunk_size: nil, chunk_overlap: nil)</code> <a id="method-i-initialize"></a> <a id="initialize-instance_method"></a><a class="headerlink" href="#initializechunk_size-nil-chunk_overlap-nil" title="Permanent link">&para;</a></h3>
 <ul>
 <li><strong><code>@param</code></strong> <code>chunk_size</code> [Integer] Maximum characters per chunk (default: from config or 1024)</li>
 <li><strong><code>@param</code></strong> <code>chunk_overlap</code> [Integer] Character overlap between chunks (default: from config or 64)</li>
+<li><strong><code>@raise</code></strong> [ArgumentError]</li>
 <li><strong><code>@return</code></strong> [MarkdownChunker] a new instance of MarkdownChunker</li>
 </ul>
 
