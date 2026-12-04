@@ -5,19 +5,11 @@
          <lastmod>2026-12-04</lastmod>
     </url>
     <url>
-         <loc>https://madbomber.github.io/htm/database_asgard_tasks/</loc>
-         <lastmod>2026-12-04</lastmod>
-    </url>
-    <url>
          <loc>https://madbomber.github.io/htm/multi_framework_support/</loc>
          <lastmod>2026-12-04</lastmod>
     </url>
     <url>
          <loc>https://madbomber.github.io/htm/setup_local_database/</loc>
-         <lastmod>2026-12-04</lastmod>
-    </url>
-    <url>
-         <loc>https://madbomber.github.io/htm/using_asgard_tasks_in_your_app/</loc>
          <lastmod>2026-12-04</lastmod>
     </url>
     <url>
@@ -134,10 +126,6 @@
     </url>
     <url>
          <loc>https://madbomber.github.io/htm/api/yard/HTM/Loaders/</loc>
-         <lastmod>2026-12-04</lastmod>
-    </url>
-    <url>
-         <loc>https://madbomber.github.io/htm/api/yard/HTM/LokiSupport/</loc>
          <lastmod>2026-12-04</lastmod>
     </url>
     <url>
@@ -481,15 +469,7 @@
          <lastmod>2026-12-04</lastmod>
     </url>
     <url>
-         <loc>https://madbomber.github.io/htm/api/yard/HTM/MCP/CLI/</loc>
-         <lastmod>2026-12-04</lastmod>
-    </url>
-    <url>
          <loc>https://madbomber.github.io/htm/api/yard/HTM/MCP/CreateGroupTool/</loc>
-         <lastmod>2026-12-04</lastmod>
-    </url>
-    <url>
-         <loc>https://madbomber.github.io/htm/api/yard/HTM/MCP/ErrorSuggestion/</loc>
          <lastmod>2026-12-04</lastmod>
     </url>
     <url>
@@ -1018,6 +998,10 @@
     </url>
     <url>
          <loc>https://madbomber.github.io/htm/guides/adding-memories/</loc>
+         <lastmod>2026-12-04</lastmod>
+    </url>
+    <url>
+         <loc>https://madbomber.github.io/htm/guides/cli/</loc>
          <lastmod>2026-12-04</lastmod>
     </url>
     <url>
