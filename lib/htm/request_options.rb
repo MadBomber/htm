@@ -16,8 +16,7 @@ class HTM
 
   # The keyword arguments HTM.new was given
   Settings = Data.define(
-    :working_memory_size, :robot_name, :db_config,
-    :db_pool_size, :db_query_timeout, :db_cache_size, :db_cache_ttl
+    :working_memory_size, :robot_name, :db_config, :db_cache_size, :db_cache_ttl
   ) do
     # @return [String] The given robot name, or a generated one
     def robot_name_or_generated = robot_name || "robot_#{SecureRandom.uuid[0..7]}"
@@ -27,11 +26,7 @@ class HTM
 
     # @return [HTM::LongTermMemory] Long-term memory built from these settings
     def build_long_term_memory
-      HTM::LongTermMemory.new(
-        db_config_or_default,
-        pool_size: db_pool_size, query_timeout: db_query_timeout,
-        cache_size: db_cache_size, cache_ttl: db_cache_ttl
-      )
+      HTM::LongTermMemory.new(db_config_or_default, cache_size: db_cache_size, cache_ttl: db_cache_ttl)
     end
   end
 

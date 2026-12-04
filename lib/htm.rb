@@ -83,15 +83,17 @@ class HTM
   # @param working_memory_size [Integer] Maximum tokens for working memory
   # @param robot_name [String, nil] Human-readable name for this robot (auto-generated if nil)
   # @param db_config [Hash, nil] Database configuration (uses ENV['HTM_DATABASE__URL'] if nil)
-  # @param db_pool_size [Integer] Database connection pool size
-  # @param db_query_timeout [Integer] Database query timeout in milliseconds
   # @param db_cache_size [Integer] Number of database query results to cache (0 disables)
   # @param db_cache_ttl [Integer] Database cache TTL in seconds
   #
-  def initialize(working_memory_size: 128_000, robot_name: nil, db_config: nil, db_pool_size: 5,
-                 db_query_timeout: 30_000, db_cache_size: 1000, db_cache_ttl: 300)
-    settings = HTM::Settings.new(working_memory_size:, robot_name:, db_config:, db_pool_size:,
-                                 db_query_timeout:, db_cache_size:, db_cache_ttl:)
+  # The connection pool and its session settings are shared by every HTM
+  # instance in the process; set them with database.pool_size,
+  # database.timeout and database.statement_timeout (HTM.configure or
+  # HTM_DATABASE__* env vars).
+  #
+  def initialize(working_memory_size: 128_000, robot_name: nil, db_config: nil,
+                 db_cache_size: 1000, db_cache_ttl: 300)
+    settings = HTM::Settings.new(working_memory_size:, robot_name:, db_config:, db_cache_size:, db_cache_ttl:)
 
     # Establish Sequel connection if not already connected
     HTM::SequelConfig.establish_connection! unless HTM::SequelConfig.db

@@ -20,6 +20,12 @@ class HTM
     # database); any other value loads them once their tables exist.
     MODEL_LOADING = { false => :leave_models_unloaded }.freeze
 
+    # Statement timeout (ms) when database.statement_timeout is not set
+    DEFAULT_STATEMENT_TIMEOUT = 30_000
+
+    # Wait (ms) for a free pooled connection when database.timeout is not set
+    DEFAULT_POOL_TIMEOUT = 5_000
+
     class << self
       # Database connection instance
       # @return [Sequel::Database, nil]
@@ -123,6 +129,25 @@ class HTM
         true
       end
 
+      # Session settings every pooled connection runs as it opens. Sequel
+      # runs connect_sqls on each new connection, so the whole pool shares
+      # them; a SET through Database#run reaches only one connection.
+      #
+      # @param config [Hash] Database configuration (statement_timeout: in ms)
+      # @return [Array<String>] SQL statements
+      #
+      def session_sqls(config)
+        timeout = Integer(config[:statement_timeout] || DEFAULT_STATEMENT_TIMEOUT)
+        ["SET search_path TO public", "SET statement_timeout = #{timeout}"]
+      end
+
+      # Seconds to wait for a free pooled connection
+      #
+      # @param config [Hash] Database configuration (timeout: in ms)
+      # @return [Float]
+      #
+      def pool_timeout(config) = (config[:timeout] || DEFAULT_POOL_TIMEOUT) / 1000.0
+
       # Get connection pool statistics
       #
       # @return [Hash] Pool statistics
@@ -164,7 +189,8 @@ class HTM
       def connect(config)
         db = Sequel.connect(build_connection_string(config), {
           max_connections: config[:pool] || 5,
-          pool_timeout: (config[:checkout_timeout] || 5).to_i,
+          pool_timeout: pool_timeout(config),
+          connect_sqls: session_sqls(config),
           # Fiber-safe settings - important for async gem compatibility
           preconnect: :concurrently,
           # Use threaded mode which works well with fibers
@@ -174,9 +200,6 @@ class HTM
         # PostgreSQL-specific extensions for JSONB and array handling
         db.extension :pg_json
         db.extension :pg_array
-
-        db.run("SET search_path TO public")
-        db.run("SET statement_timeout = #{config[:statement_timeout] || 30_000}")
         db
       end
 

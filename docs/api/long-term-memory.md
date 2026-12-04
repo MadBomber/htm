@@ -13,14 +13,6 @@ PostgreSQL-backed permanent memory storage with RAG-based retrieval.
 - **Query result caching** - LRU cache for frequent queries
 - **Hierarchical tagging** - Colon-separated tag namespaces
 
-## Class Definition
-
-```ruby
-class HTM::LongTermMemory
-  attr_reader :query_timeout
-end
-```
-
 ## Initialization
 
 ### `new(config, **options)` {: #new }
@@ -30,8 +22,6 @@ Create a new long-term memory instance.
 ```ruby
 HTM::LongTermMemory.new(
   config,
-  pool_size: nil,
-  query_timeout: 30_000,
   cache_size: 1000,
   cache_ttl: 300
 )
@@ -42,10 +32,10 @@ HTM::LongTermMemory.new(
 | Parameter | Type | Default | Description |
 |-----------|------|---------|-------------|
 | `config` | Hash | *required* | PostgreSQL connection configuration |
-| `pool_size` | Integer, nil | `nil` | Connection pool size (managed by ActiveRecord) |
-| `query_timeout` | Integer | `30_000` | Query timeout in milliseconds |
 | `cache_size` | Integer | `1000` | LRU cache size (0 to disable) |
 | `cache_ttl` | Integer | `300` | Cache TTL in seconds |
+
+Pool size and statement timeout are process-wide settings (`database.pool_size`, `database.statement_timeout`), applied by `HTM::SequelConfig` to every pooled connection.
 
 #### Configuration Hash
 
@@ -67,10 +57,9 @@ HTM::LongTermMemory.new(
 config = HTM::Database.default_config
 ltm = HTM::LongTermMemory.new(config)
 
-# With custom timeout and cache
+# With custom cache settings
 ltm = HTM::LongTermMemory.new(
   config,
-  query_timeout: 60_000,  # 60 seconds
   cache_size: 5000,
   cache_ttl: 600
 )

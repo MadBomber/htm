@@ -127,3 +127,71 @@ class SequelConnectionStringTest < Minitest::Test
     assert_equal "postgres://given", build({ url: 'postgres://given', database: 'd' })
   end
 end
+
+# HTM::SequelConfig's per-connection session settings (issue #39)
+class SequelSessionSettingsTest < Minitest::Test
+  Config = HTM::SequelConfig
+
+  def test_session_sqls_set_search_path_and_statement_timeout
+    assert_equal ["SET search_path TO public", "SET statement_timeout = 1234"],
+                 Config.session_sqls({ statement_timeout: 1234 })
+  end
+
+  def test_session_sqls_default_timeout
+    assert_includes Config.session_sqls({}), "SET statement_timeout = #{Config::DEFAULT_STATEMENT_TIMEOUT}"
+  end
+
+  def test_session_sqls_reject_a_non_integer_timeout
+    assert_raises(ArgumentError) { Config.session_sqls({ statement_timeout: "5; DROP TABLE nodes" }) }
+  end
+
+  def test_pool_timeout_converts_milliseconds_to_seconds
+    assert_in_delta 2.5, Config.pool_timeout({ timeout: 2500 })
+    assert_in_delta 5.0, Config.pool_timeout({})
+  end
+
+  def test_database_config_carries_statement_timeout
+    assert_equal HTM.config.database.statement_timeout, HTM.config.database_config[:statement_timeout]
+  end
+end
+
+# Every pooled connection gets the session settings, not just one (issue #39)
+class SequelPooledSessionSettingsTest < Minitest::Test
+  def setup
+    skip_without_database
+  end
+
+  def test_every_pooled_connection_has_the_session_settings
+    db = HTM.db
+    settings = on_every_connection(db) do |conn|
+      [conn.exec("SHOW statement_timeout").getvalue(0, 0), conn.exec("SHOW search_path").getvalue(0, 0)]
+    end
+
+    assert_equal db.pool.max_size, settings.size
+    expected = "#{HTM.config.database.statement_timeout / 1000}s"
+    assert_equal [[expected, "public"]], settings.uniq
+  end
+
+  private
+
+  # Hold every connection in the pool at once, run the block on each one,
+  # and return the results (one per connection)
+  def on_every_connection(db)
+    size = db.pool.max_size
+    checked_out = Queue.new
+    release = Queue.new
+    threads = Array.new(size) do
+      Thread.new do
+        db.synchronize do |conn|
+          checked_out << true
+          result = yield(conn)
+          release.pop
+          result
+        end
+      end
+    end
+    size.times { checked_out.pop }
+    size.times { release << true }
+    threads.map(&:value)
+  end
+end

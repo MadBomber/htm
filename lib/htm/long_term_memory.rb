@@ -62,18 +62,16 @@ class HTM
     include HybridSearch
     include RelevanceScorer
 
-    DEFAULT_QUERY_TIMEOUT = 30_000  # milliseconds (30 seconds)
     MAX_VECTOR_DIMENSION = HTM::SqlBuilder::MAX_EMBEDDING_DIMENSION  # Declared dimension of nodes.embedding (sparsevec)
     DEFAULT_CACHE_SIZE = 1000  # Number of queries to cache
     DEFAULT_CACHE_TTL = 300    # Cache lifetime in seconds (5 minutes)
 
-    attr_reader :query_timeout
-
     # Initialize long-term memory storage
     #
+    # The connection pool, its size and the statement timeout are
+    # process-wide (see HTM::SequelConfig), not per instance.
+    #
     # @param config [Hash] Database configuration (host, port, dbname, user, password)
-    # @param pool_size [Integer, nil] Connection pool size (uses Sequel default if nil)
-    # @param query_timeout [Integer] Query timeout in milliseconds (default: 30000)
     # @param cache_size [Integer] Number of query results to cache (default: 1000, use 0 to disable)
     # @param cache_ttl [Integer] Cache time-to-live in seconds (default: 300)
     #
@@ -86,14 +84,8 @@ class HTM
     # @example Disable caching
     #   ltm = LongTermMemory.new(config, cache_size: 0)
     #
-    def initialize(config, pool_size: nil, query_timeout: DEFAULT_QUERY_TIMEOUT, cache_size: DEFAULT_CACHE_SIZE,
-                   cache_ttl: DEFAULT_CACHE_TTL)
+    def initialize(config, cache_size: DEFAULT_CACHE_SIZE, cache_ttl: DEFAULT_CACHE_TTL)
       @config = config
-      @pool_size = pool_size
-      @query_timeout = query_timeout  # in milliseconds
-
-      # Set statement timeout for Sequel queries
-      HTM.db.run("SET statement_timeout = #{@query_timeout}")
 
       # Initialize query result cache (disable with cache_size: 0)
       @cache = HTM::QueryCache.new(size: cache_size, ttl: cache_ttl)
@@ -136,12 +128,5 @@ class HTM
     def clear_cache!
       @cache&.clear!
     end
-
-    # Connection pool size: the one requested at construction, else the size
-    # of the shared Sequel pool
-    #
-    # @return [Integer]
-    #
-    def pool_size = @pool_size || HTM.db.pool.size
   end
 end

@@ -33,8 +33,9 @@ defaults:
     name: ~
     user: ~
     password: ~
-    pool_size: 10
-    timeout: 5000
+    pool_size: 10              # connections in the process-wide pool
+    timeout: 5000              # ms to wait for a free pooled connection
+    statement_timeout: 30000   # ms before PostgreSQL cancels a query (every pooled connection)
     sslmode: prefer
 
   # ---------------------------------------------------------------------------
