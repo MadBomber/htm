@@ -4,10 +4,15 @@ class HTM
   class LongTermMemory
     # Hybrid search using Reciprocal Rank Fusion (RRF)
     #
-    # Performs three independent searches and merges results:
-    # 1. Vector similarity search for semantic matching
+    # Performs up to three independent searches over the whole corpus and
+    # merges the results:
+    # 1. Vector similarity search for semantic matching (nearest neighbours
+    #    of the query embedding)
     # 2. Full-text search for keyword matching
     # 3. Tag-based search for hierarchical category matching
+    #
+    # No search filters another: a node that is semantically close to the
+    # query but shares no keyword or tag with it is still found.
     #
     # Results are merged using RRF scoring. Nodes appearing in multiple
     # searches receive boosted scores, making them rank higher.
@@ -80,7 +85,7 @@ class HTM
                            ranked_column: 'matched_tags', order: 'tag_match_count',
                            score_fields: ['tr.rank as tag_rank', 'tr.matched_tags'],
                            select_fields: ['rrf.tag_rank', 'rrf.matched_tags']),
-          vector: Source.new(name: 'vr', table: 'vector_ranked', from: 'vector_rerank',
+          vector: Source.new(name: 'vr', table: 'vector_ranked', from: 'vector_candidates',
                              ranked_column: 'similarity', order: 'similarity',
                              score_fields: ['vr.rank as vector_rank', 'vr.similarity'],
                              select_fields: ['rrf.vector_rank', 'COALESCE(rrf.similarity, 0.0) as similarity'])
@@ -89,7 +94,7 @@ class HTM
         # The query, including or leaving out CTEs by the components available:
         # - Always: fulltext (tsvector + trigram) candidates
         # - With tag_literals: tag candidates
-        # - With embedding_literal: vector rerank of the candidate IDs
+        # - With embedding_literal: vector candidates (nearest neighbours)
         #
         # @!attribute query_literal [String] SQL-escaped query string
         # @!attribute embedding_literal [String, nil] SQL-escaped embedding vector (nil to skip vector)
@@ -123,7 +128,7 @@ class HTM
 
           # @return [Array<String>] the CTEs, in the order the query needs them
           def ctes
-            [*fulltext_ctes, tag_candidates_cte, candidate_ids_cte, vector_rerank_cte,
+            [*fulltext_ctes, tag_candidates_cte, vector_candidates_cte,
              *sources.map(&:ranked_cte), rrf_scores_cte].compact
           end
 
@@ -178,27 +183,25 @@ class HTM
             SQL
           end
 
-          # @return [String] the all_candidate_ids CTE
-          def candidate_ids_cte
-            id_sources = ["SELECT id FROM fulltext_candidates", ("SELECT id FROM tag_candidates" if tags?)].compact
-            <<~SQL.chomp
-              all_candidate_ids AS (
-                #{id_sources.join("\n    UNION\n    ")}
-              )
-            SQL
-          end
-
-          # @return [String, nil] the vector_rerank CTE; nil without an embedding
-          def vector_rerank_cte
+          # The nearest neighbours of the query embedding across all nodes,
+          # independent of the fulltext and tag candidates. It has the same
+          # ORDER BY distance / LIMIT shape as the :vector strategy, so on a
+          # large table PostgreSQL can answer it from the HNSW index.
+          #
+          # @return [String, nil] the vector_candidates CTE; nil without an embedding
+          def vector_candidates_cte
             return unless embedding?
 
             <<~SQL.chomp
-              vector_rerank AS (
+              vector_candidates AS (
                 SELECT id,
                        1 - (embedding <=> #{embedding_literal}::sparsevec) as similarity
                 FROM nodes
-                WHERE id IN (SELECT id FROM all_candidate_ids)
+                WHERE deleted_at IS NULL
                 AND embedding IS NOT NULL
+                #{additional_sql}
+                ORDER BY embedding <=> #{embedding_literal}::sparsevec
+                LIMIT #{candidate_limit}
               )
             SQL
           end
@@ -247,35 +250,35 @@ class HTM
       # @param query [String] Search query
       # @param limit [Integer] Maximum results (capped at MAX_HYBRID_LIMIT)
       # @param embedding_service [Object] Service to generate embeddings
-      # @param prefilter_limit [Integer] Candidates per search
+      # @param candidate_limit [Integer] Base candidates per search; each search
+      #   (fulltext, tags, vector) takes candidate_limit * CANDIDATE_MULTIPLIER
       # @param metadata [Hash] Filter by metadata fields
       # @return [Array<Hash>] Matching nodes
       #
-      def search_hybrid(timeframe:, query:, limit:, embedding_service:, prefilter_limit: 100, metadata: {})
+      def search_hybrid(timeframe:, query:, limit:, embedding_service:, candidate_limit: 100, metadata: {})
         # Enforce limits to prevent DoS
         safe_limit = limit.to_i.clamp(1, MAX_HYBRID_LIMIT)
-        safe_prefilter = [prefilter_limit.to_i, 1].max
+        safe_candidates = [candidate_limit.to_i, 1].max
 
         HTM::Telemetry.measure(HTM::Telemetry.search_latency, 'strategy' => 'hybrid') do
-          @cache.fetch(:hybrid, timeframe, query, safe_limit, safe_prefilter, metadata) do
+          @cache.fetch(:hybrid, timeframe, query, safe_limit, safe_candidates, metadata) do
             search_hybrid_rrf(query, embedding_service,
                               filter_sql: build_rrf_filter_sql(timeframe, metadata),
-                              limits: { candidate_limit: safe_prefilter * CANDIDATE_MULTIPLIER, limit: safe_limit })
+                              limits: { candidate_limit: safe_candidates * CANDIDATE_MULTIPLIER, limit: safe_limit })
           end
         end
       end
 
       private
 
-      # Hybrid search using Reciprocal Rank Fusion with retrieve-then-rerank
+      # Hybrid search using Reciprocal Rank Fusion
       #
       # Uses a single SQL CTE query instead of three round-trips:
-      # 1. Fulltext + tag candidates are retrieved first (cheap)
-      # 2. Vector similarity is computed only for those candidates (expensive but scoped)
-      # 3. RRF scoring merges all three rankings in SQL
-      #
-      # Trade-off: Queries with high semantic relevance but zero keyword/tag
-      # overlap will be missed. Use :vector strategy for pure semantic search.
+      # 1. Fulltext, tag and vector candidates are each retrieved from the
+      #    whole corpus (top candidate_limit per search)
+      # 2. Each list is ranked on its own score
+      # 3. RRF scoring merges the rankings; a node in more than one list
+      #    gets a term from each, so it ranks above nodes found once
       #
       # @param query [String] Search query
       # @param embedding_service [Object] Service to generate query embedding

@@ -394,7 +394,7 @@ class HybridSearchRRFTest < Minitest::Test
     assert_includes sql, "fulltext_candidates"
     assert_includes sql, "tag_candidates"
     assert_includes sql, "tag_ranked"
-    refute_includes sql, "vector_rerank"
+    refute_includes sql, "vector_candidates"
     refute_includes sql, "vector_ranked"
     # RRF should only sum fulltext + tag contributions
     refute_includes sql, "vr.rank"
@@ -415,7 +415,7 @@ class HybridSearchRRFTest < Minitest::Test
     # Should include fulltext and vector CTEs but NOT tag CTEs
     assert_includes sql, "tsvector_matches"
     assert_includes sql, "fulltext_candidates"
-    assert_includes sql, "vector_rerank"
+    assert_includes sql, "vector_candidates"
     assert_includes sql, "vector_ranked"
     refute_includes sql, "tag_candidates"
     refute_includes sql, "tag_ranked"
@@ -440,7 +440,7 @@ class HybridSearchRRFTest < Minitest::Test
     assert_includes sql, "fulltext_candidates"
     assert_includes sql, "fulltext_ranked"
     refute_includes sql, "tag_candidates"
-    refute_includes sql, "vector_rerank"
+    refute_includes sql, "vector_candidates"
     # Should still produce valid SQL with single-source RRF
     assert_includes sql, "rrf_scores"
   end
@@ -461,7 +461,7 @@ class HybridSearchRRFTest < Minitest::Test
     assert_includes sql, "tsvector_matches"
     assert_includes sql, "fulltext_candidates"
     assert_includes sql, "tag_candidates"
-    assert_includes sql, "vector_rerank"
+    assert_includes sql, "vector_candidates"
     assert_includes sql, "fulltext_ranked"
     assert_includes sql, "tag_ranked"
     assert_includes sql, "vector_ranked"
@@ -509,6 +509,55 @@ class HybridSearchRRFTest < Minitest::Test
     assert result.key?('text_rank')
     assert result.key?('tag_depth_score')
     assert result.key?('matched_tags')
+  end
+
+  # Issue #13: the vector search runs over every node, not only the
+  # fulltext/tag candidates
+  def test_vector_candidates_are_independent_of_fulltext_and_tags
+    ltm = @htm.instance_variable_get(:@long_term_memory)
+
+    sql = ltm.send(:build_hybrid_cte_sql,
+                   query_literal: HTM.db.literal("test query"),
+                   embedding_literal: HTM.db.literal("{1:0.1}/2000"),
+                   tag_literals: "'database:postgresql'",
+                   additional_sql: "AND created_at > now()",
+                   additional_sql_n: "AND n.created_at > now()",
+                   candidate_limit: 42,
+                   limit: 10)
+    vector_cte = sql[/vector_candidates AS \((.*?)\n\)/m, 1]
+
+    refute_nil vector_cte
+    refute_includes vector_cte, "fulltext_candidates"
+    refute_includes vector_cte, "tag_candidates"
+    refute_includes sql, "all_candidate_ids"
+    assert_includes vector_cte, "ORDER BY embedding <=> '{1:0.1}/2000'::sparsevec"
+    assert_includes vector_cte, "LIMIT 42"
+    assert_includes vector_cte, "deleted_at IS NULL"
+    assert_includes vector_cte, "AND created_at > now()"
+  end
+
+  # Issue #13: a node that is semantically close to the query but shares no
+  # keyword or tag with it is still returned by hybrid search
+  def test_hybrid_search_finds_semantic_only_match
+    shared = Array.new(768) { |i| Math.sin(i + 1) }
+    HTM.configure do |config|
+      config.embedding_generator = lambda { |text|
+        next shared if text.include?("quokka") || text.include?("vxbw")
+
+        seed = text.hash.abs
+        Array.new(768) { |i| Random.new(seed + i).rand(-1.0..1.0) }
+      }
+    end
+
+    node = create_node_with_embedding("[RRF_TEST] quokka marsupial lives on Rottnest island")
+    refute_nil node.embedding, "node should have an embedding"
+
+    results = @htm.recall("vxbw zjq", strategy: :hybrid, limit: 10, raw: true)
+    match = results.find { it['id'] == node.id }
+
+    refute_nil match, "semantic-only node should be found by hybrid search"
+    assert_equal ['vector'], match['sources']
+    assert_in_delta 1.0, match['similarity'].to_f, 0.001
   end
 
   private

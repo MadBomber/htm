@@ -8,6 +8,10 @@
 
 ---
 
+## ⚠️ UPDATE (2026-12-04)
+
+**Hybrid search no longer pre-filters by keyword.** Full-text, tag and vector searches each run over the whole corpus (top `candidate_limit × 3` each), and Reciprocal Rank Fusion merges the three rankings. The vector search used to score only the full-text and tag candidates, so a memory with strong semantic relevance but no keyword or tag overlap was never found (issue #13). `prefilter_limit` is now `candidate_limit`.
+
 ## ⚠️ UPDATE (2025-10-28)
 
 **References to TimescaleDB optimization in this ADR are now historical.**
