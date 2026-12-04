@@ -41,22 +41,7 @@ class HTM
         # An HTM instance for the robot, its working memory refilled from the
         # database so context survives a server restart
         def build(name)
-          HTM.new(robot_name: name).tap { restore_working_memory(it) }
-        end
-
-        # Loads the nodes the database marks as in the robot's working memory,
-        # oldest first, while they fit the token budget
-        def restore_working_memory(htm)
-          working_memory = htm.working_memory
-          HTM::Models::RobotNode.where(robot_id: htm.robot_id).in_working_memory
-                                .eager(:node).order(:last_remembered_at).all
-                                .filter_map(&:node).each do |node|
-            tokens = node.token_count.to_i
-            next unless working_memory.has_space?(tokens)
-
-            working_memory.add_from_sync(id: node.id, content: node.content, token_count: tokens,
-                                         created_at: node.created_at)
-          end
+          HTM.new(robot_name: name).tap { it.working_memory.restore(it.robot_id) }
         end
       end
     end
@@ -127,32 +112,6 @@ class HTM
       rescue StandardError => e
         log_error "GetWorkingMemoryTool error: #{e.message}"
         { success: false, error: e.message, count: 0, working_memory: [] }.to_json
-      end
-
-      private
-
-      # The robot's working memory entries, most recently remembered first
-      def working_memory_entries(robot)
-        robot.robot_nodes_dataset
-             .in_working_memory
-             .eager(node: :tags)
-             .order(Sequel.desc(:last_remembered_at))
-             .all
-             .filter_map { format_working_memory_entry(it) }
-      end
-
-      def format_working_memory_entry(robot_node)
-        node = robot_node.node
-        return nil unless node
-
-        {
-          id:                 node.id,
-          content:            node.content,
-          tags:               node.tags.map(&:name),
-          remember_count:     robot_node.remember_count,
-          last_remembered_at: robot_node.last_remembered_at&.iso8601,
-          created_at:         node.created_at.iso8601
-        }
       end
     end
 
@@ -416,30 +375,6 @@ class HTM
             max_tokens:  working_memory.max_tokens,
             utilization: working_memory.utilization_percentage
           }
-        }
-      end
-
-      # Node, tag, robot, file and relationship counts across all of memory
-      # NOTE: Node uses set_dataset to exclude deleted, so .count returns active nodes
-      def memory_statistics
-        nodes  = HTM::Models::Node
-        active = nodes.count
-        with_embeddings = nodes.with_embeddings.count
-        with_tags       = nodes.with_tags.count
-        {
-          nodes:         {
-            active:,
-            deleted:            nodes.deleted.count,
-            with_embeddings:,
-            without_embeddings: active - with_embeddings,
-            with_tags:,
-            without_tags:       active - with_tags,
-            propositions:       nodes.propositions.count
-          },
-          tags:          { total: HTM::Models::Tag.count },
-          robots:        { total: HTM::Models::Robot.count },
-          files:         { total: HTM::Models::FileSource.count, chunks: nodes.exclude(source_id: nil).count },
-          relationships: { total: HTM::Models::NodeRelationship.count }
         }
       end
     end

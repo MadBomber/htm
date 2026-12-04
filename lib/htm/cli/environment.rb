@@ -14,6 +14,9 @@ class HTM
         HTM_ENV                       Environment name: development, test, production
                                       (priority: HTM_ENV > RAILS_ENV > RACK_ENV > 'development')
 
+      Command line:
+        HTM_ROBOT_NAME                Robot the memory commands act as (default: htm_cli)
+
       Database:
         HTM_DATABASE__URL             PostgreSQL connection URL (preferred)
                                       Example: postgresql://user:pass@localhost:5432/htm_development

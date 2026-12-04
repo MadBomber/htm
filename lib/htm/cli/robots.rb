@@ -9,14 +9,18 @@
 #   htm robots work                 # constant attention, until Ctrl-C
 #   htm robots once tag_curator     # one batch per team, then exit
 #   htm robots status               # cases waiting per team
+#   htm robots list                 # the robots sharing memory
 
 require_relative "group"
+require_relative "memory_command"
 
 class HTM
   class CLI < Thor
-    # The robot team commands (htm robots SUBCOMMAND): run and inspect the memory maintenance teams
+    # The robot commands (htm robots SUBCOMMAND): list the robots sharing
+    # memory, and run and inspect the memory maintenance teams
     class Robots < Thor
       include Group
+      include MemoryCommand
 
       # Shown as "1000+": status stops counting a team's cases here
       STATUS_LIMIT = 1000
@@ -29,6 +33,11 @@ class HTM
 
       desc "status [TEAMS...]", "Show how many cases wait for each robot team (SQL only, no LLM calls)"
       def status(*teams) = htm_robots { print_status(it.status(names(teams), limit: STATUS_LIMIT)) }
+
+      desc "list", "List the robots sharing memory (the hive mind), most recently active first"
+      memory_options
+      limit_option 50
+      def list = memory_console(:Search) { it.robots(limit: options[:limit]) }
 
       private
 

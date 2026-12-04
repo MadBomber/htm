@@ -187,5 +187,34 @@ class HTM
     # @return [void]
     #
     def clear_from_sync = clear
+
+    # Refill from the database: the nodes it marks as in +robot_id+'s
+    # working memory, oldest first, while they fit the token budget. A new
+    # process (the MCP server, the command line) calls this to pick up the
+    # context a robot built up earlier.
+    #
+    # @param robot_id [Integer]
+    # @return [Integer] nodes now in working memory
+    #
+    def restore(robot_id)
+      self.class.restorable_entries(robot_id).each do |entry|
+        add_from_sync(**entry) if has_space?(entry[:token_count])
+      end
+      node_count
+    end
+
+    # The nodes a robot's working memory held, as add_from_sync arguments,
+    # least recently remembered first
+    #
+    # @param robot_id [Integer]
+    # @return [Array<Hash>] { id:, content:, token_count:, created_at: }
+    #
+    def self.restorable_entries(robot_id)
+      HTM::Models::RobotNode.where(robot_id:).in_working_memory
+                            .eager(:node).order(:last_remembered_at).all
+                            .filter_map(&:node).map do |node|
+        { id: node.id, content: node.content, token_count: node.token_count.to_i, created_at: node.created_at }
+      end
+    end
   end
 end

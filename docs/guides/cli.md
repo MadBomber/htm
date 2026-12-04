@@ -1,6 +1,6 @@
 # Command Line (`htm`)
 
-The `htm` executable ships with the gem. `htm mcp` starts the [MCP server](mcp-server.md); the other commands manage the database, enrichment, loaded files, robot teams and tags from the terminal. From a checkout of the HTM repository, run it as `bundle exec bin/htm ...`.
+The `htm` executable ships with the gem. `htm mcp` starts the [MCP server](mcp-server.md); the other commands search, store and forget memories, and manage the database, enrichment, loaded files, robot teams and tags from the terminal. From a checkout of the HTM repository, run it as `bundle exec bin/htm ...`.
 
 ```bash
 htm help                 # every command
@@ -22,13 +22,114 @@ Options go after the command (`htm db drop --yes`); positional arguments are pla
 | `htm version` | Show the HTM version (also `htm --version`, `htm -v`) |
 | `htm help [COMMAND]` | Describe the commands, or one command |
 | `htm tree` | Print a tree of every command |
+| `htm recall`, `remember`, `show`, `forget`, ... | [Memory](#memory) |
+| `htm wm SUBCOMMAND` | [Working memory](#working-memory-htm-wm) |
 | `htm db SUBCOMMAND` | [Database](#database-htm-db) |
 | `htm enrich SUBCOMMAND` | [Node enrichment](#enrichment-htm-enrich) |
 | `htm files SUBCOMMAND` | [File loading](#file-loading-htm-files) |
-| `htm robots SUBCOMMAND` | [Robot teams](#robot-teams-htm-robots) |
+| `htm robots SUBCOMMAND` | [Robots and robot teams](#robots-htm-robots) |
 | `htm tags SUBCOMMAND` | [Tags](#tags-htm-tags) |
 
 Running `htm` with no arguments prints the help; it does not start the server.
+
+## Memory
+
+These commands search, store and change memories as a robot, the same operations the MCP server's tools offer.
+
+| Command | What it does |
+|---------|--------------|
+| `recall QUERY...` (alias `search`) | Search memory; see [Searching](#searching) |
+| `remember [TEXT...] [-t TAG...] [-m KEY:VALUE...]` | Store a memory. TEXT is the arguments, or stdin when omitted or `-`. Its embedding and tags are generated before the command returns |
+| `show ID` | One memory in full: content, tags, metadata, timestamps, access count, embedding dimension, source file |
+| `related ID [-l N] [--min-weight W]` | Memories linked through shared tags, strongest link first |
+| `forget ID... [--permanent] [-y]` | Soft delete memories (`htm restore` brings them back); `--permanent` deletes them for good (asks first unless `--yes`) |
+| `forget --matching TEXT [--permanent] [-y]` | Forget every memory whose content contains TEXT (case-insensitive) |
+| `restore ID...` | Restore soft-deleted memories |
+| `deleted [-l N]` | Soft-deleted memories, newest deletions first |
+| `purge [--days N \| --before TIME] [-y]` | Permanently delete memories soft-deleted more than N days (default 30) ago, or before an ISO8601 time (asks first) |
+| `tag ID TAG...` | Add tags (`a:b:c` also adds `a` and `a:b`) |
+| `untag ID TAG` | Remove one tag |
+| `propositions [TEXT...] [--remember]` | Break text (or stdin) into atomic factual propositions with the LLM; `--remember` stores each one |
+| `stats` | Counts: nodes, enrichment coverage, tags, robots, files, relationships |
+
+Every memory command also takes:
+
+| Option | Meaning |
+|--------|---------|
+| `-r`, `--robot NAME` | The robot to act as: whose working memory a recall or remember updates. Default `$HTM_ROBOT_NAME`, else `htm_cli` |
+| `--json` | Print JSON instead of text (confirmation prompts go to stderr) |
+| `--verbose` | Log HTM's activity to stderr (warnings are always logged there) |
+| `--full` | Commands that list memories: print whole contents instead of 300-character previews |
+
+### Searching
+
+`htm recall` (or `htm search`) takes the query as its arguments, or from stdin.
+
+| Option | Meaning |
+|--------|---------|
+| `-s`, `--strategy` | `hybrid` (default: vector similarity and full-text ranking combined), `vector` (by meaning; needs embeddings) or `fulltext` (keywords; works without an LLM) |
+| `-l`, `--limit N` | Maximum results (default 10) |
+| `-t`, `--timeframe` | `today`, `yesterday`, `last week`, `few days ago`, `last month`, ...; an ISO8601 date (since then); an ISO8601 range `START..END`; or `auto` to take it from the query |
+| `-m`, `--metadata KEY:VALUE...` | Only memories whose metadata contains every pair; values that read as JSON (`2`, `true`) match that type |
+| `--relevance` | Rank by composite relevance (semantic, tag, recency, access) and show the score |
+| `--boost TAG...` | Tags that raise relevance (with `--relevance`) |
+| `--full` | Whole contents instead of previews |
+
+```bash
+htm recall pgvector
+htm search "how are embeddings stored" -s vector -l 5 --full
+htm recall deployment -t "last week" -m environment:production
+htm recall "what did we decide last month about caching" -t auto
+htm recall postgres --json | jq '.results[].id'
+htm show 42
+```
+
+```bash
+$ htm recall pgvector -s fulltext -l 2
+2 memories for "pgvector" (fulltext)
+
+[7724]  2026-12-04 14:56  score 1.0853
+    tags: database, database:relational:postgresql:pgvector
+    PostgreSQL stores embeddings with pgvector
+
+[129]  2026-01-23 00:59  score 0.2647
+    tags: database:postgresql:extensions:pgvector
+    pgvector debug test content
+```
+
+To find memories by tag instead, see `htm tags nodes` and `htm tags topic` under [Tags](#tags-htm-tags).
+
+### Storing and Forgetting
+
+```bash
+htm remember "The API rate limit is 1000 requests a minute" -t api:rate-limiting
+htm remember "User prefers dark mode" -m category:preference priority:high
+git log -1 --format=%B | htm remember -t project:htm
+htm tag 42 decision:database
+htm forget 42 43              # soft delete
+htm restore 42 43
+htm forget --matching "scratch note" --permanent --yes
+htm purge --days 90
+```
+
+---
+
+## Working Memory (`htm wm`)
+
+A robot's working memory is its active context, built up by `remember` and `recall` across CLI runs and MCP sessions. These commands take `--robot`, `--json` and `--verbose`.
+
+| Command | What it does |
+|---------|--------------|
+| `wm list [--full]` | The robot's working memory, most recently remembered first |
+| `wm context [-s balanced\|recent\|frequent] [--max-tokens N]` | The working memory as one context string for an LLM prompt; the text output is the context alone, ready to pipe |
+| `wm clear` | Clear the working memory (the memories stay in long-term memory) |
+
+```bash
+htm wm list --robot coder
+htm wm context --strategy recent > context.txt
+```
+
+---
 
 ## Configuration File (`-c`, `--config`)
 
@@ -229,9 +330,11 @@ See [Loading Files](file-loading.md).
 
 ---
 
-## Robot Teams (`htm robots`)
+## Robots (`htm robots`)
 
-The [robot teams](robot-teams.md) that maintain long-term memory. TEAMS are any of `tag_curator`, `consolidator`, `contradiction_detector` and `archivist`; none means `robots.teams` from the configuration.
+`robots list [-l N]` lists the robots sharing memory (the hive mind), most recently active first, with their node counts. It takes `--json`.
+
+The other commands run the [robot teams](robot-teams.md) that maintain long-term memory. TEAMS are any of `tag_curator`, `consolidator`, `contradiction_detector` and `archivist`; none means `robots.teams` from the configuration.
 
 | Command | What it does |
 |---------|--------------|
@@ -240,6 +343,7 @@ The [robot teams](robot-teams.md) that maintain long-term memory. TEAMS are any 
 | `robots status [TEAMS...]` | How many cases wait for each team (SQL only, no LLM calls) |
 
 ```bash
+htm robots list
 htm robots work
 htm robots once tag_curator
 htm robots status
@@ -249,10 +353,16 @@ htm robots status
 
 ## Tags (`htm tags`)
 
-Each export command takes an optional tag prefix.
+The search commands take `--json` and `--robot`; the commands that list memories take `--full`. Each export command takes an optional tag prefix.
 
 | Command | What it does |
 |---------|--------------|
+| `tags list [PREFIX]` | Every tag (or those under PREFIX) with how many memories carry it |
+| `tags search QUERY [--min-similarity S]` | Tags whose names resemble QUERY (typo-tolerant trigram match) |
+| `tags popular [-l N] [-t TIMEFRAME]` | The most used tags |
+| `tags pairs [--min-shared N]` | Pairs of tags used together on the same memories |
+| `tags nodes TAG... [--match any\|all] [-t TIMEFRAME]` | Memories carrying any (or all) of the tags, most relevant first |
+| `tags topic TOPIC [--exact\|--fuzzy]` | Memories under a topic: tags starting with TOPIC, exactly TOPIC, or resembling it |
 | `tags tree [PREFIX]` | Print the tag hierarchy as a text tree |
 | `tags mermaid [PREFIX]` | Write a Mermaid flowchart to `tags.md` |
 | `tags svg [PREFIX]` | Write an SVG diagram (dark theme, transparent background) to `tags.svg` |
@@ -261,6 +371,12 @@ Each export command takes an optional tag prefix.
 | `tags rebuild` | Delete every tag and extract them again for every node through the LLM (asks first) |
 | `tags restore_plurals [PREFIX] [--apply]` | List tags whose plural names the old singularizer trimmed (`alchemycm`, `ruby-on-rail`); `--apply` renames them, subtrees included |
 | `tags cleanup` | Soft delete node_tags rows of deleted nodes and tags with no active nodes (asks first) |
+
+```bash
+htm tags search postgrsql
+htm tags nodes database:postgresql performance --match all
+htm tags topic database -l 5
+```
 
 ```bash
 $ htm tags tree database
