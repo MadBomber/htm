@@ -49,7 +49,7 @@ Loads a single file into long-term memory.
 - `file_source_id`: ID of the FileSource record
 - `chunks_created`: Number of new chunks created
 - `chunks_updated`: Number of existing chunks updated
-- `chunks_deleted`: Number of chunks removed
+- `chunks_deleted`: Number of chunks no longer in the file; they are soft-deleted along with the propositions extracted from them, and come back (propositions included) if the text returns
 - `skipped`: Whether file was skipped (unchanged)
 
 ```ruby
@@ -96,7 +96,7 @@ end
 
 ### unload_file(path)
 
-Soft deletes all nodes from a file, along with their tag associations and robot links, and removes the file source. Both steps run in one transaction, so if either fails nothing changes. Loading the same content again restores them.
+Soft deletes all nodes from a file, along with their tag associations, robot links and the propositions extracted from them, and removes the file source. Both steps run in one transaction, so if either fails nothing changes. Loading the same content again restores them.
 
 ```ruby
 count = htm.unload_file("docs/guide.md")

@@ -53,6 +53,14 @@ class HTM
           where(Sequel.lit("metadata IS NULL OR metadata->>'is_proposition' IS NULL OR metadata->>'is_proposition' != 'true'"))
         end
 
+        # Nodes extracted from any of the given source nodes
+        #
+        # @param ids [Array<Integer>] Source node ids
+        #
+        def from_sources(ids)
+          where(Sequel.lit("metadata->>'source_node_id'") => ids.map(&:to_s))
+        end
+
         # Ids of the nodes the propositions in this dataset were extracted from
         #
         # @return [Array<Integer>] distinct metadata.source_node_id values
@@ -180,20 +188,24 @@ class HTM
           true
         end
 
-        # Restore a soft-deleted node
+        # Restore a soft-deleted node, with its robot_nodes, node_tags and
+        # the propositions soft-deleted along with it (same deleted_at)
         #
         # @return [Boolean] true if restored successfully
         #
         def restore!
           db.transaction do
             # Use unfiltered dataset to bypass the default scope that excludes deleted records
-            self.class.dataset.unfiltered.where(id: id).update(deleted_at: nil)
+            all = self.class.dataset.unfiltered
+            stamp = all.where(id: id).select(:deleted_at)
+            ids = [id] + all.propositions.from_sources([id]).where(deleted_at: stamp).select_map(:id)
+            all.where(id: ids).update(deleted_at: nil)
 
             # Cascade restoration to associated robot_nodes
-            HTM::Models::RobotNode.dataset.unfiltered.where(node_id: id).update(deleted_at: nil)
+            HTM::Models::RobotNode.dataset.unfiltered.where(node_id: ids).update(deleted_at: nil)
 
             # Cascade restoration to associated node_tags
-            HTM::Models::NodeTag.dataset.unfiltered.where(node_id: id).update(deleted_at: nil)
+            HTM::Models::NodeTag.dataset.unfiltered.where(node_id: ids).update(deleted_at: nil)
 
             # Refresh this instance to reflect the change
             self.deleted_at = nil
@@ -277,6 +289,27 @@ class HTM
       #
       def self.purge_deleted(older_than:)
         dataset.unfiltered.where { deleted_at < older_than }.delete
+      end
+
+      # Soft delete file chunk nodes and the propositions extracted from
+      # them, with their robot_nodes and node_tags. Everything gets the same
+      # deleted_at, so Node#restore! on a chunk revives its propositions
+      #
+      # @param ids [Array<Integer>] Chunk node ids
+      # @return [Integer] Number of chunks soft-deleted
+      #
+      def self.soft_delete_chunks(ids)
+        return 0 if ids.empty?
+
+        db.transaction do
+          now = Time.now
+          proposition_ids = propositions.from_sources(ids).select_map(:id)
+          all_ids = ids + proposition_ids
+          HTM::Models::RobotNode.where(node_id: all_ids).update(deleted_at: now)
+          HTM::Models::NodeTag.where(node_id: all_ids).update(deleted_at: now)
+          where(id: proposition_ids).update(deleted_at: now)
+          where(id: ids).update(deleted_at: now)
+        end
       end
 
       # Find a node by content hash, or return nil

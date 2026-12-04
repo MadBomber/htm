@@ -49,11 +49,13 @@ class HTM
           HTM.logger.info "GeneratePropositionsJob: Created #{created} proposition nodes from node #{node_id}"
         end
 
-        # Store each new proposition as a node; text already stored (an
-        # earlier extraction, or repeated in this one) is skipped
+        # Store each new proposition as a node. Text already stored (an
+        # earlier extraction, or repeated in this one) is skipped, except a
+        # proposition soft-deleted with its old chunk, which is revived
         def create_proposition_nodes(propositions, source_node_id:, robot_id:)
           propositions.uniq.count do |text|
-            next false if HTM::Models::Node.with_deleted.first(content_hash: HTM::Models::Node.generate_content_hash(text))
+            existing = HTM::Models::Node.with_deleted.first(content_hash: HTM::Models::Node.generate_content_hash(text))
+            next revived?(existing, source_node_id) if existing
 
             prop_node_id = HTM::Models::Node.create(
               content: text,
@@ -65,6 +67,19 @@ class HTM
             HTM::JobAdapter.enqueue(HTM::Jobs::GenerateTagsJob, node_id: prop_node_id)
             true
           end
+        end
+
+        # Restore a soft-deleted proposition and credit it to its new source
+        #
+        # @return [Boolean] true when the node was revived
+        #
+        def revived?(node, source_node_id)
+          metadata = node.metadata.to_h
+          return false unless node.deleted? && metadata['is_proposition']
+
+          node.restore!
+          node.update(metadata: metadata.merge('source_node_id' => source_node_id))
+          true
         end
       end
     end

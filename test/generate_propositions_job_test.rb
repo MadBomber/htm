@@ -39,4 +39,18 @@ class GeneratePropositionsJobTest < Minitest::Test
     end
     assert_equal 1, HTM::Models::Node.where(content: stored).count
   end
+
+  def test_revives_a_proposition_deleted_with_its_old_chunk
+    text = "#{@prefix} revived."
+    old = HTM::Models::Node.create(content: text, token_count: 3, metadata: { is_proposition: true, source_node_id: 0 })
+    old.soft_delete!
+
+    HTM::PropositionService.stub(:extract, [text]) do
+      HTM::Jobs::GeneratePropositionsJob.perform(node_id: @source.id, robot_id: @robot.id)
+    end
+
+    old = HTM::Models::Node[old.id]
+    refute_nil old, "the proposition should be active again"
+    assert_equal @source.id, old.metadata['source_node_id']
+  end
 end

@@ -102,17 +102,18 @@ class HTM
       #
       def refresh(node, chunk)
         changes = self.class.chunk_changes(node, chunk)
+        HTM::Models::Node.with_deleted[node.id].restore! if changes.key?(:deleted_at)
         node.update(changes) if changes.any?
         changes
       end
 
-      # Soft-delete stored chunks no longer in the file
+      # Soft-delete stored chunks no longer in the file, with their propositions
       #
-      # @return [Integer] number of nodes soft-deleted
+      # @return [Integer] number of chunks soft-deleted
       #
       def soft_delete_removed
         removed = @existing_by_hash.values.reject { @matched_hashes.include?(it.content_hash) || it.deleted_at }
-        removed.each(&:soft_delete!).size
+        HTM::Models::Node.soft_delete_chunks(removed.map(&:id))
       end
 
       # Create a node for a chunk

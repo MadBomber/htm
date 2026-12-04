@@ -30,7 +30,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 - **Fiber job backend shared one database connection** - Sequel hands out connections per thread, so concurrent `:fiber` jobs used the same connection and got each other's results (`Node N not found`, `'input' field is required` from an empty embedding input) or hung. `HTM::SequelConfig` now loads Sequel's `fiber_concurrency` extension, giving each fiber its own connection
-- **One duplicate proposition dropped the rest** - `GeneratePropositionsJob` raised on the first proposition whose text was already stored (`content_hash is already taken`), losing the propositions after it. Duplicates, including repeats within one extraction and soft-deleted nodes, are now skipped
+- **One duplicate proposition dropped the rest** - `GeneratePropositionsJob` raised on the first proposition whose text was already stored (`content_hash is already taken`), losing the propositions after it. Duplicates, including repeats within one extraction, are now skipped
+- **Removed file chunks left their propositions behind** - when `htm files load --force` re-chunked a file or `unload_file` removed it, the propositions extracted from the old chunks stayed active and kept turning up in recall. They are now soft-deleted with their chunk, and `Node#restore!` (or the chunk's text returning to the file) brings back the propositions deleted along with it. A proposition the job extracts again from a new chunk is revived and credited to that chunk
 - **Merged nodes kept their old embedding** - `HTM::Robots::Actions.merge_nodes` with new `content` left the stale embedding, which `GenerateEmbeddingJob` then refused to replace. The embedding is cleared, and the embedding and tag jobs are enqueued after the transaction commits so they see the new content
 
 ### Removed
