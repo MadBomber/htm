@@ -164,4 +164,60 @@ class MarkdownChunkerTest < Minitest::Test
     assert_equal 200, custom_chunker.chunk_size
     assert_equal 20, custom_chunker.chunk_overlap
   end
+
+  def long_paragraph
+    (1..12).map { |i| "Sentence #{i} describes clones (VAF, percent blasts) at 4 weeks. b, Panel #{i} shows more." }.join(" ")
+  end
+
+  def test_long_paragraph_splits_at_sentence_ends
+    chunker = HTM::Loaders::MarkdownChunker.new(chunk_size: 200, chunk_overlap: 0)
+    chunks = chunker.chunk(long_paragraph)
+
+    assert chunks.size > 1
+    chunks.each do |chunk|
+      assert chunk.length <= 200, "Chunk too large: #{chunk.length} chars"
+      assert_match(/\A(Sentence|b, Panel)/, chunk)
+      assert chunk.end_with?("."), "Chunk ends mid-sentence: #{chunk[-30..]}"
+    end
+    assert_equal long_paragraph, chunks.join(" ")
+  end
+
+  def test_overlap_carries_whole_sentences
+    chunker = HTM::Loaders::MarkdownChunker.new(chunk_size: 200, chunk_overlap: 40)
+    chunks = chunker.chunk(long_paragraph)
+
+    chunks.each_cons(2) do |previous, following|
+      assert_match(/\A(Sentence|b, Panel)/, following)
+      assert previous.end_with?(following.split(/(?<=\.) /).first), "Overlap should repeat the previous chunk's last sentence"
+    end
+  end
+
+  def test_cursors_point_at_chunk_text
+    text = "# Title\n\nIntro.\n\n## Results\n\n#{long_paragraph}\n\nThe end."
+    chunker = HTM::Loaders::MarkdownChunker.new(chunk_size: 200, chunk_overlap: 40)
+
+    chunker.chunk_with_metadata(text).each do |chunk|
+      assert_equal chunk[:text], text[chunk[:cursor], chunk[:text].length]
+    end
+  end
+
+  def test_heading_joins_the_section_it_introduces
+    text = "Intro paragraph.\n\n## Results\n\n#{long_paragraph}"
+    chunks = HTM::Loaders::MarkdownChunker.new(chunk_size: 200, chunk_overlap: 0).chunk(text)
+
+    assert_equal "Intro paragraph.", chunks.first
+    assert chunks[1].start_with?("## Results\n\nSentence 1 ")
+  end
+
+  def test_sentence_longer_than_chunk_size_splits_between_words
+    sentence = "#{(['word'] * 60).join(' ')}."
+    chunks = HTM::Loaders::MarkdownChunker.new(chunk_size: 50, chunk_overlap: 0).chunk(sentence)
+
+    assert chunks.size > 1
+    chunks.each { |chunk| assert_match(/\A(word ?)+\.?\z/, chunk) }
+  end
+
+  def test_rejects_overlap_not_smaller_than_size
+    assert_raises(ArgumentError) { HTM::Loaders::MarkdownChunker.new(chunk_size: 50, chunk_overlap: 50) }
+  end
 end

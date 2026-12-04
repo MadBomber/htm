@@ -134,12 +134,15 @@ source.frontmatter      # => { "title" => "...", "author" => "...", ... }
 
 ## Chunking Strategy
 
-HTM uses the [Baran gem](https://github.com/baran) with `MarkdownSplitter` for intelligent chunking that respects markdown structure:
+`HTM::Loaders::MarkdownChunker` splits a file into chunks of at most `chunk_size` characters, cutting at the coarsest markdown boundary that makes the pieces fit:
 
-- **Headers**: Chunks break at header boundaries
-- **Code blocks**: Code blocks are kept intact
-- **Horizontal rules**: Natural section breaks
-- **Configurable size**: Control chunk size and overlap
+1. **Headers** (`#` through `######`)
+2. **Closing code fences** and **horizontal rules**
+3. **Blank lines** (paragraphs)
+4. **Sentence ends** (`.`, `!` or `?` followed by a capitalized word or a list/figure label such as `b,`)
+5. **Lines**, then **words**, then raw characters, used only when a single sentence is longer than `chunk_size`
+
+So a long paragraph is split between sentences, never inside one. Adjacent pieces are packed into chunks up to `chunk_size`; the overlap repeats the previous chunk's trailing whole sentences (or paragraphs) that fit in `chunk_overlap`, so chunks still start on a sentence. A heading split from the long section it introduces joins that section's first chunk. Each chunk's `cursor` is its character offset in the file (after the frontmatter is removed).
 
 ### Configuration
 

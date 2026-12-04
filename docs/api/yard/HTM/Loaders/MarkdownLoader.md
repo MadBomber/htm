@@ -9,7 +9,8 @@ Markdown file loader
 
 Loads markdown files into HTM long-term memory with support for:
 *   YAML frontmatter parsing (stored on the file source, not in chunk text)
-*   Paragraph-based chunking
+*   Markdown-aware chunking that cuts at headings, paragraphs and sentence
+    ends
 *   Re-sync on file changes (via mtime comparison)
 *   Duplicate detection via content_hash
 
