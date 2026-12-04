@@ -8056,7 +8056,7 @@
 - <code>file_source_id</code>: ID of the FileSource record
 - <code>chunks_created</code>: Number of new chunks created
 - <code>chunks_updated</code>: Number of existing chunks updated
-- <code>chunks_deleted</code>: Number of chunks removed
+- <code>chunks_deleted</code>: Number of chunks no longer in the file; they are soft-deleted along with the propositions extracted from them, and come back (propositions included) if the text returns
 - <code>skipped</code>: Whether file was skipped (unchanged)</p>
 <div class="language-ruby highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="c1"># Normal load - skips unchanged files</span>
 </span><span id="__span-1-2"><a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a><span class="n">result</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">htm</span><span class="o">.</span><span class="n">load_file</span><span class="p">(</span><span class="s2">"docs/guide.md"</span><span class="p">)</span>
@@ -8114,7 +8114,7 @@
 </span><span id="__span-3-4"><a id="__codelineno-3-4" name="__codelineno-3-4" href="#__codelineno-3-4"></a><span class="k">end</span>
 </span></code></pre></div>
 <h3 id="unload_filepath">unload_file(path)<a class="headerlink" href="#unload_filepath" title="Permanent link">&para;</a></h3>
-<p>Soft deletes all nodes from a file, along with their tag associations and robot links, and removes the file source. Both steps run in one transaction, so if either fails nothing changes. Loading the same content again restores them.</p>
+<p>Soft deletes all nodes from a file, along with their tag associations, robot links and the propositions extracted from them, and removes the file source. Both steps run in one transaction, so if either fails nothing changes. Loading the same content again restores them.</p>
 <div class="language-ruby highlight"><pre><span></span><code><span id="__span-4-1"><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="n">count</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">htm</span><span class="o">.</span><span class="n">unload_file</span><span class="p">(</span><span class="s2">"docs/guide.md"</span><span class="p">)</span>
 </span><span id="__span-4-2"><a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a><span class="nb">puts</span><span class="w"> </span><span class="s2">"Removed </span><span class="si">#{</span><span class="n">count</span><span class="si">}</span><span class="s2"> chunks"</span>
 </span></code></pre></div>
