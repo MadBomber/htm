@@ -2,7 +2,7 @@
 
 |  |  |
 | --- | --- |
-| **Defined in** | lib/htm/mcp/cli.rb, lib/htm/mcp/tools.rb, lib/htm/mcp/server.rb, lib/htm/mcp/resources.rb, lib/htm/mcp/group_tools.rb, lib/htm/mcp/tool_support.rb, lib/htm/mcp/error_suggestion.rb |
+| **Defined in** | lib/htm/mcp/tools.rb, lib/htm/mcp/server.rb, lib/htm/mcp/resources.rb, lib/htm/mcp/group_tools.rb, lib/htm/mcp/tool_support.rb |
 
 ## Constants
 ### `GROUP_TOOLS` <a id="constant-GROUP_TOOLS"></a> <a id="GROUP_TOOLS-constant"></a>

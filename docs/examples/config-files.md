@@ -9,7 +9,7 @@ This example demonstrates HTM's flexible, layered configuration management using
 The configuration example shows:
 
 - Configuration source hierarchy and priority
-- Using `htm_mcp config` to generate config files
+- Using `htm config` to generate config files
 - Environment-specific configuration sections
 - Environment variable overrides with `HTM_*`
 - Custom config file paths with `HTM_CONF`
@@ -52,18 +52,18 @@ HTM_CONF=./custom_config.yml HTM_ENV=test HTM_LOG_LEVEL=warn ruby show_config.rb
 
 ## Generating Config Files
 
-Use the `htm_mcp config` command to output the complete default configuration:
+Use the `htm config` command to output the complete default configuration:
 
 ```bash
 # Create a project config file
-htm_mcp config > ./config/htm.yml
+htm config > ./config/htm.yml
 
 # Create a local overrides file (add to .gitignore)
-htm_mcp config > ./config/htm.local.yml
+htm config > ./config/htm.local.yml
 
 # Create a user-wide XDG config
 mkdir -p ~/.config/htm
-htm_mcp config > ~/.config/htm/htm.yml
+htm config > ~/.config/htm/htm.yml
 ```
 
 ## Example Config Files

@@ -7,10 +7,10 @@
 #   asgard doc yard         # YARD API reference in docs/api/yard/
 #   asgard doc all          # db + yard, then build and serve the site
 
-require_relative "lib/htm/loki" # HTM::LokiSupport
+require_relative "lib/htm/cli/support" # HTM::CLI::Support
 
 class DocCommands < Tasks
-  include HTM::LokiSupport
+  include HTM::CLI::Support
 
   desc "db", "Generate the as-built database documentation in docs/database/ (pgdd + Graphviz)"
   def db

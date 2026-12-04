@@ -419,12 +419,12 @@ The schema is managed through Sequel migrations located in `db/migrate/`:
 
 To apply migrations:
 ```bash
-asgard db migrate
+htm db migrate
 ```
 
 To generate the current schema dump:
 ```bash
-asgard db schema_dump
+htm db schema_dump
 ```
 
 The canonical schema is maintained in `db/schema.sql`.

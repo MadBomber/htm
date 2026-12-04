@@ -53,8 +53,8 @@ class HTM
   # - Invalid YAML syntax in config file
   #
   # @example
-  #   HTM_ENV=staginr asgard db create  # => raises ConfigurationError
-  #   HTM_ENV=defaults asgard db setup  # => raises ConfigurationError
+  #   HTM_ENV=staginr htm db create  # => raises ConfigurationError
+  #   HTM_ENV=defaults htm db setup  # => raises ConfigurationError
   #
   class ConfigurationError < Error; end
 

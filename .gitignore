@@ -82,5 +82,5 @@ config/htm.local.yml
 # asgard quality gate output
 *_output.txt
 
-# asgard tags graph default output
+# htm tags graph default output
 tags_graph.html

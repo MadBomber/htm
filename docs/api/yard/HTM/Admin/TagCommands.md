@@ -4,7 +4,7 @@
 | --- | --- |
 | **Defined in** | lib/htm/admin/tag_commands.rb |
 
-The `asgard tags ...` commands: show, export, rebuild, clean up and repair the
+The `htm tags ...` commands: show, export, rebuild, clean up and repair the
 tag hierarchy
 
 The module functions are the task entry points and the helpers that print

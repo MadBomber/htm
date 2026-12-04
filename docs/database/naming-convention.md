@@ -35,7 +35,7 @@ Without strict enforcement, dangerous misconfigurations can go undetected:
 HTM_ENV=test
 HTM_DATABASE__URL="postgresql://user@host/htm_production"
 
-asgard db drop  # DISASTER: Drops production database!
+htm db drop  # DISASTER: Drops production database!
 ```
 
 With the naming convention enforced, this command fails immediately:
@@ -59,7 +59,7 @@ HTM_ENV=production
 # service.name = "htm" (default)
 HTM_DATABASE__URL="postgresql://user@host/payroll_production"
 
-asgard db setup  # DISASTER: Corrupts payroll application's data!
+htm db setup  # DISASTER: Corrupts payroll application's data!
 ```
 
 With enforcement, this fails:
@@ -79,7 +79,7 @@ Error: Database name does not follow naming convention!
 
 The naming convention is validated at these points:
 
-1. **Every database task** (`asgard db setup`, `migrate`, `drop`, ...): loading HTM's configuration validates it
+1. **Every database command** (`htm db setup`, `migrate`, `drop`, ...): loading HTM's configuration validates it
 2. **Programmatic access** via `HTM.config.validate_database_name!`
 
 ### No Bypass Option
@@ -164,23 +164,23 @@ config.expected_database_name  # => "htm_test"
 config.actual_database_name    # => Extracted from URL or config
 ```
 
-## Asgard Task Validation
+## CLI Validation
 
-All database-related asgard tasks run validation automatically:
+All `htm db` commands run validation automatically:
 
 ```bash
 # These all validate the naming convention first:
-asgard db setup
-asgard db migrate
-asgard db drop
-asgard db reset
-asgard db create
+htm db setup
+htm db migrate
+htm db drop
+htm db reset
+htm db create
 ```
 
 To check the configuration without changing anything:
 
 ```bash
-asgard db verify
+htm db verify
 ```
 
 ## Migration Guide

@@ -213,7 +213,7 @@ Test your database connection:
 
 ```bash
 # From the htm directory
-asgard db verify
+bundle exec bin/htm db verify
 ```
 
 Expected output:
@@ -319,7 +319,7 @@ Now that everything is set up, initialize the HTM database schema:
 
 ```bash
 # Run database setup
-asgard db setup
+bundle exec bin/htm db setup
 ```
 
 This creates all required tables, indexes, views, and triggers. See the [Schema Documentation](schema.md) for details.
@@ -401,7 +401,7 @@ HTM Basic Usage Example
 
 ## Development Tools
 
-HTM's development tasks are [asgard](https://github.com/MadBomber/asgard) tasks in `.loki` files (`gem install asgard`). The repository's `.loki` imports HTM's own tasks from `lib/htm/loki/`, the repo-only `test.loki`, `examples.loki` and `doc.loki`, and the shared tasks from the sibling `dev` repository:
+HTM's development tasks are [asgard](https://github.com/MadBomber/asgard) tasks in `.loki` files (`gem install asgard`). The repository's `.loki` imports the repo-only `test.loki`, `examples.loki` and `doc.loki`, and the shared tasks from the sibling `dev` repository. HTM's operational commands (`db`, `enrich`, `files`, `robots`, `tags`) are subcommands of the `htm` executable; from a checkout run them as `bundle exec bin/htm ...` (see the [Command Line reference](../guides/cli.md)):
 
 ### Available Asgard Tasks
 
@@ -410,8 +410,7 @@ HTM's development tasks are [asgard](https://github.com/MadBomber/asgard) tasks 
 asgard help
 
 # Highlights:
-# asgard db SUBCOMMAND        # HTM database: create, setup, migrate, verify, stats, ...
-# asgard enrich SUBCOMMAND    # process pending embeddings, tags and propositions
+# asgard doc SUBCOMMAND       # YARD, database and MkDocs documentation
 # asgard examples SUBCOMMAND  # run the examples against htm_examples
 # asgard stats                # library and test line counts
 # asgard test [ARGS]          # run the test suite against htm_test
@@ -424,7 +423,7 @@ asgard help
 asgard test
 
 # Test database connection
-asgard db verify
+bundle exec bin/htm db verify
 
 # Run example
 asgard examples
@@ -433,7 +432,10 @@ asgard examples
 asgard stats
 
 # Setup database schema
-asgard db setup
+bundle exec bin/htm db setup
+
+# Show every htm command
+bundle exec bin/htm help
 ```
 
 ## Environment Configuration
@@ -574,7 +576,7 @@ bundle install
 
 ```bash
 # Ensure database is set up
-asgard db setup
+bundle exec bin/htm db setup
 
 # Verify environment variables
 source ~/.bashrc__tiger

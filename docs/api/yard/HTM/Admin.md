@@ -4,7 +4,7 @@
 | --- | --- |
 | **Defined in** | lib/htm/admin.rb, lib/htm/admin/tag_graph.rb, lib/htm/admin/yard_docs.rb, lib/htm/admin/tag_commands.rb, lib/htm/admin/file_commands.rb, lib/htm/admin/enrich_commands.rb, lib/htm/admin/database_commands.rb |
 
-Operational commands behind HTM's asgard tasks (lib/htm/loki/*.loki).
+Operational commands behind the htm command line (lib/htm/cli/*.rb).
 
 Each task is a thin wrapper that parses its arguments and calls one method
 here. The methods write their report to `out` and read any confirmation from

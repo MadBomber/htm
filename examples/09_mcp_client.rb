@@ -12,7 +12,7 @@
 # 1. Set up examples database: asgard examples setup
 # 2. Install LM Studio (https://lmstudio.ai) and start its server: lms server start
 # 3. Download a chat model that supports tool calling: lms get openai/gpt-oss-20b
-# 4. The htm_mcp executable must be available (this client will launch it)
+# 4. The htm executable must be available (this client launches `htm mcp`)
 #
 # Environment:
 #   CHAT_MODEL              - LM Studio model id (default: openai/gpt-oss-20b)
@@ -35,14 +35,14 @@ require 'json'
 # Configuration
 CHAT_PROVIDER   = :lms
 CHAT_MODEL      = ENV.fetch('CHAT_MODEL', 'openai/gpt-oss-20b')
-MCP_SERVER_PATH = File.expand_path('../bin/htm_mcp', __dir__)
+MCP_SERVER_PATH = File.expand_path('../bin/htm', __dir__)
 ENV_ROBOT_NAME  = ENV['HTM_ROBOT_NAME']  # nil if not set, allows prompting
 
 # The HTM MCP server, launched as a child process speaking MCP over stdio.
 # A stdio server inherits only a short list of safe environment variables,
 # so pass along the HTM_* settings (database, providers) and Bundler's.
 class HTMMemoryServer < RubyLLM::MCP
-  command RbConfig.ruby, MCP_SERVER_PATH
+  command RbConfig.ruby, MCP_SERVER_PATH, 'mcp'
   env(**ENV.select { |key, _| key.start_with?('HTM_', 'BUNDLE') || key == 'RUBYOPT' }.transform_keys(&:to_sym))
   timeout 60 # seconds; embedding generation can be slow on a cold model
 end

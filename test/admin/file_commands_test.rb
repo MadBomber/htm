@@ -6,7 +6,7 @@ require 'stringio'
 require 'tmpdir'
 require 'fileutils'
 
-# The helpers behind `asgard files ...` that need no database.
+# The helpers behind `htm files ...` that need no database.
 class FileCommandsHelpersTest < Minitest::Test
   def test_chunk_summary
     result = { chunks_created: 3, chunks_updated: 1, chunks_deleted: 0 }
@@ -57,7 +57,7 @@ class FileCommandsHelpersTest < Minitest::Test
   end
 end
 
-# `asgard files unload` against the test database. Guards the regression
+# `htm files unload` against the test database. Guards the regression
 # where the command branched on unload_file's return value (a chunk count:
 # 0 when nothing matched, and 0 is truthy), so an unknown path still
 # printed "Unloaded:".

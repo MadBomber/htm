@@ -68,9 +68,10 @@ class HTM
 
         guarded do
           results = session_htm.load_directory(path, pattern:, force:).map { load_result(it) }
+          failed, loaded = results.partition { it[:error] }
 
-          success(path:, pattern:, totals: HTM::Admin::FileCommands.load_totals(results.reject { it[:error] }),
-                  errors: results.count { it[:error] }, files: results)
+          success(path:, pattern:, totals: HTM::Admin::FileCommands.load_totals(loaded),
+                  errors: failed.size, files: results)
         end
       end
     end
@@ -137,9 +138,9 @@ class HTM
         log_info "UnloadFileTool called: path=#{path.inspect}"
 
         guarded do
-          source = find_source!(path)
+          file_path = find_source!(path).file_path
 
-          success(file_path: source.file_path, chunks_deleted: session_htm.unload_file(source.file_path))
+          success(file_path:, chunks_deleted: session_htm.unload_file(file_path))
         end
       end
     end

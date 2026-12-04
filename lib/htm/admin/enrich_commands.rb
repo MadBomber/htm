@@ -2,7 +2,7 @@
 
 class HTM
   module Admin
-    # The `asgard enrich ...` commands: catch up on, inspect and redo the
+    # The `htm enrich ...` commands: catch up on, inspect and redo the
     # work HTM's background jobs do for each node (embeddings, tags,
     # propositions).
     module EnrichCommands

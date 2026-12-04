@@ -33,10 +33,10 @@ Every removal is a soft delete, so `htm.restore(id)` undoes any robot decision a
 The supervisor gives every team one batch per cycle. When a whole cycle finds nothing to do, it idles for `robots.idle_seconds` and then looks again. A team that raises an error is logged and benched for one idle period, and the other teams keep working.
 
 ```bash
-asgard robots work                       # every configured team, until Ctrl-C
-asgard robots work consolidator archivist # only these teams
-asgard robots once tag_curator           # one batch, then exit
-asgard robots status                     # cases waiting per team (no LLM calls)
+htm robots work                       # every configured team, until Ctrl-C
+htm robots work consolidator archivist # only these teams
+htm robots once tag_curator           # one batch, then exit
+htm robots status                     # cases waiting per team (no LLM calls)
 ```
 
 Inside a long-running Ruby process:

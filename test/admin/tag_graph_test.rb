@@ -7,7 +7,7 @@ require 'securerandom'
 require 'stringio'
 require 'tmpdir'
 
-# The parts of `asgard tags graph` that need no database.
+# The parts of `htm tags graph` that need no database.
 class TagGraphTest < Minitest::Test
   Graph = HTM::Admin::TagGraph
 
@@ -154,7 +154,7 @@ class TagGraphTest < Minitest::Test
   end
 end
 
-# `asgard tags graph` against the test database.
+# `htm tags graph` against the test database.
 class TagGraphDatabaseTest < Minitest::Test
   def setup
     skip_without_database

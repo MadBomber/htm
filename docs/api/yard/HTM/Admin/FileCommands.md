@@ -4,7 +4,7 @@
 | --- | --- |
 | **Defined in** | lib/htm/admin/file_commands.rb |
 
-The `asgard files ...` commands: load markdown files into long-term memory and
+The `htm files ...` commands: load markdown files into long-term memory and
 keep them in sync
 
 The module functions are the task entry points and the helpers that print

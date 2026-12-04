@@ -5,7 +5,7 @@
 | **Inherits** | Admin::Console |
 | **Defined in** | lib/htm/admin/database_commands.rb |
 
-The `asgard db ...` commands that ask before they destroy anything
+The `htm db ...` commands that ask before they destroy anything
 
 **`@example`**
 ```ruby

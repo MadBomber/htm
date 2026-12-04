@@ -545,7 +545,7 @@ end
 
 # Good:
 # Run once during deployment:
-# asgard db setup -> HTM::Database.setup
+# htm db setup -> HTM::Database.setup
 ```
 
 ### 4. Handle Missing Configuration

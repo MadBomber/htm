@@ -20,21 +20,21 @@ Higher priority sources override values from lower priority sources.
 
 ## Generating a Config File
 
-> **Tip:** Use the `htm_mcp config` command to output the complete default configuration to STDOUT. Redirect it to any location with any filename:
+> **Tip:** Use the `htm config` command to output the complete default configuration to STDOUT. Redirect it to any location with any filename:
 >
 > ```bash
 > # Create a project config file
-> htm_mcp config > ./config/htm.yml
+> htm config > ./config/htm.yml
 >
 > # Create a local overrides file
-> htm_mcp config > ./config/htm.local.yml
+> htm config > ./config/htm.local.yml
 >
 > # Create a user-wide XDG config
 > mkdir -p ~/.config/htm
-> htm_mcp config > ~/.config/htm/htm.yml
+> htm config > ~/.config/htm/htm.yml
 >
 > # Create a custom config for HTM_CONF
-> htm_mcp config > /path/to/my_custom_config.yml
+> htm config > /path/to/my_custom_config.yml
 > ```
 >
 > This gives you a complete, documented template with all available settings that you can customize for your needs.

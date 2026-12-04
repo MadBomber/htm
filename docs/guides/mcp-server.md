@@ -4,7 +4,7 @@ HTM includes a Model Context Protocol (MCP) server that exposes memory capabilit
 
 ## Overview
 
-The MCP server (`bin/htm_mcp`) uses [FastMCP](https://github.com/yjacket/fast-mcp) to expose HTM's memory operations as MCP tools and resources. Any MCP-compatible client can connect to the server and use HTM's memory capabilities.
+The MCP server (`htm mcp`, in `bin/htm`) uses [FastMCP](https://github.com/yjacket/fast-mcp) to expose HTM's memory operations as MCP tools and resources. Any MCP-compatible client can connect to the server and use HTM's memory capabilities.
 
 ### Key Features
 
@@ -32,7 +32,8 @@ Before using the MCP server, ensure you have:
 2. **PostgreSQL database set up**
    ```bash
    export HTM_DATABASE__URL="postgresql://user@localhost:5432/htm_development"
-   htm_mcp setup
+   htm db create
+   htm db setup
    ```
 
 3. **LLM provider configured** (for embeddings and tag extraction)
@@ -54,30 +55,33 @@ Before using the MCP server, ensure you have:
 
 ## Starting the Server
 
-The MCP server uses STDIO transport which is compatible with most MCP clients. When you do a `gem install htm`, the `htm_mcp` executable is placed on your $PATH.
+The MCP server uses STDIO transport which is compatible with most MCP clients. When you do a `gem install htm`, the `htm` executable is placed on your $PATH; `htm mcp` starts the server.
 
 ```bash
-htm_mcp
+htm mcp
+htm mcp --config my_htm.yml    # with a YAML config file (start from `htm config`)
 ```
+
+Running `htm` with no arguments prints the help; it does not start the server. MCP clients launch `htm mcp` themselves (see [Client Configuration](#client-configuration)).
 
 The server logs to STDERR to avoid corrupting the JSON-RPC protocol on STDOUT.
 
-## CLI Commands
+## Managing HTM from the Command Line
 
-The `htm_mcp` executable includes management commands for database setup, diagnostics, and asgard task execution:
+The same `htm` executable manages the database, enrichment, loaded files, robot teams and tags. See the [Command Line reference](cli.md) for every command.
 
 | Command | Description |
 |---------|-------------|
-| `htm_mcp` | Start the MCP server (default) |
-| `htm_mcp server` | Start the MCP server (explicit) |
-| `htm_mcp setup` | Initialize database schema and run migrations |
-| `htm_mcp init` | Alias for setup |
-| `htm_mcp verify` | Verify database connection, extensions, and migration status |
-| `htm_mcp stats` | Show memory statistics (nodes, tags, robots, database size) |
-| `htm_mcp version` | Show HTM version |
-| `htm_mcp help` | Show help with all environment variables |
-| `htm_mcp tasks` | List HTM's asgard tasks (needs the asgard gem) |
-| `htm_mcp tasks <group> <task> [args]` | Run one, e.g. `htm_mcp tasks db stats` |
+| `htm mcp` | Start the MCP server |
+| `htm db setup` | Initialize database schema and run migrations |
+| `htm db verify` | Verify the database connection and pgvector |
+| `htm db status` | Show applied and pending migrations |
+| `htm db stats` | Show record counts, top robots and top tag categories |
+| `htm enrich process_all` | Catch up on missing embeddings, tags and propositions |
+| `htm config` | Print the default configuration (YAML) |
+| `htm env` | List the environment variables that configure HTM |
+| `htm version` | Show HTM version |
+| `htm help [COMMAND]` | Describe the commands, or one command |
 
 ### First-Time Setup
 
@@ -85,81 +89,16 @@ The `htm_mcp` executable includes management commands for database setup, diagno
 # Set your database URL
 export HTM_DATABASE__URL="postgresql://user@localhost:5432/htm_development"
 
-# Initialize the database
-htm_mcp setup
+# Create and initialize the database
+htm db create
+htm db setup
 
 # Verify everything is working
-htm_mcp verify
+htm db verify
 
 # Check memory statistics
-htm_mcp stats
+htm db stats
 ```
-
-### Migration Status
-
-The `verify` command shows migration status with `+` (applied) and `-` (pending) indicators:
-
-```
-Migration Status
---------------------------------------------------------------------------------
-  + 20250101000001_create_schema_migrations
-  + 20250101000002_create_robots
-  + 20250101000003_create_nodes
-  - 20250612000001_add_new_feature
---------------------------------------------------------------------------------
-  3 applied, 1 pending
-```
-
-### Asgard Task Passthrough
-
-`htm_mcp tasks` runs HTM's [asgard](https://github.com/MadBomber/asgard) tasks (the `db`, `enrich`, `files` and `tags` groups shipped in `lib/htm/loki/`) without a `.loki` file: `htm_mcp tasks db stats` runs what `asgard db stats` runs in a project that imports them. It needs the asgard gem (`gem install asgard`).
-
-**List the tasks:**
-
-```bash
-$ htm_mcp tasks
-
-Commands:
-  htm_mcp db SUBCOMMAND        # HTM database: create, setup, migrate, verify...
-  htm_mcp enrich SUBCOMMAND    # HTM node enrichment: process pending embeddi...
-  htm_mcp files SUBCOMMAND     # HTM file loading: load, load_dir, list, info...
-  htm_mcp tags SUBCOMMAND      # HTM tags: tree, mermaid, svg, export, rebuil...
-  ...
-
-$ htm_mcp tasks enrich help
-
-Commands:
-  htm_mcp enrich process_all           # Process all pending embeddings, tags and propositions
-  htm_mcp enrich process_embeddings    # Generate embeddings for nodes that have none
-  htm_mcp enrich process_propositions  # Extract propositions from nodes not yet processed
-  htm_mcp enrich process_tags          # Extract tags for nodes that have none
-  htm_mcp enrich stats                 # Show embedding and tag coverage of the nodes
-  ...
-```
-
-**Run specific tasks:**
-
-```bash
-# Database tasks
-$ htm_mcp tasks db stats
-$ htm_mcp tasks db verify
-$ htm_mcp tasks db purge_all
-
-# Enrichment (background job) tasks
-$ htm_mcp tasks enrich process_all
-$ htm_mcp tasks enrich process_embeddings
-
-# Tag tasks
-$ htm_mcp tasks tags tree
-$ htm_mcp tasks tags tree database   # only tags under database
-
-# File tasks
-$ htm_mcp tasks files list
-$ htm_mcp tasks files load path/to/file.md --force
-$ htm_mcp tasks files sync
-```
-
-Arguments are plain words and options follow the task name, as with `asgard`. See the [Asgard Tasks Reference](../development/asgard-tasks.md) for every task.
 
 ## Tools Reference
 
@@ -1020,7 +959,8 @@ Add to `~/.config/claude/claude_desktop_config.json` (Linux/macOS) or `%APPDATA%
 {
   "mcpServers": {
     "htm-memory": {
-      "command": "htm_mcp",
+      "command": "htm",
+      "args": ["mcp"],
       "env": {
         "HTM_DATABASE__URL": "postgresql://user@localhost:5432/htm_development"
       }
@@ -1029,13 +969,14 @@ Add to `~/.config/claude/claude_desktop_config.json` (Linux/macOS) or `%APPDATA%
 }
 ```
 
-If `htm_mcp` is not in your PATH, use the absolute path:
+If `htm` is not in your PATH, use the absolute path:
 
 ```json
 {
   "mcpServers": {
     "htm-memory": {
-      "command": "/path/to/htm_mcp",
+      "command": "/path/to/htm",
+      "args": ["mcp"],
       "env": {
         "HTM_DATABASE__URL": "postgresql://user@localhost:5432/htm_development"
       }
@@ -1057,7 +998,8 @@ Add to `~/.claude/claude_code_config.json`:
 {
   "mcpServers": {
     "htm-memory": {
-      "command": "htm_mcp",
+      "command": "htm",
+      "args": ["mcp"],
       "env": {
         "HTM_DATABASE__URL": "postgresql://user@localhost:5432/htm_development"
       }
@@ -1087,7 +1029,8 @@ Add to `~/.config/aia/config.yml`:
 ```yaml
 mcp_servers:
   htm-memory:
-    command: htm_mcp
+    command: htm
+    args: ["mcp"]
     env:
       HTM_DATABASE__URL: postgresql://user@localhost:5432/htm_development
 ```
@@ -1097,7 +1040,8 @@ For project-specific configuration, add to `.aia/config.yml` in your project roo
 ```yaml
 mcp_servers:
   htm-memory:
-    command: htm_mcp
+    command: htm
+    args: ["mcp"]
     env:
       HTM_DATABASE__URL: postgresql://user@localhost:5432/my_project_htm
 ```
@@ -1239,7 +1183,7 @@ export HTM_DATABASE__URL="postgresql://user@localhost:5432/htm_development"
 **Error: `could not connect to server`**
 1. Verify PostgreSQL is running
 2. Check your connection URL
-3. Test with: `asgard db verify`
+3. Test with: `htm db verify`
 
 **Error: `extension "vector" does not exist`**
 ```bash
@@ -1252,7 +1196,7 @@ psql htm_development -c "CREATE EXTENSION IF NOT EXISTS pg_trgm;"
 
 **Claude Desktop doesn't show HTM tools:**
 1. Verify the config file path is correct for your OS
-2. Check that `htm_mcp` is in your PATH or use an absolute path
+2. Check that `htm` is in your PATH (or use an absolute path) and that `"args": ["mcp"]` is set
 3. Restart Claude Desktop completely
 4. Check Claude Desktop logs for errors
 
@@ -1281,14 +1225,14 @@ psql htm_development -c "CREATE EXTENSION IF NOT EXISTS pg_trgm;"
 
 Enable verbose logging by checking STDERR output:
 ```bash
-htm_mcp 2>&1 | tee mcp_debug.log
+htm mcp 2>&1 | tee mcp_debug.log
 ```
 
 The server logs all tool calls and errors to STDERR.
 
 ## Environment Variables
 
-Run `htm_mcp help` for a complete list. Key variables:
+Run `htm env` for a complete list. Key variables:
 
 ### Database (required)
 
@@ -1335,3 +1279,4 @@ HTM uses RubyLLM which supports multiple providers. Defaults to LM Studio (`lms`
 - [Adding Memories](adding-memories.md) - Learn about tags and metadata
 - [Recalling Memories](recalling-memories.md) - Search strategies
 - [Multi-Robot Systems](../robots/multi-robot.md) - Working with multiple robots
+- [Command Line (`htm`)](cli.md) - Every `htm` command

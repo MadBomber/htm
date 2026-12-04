@@ -18,7 +18,7 @@
 #   HTM_DATABASE__URL - Database connection URL
 #
 # Usage:
-#   asgard db seed
+#   htm db seed
 #   # or
 #   ruby -r ./lib/htm -e "load 'db/seeds.rb'"
 

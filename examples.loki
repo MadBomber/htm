@@ -6,11 +6,11 @@
 #   asgard examples          # run examples/01_basic_usage.rb
 #   asgard examples all
 
-require_relative "lib/htm/loki" # HTM::LokiSupport
-import "test.loki"              # htm_env_for, env_prefix
+require_relative "lib/htm/cli/support" # HTM::CLI::Support
+import "test.loki"                     # htm_env_for, env_prefix
 
 class ExamplesCommands < Tasks
-  include HTM::LokiSupport
+  include HTM::CLI::Support
 
   default_task :basic
 

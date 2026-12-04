@@ -5,7 +5,7 @@
 | **Inherits** | Admin::Console |
 | **Defined in** | lib/htm/admin/tag_commands.rb |
 
-The `asgard tags ...` commands, reporting to `out`
+The `htm tags ...` commands, reporting to `out`
 
 **`@example`**
 ```ruby

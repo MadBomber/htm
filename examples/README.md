@@ -112,7 +112,7 @@ ruby show_config.rb
 - Source tracing showing origin of each config value
 - `HTM_CONF` environment variable for custom config file paths
 - Environment-specific configuration (`HTM_ENV`)
-- Generating config templates with `htm_mcp config`
+- Generating config templates with `htm config`
 
 **Usage examples:**
 ```bash
@@ -469,7 +469,7 @@ examples/
 ├── 05_timeframe_demo.rb                # Time-based filtering
 ├── 06_example_app/
 │   ├── app.rb                          # Full-featured demo app
-│   └── .loki                           # asgard tasks, importing HTM's
+│   └── .loki                           # asgard tasks (start, bootstrap)
 ├── 07_cli_app/
 │   ├── htm_cli.rb                      # Interactive CLI
 │   └── README.md                       # Detailed CLI documentation

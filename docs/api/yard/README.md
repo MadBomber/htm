@@ -47,21 +47,23 @@ HTM includes a Model Context Protocol server with 23 tools for memory management
 {
   "mcpServers": {
     "htm": {
-      "command": "htm_mcp",
+      "command": "htm",
+      "args": ["mcp"],
       "env": { "HTM_DATABASE__URL": "postgresql://localhost/htm" }
     }
   }
 }
 ```
 
-The `htm_mcp` executable includes CLI commands for database management:
+The `htm` executable also manages memory from the terminal:
 
 ```bash
-htm_mcp setup    # Initialize database schema
-htm_mcp verify   # Check connection and migrations
-htm_mcp stats    # Show memory statistics
-htm_mcp help     # Full help with environment variables
-htm_mcp          # Start MCP server (default)
+htm mcp         # Start the MCP server
+htm db setup    # Initialize database schema
+htm db verify   # Check the connection
+htm db stats    # Show memory statistics
+htm env         # Environment variables
+htm             # Help
 ```
 
 Now your AI assistant can remember and recall across sessions:

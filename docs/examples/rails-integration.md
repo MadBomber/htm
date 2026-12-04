@@ -75,7 +75,7 @@ The HTM gem includes a Rails Railtie (`lib/htm/railtie.rb`) that automatically:
 2. Sets job backend to `:active_job` (or `:inline` in test env)
 3. Verifies database connection in development
 
-HTM's maintenance tasks (`asgard db setup`, `asgard db migrate`, ...) are asgard tasks rather than Rake tasks; import them from the application's `.loki` as described in [Using HTM's Asgard Tasks](../using_asgard_tasks_in_your_app.md).
+HTM's maintenance commands (`htm db setup`, `htm db migrate`, ...) come from the `htm` executable rather than Rake tasks; run them with `bundle exec htm ...` from the application. See the [Command Line reference](../guides/cli.md).
 
 ### Controller Helper
 

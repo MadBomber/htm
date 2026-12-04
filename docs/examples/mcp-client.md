@@ -39,7 +39,7 @@ Describe the server in a `RubyLLM::MCP` subclass. A `command` starts a local ser
 
 ```ruby
 class HTMMemoryServer < RubyLLM::MCP
-  command RbConfig.ruby, File.expand_path('../bin/htm_mcp', __dir__)
+  command RbConfig.ruby, File.expand_path('../bin/htm', __dir__), 'mcp'
   env(**ENV.select { |key, _| key.start_with?('HTM_', 'BUNDLE') }.transform_keys(&:to_sym))
   timeout 60 # seconds
 end

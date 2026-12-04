@@ -2,7 +2,7 @@
 
 class HTM
   module Admin
-    # The `asgard db ...` commands that are more than one HTM::Database call
+    # The `htm db ...` commands that are more than one HTM::Database call
     module DatabaseCommands
       DROP_PROMPT = "Are you sure you want to drop all tables? This cannot be undone! (yes/no): "
 
@@ -308,7 +308,7 @@ class HTM
         counts.merge(created:)
       end
 
-      # The `asgard db ...` commands that ask before they destroy anything
+      # The `htm db ...` commands that ask before they destroy anything
       #
       # @example
       #   HTM::Admin::DatabaseCommands::Console.new(input: StringIO.new("yes\n")).purge_all

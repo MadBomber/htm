@@ -1,7 +1,6 @@
 # frozen_string_literal: true
 
 require_relative "htm/version"
-require_relative "htm/loki"
 require_relative "htm/errors"
 require_relative "htm/config"
 require_relative "htm/circuit_breaker"

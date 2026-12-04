@@ -47,22 +47,26 @@ HTM includes a Model Context Protocol server with 49 tools covering memory, tags
 {
   "mcpServers": {
     "htm": {
-      "command": "htm_mcp",
+      "command": "htm",
+      "args": ["mcp"],
       "env": { "HTM_DATABASE__URL": "postgresql://localhost/htm" }
     }
   }
 }
 ```
 
-The `htm_mcp` executable includes CLI commands for database management:
+The `htm` executable starts the server and manages HTM from the command line:
 
 ```bash
-htm_mcp setup    # Initialize database schema
-htm_mcp verify   # Check connection and migrations
-htm_mcp stats    # Show memory statistics
-htm_mcp help     # Full help with environment variables
-htm_mcp          # Start MCP server (default)
+htm mcp          # Start the MCP server
+htm db setup     # Initialize database schema
+htm db verify    # Check the connection and pgvector
+htm db stats     # Show memory statistics
+htm env          # List the configuration environment variables
+htm help         # Every command (db, enrich, files, robots, tags, ...)
 ```
+
+See the [Command Line reference](https://madbomber.github.io/htm/guides/cli/) for every command.
 
 Now your AI assistant can remember and recall across sessions:
 - Store decisions, preferences, and context
