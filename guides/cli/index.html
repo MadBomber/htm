@@ -571,6 +571,56 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#memory" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Memory
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Memory">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#searching" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Searching
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#storing-and-forgetting" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Storing and Forgetting
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#working-memory-htm-wm" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Working Memory (htm wm)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#configuration-file-c-config" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -665,10 +715,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#robot-teams-htm-robots" class="md-nav__link">
+  <a href="#robots-htm-robots" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Robot Teams (htm robots)
+        Robots (htm robots)
       
     </span>
   </a>
@@ -7635,6 +7685,56 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#memory" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Memory
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Memory">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#searching" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Searching
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#storing-and-forgetting" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Storing and Forgetting
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#working-memory-htm-wm" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Working Memory (htm wm)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#configuration-file-c-config" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -7729,10 +7829,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#robot-teams-htm-robots" class="md-nav__link">
+  <a href="#robots-htm-robots" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Robot Teams (htm robots)
+        Robots (htm robots)
       
     </span>
   </a>
@@ -7873,7 +7973,7 @@
 
 
 <h1 id="command-line-htm">Command Line (<code>htm</code>)<a class="headerlink" href="#command-line-htm" title="Permanent link">&para;</a></h1>
-<p>The <code>htm</code> executable ships with the gem. <code>htm mcp</code> starts the <a href="../mcp-server/">MCP server</a>; the other commands manage the database, enrichment, loaded files, robot teams and tags from the terminal. From a checkout of the HTM repository, run it as <code>bundle exec bin/htm ...</code>.</p>
+<p>The <code>htm</code> executable ships with the gem. <code>htm mcp</code> starts the <a href="../mcp-server/">MCP server</a>; the other commands search, store and forget memories, and manage the database, enrichment, loaded files, robot teams and tags from the terminal. From a checkout of the HTM repository, run it as <code>bundle exec bin/htm ...</code>.</p>
 <div class="language-bash highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>htm<span class="w"> </span><span class="nb">help</span><span class="w">                 </span><span class="c1"># every command</span>
 </span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>htm<span class="w"> </span><span class="nb">help</span><span class="w"> </span>mcp<span class="w">             </span><span class="c1"># one command</span>
 </span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>htm<span class="w"> </span>db<span class="w"> </span><span class="nb">help</span><span class="w">              </span><span class="c1"># one group's commands</span>
@@ -7915,6 +8015,14 @@
 <td>Print a tree of every command</td>
 </tr>
 <tr>
+<td><code>htm recall</code>, <code>remember</code>, <code>show</code>, <code>forget</code>, ...</td>
+<td><a href="#memory">Memory</a></td>
+</tr>
+<tr>
+<td><code>htm wm SUBCOMMAND</code></td>
+<td><a href="#working-memory-htm-wm">Working memory</a></td>
+</tr>
+<tr>
 <td><code>htm db SUBCOMMAND</code></td>
 <td><a href="#database-htm-db">Database</a></td>
 </tr>
@@ -7928,7 +8036,7 @@
 </tr>
 <tr>
 <td><code>htm robots SUBCOMMAND</code></td>
-<td><a href="#robot-teams-htm-robots">Robot teams</a></td>
+<td><a href="#robots-htm-robots">Robots and robot teams</a></td>
 </tr>
 <tr>
 <td><code>htm tags SUBCOMMAND</code></td>
@@ -7937,22 +8045,211 @@
 </tbody>
 </table>
 <p>Running <code>htm</code> with no arguments prints the help; it does not start the server.</p>
+<h2 id="memory">Memory<a class="headerlink" href="#memory" title="Permanent link">&para;</a></h2>
+<p>These commands search, store and change memories as a robot, the same operations the MCP server's tools offer.</p>
+<table>
+<thead>
+<tr>
+<th>Command</th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>recall QUERY...</code> (alias <code>search</code>)</td>
+<td>Search memory; see <a href="#searching">Searching</a></td>
+</tr>
+<tr>
+<td><code>remember [TEXT...] [-t TAG...] [-m KEY:VALUE...]</code></td>
+<td>Store a memory. TEXT is the arguments, or stdin when omitted or <code>-</code>. Its embedding and tags are generated before the command returns</td>
+</tr>
+<tr>
+<td><code>show ID</code></td>
+<td>One memory in full: content, tags, metadata, timestamps, access count, embedding dimension, source file</td>
+</tr>
+<tr>
+<td><code>related ID [-l N] [--min-weight W]</code></td>
+<td>Memories linked through shared tags, strongest link first</td>
+</tr>
+<tr>
+<td><code>forget ID... [--permanent] [-y]</code></td>
+<td>Soft delete memories (<code>htm restore</code> brings them back); <code>--permanent</code> deletes them for good (asks first unless <code>--yes</code>)</td>
+</tr>
+<tr>
+<td><code>forget --matching TEXT [--permanent] [-y]</code></td>
+<td>Forget every memory whose content contains TEXT (case-insensitive)</td>
+</tr>
+<tr>
+<td><code>restore ID...</code></td>
+<td>Restore soft-deleted memories</td>
+</tr>
+<tr>
+<td><code>deleted [-l N]</code></td>
+<td>Soft-deleted memories, newest deletions first</td>
+</tr>
+<tr>
+<td><code>purge [--days N \| --before TIME] [-y]</code></td>
+<td>Permanently delete memories soft-deleted more than N days (default 30) ago, or before an ISO8601 time (asks first)</td>
+</tr>
+<tr>
+<td><code>tag ID TAG...</code></td>
+<td>Add tags (<code>a:b:c</code> also adds <code>a</code> and <code>a:b</code>)</td>
+</tr>
+<tr>
+<td><code>untag ID TAG</code></td>
+<td>Remove one tag</td>
+</tr>
+<tr>
+<td><code>propositions [TEXT...] [--remember]</code></td>
+<td>Break text (or stdin) into atomic factual propositions with the LLM; <code>--remember</code> stores each one</td>
+</tr>
+<tr>
+<td><code>stats</code></td>
+<td>Counts: nodes, enrichment coverage, tags, robots, files, relationships</td>
+</tr>
+</tbody>
+</table>
+<p>Every memory command also takes:</p>
+<table>
+<thead>
+<tr>
+<th>Option</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>-r</code>, <code>--robot NAME</code></td>
+<td>The robot to act as: whose working memory a recall or remember updates. Default <code>$HTM_ROBOT_NAME</code>, else <code>htm_cli</code></td>
+</tr>
+<tr>
+<td><code>--json</code></td>
+<td>Print JSON instead of text (confirmation prompts go to stderr)</td>
+</tr>
+<tr>
+<td><code>--verbose</code></td>
+<td>Log HTM's activity to stderr (warnings are always logged there)</td>
+</tr>
+<tr>
+<td><code>--full</code></td>
+<td>Commands that list memories: print whole contents instead of 300-character previews</td>
+</tr>
+</tbody>
+</table>
+<h3 id="searching">Searching<a class="headerlink" href="#searching" title="Permanent link">&para;</a></h3>
+<p><code>htm recall</code> (or <code>htm search</code>) takes the query as its arguments, or from stdin.</p>
+<table>
+<thead>
+<tr>
+<th>Option</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>-s</code>, <code>--strategy</code></td>
+<td><code>hybrid</code> (default: vector similarity and full-text ranking combined), <code>vector</code> (by meaning; needs embeddings) or <code>fulltext</code> (keywords; works without an LLM)</td>
+</tr>
+<tr>
+<td><code>-l</code>, <code>--limit N</code></td>
+<td>Maximum results (default 10)</td>
+</tr>
+<tr>
+<td><code>-t</code>, <code>--timeframe</code></td>
+<td><code>today</code>, <code>yesterday</code>, <code>last week</code>, <code>few days ago</code>, <code>last month</code>, ...; an ISO8601 date (since then); an ISO8601 range <code>START..END</code>; or <code>auto</code> to take it from the query</td>
+</tr>
+<tr>
+<td><code>-m</code>, <code>--metadata KEY:VALUE...</code></td>
+<td>Only memories whose metadata contains every pair; values that read as JSON (<code>2</code>, <code>true</code>) match that type</td>
+</tr>
+<tr>
+<td><code>--relevance</code></td>
+<td>Rank by composite relevance (semantic, tag, recency, access) and show the score</td>
+</tr>
+<tr>
+<td><code>--boost TAG...</code></td>
+<td>Tags that raise relevance (with <code>--relevance</code>)</td>
+</tr>
+<tr>
+<td><code>--full</code></td>
+<td>Whole contents instead of previews</td>
+</tr>
+</tbody>
+</table>
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>htm<span class="w"> </span>recall<span class="w"> </span>pgvector
+</span><span id="__span-1-2"><a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a>htm<span class="w"> </span>search<span class="w"> </span><span class="s2">"how are embeddings stored"</span><span class="w"> </span>-s<span class="w"> </span>vector<span class="w"> </span>-l<span class="w"> </span><span class="m">5</span><span class="w"> </span>--full
+</span><span id="__span-1-3"><a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a>htm<span class="w"> </span>recall<span class="w"> </span>deployment<span class="w"> </span>-t<span class="w"> </span><span class="s2">"last week"</span><span class="w"> </span>-m<span class="w"> </span>environment:production
+</span><span id="__span-1-4"><a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a>htm<span class="w"> </span>recall<span class="w"> </span><span class="s2">"what did we decide last month about caching"</span><span class="w"> </span>-t<span class="w"> </span>auto
+</span><span id="__span-1-5"><a id="__codelineno-1-5" name="__codelineno-1-5" href="#__codelineno-1-5"></a>htm<span class="w"> </span>recall<span class="w"> </span>postgres<span class="w"> </span>--json<span class="w"> </span><span class="p">|</span><span class="w"> </span>jq<span class="w"> </span><span class="s1">'.results[].id'</span>
+</span><span id="__span-1-6"><a id="__codelineno-1-6" name="__codelineno-1-6" href="#__codelineno-1-6"></a>htm<span class="w"> </span>show<span class="w"> </span><span class="m">42</span>
+</span></code></pre></div>
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>$<span class="w"> </span>htm<span class="w"> </span>recall<span class="w"> </span>pgvector<span class="w"> </span>-s<span class="w"> </span>fulltext<span class="w"> </span>-l<span class="w"> </span><span class="m">2</span>
+</span><span id="__span-2-2"><a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a><span class="m">2</span><span class="w"> </span>memories<span class="w"> </span><span class="k">for</span><span class="w"> </span><span class="s2">"pgvector"</span><span class="w"> </span><span class="o">(</span>fulltext<span class="o">)</span>
+</span><span id="__span-2-3"><a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a>
+</span><span id="__span-2-4"><a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a><span class="o">[</span><span class="m">7724</span><span class="o">]</span><span class="w">  </span><span class="m">2026</span>-12-04<span class="w"> </span><span class="m">14</span>:56<span class="w">  </span>score<span class="w"> </span><span class="m">1</span>.0853
+</span><span id="__span-2-5"><a id="__codelineno-2-5" name="__codelineno-2-5" href="#__codelineno-2-5"></a><span class="w">    </span>tags:<span class="w"> </span>database,<span class="w"> </span>database:relational:postgresql:pgvector
+</span><span id="__span-2-6"><a id="__codelineno-2-6" name="__codelineno-2-6" href="#__codelineno-2-6"></a><span class="w">    </span>PostgreSQL<span class="w"> </span>stores<span class="w"> </span>embeddings<span class="w"> </span>with<span class="w"> </span>pgvector
+</span><span id="__span-2-7"><a id="__codelineno-2-7" name="__codelineno-2-7" href="#__codelineno-2-7"></a>
+</span><span id="__span-2-8"><a id="__codelineno-2-8" name="__codelineno-2-8" href="#__codelineno-2-8"></a><span class="o">[</span><span class="m">129</span><span class="o">]</span><span class="w">  </span><span class="m">2026</span>-01-23<span class="w"> </span><span class="m">00</span>:59<span class="w">  </span>score<span class="w"> </span><span class="m">0</span>.2647
+</span><span id="__span-2-9"><a id="__codelineno-2-9" name="__codelineno-2-9" href="#__codelineno-2-9"></a><span class="w">    </span>tags:<span class="w"> </span>database:postgresql:extensions:pgvector
+</span><span id="__span-2-10"><a id="__codelineno-2-10" name="__codelineno-2-10" href="#__codelineno-2-10"></a><span class="w">    </span>pgvector<span class="w"> </span>debug<span class="w"> </span><span class="nb">test</span><span class="w"> </span>content
+</span></code></pre></div>
+<p>To find memories by tag instead, see <code>htm tags nodes</code> and <code>htm tags topic</code> under <a href="#tags-htm-tags">Tags</a>.</p>
+<h3 id="storing-and-forgetting">Storing and Forgetting<a class="headerlink" href="#storing-and-forgetting" title="Permanent link">&para;</a></h3>
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-3-1"><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a>htm<span class="w"> </span>remember<span class="w"> </span><span class="s2">"The API rate limit is 1000 requests a minute"</span><span class="w"> </span>-t<span class="w"> </span>api:rate-limiting
+</span><span id="__span-3-2"><a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a>htm<span class="w"> </span>remember<span class="w"> </span><span class="s2">"User prefers dark mode"</span><span class="w"> </span>-m<span class="w"> </span>category:preference<span class="w"> </span>priority:high
+</span><span id="__span-3-3"><a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a>git<span class="w"> </span>log<span class="w"> </span>-1<span class="w"> </span>--format<span class="o">=</span>%B<span class="w"> </span><span class="p">|</span><span class="w"> </span>htm<span class="w"> </span>remember<span class="w"> </span>-t<span class="w"> </span>project:htm
+</span><span id="__span-3-4"><a id="__codelineno-3-4" name="__codelineno-3-4" href="#__codelineno-3-4"></a>htm<span class="w"> </span>tag<span class="w"> </span><span class="m">42</span><span class="w"> </span>decision:database
+</span><span id="__span-3-5"><a id="__codelineno-3-5" name="__codelineno-3-5" href="#__codelineno-3-5"></a>htm<span class="w"> </span>forget<span class="w"> </span><span class="m">42</span><span class="w"> </span><span class="m">43</span><span class="w">              </span><span class="c1"># soft delete</span>
+</span><span id="__span-3-6"><a id="__codelineno-3-6" name="__codelineno-3-6" href="#__codelineno-3-6"></a>htm<span class="w"> </span>restore<span class="w"> </span><span class="m">42</span><span class="w"> </span><span class="m">43</span>
+</span><span id="__span-3-7"><a id="__codelineno-3-7" name="__codelineno-3-7" href="#__codelineno-3-7"></a>htm<span class="w"> </span>forget<span class="w"> </span>--matching<span class="w"> </span><span class="s2">"scratch note"</span><span class="w"> </span>--permanent<span class="w"> </span>--yes
+</span><span id="__span-3-8"><a id="__codelineno-3-8" name="__codelineno-3-8" href="#__codelineno-3-8"></a>htm<span class="w"> </span>purge<span class="w"> </span>--days<span class="w"> </span><span class="m">90</span>
+</span></code></pre></div>
+<hr />
+<h2 id="working-memory-htm-wm">Working Memory (<code>htm wm</code>)<a class="headerlink" href="#working-memory-htm-wm" title="Permanent link">&para;</a></h2>
+<p>A robot's working memory is its active context, built up by <code>remember</code> and <code>recall</code> across CLI runs and MCP sessions. These commands take <code>--robot</code>, <code>--json</code> and <code>--verbose</code>.</p>
+<table>
+<thead>
+<tr>
+<th>Command</th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>wm list [--full]</code></td>
+<td>The robot's working memory, most recently remembered first</td>
+</tr>
+<tr>
+<td><code>wm context [-s balanced\|recent\|frequent] [--max-tokens N]</code></td>
+<td>The working memory as one context string for an LLM prompt; the text output is the context alone, ready to pipe</td>
+</tr>
+<tr>
+<td><code>wm clear</code></td>
+<td>Clear the working memory (the memories stay in long-term memory)</td>
+</tr>
+</tbody>
+</table>
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-4-1"><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a>htm<span class="w"> </span>wm<span class="w"> </span>list<span class="w"> </span>--robot<span class="w"> </span>coder
+</span><span id="__span-4-2"><a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a>htm<span class="w"> </span>wm<span class="w"> </span>context<span class="w"> </span>--strategy<span class="w"> </span>recent<span class="w"> </span>&gt;<span class="w"> </span>context.txt
+</span></code></pre></div>
+<hr />
 <h2 id="configuration-file-c-config">Configuration File (<code>-c</code>, <code>--config</code>)<a class="headerlink" href="#configuration-file-c-config" title="Permanent link">&para;</a></h2>
 <p>Every command accepts <code>-c PATH</code> / <code>--config PATH</code> to load a YAML config file. Its <code>defaults</code> section is merged with the section for the current environment, on top of HTM's bundled defaults and environment variables.</p>
-<div class="language-bash highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>htm<span class="w"> </span>config<span class="w"> </span>&gt;<span class="w"> </span>my_htm.yml<span class="w">        </span><span class="c1"># start from the defaults</span>
-</span><span id="__span-1-2"><a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a>htm<span class="w"> </span>mcp<span class="w"> </span>--config<span class="w"> </span>my_htm.yml<span class="w">    </span><span class="c1"># start the MCP server with it</span>
-</span><span id="__span-1-3"><a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a>htm<span class="w"> </span>db<span class="w"> </span>stats<span class="w"> </span>-c<span class="w"> </span>my_htm.yml
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-5-1"><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a>htm<span class="w"> </span>config<span class="w"> </span>&gt;<span class="w"> </span>my_htm.yml<span class="w">        </span><span class="c1"># start from the defaults</span>
+</span><span id="__span-5-2"><a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a>htm<span class="w"> </span>mcp<span class="w"> </span>--config<span class="w"> </span>my_htm.yml<span class="w">    </span><span class="c1"># start the MCP server with it</span>
+</span><span id="__span-5-3"><a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a>htm<span class="w"> </span>db<span class="w"> </span>stats<span class="w"> </span>-c<span class="w"> </span>my_htm.yml
 </span></code></pre></div>
 <p>Without <code>--config</code>, HTM reads its configuration the usual way (bundled defaults, <code>~/.config/htm/htm.yml</code>, <code>./config/htm.yml</code>, <code>HTM_*</code> environment variables). <code>htm env</code> lists the variables; see the <a href="../configuration/">Configuration guide</a>.</p>
 <h2 id="choosing-the-database">Choosing the Database<a class="headerlink" href="#choosing-the-database" title="Permanent link">&para;</a></h2>
 <p>Every <code>db</code>, <code>enrich</code>, <code>files</code>, <code>robots</code> and <code>tags</code> command works on the database of the current environment, <code>HTM_ENV</code> &gt; <code>RAILS_ENV</code> &gt; <code>RACK_ENV</code> &gt; <code>development</code>, named <code>{service}_{environment}</code> (<code>htm_development</code>, <code>htm_test</code>). <code>HTM_DATABASE__URL</code> overrides the connection and must still follow the <a href="../../database/naming-convention/">naming convention</a>.</p>
-<div class="language-bash highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="nv">HTM_ENV</span><span class="o">=</span><span class="nb">test</span><span class="w"> </span>htm<span class="w"> </span>db<span class="w"> </span>create<span class="w">     </span><span class="c1"># creates htm_test</span>
-</span><span id="__span-2-2"><a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a><span class="nv">HTM_ENV</span><span class="o">=</span><span class="nb">test</span><span class="w"> </span>htm<span class="w"> </span>db<span class="w"> </span>setup
-</span><span id="__span-2-3"><a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a><span class="nv">HTM_ENV</span><span class="o">=</span><span class="nb">test</span><span class="w"> </span>htm<span class="w"> </span>db<span class="w"> </span>reset<span class="w"> </span>--yes
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-6-1"><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a><span class="nv">HTM_ENV</span><span class="o">=</span><span class="nb">test</span><span class="w"> </span>htm<span class="w"> </span>db<span class="w"> </span>create<span class="w">     </span><span class="c1"># creates htm_test</span>
+</span><span id="__span-6-2"><a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a><span class="nv">HTM_ENV</span><span class="o">=</span><span class="nb">test</span><span class="w"> </span>htm<span class="w"> </span>db<span class="w"> </span>setup
+</span><span id="__span-6-3"><a id="__codelineno-6-3" name="__codelineno-6-3" href="#__codelineno-6-3"></a><span class="nv">HTM_ENV</span><span class="o">=</span><span class="nb">test</span><span class="w"> </span>htm<span class="w"> </span>db<span class="w"> </span>reset<span class="w"> </span>--yes
 </span></code></pre></div>
 <p>The connection comes from <code>HTM_DATABASE__URL</code> (or the other <code>HTM_DATABASE__*</code> variables), exported in the shell, loaded by direnv from <code>.envrc</code>, or set in a <code>--config</code> file:</p>
-<div class="language-bash highlight"><pre><span></span><code><span id="__span-3-1"><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="nb">export</span><span class="w"> </span><span class="nv">HTM_DATABASE__URL</span><span class="o">=</span><span class="s2">"postgresql://user:password@localhost:5432/htm_development"</span>
-</span><span id="__span-3-2"><a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a>htm<span class="w"> </span>db<span class="w"> </span>info
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-7-1"><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a><span class="nb">export</span><span class="w"> </span><span class="nv">HTM_DATABASE__URL</span><span class="o">=</span><span class="s2">"postgresql://user:password@localhost:5432/htm_development"</span>
+</span><span id="__span-7-2"><a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a>htm<span class="w"> </span>db<span class="w"> </span>info
 </span></code></pre></div>
 <hr />
 <h2 id="database-htm-db">Database (<code>htm db</code>)<a class="headerlink" href="#database-htm-db" title="Permanent link">&para;</a></h2>
@@ -8031,90 +8328,90 @@
 </tbody>
 </table>
 <h3 id="setup">Setup<a class="headerlink" href="#setup" title="Permanent link">&para;</a></h3>
-<div class="language-bash highlight"><pre><span></span><code><span id="__span-4-1"><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a>$<span class="w"> </span>htm<span class="w"> </span>db<span class="w"> </span>create
-</span><span id="__span-4-2"><a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a>$<span class="w"> </span>htm<span class="w"> </span>db<span class="w"> </span>setup
-</span><span id="__span-4-3"><a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a>✓<span class="w"> </span>pgvector<span class="w"> </span>version:<span class="w"> </span><span class="m">0</span>.8.1+
-</span><span id="__span-4-4"><a id="__codelineno-4-4" name="__codelineno-4-4" href="#__codelineno-4-4"></a>✓<span class="w"> </span>pg_trgm<span class="w"> </span>version:<span class="w"> </span><span class="m">1</span>.6
-</span><span id="__span-4-5"><a id="__codelineno-4-5" name="__codelineno-4-5" href="#__codelineno-4-5"></a>Creating<span class="w"> </span>HTM<span class="w"> </span>schema...
-</span><span id="__span-4-6"><a id="__codelineno-4-6" name="__codelineno-4-6" href="#__codelineno-4-6"></a>✓<span class="w"> </span>Schema<span class="w"> </span>created
-</span><span id="__span-4-7"><a id="__codelineno-4-7" name="__codelineno-4-7" href="#__codelineno-4-7"></a>✓<span class="w"> </span>HTM<span class="w"> </span>database<span class="w"> </span>schema<span class="w"> </span>created<span class="w"> </span>successfully
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-8-1"><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a>$<span class="w"> </span>htm<span class="w"> </span>db<span class="w"> </span>create
+</span><span id="__span-8-2"><a id="__codelineno-8-2" name="__codelineno-8-2" href="#__codelineno-8-2"></a>$<span class="w"> </span>htm<span class="w"> </span>db<span class="w"> </span>setup
+</span><span id="__span-8-3"><a id="__codelineno-8-3" name="__codelineno-8-3" href="#__codelineno-8-3"></a>✓<span class="w"> </span>pgvector<span class="w"> </span>version:<span class="w"> </span><span class="m">0</span>.8.1+
+</span><span id="__span-8-4"><a id="__codelineno-8-4" name="__codelineno-8-4" href="#__codelineno-8-4"></a>✓<span class="w"> </span>pg_trgm<span class="w"> </span>version:<span class="w"> </span><span class="m">1</span>.6
+</span><span id="__span-8-5"><a id="__codelineno-8-5" name="__codelineno-8-5" href="#__codelineno-8-5"></a>Creating<span class="w"> </span>HTM<span class="w"> </span>schema...
+</span><span id="__span-8-6"><a id="__codelineno-8-6" name="__codelineno-8-6" href="#__codelineno-8-6"></a>✓<span class="w"> </span>Schema<span class="w"> </span>created
+</span><span id="__span-8-7"><a id="__codelineno-8-7" name="__codelineno-8-7" href="#__codelineno-8-7"></a>✓<span class="w"> </span>HTM<span class="w"> </span>database<span class="w"> </span>schema<span class="w"> </span>created<span class="w"> </span>successfully
 </span></code></pre></div>
 <p><code>db migrate</code> runs only the migrations in <code>db/migrate/</code> not yet recorded in <code>schema_migrations</code>; <code>db status</code> lists both:</p>
-<div class="language-bash highlight"><pre><span></span><code><span id="__span-5-1"><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a>$<span class="w"> </span>htm<span class="w"> </span>db<span class="w"> </span>status
-</span><span id="__span-5-2"><a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a>
-</span><span id="__span-5-3"><a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a>Migration<span class="w"> </span><span class="nv">Status</span>
-</span><span id="__span-5-4"><a id="__codelineno-5-4" name="__codelineno-5-4" href="#__codelineno-5-4"></a><span class="o">================================================================================</span>
-</span><span id="__span-5-5"><a id="__codelineno-5-5" name="__codelineno-5-5" href="#__codelineno-5-5"></a>✓<span class="w"> </span>001_support_variable_dimensions<span class="w"> </span><span class="o">(</span>applied:<span class="w"> </span><span class="m">2025</span>-10-26<span class="w"> </span><span class="m">04</span>:27:15.428951+00<span class="o">)</span>
-</span><span id="__span-5-6"><a id="__codelineno-5-6" name="__codelineno-5-6" href="#__codelineno-5-6"></a>✓<span class="w"> </span>002_ontology_topic_extraction<span class="w"> </span><span class="o">(</span>applied:<span class="w"> </span><span class="m">2025</span>-10-27<span class="w"> </span><span class="m">03</span>:44:15.012345+00<span class="o">)</span>
-</span><span id="__span-5-7"><a id="__codelineno-5-7" name="__codelineno-5-7" href="#__codelineno-5-7"></a>
-</span><span id="__span-5-8"><a id="__codelineno-5-8" name="__codelineno-5-8" href="#__codelineno-5-8"></a>Summary:<span class="w"> </span><span class="m">2</span><span class="w"> </span>applied,<span class="w"> </span><span class="m">0</span><span class="w"> </span><span class="nv">pending</span>
-</span><span id="__span-5-9"><a id="__codelineno-5-9" name="__codelineno-5-9" href="#__codelineno-5-9"></a><span class="o">================================================================================</span>
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-9-1"><a id="__codelineno-9-1" name="__codelineno-9-1" href="#__codelineno-9-1"></a>$<span class="w"> </span>htm<span class="w"> </span>db<span class="w"> </span>status
+</span><span id="__span-9-2"><a id="__codelineno-9-2" name="__codelineno-9-2" href="#__codelineno-9-2"></a>
+</span><span id="__span-9-3"><a id="__codelineno-9-3" name="__codelineno-9-3" href="#__codelineno-9-3"></a>Migration<span class="w"> </span><span class="nv">Status</span>
+</span><span id="__span-9-4"><a id="__codelineno-9-4" name="__codelineno-9-4" href="#__codelineno-9-4"></a><span class="o">================================================================================</span>
+</span><span id="__span-9-5"><a id="__codelineno-9-5" name="__codelineno-9-5" href="#__codelineno-9-5"></a>✓<span class="w"> </span>001_support_variable_dimensions<span class="w"> </span><span class="o">(</span>applied:<span class="w"> </span><span class="m">2025</span>-10-26<span class="w"> </span><span class="m">04</span>:27:15.428951+00<span class="o">)</span>
+</span><span id="__span-9-6"><a id="__codelineno-9-6" name="__codelineno-9-6" href="#__codelineno-9-6"></a>✓<span class="w"> </span>002_ontology_topic_extraction<span class="w"> </span><span class="o">(</span>applied:<span class="w"> </span><span class="m">2025</span>-10-27<span class="w"> </span><span class="m">03</span>:44:15.012345+00<span class="o">)</span>
+</span><span id="__span-9-7"><a id="__codelineno-9-7" name="__codelineno-9-7" href="#__codelineno-9-7"></a>
+</span><span id="__span-9-8"><a id="__codelineno-9-8" name="__codelineno-9-8" href="#__codelineno-9-8"></a>Summary:<span class="w"> </span><span class="m">2</span><span class="w"> </span>applied,<span class="w"> </span><span class="m">0</span><span class="w"> </span><span class="nv">pending</span>
+</span><span id="__span-9-9"><a id="__codelineno-9-9" name="__codelineno-9-9" href="#__codelineno-9-9"></a><span class="o">================================================================================</span>
 </span></code></pre></div>
 <h3 id="information">Information<a class="headerlink" href="#information" title="Permanent link">&para;</a></h3>
-<div class="language-bash highlight"><pre><span></span><code><span id="__span-6-1"><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a>$<span class="w"> </span>htm<span class="w"> </span>db<span class="w"> </span>verify
-</span><span id="__span-6-2"><a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a>Verifying<span class="w"> </span>HTM<span class="w"> </span>database<span class="w"> </span>connection<span class="w"> </span><span class="o">(</span>development<span class="o">)</span>...
-</span><span id="__span-6-3"><a id="__codelineno-6-3" name="__codelineno-6-3" href="#__codelineno-6-3"></a><span class="w">  </span>Host:<span class="w"> </span>localhost
-</span><span id="__span-6-4"><a id="__codelineno-6-4" name="__codelineno-6-4" href="#__codelineno-6-4"></a><span class="w">  </span>Port:<span class="w"> </span><span class="m">5432</span>
-</span><span id="__span-6-5"><a id="__codelineno-6-5" name="__codelineno-6-5" href="#__codelineno-6-5"></a><span class="w">  </span>Database:<span class="w"> </span>htm_development
-</span><span id="__span-6-6"><a id="__codelineno-6-6" name="__codelineno-6-6" href="#__codelineno-6-6"></a><span class="w">  </span>User:<span class="w"> </span>dewayne
-</span><span id="__span-6-7"><a id="__codelineno-6-7" name="__codelineno-6-7" href="#__codelineno-6-7"></a><span class="w">  </span>✓<span class="w"> </span>pgvector<span class="w"> </span>version:<span class="w"> </span><span class="m">0</span>.8.1
-</span><span id="__span-6-8"><a id="__codelineno-6-8" name="__codelineno-6-8" href="#__codelineno-6-8"></a>✓<span class="w"> </span>Connection<span class="w"> </span>successful!
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-10-1"><a id="__codelineno-10-1" name="__codelineno-10-1" href="#__codelineno-10-1"></a>$<span class="w"> </span>htm<span class="w"> </span>db<span class="w"> </span>verify
+</span><span id="__span-10-2"><a id="__codelineno-10-2" name="__codelineno-10-2" href="#__codelineno-10-2"></a>Verifying<span class="w"> </span>HTM<span class="w"> </span>database<span class="w"> </span>connection<span class="w"> </span><span class="o">(</span>development<span class="o">)</span>...
+</span><span id="__span-10-3"><a id="__codelineno-10-3" name="__codelineno-10-3" href="#__codelineno-10-3"></a><span class="w">  </span>Host:<span class="w"> </span>localhost
+</span><span id="__span-10-4"><a id="__codelineno-10-4" name="__codelineno-10-4" href="#__codelineno-10-4"></a><span class="w">  </span>Port:<span class="w"> </span><span class="m">5432</span>
+</span><span id="__span-10-5"><a id="__codelineno-10-5" name="__codelineno-10-5" href="#__codelineno-10-5"></a><span class="w">  </span>Database:<span class="w"> </span>htm_development
+</span><span id="__span-10-6"><a id="__codelineno-10-6" name="__codelineno-10-6" href="#__codelineno-10-6"></a><span class="w">  </span>User:<span class="w"> </span>dewayne
+</span><span id="__span-10-7"><a id="__codelineno-10-7" name="__codelineno-10-7" href="#__codelineno-10-7"></a><span class="w">  </span>✓<span class="w"> </span>pgvector<span class="w"> </span>version:<span class="w"> </span><span class="m">0</span>.8.1
+</span><span id="__span-10-8"><a id="__codelineno-10-8" name="__codelineno-10-8" href="#__codelineno-10-8"></a>✓<span class="w"> </span>Connection<span class="w"> </span>successful!
 </span></code></pre></div>
-<div class="language-bash highlight"><pre><span></span><code><span id="__span-7-1"><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a>$<span class="w"> </span>htm<span class="w"> </span>db<span class="w"> </span>info
-</span><span id="__span-7-2"><a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a>
-</span><span id="__span-7-3"><a id="__codelineno-7-3" name="__codelineno-7-3" href="#__codelineno-7-3"></a>HTM<span class="w"> </span>Database<span class="w"> </span><span class="nv">Information</span>
-</span><span id="__span-7-4"><a id="__codelineno-7-4" name="__codelineno-7-4" href="#__codelineno-7-4"></a><span class="o">================================================================================</span>
-</span><span id="__span-7-5"><a id="__codelineno-7-5" name="__codelineno-7-5" href="#__codelineno-7-5"></a>
-</span><span id="__span-7-6"><a id="__codelineno-7-6" name="__codelineno-7-6" href="#__codelineno-7-6"></a>Connection:
-</span><span id="__span-7-7"><a id="__codelineno-7-7" name="__codelineno-7-7" href="#__codelineno-7-7"></a><span class="w">  </span>Host:<span class="w"> </span>localhost
-</span><span id="__span-7-8"><a id="__codelineno-7-8" name="__codelineno-7-8" href="#__codelineno-7-8"></a><span class="w">  </span>Port:<span class="w"> </span><span class="m">5432</span>
-</span><span id="__span-7-9"><a id="__codelineno-7-9" name="__codelineno-7-9" href="#__codelineno-7-9"></a><span class="w">  </span>Database:<span class="w"> </span>htm_development
-</span><span id="__span-7-10"><a id="__codelineno-7-10" name="__codelineno-7-10" href="#__codelineno-7-10"></a><span class="w">  </span>User:<span class="w"> </span>postgres
-</span><span id="__span-7-11"><a id="__codelineno-7-11" name="__codelineno-7-11" href="#__codelineno-7-11"></a>
-</span><span id="__span-7-12"><a id="__codelineno-7-12" name="__codelineno-7-12" href="#__codelineno-7-12"></a>PostgreSQL<span class="w"> </span>Version:
-</span><span id="__span-7-13"><a id="__codelineno-7-13" name="__codelineno-7-13" href="#__codelineno-7-13"></a><span class="w">  </span>PostgreSQL<span class="w"> </span><span class="m">17</span>.x
-</span><span id="__span-7-14"><a id="__codelineno-7-14" name="__codelineno-7-14" href="#__codelineno-7-14"></a>
-</span><span id="__span-7-15"><a id="__codelineno-7-15" name="__codelineno-7-15" href="#__codelineno-7-15"></a>Extensions:
-</span><span id="__span-7-16"><a id="__codelineno-7-16" name="__codelineno-7-16" href="#__codelineno-7-16"></a><span class="w">  </span>pg_trgm<span class="w"> </span><span class="o">(</span><span class="m">1</span>.6<span class="o">)</span>
-</span><span id="__span-7-17"><a id="__codelineno-7-17" name="__codelineno-7-17" href="#__codelineno-7-17"></a><span class="w">  </span>plpgsql<span class="w"> </span><span class="o">(</span><span class="m">1</span>.0<span class="o">)</span>
-</span><span id="__span-7-18"><a id="__codelineno-7-18" name="__codelineno-7-18" href="#__codelineno-7-18"></a><span class="w">  </span>vector<span class="w"> </span><span class="o">(</span><span class="m">0</span>.8.1+<span class="o">)</span>
-</span><span id="__span-7-19"><a id="__codelineno-7-19" name="__codelineno-7-19" href="#__codelineno-7-19"></a>
-</span><span id="__span-7-20"><a id="__codelineno-7-20" name="__codelineno-7-20" href="#__codelineno-7-20"></a>HTM<span class="w"> </span>Tables:
-</span><span id="__span-7-21"><a id="__codelineno-7-21" name="__codelineno-7-21" href="#__codelineno-7-21"></a><span class="w">  </span>nodes:<span class="w"> </span><span class="m">42</span><span class="w"> </span>rows
-</span><span id="__span-7-22"><a id="__codelineno-7-22" name="__codelineno-7-22" href="#__codelineno-7-22"></a><span class="w">  </span>tags:<span class="w"> </span><span class="m">156</span><span class="w"> </span>rows
-</span><span id="__span-7-23"><a id="__codelineno-7-23" name="__codelineno-7-23" href="#__codelineno-7-23"></a><span class="w">  </span>robots:<span class="w"> </span><span class="m">3</span><span class="w"> </span>rows
-</span><span id="__span-7-24"><a id="__codelineno-7-24" name="__codelineno-7-24" href="#__codelineno-7-24"></a><span class="w">  </span>file_sources:<span class="w"> </span><span class="m">5</span><span class="w"> </span>rows
-</span><span id="__span-7-25"><a id="__codelineno-7-25" name="__codelineno-7-25" href="#__codelineno-7-25"></a><span class="w">  </span>schema_migrations:<span class="w"> </span><span class="m">2</span><span class="w"> </span>rows
-</span><span id="__span-7-26"><a id="__codelineno-7-26" name="__codelineno-7-26" href="#__codelineno-7-26"></a>
-</span><span id="__span-7-27"><a id="__codelineno-7-27" name="__codelineno-7-27" href="#__codelineno-7-27"></a>Database<span class="w"> </span>Size:<span class="w"> </span><span class="m">14</span><span class="w"> </span><span class="nv">MB</span>
-</span><span id="__span-7-28"><a id="__codelineno-7-28" name="__codelineno-7-28" href="#__codelineno-7-28"></a><span class="o">================================================================================</span>
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-11-1"><a id="__codelineno-11-1" name="__codelineno-11-1" href="#__codelineno-11-1"></a>$<span class="w"> </span>htm<span class="w"> </span>db<span class="w"> </span>info
+</span><span id="__span-11-2"><a id="__codelineno-11-2" name="__codelineno-11-2" href="#__codelineno-11-2"></a>
+</span><span id="__span-11-3"><a id="__codelineno-11-3" name="__codelineno-11-3" href="#__codelineno-11-3"></a>HTM<span class="w"> </span>Database<span class="w"> </span><span class="nv">Information</span>
+</span><span id="__span-11-4"><a id="__codelineno-11-4" name="__codelineno-11-4" href="#__codelineno-11-4"></a><span class="o">================================================================================</span>
+</span><span id="__span-11-5"><a id="__codelineno-11-5" name="__codelineno-11-5" href="#__codelineno-11-5"></a>
+</span><span id="__span-11-6"><a id="__codelineno-11-6" name="__codelineno-11-6" href="#__codelineno-11-6"></a>Connection:
+</span><span id="__span-11-7"><a id="__codelineno-11-7" name="__codelineno-11-7" href="#__codelineno-11-7"></a><span class="w">  </span>Host:<span class="w"> </span>localhost
+</span><span id="__span-11-8"><a id="__codelineno-11-8" name="__codelineno-11-8" href="#__codelineno-11-8"></a><span class="w">  </span>Port:<span class="w"> </span><span class="m">5432</span>
+</span><span id="__span-11-9"><a id="__codelineno-11-9" name="__codelineno-11-9" href="#__codelineno-11-9"></a><span class="w">  </span>Database:<span class="w"> </span>htm_development
+</span><span id="__span-11-10"><a id="__codelineno-11-10" name="__codelineno-11-10" href="#__codelineno-11-10"></a><span class="w">  </span>User:<span class="w"> </span>postgres
+</span><span id="__span-11-11"><a id="__codelineno-11-11" name="__codelineno-11-11" href="#__codelineno-11-11"></a>
+</span><span id="__span-11-12"><a id="__codelineno-11-12" name="__codelineno-11-12" href="#__codelineno-11-12"></a>PostgreSQL<span class="w"> </span>Version:
+</span><span id="__span-11-13"><a id="__codelineno-11-13" name="__codelineno-11-13" href="#__codelineno-11-13"></a><span class="w">  </span>PostgreSQL<span class="w"> </span><span class="m">17</span>.x
+</span><span id="__span-11-14"><a id="__codelineno-11-14" name="__codelineno-11-14" href="#__codelineno-11-14"></a>
+</span><span id="__span-11-15"><a id="__codelineno-11-15" name="__codelineno-11-15" href="#__codelineno-11-15"></a>Extensions:
+</span><span id="__span-11-16"><a id="__codelineno-11-16" name="__codelineno-11-16" href="#__codelineno-11-16"></a><span class="w">  </span>pg_trgm<span class="w"> </span><span class="o">(</span><span class="m">1</span>.6<span class="o">)</span>
+</span><span id="__span-11-17"><a id="__codelineno-11-17" name="__codelineno-11-17" href="#__codelineno-11-17"></a><span class="w">  </span>plpgsql<span class="w"> </span><span class="o">(</span><span class="m">1</span>.0<span class="o">)</span>
+</span><span id="__span-11-18"><a id="__codelineno-11-18" name="__codelineno-11-18" href="#__codelineno-11-18"></a><span class="w">  </span>vector<span class="w"> </span><span class="o">(</span><span class="m">0</span>.8.1+<span class="o">)</span>
+</span><span id="__span-11-19"><a id="__codelineno-11-19" name="__codelineno-11-19" href="#__codelineno-11-19"></a>
+</span><span id="__span-11-20"><a id="__codelineno-11-20" name="__codelineno-11-20" href="#__codelineno-11-20"></a>HTM<span class="w"> </span>Tables:
+</span><span id="__span-11-21"><a id="__codelineno-11-21" name="__codelineno-11-21" href="#__codelineno-11-21"></a><span class="w">  </span>nodes:<span class="w"> </span><span class="m">42</span><span class="w"> </span>rows
+</span><span id="__span-11-22"><a id="__codelineno-11-22" name="__codelineno-11-22" href="#__codelineno-11-22"></a><span class="w">  </span>tags:<span class="w"> </span><span class="m">156</span><span class="w"> </span>rows
+</span><span id="__span-11-23"><a id="__codelineno-11-23" name="__codelineno-11-23" href="#__codelineno-11-23"></a><span class="w">  </span>robots:<span class="w"> </span><span class="m">3</span><span class="w"> </span>rows
+</span><span id="__span-11-24"><a id="__codelineno-11-24" name="__codelineno-11-24" href="#__codelineno-11-24"></a><span class="w">  </span>file_sources:<span class="w"> </span><span class="m">5</span><span class="w"> </span>rows
+</span><span id="__span-11-25"><a id="__codelineno-11-25" name="__codelineno-11-25" href="#__codelineno-11-25"></a><span class="w">  </span>schema_migrations:<span class="w"> </span><span class="m">2</span><span class="w"> </span>rows
+</span><span id="__span-11-26"><a id="__codelineno-11-26" name="__codelineno-11-26" href="#__codelineno-11-26"></a>
+</span><span id="__span-11-27"><a id="__codelineno-11-27" name="__codelineno-11-27" href="#__codelineno-11-27"></a>Database<span class="w"> </span>Size:<span class="w"> </span><span class="m">14</span><span class="w"> </span><span class="nv">MB</span>
+</span><span id="__span-11-28"><a id="__codelineno-11-28" name="__codelineno-11-28" href="#__codelineno-11-28"></a><span class="o">================================================================================</span>
 </span></code></pre></div>
 <p><code>db console</code> launches <code>psql</code> with the same connection parameters:</p>
-<div class="language-bash highlight"><pre><span></span><code><span id="__span-8-1"><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a>$<span class="w"> </span>htm<span class="w"> </span>db<span class="w"> </span>console
-</span><span id="__span-8-2"><a id="__codelineno-8-2" name="__codelineno-8-2" href="#__codelineno-8-2"></a><span class="nv">htm_development</span><span class="o">=</span>&gt;<span class="w"> </span>SELECT<span class="w"> </span>COUNT<span class="o">(</span>*<span class="o">)</span><span class="w"> </span>FROM<span class="w"> </span>nodes<span class="p">;</span>
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-12-1"><a id="__codelineno-12-1" name="__codelineno-12-1" href="#__codelineno-12-1"></a>$<span class="w"> </span>htm<span class="w"> </span>db<span class="w"> </span>console
+</span><span id="__span-12-2"><a id="__codelineno-12-2" name="__codelineno-12-2" href="#__codelineno-12-2"></a><span class="nv">htm_development</span><span class="o">=</span>&gt;<span class="w"> </span>SELECT<span class="w"> </span>COUNT<span class="o">(</span>*<span class="o">)</span><span class="w"> </span>FROM<span class="w"> </span>nodes<span class="p">;</span>
 </span></code></pre></div>
 <h3 id="destructive-commands">Destructive Commands<a class="headerlink" href="#destructive-commands" title="Permanent link">&para;</a></h3>
 <p>⚠️ <strong>WARNING</strong>: <code>drop</code>, <code>reset</code>, <code>rebuild_*</code> and <code>purge_all</code> delete data and cannot be undone. Never run <code>drop</code> or <code>reset</code> in production.</p>
 <p><code>db drop</code> and <code>db reset</code> ask you to type <code>yes</code> unless given <code>--yes</code>. <code>db rebuild_embeddings</code> and <code>db rebuild_propositions</code> ask first, then call the configured LLM for every node, so they can take a long time. To fill in only what is missing, use <code>htm enrich process_embeddings</code>, <code>process_tags</code>, <code>process_propositions</code> or <code>process_all</code>.</p>
 <p><code>db purge_all</code> lists what it would delete before asking:</p>
-<div class="language-text highlight"><pre><span></span><code><span id="__span-9-1"><a id="__codelineno-9-1" name="__codelineno-9-1" href="#__codelineno-9-1"></a>HTM Purge All Soft-Deleted Records
-</span><span id="__span-9-2"><a id="__codelineno-9-2" name="__codelineno-9-2" href="#__codelineno-9-2"></a>============================================================
-</span><span id="__span-9-3"><a id="__codelineno-9-3" name="__codelineno-9-3" href="#__codelineno-9-3"></a>
-</span><span id="__span-9-4"><a id="__codelineno-9-4" name="__codelineno-9-4" href="#__codelineno-9-4"></a>Soft-deleted records by table:
-</span><span id="__span-9-5"><a id="__codelineno-9-5" name="__codelineno-9-5" href="#__codelineno-9-5"></a>  nodes                       23
-</span><span id="__span-9-6"><a id="__codelineno-9-6" name="__codelineno-9-6" href="#__codelineno-9-6"></a>  node_tags                   45
-</span><span id="__span-9-7"><a id="__codelineno-9-7" name="__codelineno-9-7" href="#__codelineno-9-7"></a>  robot_nodes                 23
-</span><span id="__span-9-8"><a id="__codelineno-9-8" name="__codelineno-9-8" href="#__codelineno-9-8"></a>
-</span><span id="__span-9-9"><a id="__codelineno-9-9" name="__codelineno-9-9" href="#__codelineno-9-9"></a>Orphaned records:
-</span><span id="__span-9-10"><a id="__codelineno-9-10" name="__codelineno-9-10" href="#__codelineno-9-10"></a>  propositions                 5  (source node no longer exists)
-</span><span id="__span-9-11"><a id="__codelineno-9-11" name="__codelineno-9-11" href="#__codelineno-9-11"></a>  node_tags                    0  (pointing to missing nodes)
-</span><span id="__span-9-12"><a id="__codelineno-9-12" name="__codelineno-9-12" href="#__codelineno-9-12"></a>  robot_nodes                  0  (pointing to missing nodes)
-</span><span id="__span-9-13"><a id="__codelineno-9-13" name="__codelineno-9-13" href="#__codelineno-9-13"></a>  robots                       2  (no associated memory nodes)
-</span><span id="__span-9-14"><a id="__codelineno-9-14" name="__codelineno-9-14" href="#__codelineno-9-14"></a>  ----------------------------------------
-</span><span id="__span-9-15"><a id="__codelineno-9-15" name="__codelineno-9-15" href="#__codelineno-9-15"></a>  Total                       98
-</span><span id="__span-9-16"><a id="__codelineno-9-16" name="__codelineno-9-16" href="#__codelineno-9-16"></a>
-</span><span id="__span-9-17"><a id="__codelineno-9-17" name="__codelineno-9-17" href="#__codelineno-9-17"></a>WARNING: This permanently deletes records and cannot be undone!
-</span><span id="__span-9-18"><a id="__codelineno-9-18" name="__codelineno-9-18" href="#__codelineno-9-18"></a>Type 'yes' to continue with hard delete:
+<div class="language-text highlight"><pre><span></span><code><span id="__span-13-1"><a id="__codelineno-13-1" name="__codelineno-13-1" href="#__codelineno-13-1"></a>HTM Purge All Soft-Deleted Records
+</span><span id="__span-13-2"><a id="__codelineno-13-2" name="__codelineno-13-2" href="#__codelineno-13-2"></a>============================================================
+</span><span id="__span-13-3"><a id="__codelineno-13-3" name="__codelineno-13-3" href="#__codelineno-13-3"></a>
+</span><span id="__span-13-4"><a id="__codelineno-13-4" name="__codelineno-13-4" href="#__codelineno-13-4"></a>Soft-deleted records by table:
+</span><span id="__span-13-5"><a id="__codelineno-13-5" name="__codelineno-13-5" href="#__codelineno-13-5"></a>  nodes                       23
+</span><span id="__span-13-6"><a id="__codelineno-13-6" name="__codelineno-13-6" href="#__codelineno-13-6"></a>  node_tags                   45
+</span><span id="__span-13-7"><a id="__codelineno-13-7" name="__codelineno-13-7" href="#__codelineno-13-7"></a>  robot_nodes                 23
+</span><span id="__span-13-8"><a id="__codelineno-13-8" name="__codelineno-13-8" href="#__codelineno-13-8"></a>
+</span><span id="__span-13-9"><a id="__codelineno-13-9" name="__codelineno-13-9" href="#__codelineno-13-9"></a>Orphaned records:
+</span><span id="__span-13-10"><a id="__codelineno-13-10" name="__codelineno-13-10" href="#__codelineno-13-10"></a>  propositions                 5  (source node no longer exists)
+</span><span id="__span-13-11"><a id="__codelineno-13-11" name="__codelineno-13-11" href="#__codelineno-13-11"></a>  node_tags                    0  (pointing to missing nodes)
+</span><span id="__span-13-12"><a id="__codelineno-13-12" name="__codelineno-13-12" href="#__codelineno-13-12"></a>  robot_nodes                  0  (pointing to missing nodes)
+</span><span id="__span-13-13"><a id="__codelineno-13-13" name="__codelineno-13-13" href="#__codelineno-13-13"></a>  robots                       2  (no associated memory nodes)
+</span><span id="__span-13-14"><a id="__codelineno-13-14" name="__codelineno-13-14" href="#__codelineno-13-14"></a>  ----------------------------------------
+</span><span id="__span-13-15"><a id="__codelineno-13-15" name="__codelineno-13-15" href="#__codelineno-13-15"></a>  Total                       98
+</span><span id="__span-13-16"><a id="__codelineno-13-16" name="__codelineno-13-16" href="#__codelineno-13-16"></a>
+</span><span id="__span-13-17"><a id="__codelineno-13-17" name="__codelineno-13-17" href="#__codelineno-13-17"></a>WARNING: This permanently deletes records and cannot be undone!
+</span><span id="__span-13-18"><a id="__codelineno-13-18" name="__codelineno-13-18" href="#__codelineno-13-18"></a>Type 'yes' to continue with hard delete:
 </span></code></pre></div>
 <hr />
 <h2 id="enrichment-htm-enrich">Enrichment (<code>htm enrich</code>)<a class="headerlink" href="#enrichment-htm-enrich" title="Permanent link">&para;</a></h2>
@@ -8201,14 +8498,15 @@
 </tr>
 </tbody>
 </table>
-<div class="language-bash highlight"><pre><span></span><code><span id="__span-10-1"><a id="__codelineno-10-1" name="__codelineno-10-1" href="#__codelineno-10-1"></a>htm<span class="w"> </span>files<span class="w"> </span>load<span class="w"> </span>docs/guide.md
-</span><span id="__span-10-2"><a id="__codelineno-10-2" name="__codelineno-10-2" href="#__codelineno-10-2"></a>htm<span class="w"> </span>files<span class="w"> </span>load_dir<span class="w"> </span>docs/<span class="w"> </span><span class="s2">"**/*.md"</span><span class="w"> </span>--force
-</span><span id="__span-10-3"><a id="__codelineno-10-3" name="__codelineno-10-3" href="#__codelineno-10-3"></a>htm<span class="w"> </span>files<span class="w"> </span>sync
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-14-1"><a id="__codelineno-14-1" name="__codelineno-14-1" href="#__codelineno-14-1"></a>htm<span class="w"> </span>files<span class="w"> </span>load<span class="w"> </span>docs/guide.md
+</span><span id="__span-14-2"><a id="__codelineno-14-2" name="__codelineno-14-2" href="#__codelineno-14-2"></a>htm<span class="w"> </span>files<span class="w"> </span>load_dir<span class="w"> </span>docs/<span class="w"> </span><span class="s2">"**/*.md"</span><span class="w"> </span>--force
+</span><span id="__span-14-3"><a id="__codelineno-14-3" name="__codelineno-14-3" href="#__codelineno-14-3"></a>htm<span class="w"> </span>files<span class="w"> </span>sync
 </span></code></pre></div>
 <p>See <a href="../file-loading/">Loading Files</a>.</p>
 <hr />
-<h2 id="robot-teams-htm-robots">Robot Teams (<code>htm robots</code>)<a class="headerlink" href="#robot-teams-htm-robots" title="Permanent link">&para;</a></h2>
-<p>The <a href="../robot-teams/">robot teams</a> that maintain long-term memory. TEAMS are any of <code>tag_curator</code>, <code>consolidator</code>, <code>contradiction_detector</code> and <code>archivist</code>; none means <code>robots.teams</code> from the configuration.</p>
+<h2 id="robots-htm-robots">Robots (<code>htm robots</code>)<a class="headerlink" href="#robots-htm-robots" title="Permanent link">&para;</a></h2>
+<p><code>robots list [-l N]</code> lists the robots sharing memory (the hive mind), most recently active first, with their node counts. It takes <code>--json</code>.</p>
+<p>The other commands run the <a href="../robot-teams/">robot teams</a> that maintain long-term memory. TEAMS are any of <code>tag_curator</code>, <code>consolidator</code>, <code>contradiction_detector</code> and <code>archivist</code>; none means <code>robots.teams</code> from the configuration.</p>
 <table>
 <thead>
 <tr>
@@ -8231,13 +8529,14 @@
 </tr>
 </tbody>
 </table>
-<div class="language-bash highlight"><pre><span></span><code><span id="__span-11-1"><a id="__codelineno-11-1" name="__codelineno-11-1" href="#__codelineno-11-1"></a>htm<span class="w"> </span>robots<span class="w"> </span>work
-</span><span id="__span-11-2"><a id="__codelineno-11-2" name="__codelineno-11-2" href="#__codelineno-11-2"></a>htm<span class="w"> </span>robots<span class="w"> </span>once<span class="w"> </span>tag_curator
-</span><span id="__span-11-3"><a id="__codelineno-11-3" name="__codelineno-11-3" href="#__codelineno-11-3"></a>htm<span class="w"> </span>robots<span class="w"> </span>status
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-15-1"><a id="__codelineno-15-1" name="__codelineno-15-1" href="#__codelineno-15-1"></a>htm<span class="w"> </span>robots<span class="w"> </span>list
+</span><span id="__span-15-2"><a id="__codelineno-15-2" name="__codelineno-15-2" href="#__codelineno-15-2"></a>htm<span class="w"> </span>robots<span class="w"> </span>work
+</span><span id="__span-15-3"><a id="__codelineno-15-3" name="__codelineno-15-3" href="#__codelineno-15-3"></a>htm<span class="w"> </span>robots<span class="w"> </span>once<span class="w"> </span>tag_curator
+</span><span id="__span-15-4"><a id="__codelineno-15-4" name="__codelineno-15-4" href="#__codelineno-15-4"></a>htm<span class="w"> </span>robots<span class="w"> </span>status
 </span></code></pre></div>
 <hr />
 <h2 id="tags-htm-tags">Tags (<code>htm tags</code>)<a class="headerlink" href="#tags-htm-tags" title="Permanent link">&para;</a></h2>
-<p>Each export command takes an optional tag prefix.</p>
+<p>The search commands take <code>--json</code> and <code>--robot</code>; the commands that list memories take <code>--full</code>. Each export command takes an optional tag prefix.</p>
 <table>
 <thead>
 <tr>
@@ -8246,6 +8545,30 @@
 </tr>
 </thead>
 <tbody>
+<tr>
+<td><code>tags list [PREFIX]</code></td>
+<td>Every tag (or those under PREFIX) with how many memories carry it</td>
+</tr>
+<tr>
+<td><code>tags search QUERY [--min-similarity S]</code></td>
+<td>Tags whose names resemble QUERY (typo-tolerant trigram match)</td>
+</tr>
+<tr>
+<td><code>tags popular [-l N] [-t TIMEFRAME]</code></td>
+<td>The most used tags</td>
+</tr>
+<tr>
+<td><code>tags pairs [--min-shared N]</code></td>
+<td>Pairs of tags used together on the same memories</td>
+</tr>
+<tr>
+<td><code>tags nodes TAG... [--match any\|all] [-t TIMEFRAME]</code></td>
+<td>Memories carrying any (or all) of the tags, most relevant first</td>
+</tr>
+<tr>
+<td><code>tags topic TOPIC [--exact\|--fuzzy]</code></td>
+<td>Memories under a topic: tags starting with TOPIC, exactly TOPIC, or resembling it</td>
+</tr>
 <tr>
 <td><code>tags tree [PREFIX]</code></td>
 <td>Print the tag hierarchy as a text tree</td>
@@ -8280,33 +8603,37 @@
 </tr>
 </tbody>
 </table>
-<div class="language-bash highlight"><pre><span></span><code><span id="__span-12-1"><a id="__codelineno-12-1" name="__codelineno-12-1" href="#__codelineno-12-1"></a>$<span class="w"> </span>htm<span class="w"> </span>tags<span class="w"> </span>tree<span class="w"> </span>database
-</span><span id="__span-12-2"><a id="__codelineno-12-2" name="__codelineno-12-2" href="#__codelineno-12-2"></a>HTM<span class="w"> </span>Tags<span class="w"> </span>Tree<span class="w"> </span><span class="o">(</span>prefix:<span class="w"> </span>database<span class="o">)</span>
-</span><span id="__span-12-3"><a id="__codelineno-12-3" name="__codelineno-12-3" href="#__codelineno-12-3"></a><span class="o">========================================</span>
-</span><span id="__span-12-4"><a id="__codelineno-12-4" name="__codelineno-12-4" href="#__codelineno-12-4"></a>+--<span class="w"> </span>database
-</span><span id="__span-12-5"><a id="__codelineno-12-5" name="__codelineno-12-5" href="#__codelineno-12-5"></a><span class="w">    </span>+--<span class="w"> </span>postgresql
-</span><span id="__span-12-6"><a id="__codelineno-12-6" name="__codelineno-12-6" href="#__codelineno-12-6"></a><span class="w">        </span>+--<span class="w"> </span>extensions
-</span><span id="__span-12-7"><a id="__codelineno-12-7" name="__codelineno-12-7" href="#__codelineno-12-7"></a>
-</span><span id="__span-12-8"><a id="__codelineno-12-8" name="__codelineno-12-8" href="#__codelineno-12-8"></a>Total<span class="w"> </span>tags:<span class="w"> </span><span class="m">3</span>
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-16-1"><a id="__codelineno-16-1" name="__codelineno-16-1" href="#__codelineno-16-1"></a>htm<span class="w"> </span>tags<span class="w"> </span>search<span class="w"> </span>postgrsql
+</span><span id="__span-16-2"><a id="__codelineno-16-2" name="__codelineno-16-2" href="#__codelineno-16-2"></a>htm<span class="w"> </span>tags<span class="w"> </span>nodes<span class="w"> </span>database:postgresql<span class="w"> </span>performance<span class="w"> </span>--match<span class="w"> </span>all
+</span><span id="__span-16-3"><a id="__codelineno-16-3" name="__codelineno-16-3" href="#__codelineno-16-3"></a>htm<span class="w"> </span>tags<span class="w"> </span>topic<span class="w"> </span>database<span class="w"> </span>-l<span class="w"> </span><span class="m">5</span>
+</span></code></pre></div>
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-17-1"><a id="__codelineno-17-1" name="__codelineno-17-1" href="#__codelineno-17-1"></a>$<span class="w"> </span>htm<span class="w"> </span>tags<span class="w"> </span>tree<span class="w"> </span>database
+</span><span id="__span-17-2"><a id="__codelineno-17-2" name="__codelineno-17-2" href="#__codelineno-17-2"></a>HTM<span class="w"> </span>Tags<span class="w"> </span>Tree<span class="w"> </span><span class="o">(</span>prefix:<span class="w"> </span>database<span class="o">)</span>
+</span><span id="__span-17-3"><a id="__codelineno-17-3" name="__codelineno-17-3" href="#__codelineno-17-3"></a><span class="o">========================================</span>
+</span><span id="__span-17-4"><a id="__codelineno-17-4" name="__codelineno-17-4" href="#__codelineno-17-4"></a>+--<span class="w"> </span>database
+</span><span id="__span-17-5"><a id="__codelineno-17-5" name="__codelineno-17-5" href="#__codelineno-17-5"></a><span class="w">    </span>+--<span class="w"> </span>postgresql
+</span><span id="__span-17-6"><a id="__codelineno-17-6" name="__codelineno-17-6" href="#__codelineno-17-6"></a><span class="w">        </span>+--<span class="w"> </span>extensions
+</span><span id="__span-17-7"><a id="__codelineno-17-7" name="__codelineno-17-7" href="#__codelineno-17-7"></a>
+</span><span id="__span-17-8"><a id="__codelineno-17-8" name="__codelineno-17-8" href="#__codelineno-17-8"></a>Total<span class="w"> </span>tags:<span class="w"> </span><span class="m">3</span>
 </span></code></pre></div>
 <hr />
 <h2 id="common-workflows">Common Workflows<a class="headerlink" href="#common-workflows" title="Permanent link">&para;</a></h2>
-<div class="language-bash highlight"><pre><span></span><code><span id="__span-13-1"><a id="__codelineno-13-1" name="__codelineno-13-1" href="#__codelineno-13-1"></a><span class="c1"># First-time setup</span>
-</span><span id="__span-13-2"><a id="__codelineno-13-2" name="__codelineno-13-2" href="#__codelineno-13-2"></a>htm<span class="w"> </span>db<span class="w"> </span>create
-</span><span id="__span-13-3"><a id="__codelineno-13-3" name="__codelineno-13-3" href="#__codelineno-13-3"></a>htm<span class="w"> </span>db<span class="w"> </span>setup
-</span><span id="__span-13-4"><a id="__codelineno-13-4" name="__codelineno-13-4" href="#__codelineno-13-4"></a>htm<span class="w"> </span>db<span class="w"> </span>seed<span class="w">            </span><span class="c1"># optional sample data</span>
-</span><span id="__span-13-5"><a id="__codelineno-13-5" name="__codelineno-13-5" href="#__codelineno-13-5"></a>htm<span class="w"> </span>db<span class="w"> </span>info
-</span><span id="__span-13-6"><a id="__codelineno-13-6" name="__codelineno-13-6" href="#__codelineno-13-6"></a>
-</span><span id="__span-13-7"><a id="__codelineno-13-7" name="__codelineno-13-7" href="#__codelineno-13-7"></a><span class="c1"># After upgrading HTM</span>
-</span><span id="__span-13-8"><a id="__codelineno-13-8" name="__codelineno-13-8" href="#__codelineno-13-8"></a>htm<span class="w"> </span>db<span class="w"> </span>status
-</span><span id="__span-13-9"><a id="__codelineno-13-9" name="__codelineno-13-9" href="#__codelineno-13-9"></a>htm<span class="w"> </span>db<span class="w"> </span>migrate
-</span><span id="__span-13-10"><a id="__codelineno-13-10" name="__codelineno-13-10" href="#__codelineno-13-10"></a>
-</span><span id="__span-13-11"><a id="__codelineno-13-11" name="__codelineno-13-11" href="#__codelineno-13-11"></a><span class="c1"># Development reset</span>
-</span><span id="__span-13-12"><a id="__codelineno-13-12" name="__codelineno-13-12" href="#__codelineno-13-12"></a>htm<span class="w"> </span>db<span class="w"> </span>reset<span class="w"> </span>--yes
-</span><span id="__span-13-13"><a id="__codelineno-13-13" name="__codelineno-13-13" href="#__codelineno-13-13"></a>htm<span class="w"> </span>db<span class="w"> </span>seed
-</span><span id="__span-13-14"><a id="__codelineno-13-14" name="__codelineno-13-14" href="#__codelineno-13-14"></a>
-</span><span id="__span-13-15"><a id="__codelineno-13-15" name="__codelineno-13-15" href="#__codelineno-13-15"></a><span class="c1"># Production: migrations only, never reset or drop</span>
-</span><span id="__span-13-16"><a id="__codelineno-13-16" name="__codelineno-13-16" href="#__codelineno-13-16"></a>htm<span class="w"> </span>db<span class="w"> </span>migrate
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-18-1"><a id="__codelineno-18-1" name="__codelineno-18-1" href="#__codelineno-18-1"></a><span class="c1"># First-time setup</span>
+</span><span id="__span-18-2"><a id="__codelineno-18-2" name="__codelineno-18-2" href="#__codelineno-18-2"></a>htm<span class="w"> </span>db<span class="w"> </span>create
+</span><span id="__span-18-3"><a id="__codelineno-18-3" name="__codelineno-18-3" href="#__codelineno-18-3"></a>htm<span class="w"> </span>db<span class="w"> </span>setup
+</span><span id="__span-18-4"><a id="__codelineno-18-4" name="__codelineno-18-4" href="#__codelineno-18-4"></a>htm<span class="w"> </span>db<span class="w"> </span>seed<span class="w">            </span><span class="c1"># optional sample data</span>
+</span><span id="__span-18-5"><a id="__codelineno-18-5" name="__codelineno-18-5" href="#__codelineno-18-5"></a>htm<span class="w"> </span>db<span class="w"> </span>info
+</span><span id="__span-18-6"><a id="__codelineno-18-6" name="__codelineno-18-6" href="#__codelineno-18-6"></a>
+</span><span id="__span-18-7"><a id="__codelineno-18-7" name="__codelineno-18-7" href="#__codelineno-18-7"></a><span class="c1"># After upgrading HTM</span>
+</span><span id="__span-18-8"><a id="__codelineno-18-8" name="__codelineno-18-8" href="#__codelineno-18-8"></a>htm<span class="w"> </span>db<span class="w"> </span>status
+</span><span id="__span-18-9"><a id="__codelineno-18-9" name="__codelineno-18-9" href="#__codelineno-18-9"></a>htm<span class="w"> </span>db<span class="w"> </span>migrate
+</span><span id="__span-18-10"><a id="__codelineno-18-10" name="__codelineno-18-10" href="#__codelineno-18-10"></a>
+</span><span id="__span-18-11"><a id="__codelineno-18-11" name="__codelineno-18-11" href="#__codelineno-18-11"></a><span class="c1"># Development reset</span>
+</span><span id="__span-18-12"><a id="__codelineno-18-12" name="__codelineno-18-12" href="#__codelineno-18-12"></a>htm<span class="w"> </span>db<span class="w"> </span>reset<span class="w"> </span>--yes
+</span><span id="__span-18-13"><a id="__codelineno-18-13" name="__codelineno-18-13" href="#__codelineno-18-13"></a>htm<span class="w"> </span>db<span class="w"> </span>seed
+</span><span id="__span-18-14"><a id="__codelineno-18-14" name="__codelineno-18-14" href="#__codelineno-18-14"></a>
+</span><span id="__span-18-15"><a id="__codelineno-18-15" name="__codelineno-18-15" href="#__codelineno-18-15"></a><span class="c1"># Production: migrations only, never reset or drop</span>
+</span><span id="__span-18-16"><a id="__codelineno-18-16" name="__codelineno-18-16" href="#__codelineno-18-16"></a>htm<span class="w"> </span>db<span class="w"> </span>migrate
 </span></code></pre></div>
 <h2 id="troubleshooting">Troubleshooting<a class="headerlink" href="#troubleshooting" title="Permanent link">&para;</a></h2>
 <h3 id="database-configuration-not-found">"Database configuration not found"<a class="headerlink" href="#database-configuration-not-found" title="Permanent link">&para;</a></h3>
