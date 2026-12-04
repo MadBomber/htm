@@ -3,6 +3,7 @@
 |  |  |
 | --- | --- |
 | **Inherits** | Object |
+| **Extended by** | [HTM::CircuitBreaker::Guarded](CircuitBreaker/Guarded.md) |
 | **Defined in** | lib/htm/proposition_service.rb |
 
 Proposition Service - Extracts atomic factual propositions from text
@@ -34,10 +35,15 @@ propositions = HTM::PropositionService.extract(
 Patterns that indicate meta-responses (LLM asking for input instead of
 extracting)
 
+### `REJECTION_LOGS` <a id="constant-REJECTION_LOGS"></a> <a id="REJECTION_LOGS-constant"></a>
+How each logged rejection is reported: [log level, message builder]
+
 ## Public Class Methods
 ### `circuit_breaker()` <a id="method-c-circuit_breaker"></a> <a id="circuit_breaker-class_method"></a>
-Get or create the circuit breaker for proposition service
-- **`@return`** [HTM::CircuitBreaker] The circuit breaker instance
+- **`@return`** [HTM::CircuitBreaker] this service's circuit breaker
+
+### `circuit_breaker_name()` <a id="method-c-circuit_breaker_name"></a> <a id="circuit_breaker_name-class_method"></a>
+- **`@return`** [String] snake_case name of the extending class
 
 ### `extract(content)` <a id="method-c-extract"></a> <a id="extract-class_method"></a>
 Extract propositions from text content
@@ -45,6 +51,11 @@ Extract propositions from text content
 - **`@raise`** [CircuitBreakerOpenError] If circuit breaker is open
 - **`@raise`** [PropositionError] If extraction fails
 - **`@return`** [Array<String>] Array of atomic propositions
+
+### `keep_proposition?(proposition)` <a id="method-c-keep_proposition-3F"></a> <a id="keep_proposition?-class_method"></a>
+Decide whether to keep a proposition, logging why it is dropped
+- **`@param`** `proposition` [String] Proposition to check
+- **`@return`** [Boolean] True if the proposition is valid
 
 ### `max_length()` <a id="method-c-max_length"></a> <a id="max_length-class_method"></a>
 Get maximum character length from config
@@ -67,6 +78,12 @@ Get minimum words from config
 Parse proposition response (handles string or array input)
 - **`@param`** `raw_propositions` [String, Array] Raw response from extractor
 - **`@return`** [Array<String>] Parsed proposition strings
+
+### `rejection_reason(proposition)` <a id="method-c-rejection_reason"></a> <a id="rejection_reason-class_method"></a>
+Why a proposition is not valid
+- **`@param`** `proposition` [String] Proposition to check
+- **`@return`** [Symbol, nil] :too_short, :too_long, :no_words, :few_words,
+:meta_response, or nil when the proposition is valid
 
 ### `reset_circuit_breaker!()` <a id="method-c-reset_circuit_breaker-21"></a> <a id="reset_circuit_breaker!-class_method"></a>
 Reset the circuit breaker (useful for testing)

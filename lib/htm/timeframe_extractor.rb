@@ -30,14 +30,6 @@ class HTM
     # The numeric value for "few" and "recently" without units
     FEW = 3
 
-    # Default unit for "recently" when no time unit is specified
-    DEFAULT_RECENT_UNIT = :days
-
-    # Time unit patterns for matching
-    TIME_UNITS = %w[
-      seconds? minutes? hours? days? weeks? months? years?
-    ].join('|').freeze
-
     # Word-to-number mapping for written numbers
     WORD_NUMBERS = {
       'one' => 1, 'two' => 2, 'three' => 3, 'four' => 4, 'five' => 5,
@@ -55,51 +47,59 @@ class HTM
       'year'   => 31_536_000
     }.freeze
 
-    # Patterns for temporal expressions (order matters - more specific first)
-    # Each pattern should match ORIGINAL text (including "few", "a few")
-    TEMPORAL_PATTERNS = [
-      # "between X and Y" - date ranges
-      /\bbetween\s+(.+?)\s+and\s+(.+?)(?=\s+(?:about|regarding|for|on|with)|$)/i,
+    # Regular expressions that find temporal expressions in a query
+    module Patterns
+      # Time unit patterns for matching
+      TIME_UNITS = %w[
+        seconds? minutes? hours? days? weeks? months? years?
+      ].join('|').freeze
 
-      # "from X to Y" - date ranges
-      /\bfrom\s+(.+?)\s+to\s+(.+?)(?=\s+(?:about|regarding|for|on|with)|$)/i,
+      # Patterns for temporal expressions (order matters - more specific first)
+      # Each pattern should match ORIGINAL text (including "few", "a few")
+      TEMPORAL = [
+        # "between X and Y" - date ranges
+        /\bbetween\s+(.+?)\s+and\s+(.+?)(?=\s+(?:about|regarding|for|on|with)|$)/i,
 
-      # "since X" - from date to now
-      /\bsince\s+(.+?)(?=\s+(?:about|regarding|for|on|with)|$)/i,
+        # "from X to Y" - date ranges
+        /\bfrom\s+(.+?)\s+to\s+(.+?)(?=\s+(?:about|regarding|for|on|with)|$)/i,
 
-      # "before/after X"
-      /\b(before|after)\s+(.+?)(?=\s+(?:about|regarding|for|on|with)|$)/i,
+        # "since X" - from date to now
+        /\bsince\s+(.+?)(?=\s+(?:about|regarding|for|on|with)|$)/i,
 
-      # "in the last/past X units" (including "few", "a few", "several")
-      /\bin\s+the\s+(?:last|past)\s+(?:\d+|few|a\s+few|several)\s+(?:#{TIME_UNITS})/i,
+        # "before/after X"
+        /\b(before|after)\s+(.+?)(?=\s+(?:about|regarding|for|on|with)|$)/i,
 
-      # "weekend before last" / "the weekend before last"
-      /\b(?:the\s+)?weekend\s+before\s+last\b/i,
+        # "in the last/past X units" (including "few", "a few", "several")
+        /\bin\s+the\s+(?:last|past)\s+(?:\d+|few|a\s+few|several)\s+(?:#{TIME_UNITS})/i,
 
-      # "N weekends ago" (numeric or written)
-      /\b(?:\d+|one|two|three|four|five|six|seven|eight|nine|ten|few|a\s+few|several)\s+weekends?\s+ago\b/i,
+        # "weekend before last" / "the weekend before last"
+        /\b(?:the\s+)?weekend\s+before\s+last\b/i,
 
-      # "a few X ago" or "few X ago"
-      /\b(?:a\s+)?few\s+(?:#{TIME_UNITS})\s+ago\b/i,
+        # "N weekends ago" (numeric or written)
+        /\b(?:\d+|one|two|three|four|five|six|seven|eight|nine|ten|few|a\s+few|several)\s+weekends?\s+ago\b/i,
 
-      # "X units ago"
-      /\b\d+\s+(?:#{TIME_UNITS})\s+ago\b/i,
+        # "a few X ago" or "few X ago"
+        /\b(?:a\s+)?few\s+(?:#{TIME_UNITS})\s+ago\b/i,
 
-      # "last/this/next weekend"
-      /\b(?:last|this|next)\s+weekend\b/i,
+        # "X units ago"
+        /\b\d+\s+(?:#{TIME_UNITS})\s+ago\b/i,
 
-      # "last/this/next X" (week, month, year, monday, etc.)
-      /\b(?:last|this|next)\s+(?:week|month|year|monday|tuesday|wednesday|thursday|friday|saturday|sunday)\b/i,
+        # "last/this/next weekend"
+        /\b(?:last|this|next)\s+weekend\b/i,
 
-      # "recently" or "recent" as standalone or with context
-      /\b(?:recently|recent)\b/i,
+        # "last/this/next X" (week, month, year, monday, etc.)
+        /\b(?:last|this|next)\s+(?:week|month|year|monday|tuesday|wednesday|thursday|friday|saturday|sunday)\b/i,
 
-      # Standard time words
-      /\b(?:yesterday|today|tonight|this\s+morning|this\s+afternoon|this\s+evening|last\s+night)\b/i
-    ].freeze
+        # "recently" or "recent" as standalone or with context
+        /\b(?:recently|recent)\b/i,
 
-    # Expressions whose timeframe extends from the start of the period to now
-    THROUGH_NOW_PATTERN = /\A(?:since\s+.+|today|this\s+(?:week|month|year))\z/i
+        # Standard time words
+        /\b(?:yesterday|today|tonight|this\s+morning|this\s+afternoon|this\s+evening|last\s+night)\b/i
+      ].freeze
+
+      # Expressions whose timeframe extends from the start of the period to now
+      THROUGH_NOW = /\A(?:since\s+.+|today|this\s+(?:week|month|year))\z/i
+    end
 
     # Result structure for extracted timeframe
     Result = Struct.new(:query, :timeframe, :original_expression, keyword_init: true)
@@ -114,7 +114,7 @@ class HTM
         return Result.new(query: query, timeframe: nil, original_expression: nil) if query.nil? || query.strip.empty?
 
         # Try each pattern against the ORIGINAL query
-        TEMPORAL_PATTERNS.each do |pattern|
+        Patterns::TEMPORAL.each do |pattern|
           match = query.match(pattern)
           next unless match
 
@@ -144,7 +144,7 @@ class HTM
       def temporal?(query)
         return false if query.nil? || query.strip.empty?
 
-        TEMPORAL_PATTERNS.any? { |pattern| query.match?(pattern) }
+        Patterns::TEMPORAL.any? { |pattern| query.match?(pattern) }
       end
 
       private
@@ -155,10 +155,11 @@ class HTM
       # @return [String] Normalized text
       #
       def normalize_few_keywords(text)
+        few = FEW.to_s
         text
-          .gsub(/\ba\s+few\b/i, FEW.to_s)
-          .gsub(/\bfew\b/i, FEW.to_s)
-          .gsub(/\bseveral\b/i, FEW.to_s)
+          .gsub(/\ba\s+few\b/i, few)
+          .gsub(/\bfew\b/i, few)
+          .gsub(/\bseveral\b/i, few)
       end
 
       # Parse a temporal expression into a timeframe
@@ -179,8 +180,9 @@ class HTM
         normalized    = normalize_few_keywords(expression)
         chronic_expr  = normalized.gsub(/\bin\s+the\s+/i, '')
 
-        if (match = normalized.match(/(?:in\s+the\s+)?(?:last|past)\s+(\d+)\s+(#{TIME_UNITS})/i))
-          return parse_last_x(match[1].to_i, match[2])
+        if (last_x = normalized.match(/(?:in\s+the\s+)?(?:last|past)\s+(\d+)\s+(#{Patterns::TIME_UNITS})/i))
+          count, unit = last_x.captures
+          return parse_last_x(count.to_i, unit)
         end
 
         chronic_parse_expression(chronic_expr)
@@ -216,8 +218,8 @@ class HTM
         options = { week_start: fetch_week_start, context: :past }
         result  = Chronic.parse(expr, guess: false, **options)
 
-        if result.respond_to?(:begin) && result.respond_to?(:end)
-          range_end = expr.match?(THROUGH_NOW_PATTERN) ? Time.now : result.end
+        if result.is_a?(Range)
+          range_end = expr.match?(Patterns::THROUGH_NOW) ? Time.now : result.end
           return result.begin..range_end
         end
 
@@ -233,14 +235,12 @@ class HTM
         Time.new(start_date.year, start_date.month, start_date.day)..now
       end
 
-      def fetch_week_start
-        return HTM.configuration.week_start if defined?(HTM) && HTM.respond_to?(:configuration)
-        :sunday
-      end
+      def fetch_week_start = HTM.configuration.week_start
 
       def last_saturday_before(now)
-        days_since = (now.wday - 6) % 7
-        days_since = 7 if days_since.zero? && now.wday != 6
+        wday = now.wday
+        days_since = (wday - 6) % 7
+        days_since = 7 if days_since.zero? && wday != 6
         Time.new(now.year, now.month, now.day, 0, 0, 0) - (days_since * 86_400)
       end
 
@@ -263,7 +263,7 @@ class HTM
       #
       def parse_recent
         now = Time.now
-        seconds = FEW * (UNIT_SECONDS[DEFAULT_RECENT_UNIT.to_s] || UNIT_SECONDS['day'])
+        seconds = FEW * UNIT_SECONDS['day']
         (now - seconds)..now
       end
 

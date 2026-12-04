@@ -77,7 +77,7 @@ class DatabaseCommandsTest < Minitest::Test
   def test_drop_asks_and_cancels_without_yes
     out = StringIO.new
     HTM::Database.stub(:drop, -> { flunk "dropped without confirmation" }) do
-      assert_nil HTM::Admin::DatabaseCommands.drop(input: StringIO.new("no\n"), out:)
+      assert_nil HTM::Admin::DatabaseCommands::Console.new(input: StringIO.new("no\n"), out:).drop
     end
     assert_includes out.string, "Cancelled."
   end
@@ -85,7 +85,7 @@ class DatabaseCommandsTest < Minitest::Test
   def test_drop_with_confirm_skips_the_prompt
     dropped = false
     HTM::Database.stub(:drop, -> { dropped = true }) do
-      assert_equal :dropped, HTM::Admin::DatabaseCommands.drop(confirm: true, input: StringIO.new, out: StringIO.new)
+      assert_equal :dropped, HTM::Admin::DatabaseCommands.drop(confirm: true)
     end
     assert dropped
   end

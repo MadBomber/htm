@@ -37,16 +37,23 @@ class HTM
         raw
       end
 
-      # Builds the configured teams (or the named ones)
+      # Builds the named teams, or the configured ones when no names are given
       #
       # @param names [Array<String,Symbol>, nil]
       # @return [Array<Team>]
       def teams(names = nil, settings: self.settings)
-        Array(names || settings[:teams]).map do |name|
-          klass = team_classes.fetch(name.to_s) do
-            raise ArgumentError, "unknown robot team: #{name} (have: #{team_classes.keys.join(', ')})"
-          end
-          klass.new(settings: settings)
+        requested = Array(names)
+        requested = Array(settings[:teams]) if requested.empty?
+        requested.map { team_class(it).new(settings:) }
+      end
+
+      # The Team class for a slug
+      #
+      # @raise [ArgumentError] for an unknown team
+      def team_class(name)
+        classes = team_classes
+        classes.fetch(name.to_s) do
+          raise ArgumentError, "unknown robot team: #{name} (have: #{classes.keys.join(', ')})"
         end
       end
 
@@ -97,7 +104,7 @@ class HTM
 
       def deep_symbolize(value)
         case value
-        when Hash then value.to_h { |k, v| [k.to_sym, deep_symbolize(v)] }
+        when Hash then value.transform_keys(&:to_sym).transform_values { deep_symbolize(it) }
         when MywayConfig::ConfigSection then deep_symbolize(value.to_h)
         else value
         end

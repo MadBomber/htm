@@ -32,6 +32,11 @@ Alias for nodes_dataset - used for consistency with "chunks" terminology
 Extract tags from frontmatter
 - **`@return`** [Array<String>] Tag names from frontmatter 'tags' field
 
+### `frontmatter_value(key)` <a id="method-i-frontmatter_value"></a> <a id="frontmatter_value-instance_method"></a>
+Look up a frontmatter key; String and Symbol keys are equivalent
+- **`@param`** `key` [Symbol, String] Frontmatter key
+- **`@return`** [Object, nil] The value, or nil when absent or frontmatter is not a hash
+
 ### `needs_sync?(current_mtime = nil)` <a id="method-i-needs_sync-3F"></a> <a id="needs_sync?-instance_method"></a>
 Check if file needs re-sync based on mtime
 - **`@param`** `current_mtime` [Time, nil] Current file modification time

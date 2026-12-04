@@ -65,8 +65,30 @@ class TagGraphTest < Minitest::Test
     assert_equal({ id: '9', title: 'notes.md', url: 'https://doi.org/10.1/abc', detail: '' }, Graph.source_info(row))
   end
 
+  def test_lineage_and_missing_parents
+    rows = [{ id: 3, metadata: { 'source_node_id' => 2 }, source_id: nil }, { id: 5, metadata: {}, source_id: 9 }]
+    known = Graph.lineage(rows)
+
+    assert_equal({ 3 => { source_id: nil, parent: 2 }, 5 => { source_id: 9, parent: nil } }, known)
+    assert_equal [2], Graph.missing_parents(known.values, known)
+    assert_empty Graph.missing_parents(known.values, known.merge(2 => { source_id: 7, parent: nil }))
+  end
+
+  def test_graph_node_takes_its_source_through_its_parent
+    rows = sample_rows
+    node = Graph.graph_node(rows[:nodes][2], rows, rows[:sources].to_h { [it[:id], it] }, 'med')
+
+    assert_equal({ id: 3, c: 'fact', p: true, s: '7', b: 'genetics', t: %w[med med:genetics:gata1] }, node)
+  end
+
+  def test_written_summary
+    data = { nodes: [1, 2], edges: [1], sources: [] }
+
+    assert_equal ["Tag graph written to: g.html", "Nodes: 2, links: 1, sources: 0"], Graph.written_summary('g.html', data)
+  end
+
   def test_build_shapes_nodes_branches_sources_and_edges
-    data = Graph.build(prefix: 'med', **sample_rows)
+    data = Graph.build(sample_rows, prefix: 'med')
 
     assert_equal({ prefix: 'med' }, data[:meta])
     assert_equal %w[genetics cardiology], data[:branches]
@@ -163,7 +185,7 @@ class TagGraphDatabaseTest < Minitest::Test
     Dir.mktmpdir do |dir|
       path = File.join(dir, 'graph.html')
       out = StringIO.new
-      HTM::Admin::TagGraph.write(@prefix, path:, d3: nil, out:)
+      HTM::Admin::TagGraph.write(@prefix, path:, d3_js: nil, out:)
 
       data = JSON.parse(File.read(path)[%r{<script type="application/json" id="graph-data">(.*?)</script>}m, 1])
       assert_equal(@nodes.map(&:id).sort, data['nodes'].map { it['id'] }.sort)
@@ -176,7 +198,7 @@ class TagGraphDatabaseTest < Minitest::Test
   def test_write_reports_an_unknown_prefix
     out = StringIO.new
 
-    assert_nil HTM::Admin::TagGraph.write("#{@prefix}-none", path: '/nonexistent/x.html', d3: nil, out:)
+    assert_nil HTM::Admin::TagGraph.write("#{@prefix}-none", path: '/nonexistent/x.html', d3_js: nil, out:)
     assert_includes out.string, 'No nodes tagged under'
   end
 

@@ -70,10 +70,7 @@ class GuardedServicesTest < Minitest::Test
 
   def test_health_check_reports_an_open_proposition_breaker
     trip(HTM::PropositionService.circuit_breaker)
-    checks = {}
-    issues = []
-
-    HTM::Observability.send(:check_circuit_breakers, checks, issues)
+    checks, issues = HTM::Observability.send(:circuit_breaker_health)
 
     assert_equal false, checks[:proposition_circuit]
     assert_equal true, checks[:embedding_circuit]

@@ -144,4 +144,30 @@ class ObservabilityTest < Minitest::Test
     assert_equal 0, stats[:sample_count]
     refute stats.key?(:avg_ms)
   end
+
+  def test_pool_status_by_waiting_threads
+    assert_equal :healthy, HTM::Observability.send(:pool_status, 10, 0)
+    assert_equal :critical, HTM::Observability.send(:pool_status, 10, 3)
+    assert_equal :exhausted, HTM::Observability.send(:pool_status, 10, 6)
+  end
+
+  def test_pool_stats_reports_utilization_from_waiting_threads
+    stats = HTM::Observability.send(:pool_stats, 10, 10, 2)
+
+    assert_equal 20.0, stats[:utilization]
+    assert_equal :critical, stats[:status]
+    assert_equal 0.0, HTM::Observability.send(:pool_stats, 10, 10, 0)[:utilization]
+  end
+
+  def test_circuit_result_flags_an_open_breaker
+    assert_equal [[:tag_circuit, true], nil],
+                 HTM::Observability.send(:circuit_result, :tag_service, { state: :closed })
+    assert_equal [[:tag_circuit, false], 'Tag service circuit breaker open'],
+                 HTM::Observability.send(:circuit_result, :tag_service, { state: :open })
+  end
+
+  def test_percentile_interpolates_between_samples
+    assert_equal 2.5, HTM::Observability.send(:percentile, [1.0, 2.0, 3.0, 4.0], 50)
+    assert_equal 3.0, HTM::Observability.send(:percentile, [1.0, 2.0, 3.0, 4.0, 5.0], 50)
+  end
 end

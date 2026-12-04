@@ -33,13 +33,13 @@ class FileCommandsHelpersTest < Minitest::Test
   end
 
   def test_load_rejects_a_missing_file
-    error = assert_raises(HTM::Admin::Error) { HTM::Admin::FileCommands.load("/no/such/file.md", out: StringIO.new) }
+    error = assert_raises(HTM::Admin::Error) { HTM::Admin::FileCommands::Console.new(out: StringIO.new).load("/no/such/file.md") }
 
     assert_includes error.message, "File not found: /no/such/file.md"
   end
 
   def test_load_dir_rejects_a_missing_directory
-    assert_raises(HTM::Admin::Error) { HTM::Admin::FileCommands.load_dir("/no/such/dir", out: StringIO.new) }
+    assert_raises(HTM::Admin::Error) { HTM::Admin::FileCommands::Console.new(out: StringIO.new).load_dir("/no/such/dir") }
   end
 
   def test_sync_state
@@ -82,7 +82,7 @@ class FileCommandsUnloadTest < Minitest::Test
     path = File.join(@temp_dir, 'never_loaded.md')
     out = StringIO.new
 
-    assert_equal 0, HTM::Admin::FileCommands.unload(path, out:, memory: @htm)
+    assert_equal 0, HTM::Admin::FileCommands::Console.new(out:, memory: @htm).unload(path)
     assert_includes out.string, "File not found: #{path}"
     refute_includes out.string, "Unloaded:"
   end
@@ -93,7 +93,7 @@ class FileCommandsUnloadTest < Minitest::Test
     @htm.load_file(path, force: true)
     out = StringIO.new
 
-    assert_predicate HTM::Admin::FileCommands.unload(path, out:, memory: @htm), :positive?
+    assert_predicate HTM::Admin::FileCommands::Console.new(out:, memory: @htm).unload(path), :positive?
     assert_match(/Unloaded: #{Regexp.escape(path)} \(\d+ chunks\)/, out.string)
   end
 
@@ -102,8 +102,8 @@ class FileCommandsUnloadTest < Minitest::Test
     File.write(path, "# Info\n\nSomething to load.")
     out = StringIO.new
 
-    result = HTM::Admin::FileCommands.load(path, force: true, out:, memory: @htm)
-    source = HTM::Admin::FileCommands.info(path, out:)
+    result = HTM::Admin::FileCommands::Console.new(out:, memory: @htm).load(path, force: true)
+    source = HTM::Admin::FileCommands::Console.new(out:).info(path)
 
     assert_equal result[:file_source_id], source.id
     assert_includes out.string, "Loaded successfully:"

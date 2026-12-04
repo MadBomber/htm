@@ -1,5 +1,10 @@
 # frozen_string_literal: true
 
+require 'forwardable'
+require_relative 'robot_group/membership'
+require_relative 'robot_group/working_memory_ledger'
+require_relative 'robot_group/cache_sync'
+
 class HTM
   # Coordinates multiple robots with shared working memory and automatic failover.
   #
@@ -37,17 +42,59 @@ class HTM
   # @see HTM::WorkingMemoryChannel Low-level pub/sub mechanism
   #
   class RobotGroup
+    extend Forwardable
+
     # Name of the robot group
     # @return [String]
     attr_reader :name
 
-    # Maximum token budget for working memory
-    # @return [Integer]
-    attr_reader :max_tokens
-
     # The pub/sub channel used for real-time synchronization
     # @return [HTM::WorkingMemoryChannel]
     attr_reader :channel
+
+    # @!method max_tokens
+    #   Maximum token budget for working memory
+    #   @return [Integer]
+    # @!method member?(robot_name)
+    #   @return [Boolean] true if robot_name is an active or passive member
+    # @!method active?(robot_name)
+    #   @return [Boolean] true if robot_name is an active member
+    # @!method passive?(robot_name)
+    #   @return [Boolean] true if robot_name is a passive member
+    # @!method member_ids
+    #   @return [Array<Integer>] Database IDs of all members
+    # @!method active_robot_names
+    #   @return [Array<String>] Names of the active members
+    # @!method passive_robot_names
+    #   @return [Array<String>] Names of the passive members
+    # @!method remove(robot_name)
+    #   Removes a robot from the group and clears its working memory flags.
+    #   Does nothing if robot_name is not a member.
+    #   @return [Integer, nil]
+    # @!method promote(robot_name)
+    #   Promotes a passive robot to active status.
+    #   @raise [ArgumentError] if robot_name is not a passive member
+    # @!method demote(robot_name)
+    #   Demotes an active robot to passive status.
+    #   @raise [ArgumentError] if robot_name is not active or is the last active robot
+    # @!method failover!
+    #   Promotes the first passive robot to active.
+    #   @return [String] Name of the promoted robot
+    #   @raise [RuntimeError] if no passive robots are available
+    def_delegators :@members, :max_tokens, :member?, :active?, :passive?, :member_ids,
+                   :active_robot_names, :passive_robot_names, :remove, :promote, :demote, :failover!
+
+    # @!method working_memory_contents
+    #   Nodes in any member's working memory, newest first.
+    #   @return [Sequel::Dataset]
+    # @!method in_sync?
+    #   @return [Boolean] true when every member's working memory holds the same nodes
+    def_delegator :ledger, :contents, :working_memory_contents
+    def_delegator :ledger, :in_sync?
+
+    # @!method sync_stats
+    #   @return [Hash] Copy of { nodes_synced:, evictions_synced: }
+    def_delegator :@sync, :stats, :sync_stats
 
     # Creates a new robot group with optional initial members.
     #
@@ -58,7 +105,7 @@ class HTM
     # @param active [Array<String>] Names of robots to add as active members
     # @param passive [Array<String>] Names of robots to add as passive (standby) members
     # @param max_tokens [Integer] Maximum token budget for shared working memory
-    # @param db_config [Hash, nil] PostgreSQL connection config (defaults to HTM::Database.default_config)
+    # @param db_config [Hash] PostgreSQL connection config (defaults to HTM::Database.default_config)
     #
     # @example Create a group with one active and one passive robot
     #   group = HTM::RobotGroup.new(
@@ -73,27 +120,18 @@ class HTM
     #   group.add_active('agent-1')
     #   group.add_passive('agent-2')
     #
-    def initialize(name:, active: [], passive: [], max_tokens: 4000, db_config: nil)
-      @name           = name
-      @max_tokens     = max_tokens
-      @active_robots  = {} # name => HTM instance
-      @passive_robots = {} # name => HTM instance
-      @sync_stats     = { nodes_synced: 0, evictions_synced: 0 }
-      @mutex          = Mutex.new
+    def initialize(name:, active: [], passive: [], max_tokens: 4000, db_config: HTM::Database.default_config)
+      @name    = name
+      @members = Membership.new(max_tokens: max_tokens)
+      @sync    = CacheSync.new(@members)
+      @channel = HTM::WorkingMemoryChannel.new(name, db_config)
 
-      # Setup pub/sub channel for real-time sync
-      @db_config  = db_config || HTM::Database.default_config
-      @channel    = HTM::WorkingMemoryChannel.new(name, @db_config)
-
-      # Subscribe to working memory changes
-      setup_sync_listener
-
-      # Start listening for notifications
+      # Apply other robots' working memory changes to our members' caches
+      @channel.on_change { |event, node_id, origin_robot_id| @sync.handle(event, node_id, origin_robot_id) }
       @channel.start_listening
 
-      # Initialize robots
-      active.each  { |robot_name| add_active(robot_name) }
-      passive.each { |robot_name| add_passive(robot_name) }
+      active.each  { add_active(it) }
+      passive.each { add_passive(it) }
     end
 
     # Shuts down the group by stopping the listener thread.
@@ -103,14 +141,9 @@ class HTM
     #
     # @return [void]
     #
-    # @example
-    #   group.shutdown
-    #
     def shutdown
       @channel.stop_listening
     end
-
-    # @!group Membership Management
 
     # Adds a robot as an active member of the group.
     #
@@ -121,182 +154,18 @@ class HTM
     # @return [Integer] The robot's database ID
     # @raise [ArgumentError] if robot_name is already a member
     #
-    # @example
-    #   robot_id = group.add_active('new-agent')
-    #   puts "Added robot with ID: #{robot_id}"
-    #
-    def add_active(robot_name)
-      raise ArgumentError, "#{robot_name} is already a member" if member?(robot_name)
-
-      htm = HTM.new(robot_name: robot_name, working_memory_size: @max_tokens)
-      @active_robots[robot_name] = htm
-
-      # Sync existing shared working memory to new member
-      sync_robot(robot_name) if member_ids.length > 1
-
-      htm.robot_id
-    end
+    def add_active(robot_name) = enrolled(@members.add_active(robot_name))
 
     # Adds a robot as a passive (standby) member of the group.
     #
-    # Passive robots maintain synchronized working memory but don't actively
-    # participate in conversations. They serve as warm standbys for failover.
+    # Passive robots maintain synchronized working memory but don't handle
+    # queries directly. They serve as hot standbys for failover.
     #
     # @param robot_name [String] Unique name for the robot
     # @return [Integer] The robot's database ID
     # @raise [ArgumentError] if robot_name is already a member
     #
-    # @example
-    #   robot_id = group.add_passive('standby-agent')
-    #
-    def add_passive(robot_name)
-      raise ArgumentError, "#{robot_name} is already a member" if member?(robot_name)
-
-      htm = HTM.new(robot_name: robot_name, working_memory_size: @max_tokens)
-      @passive_robots[robot_name] = htm
-
-      # Sync existing shared working memory to new member
-      sync_robot(robot_name) if member_ids.length > 1
-
-      htm.robot_id
-    end
-
-    # Removes a robot from the group.
-    #
-    # Clears the robot's working memory flags in the database. The robot can
-    # be either active or passive.
-    #
-    # @param robot_name [String] Name of the robot to remove
-    # @return [void]
-    #
-    # @example
-    #   group.remove('departing-agent')
-    #
-    def remove(robot_name)
-      htm = @active_robots.delete(robot_name) || @passive_robots.delete(robot_name)
-      return unless htm
-
-      # Clear working memory flags for this robot
-      HTM::Models::RobotNode
-        .where(robot_id: htm.robot_id, working_memory: true)
-        .update(working_memory: false)
-    end
-
-    # Promotes a passive robot to active status.
-    #
-    # The robot retains its synchronized working memory and becomes eligible
-    # to handle queries and add memories.
-    #
-    # @param robot_name [String] Name of the passive robot to promote
-    # @return [void]
-    # @raise [ArgumentError] if robot_name is not a passive member
-    #
-    # @example
-    #   group.promote('standby-agent')
-    #   group.active?('standby-agent')  # => true
-    #
-    def promote(robot_name)
-      raise ArgumentError, "#{robot_name} is not a passive member" unless passive?(robot_name)
-
-      htm = @passive_robots.delete(robot_name)
-      @active_robots[robot_name] = htm
-    end
-
-    # Demotes an active robot to passive status.
-    #
-    # The robot retains its working memory but stops handling queries.
-    # Cannot demote the last active robot.
-    #
-    # @param robot_name [String] Name of the active robot to demote
-    # @return [void]
-    # @raise [ArgumentError] if robot_name is not an active member
-    # @raise [ArgumentError] if this is the last active robot
-    #
-    # @example
-    #   group.demote('primary-agent')
-    #   group.passive?('primary-agent')  # => true
-    #
-    def demote(robot_name)
-      raise ArgumentError, "#{robot_name} is not an active member" unless active?(robot_name)
-      raise ArgumentError, 'Cannot demote last active robot' if @active_robots.length == 1
-
-      htm = @active_robots.delete(robot_name)
-      @passive_robots[robot_name] = htm
-    end
-
-    # Checks if a robot is a member of this group.
-    #
-    # @param robot_name [String] Name of the robot to check
-    # @return [Boolean] true if the robot is an active or passive member
-    #
-    # @example
-    #   group.member?('agent-1')  # => true
-    #   group.member?('unknown')  # => false
-    #
-    def member?(robot_name)
-      @active_robots.key?(robot_name) || @passive_robots.key?(robot_name)
-    end
-
-    # Checks if a robot is an active member of this group.
-    #
-    # @param robot_name [String] Name of the robot to check
-    # @return [Boolean] true if the robot is an active member
-    #
-    # @example
-    #   group.active?('primary-agent')  # => true
-    #
-    def active?(robot_name)
-      @active_robots.key?(robot_name)
-    end
-
-    # Checks if a robot is a passive member of this group.
-    #
-    # @param robot_name [String] Name of the robot to check
-    # @return [Boolean] true if the robot is a passive member
-    #
-    # @example
-    #   group.passive?('standby-agent')  # => true
-    #
-    def passive?(robot_name)
-      @passive_robots.key?(robot_name)
-    end
-
-    # Returns database IDs of all group members.
-    #
-    # @return [Array<Integer>] Array of robot IDs (both active and passive)
-    #
-    # @example
-    #   group.member_ids  # => [1, 2, 3]
-    #
-    def member_ids
-      all_robots.values.map(&:robot_id)
-    end
-
-    # Returns names of all active robots.
-    #
-    # @return [Array<String>] Array of active robot names
-    #
-    # @example
-    #   group.active_robot_names  # => ['primary-agent', 'secondary-agent']
-    #
-    def active_robot_names
-      @active_robots.keys
-    end
-
-    # Returns names of all passive robots.
-    #
-    # @return [Array<String>] Array of passive robot names
-    #
-    # @example
-    #   group.passive_robot_names  # => ['standby-agent']
-    #
-    def passive_robot_names
-      @passive_robots.keys
-    end
-
-    # @!endgroup
-
-    # @!group Shared Working Memory Operations
+    def add_passive(robot_name) = enrolled(@members.add_passive(robot_name))
 
     # Adds content to shared working memory for all group members.
     #
@@ -306,80 +175,34 @@ class HTM
     #
     # @param content [String] The content to remember
     # @param originator [String, nil] Name of the robot creating the memory (optional)
-    # @param options [Hash] Additional options passed to HTM#remember
     # @return [Integer] The node ID of the created memory
     # @raise [RuntimeError] if no active robots exist in the group
     #
-    # @example Add memory with default originator
-    #   node_id = group.remember('Customer prefers morning appointments.')
-    #
     # @example Add memory with specific originator
-    #   node_id = group.remember(
-    #     'Escalated to billing department.',
-    #     originator: 'agent-2'
-    #   )
+    #   node_id = group.remember('Escalated to billing department.', originator: 'agent-2')
     #
     def remember(content, originator: nil, **)
-      raise 'No active robots in group' if @active_robots.empty?
+      primary  = @members.primary(originator)
+      node_id  = primary.remember(content, **)
+      robot_id = primary.robot_id
 
-      # Use first active robot (or specified originator) to create the memory
-      primary = if originator && all_robots[originator]
-                  all_robots[originator]
-                else
-                  @active_robots.values.first
-                end
-
-      node_id = primary.remember(content, **)
-
-      # Sync to database (robot_nodes table) for all other members
-      sync_node_to_members(node_id, exclude: primary.robot_id)
-
-      # Notify all listeners via PostgreSQL NOTIFY (triggers in-memory sync)
-      @channel.notify(:added, node_id: node_id, robot_id: primary.robot_id)
+      # Sync to other members' working memory in the database, then notify
+      # their in-memory caches
+      ledger.share(node_id, except: robot_id)
+      @channel.notify(:added, node_id: node_id, robot_id: robot_id)
 
       node_id
     end
 
-    # Recalls memories from shared working memory.
-    #
-    # Uses the first active robot to perform the query against the shared
-    # working memory context.
+    # Recalls memories using the first active robot (all members share the
+    # same working memory).
     #
     # @param query [String] The search query
-    # @param options [Hash] Additional options passed to HTM#recall
-    # @option options [Integer] :limit Maximum number of results
-    # @option options [Symbol] :strategy Search strategy (:vector, :fulltext, :hybrid)
-    # @return [Array] Array of matching memories
+    # @return [Array] Matching memories (format depends on options)
     # @raise [RuntimeError] if no active robots exist in the group
     #
-    # @example
-    #   results = group.recall('billing issue', limit: 5, strategy: :fulltext)
-    #
     def recall(query, **)
-      raise 'No active robots in group' if @active_robots.empty?
-
-      primary = @active_robots.values.first
-      primary.recall(query, **)
-    end
-
-    # Returns all nodes currently in shared working memory.
-    #
-    # Queries the database for the union of all members' working memory,
-    # returning nodes sorted by creation date (newest first).
-    #
-    # @return [Sequel::Dataset] Collection of nodes
-    #
-    # @example
-    #   nodes = group.working_memory_contents
-    #   nodes.each { |n| puts n.content }
-    #
-    def working_memory_contents
-      node_ids = HTM::Models::RobotNode
-                 .where(robot_id: member_ids, working_memory: true)
-                 .distinct
-                 .select_map(:node_id)
-
-      HTM::Models::Node.where(id: node_ids).order(Sequel.desc(:created_at))
+      @members.primary.recall(query, **)
     end
 
     # Clears shared working memory for all group members.
@@ -389,30 +212,17 @@ class HTM
     #
     # @return [Integer] Number of robot_node records updated
     #
-    # @example
-    #   cleared_count = group.clear_working_memory
-    #   puts "Cleared #{cleared_count} working memory entries"
-    #
     def clear_working_memory
-      count = HTM::Models::RobotNode
-              .where(robot_id: member_ids, working_memory: true)
-              .update(working_memory: false)
+      count = ledger.clear
 
-      # Clear in-memory working memory for primary robot
-      primary = @active_robots.values.first || @passive_robots.values.first
+      primary = @members.first_member
       return 0 unless primary
 
       primary.clear_working_memory
-
-      # Notify all listeners (will clear other in-memory caches via callback)
       @channel.notify(:cleared, node_id: nil, robot_id: primary.robot_id)
 
       count
     end
-
-    # @!endgroup
-
-    # @!group Synchronization
 
     # Synchronizes a specific robot to match the group's shared working memory.
     #
@@ -423,98 +233,19 @@ class HTM
     # @return [Integer] Number of nodes synchronized
     # @raise [ArgumentError] if robot_name is not a member
     #
-    # @example
-    #   synced = group.sync_robot('new-agent')
-    #   puts "Synchronized #{synced} nodes"
-    #
     def sync_robot(robot_name)
-      htm = all_robots[robot_name]
-      raise ArgumentError, "#{robot_name} is not a member" unless htm
-
-      # Get all node_ids currently in any member's working memory
-      shared_node_ids = HTM::Models::RobotNode
-                        .where(robot_id: member_ids, working_memory: true)
-                        .exclude(robot_id: htm.robot_id)
-                        .distinct
-                        .select_map(:node_id)
-
-      synced = 0
-      shared_node_ids.each do |node_id|
-        # Create or update robot_node with working_memory=true
-        robot_node = HTM::Models::RobotNode.first(
-          robot_id: htm.robot_id,
-          node_id: node_id
-        )
-        robot_node ||= HTM::Models::RobotNode.new(
-          robot_id: htm.robot_id,
-          node_id: node_id
-        )
-        next if robot_node.working_memory
-
-        robot_node.working_memory = true
-        robot_node.save
-        synced += 1
-      end
-
-      synced
+      ledger.sync_robot(@members.fetch!(robot_name).robot_id)
     end
 
     # Synchronizes all members to a consistent state.
     #
-    # Ensures every member has access to all shared working memory nodes.
-    #
     # @return [Hash] Sync results with :synced_nodes and :members_updated counts
     #
-    # @example
-    #   result = group.sync_all
-    #   puts "Synced #{result[:synced_nodes]} nodes to #{result[:members_updated]} members"
-    #
     def sync_all
-      members_updated = 0
-      total_synced    = 0
+      counts = @members.all.keys.map { sync_robot(it) }.select(&:positive?)
 
-      all_robots.each_key do |robot_name|
-        synced = sync_robot(robot_name)
-        if synced.positive?
-          members_updated += 1
-          total_synced    += synced
-        end
-      end
-
-      { synced_nodes: total_synced, members_updated: members_updated }
+      { synced_nodes: counts.sum, members_updated: counts.size }
     end
-
-    # Checks if all members have identical working memory.
-    #
-    # Compares the set of working memory node IDs across all members.
-    #
-    # @return [Boolean] true if all members have the same working memory nodes
-    #
-    # @example
-    #   if group.in_sync?
-    #     puts "All robots synchronized"
-    #   else
-    #     group.sync_all
-    #   end
-    #
-    def in_sync?
-      return true if member_ids.length <= 1
-
-      # Get working memory node_ids for each robot
-      working_memories = member_ids.map do |robot_id|
-        HTM::Models::RobotNode
-          .where(robot_id: robot_id, working_memory: true)
-          .select_map(:node_id)
-          .sort
-      end
-
-      # All should be identical
-      working_memories.uniq.length == 1
-    end
-
-    # @!endgroup
-
-    # @!group Failover
 
     # Transfers working memory from one robot to another.
     #
@@ -523,84 +254,21 @@ class HTM
     #
     # @param from_robot [String] Name of the source robot
     # @param to_robot [String] Name of the destination robot
-    # @param clear_source [Boolean] Whether to clear source's working memory after transfer
+    # @param clear_source [Boolean] Clear the source robot's working memory afterwards
+    # @option options [Boolean] :clear_source Whether to clear source's working memory after transfer (default: true)
     # @return [Integer] Number of nodes transferred
     # @raise [ArgumentError] if either robot is not a member
     #
-    # @example Transfer with source clearing
-    #   transferred = group.transfer_working_memory('failing-agent', 'backup-agent')
-    #
     # @example Transfer without clearing source
-    #   transferred = group.transfer_working_memory(
-    #     'agent-1', 'agent-2',
-    #     clear_source: false
-    #   )
+    #   transferred = group.transfer_working_memory('agent-1', 'agent-2', clear_source: false)
     #
     def transfer_working_memory(from_robot, to_robot, clear_source: true)
-      from_htm = all_robots[from_robot]
-      to_htm = all_robots[to_robot]
+      options = TransferOptions.new(clear_source:)
+      from_id = @members.fetch!(from_robot).robot_id
+      to_id   = @members.fetch!(to_robot).robot_id
 
-      raise ArgumentError, "#{from_robot} is not a member" unless from_htm
-      raise ArgumentError, "#{to_robot} is not a member" unless to_htm
-
-      # Get source's working memory nodes
-      source_node_ids = HTM::Models::RobotNode
-                        .where(robot_id: from_htm.robot_id, working_memory: true)
-                        .select_map(:node_id)
-
-      transferred = 0
-      source_node_ids.each do |node_id|
-        robot_node = HTM::Models::RobotNode.first(
-          robot_id: to_htm.robot_id,
-          node_id: node_id
-        )
-        robot_node ||= HTM::Models::RobotNode.new(
-          robot_id: to_htm.robot_id,
-          node_id: node_id
-        )
-        robot_node.working_memory = true
-        robot_node.save
-        transferred += 1
-      end
-
-      # Clear source's working memory if requested
-      if clear_source
-        HTM::Models::RobotNode
-          .where(robot_id: from_htm.robot_id, working_memory: true)
-          .update(working_memory: false)
-      end
-
-      transferred
+      ledger.transfer(from_id, to_id, options)
     end
-
-    # Performs automatic failover to the first passive robot.
-    #
-    # Promotes the first passive robot to active status. The promoted robot
-    # already has synchronized working memory and can immediately handle requests.
-    #
-    # @return [String] Name of the promoted robot
-    # @raise [RuntimeError] if no passive robots are available
-    #
-    # @example
-    #   promoted = group.failover!
-    #   puts "#{promoted} is now active"
-    #
-    def failover!
-      raise 'No passive robots available for failover' if @passive_robots.empty?
-
-      # Get first passive robot
-      standby_name = @passive_robots.keys.first
-
-      # Promote it
-      promote(standby_name)
-
-      HTM.logger.info "Failover: #{standby_name} promoted to active"
-      standby_name
-    end
-
-    # @!endgroup
-
-    # @!group Status & Health
 
     # Returns comprehensive status information about the group.
     #
@@ -615,118 +283,33 @@ class HTM
     # @option return [Float] :token_utilization Ratio of used to max tokens (0.0-1.0)
     # @option return [Boolean] :in_sync Whether all members are synchronized
     #
-    # @example
-    #   status = group.status
-    #   puts "Group: #{status[:name]}"
-    #   puts "Active: #{status[:active].join(', ')}"
-    #   puts "Utilization: #{(status[:token_utilization] * 100).round(1)}%"
-    #
     def status
-      wm_contents = working_memory_contents
-      token_count = wm_contents.sum { |n| n.token_count || 0 }
+      contents   = working_memory_contents
+      tokens     = contents.sum { it.token_count || 0 }
+      max_tokens = @members.max_tokens
 
       {
         name: @name,
         active: active_robot_names,
         passive: passive_robot_names,
         total_members: member_ids.length,
-        working_memory_nodes: wm_contents.count,
-        working_memory_tokens: token_count,
-        max_tokens: @max_tokens,
-        token_utilization: @max_tokens.positive? ? (token_count.to_f / @max_tokens).round(2) : 0,
+        working_memory_nodes: contents.count,
+        working_memory_tokens: tokens,
+        max_tokens: max_tokens,
+        token_utilization: max_tokens.positive? ? (tokens.to_f / max_tokens).round(2) : 0,
         in_sync: in_sync?
       }
     end
 
-    # Returns statistics about real-time synchronization.
-    #
-    # @return [Hash] Stats hash with :nodes_synced and :evictions_synced counts
-    #
-    # @example
-    #   stats = group.sync_stats
-    #   puts "Nodes synced: #{stats[:nodes_synced]}"
-    #   puts "Evictions synced: #{stats[:evictions_synced]}"
-    #
-    def sync_stats
-      @mutex.synchronize { @sync_stats.dup }
-    end
-
-    # @!endgroup
-
     private
 
-    def all_robots
-      @active_robots.merge(@passive_robots)
-    end
+    def ledger = WorkingMemoryLedger.new(@members)
 
-    def setup_sync_listener
-      @channel.on_change do |event, node_id, origin_robot_id|
-        handle_sync_notification(event, node_id, origin_robot_id)
-      end
-    end
-
-    def handle_sync_notification(event, node_id, origin_robot_id)
-      @mutex.synchronize do
-        case event
-        when :added
-          sync_node_to_in_memory_caches(node_id, origin_robot_id)
-          @sync_stats[:nodes_synced] += 1
-        when :evicted
-          evict_from_in_memory_caches(node_id, origin_robot_id)
-          @sync_stats[:evictions_synced] += 1
-        when :cleared
-          clear_all_in_memory_caches(origin_robot_id)
-        end
-      end
-    end
-
-    def sync_node_to_in_memory_caches(node_id, origin_robot_id)
-      node = HTM::Models::Node.first(id: node_id)
-      return unless node
-
-      all_robots.each_value do |htm|
-        next if htm.robot_id == origin_robot_id
-
-        htm.working_memory.add_from_sync(
-          id: node.id,
-          content: node.content,
-          token_count: node.token_count || 0,
-          created_at: node.created_at
-        )
-      end
-    end
-
-    def evict_from_in_memory_caches(node_id, origin_robot_id)
-      all_robots.each_value do |htm|
-        next if htm.robot_id == origin_robot_id
-
-        htm.working_memory.remove_from_sync(node_id)
-      end
-    end
-
-    def clear_all_in_memory_caches(origin_robot_id)
-      all_robots.each_value do |htm|
-        next if htm.robot_id == origin_robot_id
-
-        htm.working_memory.clear_from_sync
-      end
-    end
-
-    def sync_node_to_members(node_id, exclude: nil)
-      member_ids.each do |robot_id|
-        next if robot_id == exclude
-
-        robot_node = HTM::Models::RobotNode.first(
-          robot_id: robot_id,
-          node_id: node_id
-        )
-        robot_node ||= HTM::Models::RobotNode.new(
-          robot_id: robot_id,
-          node_id: node_id
-        )
-        robot_node.working_memory = true
-        robot_node.save
-      end
+    # Brings a new member up to date with the group and returns its robot id
+    def enrolled(htm)
+      robot_id = htm.robot_id
+      ledger.sync_robot(robot_id) if member_ids.length > 1
+      robot_id
     end
   end
 end

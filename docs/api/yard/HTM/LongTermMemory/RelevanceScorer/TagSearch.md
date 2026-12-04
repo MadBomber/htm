@@ -1,0 +1,27 @@
+# Module HTM::LongTermMemory::RelevanceScorer::TagSearch <a id="module-HTM-LongTermMemory-RelevanceScorer-TagSearch"></a>
+
+|  |  |
+| --- | --- |
+| **Defined in** | lib/htm/long_term_memory/relevance_scorer.rb |
+
+The dataset behind RelevanceScorer#search_by_tags
+
+## Constants
+### `COLUMNS` <a id="constant-COLUMNS"></a> <a id="COLUMNS-constant"></a>
+Columns a tag search returns for each node
+
+### `MATCHES` <a id="constant-MATCHES"></a> <a id="MATCHES-constant"></a>
+How a match mode narrows the nodes carrying any of the tags
+
+## Public Class Methods
+### `query(tags, match, timeframe)` <a id="method-c-query"></a> <a id="query-class_method"></a>
+Distinct nodes carrying `tags`, created within `timeframe`
+- **`@param`** `tags` [Array<String>] Tag names
+- **`@param`** `match` [Symbol] :any (at least one of the tags) or :all (every tag)
+- **`@param`** `timeframe` [Range, Array<Range>, nil] Time range(s); nil for no filter
+- **`@raise`** [KeyError] For a match mode other than :any or :all
+- **`@return`** [Sequel::Dataset]
+
+### `rows(dataset)` <a id="method-c-rows"></a> <a id="rows-class_method"></a>
+- **`@param`** `dataset` [Sequel::Dataset] Node rows selected by #query
+- **`@return`** [Array<Hash>] the rows, with string keys

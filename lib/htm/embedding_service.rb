@@ -79,7 +79,8 @@ class HTM
       end
 
       # Check for NaN or Infinity
-      return unless embedding.any? { |v| (v.respond_to?(:nan?) && v.nan?) || (v.respond_to?(:infinite?) && v.infinite?) }
+      return unless embedding.any? { it.is_a?(Float) && !it.finite? }
+
       raise HTM::EmbeddingError, "Embedding contains NaN or Infinity values"
     end
 
@@ -90,9 +91,10 @@ class HTM
     #
     def self.truncate_embedding(embedding)
       max_dim = max_dimension
-      return embedding if embedding.length <= max_dim
+      dimension = embedding.length
+      return embedding if dimension <= max_dim
 
-      HTM.logger.warn "EmbeddingService: Embedding dimension #{embedding.length} exceeds max #{max_dim}, truncating"
+      HTM.logger.warn "EmbeddingService: Embedding dimension #{dimension} exceeds max #{max_dim}, truncating"
       embedding[0...max_dim]
     end
 

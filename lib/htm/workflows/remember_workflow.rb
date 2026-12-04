@@ -21,7 +21,129 @@ class HTM
     #   node_id = workflow.call(content: "Test content")
     #
     class RememberWorkflow
+      # What the steps after save_node know about the node being remembered
+      NodeState = Data.define(:htm, :node_id, :is_new, :token_count, :robot_node,
+                              :content, :tags, :metadata, :robot_id)
+
+      # A remembered node and the enrichment steps it goes through
+      class NodeState
+        CONTEXT_KEYS = %i[node_id is_new token_count robot_node].freeze
+
+        # @param result [SimpleFlow::Result] a result past the save_node step
+        # @return [NodeState]
+        def self.from(result)
+          value = result.value
+          node_id, is_new, token_count, robot_node = result.context.values_at(*CONTEXT_KEYS)
+          new(htm: value[:htm], node_id:, is_new:, token_count:, robot_node:,
+              content: value[:content], tags: value[:tags] || [], metadata: value[:metadata] || {},
+              robot_id: value[:robot_id])
+        end
+
+        # Generate the embedding of a new node
+        def generate_embedding
+          perform(HTM::Jobs::GenerateEmbeddingJob, 'Embedding generation', node_id:) if is_new
+        end
+
+        # Link the manual tags, then extract tags for a new node; an existing
+        # node only gets the manual tags
+        def generate_tags
+          return add_tags_to_existing_node unless is_new
+
+          tags.each { link_tag(it) }
+          perform(HTM::Jobs::GenerateTagsJob, 'Tag generation', node_id:)
+        end
+
+        # Extract propositions from a new node, when enabled and the node is
+        # not itself a proposition
+        def generate_propositions
+          return unless is_new && HTM.config.extract_propositions && !metadata[:is_proposition]
+
+          perform(HTM::Jobs::GeneratePropositionsJob, 'Proposition extraction', node_id:, robot_id:)
+        end
+
+        # Put the node in working memory (evicting if needed) and record activity
+        def finalize
+          working_memory = htm.working_memory
+          evict_to_fit(working_memory)
+          working_memory.add(node_id, content, token_count:, access_count: 0)
+          robot_node.update(working_memory: true)
+          htm.long_term_memory.update_robot_activity(robot_id)
+          HTM.logger.info "RememberWorkflow: Node #{node_id} finalized"
+        end
+
+        private
+
+        def add_tags_to_existing_node
+          HTM::Models::Node[node_id].add_tags(tags) if tags.any?
+        end
+
+        # Link the node to a tag and every ancestor of the tag
+        def link_tag(tag_name)
+          HTM::Models::Tag.find_or_create_with_ancestors(tag_name).each do |tag|
+            HTM::Models::NodeTag.link(node_id:, tag_id: tag.id)
+          end
+        end
+
+        def evict_to_fit(working_memory)
+          return if working_memory.has_space?(token_count)
+
+          evicted_keys = working_memory.evict_to_make_space(token_count).map { it[:key] }
+          htm.long_term_memory.mark_evicted(robot_id:, node_ids: evicted_keys) if evicted_keys.any?
+        end
+
+        # Run a job now, logging (not raising) its failure
+        def perform(job_class, label, **params)
+          job_class.perform(**params)
+        rescue StandardError => e
+          HTM.logger.error "RememberWorkflow: #{label} failed: #{e.message}"
+        end
+      end
+
       attr_reader :htm, :pipeline
+
+      # A step that runs +action+ on the node's state and passes the value on unchanged
+      #
+      # @yieldparam state [NodeState]
+      # @return [Proc]
+      def self.passthrough(&action)
+        lambda do |result|
+          action.call(NodeState.from(result))
+          result.continue(result.value)
+        end
+      end
+
+      # A step that saves the node, recording what +store+ returns in the context
+      #
+      # @param store [#call] takes the workflow input as keywords and returns
+      #   a Hash of context key => value
+      # @return [Proc]
+      def self.saving_step(store)
+        lambda do |result|
+          data = result.value
+          with_context(result, store.call(**data)).continue(data)
+        end
+      end
+
+      # @param result [SimpleFlow::Result]
+      # @param values [Hash] context key => value
+      # @return [SimpleFlow::Result] result with every value added to its context
+      def self.with_context(result, values)
+        values.reduce(result) { |acc, (key, value)| acc.with_context(key, value) }
+      end
+
+      # The workflow's steps
+      #
+      # @param store [#call] saves the node (see saving_step)
+      # @return [Hash{Symbol => Array}] step name => [callable, dependencies]
+      def self.pipeline_steps(store)
+        {
+          save_node: [saving_step(store), :none],
+          generate_embedding: [passthrough(&:generate_embedding), [:save_node]],
+          generate_tags: [passthrough(&:generate_tags), [:save_node]],
+          generate_propositions: [passthrough(&:generate_propositions), [:save_node]],
+          finalize: [passthrough(&:finalize), %i[generate_embedding generate_tags generate_propositions]]
+        }
+      end
 
       # Initialize the remember workflow
       #
@@ -42,22 +164,14 @@ class HTM
       # @return [Integer] Node ID of the created memory
       #
       def call(content:, tags: [], metadata: {})
-        initial_data = {
-          content: content,
-          tags: tags,
-          metadata: metadata,
-          robot_id: @htm.robot_id,
-          htm: @htm
-        }
+        initial_data = { content:, tags:, metadata:, robot_id: @htm.robot_id, htm: @htm }
 
         result = @pipeline.call_parallel(SimpleFlow::Result.new(initial_data))
+        return result.context[:node_id] if result.continue?
 
-        if result.continue?
-          result.context[:node_id]
-        else
-          HTM.logger.error "RememberWorkflow failed: #{result.errors.inspect}"
-          raise HTM::Error, "Remember workflow failed: #{result.errors.values.flatten.join(', ')}"
-        end
+        errors = result.errors
+        HTM.logger.error "RememberWorkflow failed: #{errors.inspect}"
+        raise HTM::Error, "Remember workflow failed: #{errors.values.flatten.join(', ')}"
       end
 
       # Get visualization of the workflow as Mermaid diagram
@@ -79,131 +193,23 @@ class HTM
       private
 
       def build_pipeline
-        save_step  = save_node_step
-        embed_step = generate_embedding_step
-        tags_step  = generate_tags_step
-        props_step = generate_propositions_step
-        final_step = finalize_step
-
-        SimpleFlow::Pipeline.new(concurrency: @concurrency) do
-          step :save_node,             save_step,  depends_on: :none
-          step :generate_embedding,    embed_step, depends_on: [:save_node]
-          step :generate_tags,         tags_step,  depends_on: [:save_node]
-          step :generate_propositions, props_step, depends_on: [:save_node]
-          step :finalize,              final_step, depends_on: %i[generate_embedding generate_tags generate_propositions]
+        pipeline = SimpleFlow::Pipeline.new(concurrency: @concurrency)
+        self.class.pipeline_steps(method(:store)).each do |name, (callable, depends_on)|
+          pipeline.step(name, callable, depends_on:)
         end
+        pipeline
       end
 
-      def save_node_step
-        lambda { |result|
-          data = result.value
-          htm = data[:htm]
-          token_count = HTM.count_tokens(data[:content])
-          save_result = htm.long_term_memory.add(
-            content: data[:content],
-            token_count: token_count,
-            robot_id: data[:robot_id],
-            embedding: nil,
-            metadata: data[:metadata]
-          )
-          node_id = save_result[:node_id]
-          is_new = save_result[:is_new]
-          HTM.logger.info "RememberWorkflow: Node #{node_id} saved (new: #{is_new})"
-          result
-            .with_context(:node_id, node_id)
-            .with_context(:is_new, is_new)
-            .with_context(:token_count, token_count)
-            .with_context(:robot_node, save_result[:robot_node])
-            .continue(data)
-        }
-      end
-
-      def generate_embedding_step
-        lambda { |result|
-          node_id = result.context[:node_id]
-          if result.context[:is_new]
-            begin
-              HTM::Jobs::GenerateEmbeddingJob.perform(node_id: node_id)
-            rescue StandardError => e
-              HTM.logger.error "RememberWorkflow: Embedding generation failed: #{e.message}"
-            end
-          end
-          result.continue(result.value)
-        }
-      end
-
-      def generate_tags_step
-        lambda { |result|
-          node_id    = result.context[:node_id]
-          is_new     = result.context[:is_new]
-          manual_tags = result.value[:tags] || []
-
-          if is_new
-            manual_tags.each do |tag_name|
-              HTM::Models::Tag.find_or_create_with_ancestors(tag_name).each do |tag|
-                HTM::Models::NodeTag.link(node_id: node_id, tag_id: tag.id)
-              end
-            end
-            begin
-              HTM::Jobs::GenerateTagsJob.perform(node_id: node_id)
-            rescue StandardError => e
-              HTM.logger.error "RememberWorkflow: Tag generation failed: #{e.message}"
-            end
-          elsif manual_tags.any?
-            HTM::Models::Node[node_id].add_tags(manual_tags)
-          end
-
-          result.continue(result.value)
-        }
-      end
-
-      def generate_propositions_step
-        lambda { |result|
-          node_id  = result.context[:node_id]
-          is_new   = result.context[:is_new]
-          metadata = result.value[:metadata] || {}
-          robot_id = result.value[:robot_id]
-
-          if is_new && HTM.config.extract_propositions && !metadata[:is_proposition]
-            begin
-              HTM::Jobs::GeneratePropositionsJob.perform(node_id: node_id, robot_id: robot_id)
-            rescue StandardError => e
-              HTM.logger.error "RememberWorkflow: Proposition extraction failed: #{e.message}"
-            end
-          end
-
-          result.continue(result.value)
-        }
-      end
-
-      def finalize_step
-        lambda { |result|
-          ctx = result.context
-          finalize_node(
-            htm:         result.value[:htm],
-            node_id:     ctx[:node_id],
-            token_count: ctx[:token_count],
-            robot_node:  ctx[:robot_node],
-            content:     result.value[:content],
-            robot_id:    result.value[:robot_id]
-          )
-          result.continue(result.value)
-        }
-      end
-
-      def finalize_node(htm:, node_id:, token_count:, robot_node:, content:, robot_id:)
-        evict_working_memory_if_needed(htm, token_count, robot_id)
-        htm.working_memory.add(node_id, content, token_count: token_count, access_count: 0)
-        robot_node.update(working_memory: true)
-        htm.long_term_memory.update_robot_activity(robot_id)
-        HTM.logger.info "RememberWorkflow: Node #{node_id} finalized"
-      end
-
-      def evict_working_memory_if_needed(htm, token_count, robot_id)
-        return if htm.working_memory.has_space?(token_count)
-        evicted      = htm.working_memory.evict_to_make_space(token_count)
-        evicted_keys = evicted.map { |n| n[:key] }
-        htm.long_term_memory.mark_evicted(robot_id: robot_id, node_ids: evicted_keys) if evicted_keys.any?
+      # Save the content as a node
+      #
+      # @return [Hash] context for later steps: :node_id, :is_new, :token_count, :robot_node
+      #
+      def store(content:, robot_id:, metadata:, **)
+        token_count = HTM.count_tokens(content)
+        saved = @htm.long_term_memory.add(content:, token_count:, robot_id:, embedding: nil, metadata:)
+        node_id, is_new, robot_node = saved.values_at(:node_id, :is_new, :robot_node)
+        HTM.logger.info "RememberWorkflow: Node #{node_id} saved (new: #{is_new})"
+        { node_id:, is_new:, token_count:, robot_node: }
       end
     end
   end

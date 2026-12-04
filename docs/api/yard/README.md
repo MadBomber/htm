@@ -157,7 +157,7 @@ For MCP integration, database setup, and configuration options, see the [full do
 
 ## Requirements
 
-- Ruby 3.0+
+- Ruby 4.0+
 - PostgreSQL with pgvector and pg_trgm extensions
 - [LM Studio](https://lmstudio.ai) (default, `:lms` provider) or any supported local or cloud provider for embeddings and classifications
 

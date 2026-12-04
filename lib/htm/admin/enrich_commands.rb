@@ -45,11 +45,18 @@ class HTM
         out.puts "HTM Async Job Statistics"
         out.puts "=" * 60
         out.puts "Total nodes: #{total}"
-        print_share(out, "Nodes with embeddings", with_embeddings, total)
-        print_share(out, "Nodes without embeddings", total - with_embeddings, total)
-        print_share(out, "Nodes with tags", with_tags, total)
-        print_share(out, "Nodes without tags", total - with_tags, total)
+        coverage_shares(total, with_embeddings, with_tags).each { |label, part| print_share(out, label, part, total) }
         print_tag_breakdown(HTM::Models::Tag.select_map(:name), with_tags, out)
+      end
+
+      # @return [Hash{String => Integer}] node counts with and without embeddings and tags, by label
+      def coverage_shares(total, with_embeddings, with_tags)
+        {
+          "Nodes with embeddings" => with_embeddings,
+          "Nodes without embeddings" => total - with_embeddings,
+          "Nodes with tags" => with_tags,
+          "Nodes without tags" => total - with_tags
+        }
       end
 
       def print_share(out, label, part, whole)
@@ -129,7 +136,7 @@ class HTM
       #
       def reprocess_embeddings(input: $stdin, out: $stdout)
         prompt = "This will regenerate embeddings for ALL nodes. Are you sure? (yes/no): "
-        return DatabaseCommands.cancelled(out) unless Admin.confirmed?(prompt, input:, out:)
+        return Admin.cancelled(out) unless Admin.confirmed?(prompt, input:, out:)
 
         prepare!
         process(HTM::Models::Node.dataset, 'Embeddings', "embedding", out) { |node, _bar| Admin.embed!(node) }
@@ -163,7 +170,7 @@ class HTM
       #
       def clear_all(input: $stdin, out: $stdout)
         prompt = "This will clear ALL embeddings and tags. Are you sure? (yes/no): "
-        return DatabaseCommands.cancelled(out) unless Admin.confirmed?(prompt, input:, out:)
+        return Admin.cancelled(out) unless Admin.confirmed?(prompt, input:, out:)
 
         Admin.connect!
         out.puts "Clearing embeddings..."

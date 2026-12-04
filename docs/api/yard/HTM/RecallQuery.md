@@ -1,0 +1,80 @@
+# Class HTM::RecallQuery <a id="class-HTM-RecallQuery"></a>
+
+|  |  |
+| --- | --- |
+| **Inherits** | Data |
+| **Defined in** | lib/htm/request_options.rb |
+
+The topic and keyword arguments HTM#recall was given. Knows which
+LongTermMemory search to run and with what.
+
+## Attributes
+### `limit` [R] <a id="attribute-i-limit"></a> <a id="limit-instance_method"></a>
+Returns the value of attribute limit
+- **`@return`** [Object] the current value of limit
+
+### `metadata` [R] <a id="attribute-i-metadata"></a> <a id="metadata-instance_method"></a>
+Returns the value of attribute metadata
+- **`@return`** [Object] the current value of metadata
+
+### `query_tags` [R] <a id="attribute-i-query_tags"></a> <a id="query_tags-instance_method"></a>
+Returns the value of attribute query_tags
+- **`@return`** [Object] the current value of query_tags
+
+### `raw` [R] <a id="attribute-i-raw"></a> <a id="raw-instance_method"></a>
+Returns the value of attribute raw
+- **`@return`** [Object] the current value of raw
+
+### `strategy` [R] <a id="attribute-i-strategy"></a> <a id="strategy-instance_method"></a>
+Returns the value of attribute strategy
+- **`@return`** [Object] the current value of strategy
+
+### `timeframe` [R] <a id="attribute-i-timeframe"></a> <a id="timeframe-instance_method"></a>
+Returns the value of attribute timeframe
+- **`@return`** [Object] the current value of timeframe
+
+### `topic` [R] <a id="attribute-i-topic"></a> <a id="topic-instance_method"></a>
+Returns the value of attribute topic
+- **`@return`** [Object] the current value of topic
+
+### `with_relevance` [R] <a id="attribute-i-with_relevance"></a> <a id="with_relevance-instance_method"></a>
+Returns the value of attribute with_relevance
+- **`@return`** [Object] the current value of with_relevance
+
+## Public Class Methods
+### `build(topic)` <a id="method-c-build"></a> <a id="build-class_method"></a>
+- **`@param`** `topic` [String] Topic to search for
+- **`@param`** `options` [Hash] Keyword options given to HTM#recall
+- **`@raise`** [ValidationError] for an invalid option value
+- **`@raise`** [ArgumentError] for an unknown option
+- **`@return`** [RecallQuery]
+
+## Public Instance Methods
+### `embedding_service()` <a id="method-i-embedding_service"></a> <a id="embedding_service-instance_method"></a>
+- **`@return`** [Module, nil] HTM for semantic strategies, otherwise nil
+
+### `present(nodes)` <a id="method-i-present"></a> <a id="present-instance_method"></a>
+- **`@param`** `nodes` [Array<Hash>] Nodes found by {#search}
+- **`@return`** [Array<Hash>, Array<String>] The nodes when raw, otherwise their content
+
+### `search(long_term_memory)` <a id="method-i-search"></a> <a id="search-instance_method"></a>
+Runs the search
+- **`@param`** `long_term_memory` [HTM::LongTermMemory]
+- **`@return`** [Array<Hash>] Matching nodes
+
+### `search_kwargs()` <a id="method-i-search_kwargs"></a> <a id="search_kwargs-instance_method"></a>
+- **`@return`** [Hash] Keyword arguments for {#search_method}
+
+### `search_method()` <a id="method-i-search_method"></a> <a id="search_method-instance_method"></a>
+- **`@return`** [Symbol] LongTermMemory method that runs this query
+
+### `search_scope()` <a id="method-i-search_scope"></a> <a id="search_scope-instance_method"></a>
+Normalized timeframe and the text to search for. With timeframe: :auto the
+timeframe is extracted from the topic and removed from the query.
+- **`@return`** [Array(Object, String)] [timeframe, query]
+
+### `semantic?()` <a id="method-i-semantic-3F"></a> <a id="semantic?-instance_method"></a>
+- **`@return`** [Boolean] true for strategies that need a query embedding
+
+### `validate!()` <a id="method-i-validate-21"></a> <a id="validate!-instance_method"></a>
+- **`@raise`** [ValidationError] for an invalid option value

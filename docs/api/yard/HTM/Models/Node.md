@@ -3,12 +3,17 @@
 |  |  |
 | --- | --- |
 | **Inherits** | Object |
+| **Includes** | [HTM::Models::Node::SoftDeletion](Node/SoftDeletion.md), [HTM::Models::Node::VectorSimilarity](Node/VectorSimilarity.md) |
 | **Defined in** | lib/htm/models/node.rb |
 
 Node model - represents a memory node (conversation message)
 
 Nodes are globally unique by content (via content_hash) and can be linked to
 multiple robots through the robot_nodes join table.
+
+## Constants
+### `DISTANCE_OPERATORS` <a id="constant-DISTANCE_OPERATORS"></a> <a id="DISTANCE_OPERATORS-constant"></a>
+pgvector distance operators by metric name; anything else is cosine (<=>)
 
 ## Public Class Methods
 ### `find_by_content(content)` <a id="method-c-find_by_content"></a> <a id="find_by_content-class_method"></a>
@@ -46,8 +51,9 @@ Check if node is soft-deleted
 - **`@return`** [Boolean] true if deleted_at is set
 
 ### `embedding()` <a id="method-i-embedding"></a> <a id="embedding-instance_method"></a>
-Override embedding getter to return Array instead of String pgvector stores as
-string format "[0.1,0.2,...]" and we need Array<Float>
+Override embedding getter to return a dense Array instead of String pgvector
+returns sparsevec text "{1:0.1,2:0.2,...}/2000"; zeros are restored up to
+embedding_dimension (or the last non-zero position)
 
 ### `embedding_array()` <a id="method-i-embedding_array"></a> <a id="embedding_array-instance_method"></a>
 Get embedding as an Array (handles both String and Array storage) Note: The
@@ -57,13 +63,12 @@ Get embedding as an Array (handles both String and Array storage) Note: The
 ### `nearest_neighbors(limit: 10, distance: "cosine")` <a id="method-i-nearest_neighbors"></a> <a id="nearest_neighbors-instance_method"></a>
 Find nearest neighbors to this node's embedding
 - **`@param`** `limit` [Integer] number of neighbors to return (default: 10)
-- **`@param`** `distance` [String] distance metric (default: "cosine")
+- **`@param`** `distance` [String] distance metric ("cosine" (default), "euclidean", "inner_product")
 - **`@return`** [Array<Node>] ordered by distance (closest first)
 
 ### `neighbor_distance()` <a id="method-i-neighbor_distance"></a> <a id="neighbor_distance-instance_method"></a>
-Accessor for neighbor_distance from nearest_neighbors query Works with both:
-*   Instance method (stores in @neighbor_distance)
-*   Dataset method (stores in values hash from SELECT)
+Accessor for neighbor_distance, the column both nearest_neighbors methods add
+to the SELECT
 
 ### `proposition?()` <a id="method-i-proposition-3F"></a> <a id="proposition?-instance_method"></a>
 Check if node is a proposition (extracted atomic fact)

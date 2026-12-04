@@ -1,0 +1,267 @@
+# frozen_string_literal: true
+
+require_relative 'test_helper'
+
+# The search layer's helpers that work without a database: sparsevec
+# conversion, relevance scoring, tag matching SQL, and hybrid search's
+# RRF query, rows, tag depth scoring and merging.
+class SearchLayerUnitsTest < Minitest::Test
+  Sparsevec = HTM::SqlBuilder::Sparsevec
+  Jaccard = HTM::LongTermMemory::RelevanceScorer::HierarchicalJaccard
+  TagMatchSql = HTM::LongTermMemory::TagOperations::TagMatchSql
+  RrfSql = HTM::LongTermMemory::HybridSearch::RrfSql
+  RrfRows = HTM::LongTermMemory::HybridSearch::RrfRows
+  TagDepth = HTM::LongTermMemory::HybridSearch::TagDepth
+
+  # RelevanceScorer alone, with fixed weights and no database
+  class Scorer
+    include HTM::LongTermMemory::RelevanceScorer
+
+    public :semantic_score, :tag_score, :recency_score, :access_score, :normalize_signal, :rescale_signal
+
+    def recency_half_life_hours = 1.0
+  end
+
+  # SqlBuilder::Sparsevec
+
+  def test_sparsevec_entries_drop_zeros_and_count_from_one
+    assert_equal ['2:0.5', '4:-1.0'], Sparsevec.entries([0, 0.5, 0.0, -1])
+  end
+
+  def test_sparsevec_pairs_count_from_zero
+    assert_equal [[0, 0.5], [3, -0.25]], Sparsevec.pairs('{1:0.5,4:-0.25}/2000')
+    assert_equal [], Sparsevec.pairs('{}/2000')
+    assert_raises(ArgumentError) { Sparsevec.pairs('[1,2]') }
+  end
+
+  def test_dense_length_reaches_the_highest_index
+    assert_equal 4, Sparsevec.dense_length([[0, 0.5], [3, 1.0]])
+    assert_equal 0, Sparsevec.dense_length([])
+  end
+
+  def test_densify_pads_and_truncates
+    assert_equal [0.5, 0.0, 0.0, 1.0], Sparsevec.densify([[0, 0.5], [3, 1.0]])
+    assert_equal [0.5, 0.0], Sparsevec.densify([[0, 0.5], [3, 1.0]], 2)
+    assert_equal [0.5, 0.0, 0.0, 1.0, 0.0], Sparsevec.densify([[0, 0.5], [3, 1.0]], 5)
+  end
+
+  # RelevanceScorer helpers
+
+  def test_semantic_score_falls_back_to_neutral
+    scorer = Scorer.new
+
+    assert_in_delta 0.8, scorer.semantic_score({ 'similarity' => '0.8' })
+    assert_in_delta 0.5, scorer.semantic_score({})
+  end
+
+  def test_tag_score_is_neutral_without_tags_on_either_side
+    scorer = Scorer.new
+
+    assert_in_delta 0.5, scorer.tag_score([], ['a'])
+    assert_in_delta 0.5, scorer.tag_score(['a'], [])
+    assert_in_delta 1.0, scorer.tag_score(['a'], ['a'])
+  end
+
+  def test_recency_score_halves_every_half_life
+    scorer = Scorer.new
+
+    assert_in_delta Math.exp(-2.0), scorer.recency_score(Time.now - 7200), 0.001
+  end
+
+  def test_access_score_is_log_normalized
+    scorer = Scorer.new
+
+    assert_in_delta 0.0, scorer.access_score(nil)
+    assert_in_delta Math.log(10) / 10.0, scorer.access_score(9)
+  end
+
+  def test_rescale_signal_leaves_missing_signals_alone
+    scorer = Scorer.new
+    candidate = { 'similarity' => nil }
+
+    scorer.rescale_signal(candidate, 'similarity', 0.0, 1.0)
+    scorer.rescale_signal(candidate, 'text_rank', 0.0, 1.0)
+
+    assert_equal({ 'similarity' => nil }, candidate)
+  end
+
+  def test_normalize_signal_maps_to_zero_one
+    candidates = [{ 'text_rank' => 2.0 }, { 'text_rank' => 4.0 }, {}]
+
+    Scorer.new.normalize_signal(candidates, 'text_rank')
+
+    assert_equal [{ 'text_rank' => 0.0 }, { 'text_rank' => 1.0 }, {}], candidates
+  end
+
+  # RelevanceScorer::HierarchicalJaccard
+
+  def test_jaccard_edge_cases
+    assert_in_delta 0.0, Jaccard.similarity([], ['a'])
+    assert_in_delta 1.0, Jaccard.similarity(%w[a b], %w[b a])
+  end
+
+  def test_jaccard_partial_hierarchy_match
+    # a:b:c vs a:b shares 2 of 3 levels, weight 1/3
+    assert_in_delta 2.0 / 3, Jaccard.similarity(['a:b:c'], ['a:b'])
+  end
+
+  def test_jaccard_terms_add_weight_for_other_roots
+    terms = Jaccard.terms(['a'], %w[a b])
+
+    assert_equal [[1.0, 1.0], [0.0, 0.5]], terms
+    assert_equal [1.0, 1.5], Jaccard.sum_terms(terms)
+  end
+
+  def test_level_similarity
+    assert_equal [2.0 / 3, 1.0 / 3], Jaccard.level_similarity(%w[a b c], %w[a b])
+    assert_equal [0.0, 0.5], Jaccard.level_similarity(%w[x y], %w[a])
+  end
+
+  # RelevanceScorer::TagSearch
+
+  def test_tag_search_match_modes
+    skip_without_database
+    tag_search = HTM::LongTermMemory::RelevanceScorer::TagSearch
+
+    refute_includes tag_search.query(%w[a b], :any, nil).sql, 'HAVING'
+    assert_match(/HAVING \(count\(DISTINCT "tags"\."name"\) = 2\)/, tag_search.query(%w[a b], :all, nil).sql)
+    assert_includes tag_search.query(%w[a], :any, Time.at(0)..Time.at(1)).sql, '"nodes"."created_at" >='
+    assert_raises(KeyError) { tag_search.query(%w[a], :some, nil) }
+  end
+
+  # TagOperations::ExpiringValue
+
+  def test_expiring_value_recomputes_after_ttl
+    value = HTM::LongTermMemory::TagOperations::ExpiringValue.new(10)
+    start = Time.at(1000)
+    calls = 0
+
+    assert_equal 1, value.fetch(start) { calls += 1 }
+    assert_equal 1, value.fetch(start + 10) { calls += 1 }
+    assert_equal 2, value.fetch(start + 11) { calls += 1 }
+    value.clear
+    assert_equal 3, value.fetch(start + 11) { calls += 1 }
+  end
+
+  # TagOperations::TagMatchSql
+
+  def test_parent_paths
+    assert_equal ['a', 'a:b'], TagMatchSql.parent_paths(%w[a b c])
+    assert_equal [], TagMatchSql.parent_paths(%w[a])
+  end
+
+  def test_name_in_and_empty_parts
+    sql, params = TagMatchSql.name_in(%w[x y], 2)
+
+    assert_equal "(SELECT name, 2 as priority FROM tags WHERE name IN (?, ?))", sql
+    assert_equal %w[x y], params
+    assert_nil TagMatchSql.name_in([], 1)
+    assert_nil TagMatchSql.component([])
+    assert_nil TagMatchSql.trigram([], 0.3)
+    assert_nil TagMatchSql.union([], 10)
+  end
+
+  def test_component_params_escape_like_wildcards
+    assert_equal ['a_b', 'a\\_b:%', '%:a\\_b', '%:a\\_b:%'], TagMatchSql.component_params('a_b')
+  end
+
+  def test_trigram_clamps_similarity
+    _sql, params = TagMatchSql.trigram(%w[a b], 2)
+
+    assert_equal ['a', 1.0, 'b', 1.0], params
+  end
+
+  def test_union_appends_the_limit
+    sql, params = TagMatchSql.union([['(A)', [1]], ['(B)', [2, 3]]], 50)
+
+    assert_equal "SELECT DISTINCT name FROM ((A) UNION (B)) AS matches ORDER BY name LIMIT ?", sql
+    assert_equal [1, 2, 3, 50], params
+  end
+
+  # HybridSearch::RrfSql
+
+  def rrf_query(embedding_literal: nil, tag_literals: nil)
+    RrfSql::Query.new(query_literal: "'q'", embedding_literal:, tag_literals:,
+                      additional_sql: '', additional_sql_n: '', candidate_limit: 30, limit: 10)
+  end
+
+  def test_sources_follow_the_available_components
+    assert_equal %w[fr], rrf_query.sources.map(&:name)
+    assert_equal %w[fr tr vr], rrf_query(embedding_literal: "'e'", tag_literals: "'t'").sources.map(&:name)
+    assert_equal %w[fr vr], rrf_query(embedding_literal: "'e'").sources.map(&:name)
+  end
+
+  def test_join_key
+    query = rrf_query
+
+    assert_nil query.join_key([])
+    assert_equal 'fr.id', query.join_key(%w[fr.id])
+    assert_equal 'COALESCE(fr.id, tr.id)', query.join_key(%w[fr.id tr.id])
+  end
+
+  def test_from_clause_joins_each_source_on_the_ones_before
+    from = rrf_query(embedding_literal: "'e'", tag_literals: "'t'").from_clause
+
+    assert_equal "fulltext_ranked fr\n      FULL OUTER JOIN tag_ranked tr ON fr.id = tr.id\n      " \
+                 "FULL OUTER JOIN vector_ranked vr ON COALESCE(fr.id, tr.id) = vr.id", from
+  end
+
+  def test_source_rank_term_and_ranked_cte
+    source = RrfSql::SOURCES.fetch(:vector)
+
+    assert_equal "COALESCE(1.0/(60 + vr.rank), 0)", source.rank_term
+    assert_includes source.ranked_cte, "SELECT id, similarity, ROW_NUMBER() OVER (ORDER BY similarity DESC) as rank"
+    assert_equal 'vector_ranked vr', source.from_entry(nil)
+  end
+
+  # HybridSearch::RrfRows
+
+  def test_rrf_row_normalization
+    row = RrfRows.normalize({ id: 1, rrf_score: 0.5, fulltext_rank: 2, matched_tags: '{a:b}', tag_rank: 1 },
+                            TagDepth.map(['a:b']))
+
+    assert_equal %w[fulltext tags], row['sources']
+    assert_equal ['a:b'], row['matched_tags']
+    assert_in_delta 1.0, row['tag_depth_score']
+    assert_in_delta 0.0, row['similarity']
+    assert_nil row['vector_rank']
+    assert row.key?('vector_rank')
+  end
+
+  def test_parse_pg_array_literal
+    assert_equal [], RrfRows.parse_pg_array_literal('')
+    assert_equal ['x'], RrfRows.parse_pg_array_literal('x')
+    assert_equal %w[a b], RrfRows.parse_pg_array_literal('{"a",b}')
+  end
+
+  # HybridSearch::TagDepth
+
+  def test_tag_depth_map_keeps_the_deepest_tag
+    depth_map = TagDepth.map(%w[a:b a:b:c])
+
+    assert_equal({ depth: 2, max_depth: 3 }, depth_map['a:b'])
+  end
+
+  def test_tag_score_of_a_parent_tag
+    depth_map = TagDepth.map(%w[a:b:c])
+
+    assert_in_delta 1.0 / 3, TagDepth.tag_score('a', depth_map)
+    assert_in_delta 0.0, TagDepth.parent_score('z', depth_map)
+  end
+
+  # HybridSearch::RrfMerger
+
+  def test_rrf_merger_sums_ranks_across_sources
+    merged = HTM::LongTermMemory::HybridSearch::RrfMerger.new
+                                                         .add('vector', [{ 'id' => 1, 'similarity' => 0.9 }])
+                                                         .add('fulltext', [{ 'id' => 2 }, { 'id' => 1, 'text_rank' => 2.0 }])
+                                                         .results
+
+    assert_equal([1, 2], merged.map { it['id'] })
+    first = merged.first
+    assert_in_delta (1.0 / 61) + (1.0 / 62), first['rrf_score']
+    assert_equal %w[vector fulltext], first['sources']
+    assert_equal 2, first['fulltext_rank']
+    assert_in_delta 2.0, first['text_rank']
+  end
+end

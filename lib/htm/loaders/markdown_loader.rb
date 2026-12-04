@@ -3,6 +3,8 @@
 require 'yaml'
 require 'digest'
 
+require_relative 'chunk_sync'
+
 class HTM
   module Loaders
     # Markdown file loader
@@ -24,6 +26,27 @@ class HTM
     class MarkdownLoader
       FRONTMATTER_REGEX = /\A---\s*\n(.*?)\n---\s*\n/m
       MAX_FILE_SIZE = 10 * 1024 * 1024  # 10 MB maximum file size
+
+      # load_file's force flag => how to sync the file
+      SYNC_POLICIES = { true => :sync_file, false => :sync_file_if_changed }.freeze
+
+      # A file read from disk, ready to sync into memory
+      Document = Data.define(:path, :content, :mtime, :size, :file_hash) do
+        # @param path [String] expanded path of the file
+        # @param content [String] the file's text
+        # @return [Document]
+        def self.read(path, content)
+          stat = File.stat(path)
+          new(path:, content:, mtime: stat.mtime, size: stat.size, file_hash: Digest::SHA256.hexdigest(content))
+        end
+
+        # @param source [HTM::Models::FileSource] the file's last recorded sync
+        # @return [Boolean] whether the content or mtime changed since that sync
+        def changed_since?(source) = source.file_hash != file_hash || source.needs_sync?(mtime)
+
+        # @return [Hash] FileSource columns describing this version of the file
+        def source_attributes = { file_hash:, mtime:, file_size: size }
+      end
 
       # @param htm_instance [HTM] The HTM instance to use for storing nodes
       # @param chunk_size [Integer] Maximum characters per chunk (default: from config)
@@ -49,30 +72,8 @@ class HTM
       #
       def load_file(path, force: false)
         expanded_path = validate_file_path!(path)
-        content       = read_file_content(expanded_path, path)
-        stat          = File.stat(expanded_path)
-        file_hash     = Digest::SHA256.hexdigest(content)
-
-        source = HTM::Models::FileSource.first(file_path: expanded_path)
-        is_new = source.nil?
-        source ||= HTM::Models::FileSource.new(file_path: expanded_path)
-
-        content_changed = source.file_hash != file_hash
-        unless force || is_new || content_changed || source.needs_sync?(stat.mtime)
-          return { file_path: expanded_path, chunks_created: 0, chunks_updated: 0, chunks_deleted: 0, skipped: true }
-        end
-
-        frontmatter, body = extract_frontmatter(content)
-        # The frontmatter is kept on the file source only: in chunk text it
-        # would be embedded, tagged and split into propositions as if it
-        # were part of the document
-        chunks = @chunker.chunk_with_metadata(body)
-
-        source.save if is_new
-        result = sync_chunks(source, chunks)
-        source.update(file_hash: file_hash, mtime: stat.mtime, file_size: stat.size,
-                      frontmatter: frontmatter, last_synced_at: Time.now)
-        result.merge(file_path: expanded_path, file_source_id: source.id, skipped: false)
+        document = Document.read(expanded_path, read_file_content(expanded_path, path))
+        send(SYNC_POLICIES.fetch(force, :sync_file_if_changed), document)
       end
 
       # Load all matching files from a directory
@@ -104,6 +105,35 @@ class HTM
 
       private
 
+      # Sync a file unless it is unchanged since its last sync
+      def sync_file_if_changed(document)
+        source = find_source(document)
+        return skipped_result(document.path) if source && !document.changed_since?(source)
+
+        sync_file(document, source)
+      end
+
+      # Sync a file's chunks and record the sync on its file source
+      def sync_file(document, source = find_source(document))
+        frontmatter, body = extract_frontmatter(document.content)
+        # The frontmatter is kept on the file source only: in chunk text it
+        # would be embedded, tagged and split into propositions as if it
+        # were part of the document
+        chunks = @chunker.chunk_with_metadata(body)
+
+        path = document.path
+        source ||= HTM::Models::FileSource.create(file_path: path)
+        result = ChunkSync.new(@htm, source).call(chunks)
+        source.update(**document.source_attributes, frontmatter:, last_synced_at: Time.now)
+        result.merge(file_path: path, file_source_id: source.id, skipped: false)
+      end
+
+      def find_source(document) = HTM::Models::FileSource.first(file_path: document.path)
+
+      def skipped_result(path)
+        { file_path: path, chunks_created: 0, chunks_updated: 0, chunks_deleted: 0, skipped: true }
+      end
+
       def validate_file_path!(path)
         expanded = File.expand_path(path)
         raise ArgumentError, "File not found: #{path}"   unless File.exist?(expanded)
@@ -121,27 +151,6 @@ class HTM
         content = File.read(expanded_path, encoding: 'BINARY')
         HTM.logger.warn "File #{path} has non-UTF-8 encoding, some characters may be replaced"
         content.encode('UTF-8', invalid: :replace, undef: :replace, replace: '?')
-      end
-
-      def update_existing_chunk(node, position, chunk_cursor)
-        changes = {}
-        changes[:chunk_position] = position              if node.chunk_position != position
-        changes[:deleted_at]     = nil                   if node.deleted_at
-        current_cursor = node.metadata&.dig('cursor')
-        changes[:metadata] = (node.metadata || {}).merge('cursor' => chunk_cursor) if current_cursor != chunk_cursor
-        return false unless changes.any?
-        node.update(changes)
-        true
-      end
-
-      def soft_delete_removed_chunks(existing_by_hash, matched_hashes)
-        count = 0
-        existing_by_hash.each_value do |node|
-          next if matched_hashes.include?(node.content_hash) || node.deleted_at
-          node.soft_delete!
-          count += 1
-        end
-        count
       end
 
       # Extract YAML frontmatter from content
@@ -170,72 +179,6 @@ class HTM
         end
 
         [frontmatter, body]
-      end
-
-      # Sync chunks to database, handling updates and deletions
-      #
-      # @param source [FileSource] The source record
-      # @param chunks [Array<Hash>] New chunks with :text and :cursor keys
-      # @return [Hash] Sync statistics
-      #
-      def sync_chunks(source, chunks)
-        created = 0
-        updated = 0
-        existing_nodes   = source.id ? HTM::Models::Node.with_deleted.where(source_id: source.id).all : []
-        existing_by_hash = existing_nodes.to_h { |n| [n.content_hash, n] }
-        matched_hashes   = Set.new
-
-        chunks.each_with_index do |chunk_data, position|
-          chunk_content = chunk_data[:text].strip
-          next if chunk_content.empty?
-
-          chunk_hash = HTM::Models::Node.generate_content_hash(chunk_content)
-          if existing_by_hash[chunk_hash]
-            matched_hashes << chunk_hash
-            updated += 1 if update_existing_chunk(existing_by_hash[chunk_hash], position, chunk_data[:cursor])
-          elsif create_chunk_node(source, chunk_content, position, cursor: chunk_data[:cursor])
-            created += 1
-          end
-        end
-
-        deleted = soft_delete_removed_chunks(existing_by_hash, matched_hashes)
-        { chunks_created: created, chunks_updated: updated, chunks_deleted: deleted }
-      end
-
-      # Create a node for a chunk
-      #
-      # @param source [FileSource] The source record
-      # @param content [String] Chunk content
-      # @param position [Integer] Position in file (0-indexed)
-      # @param cursor [Integer] Character offset in original file
-      # @return [Node, nil] The created node or nil if duplicate
-      #
-      def create_chunk_node(source, content, position, cursor: nil)
-        # Build metadata with cursor position (file path is in source, not duplicated here)
-        chunk_metadata = cursor ? { 'cursor' => cursor } : {}
-
-        # Use remember to get proper embedding/tag processing
-        node_id = @htm.remember(content, metadata: chunk_metadata)
-
-        # Update with source reference
-        node = HTM::Models::Node[node_id]
-        node.update(source_id: source.id, chunk_position: position)
-
-        node
-      rescue Sequel::UniqueConstraintViolation
-        # Duplicate content exists (different source or no source)
-        # Find and link to this source
-        existing = HTM::Models::Node.find_by_content(content)
-        if existing && existing.source_id.nil?
-          # Merge cursor into existing metadata
-          new_metadata = (existing.metadata || {}).merge('cursor' => cursor) if cursor
-          existing.update(
-            source_id: source.id,
-            chunk_position: position,
-            metadata: new_metadata || existing.metadata
-          )
-        end
-        existing
       end
     end
   end

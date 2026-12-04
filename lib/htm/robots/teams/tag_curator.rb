@@ -17,22 +17,20 @@ class HTM
           @reviewed = Set.new
         end
 
-        def system_prompt
-          <<~TEXT.strip
-            You curate a hierarchical tag taxonomy. Tags are lowercase, hyphenated,
-            singular, and colon-separated from broad to specific (domain:category:term).
-            Each concept must have exactly one canonical tag.
-            Merge two tags only when they name the same concept (a plural, a spelling
-            variant, an abbreviation, or the same term filed under two parents). Merge
-            into the clearer, more conventional, singular name; prefer the one used more.
-            Tags for different concepts that merely look alike must stay separate.
-          TEXT
-        end
+        SYSTEM_PROMPT = <<~TEXT.strip
+          You curate a hierarchical tag taxonomy. Tags are lowercase, hyphenated,
+          singular, and colon-separated from broad to specific (domain:category:term).
+          Each concept must have exactly one canonical tag.
+          Merge two tags only when they name the same concept (a plural, a spelling
+          variant, an abbreviation, or the same term filed under two parents). Merge
+          into the clearer, more conventional, singular name; prefer the one used more.
+          Tags for different concepts that merely look alike must stay separate.
+        TEXT
 
         def tool_classes = [Tools::MergeTags]
 
         def pending(limit)
-          similar_pairs(limit * 4).reject { @reviewed.include?(pair_key(it)) }.first(limit)
+          similar_pairs(limit * 4).reject { @reviewed.include?(self.class.pair_key(it)) }.first(limit)
         end
 
         def brief(pair)
@@ -44,14 +42,15 @@ class HTM
           TEXT
         end
 
-        def pair_key(pair) = [pair[:a], pair[:b]].sort.join('|')
+        # The same key for a pair whichever way round its tags come
+        def self.pair_key(pair) = pair.values_at(:a, :b).sort.join('|')
 
         private
 
-        def mark_reviewed(pair) = @reviewed << pair_key(pair)
+        def mark_reviewed(pair) = @reviewed << self.class.pair_key(pair)
 
         def similar_pairs(limit)
-          HTM.db.fetch(<<~SQL, @settings.dig(:tag_curator, :min_similarity).to_f, limit).all
+          HTM.db.fetch(<<~SQL, setting(:min_similarity).to_f, limit).all
             SELECT a.name AS a, b.name AS b, similarity(a.name, b.name) AS similarity
             FROM tags a
             JOIN tags b ON a.id < b.id

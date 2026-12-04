@@ -4,7 +4,55 @@ require 'uri'
 
 class HTM
   class Config
+    # HTM::Config's database settings: the database.url / database.*
+    # components (kept in step with each other at load time), the
+    # {service_name}_{environment} naming rule, and the connection hash
+    # HTM::SequelConfig connects with. Mixed into HTM::Config.
     module Database
+      # Component values that are defaults rather than configuration
+      COMPONENT_DEFAULTS = { host: 'localhost', port: 5432 }.freeze
+
+      # The parts of a database URL
+      #
+      # @param uri [URI::Generic] a postgresql:// URL
+      # @return [Hash] host, port, name, user, password, sslmode (nil parts left out)
+      #
+      def self.url_components(uri)
+        {
+          host: uri.host,
+          port: uri.port,
+          name: uri.path&.sub(%r{^/}, ''),
+          user: decode_credential(uri.user),
+          password: decode_credential(uri.password),
+          sslmode: URI.decode_www_form(uri.query || '').to_h['sslmode']
+        }.compact
+      end
+
+      # Percent-decode a user or password read from a URL's userinfo
+      def self.decode_credential(value) = value && URI.decode_uri_component(value)
+
+      # The connection hash (see #database_config) for a database URL
+      #
+      # @param uri [URI::Generic] a postgresql:// URL
+      # @param settings [Hash] pool:, timeout:, sslmode:
+      # @return [Hash] nil values left out
+      #
+      def self.connection_config(uri, **settings)
+        parts = url_components(uri)
+        {
+          adapter: 'postgresql',
+          host: parts[:host],
+          port: parts[:port] || COMPONENT_DEFAULTS[:port],
+          database: parts[:name],
+          username: parts[:user],
+          password: parts[:password],
+          **settings,
+          encoding: 'unicode',
+          prepared_statements: false,
+          advisory_locks: false
+        }.compact
+      end
+
       # ==========================================================================
       # Database Component Accessors
       # ==========================================================================
@@ -45,29 +93,14 @@ class HTM
         url = database_url
         return {} unless url
 
-        uri = URI.parse(url)
-
         # Coercion now merges env vars with SCHEMA defaults, so pool_size/timeout
         # are always available even when only HTM_DATABASE__URL is set
-        {
-          adapter: 'postgresql',
-          host: uri.host,
-          port: uri.port || 5432,
-          database: uri.path&.sub(%r{^/}, ''),
-          username: decode_url_credential(uri.user),
-          password: decode_url_credential(uri.password),
-          pool: database.pool_size.to_i,
-          timeout: database.timeout.to_i,
-          sslmode: database.sslmode,
-          encoding: 'unicode',
-          prepared_statements: false,
-          advisory_locks: false
-        }.compact
+        Database.connection_config(URI.parse(url), pool: database.pool_size.to_i, timeout: database.timeout.to_i,
+                                                   sslmode: database.sslmode)
       end
 
       def database_configured?
-        url = database_url
-        (url && !url.empty?) || (database.name && !database.name.empty?)
+        filled?(database_url) || filled?(database.name)
       end
 
       # Database convenience methods
@@ -193,46 +226,38 @@ class HTM
       # @return [Hash, nil] parsed components or nil if no URL
       def parse_database_url
         url = database&.url
-        return nil if url.nil? || url.empty?
+        return nil unless filled?(url)
 
         uri = URI.parse(url) rescue nil
-        return nil unless uri
-
-        # Parse query string for sslmode
-        query_params = URI.decode_www_form(uri.query || '').to_h
-        sslmode = query_params['sslmode']
-
-        {
-          host: uri.host,
-          port: uri.port,
-          name: uri.path&.sub(%r{^/}, ''),
-          user: decode_url_credential(uri.user),
-          password: decode_url_credential(uri.password),
-          sslmode: sslmode
-        }.compact
+        uri && Database.url_components(uri)
       end
 
       private
 
+      # @return [Boolean] whether +value+ is neither nil nor empty
+      def filled?(value) = !value.nil? && !value.empty?
+
       def build_database_url
-        return nil unless database.name && !database.name.empty?
-        url = "postgresql://#{database_auth_segment}#{database.host}:#{database.port}/#{database.name}"
-        url += "?sslmode=#{database.sslmode}" if database.sslmode && !database.sslmode.empty?
+        db = database
+        name = db.name
+        return nil unless filled?(name)
+
+        sslmode = db.sslmode
+        url = "postgresql://#{database_auth_segment}#{db.host}:#{db.port}/#{name}"
+        url += "?sslmode=#{sslmode}" if filled?(sslmode)
         url
       end
 
       def database_auth_segment
-        return '' unless database.user && !database.user.empty?
+        db = database
+        user = db.user
+        return '' unless filled?(user)
 
-        user = URI.encode_uri_component(database.user)
-        return "#{user}@" unless database.password && !database.password.empty?
+        password = db.password
+        encoded_user = URI.encode_uri_component(user)
+        return "#{encoded_user}@" unless filled?(password)
 
-        "#{user}:#{URI.encode_uri_component(database.password)}@"
-      end
-
-      # Percent-decode a user or password read from a URL's userinfo.
-      def decode_url_credential(value)
-        value && URI.decode_uri_component(value)
+        "#{encoded_user}:#{URI.encode_uri_component(password)}@"
       end
 
       # ==========================================================================
@@ -282,8 +307,7 @@ class HTM
 
       def reconcile_from_components
         # Check what components we have
-        name = database&.name
-        has_name = name && !name.empty?
+        has_name = filled?(database&.name)
 
         # If no database config at all, that's fine - might not need database
         # Just return without error; validate_database! will catch if needed later
@@ -296,24 +320,20 @@ class HTM
         end
 
         # Use defaults for host/port if not set
-        database.host = 'localhost' if database.host.nil? || database.host.empty?
-        database.port = 5432 if database.port.nil?
+        database.host = COMPONENT_DEFAULTS[:host] unless filled?(database.host)
+        database.port = COMPONENT_DEFAULTS[:port] if database.port.nil?
 
         # Build and set the URL
         database.url = build_database_url
       end
 
       def has_any_database_component?
-        %i[host port user password].any? do |comp|
-          val = database.send(comp)
-          next false if val.nil?
-          next false if val.respond_to?(:empty?) && val.empty?
-          # Skip defaults
-          next false if comp == :host && val == 'localhost'
-          next false if comp == :port && val == 5432
-          true
-        end
+        db = database
+        %i[host port user password].any? { custom_component?(it, db.public_send(it)) }
       end
+
+      # @return [Boolean] whether +value+ of +component+ is set to something other than its default
+      def custom_component?(component, value) = !value.to_s.empty? && value != COMPONENT_DEFAULTS[component]
     end
   end
 end

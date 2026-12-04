@@ -164,7 +164,7 @@ class HTMCli
     puts "Strategy: hybrid (vector + fulltext + tags)"
 
     # Show tags extracted from query and which ones matched
-    tag_result = @htm.long_term_memory.find_query_matching_tags(topic, include_extracted: true)
+    tag_result = @htm.long_term_memory.query_tag_matches(topic)
 
     if tag_result[:extracted].any?
       puts "Extracted tags: #{tag_result[:extracted].join(', ')}"

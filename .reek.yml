@@ -1,0 +1,68 @@
+---
+# Reek configuration for HTM: https://github.com/troessner/reek/blob/master/docs/Basic-Smell-Options.md
+#
+# These settings match HTM's conventions. Anything Reek still reports is a
+# real warning to fix, not to baseline.
+detectors:
+  # Keyword arguments name themselves; HTM's API uses them for filters
+  # (timeframe:, metadata:, limit:, ...). The public entry points list every
+  # keyword in their signatures, so callers, IDEs and YARD see them.
+  LongParameterList:
+    max_params: 5
+    exclude:
+      - "HTM#initialize"
+      - "HTM#recall"
+      - "HTM::LongTermMemory::HybridSearch#search_hybrid"
+      - "HTM::LongTermMemory::RelevanceScorer#search_with_relevance"
+
+  # Public API flags with a documented default (recall raw:/with_relevance:,
+  # forget soft:, load_file force:, ...). Internal code splits methods instead.
+  BooleanParameter:
+    exclude:
+      - "HTM#recall"
+      - "HTM#forget"
+      - "HTM#forget_content"
+      - "HTM::FileMemory#load_file"
+      - "HTM::FileMemory#load_directory"
+      - "HTM::Loaders::MarkdownLoader#load_file"
+      - "HTM::Loaders::MarkdownLoader#load_directory"
+      - "HTM::RobotGroup#transfer_working_memory"
+
+  # Short methods, but not five-statement methods.
+  TooManyStatements:
+    max_statements: 10
+
+  # Calling the logger or an exception's message more than once is not
+  # duplication.
+  DuplicateMethodCall:
+    allow_calls:
+      - HTM.logger
+      - Session.logger
+      - e.message
+      - e.class
+
+  # Conventional short names: e for a rescued exception, k/v for hash pairs,
+  # i for an index.
+  UncommunicativeVariableName:
+    accept:
+      - e
+      - k
+      - v
+      - i
+      - _
+
+  # Safe navigation (&.) and nil? are idiomatic Ruby.
+  NilCheck:
+    enabled: false
+
+  # HTM uses a bang for methods that raise (validate_embedding!, connect!)
+  # without a non-bang twin.
+  MissingSafeMethod:
+    enabled: false
+
+  # LongTermMemory is assembled from mixins whose methods use the host's
+  # state through other mixins; module_function modules hold stateless helpers.
+  UtilityFunction:
+    public_methods_only: true
+    exclude:
+      - "/HTM::LongTermMemory::/"

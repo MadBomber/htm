@@ -37,14 +37,9 @@ class WorkingMemory
     @access_order = []    # LRU tracking
   end
 
-  # Node structure
-  # {
-  #   value: "Memory content",
-  #   token_count: 150,
-  #   importance: 5.0,
-  #   added_at: Time.now,
-  #   from_recall: false
-  # }
+  # Each node is an HTM::WorkingMemory::Entry:
+  #   value, token_count, access_count, last_accessed, added_at,
+  #   origin (:local, :recall or :sync)
 end
 ```
 
@@ -65,25 +60,17 @@ LLMs have finite context windows. Even with 200K token models, managing token bu
 #### Add Node
 
 ```ruby
-def add(key, value, token_count:, importance: 1.0, from_recall: false)
-  # Check if eviction needed
-  if token_count + current_tokens > @max_tokens
-    evict_to_make_space(token_count)
-  end
-
-  # Add to working memory
-  @nodes[key] = {
-    value: value,
-    token_count: token_count,
-    importance: importance,
-    added_at: Time.now,
-    from_recall: from_recall
-  }
-
-  # Track access order (LRU)
-  update_access(key)
+def add(key, value, token_count:, access_count: 0)
+  now = Time.now
+  add_entry(key, Entry.new(value:, token_count:, access_count:,
+                           last_accessed: now, added_at: now, origin: :local))
 end
+
+# Nodes recalled from long-term memory keep their access history
+wm.add_entry(row['id'], HTM::WorkingMemory::Entry.recalled(row))
 ```
+
+The caller checks the budget first (`has_space?`, then `evict_to_make_space`); `add` itself does not evict.
 
 **Time Complexity:** O(1) amortized (eviction is O(n log n) when triggered)
 

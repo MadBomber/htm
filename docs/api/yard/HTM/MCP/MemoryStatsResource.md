@@ -3,6 +3,7 @@
 |  |  |
 | --- | --- |
 | **Inherits** | FastMcp::Resource |
+| **Includes** | [HTM::MCP::ToolSupport](ToolSupport.md) |
 | **Defined in** | lib/htm/mcp/resources.rb |
 
 Resource: Memory Statistics

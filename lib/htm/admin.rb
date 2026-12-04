@@ -1,5 +1,6 @@
 # frozen_string_literal: true
 
+require 'ruby-progressbar'
 require_relative "../htm"
 
 class HTM
@@ -21,6 +22,58 @@ class HTM
 
     PROGRESS_FORMAT = '%t: |%B| %c/%C (%p%%) %e'
 
+    # The terminal an admin command talks to: the command reports to +out+
+    # and reads confirmations from +input+. Each command module subclasses
+    # it with the commands that print, so a test runs one against StringIOs.
+    #
+    # @example
+    #   HTM::Admin::TagCommands::Console.new(out: StringIO.new).tree("ai")
+    #
+    class Console
+      # @return [IO] where the command's report goes
+      attr_reader :out
+
+      # @return [IO] where confirmations are read from
+      attr_reader :input
+
+      # @param out [IO]
+      # @param input [IO]
+      # @param assume_yes [Boolean, nil] answer every confirmation "yes" (a --yes flag)
+      #
+      def initialize(out: $stdout, input: $stdin, assume_yes: nil)
+        @out = out
+        @input = input
+        @assume_yes = assume_yes
+      end
+
+      # @return [Boolean] true with assume_yes, else whether the answer to +prompt+ is "yes"
+      def confirmed?(prompt) = @assume_yes || Admin.confirmed?(prompt, input:, out:)
+
+      # @return [Boolean] whether the user typed "yes" to go ahead
+      def proceed? = confirmed?("\nType 'yes' to confirm: ")
+
+      # @return [nil] after reporting a cancelled command
+      def cancelled = Admin.cancelled(out)
+
+      # @return [nil] after reporting an aborted command
+      def aborted = Admin.aborted(out)
+
+      # @return [nil] after writing +line+
+      def say(line) = Admin.say(out, line)
+
+      # Print +title+ on a line of its own, underlined with +width+ "="
+      def heading(title, width = 50)
+        out.puts "\n#{title}"
+        out.puts "=" * width
+      end
+
+      # Print +title+ and one line per entry of +counts+ (see Admin.print_counts)
+      def print_counts(title, counts) = Admin.print_counts(title, counts, out:)
+
+      # Admin.each_with_progress, reporting to +out+
+      def each_with_progress(dataset, title, &) = Admin.each_with_progress(dataset, title, out:, &)
+    end
+
     module_function
 
     # Connect to the configured HTM database (no-op when already connected)
@@ -39,22 +92,33 @@ class HTM
       input.gets.to_s.strip.casecmp?("yes")
     end
 
-    # A ruby-progressbar bar with an ETA
+    # Report a cancelled command
     #
-    # @param total [Integer]
-    # @param title [String]
     # @param out [IO]
-    # @return [ProgressBar::Base]
+    # @return [nil]
     #
-    def progress_bar(total, title, out: $stdout)
-      require 'ruby-progressbar'
-      ProgressBar.create(total:, format: PROGRESS_FORMAT, title:, output: out, smoothing: 0.5)
+    def cancelled(out) = say(out, "Cancelled.")
+
+    # Report an aborted command
+    #
+    # @param out [IO]
+    # @return [nil]
+    #
+    def aborted(out) = say(out, "Aborted.")
+
+    # Write +line+ to +out+
+    #
+    # @return [nil]
+    #
+    def say(out, line)
+      out.puts line
+      nil
     end
 
-    # Yield each record of +dataset+ under a progress bar. A record whose
-    # block raises is counted as failed and logged on the bar; the rest
-    # carry on. Each record's changes commit as the block finishes them
-    # (see each_by_id).
+    # Yield each record of +dataset+ under a ruby-progressbar bar with an
+    # ETA. A record whose block raises is counted as failed and logged on
+    # the bar; the rest carry on. Each record's changes commit as the block
+    # finishes them (see each_by_id).
     #
     # @param dataset [Sequel::Dataset]
     # @param title [String] Progress bar title
@@ -64,7 +128,7 @@ class HTM
     # @return [Hash] { ok: Integer, failed: Integer }
     #
     def each_with_progress(dataset, title, out: $stdout)
-      bar = progress_bar(dataset.count, title, out:)
+      bar = ProgressBar.create(total: dataset.count, format: PROGRESS_FORMAT, title:, output: out, smoothing: 0.5)
       counts = { ok: 0, failed: 0 }
 
       each_by_id(dataset) do |record|
@@ -164,11 +228,12 @@ class HTM
           token_count: HTM.count_tokens(text),
           metadata: { is_proposition: true, source_node_id: node.id }
         )
-        HTM::Models::RobotNode.find_or_create(robot_id: robot.id, node_id: proposition.id)
+        proposition_id = proposition.id
+        HTM::Models::RobotNode.find_or_create(robot_id: robot.id, node_id: proposition_id)
         begin
           embed!(proposition)
         rescue StandardError => e
-          warn.call("  Warning: Embedding failed for proposition #{proposition.id}: #{e.message}")
+          warn.call("  Warning: Embedding failed for proposition #{proposition_id}: #{e.message}")
         end
       end.size
     end

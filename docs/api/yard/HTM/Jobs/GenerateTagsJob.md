@@ -3,6 +3,7 @@
 |  |  |
 | --- | --- |
 | **Inherits** | Object |
+| **Extended by** | [HTM::Jobs::FailureLogging](FailureLogging.md), [HTM::Jobs::NodeLookup](NodeLookup.md) |
 | **Defined in** | lib/htm/jobs/generate_tags_job.rb |
 
 Background job to generate and associate tags for nodes

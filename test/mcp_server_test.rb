@@ -981,7 +981,7 @@ class MCPServerTest < Minitest::Test
 
   def load_mcp_server_classes
     # Only load if not already loaded
-    return if defined?(HTM::MCP::Session)
+    return if defined?(HTM::MCP::RESOURCES)
 
     # Load the MCP module files
     require_relative '../lib/htm/mcp/tools'
@@ -989,7 +989,7 @@ class MCPServerTest < Minitest::Test
     require_relative '../lib/htm/mcp/resources'
 
     # Set up a silent logger for tests
-    HTM::MCP::Session.logger = Logger.new(IO::NULL)
+    HTM::MCP::Session.attach_logger(Logger.new(IO::NULL))
   rescue => e
     skip "Failed to load MCP server classes: #{e.message}"
   end

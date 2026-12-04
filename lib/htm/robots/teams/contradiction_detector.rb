@@ -13,15 +13,13 @@ class HTM
         SLUG = 'contradiction_detector'
         NEIGHBORS = 5
 
-        def system_prompt
-          <<~TEXT.strip
-            You find contradictions in a memory store. A contradiction is two memories
-            that cannot both be true now: a changed preference, a corrected fact, an
-            updated setting or decision. When you find one, retire the outdated memory
-            (usually the older one, unless its content shows it is the correction).
-            Memories that are merely different, or both true, are not contradictions.
-          TEXT
-        end
+        SYSTEM_PROMPT = <<~TEXT.strip
+          You find contradictions in a memory store. A contradiction is two memories
+          that cannot both be true now: a changed preference, a corrected fact, an
+          updated setting or decision. When you find one, retire the outdated memory
+          (usually the older one, unless its content shows it is the correction).
+          Memories that are merely different, or both true, are not contradictions.
+        TEXT
 
         def tool_classes = [Tools::SupersedeNode]
 
@@ -32,21 +30,24 @@ class HTM
           end
         end
 
-        def needs_robot?(group) = group[:others].any?
-
         def brief(group)
+          node_id, others = group.values_at(:node_id, :others)
           <<~TEXT
-            Does memory #{group[:node_id]} contradict any of the others? Dates show which is newer.
+            Does memory #{node_id} contradict any of the others? Dates show which is newer.
 
-            #{node_lines([group[:node_id], *group[:others]])}
+            #{node_lines([node_id, *others])}
           TEXT
         end
 
         private
 
+        # Only a node with a neighbor in the band can be contradicted
+        def robot_case?(group) = group[:others].any?
+
+        # Farther than a duplicate, close enough to be about the same subject
         def in_band?(row)
-          row[:distance].to_f > @settings.dig(:consolidator, :max_distance).to_f &&
-            row[:distance].to_f <= setting(:max_distance).to_f
+          distance = row[:distance].to_f
+          distance > setting(:max_distance, team: :consolidator).to_f && distance <= setting(:max_distance).to_f
         end
 
         def mark_reviewed(group) = mark_nodes_reviewed([group[:node_id]])

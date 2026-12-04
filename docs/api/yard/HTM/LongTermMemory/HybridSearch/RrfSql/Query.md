@@ -1,0 +1,78 @@
+# Class HTM::LongTermMemory::HybridSearch::RrfSql::Query <a id="class-HTM-LongTermMemory-HybridSearch-RrfSql-Query"></a>
+
+|  |  |
+| --- | --- |
+| **Inherits** | Data |
+| **Defined in** | lib/htm/long_term_memory/hybrid_search.rb |
+
+The query, including or leaving out CTEs by the components available:
+*   Always: fulltext (tsvector + trigram) candidates
+*   With tag_literals: tag candidates
+*   With embedding_literal: vector rerank of the candidate IDs
+
+## Attributes
+### `additional_sql` [R] <a id="attribute-i-additional_sql"></a> <a id="additional_sql-instance_method"></a>
+Extra WHERE conditions (no table alias)
+
+### `additional_sql_n` [R] <a id="attribute-i-additional_sql_n"></a> <a id="additional_sql_n-instance_method"></a>
+Extra WHERE conditions (with 'n.' alias)
+
+### `candidate_limit` [R] <a id="attribute-i-candidate_limit"></a> <a id="candidate_limit-instance_method"></a>
+Max candidates per source
+
+### `embedding_literal` [R] <a id="attribute-i-embedding_literal"></a> <a id="embedding_literal-instance_method"></a>
+SQL-escaped embedding vector (nil to skip vector)
+
+### `limit` [R] <a id="attribute-i-limit"></a> <a id="limit-instance_method"></a>
+Final result limit
+
+### `query_literal` [R] <a id="attribute-i-query_literal"></a> <a id="query_literal-instance_method"></a>
+SQL-escaped query string
+
+### `tag_literals` [R] <a id="attribute-i-tag_literals"></a> <a id="tag_literals-instance_method"></a>
+Comma-separated SQL-escaped tag names (nil to skip tags)
+
+## Public Instance Methods
+### `candidate_ids_cte()` <a id="method-i-candidate_ids_cte"></a> <a id="candidate_ids_cte-instance_method"></a>
+- **`@return`** [String] the all_candidate_ids CTE
+
+### `ctes()` <a id="method-i-ctes"></a> <a id="ctes-instance_method"></a>
+- **`@return`** [Array<String>] the CTEs, in the order the query needs them
+
+### `embedding?()` <a id="method-i-embedding-3F"></a> <a id="embedding?-instance_method"></a>
+- **`@return`** [Boolean] true when vector similarity takes part
+
+### `from_clause()` <a id="method-i-from_clause"></a> <a id="from_clause-instance_method"></a>
+- **`@return`** [String] the ranked sources, each joined (FULL OUTER JOIN) on the ids before it
+
+### `fulltext_ctes()` <a id="method-i-fulltext_ctes"></a> <a id="fulltext_ctes-instance_method"></a>
+- **`@return`** [Array<String>] tsvector_matches, trigram_matches and fulltext_candidates
+
+### `join_key(ids)` <a id="method-i-join_key"></a> <a id="join_key-instance_method"></a>
+- **`@param`** `ids` [Array<String>] id columns of the sources already joined
+- **`@return`** [String, nil] nil before any source, the one id after one,
+else the first id that is not NULL
+
+### `rrf_scores_cte()` <a id="method-i-rrf_scores_cte"></a> <a id="rrf_scores_cte-instance_method"></a>
+- **`@return`** [String] the rrf_scores CTE, joining the ranked sources
+
+### `select_fields()` <a id="method-i-select_fields"></a> <a id="select_fields-instance_method"></a>
+- **`@return`** [Array<String>] the columns of the final SELECT
+
+### `source_ids()` <a id="method-i-source_ids"></a> <a id="source_ids-instance_method"></a>
+- **`@return`** [Array<String>] the id column of each source, in join order
+
+### `sources()` <a id="method-i-sources"></a> <a id="sources-instance_method"></a>
+- **`@return`** [Array<Source>] the sources taking part, in join order
+
+### `tag_candidates_cte()` <a id="method-i-tag_candidates_cte"></a> <a id="tag_candidates_cte-instance_method"></a>
+- **`@return`** [String, nil] the tag_candidates CTE; nil without tags
+
+### `tags?()` <a id="method-i-tags-3F"></a> <a id="tags?-instance_method"></a>
+- **`@return`** [Boolean] true when tag candidates take part
+
+### `to_sql()` <a id="method-i-to_sql"></a> <a id="to_sql-instance_method"></a>
+- **`@return`** [String] Complete SQL query
+
+### `vector_rerank_cte()` <a id="method-i-vector_rerank_cte"></a> <a id="vector_rerank_cte-instance_method"></a>
+- **`@return`** [String, nil] the vector_rerank CTE; nil without an embedding

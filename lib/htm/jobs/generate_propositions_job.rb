@@ -4,6 +4,7 @@ require_relative '../errors'
 require_relative '../proposition_service'
 
 require_relative 'node_lookup'
+require_relative 'failure_logging'
 
 class HTM
   module Jobs
@@ -13,6 +14,7 @@ class HTM
     #
     class GeneratePropositionsJob
       extend NodeLookup
+      extend FailureLogging
 
       # Generate propositions for a node
       #
@@ -24,37 +26,39 @@ class HTM
         return if node.metadata&.dig('is_proposition')
 
         begin
-          propositions = HTM::PropositionService.extract(node.content)
-          return if propositions.empty?
-
-          HTM.logger.info "GeneratePropositionsJob: Extracted #{propositions.length} propositions for node #{node_id}"
-          created = create_proposition_nodes(propositions, source_node_id: node_id, robot_id: robot_id)
-          HTM.logger.info "GeneratePropositionsJob: Created #{created} proposition nodes from node #{node_id}"
+          propose(node, robot_id)
         rescue HTM::CircuitBreakerOpenError
-          HTM.logger.warn "GeneratePropositionsJob: Circuit breaker open for node #{node_id}"
-        rescue HTM::PropositionError => e
-          HTM.logger.error "GeneratePropositionsJob: Proposition extraction failed for node #{node_id}: #{e.message}"
-        rescue Sequel::ValidationFailed => e
-          HTM.logger.error "GeneratePropositionsJob: Database validation failed for node #{node_id}: #{e.message}"
+          log_circuit_open(node_id)
         rescue StandardError => e
-          HTM.logger.error "GeneratePropositionsJob: Unexpected error for node #{node_id}: #{e.class.name} - #{e.message}"
+          log_failure(node_id, e, known: { HTM::PropositionError => 'Proposition extraction failed',
+                                           Sequel::ValidationFailed => 'Database validation failed' })
         end
       end
 
       class << self
         private
 
+        # Extract the node's propositions and store each as a node
+        def propose(node, robot_id)
+          propositions = HTM::PropositionService.extract(node.content)
+          return if propositions.empty?
+
+          node_id = node.id
+          HTM.logger.info "GeneratePropositionsJob: Extracted #{propositions.length} propositions for node #{node_id}"
+          created = create_proposition_nodes(propositions, source_node_id: node_id, robot_id:)
+          HTM.logger.info "GeneratePropositionsJob: Created #{created} proposition nodes from node #{node_id}"
+        end
+
         def create_proposition_nodes(propositions, source_node_id:, robot_id:)
           propositions.count do |text|
-            token_count = HTM.count_tokens(text)
-            prop_node = HTM::Models::Node.create(
+            prop_node_id = HTM::Models::Node.create(
               content: text,
-              token_count: token_count,
-              metadata: { is_proposition: true, source_node_id: source_node_id }
-            )
-            HTM::Models::RobotNode.find_or_create(robot_id: robot_id, node_id: prop_node.id)
-            HTM::JobAdapter.enqueue(HTM::Jobs::GenerateEmbeddingJob, node_id: prop_node.id)
-            HTM::JobAdapter.enqueue(HTM::Jobs::GenerateTagsJob, node_id: prop_node.id)
+              token_count: HTM.count_tokens(text),
+              metadata: { is_proposition: true, source_node_id: }
+            ).id
+            HTM::Models::RobotNode.find_or_create(robot_id:, node_id: prop_node_id)
+            HTM::JobAdapter.enqueue(HTM::Jobs::GenerateEmbeddingJob, node_id: prop_node_id)
+            HTM::JobAdapter.enqueue(HTM::Jobs::GenerateTagsJob, node_id: prop_node_id)
             true
           end
         end

@@ -37,6 +37,17 @@ Returns the value of attribute chunk_overlap.
 ### `chunk_size` [R] <a id="attribute-i-chunk_size"></a> <a id="chunk_size-instance_method"></a>
 Returns the value of attribute chunk_size.
 
+## Public Class Methods
+### `normalize(text)` <a id="method-c-normalize"></a> <a id="normalize-class_method"></a>
+Prepare text for splitting
+- **`@param`** `text` [String, nil]
+- **`@return`** [String, nil] text with normalized line endings, or nil when blank
+
+### `settings(**given)` <a id="method-c-settings"></a> <a id="settings-class_method"></a>
+Chunk sizes to use: the given ones, falling back to HTM.configuration for any
+left nil
+- **`@return`** [Hash] :chunk_size and :chunk_overlap
+
 ## Public Instance Methods
 ### `chunk(text)` <a id="method-i-chunk"></a> <a id="chunk-instance_method"></a>
 Split text into markdown-aware chunks (text only)

@@ -104,7 +104,7 @@ class TagCommandsTest < Minitest::Test
   def test_tree_shows_only_tags_under_the_prefix
     out = StringIO.new
 
-    assert_equal 3, HTM::Admin::TagCommands.tree(@prefix, out:)
+    assert_equal 3, HTM::Admin::TagCommands::Console.new(out:).tree(@prefix)
     assert_includes out.string, "HTM Tags Tree (prefix: #{@prefix})"
     assert_includes out.string, "postgresql"
     assert_includes out.string, "Total tags: 3"
@@ -113,19 +113,19 @@ class TagCommandsTest < Minitest::Test
   def test_tree_without_prefix_covers_every_tag
     out = StringIO.new
 
-    assert_equal HTM::Models::Tag.count, HTM::Admin::TagCommands.tree(out:)
+    assert_equal HTM::Models::Tag.count, HTM::Admin::TagCommands::Console.new(out:).tree
     assert_includes out.string, @prefix
   end
 
   def test_tree_reports_an_unknown_prefix
     out = StringIO.new
 
-    assert_nil HTM::Admin::TagCommands.tree("zz#{SecureRandom.hex(6)}", out:)
+    assert_nil HTM::Admin::TagCommands::Console.new(out:).tree("zz#{SecureRandom.hex(6)}")
     assert_includes out.string, "No tags found with prefix"
   end
 
   def test_export_writes_all_three_formats
-    files = HTM::Admin::TagCommands.export(@prefix, dir: @dir, out: StringIO.new)
+    files = HTM::Admin::TagCommands::Console.new(out: StringIO.new).export(@prefix, dir: @dir)
 
     assert_equal %w[tags.md tags.svg tags.txt], files.map { File.basename(it) }.sort
     assert_includes File.read(File.join(@dir, 'tags.txt')), "postgresql"

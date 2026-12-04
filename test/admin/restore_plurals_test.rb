@@ -40,7 +40,8 @@ class RestorePluralsApplyTest < Minitest::Test
   def setup
     skip_without_database
     configure_htm_with_mocks
-    @root = "rp#{SecureRandom.hex(4)}"
+    # A digit at the end keeps restore_plurals from treating the root as a plural (e.g. "...aa" -> "...aas")
+    @root = "rp#{SecureRandom.hex(4)}x0"
     content = "restore plurals test #{SecureRandom.hex(8)}"
     @node = HTM::Models::Node.create(content: content, content_hash: Digest::SHA256.hexdigest(content))
     @node.add_tags(["#{@root}:ruby-on-rail", "#{@root}:ruby-on-rail:turbo"])
@@ -55,7 +56,7 @@ class RestorePluralsApplyTest < Minitest::Test
 
   def test_renames_a_parent_and_its_subtree_once
     out = StringIO.new
-    repairs = HTM::Admin::TagCommands.restore_plurals(@root, apply: true, out:)
+    repairs = HTM::Admin::TagCommands::Console.new(out:).restore_plurals(@root, apply: true)
 
     assert_includes repairs, ["#{@root}:ruby-on-rail", "#{@root}:ruby-on-rails"]
     names = HTM::Models::Tag.where(Sequel.like(:name, "#{@root}%")).select_map(:name).sort

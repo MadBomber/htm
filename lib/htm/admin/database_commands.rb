@@ -28,25 +28,33 @@ class HTM
       def create(config = HTM::SequelConfig.load_database_config, out: $stdout)
         name = config[:database]
         out.puts "Creating database: #{name} (#{HTM.env})"
-
-        admin = pg_connect(config, dbname: 'postgres')
-        begin
-          if database_exists?(admin, name)
-            out.puts "✓ Database already exists: #{name}"
-            return :exists
-          end
-
-          admin.exec("CREATE DATABASE #{PG::Connection.quote_ident(name)}")
-          out.puts "✓ Database created: #{name}"
-        ensure
-          admin.close
+        unless create_database(config)
+          out.puts "✓ Database already exists: #{name}"
+          return :exists
         end
 
+        out.puts "✓ Database created: #{name}"
         enable_extensions(config)
         out.puts "✓ Extensions enabled (pgvector, pg_trgm)"
         :created
       rescue PG::Error => e
         raise Admin::Error, "✗ Error: #{e.message}"
+      end
+
+      # Create the configured database unless the server already has it
+      #
+      # @param config [Hash] HTM::SequelConfig.load_database_config
+      # @return [Boolean] true when created, false when it already existed
+      #
+      def create_database(config)
+        name = config[:database]
+        admin = pg_connect(config, dbname: 'postgres')
+        return false if database_exists?(admin, name)
+
+        admin.exec("CREATE DATABASE #{PG::Connection.quote_ident(name)}")
+        true
+      ensure
+        admin&.close
       end
 
       # @return [Boolean] whether the server behind +conn+ has database +name+
@@ -99,33 +107,23 @@ class HTM
       #
       # @return [Symbol, nil] :dropped, nil when cancelled
       #
-      def drop(confirm: false, input: $stdin, out: $stdout)
-        return cancelled(out) unless confirm || Admin.confirmed?(DROP_PROMPT, input:, out:)
-
-        HTM::Database.drop
-        :dropped
-      end
+      def drop(confirm: nil) = Console.new(assume_yes: confirm).drop
 
       # Drop all HTM tables and set the schema up again, asking first unless +confirm+
       #
       # @return [Symbol, nil] :reset, nil when cancelled
       #
-      def reset(confirm: false, input: $stdin, out: $stdout)
-        return cancelled(out) unless confirm || Admin.confirmed?(DROP_PROMPT, input:, out:)
+      def reset(confirm: nil) = Console.new(assume_yes: confirm).reset
 
-        HTM::Database.drop
-        HTM::Database.setup(dump_schema: true)
-        :reset
-      end
+      # Report what would be purged, ask, then purge (see Console#purge_all)
+      def purge_all = Console.new.purge_all
 
-      # Report a cancelled command
-      #
-      # @return [nil]
-      #
-      def cancelled(out)
-        out.puts "Cancelled."
-        nil
-      end
+      # Clear every embedding and regenerate them all, after confirmation (see Console#rebuild_embeddings)
+      def rebuild_embeddings = Console.new.rebuild_embeddings
+
+      # Delete every proposition node and extract them all again, after confirmation
+      # (see Console#rebuild_propositions)
+      def rebuild_propositions = Console.new.rebuild_propositions
 
       # Row counts per HTM table, with a note for nodes
       #
@@ -133,10 +131,11 @@ class HTM
       #
       def table_counts
         nodes = HTM::Models::Node
+        active = nodes.count
         [
           ['robots', HTM::Models::Robot.count, ''],
-          ['nodes', nodes.count,
-           "  (active: #{nodes.count}, deleted: #{nodes.deleted.count}, " \
+          ['nodes', active,
+           "  (active: #{active}, deleted: #{nodes.deleted.count}, " \
            "with embeddings: #{nodes.exclude(embedding: nil).count})"],
           ['tags', HTM::Models::Tag.count, ''],
           ['nodes_tags', HTM::Models::NodeTag.count, ''],
@@ -151,10 +150,13 @@ class HTM
           .where(Sequel[:nodes][:deleted_at] => nil)
           .group_and_count(:robot_id)
           .all
-          .map { [HTM::Models::Robot[it[:robot_id]]&.name || "Unknown (#{it[:robot_id]})", it[:count]] }
+          .map { [robot_label(it[:robot_id]), it[:count]] }
           .sort_by { -it.last }
           .first(limit)
       end
+
+      # @return [String] the name of robot +id+, or "Unknown (id)" when it is gone
+      def robot_label(id) = HTM::Models::Robot[id]&.name || "Unknown (#{id})"
 
       # @return [Array<Array(String, Integer)>] root tag names with the most tags under them
       def top_root_tags(limit = 5)
@@ -214,9 +216,9 @@ class HTM
 
       # @return [Sequel::Dataset] rows of +model+ (node_tags, robot_nodes) pointing to missing nodes
       def orphaned_links(model)
-        table = model.table_name
-        ids = model.with_deleted.left_join(:nodes, id: :node_id).where(Sequel[:nodes][:id] => nil).select_map(Sequel[table][:id])
-        model.with_deleted.where(id: ids)
+        rows = model.with_deleted
+        ids = rows.left_join(:nodes, id: :node_id).where(Sequel[:nodes][:id] => nil).select_map(Sequel[model.table_name][:id])
+        rows.where(id: ids)
       end
 
       # @return [Sequel::Dataset] robots with no memory nodes
@@ -258,48 +260,33 @@ class HTM
         purged
       end
 
-      # Report what would be purged, ask, then purge
-      #
-      # @return [Hash, nil] rows deleted per kind, nil when nothing was purged
-      #
-      def purge_all(input: $stdin, out: $stdout)
-        Admin.connect!
-        out.puts "\nHTM Purge All Soft-Deleted Records"
-        out.puts "=" * 60
+      # Labels, purge_counts keys and notes of the soft-deleted rows purge_all reports
+      SOFT_DELETED_ROWS = [
+        ['nodes', :deleted_nodes, ''],
+        ['node_tags', :deleted_node_tags, ''],
+        ['robot_nodes', :deleted_robot_nodes, '']
+      ].freeze
 
-        missing = missing_proposition_source_ids
-        counts = purge_counts(missing)
-        print_purge_counts(counts, out)
-
-        if counts.values.sum.zero?
-          out.puts "\nNo records to purge."
-          return
-        end
-
-        out.puts "\nWARNING: This permanently deletes records and cannot be undone!"
-        unless Admin.confirmed?("Type 'yes' to continue with hard delete: ", input:, out:)
-          cancelled(out)
-          return
-        end
-
-        out.puts "\nPurging records..."
-        purged = purge!(missing)
-        print_purged(purged, out)
-        purged
-      end
+      # Labels, purge_counts keys and notes of the orphaned rows purge_all reports
+      ORPHANED_ROWS = [
+        ['propositions', :orphaned_propositions, '  (source node no longer exists)'],
+        ['node_tags', :orphaned_node_tags, '  (pointing to missing nodes)'],
+        ['robot_nodes', :orphaned_robot_nodes, '  (pointing to missing nodes)'],
+        ['robots', :orphaned_robots, '  (no associated memory nodes)']
+      ].freeze
 
       def print_purge_counts(counts, out)
         out.puts "\nSoft-deleted records by table:"
-        out.puts "  #{count_line('nodes', counts[:deleted_nodes], 20, gap: 1)}"
-        out.puts "  #{count_line('node_tags', counts[:deleted_node_tags], 20, gap: 1)}"
-        out.puts "  #{count_line('robot_nodes', counts[:deleted_robot_nodes], 20, gap: 1)}"
+        print_purge_rows(SOFT_DELETED_ROWS, counts, out)
         out.puts "\nOrphaned records:"
-        out.puts "  #{count_line('propositions', counts[:orphaned_propositions], 20, gap: 1)}  (source node no longer exists)"
-        out.puts "  #{count_line('node_tags', counts[:orphaned_node_tags], 20, gap: 1)}  (pointing to missing nodes)"
-        out.puts "  #{count_line('robot_nodes', counts[:orphaned_robot_nodes], 20, gap: 1)}  (pointing to missing nodes)"
-        out.puts "  #{count_line('robots', counts[:orphaned_robots], 20, gap: 1)}  (no associated memory nodes)"
+        print_purge_rows(ORPHANED_ROWS, counts, out)
         out.puts "  #{'-' * 40}"
         out.puts "  #{count_line('Total', counts.values.sum, 20, gap: 1)}"
+      end
+
+      # Print one line per [label, key, note] of +specs+ with its count from +counts+
+      def print_purge_rows(specs, counts, out)
+        specs.each { |label, key, note| out.puts "  #{count_line(label, counts[key], 20, gap: 1)}#{note}" }
       end
 
       def print_purged(purged, out)
@@ -307,78 +294,6 @@ class HTM
         purged.each { |kind, count| out.puts "  #{"#{kind.to_s.tr('_', ' ').capitalize} purged:".ljust(30)} #{count}" }
         out.puts "  #{'-' * 40}"
         out.puts "  #{'Total records purged:'.ljust(30)} #{purged.values.sum}"
-      end
-
-      # Clear every embedding and regenerate them all, after confirmation
-      #
-      # @return [Hash, nil] { ok:, failed: } or nil when aborted
-      #
-      def rebuild_embeddings(input: $stdin, out: $stdout)
-        Admin.connect!
-        nodes = HTM::Models::Node
-        total = nodes.count
-        with_embeddings = nodes.exclude(embedding: nil).count
-
-        out.puts "\nHTM Embeddings Rebuild"
-        out.puts "=" * 50
-        Admin.print_counts("Current state:", {
-          'Total active nodes' => total,
-          'With embeddings' => with_embeddings,
-          'Without embeddings' => total - with_embeddings
-        }, out:)
-        out.puts "\nThis will regenerate embeddings for ALL #{total} nodes."
-        out.puts "This operation may take a long time depending on your LLM provider."
-        return aborted(out) unless Admin.confirmed?("\nType 'yes' to confirm: ", input:, out:)
-
-        out.puts "\nClearing existing embeddings..."
-        out.puts "  Cleared #{nodes.exclude(embedding: nil).update(embedding: nil)} embeddings"
-        out.puts "\nGenerating embeddings for #{total} nodes..."
-        counts = Admin.each_with_progress(nodes.dataset, 'Embedding', out:) { |node, _bar| Admin.embed!(node) }
-
-        Admin.print_counts("\nRebuild complete!", {
-          'Nodes processed' => total,
-          'Successful' => counts[:ok],
-          'Errors' => counts[:failed],
-          'Nodes with embeddings' => nodes.exclude(embedding: nil).count
-        }, out:)
-        counts
-      end
-
-      # Delete every proposition node and extract them all again, after confirmation
-      #
-      # @return [Hash, nil] { ok:, failed:, created: } or nil when aborted
-      #
-      def rebuild_propositions(input: $stdin, out: $stdout)
-        Admin.connect!
-        sources = HTM::Models::Node.non_propositions
-        existing = HTM::Models::Node.propositions.count
-
-        out.puts "\nHTM Propositions Rebuild"
-        out.puts "=" * 50
-        Admin.print_counts("Current state:", {
-          'Source nodes (non-propositions)' => sources.count,
-          'Existing proposition nodes' => existing
-        }, out:)
-        out.puts "\nThis will extract propositions from ALL #{sources.count} source nodes."
-        out.puts "Existing proposition nodes will be deleted and regenerated."
-        out.puts "This operation may take a long time depending on your LLM provider."
-        return aborted(out) unless Admin.confirmed?("\nType 'yes' to confirm: ", input:, out:)
-
-        if existing.positive?
-          out.puts "\nDeleting #{existing} existing proposition nodes..."
-          out.puts "  Deleted #{HTM::Models::Node.propositions.delete} proposition nodes"
-        end
-
-        out.puts "\nExtracting propositions from #{sources.count} nodes..."
-        counts = extract_all_propositions(sources, Admin.proposition_robot('proposition_rebuilder'), out)
-
-        Admin.print_counts("\nRebuild complete!", {
-          'Source nodes processed' => counts[:ok],
-          'Propositions created' => counts[:created],
-          'Errors' => counts[:failed],
-          'Total proposition nodes' => HTM::Models::Node.propositions.count
-        }, out:)
-        counts
       end
 
       # Extract propositions for every node of +sources+ under a progress bar
@@ -393,9 +308,152 @@ class HTM
         counts.merge(created:)
       end
 
-      def aborted(out)
-        out.puts "Aborted."
-        nil
+      # The `asgard db ...` commands that ask before they destroy anything
+      #
+      # @example
+      #   HTM::Admin::DatabaseCommands::Console.new(input: StringIO.new("yes\n")).purge_all
+      #
+      class Console < Admin::Console
+        LONG_RUNNING = "This operation may take a long time depending on your LLM provider."
+
+        # Drop all HTM tables, asking first
+        #
+        # @return [Symbol, nil] :dropped, nil when cancelled
+        #
+        def drop
+          return cancelled unless confirmed?(DROP_PROMPT)
+
+          HTM::Database.drop
+          :dropped
+        end
+
+        # Drop all HTM tables and set the schema up again, asking first
+        #
+        # @return [Symbol, nil] :reset, nil when cancelled
+        #
+        def reset
+          return cancelled unless confirmed?(DROP_PROMPT)
+
+          HTM::Database.drop
+          HTM::Database.setup(dump_schema: true)
+          :reset
+        end
+
+        # Report what would be purged, ask, then purge
+        #
+        # @return [Hash, nil] rows deleted per kind, nil when nothing was purged
+        #
+        def purge_all
+          Admin.connect!
+          heading("HTM Purge All Soft-Deleted Records", 60)
+          missing = DatabaseCommands.missing_proposition_source_ids
+          counts = DatabaseCommands.purge_counts(missing)
+          DatabaseCommands.print_purge_counts(counts, out)
+          return say("\nNo records to purge.") if counts.values.sum.zero?
+
+          out.puts "\nWARNING: This permanently deletes records and cannot be undone!"
+          return cancelled unless confirmed?("Type 'yes' to continue with hard delete: ")
+
+          purge(missing)
+        end
+
+        # Clear every embedding and regenerate them all, after confirmation
+        #
+        # @return [Hash, nil] { ok:, failed: } or nil when aborted
+        #
+        def rebuild_embeddings
+          Admin.connect!
+          total = HTM::Models::Node.count
+          embedded = HTM::Models::Node.exclude(embedding: nil)
+          announce_embeddings_rebuild(total, embedded.count)
+          return aborted unless proceed?
+
+          out.puts "\nClearing existing embeddings..."
+          out.puts "  Cleared #{embedded.update(embedding: nil)} embeddings"
+          regenerate_embeddings(total, embedded)
+        end
+
+        # Delete every proposition node and extract them all again, after confirmation
+        #
+        # @return [Hash, nil] { ok:, failed:, created: } or nil when aborted
+        #
+        def rebuild_propositions
+          Admin.connect!
+          sources = HTM::Models::Node.non_propositions
+          propositions = HTM::Models::Node.propositions
+          source_count = sources.count
+          existing = propositions.count
+          announce_propositions_rebuild(source_count, existing)
+          return aborted unless proceed?
+
+          delete_propositions(propositions, existing)
+          regenerate_propositions(sources, source_count, propositions)
+        end
+
+        private
+
+        def purge(missing)
+          out.puts "\nPurging records..."
+          purged = DatabaseCommands.purge!(missing)
+          DatabaseCommands.print_purged(purged, out)
+          purged
+        end
+
+        def announce_embeddings_rebuild(total, with_embeddings)
+          heading("HTM Embeddings Rebuild")
+          print_counts("Current state:", {
+            'Total active nodes' => total,
+            'With embeddings' => with_embeddings,
+            'Without embeddings' => total - with_embeddings
+          })
+          out.puts "\nThis will regenerate embeddings for ALL #{total} nodes."
+          out.puts LONG_RUNNING
+        end
+
+        # @param embedded [Sequel::Dataset] the nodes with an embedding
+        # @return [Hash] { ok:, failed: }
+        def regenerate_embeddings(total, embedded)
+          out.puts "\nGenerating embeddings for #{total} nodes..."
+          counts = each_with_progress(HTM::Models::Node.dataset, 'Embedding') { |node, _bar| Admin.embed!(node) }
+          print_counts("\nRebuild complete!", {
+            'Nodes processed' => total,
+            'Successful' => counts[:ok],
+            'Errors' => counts[:failed],
+            'Nodes with embeddings' => embedded.count
+          })
+          counts
+        end
+
+        def announce_propositions_rebuild(source_count, existing)
+          heading("HTM Propositions Rebuild")
+          print_counts("Current state:", {
+            'Source nodes (non-propositions)' => source_count,
+            'Existing proposition nodes' => existing
+          })
+          out.puts "\nThis will extract propositions from ALL #{source_count} source nodes."
+          out.puts "Existing proposition nodes will be deleted and regenerated."
+          out.puts LONG_RUNNING
+        end
+
+        def delete_propositions(propositions, existing)
+          return unless existing.positive?
+
+          out.puts "\nDeleting #{existing} existing proposition nodes..."
+          out.puts "  Deleted #{propositions.delete} proposition nodes"
+        end
+
+        # @return [Hash] { ok:, failed:, created: }
+        def regenerate_propositions(sources, source_count, propositions)
+          out.puts "\nExtracting propositions from #{source_count} nodes..."
+          counts = DatabaseCommands.extract_all_propositions(sources, Admin.proposition_robot('proposition_rebuilder'), out)
+          print_counts("\nRebuild complete!", {
+            'Source nodes processed' => counts[:ok],
+            'Propositions created' => counts[:created],
+            'Errors' => counts[:failed],
+            'Total proposition nodes' => propositions.count
+          })
+          counts
+        end
       end
     end
   end

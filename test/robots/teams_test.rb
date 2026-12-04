@@ -93,7 +93,7 @@ class RobotsTeamsTest < Minitest::Test
 
     assert_equal 1, robot.briefs.size
     assert_match(/ai:llms/, robot.briefs.first)
-    assert_equal 'ai:llm|ai:llms', team.pair_key(pair)
+    assert_equal 'ai:llm|ai:llms', HTM::Robots::Teams::TagCurator.pair_key(pair)
   end
 
   def test_archivist_groups_nodes_under_their_deepest_tag
@@ -170,6 +170,93 @@ class RobotsTeamsTest < Minitest::Test
     sup.stop
 
     refute sup.running?
+    assert_operator Time.now - started, :<, 2
+  end
+
+  def test_teams_default_to_the_configured_ones
+    settings = HTM::Robots.settings.merge(teams: %w[archivist])
+
+    assert_equal %w[archivist], HTM::Robots.teams(nil, settings:).map(&:slug)
+    assert_equal %w[archivist], HTM::Robots.teams([], settings:).map(&:slug)
+    assert_equal %w[consolidator], HTM::Robots.teams(%w[consolidator], settings:).map(&:slug)
+  end
+
+  def test_team_class_names_the_known_teams_for_an_unknown_one
+    error = assert_raises(ArgumentError) { HTM::Robots.team_class("janitor") }
+
+    assert_match(/have: tag_curator, consolidator/, error.message)
+    assert_equal HTM::Robots::Teams::Archivist, HTM::Robots.team_class(:archivist)
+  end
+
+  def test_deep_symbolize_nested_hashes
+    assert_equal({ a: { b: 1 } }, HTM::Robots.deep_symbolize({ "a" => { "b" => 1 } }))
+  end
+
+  def test_archivist_deepest_tag_prefers_depth_then_name
+    rows = [{ tag: "a" }, { tag: "a:b" }, { tag: "a:c" }]
+
+    assert_equal "a:c", HTM::Robots::Teams::Archivist.deepest_tag(rows)
+  end
+
+  def test_contradiction_band_lies_between_duplicate_and_unrelated
+    team = HTM::Robots::Teams::ContradictionDetector.new(
+      settings: { consolidator: { max_distance: 0.1 }, contradiction_detector: { max_distance: 0.3 } }
+    )
+
+    refute team.send(:in_band?, { distance: 0.05 })
+    assert team.send(:in_band?, { distance: 0.2 })
+    refute team.send(:in_band?, { distance: 0.4 })
+    assert team.needs_robot?(others: [2])
+    refute team.needs_robot?(others: [])
+  end
+
+  def test_team_system_prompt_comes_from_the_class
+    team = HTM::Robots::Teams::Consolidator.new(settings: HTM::Robots.settings)
+
+    assert_equal HTM::Robots::Teams::Consolidator::SYSTEM_PROMPT, team.system_prompt
+  end
+
+  def test_roster_benches_a_raising_team_until_its_time_is_up
+    roster = HTM::Robots::Supervisor::Roster.new([FakeTeam.new("bad", [RuntimeError.new("boom")])], 60)
+
+    assert_equal 0, roster.work
+    assert roster.benched?("bad")
+    refute roster.benched?("other")
+  end
+
+  def test_roster_releases_a_team_after_the_bench_period
+    roster = HTM::Robots::Supervisor::Roster.new([FakeTeam.new("bad", [RuntimeError.new("boom"), 3])], 0)
+
+    roster.work
+
+    refute roster.benched?("bad")
+    assert_equal 3, roster.work
+  end
+
+  def test_idler_skips_the_wait_once_stopped
+    waits = []
+    idler = HTM::Robots::Supervisor::Idler.new(5.0, sleeper: ->(seconds) { waits << seconds })
+
+    idler.idle
+    idler.stop!
+    idler.idle
+
+    assert idler.stopped?
+    assert_equal [5.0], waits
+    idler.resume
+    refute idler.stopped?
+  end
+
+  def test_idler_stop_cuts_a_real_wait_short
+    idler   = HTM::Robots::Supervisor::Idler.new(30.0)
+    started = Time.now
+    Thread.new do
+      sleep 0.05
+      idler.stop!
+    end
+
+    idler.idle
+
     assert_operator Time.now - started, :<, 2
   end
 end

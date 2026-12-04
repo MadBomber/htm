@@ -11,6 +11,30 @@ class HTM
     # the database on its own. Removals are soft deletes, so HTM's restore
     # and purge_deleted work on what the robots remove.
     module Actions
+      # A move of tag +from+, and the subtree under it, to the name +into+
+      TagMove = Data.define(:from, :into) do
+        # The tag name +name+ gets when the +from+ subtree moves under +into+
+        #
+        # @return [String]
+        def rename(name) = name == from ? into : "#{into}#{name.delete_prefix(from)}"
+
+        # @raise [ArgumentError] when the move is meaningless or circular
+        def validate!
+          raise ArgumentError, 'cannot merge a tag into itself' if from == into
+          raise ArgumentError, "cannot merge #{from} into its own descendant #{into}" if into.start_with?("#{from}:")
+          raise ArgumentError, "invalid tag name: #{into}" unless into.match?(HTM::Models::Tag::TAG_FORMAT)
+          raise ArgumentError, "unknown tag: #{from}" unless HTM::Models::Tag.first(name: from)
+        end
+
+        # Tag +from+ and its descendants
+        def subtree_tags
+          HTM::Models::Tag.where(Sequel.|({ name: from }, Sequel.like(:name, "#{from}:%"))).all
+        end
+
+        # The tag chain (with ancestors) +old_name+ moves to
+        def target_for(old_name) = HTM::Models::Tag.find_or_create_with_ancestors(rename(old_name))
+      end
+
       module_function
 
       # Folds tag +from+ (and its descendants) into tag +into+
@@ -25,17 +49,12 @@ class HTM
       # @raise [ArgumentError] when the merge is meaningless or circular
       #
       def merge_tags(from:, into:)
-        validate_tag_merge!(from, into)
+        move = TagMove.new(from:, into:)
+        move.validate!
 
         HTM.db.transaction do
-          moved = 0
-          retired = tags_under(from).map do |old_tag|
-            target = renamed_tag(old_tag.name, from, into)
-            moved += relink_nodes(old_tag, target)
-            old_tag.soft_delete!
-            old_tag.name
-          end
-          { tags_retired: retired.size, links_moved: moved }
+          tags = move.subtree_tags
+          { tags_retired: tags.size, links_moved: tags.sum { retire_tag(it, move) } }
         end
       end
 
@@ -55,11 +74,9 @@ class HTM
         raise ArgumentError, 'merge_nodes needs at least one node to drop' if drop_ids.empty?
 
         HTM.db.transaction do
-          keep  = active_node!(keep_id)
-          drops = drop_ids.map { active_node!(it) }
-          drops.each { absorb_node(keep, it) }
+          keep = active_node!(keep_id)
+          drop_ids.map { active_node!(it) }.each { fold_node(keep, it) }
           rewrite_content(keep, content, ignore_ids: drop_ids) if content && content.strip != keep.content
-          drops.each { retire_node(it, 'merged_into' => keep.id) }
           { kept: keep.id, dropped: drop_ids }
         end
       end
@@ -77,9 +94,11 @@ class HTM
         HTM.db.transaction do
           stale   = active_node!(stale_id)
           current = active_node!(current_id)
-          merge_metadata(current.id, 'supersedes' => (Array(current.metadata&.[]('supersedes')) + [stale.id]).uniq)
-          retire_node(stale, 'superseded_by' => current.id, 'superseded_reason' => reason.to_s)
-          { superseded: stale.id, by: current.id }
+          by_id   = current.id
+          old_id  = stale.id
+          merge_metadata(by_id, 'supersedes' => (Array(current.metadata&.[]('supersedes')) + [old_id]).uniq)
+          retire_node(stale, 'superseded_by' => by_id, 'superseded_reason' => reason.to_s)
+          { superseded: old_id, by: by_id }
         end
       end
 
@@ -92,13 +111,12 @@ class HTM
       #
       def archive_nodes(htm:, node_ids:, summary:)
         nodes = Array(node_ids).map { active_node!(it) }
-        raise ArgumentError, 'archive_nodes needs at least two nodes' if nodes.size < 2
-        raise ArgumentError, 'summary must not be empty' if summary.to_s.strip.empty?
+        validate_archive!(nodes, summary)
 
-        tags      = nodes.map(&:tag_names).reduce(:&).to_a
-        digest_id = htm.remember(summary, tags: tags, metadata: { 'digest_of' => nodes.map(&:id) })
+        ids       = nodes.map(&:id)
+        digest_id = htm.remember(summary, tags: shared_tags(nodes), metadata: { 'digest_of' => ids })
         HTM.db.transaction { nodes.each { retire_node(it, 'archived_into' => digest_id) } }
-        { digest: digest_id, archived: nodes.map(&:id) }
+        { digest: digest_id, archived: ids }
       end
 
       # Merges +values+ into a node's metadata without touching updated_at,
@@ -113,73 +131,79 @@ class HTM
            .update(metadata: Sequel.lit("COALESCE(metadata, '{}'::jsonb) || ?::jsonb", JSON.generate(values)))
       end
 
-      # The tag name +name+ gets when the +from+ subtree moves under +into+
-      #
-      # @return [String]
-      #
-      def renamed_name(name, from, into)
-        return into if name == from
-
-        "#{into}#{name.delete_prefix(from)}"
-      end
-
       # -- helpers -------------------------------------------------------------
 
-      def validate_tag_merge!(from, into)
-        raise ArgumentError, 'cannot merge a tag into itself' if from == into
-        raise ArgumentError, "cannot merge #{from} into its own descendant #{into}" if into.start_with?("#{from}:")
-        raise ArgumentError, "invalid tag name: #{into}" unless into.match?(HTM::Models::Tag::TAG_FORMAT)
-        raise ArgumentError, "unknown tag: #{from}" unless HTM::Models::Tag.first(name: from)
+      # @raise [ArgumentError] unless there are two nodes and a summary
+      def validate_archive!(nodes, summary)
+        raise ArgumentError, 'archive_nodes needs at least two nodes' if nodes.size < 2
+        raise ArgumentError, 'summary must not be empty' if summary.to_s.strip.empty?
       end
 
-      def tags_under(name)
-        HTM::Models::Tag.where(Sequel.|({ name: name }, Sequel.like(:name, "#{name}:%"))).all
-      end
+      # Tag names every node carries
+      def shared_tags(nodes) = nodes.map(&:tag_names).reduce(:&).to_a
 
-      def renamed_tag(old_name, from, into)
-        HTM::Models::Tag.find_or_create_with_ancestors(renamed_name(old_name, from, into))
+      # Relinks +old_tag+'s nodes to its new name and soft-deletes it;
+      # returns links moved
+      def retire_tag(old_tag, move)
+        moved = relink_nodes(old_tag, move.target_for(old_tag.name))
+        old_tag.soft_delete!
+        moved
       end
 
       # Links every node tagged +old_tag+ to the +targets+ chain; returns links moved
       def relink_nodes(old_tag, targets)
         links = HTM::Models::NodeTag.where(tag_id: old_tag.id).all
-        links.each do |link|
-          targets.each { HTM::Models::NodeTag.link(node_id: link.node_id, tag_id: it.id) }
-          link.soft_delete!
-        end
+        links.each { relink(it, targets) }
         links.size
+      end
+
+      # Links +link+'s node to each tag in +targets+, then soft-deletes +link+
+      def relink(link, targets)
+        node_id = link.node_id
+        targets.each { HTM::Models::NodeTag.link(node_id:, tag_id: it.id) }
+        link.soft_delete!
       end
 
       def active_node!(id)
         HTM::Models::Node.first(id: id.to_i) || raise(ArgumentError, "no active node #{id}")
       end
 
-      # Moves +drop+'s tags, robot links and access count onto +keep+
-      def absorb_node(keep, drop)
-        drop.tags.each { HTM::Models::NodeTag.link(node_id: keep.id, tag_id: it.id) }
-        HTM::Models::RobotNode.where(node_id: drop.id).all.each { move_robot_link(it, keep) }
-        HTM.db[:nodes].where(id: keep.id).update(access_count: Sequel[:access_count] + drop.access_count.to_i)
+      # Moves +drop+ into +keep+, then retires it with metadata merged_into
+      def fold_node(keep, drop)
+        absorb_node(keep, drop)
+        retire_node(drop, 'merged_into' => keep.id)
       end
 
-      def move_robot_link(link, keep)
-        existing = HTM::Models::RobotNode.first(robot_id: link.robot_id, node_id: keep.id)
+      # Moves +drop+'s tags, robot links and access count onto +keep+
+      def absorb_node(keep, drop)
+        keep_id = keep.id
+        drop.tags.each { HTM::Models::NodeTag.link(node_id: keep_id, tag_id: it.id) }
+        HTM::Models::RobotNode.where(node_id: drop.id).all.each { move_robot_link(it, keep_id) }
+        HTM.db[:nodes].where(id: keep_id).update(access_count: Sequel[:access_count] + drop.access_count.to_i)
+      end
+
+      # Points +link+ at node +keep_id+, folding it into the robot's existing
+      # link to that node when there is one
+      def move_robot_link(link, keep_id)
+        existing = HTM::Models::RobotNode.first(robot_id: link.robot_id, node_id: keep_id)
         if existing
           existing.update(remember_count: existing.remember_count.to_i + link.remember_count.to_i)
           link.update(deleted_at: Time.now)
         else
-          link.update(node_id: keep.id)
+          link.update(node_id: keep_id)
         end
       end
 
       # New content means a new hash, embedding and tag set
       def rewrite_content(keep, content, ignore_ids:)
+        keep_id      = keep.id
         content_hash = HTM::Models::Node.generate_content_hash(content)
-        clash = HTM::Models::Node.with_deleted.where(content_hash: content_hash).exclude(id: [keep.id, *ignore_ids]).first
+        clash = HTM::Models::Node.with_deleted.where(content_hash:).exclude(id: [keep_id, *ignore_ids]).first
         raise ArgumentError, "merged content already exists as node #{clash.id}" if clash
 
-        keep.update(content: content, content_hash: content_hash)
-        HTM::JobAdapter.enqueue(HTM::Jobs::GenerateEmbeddingJob, node_id: keep.id)
-        HTM::JobAdapter.enqueue(HTM::Jobs::GenerateTagsJob, node_id: keep.id)
+        keep.update(content:, content_hash:)
+        HTM::JobAdapter.enqueue(HTM::Jobs::GenerateEmbeddingJob, node_id: keep_id)
+        HTM::JobAdapter.enqueue(HTM::Jobs::GenerateTagsJob, node_id: keep_id)
       end
 
       def retire_node(node, metadata)

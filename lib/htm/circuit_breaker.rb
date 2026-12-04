@@ -25,7 +25,44 @@ class HTM
   #   )
   #
   class CircuitBreaker
-    attr_reader :name, :state, :failure_count, :last_failure_time
+    # Thresholds that govern when the circuit opens and closes again
+    Settings = Data.define(:failure_threshold, :reset_timeout, :half_open_max_calls)
+
+    # Mutable state of one circuit
+    Status = Struct.new(:state, :failure_count, :success_count, :last_failure_time)
+
+    # Mutable state of one circuit: its position plus the counters that move it
+    class Status
+      # @return [Status] a fresh closed circuit with no history
+      def self.closed = new(:closed, 0, 0, nil)
+
+      # @return [Boolean] whether the circuit is in the given state
+      def in?(position) = state == position
+
+      # Count one failure
+      #
+      # @return [Integer] the new failure count
+      def tally_failure
+        self.last_failure_time = Time.now
+        self.success_count = 0
+        self.failure_count += 1
+      end
+
+      # Count a success while half-open; close the circuit once enough succeed
+      #
+      # @param needed [Integer] successes required to close the circuit
+      # @return [Boolean] true when this success closed the circuit
+      def success_closes?(needed)
+        return false if (self.success_count += 1) < needed
+
+        self.state = :closed
+        self.failure_count = 0
+        self.success_count = 0
+        true
+      end
+    end
+
+    attr_reader :name
 
     # Default configuration
     DEFAULT_FAILURE_THRESHOLD = 5      # Failures before opening circuit
@@ -97,16 +134,19 @@ class HTM
       half_open_max_calls: DEFAULT_HALF_OPEN_MAX_CALLS
     )
       @name = name
-      @failure_threshold = failure_threshold
-      @reset_timeout = reset_timeout
-      @half_open_max_calls = half_open_max_calls
-
-      @state = :closed
-      @failure_count = 0
-      @success_count = 0
-      @last_failure_time = nil
+      @settings = Settings.new(failure_threshold:, reset_timeout:, half_open_max_calls:)
+      @status = Status.closed
       @mutex = Mutex.new
     end
+
+    # @return [Symbol] :closed, :open or :half_open
+    def state = @status.state
+
+    # @return [Integer] consecutive failures recorded
+    def failure_count = @status.failure_count
+
+    # @return [Time, nil] when the last failure happened
+    def last_failure_time = @status.last_failure_time
 
     # Execute a block with circuit breaker protection
     #
@@ -116,16 +156,7 @@ class HTM
     # @raise [StandardError] If the block raises an error (after recording failure)
     #
     def call
-      @mutex.synchronize do
-        case @state
-        when :open
-          check_reset_timeout
-          if @state == :open
-            HTM.logger.warn "CircuitBreaker[#{@name}]: Circuit is OPEN, failing fast"
-            raise CircuitBreakerOpenError, "Circuit breaker '#{@name}' is open. Service unavailable."
-          end
-        end
-      end
+      @mutex.synchronize { fail_fast_if_open }
 
       begin
         result = yield
@@ -142,7 +173,7 @@ class HTM
     # @return [Boolean] true if circuit is open
     #
     def open?
-      @mutex.synchronize { @state == :open }
+      @mutex.synchronize { @status.in?(:open) }
     end
 
     # Check if circuit is currently closed (normal operation)
@@ -150,7 +181,7 @@ class HTM
     # @return [Boolean] true if circuit is closed
     #
     def closed?
-      @mutex.synchronize { @state == :closed }
+      @mutex.synchronize { @status.in?(:closed) }
     end
 
     # Check if circuit is in half-open state (testing recovery)
@@ -158,7 +189,7 @@ class HTM
     # @return [Boolean] true if circuit is half-open
     #
     def half_open?
-      @mutex.synchronize { @state == :half_open }
+      @mutex.synchronize { @status.in?(:half_open) }
     end
 
     # Manually reset the circuit breaker to closed state
@@ -167,10 +198,7 @@ class HTM
     #
     def reset!
       @mutex.synchronize do
-        @state = :closed
-        @failure_count = 0
-        @success_count = 0
-        @last_failure_time = nil
+        @status = Status.closed
         HTM.logger.info "CircuitBreaker[#{@name}]: Manually reset to CLOSED"
       end
     end
@@ -181,35 +209,30 @@ class HTM
     #
     def stats
       @mutex.synchronize do
-        {
-          name: @name,
-          state: @state,
-          failure_count: @failure_count,
-          success_count: @success_count,
-          last_failure_time: @last_failure_time,
-          failure_threshold: @failure_threshold,
-          reset_timeout: @reset_timeout
-        }
+        { name: @name, **@status.to_h, failure_threshold: @settings.failure_threshold,
+          reset_timeout: @settings.reset_timeout }
       end
     end
 
     private
 
+    # Raise when the circuit is open and its reset timeout has not elapsed
+    def fail_fast_if_open
+      check_reset_timeout
+      return unless @status.in?(:open)
+
+      HTM.logger.warn "CircuitBreaker[#{@name}]: Circuit is OPEN, failing fast"
+      raise CircuitBreakerOpenError, "Circuit breaker '#{@name}' is open. Service unavailable."
+    end
+
     # Record a successful call
     def record_success
       @mutex.synchronize do
-        case @state
-        when :half_open
-          @success_count += 1
-          if @success_count >= @half_open_max_calls
-            @state = :closed
-            @failure_count = 0
-            @success_count = 0
-            HTM.logger.info "CircuitBreaker[#{@name}]: Service recovered, circuit CLOSED"
-          end
-        when :closed
-          # Reset failure count on success in closed state
-          @failure_count = 0 if @failure_count.positive?
+        if @status.in?(:half_open)
+          recovered = @status.success_closes?(@settings.half_open_max_calls)
+          HTM.logger.info "CircuitBreaker[#{@name}]: Service recovered, circuit CLOSED" if recovered
+        elsif @status.in?(:closed)
+          @status.failure_count = 0
         end
       end
     end
@@ -217,34 +240,34 @@ class HTM
     # Record a failed call
     def record_failure(error)
       @mutex.synchronize do
-        @failure_count += 1
-        @last_failure_time = Time.now
-        @success_count = 0
+        failures = @status.tally_failure
+        HTM.logger.warn "CircuitBreaker[#{@name}]: Failure ##{failures} - #{error.class}: #{error.message}"
 
-        HTM.logger.warn "CircuitBreaker[#{@name}]: Failure ##{@failure_count} - #{error.class}: #{error.message}"
-
-        case @state
-        when :closed
-          if @failure_count >= @failure_threshold
-            @state = :open
-            HTM.logger.error "CircuitBreaker[#{@name}]: Threshold reached (#{@failure_threshold}), circuit OPEN"
-          end
-        when :half_open
-          @state = :open
-          HTM.logger.warn "CircuitBreaker[#{@name}]: Failed during recovery test, circuit OPEN"
+        if @status.in?(:half_open)
+          trip("Failed during recovery test, circuit OPEN", level: :warn)
+        elsif @status.in?(:closed) && failures >= (threshold = @settings.failure_threshold)
+          trip("Threshold reached (#{threshold}), circuit OPEN", level: :error)
         end
       end
     end
 
+    # Open the circuit and log why
+    def trip(reason, level:)
+      @status.state = :open
+      HTM.logger.public_send(level, "CircuitBreaker[#{@name}]: #{reason}")
+    end
+
     # Check if reset timeout has elapsed and transition to half-open
     def check_reset_timeout
-      return unless @state == :open && @last_failure_time
+      last_failure = @status.last_failure_time
+      return unless @status.in?(:open) && last_failure
 
-      elapsed = Time.now - @last_failure_time
-      return unless elapsed >= @reset_timeout
-      @state = :half_open
-      @success_count = 0
-      HTM.logger.info "CircuitBreaker[#{@name}]: Reset timeout elapsed (#{@reset_timeout}s), circuit HALF-OPEN"
+      timeout = @settings.reset_timeout
+      return unless Time.now - last_failure >= timeout
+
+      @status.state = :half_open
+      @status.success_count = 0
+      HTM.logger.info "CircuitBreaker[#{@name}]: Reset timeout elapsed (#{timeout}s), circuit HALF-OPEN"
     end
   end
 end

@@ -1,5 +1,7 @@
 # frozen_string_literal: true
 
+# Hierarchical Temporal Memory for LLM robots. This file reopens HTM only
+# to point asgard at its task files; see lib/htm.rb for the class itself.
 class HTM
   # The directory holding HTM's asgard task files (lib/htm/loki/*.loki).
   #

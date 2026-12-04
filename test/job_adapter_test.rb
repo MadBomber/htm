@@ -316,4 +316,24 @@ class JobAdapterTest < Minitest::Test
     config.validate_settings!
     assert_equal :fiber, config.job_backend
   end
+
+  def test_job_run_returns_the_job_result
+    job_class = Class.new { def self.perform(value:) = value * 2 }
+    job = HTM::JobAdapter::Job.new(job_class:, params: { value: 21 })
+
+    assert_equal 42, job.run('Inline')
+  end
+
+  def test_job_run_logs_failures_instead_of_raising
+    job_class = Class.new do
+      def self.name = 'BrokenJob'
+      def self.perform = raise(ArgumentError, 'boom')
+    end
+    output = StringIO.new
+    HTM.stub(:logger, Logger.new(output)) do
+      HTM::JobAdapter::Job.new(job_class:, params: {}).run('Inline')
+    end
+
+    assert_includes output.string, 'Inline job BrokenJob failed: ArgumentError - boom'
+  end
 end

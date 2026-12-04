@@ -1090,8 +1090,8 @@ class ConfigurationTest < Minitest::Test
 
     config = HTM::Config.new
     llm_config = RubyLLM::Configuration.new
-    config.send(:apply_provider_config, llm_config, :openai)
-    config.send(:apply_provider_config, llm_config, :azure)
+    HTM::Config::RubyLlmSettings.apply(llm_config, config, :openai)
+    HTM::Config::RubyLlmSettings.apply(llm_config, config, :azure)
 
     assert_equal 'org-probe', llm_config.openai_organization_id
     assert_equal 'proj-probe', llm_config.openai_project_id

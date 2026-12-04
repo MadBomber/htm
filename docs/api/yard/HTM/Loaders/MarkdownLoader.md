@@ -8,7 +8,7 @@
 Markdown file loader
 
 Loads markdown files into HTM long-term memory with support for:
-*   YAML frontmatter parsing (stored as metadata on first chunk)
+*   YAML frontmatter parsing (stored on the file source, not in chunk text)
 *   Paragraph-based chunking
 *   Re-sync on file changes (via mtime comparison)
 *   Duplicate detection via content_hash
@@ -32,6 +32,9 @@ Not documented.
 ### `MAX_FILE_SIZE` <a id="constant-MAX_FILE_SIZE"></a> <a id="MAX_FILE_SIZE-constant"></a>
 10 MB maximum file size
 
+### `SYNC_POLICIES` <a id="constant-SYNC_POLICIES"></a> <a id="SYNC_POLICIES-constant"></a>
+load_file's force flag => how to sync the file
+
 ## Public Instance Methods
 ### `initialize(htm_instance, chunk_size: nil, chunk_overlap: nil)` <a id="method-i-initialize"></a> <a id="initialize-instance_method"></a>
 - **`@param`** `htm_instance` [HTM] The HTM instance to use for storing nodes
@@ -49,7 +52,7 @@ Load all matching files from a directory
 ### `load_file(path, force: false)` <a id="method-i-load_file"></a> <a id="load_file-instance_method"></a>
 Load a single markdown file into long-term memory
 - **`@param`** `path` [String] Path to markdown file
-- **`@param`** `force` [Boolean] Force re-sync even if mtime unchanged
+- **`@param`** `force` [Boolean] Force re-sync even if mtime and content are unchanged
 - **`@return`** [Hash] Load result with keys:
 - :file_path [String] Absolute path to file
 - :chunks_created [Integer] Number of new chunks created

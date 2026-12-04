@@ -45,6 +45,7 @@ class HTM
         end
       end
 
+      # The tag curator's tool: folds one tag (and its subtree) into another
       class MergeTags < Base
         description 'Merge one tag into another. Every memory tagged FROM (or a child of FROM) ' \
                     'is retagged with INTO, and FROM is retired.'
@@ -56,6 +57,7 @@ class HTM
         end
       end
 
+      # The consolidator's tool: folds duplicate memories into one kept memory
       class MergeNodes < Base
         description 'Merge duplicate memories into one. KEEP_ID survives; DROP_IDS are folded into it and retired.'
         parameter :keep_id, type: 'integer', description: 'Id of the memory to keep'
@@ -69,6 +71,7 @@ class HTM
         end
       end
 
+      # The contradiction detector's tool: retires a memory a newer one contradicts
       class SupersedeNode < Base
         description 'Retire a memory whose statement a newer memory contradicts.'
         parameter :stale_id, type: 'integer', description: 'Id of the outdated memory'
@@ -80,6 +83,7 @@ class HTM
         end
       end
 
+      # The archivist's tool: replaces cold memories with one digest memory
       class ArchiveNodes < Base
         description 'Replace old, rarely used memories with one digest that keeps every fact worth keeping.'
         parameter :node_ids, type: 'string', description: 'Comma-separated ids of the memories the digest replaces'

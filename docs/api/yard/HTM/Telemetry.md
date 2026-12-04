@@ -76,6 +76,9 @@ end
 Get the meter for creating instruments
 - **`@return`** [OpenTelemetry::Metrics::Meter, NullMeter] Real or null meter
 
+### `monotonic_now()` <a id="method-c-monotonic_now"></a> <a id="monotonic_now-class_method"></a>
+- **`@return`** [Float] the monotonic clock, in seconds
+
 ### `reset!()` <a id="method-c-reset-21"></a> <a id="reset!-class_method"></a>
 Reset telemetry state (for testing)
 - **`@return`** [void]

@@ -211,4 +211,18 @@ class TimeframeTest < Minitest::Test
       HTM::Timeframe.normalize(1..10)  # Not time-compatible
     end
   end
+
+  def test_day_range_spans_the_whole_day_in_the_given_offset
+    range = HTM::Timeframe.send(:day_range, 2025, 11, 25, 3600)
+
+    assert_equal Time.new(2025, 11, 25, 0, 0, 0, 3600), range.begin
+    assert_equal Time.new(2025, 11, 25, 23, 59, 59, 3600), range.end
+    assert_equal 3600, range.begin.utc_offset
+  end
+
+  def test_time_compatible
+    assert HTM::Timeframe.send(:time_compatible?, Time.now)
+    assert HTM::Timeframe.send(:time_compatible?, Date.today)
+    refute HTM::Timeframe.send(:time_compatible?, 1)
+  end
 end

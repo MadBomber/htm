@@ -31,15 +31,12 @@ Not documented.
 Cache TTL for popular tags (5 minutes) This eliminates expensive RANDOM()
 queries on every tag extraction
 
+### `TOPIC_MATCHERS` <a id="constant-TOPIC_MATCHERS"></a> <a id="TOPIC_MATCHERS-constant"></a>
+How nodes_by_topic matches tag names against the topic path
+
 ## Attributes
-### `popular_tags_cache` [RW] <a id="attribute-c-popular_tags_cache"></a> <a id="popular_tags_cache-class_method"></a>
-Returns the value of attribute popular_tags_cache.
-
-### `popular_tags_cache_expires_at` [RW] <a id="attribute-c-popular_tags_cache_expires_at"></a> <a id="popular_tags_cache_expires_at-class_method"></a>
-Returns the value of attribute popular_tags_cache_expires_at.
-
-### `popular_tags_mutex` [RW] <a id="attribute-c-popular_tags_mutex"></a> <a id="popular_tags_mutex-class_method"></a>
-Returns the value of attribute popular_tags_mutex.
+### `popular_tag_names` [R] <a id="attribute-c-popular_tag_names"></a> <a id="popular_tag_names-class_method"></a>
+- **`@return`** [ExpiringValue] Cache of popular tag names for ontology context
 
 ## Public Instance Methods
 ### `add_tag(node_id:, tag:)` <a id="method-i-add_tag"></a> <a id="add_tag-instance_method"></a>
@@ -64,17 +61,13 @@ Batch load tags for multiple nodes (avoids N+1 queries)
 - **`@param`** `node_ids` [Array<Integer>] Node database IDs
 - **`@return`** [Hash<Integer, Array<String>>] Map of node_id to array of tag names
 
-### `find_query_matching_tags(query, include_extracted: false)` <a id="method-i-find_query_matching_tags"></a> <a id="find_query_matching_tags-instance_method"></a>
+### `find_query_matching_tags(query)` <a id="method-i-find_query_matching_tags"></a> <a id="find_query_matching_tags-instance_method"></a>
 Find tags that match terms in the query
 
 Searches the tags table for tags where any hierarchy level matches query
 words. Uses semantic extraction via LLM to find relevant tags.
-
-Performance: Uses a single UNION query instead of multiple sequential queries.
 - **`@param`** `query` [String] Search query
-- **`@param`** `include_extracted` [Boolean] If true, returns hash with :extracted and :matched keys
-- **`@return`** [Array<String>] Matching tag names (default)
-- **`@return`** [Hash] If include_extracted: { extracted: [...], matched: [...] }
+- **`@return`** [Array<String>] Matching tag names (see #query_tag_matches for the extracted tags too)
 
 ### `get_node_tags(node_id)` <a id="method-i-get_node_tags"></a> <a id="get_node_tags-instance_method"></a>
 Get tags for a specific node
@@ -86,7 +79,7 @@ Get topics for a specific node
 - **`@param`** `node_id` [Integer] Node database ID
 - **`@return`** [Array<String>] Topic paths
 
-### `nodes_by_topic(topic_path, exact: false, fuzzy: false, min_similarity: DEFAULT_TAG_SIMILARITY_THRESHOLD, limit: 50)` <a id="method-i-nodes_by_topic"></a> <a id="nodes_by_topic-instance_method"></a>
+### `nodes_by_topic(topic_path, exact: nil, fuzzy: nil, min_similarity: DEFAULT_TAG_SIMILARITY_THRESHOLD, limit: 50)` <a id="method-i-nodes_by_topic"></a> <a id="nodes_by_topic-instance_method"></a>
 Retrieve nodes by ontological topic
 
 Matching modes (in order of precedence):
@@ -110,6 +103,13 @@ Get most popular tags
 - **`@param`** `limit` [Integer] Number of tags to return (capped at MAX_TAG_QUERY_LIMIT)
 - **`@param`** `timeframe` [Range, nil] Optional time range filter
 - **`@return`** [Array<Hash>] Tags with usage counts
+
+### `query_tag_matches(query)` <a id="method-i-query_tag_matches"></a> <a id="query_tag_matches-instance_method"></a>
+Tags extracted from the query, and the stored tags they match
+
+Performance: Uses a single UNION query instead of multiple sequential queries.
+- **`@param`** `query` [String] Search query
+- **`@return`** [Hash] { extracted: [...], matched: [...] }
 
 ### `search_tags(query, limit: 20, min_similarity: DEFAULT_TAG_SIMILARITY_THRESHOLD)` <a id="method-i-search_tags"></a> <a id="search_tags-instance_method"></a>
 Fuzzy search for tags using trigram similarity

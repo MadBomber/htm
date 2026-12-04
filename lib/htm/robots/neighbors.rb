@@ -19,13 +19,14 @@ class HTM
       # @return [Array<Hash>] :node_id, :neighbor_id, :distance, :shared_tags
       #
       def unreviewed_with_nearest(unreviewed, limit:, neighbors:)
-        HTM.db.fetch(<<~SQL, limit.to_i, neighbors.to_i).all
+        db = HTM.db
+        db.fetch(<<~SQL, limit.to_i, neighbors.to_i).all
           WITH todo AS (
             SELECT n.id, n.embedding, n.metadata, n.updated_at
             FROM nodes n
             WHERE n.deleted_at IS NULL
               AND n.embedding IS NOT NULL
-              AND #{HTM.db.literal(unreviewed)}
+              AND #{db.literal(unreviewed)}
             ORDER BY n.updated_at DESC
             LIMIT ?
           )

@@ -7,9 +7,6 @@
 MCP Server setup and lifecycle management
 
 ## Public Class Methods
-### `check_database_config!()` <a id="method-c-check_database_config-21"></a> <a id="check_database_config!-class_method"></a>
-Not documented.
-
 ### `configure_htm!()` <a id="method-c-configure_htm-21"></a> <a id="configure_htm!-class_method"></a>
 Not documented.
 

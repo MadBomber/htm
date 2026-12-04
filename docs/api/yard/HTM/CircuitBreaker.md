@@ -41,17 +41,15 @@ Seconds before trying half-open
 Failures before opening circuit
 
 ## Attributes
-### `failure_count` [R] <a id="attribute-i-failure_count"></a> <a id="failure_count-instance_method"></a>
-Returns the value of attribute failure_count.
-
-### `last_failure_time` [R] <a id="attribute-i-last_failure_time"></a> <a id="last_failure_time-instance_method"></a>
-Returns the value of attribute last_failure_time.
-
 ### `name` [R] <a id="attribute-i-name"></a> <a id="name-instance_method"></a>
 Returns the value of attribute name.
 
-### `state` [R] <a id="attribute-i-state"></a> <a id="state-instance_method"></a>
-Returns the value of attribute state.
+## Public Class Methods
+### `from_config(name, config = HTM.configuration)` <a id="method-c-from_config"></a> <a id="from_config-class_method"></a>
+Build a circuit breaker with HTM's configured thresholds
+- **`@param`** `name` [String] Identifier for this circuit breaker
+- **`@param`** `config` [HTM::Config] Source of the thresholds
+- **`@return`** [HTM::CircuitBreaker]
 
 ## Public Instance Methods
 ### `call()` <a id="method-i-call"></a> <a id="call-instance_method"></a>
@@ -65,6 +63,9 @@ Execute a block with circuit breaker protection
 Check if circuit is currently closed (normal operation)
 - **`@return`** [Boolean] true if circuit is closed
 
+### `failure_count()` <a id="method-i-failure_count"></a> <a id="failure_count-instance_method"></a>
+- **`@return`** [Integer] consecutive failures recorded
+
 ### `half_open?()` <a id="method-i-half_open-3F"></a> <a id="half_open?-instance_method"></a>
 Check if circuit is in half-open state (testing recovery)
 - **`@return`** [Boolean] true if circuit is half-open
@@ -77,6 +78,9 @@ Initialize a new circuit breaker
 - **`@param`** `half_open_max_calls` [Integer] Successful calls needed to close circuit
 - **`@return`** [CircuitBreaker] a new instance of CircuitBreaker
 
+### `last_failure_time()` <a id="method-i-last_failure_time"></a> <a id="last_failure_time-instance_method"></a>
+- **`@return`** [Time, nil] when the last failure happened
+
 ### `open?()` <a id="method-i-open-3F"></a> <a id="open?-instance_method"></a>
 Check if circuit is currently open
 - **`@return`** [Boolean] true if circuit is open
@@ -84,6 +88,9 @@ Check if circuit is currently open
 ### `reset!()` <a id="method-i-reset-21"></a> <a id="reset!-instance_method"></a>
 Manually reset the circuit breaker to closed state
 - **`@return`** [void]
+
+### `state()` <a id="method-i-state"></a> <a id="state-instance_method"></a>
+- **`@return`** [Symbol] :closed, :open or :half_open
 
 ### `stats()` <a id="method-i-stats"></a> <a id="stats-instance_method"></a>
 Get current circuit breaker statistics

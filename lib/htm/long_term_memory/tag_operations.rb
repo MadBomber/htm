@@ -27,13 +27,130 @@ class HTM
       # This eliminates expensive RANDOM() queries on every tag extraction
       POPULAR_TAGS_CACHE_TTL = 300
 
-      # Thread-safe cache for popular tags
-      @popular_tags_cache = nil
-      @popular_tags_cache_expires_at = nil
-      @popular_tags_mutex = Mutex.new
+      # How nodes_by_topic matches tag names against the topic path
+      TOPIC_MATCHERS = {
+        exact: ->(dataset, topic_path, _min_similarity) { dataset.where(Sequel[:tags][:name] => topic_path) },
+        fuzzy: lambda do |dataset, topic_path, min_similarity|
+          dataset.where(Sequel.lit("similarity(tags.name, ?) >= ?", topic_path, min_similarity.to_f.clamp(0.0, 1.0)))
+        end,
+        prefix: lambda do |dataset, topic_path, _min_similarity|
+          dataset.where(Sequel.like(Sequel[:tags][:name], "#{HTM::SqlBuilder.sanitize_like_pattern(topic_path)}%"))
+        end
+      }.freeze
+
+      # A value computed at most once per TTL, shared across threads
+      class ExpiringValue
+        # @param ttl [Numeric] Seconds the value stays fresh
+        #
+        def initialize(ttl)
+          @ttl = ttl
+          @mutex = Mutex.new
+          @value = nil
+          @expires_at = nil
+        end
+
+        # The value, recomputed by the block when it has never been computed
+        # or has expired
+        #
+        # @param now [Time] Current time
+        # @yield Computes a fresh value
+        # @return [Object]
+        #
+        def fetch(now = Time.now)
+          @mutex.synchronize do
+            expires_at = @expires_at
+            if expires_at.nil? || now > expires_at
+              @value = yield
+              @expires_at = now + @ttl
+            end
+            @value
+          end
+        end
+
+        # Forget the value, so the next fetch computes it
+        #
+        # @return [void]
+        #
+        def clear
+          @mutex.synchronize { @expires_at = nil }
+        end
+      end
+
+      # The UNION parts of the query that matches stored tags to tags extracted
+      # from a search query. Each part is [SQL, bind params], or nil when it
+      # has nothing to match.
+      module TagMatchSql
+        class << self
+          # @param parts [Array<Array(String, Array)>] [SQL, bind params] parts
+          # @param limit [Integer] Maximum tag names
+          # @return [Array(String, Array), nil] the distinct tag names any part
+          #   selects, sorted; nil without parts
+          #
+          def union(parts, limit)
+            return if parts.empty?
+
+            ["SELECT DISTINCT name FROM (#{parts.map(&:first).join(' UNION ')}) AS matches ORDER BY name LIMIT ?",
+             [*parts.flat_map(&:last), limit]]
+          end
+
+          # @param levels [Array<String>] A tag split into its levels
+          # @return [Array<String>] The paths of the tag's ancestors, root first
+          #   (["a", "b", "c"] => ["a", "a:b"])
+          #
+          def parent_paths(levels) = (1...levels.size).map { levels[0, it].join(':') }
+
+          # @param names [Array<String>] Tag names
+          # @param priority [Integer] Priority column value
+          # @return [Array(String, Array), nil] the tags named +names+
+          #
+          def name_in(names, priority)
+            return if names.empty?
+
+            ["(SELECT name, #{priority} as priority FROM tags WHERE name IN (#{Array.new(names.size, '?').join(', ')}))",
+             names]
+          end
+
+          # @param components [Array<String>] Tag levels
+          # @return [Array(String, Array), nil] the tags with a component at any level
+          #
+          def component(components)
+            return if components.empty?
+
+            conditions = Array.new(components.size, "(name = ? OR name LIKE ? OR name LIKE ? OR name LIKE ?)")
+            ["(SELECT name, 3 as priority FROM tags WHERE #{conditions.join(' OR ')})",
+             components.flat_map { component_params(it) }]
+          end
+
+          # @param component [String] Tag level
+          # @return [Array<String>] Bind params matching the component as the whole
+          #   tag, its root, its leaf, or a middle level (LIKE wildcards escaped)
+          #
+          def component_params(component)
+            safe = HTM::SqlBuilder.sanitize_like_pattern(component)
+            [component, "#{safe}:%", "%:#{safe}", "%:#{safe}:%"]
+          end
+
+          # @param components [Array<String>] Tag levels
+          # @param min_similarity [Float] Minimum trigram similarity (clamped to 0.0-1.0)
+          # @return [Array(String, Array), nil] the tags similar to a component
+          #
+          def trigram(components, min_similarity)
+            return if components.empty?
+
+            safe_similarity = min_similarity.to_f.clamp(0.0, 1.0)
+            conditions = Array.new(components.size, "similarity(name, ?) >= ?")
+            ["(SELECT name, 4 as priority FROM tags WHERE #{conditions.join(' OR ')})",
+             components.flat_map { [it, safe_similarity] }]
+          end
+        end
+      end
+
+      # Popular tag names, shared by every LongTermMemory
+      @popular_tag_names = ExpiringValue.new(POPULAR_TAGS_CACHE_TTL)
 
       class << self
-        attr_accessor :popular_tags_cache, :popular_tags_cache_expires_at, :popular_tags_mutex
+        # @return [ExpiringValue] Cache of popular tag names for ontology context
+        attr_reader :popular_tag_names
       end
 
       # Add a tag to a node (creates tag and all parent tags)
@@ -77,9 +194,11 @@ class HTM
       # - fuzzy: true - Trigram similarity search (typo-tolerant)
       # - default - LIKE prefix match (e.g., "database" matches "database:postgresql")
       #
-      def nodes_by_topic(topic_path, exact: false, fuzzy: false, min_similarity: DEFAULT_TAG_SIMILARITY_THRESHOLD, limit: 50)
+      def nodes_by_topic(topic_path, exact: nil, fuzzy: nil, min_similarity: DEFAULT_TAG_SIMILARITY_THRESHOLD, limit: 50)
         safe_limit = limit.to_i.clamp(1, MAX_TAG_QUERY_LIMIT)
-        node_ids   = node_ids_for_topic(topic_path, exact: exact, fuzzy: fuzzy, min_similarity: min_similarity)
+        # The first mode asked for wins; with neither, match by prefix
+        mode = { exact:, fuzzy: }.find { |_mode, wanted| wanted }&.first || :prefix
+        node_ids = node_ids_for_topic(topic_path, mode, min_similarity)
         return [] if node_ids.empty?
 
         HTM::Models::Node
@@ -97,7 +216,7 @@ class HTM
       def ontology_structure
         HTM.db.fetch(
           "SELECT * FROM ontology_structure WHERE root_topic IS NOT NULL ORDER BY root_topic, level1_topic, level2_topic"
-        ).all.map { |r| r.transform_keys(&:to_s) }
+        ).all.map { |row| row.transform_keys(&:to_s) }
       end
 
       # Get topic relationships (co-occurrence)
@@ -128,7 +247,7 @@ class HTM
           LIMIT ?
         SQL
 
-        HTM.db.fetch(sql, safe_min, safe_limit).all.map { |r| r.transform_keys(&:to_s) }
+        HTM.db.fetch(sql, safe_min, safe_limit).all.map { |row| row.transform_keys(&:to_s) }
       end
 
       # Get topics for a specific node
@@ -222,7 +341,7 @@ class HTM
 
         HTM.db.fetch(sql, query, query, safe_similarity, safe_limit)
            .all
-           .map { |r| { name: r[:name], similarity: r[:similarity].to_f } }
+           .map { |row| { name: row[:name], similarity: row[:similarity].to_f } }
       rescue Sequel::Error => e
         HTM.logger.error("Failed to search tags: #{e.message}")
         []
@@ -233,49 +352,26 @@ class HTM
       # Searches the tags table for tags where any hierarchy level matches
       # query words. Uses semantic extraction via LLM to find relevant tags.
       #
+      # @param query [String] Search query
+      # @return [Array<String>] Matching tag names (see #query_tag_matches for the extracted tags too)
+      #
+      def find_query_matching_tags(query) = query_tag_matches(query)[:matched]
+
+      # Tags extracted from the query, and the stored tags they match
+      #
       # Performance: Uses a single UNION query instead of multiple sequential queries.
       #
       # @param query [String] Search query
-      # @param include_extracted [Boolean] If true, returns hash with :extracted and :matched keys
-      # @return [Array<String>] Matching tag names (default)
-      # @return [Hash] If include_extracted: { extracted: [...], matched: [...] }
+      # @return [Hash] { extracted: [...], matched: [...] }
       #
-      def find_query_matching_tags(query, include_extracted: false)
-        empty_result = include_extracted ? { extracted: [], matched: [] } : []
-        return empty_result if query.nil? || query.strip.empty?
+      def query_tag_matches(query)
+        return { extracted: [], matched: [] } if query.nil? || query.strip.empty?
 
         # OPTIMIZATION: Use cached popular tags instead of expensive RANDOM() query
         # This saves 50-300ms per call by avoiding a full table sort
-        existing_tags = cached_popular_tags
+        extracted_tags = HTM::TagService.extract(query, existing_ontology: cached_popular_tags)
 
-        # Use the tag extractor to generate semantic tags from the query
-        extracted_tags = HTM::TagService.extract(query, existing_ontology: existing_tags)
-
-        if extracted_tags.empty?
-          return include_extracted ? { extracted: [], matched: [] } : []
-        end
-
-        # Build prefix candidates from extracted tags
-        prefix_candidates = extracted_tags.flat_map do |tag|
-          levels = tag.split(':')
-          (1...levels.size).map { |i| levels[0, i].join(':') }
-        end.uniq
-
-        # Get all components for component matching
-        all_components = extracted_tags.flat_map { |tag| tag.split(':') }.uniq
-
-        # Build UNION query to find matches in a single database round-trip
-        matched_tags = find_matching_tags_unified(
-          exact_candidates: extracted_tags,
-          prefix_candidates: prefix_candidates,
-          component_candidates: all_components
-        )
-
-        if include_extracted
-          { extracted: extracted_tags, matched: matched_tags }
-        else
-          matched_tags
-        end
+        { extracted: extracted_tags, matched: tags_matching_extracted(extracted_tags) }
       end
 
       private
@@ -288,19 +384,26 @@ class HTM
       # @return [Array<String>] Popular tag names
       #
       def cached_popular_tags
-        cache = TagOperations
-        cache.popular_tags_mutex.synchronize do
-          now = Time.now
-          if cache.popular_tags_cache.nil? || cache.popular_tags_cache_expires_at.nil? || now > cache.popular_tags_cache_expires_at
-            # Fetch popular tags and extract just the names
-            cache.popular_tags_cache = popular_tags(limit: MAX_TAG_SAMPLE_SIZE).map { |t| t[:name] }
-            cache.popular_tags_cache_expires_at = now + POPULAR_TAGS_CACHE_TTL
-          end
-          cache.popular_tags_cache
-        end
+        TagOperations.popular_tag_names.fetch { popular_tags(limit: MAX_TAG_SAMPLE_SIZE).map { it[:name] } }
       rescue StandardError => e
         HTM.logger.error("Failed to fetch cached popular tags: #{e.message}")
         []
+      end
+
+      # Stored tags matching +extracted_tags+ exactly, by one of their parent
+      # paths, or by one of their levels
+      #
+      # @param extracted_tags [Array<String>] Tags extracted from a query
+      # @return [Array<String>] Matched tag names
+      #
+      def tags_matching_extracted(extracted_tags)
+        levels = extracted_tags.map { it.split(':') }
+
+        find_matching_tags_unified(
+          exact_candidates: extracted_tags,
+          prefix_candidates: levels.flat_map { TagMatchSql.parent_paths(it) }.uniq,
+          component_candidates: levels.flatten.uniq
+        )
       end
 
       # Find matching tags using a single unified query
@@ -312,101 +415,65 @@ class HTM
       # 1. Exact matches - tag name exactly equals candidate
       # 2. Prefix matches - tag name equals parent path component
       # 3. Component matches - tag contains component at any hierarchy level
-      # 4. Trigram matches - fuzzy similarity search (typo-tolerant fallback)
+      # 4. Trigram matches - fuzzy similarity search on the components (typo-tolerant fallback)
       #
       # @param exact_candidates [Array<String>] Tags to match exactly
       # @param prefix_candidates [Array<String>] Prefixes to match
       # @param component_candidates [Array<String>] Components to search for
-      # @param fuzzy_fallback [Boolean] Include trigram fuzzy matching (default: true)
       # @param min_similarity [Float] Minimum similarity for trigram matching
       # @return [Array<String>] Matched tag names
       #
-      def find_matching_tags_unified(exact_candidates:, prefix_candidates:, component_candidates:, fuzzy_fallback: true,
+      def find_matching_tags_unified(exact_candidates:, prefix_candidates:, component_candidates:,
                                      min_similarity: DEFAULT_TAG_SIMILARITY_THRESHOLD)
-        return [] if exact_candidates.empty? && prefix_candidates.empty? && component_candidates.empty?
+        sql, params = TagMatchSql.union(
+          [
+            TagMatchSql.name_in(exact_candidates, 1),
+            TagMatchSql.name_in(prefix_candidates, 2),
+            TagMatchSql.component(component_candidates),
+            TagMatchSql.trigram(component_candidates, min_similarity)
+          ].compact,
+          MAX_TAG_QUERY_LIMIT
+        )
+        return [] unless sql
 
-        conditions = []
-        params = []
-        append_exact_conditions(conditions, params, exact_candidates)
-        append_prefix_conditions(conditions, params, prefix_candidates)
-        append_component_conditions(conditions, params, component_candidates)
-        append_trigram_conditions(conditions, params, component_candidates, min_similarity) if fuzzy_fallback && component_candidates.any?
-        return [] if conditions.empty?
-
-        params << MAX_TAG_QUERY_LIMIT
-        sql = "SELECT DISTINCT name FROM (#{conditions.join(' UNION ')}) AS matches ORDER BY name LIMIT ?"
-        HTM.db.fetch(sql, *params).all.map { |r| r[:name] }
+        HTM.db.fetch(sql, *params).all.map { it[:name] }
       rescue Sequel::Error => e
         HTM.logger.error("Failed to find matching tags: #{e.message}")
         []
       end
 
       def base_popular_tags_query
+        tags = Sequel[:tags]
+        node_tags = Sequel[:node_tags]
+        tag_name = tags[:name]
         HTM::Models::Tag
           .join(:node_tags, tag_id: :id)
-          .join(:nodes, id: Sequel[:node_tags][:node_id])
-          .group(Sequel[:tags][:id], Sequel[:tags][:name])
-          .select(Sequel[:tags][:name], Sequel.function(:count, Sequel[:node_tags][:id]).as(:usage_count))
+          .join(:nodes, id: node_tags[:node_id])
+          .group(tags[:id], tag_name)
+          .select(tag_name, Sequel.function(:count, node_tags[:id]).as(:usage_count))
       end
 
       def filter_by_timeframe(query, timeframe)
+        created_at = Sequel[:nodes][:created_at]
         query
-          .where(Sequel[:nodes][:created_at] >= timeframe.begin)
-          .where(Sequel[:nodes][:created_at] <= timeframe.end)
+          .where(created_at >= timeframe.begin)
+          .where(created_at <= timeframe.end)
       end
 
-      def node_ids_for_topic(topic_path, exact:, fuzzy:, min_similarity:)
-        base = HTM::Models::Node
-               .select(Sequel[:nodes][:id])
-               .join(:node_tags, node_id: :id)
-               .join(:tags, id: Sequel[:node_tags][:tag_id])
-               .distinct
+      # @param topic_path [String] Topic hierarchy path
+      # @param mode [Symbol] A TOPIC_MATCHERS key: :exact, :fuzzy or :prefix
+      # @param min_similarity [Float] Minimum similarity for :fuzzy
+      # @return [Array<Integer>] IDs of the nodes with a matching tag
+      #
+      def node_ids_for_topic(topic_path, mode, min_similarity)
+        node_id = Sequel[:nodes][:id]
+        tagged_nodes = HTM::Models::Node
+                       .select(node_id)
+                       .join(:node_tags, node_id: :id)
+                       .join(:tags, id: Sequel[:node_tags][:tag_id])
+                       .distinct
 
-        node_ids_dataset =
-          if exact
-            base.where(Sequel[:tags][:name] => topic_path)
-          elsif fuzzy
-            safe_sim = min_similarity.to_f.clamp(0.0, 1.0)
-            base.where(Sequel.lit("similarity(tags.name, ?) >= ?", topic_path, safe_sim))
-          else
-            safe_pattern = HTM::SqlBuilder.sanitize_like_pattern(topic_path)
-            base.where(Sequel.like(Sequel[:tags][:name], "#{safe_pattern}%"))
-          end
-
-        node_ids_dataset.select_map(Sequel[:nodes][:id])
-      end
-
-      def append_exact_conditions(conditions, params, exact_candidates)
-        return unless exact_candidates.any?
-        placeholders = exact_candidates.map { '?' }.join(', ')
-        conditions << "(SELECT name, 1 as priority FROM tags WHERE name IN (#{placeholders}))"
-        params.concat(exact_candidates)
-      end
-
-      def append_prefix_conditions(conditions, params, prefix_candidates)
-        return unless prefix_candidates.any?
-        placeholders = prefix_candidates.map { '?' }.join(', ')
-        conditions << "(SELECT name, 2 as priority FROM tags WHERE name IN (#{placeholders}))"
-        params.concat(prefix_candidates)
-      end
-
-      def append_component_conditions(conditions, params, component_candidates)
-        return unless component_candidates.any?
-        component_conditions = component_candidates.map { "(name = ? OR name LIKE ? OR name LIKE ? OR name LIKE ?)" }
-        component_params = component_candidates.flat_map do |component|
-          safe = HTM::SqlBuilder.sanitize_like_pattern(component)
-          [component, "#{safe}:%", "%:#{safe}", "%:#{safe}:%"]
-        end
-        conditions << "(SELECT name, 3 as priority FROM tags WHERE #{component_conditions.join(' OR ')})"
-        params.concat(component_params)
-      end
-
-      def append_trigram_conditions(conditions, params, component_candidates, min_similarity)
-        safe_similarity = min_similarity.to_f.clamp(0.0, 1.0)
-        trigram_conditions = component_candidates.map { "similarity(name, ?) >= ?" }
-        trigram_params = component_candidates.flat_map { |c| [c, safe_similarity] }
-        conditions << "(SELECT name, 4 as priority FROM tags WHERE #{trigram_conditions.join(' OR ')})"
-        params.concat(trigram_params)
+        TOPIC_MATCHERS.fetch(mode).call(tagged_nodes, topic_path, min_similarity).select_map(node_id)
       end
     end
   end

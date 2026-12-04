@@ -13,24 +13,20 @@ class HTM
       class Archivist < Team
         SLUG = 'archivist'
 
-        def system_prompt
-          <<~TEXT.strip
-            You archive old, rarely used memories. Given memories that share a topic,
-            write one digest that keeps every durable fact (names, numbers, dates,
-            decisions, preferences) and drops chatter, repetition and anything
-            only of momentary interest. Archive only memories the digest fully covers;
-            leave out any memory whose facts are still unique and important by not
-            listing its id. Pass when the memories should stay as they are.
-          TEXT
-        end
+        SYSTEM_PROMPT = <<~TEXT.strip
+          You archive old, rarely used memories. Given memories that share a topic,
+          write one digest that keeps every durable fact (names, numbers, dates,
+          decisions, preferences) and drops chatter, repetition and anything
+          only of momentary interest. Archive only memories the digest fully covers;
+          leave out any memory whose facts are still unique and important by not
+          listing its id. Pass when the memories should stay as they are.
+        TEXT
 
         def tool_classes = [Tools::ArchiveNodes]
 
         def pending(limit)
           cold_groups.first(limit)
         end
-
-        def needs_robot?(group) = group[:node_ids].size >= setting(:min_group).to_i
 
         def brief(group)
           <<~TEXT
@@ -47,19 +43,29 @@ class HTM
         # @param max_group [Integer] most nodes per group
         # @return [Array<Hash>] { tag:, node_ids: }
         def self.group_by_deepest_tag(rows, max_group:)
-          deepest = rows.group_by { it[:node_id] }.transform_values { |r| r.map { it[:tag] }.max_by { [it.count(':'), it] } }
+          deepest = rows.group_by { it[:node_id] }.transform_values { deepest_tag(it) }
           deepest.group_by { |_, tag| tag }
-                 .map { |tag, pairs| { tag: tag, node_ids: pairs.map(&:first).sort.first(max_group) } }
+                 .map { |tag, pairs| { tag:, node_ids: pairs.map(&:first).sort.first(max_group) } }
                  .sort_by { [-it[:node_ids].size, it[:tag]] }
         end
 
+        # The most specific tag among one node's { node_id:, tag: } rows
+        # (most colons; ties go to the later name)
+        #
+        # @return [String]
+        def self.deepest_tag(node_rows) = node_rows.map { it[:tag] }.max_by { [it.count(':'), it] }
+
         private
+
+        # Only groups of at least archivist.min_group memories are worth a digest
+        def robot_case?(group) = group[:node_ids].size >= setting(:min_group).to_i
 
         def mark_reviewed(group) = mark_nodes_reviewed(group[:node_ids])
 
         # [{ tag:, node_ids: }] for the most specific tag grouping each cold node
         def cold_groups
-          rows = HTM.db.fetch(<<~SQL, Time.now - (setting(:cold_after_days).to_f * 86_400), setting(:max_access_count).to_i).all
+          db   = HTM.db
+          rows = db.fetch(<<~SQL, Time.now - (setting(:cold_after_days).to_f * 86_400), setting(:max_access_count).to_i).all
             SELECT n.id AS node_id, t.name AS tag
             FROM nodes n
             JOIN node_tags nt ON nt.node_id = n.id AND nt.deleted_at IS NULL
@@ -70,7 +76,7 @@ class HTM
               AND n.source_id IS NULL
               AND n.metadata->>'digest_of' IS NULL
               AND COALESCE(n.metadata->>'is_proposition', 'false') <> 'true'
-              AND #{HTM.db.literal(unreviewed_sql)}
+              AND #{db.literal(unreviewed_sql)}
           SQL
           self.class.group_by_deepest_tag(rows, max_group: setting(:max_group).to_i)
         end

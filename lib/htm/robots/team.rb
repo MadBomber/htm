@@ -11,8 +11,9 @@ class HTM
     # (#mark_reviewed) so the team moves on, and it comes back only when
     # the memory involved changes.
     #
-    # Subclasses define SLUG, #system_prompt, #tool_classes, #pending,
-    # #brief and #mark_reviewed, and may override #needs_robot?.
+    # Subclasses define SLUG, SYSTEM_PROMPT, #tool_classes, #pending,
+    # #brief and #mark_reviewed, and may override the private #robot_case?
+    # that #needs_robot? asks.
     class Team
       DECIDE = <<~TEXT.strip
         You maintain a long-term memory store that other AI robots rely on.
@@ -25,14 +26,17 @@ class HTM
       # @param htm [HTM, nil] Instance the team writes through (digest nodes); built on first use
       # @param settings [Hash] Team settings (see Robots.settings)
       # @param robot_factory [#call, nil] Builds the robot for one case; a test seam
-      def initialize(htm: nil, settings: Robots.settings, robot_factory: nil)
+      def initialize(htm: nil, settings: Robots.settings, robot_factory: method(:build_robot))
         @htm           = htm
         @settings      = settings
-        @robot_factory = robot_factory || method(:build_robot)
+        @robot_factory = robot_factory
         @decisions     = []
       end
 
       def slug = self.class::SLUG
+
+      # The instructions every robot of this team starts from
+      def system_prompt = self.class::SYSTEM_PROMPT
 
       # The HTM instance this team acts as, named after the team
       def htm
@@ -57,13 +61,19 @@ class HTM
         HTM.logger.info "Robots[#{slug}] #{decision}: #{result.inspect}"
       end
 
-      def needs_robot?(_candidate) = true
+      # Whether a case goes to a robot; cases that clearly need nothing are
+      # marked reviewed without an LLM call
+      def needs_robot?(candidate) = robot_case?(candidate)
 
-      def setting(key)
-        @settings.dig(slug.to_sym, key)
+      # A setting from this team's section, or from another team's
+      def setting(key, team: slug.to_sym)
+        @settings.dig(team, key)
       end
 
       private
+
+      # Every case needs a robot unless a team says otherwise
+      def robot_case?(_candidate) = true
 
       def handle(candidate)
         @robot_factory.call(self).run(brief(candidate), tools: :inherit) if needs_robot?(candidate)
@@ -72,11 +82,12 @@ class HTM
 
       # One robot per case, so no case sees another case's conversation
       def build_robot(team)
-        HTM.config.configure_ruby_llm(@settings[:provider])
+        provider = @settings[:provider]
+        HTM.config.configure_ruby_llm(provider)
         RobotLab.build(
           name: "htm_#{slug}",
           system_prompt: "#{team.system_prompt}\n\n#{DECIDE}",
-          provider: @settings[:provider],
+          provider:,
           model: @settings[:model],
           local_tools: team.tool_classes.map { it.new(team) } + [Tools::Pass.new(team)],
           max_tool_rounds: 4
@@ -107,9 +118,9 @@ class HTM
       end
 
       def node_lines(ids)
-        HTM::Models::Node.where(id: ids).order(:id).all.map do |n|
-          "- id #{n.id} (created #{n.created_at&.strftime('%Y-%m-%d')}, used #{n.access_count}x, " \
-            "tags: #{n.tag_names.sort.join(', ')})\n  #{n.content.to_s.strip.gsub(/\s+/, ' ')[0, 800]}"
+        HTM::Models::Node.where(id: ids).order(:id).all.map do |node|
+          "- id #{node.id} (created #{node.created_at&.strftime('%Y-%m-%d')}, used #{node.access_count}x, " \
+            "tags: #{node.tag_names.sort.join(', ')})\n  #{node.content.to_s.strip.gsub(/\s+/, ' ')[0, 800]}"
         end.join("\n")
       end
     end

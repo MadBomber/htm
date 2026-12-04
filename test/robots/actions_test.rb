@@ -27,9 +27,26 @@ class RobotsActionsTest < Minitest::Test
     HTM::Models::Tag.dataset.unfiltered.where(Sequel.like(:name, "#{PREFIX}%")).delete
   end
 
-  def test_renamed_name_moves_a_subtree
-    assert_equal 'b', HTM::Robots::Actions.renamed_name('a', 'a', 'b')
-    assert_equal 'b:x:y', HTM::Robots::Actions.renamed_name('a:x:y', 'a', 'b')
+  def test_tag_move_renames_a_subtree
+    move = HTM::Robots::Actions::TagMove.new(from: 'a', into: 'b')
+
+    assert_equal 'b', move.rename('a')
+    assert_equal 'b:x:y', move.rename('a:x:y')
+  end
+
+  def test_tag_move_validate_rejects_self_merge_and_descendants
+    assert_raises(ArgumentError) { HTM::Robots::Actions::TagMove.new(from: 'a', into: 'a').validate! }
+    assert_raises(ArgumentError) { HTM::Robots::Actions::TagMove.new(from: 'a', into: 'a:b').validate! }
+  end
+
+  def test_merge_tags_counts_moved_links
+    node = make_node(tags: ["#{PREFIX}:moved"])
+
+    result = HTM::Robots::Actions.merge_tags(from: "#{PREFIX}:moved", into: "#{PREFIX}:kept")
+
+    assert_equal 1, result[:tags_retired]
+    assert_operator result[:links_moved], :>=, 1
+    assert_includes node.refresh.tag_names, "#{PREFIX}:kept"
   end
 
   def test_merge_tags_retags_nodes_and_retires_the_old_subtree

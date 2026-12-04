@@ -37,8 +37,14 @@ end
 ```
 
 ## Constants
+### `EXTENSIONS` <a id="constant-EXTENSIONS"></a> <a id="EXTENSIONS-constant"></a>
+Health check key => PostgreSQL extension name
+
 ### `POOL_CRITICAL_THRESHOLD` <a id="constant-POOL_CRITICAL_THRESHOLD"></a> <a id="POOL_CRITICAL_THRESHOLD-constant"></a>
 75% utilization triggers warning
+
+### `POOL_LOG_LEVELS` <a id="constant-POOL_LOG_LEVELS"></a> <a id="POOL_LOG_LEVELS-constant"></a>
+Pool status => [log level, label] for statuses worth logging
 
 ### `POOL_WARNING_THRESHOLD` <a id="constant-POOL_WARNING_THRESHOLD"></a> <a id="POOL_WARNING_THRESHOLD-constant"></a>
 Connection pool utilization thresholds
@@ -49,10 +55,9 @@ Get query cache statistics
 - **`@return`** [Hash, nil] Cache stats or nil if unavailable
 
 ### `circuit_breaker_stats()` <a id="method-c-circuit_breaker_stats"></a> <a id="circuit_breaker_stats-class_method"></a>
-Get circuit breaker states for all services
-- **`@return`** [Hash] Circuit breaker states:
-- :embedding_service - State and failure count
-- :tag_service - State and failure count
+Get circuit breaker states for every service guarded by one
+- **`@return`** [Hash{Symbol => Hash}] :embedding_service, :tag_service and
+:proposition_service, each { state:, failure_count:, last_failure_time: }
 
 ### `collect_all()` <a id="method-c-collect_all"></a> <a id="collect_all-class_method"></a>
 Collect all observability metrics
@@ -74,6 +79,10 @@ Get connection pool statistics with health status
 - :utilization - Usage percentage (0.0-1.0)
 - :status - Health status (:healthy, :warning, :critical, :exhausted)
 - :wait_timeout - Connection wait timeout (ms)
+
+### `guarded_services()` <a id="method-c-guarded_services"></a> <a id="guarded_services-class_method"></a>
+Services that call an LLM through a circuit breaker
+- **`@return`** [Hash{Symbol => Class}] keyed by circuit breaker name
 
 ### `health_check()` <a id="method-c-health_check"></a> <a id="health_check-class_method"></a>
 Perform comprehensive health check

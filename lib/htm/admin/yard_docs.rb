@@ -60,25 +60,27 @@ class HTM
       #
       def fix_content(content)
         anchors = 0
-        text = content.dup
-
-        # A code fence YARD joined to the heading after it
-        text.gsub!(/^(```)(\#{1,6}\s+.+?)\s*\[\]\(\#([^)]+)\)[ \t]*$/) do
-          anchors += 1
-          "#{Regexp.last_match(1)}\n#{Regexp.last_match(2)} {: ##{Regexp.last_match(3)} }"
-        end
-        # Attribute headings with [RW]/[R]/[W] markers (before the general case)
-        text.gsub!(/^(\#{1,6}\s+\w+)\[([RW]+)\]\s*\[\]\(\#([^)]+)\)[ \t]*$/) do
-          anchors += 1
-          "#{Regexp.last_match(1)} [#{Regexp.last_match(2)}] {: ##{Regexp.last_match(3)} }"
-        end
-        text.gsub!(/^(\#{1,6}\s+.+?)\s*\[\]\(\#([^)]+)\)[ \t]*$/) do
-          anchors += 1
-          "#{Regexp.last_match(1)} {: ##{Regexp.last_match(2)} }"
+        text = anchor_fixes.reduce(content) do |current, (pattern, replacement)|
+          anchors += current.scan(pattern).size
+          current.gsub(pattern, replacement)
         end
 
         tags = YARD_TAGS.count { |tag| text.gsub!(/\*\*@#{tag}\*\*/i, "**`@#{tag}`**") }
         [text, anchors, tags]
+      end
+
+      # The heading-anchor rewrites fix_content applies, in order
+      #
+      # @return [Array<Array(Regexp, String)>] [pattern, gsub replacement]
+      #
+      def anchor_fixes
+        [
+          # A code fence YARD joined to the heading after it
+          [/^(```)(\#{1,6}\s+.+?)\s*\[\]\(\#([^)]+)\)[ \t]*$/, "\\1\n\\2 {: #\\3 }"],
+          # Attribute headings with [RW]/[R]/[W] markers (before the general case)
+          [/^(\#{1,6}\s+\w+)\[([RW]+)\]\s*\[\]\(\#([^)]+)\)[ \t]*$/, "\\1 [\\2] {: #\\3 }"],
+          [/^(\#{1,6}\s+.+?)\s*\[\]\(\#([^)]+)\)[ \t]*$/, "\\1 {: #\\2 }"]
+        ]
       end
 
       # Apply fix_content to every page under +output_dir+
@@ -165,20 +167,25 @@ class HTM
       # @return [Hash, nil] fix_anchors' totals, nil when YARD failed
       #
       def build(output_dir: OUTPUT_DIR, index_path: INDEX_PAGE, out: $stdout, runner: method(:system))
-        out.puts "Building YARD documentation (markdown format)..."
-        out.puts "Output directory: #{output_dir}"
+        out.puts "Building YARD documentation (markdown format)...", "Output directory: #{output_dir}"
         FileUtils.rm_rf(output_dir)
         FileUtils.mkdir_p(output_dir)
         return unless runner.call(yard_command(output_dir))
 
         totals = fix_anchors(output_dir)
-        out.puts "Fixed #{totals[:anchors]} anchors in #{totals[:files]} files for MkDocs compatibility" if totals[:files].positive?
-        out.puts "Escaped #{totals[:tags]} YARD annotations to prevent @mention linking" if totals[:tags].positive?
+        fix_notes(totals).each { out.puts it }
         File.write(index_path, index_page(classes(output_dir)))
-        out.puts "\nDocumentation built successfully!"
-        out.puts "YARD docs: #{output_dir}/"
-        out.puts "MkDocs index: #{index_path}"
+        out.puts "\nDocumentation built successfully!", "YARD docs: #{output_dir}/", "MkDocs index: #{index_path}"
         totals
+      end
+
+      # @return [Array<String>] build's report on what fix_anchors changed, when it changed anything
+      def fix_notes(totals)
+        files, anchors, tags = totals.values_at(:files, :anchors, :tags)
+        [
+          ("Fixed #{anchors} anchors in #{files} files for MkDocs compatibility" if files.positive?),
+          ("Escaped #{tags} YARD annotations to prevent @mention linking" if tags.positive?)
+        ].compact
       end
 
       # Remove the generated YARD output

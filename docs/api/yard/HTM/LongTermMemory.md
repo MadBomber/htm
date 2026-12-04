@@ -43,13 +43,18 @@ Cache lifetime in seconds (5 minutes)
 milliseconds (30 seconds)
 
 ### `MAX_VECTOR_DIMENSION` <a id="constant-MAX_VECTOR_DIMENSION"></a> <a id="MAX_VECTOR_DIMENSION-constant"></a>
-Maximum supported dimension with HNSW index (pgvector limitation)
+Declared dimension of nodes.embedding (sparsevec)
 
 ## Attributes
 ### `query_timeout` [R] <a id="attribute-i-query_timeout"></a> <a id="query_timeout-instance_method"></a>
 Returns the value of attribute query_timeout.
 
 ## Public Instance Methods
+### `accessed_rows(rows)` <a id="method-i-accessed_rows"></a> <a id="accessed_rows-instance_method"></a>
+Give the rows string keys and record an access for each one
+- **`@param`** `rows` [Array<Hash>] search result rows with an :id or 'id' key
+- **`@return`** [Array<Hash>] the rows with string keys
+
 ### `add(content:, robot_id:, token_count: 0, embedding: nil, metadata: {})` <a id="method-i-add"></a> <a id="add-instance_method"></a>
 Add a node to long-term memory (with deduplication)
 
@@ -85,11 +90,10 @@ Batch load tags for multiple nodes (avoids N+1 queries)
 - **`@param`** `node_ids` [Array<Integer>] Node database IDs
 - **`@return`** [Hash<Integer, Array<String>>] Map of node_id to array of tag names
 
-### `calculate_relevance(node:, query_tags: [], vector_similarity: nil, node_tags: nil)` <a id="method-i-calculate_relevance"></a> <a id="calculate_relevance-instance_method"></a>
+### `calculate_relevance(node:, query_tags: [], node_tags: nil)` <a id="method-i-calculate_relevance"></a> <a id="calculate_relevance-instance_method"></a>
 Calculate dynamic relevance score for a node given query context
 - **`@param`** `node` [Hash] Node data with similarity, tags, created_at, access_count
 - **`@param`** `query_tags` [Array<String>] Tags associated with the query
-- **`@param`** `vector_similarity` [Float, nil] Pre-computed vector similarity (0-1)
 - **`@param`** `node_tags` [Array<String>, nil] Pre-loaded tags for this node (avoids N+1 query)
 - **`@return`** [Float] Composite relevance score (RELEVANCE_MIN to RELEVANCE_MAX)
 
@@ -107,24 +111,18 @@ Check if a node exists
 - **`@param`** `node_id` [Integer] Node database ID
 - **`@return`** [Boolean] True if node exists
 
-### `fetch_candidates_by_timeframe(timeframe:, metadata:, limit:)` <a id="method-i-fetch_candidates_by_timeframe"></a> <a id="fetch_candidates_by_timeframe-instance_method"></a>
+### `fetch_candidates_by_timeframe(filters)` <a id="method-i-fetch_candidates_by_timeframe"></a> <a id="fetch_candidates_by_timeframe-instance_method"></a>
 Fetch candidates by timeframe using raw SQL (avoids ORM overhead)
-- **`@param`** `timeframe` [nil, Range, Array<Range>] Time range(s) to search
-- **`@param`** `metadata` [Hash] Filter by metadata fields
-- **`@param`** `limit` [Integer] Maximum results
-- **`@return`** [Array<Hash>] Candidate nodes as hashes
+- **`@param`** `filters` [Hash] timeframe: (nil, Range or Array<Range>), metadata: (Hash), limit: (Integer)
+- **`@return`** [Array<Hash>] Candidate nodes as hashes, newest first
 
-### `find_query_matching_tags(query, include_extracted: false)` <a id="method-i-find_query_matching_tags"></a> <a id="find_query_matching_tags-instance_method"></a>
+### `find_query_matching_tags(query)` <a id="method-i-find_query_matching_tags"></a> <a id="find_query_matching_tags-instance_method"></a>
 Find tags that match terms in the query
 
 Searches the tags table for tags where any hierarchy level matches query
 words. Uses semantic extraction via LLM to find relevant tags.
-
-Performance: Uses a single UNION query instead of multiple sequential queries.
 - **`@param`** `query` [String] Search query
-- **`@param`** `include_extracted` [Boolean] If true, returns hash with :extracted and :matched keys
-- **`@return`** [Array<String>] Matching tag names (default)
-- **`@return`** [Hash] If include_extracted: { extracted: [...], matched: [...] }
+- **`@return`** [Array<String>] Matching tag names (see #query_tag_matches for the extracted tags too)
 
 ### `get_node_tags(node_id)` <a id="method-i-get_node_tags"></a> <a id="get_node_tags-instance_method"></a>
 Get tags for a specific node
@@ -155,11 +153,13 @@ ltm = LongTermMemory.new(config, cache_size: 500, cache_ttl: 600)
 ltm = LongTermMemory.new(config, cache_size: 0)
 ```
 
-### `link_robot_to_node(robot_id:, node:, working_memory: false)` <a id="method-i-link_robot_to_node"></a> <a id="link_robot_to_node-instance_method"></a>
+### `link_robot_to_node(robot_id:, node:)` <a id="method-i-link_robot_to_node"></a> <a id="link_robot_to_node-instance_method"></a>
 Link a robot to a node (create or update robot_node record)
+
+An existing link records that the robot remembered the node again; a new link
+starts outside working memory.
 - **`@param`** `robot_id` [Integer] Robot ID
 - **`@param`** `node` [HTM::Models::Node] Node to link
-- **`@param`** `working_memory` [Boolean] Whether node is in working memory (default: false)
 - **`@return`** [HTM::Models::RobotNode] The robot_node link record
 
 ### `mark_evicted(robot_id:, node_ids:)` <a id="method-i-mark_evicted"></a> <a id="mark_evicted-instance_method"></a>
@@ -176,7 +176,7 @@ Get topics for a specific node
 - **`@param`** `node_id` [Integer] Node database ID
 - **`@return`** [Array<String>] Topic paths
 
-### `nodes_by_topic(topic_path, exact: false, fuzzy: false, min_similarity: DEFAULT_TAG_SIMILARITY_THRESHOLD, limit: 50)` <a id="method-i-nodes_by_topic"></a> <a id="nodes_by_topic-instance_method"></a>
+### `nodes_by_topic(topic_path, exact: nil, fuzzy: nil, min_similarity: DEFAULT_TAG_SIMILARITY_THRESHOLD, limit: 50)` <a id="method-i-nodes_by_topic"></a> <a id="nodes_by_topic-instance_method"></a>
 Retrieve nodes by ontological topic
 
 Matching modes (in order of precedence):
@@ -196,13 +196,22 @@ Get ontology structure view
 - **`@return`** [Array<Hash>] Ontology structure
 
 ### `pool_size()` <a id="method-i-pool_size"></a> <a id="pool_size-instance_method"></a>
-For backwards compatibility with tests/code that expect pool_size
+Connection pool size: the one requested at construction, else the size of the
+shared Sequel pool
+- **`@return`** [Integer]
 
 ### `popular_tags(limit: 20, timeframe: nil)` <a id="method-i-popular_tags"></a> <a id="popular_tags-instance_method"></a>
 Get most popular tags
 - **`@param`** `limit` [Integer] Number of tags to return (capped at MAX_TAG_QUERY_LIMIT)
 - **`@param`** `timeframe` [Range, nil] Optional time range filter
 - **`@return`** [Array<Hash>] Tags with usage counts
+
+### `query_tag_matches(query)` <a id="method-i-query_tag_matches"></a> <a id="query_tag_matches-instance_method"></a>
+Tags extracted from the query, and the stored tags they match
+
+Performance: Uses a single UNION query instead of multiple sequential queries.
+- **`@param`** `query` [String] Search query
+- **`@return`** [Hash] { extracted: [...], matched: [...] }
 
 ### `recency_half_life_hours()` <a id="method-i-recency_half_life_hours"></a> <a id="recency_half_life_hours-instance_method"></a>
 Not documented.
@@ -230,11 +239,11 @@ Vector similarity search
 - **`@param`** `metadata` [Hash] Filter by metadata fields (default: {})
 - **`@return`** [Array<Hash>] Matching nodes
 
-### `search_by_tags(tags:, match_all: false, timeframe: nil, limit: 20)` <a id="method-i-search_by_tags"></a> <a id="search_by_tags-instance_method"></a>
+### `search_by_tags(tags:, match: :any, timeframe: nil, limit: 20)` <a id="method-i-search_by_tags"></a> <a id="search_by_tags-instance_method"></a>
 Search nodes by tags
 - **`@param`** `tags` [Array<String>] Tags to search for
-- **`@param`** `match_all` [Boolean] If true, match ALL tags; if false, match ANY tag
-- **`@param`** `timeframe` [Range, nil] Optional time range filter
+- **`@param`** `match` [Symbol] :any (a node carries at least one tag) or :all (every tag)
+- **`@param`** `timeframe` [Range, Array<Range>, nil] Optional time range filter
 - **`@param`** `limit` [Integer] Maximum results
 - **`@return`** [Array<Hash>] Matching nodes with relevance scores
 
@@ -252,8 +261,8 @@ Hybrid search using Reciprocal Rank Fusion
 - **`@param`** `query` [String] Search query
 - **`@param`** `limit` [Integer] Maximum results (capped at MAX_HYBRID_LIMIT)
 - **`@param`** `embedding_service` [Object] Service to generate embeddings
-- **`@param`** `prefilter_limit` [Integer] Candidates per search (default: 100)
-- **`@param`** `metadata` [Hash] Filter by metadata fields (default: {})
+- **`@param`** `prefilter_limit` [Integer] Candidates per search
+- **`@param`** `metadata` [Hash] Filter by metadata fields
 - **`@return`** [Array<Hash>] Matching nodes
 
 ### `search_tags(query, limit: 20, min_similarity: DEFAULT_TAG_SIMILARITY_THRESHOLD)` <a id="method-i-search_tags"></a> <a id="search_tags-instance_method"></a>
@@ -272,11 +281,11 @@ Search with dynamic relevance scoring
 
 Returns nodes with calculated relevance scores based on query context
 - **`@param`** `timeframe` [nil, Range, Array<Range>] Time range(s) to search (nil = no filter)
+- **`@param`** `limit` [Integer] Maximum results
 - **`@param`** `query` [String, nil] Search query
 - **`@param`** `query_tags` [Array<String>] Tags to match
-- **`@param`** `limit` [Integer] Maximum results
 - **`@param`** `embedding_service` [Object, nil] Service to generate embeddings
-- **`@param`** `metadata` [Hash] Filter by metadata fields (default: {})
+- **`@param`** `metadata` [Hash] Filter by metadata fields
 - **`@return`** [Array<Hash>] Nodes with relevance scores
 
 ### `shutdown()` <a id="method-i-shutdown"></a> <a id="shutdown-instance_method"></a>

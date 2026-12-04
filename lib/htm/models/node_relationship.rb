@@ -58,8 +58,9 @@ class HTM
 
       # Hooks
       def before_create
-        self.created_at ||= Time.now
-        self.updated_at ||= Time.now
+        now = Time.now
+        self.created_at ||= now
+        self.updated_at ||= now
         super
       end
 

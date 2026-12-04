@@ -1,5 +1,7 @@
 # frozen_string_literal: true
 
+require_relative "error_suggestion"
+
 class HTM
   module MCP
     # CLI commands for htm_mcp executable
@@ -150,6 +152,12 @@ class HTM
         suggestion_lines_for(error_message.to_s.downcase).each { |line| warn line }
       end
 
+      # Fix-it lines for a downcased database error message
+      def suggestion_lines_for(msg)
+        suggestion = ErrorSuggestion::ALL.find { it.applies_to?(msg) } || ErrorSuggestion::FALLBACK
+        suggestion.lines_for(extract_dbname(ENV['HTM_DATABASE__URL'] || ENV.fetch('HTM_DATABASE__NAME', nil)))
+      end
+
       def extract_dbname(url_or_name)
         return url_or_name unless url_or_name&.include?("://")
 
@@ -161,140 +169,149 @@ class HTM
         end
       end
 
-      def run_setup
-        puts "HTM Database Setup"
-        puts "=================="
-        puts
+      # Print a title underlined with "=" and followed by a blank line
+      def print_heading(title)
+        puts title, "=" * title.length, ""
+      end
 
+      # Warn each line, then exit with status 1
+      def exit_with(*lines)
+        warn(*lines)
+        exit 1
+      end
+
+      # Warn the error's backtrace when DEBUG is set, then exit with status 1
+      def exit_with_backtrace(error)
+        warn error.backtrace.first(5).join("\n") if ENV['DEBUG']
+        exit 1
+      end
+
+      # Report a failed command with a fix-it suggestion, then exit with status 1
+      def fail_with_error(heading, error)
+        message = error.message
+        warn "#{heading}: #{message}"
+        print_error_suggestion(message)
+        exit_with_backtrace(error)
+      end
+
+      def run_setup
+        print_heading("HTM Database Setup")
         check_database_config!
 
-        begin
-          HTM::Database.setup
-          puts
-          puts "Database initialized successfully!"
-          puts "You can now start the MCP server with: htm_mcp"
-        rescue => e
-          warn "Setup failed: #{e.message}"
-          print_error_suggestion(e.message)
-          warn e.backtrace.first(5).join("\n") if ENV['DEBUG']
-          exit 1
-        end
+        HTM::Database.setup
+        puts
+        puts "Database initialized successfully!", "You can now start the MCP server with: htm_mcp"
+      rescue => e
+        fail_with_error("Setup failed", e)
       end
 
       def run_verify
-        puts "HTM Database Verification"
-        puts "========================="
-        puts
-
+        print_heading("HTM Database Verification")
         check_database_config!
 
-        begin
-          HTM::Database.info
-          puts
-
-          # Check migration status
-          pending = check_migration_status
-          puts
-
-          if pending.positive?
-            warn "Warning: #{pending} pending migration(s) detected."
-            warn "  Run 'htm_mcp setup' to apply pending migrations."
-            puts
-          end
-
-          puts "Database connection verified!"
-        rescue => e
-          warn "Verification failed: #{e.message}"
-          print_error_suggestion(e.message)
-          warn e.backtrace.first(5).join("\n") if ENV['DEBUG']
-          exit 1
-        end
+        HTM::Database.info
+        puts
+        warn_pending_migrations(check_migration_status)
+        puts "Database connection verified!"
+      rescue => e
+        fail_with_error("Verification failed", e)
       end
 
-      def check_migration_status
-        migrations_path = File.expand_path('../../../db/migrate', __dir__)
+      # Print a blank line, plus a warning when migrations are pending
+      def warn_pending_migrations(pending)
+        puts
+        return unless pending.positive?
 
-        # Get available migrations from files
-        available_migrations = Dir.glob(File.join(migrations_path, '*.rb')).map do |file|
-          {
-            version: File.basename(file).split('_').first,
-            name: File.basename(file, '.rb')
-          }
-        end
-        available_migrations = available_migrations.sort_by { |m| m[:version] }
+        warn "Warning: #{pending} pending migration(s) detected.", "  Run 'htm_mcp setup' to apply pending migrations."
+        puts
+      end
+
+      # Print each migration's status; returns the number pending
+      def check_migration_status
+        migrations = available_migrations
 
         # Ensure Sequel connection for migration check
         HTM::SequelConfig.establish_connection!
 
-        # Get applied migrations from database
-        applied_versions = begin
-          HTM.db[:schema_migrations].select_order_map(:version)
-        rescue Sequel::DatabaseError
-          []
-        end
+        print_migration_status(migrations, applied_migration_versions)
+      end
 
-        puts "Migration Status"
-        puts "-" * 80
+      # Migration files under db/migrate as { version:, name: }, oldest first
+      def available_migrations(migrations_path = File.expand_path('../../../db/migrate', __dir__))
+        Dir.glob(File.join(migrations_path, '*.rb'))
+           .map { migration_entry(it) }
+           .sort_by { it[:version] }
+      end
 
-        if available_migrations.empty?
-          puts "  No migration files found"
-          return 0
-        end
+      def migration_entry(file)
+        name = File.basename(file, '.rb')
+        { version: name.split('_').first, name: }
+      end
 
-        available_migrations.each do |migration|
-          applied = applied_versions.include?(migration[:version])
-          status_mark = applied ? "+" : "-"
-          puts "  #{status_mark} #{migration[:name]}"
-        end
+      # Versions recorded in schema_migrations; none when the table is missing
+      def applied_migration_versions
+        HTM.db[:schema_migrations].select_order_map(:version)
+      rescue Sequel::DatabaseError
+        []
+      end
+
+      # Print the migration list and counts; returns the number pending
+      def print_migration_status(migrations, applied_versions)
+        puts "Migration Status", MIGRATION_RULE
+        return print_no_migrations if migrations.empty?
+
+        puts(migrations.map { migration_line(it, applied_versions) })
 
         applied_count = applied_versions.length
-        pending_count = available_migrations.length - applied_count
+        pending_count = migrations.length - applied_count
 
-        puts "-" * 80
-        puts "  #{applied_count} applied, #{pending_count} pending"
-
+        puts MIGRATION_RULE, "  #{applied_count} applied, #{pending_count} pending"
         pending_count
+      end
+
+      MIGRATION_RULE = ("-" * 80).freeze
+
+      # "+ name" for an applied migration, "- name" for a pending one
+      def migration_line(migration, applied_versions)
+        mark = applied_versions.include?(migration[:version]) ? "+" : "-"
+        "  #{mark} #{migration[:name]}"
+      end
+
+      # Report that there are no migration files; returns 0 pending
+      def print_no_migrations
+        puts "  No migration files found"
+        0
       end
 
       def output_default_config
         defaults_path = File.expand_path('../config/defaults.yml', __dir__)
-        if File.exist?(defaults_path)
-          puts File.read(defaults_path)
-        else
-          warn "Error: defaults.yml not found at #{defaults_path}"
-          exit 1
-        end
+        exit_with("Error: defaults.yml not found at #{defaults_path}") unless File.exist?(defaults_path)
+
+        puts File.read(defaults_path)
       end
 
       def load_config_file(path)
-        unless File.exist?(path)
-          warn "Error: Config file not found: #{path}"
-          exit 1
-        end
+        exit_with("Error: Config file not found: #{path}") unless File.exist?(path)
 
-        begin
-          require 'yaml'
-          config_data = YAML.safe_load_file(path, permitted_classes: [Symbol],
-            symbolize_names: true,
-            aliases: true) || {}
+        env = HTM::Config.env.to_sym
+        apply_config(config_for_env(read_config_yaml(path), env))
 
-          # Determine which section to use based on environment
-          env = HTM::Config.env.to_sym
-          base = config_data[:defaults] || {}
-          env_overrides = config_data[env] || {}
+        warn "Loaded configuration from: #{path}"
+        warn "Environment: #{env}"
+      rescue => e
+        warn "Error loading config file: #{e.message}"
+        exit_with_backtrace(e)
+      end
 
-          # Merge base with environment-specific overrides
-          merged = deep_merge(base, env_overrides)
+      # A YAML config file as a symbol-keyed hash (empty when the file is)
+      def read_config_yaml(path)
+        require 'yaml'
+        YAML.safe_load_file(path, permitted_classes: [Symbol], symbolize_names: true, aliases: true) || {}
+      end
 
-          apply_config(merged)
-
-          warn "Loaded configuration from: #{path}"
-          warn "Environment: #{env}"
-        rescue => e
-          warn "Error loading config file: #{e.message}"
-          warn e.backtrace.first(5).join("\n") if ENV['DEBUG']
-          exit 1
-        end
+      # The defaults section merged with the environment's overrides
+      def config_for_env(config_data, env)
+        deep_merge(config_data[:defaults] || {}, config_data[env] || {})
       end
 
       def deep_merge(base, override)
@@ -307,26 +324,29 @@ class HTM
         end
       end
 
-      def apply_config(config)
-        HTM.configure do |c|
-          # Apply nested sections
-          apply_section(c, :database, config[:database])
-          apply_section(c, :service, config[:service])
-          apply_section(c, :embedding, config[:embedding])
-          apply_section(c, :tag, config[:tag])
-          apply_section(c, :proposition, config[:proposition])
-          apply_section(c, :chunking, config[:chunking])
-          apply_section(c, :circuit_breaker, config[:circuit_breaker])
-          apply_section(c, :relevance, config[:relevance])
-          apply_section(c, :job, config[:job])
-          apply_section(c, :providers, config[:providers])
+      # Nested config sections a config file may set
+      CONFIG_SECTIONS = %i[
+        database service embedding tag proposition chunking
+        circuit_breaker relevance job providers
+      ].freeze
 
-          # Apply top-level scalars
-          c.week_start = config[:week_start] if config[:week_start]
-          c.connection_timeout = config[:connection_timeout] if config[:connection_timeout]
-          c.telemetry_enabled = config[:telemetry_enabled] unless config[:telemetry_enabled].nil?
-          c.log_level = config[:log_level] if config[:log_level]
-        end
+      def apply_config(config)
+        HTM.configure { apply_settings(it, config) }
+      end
+
+      # Copy a config hash's sections and top-level scalars onto HTM's config
+      def apply_settings(htm_config, config)
+        CONFIG_SECTIONS.each { apply_section(htm_config, it, config[it]) }
+        apply_scalars(htm_config, config)
+      end
+
+      # Top-level settings: week_start, connection_timeout and log_level when
+      # given, telemetry_enabled when not nil (false turns it off)
+      def apply_scalars(htm_config, config)
+        settings  = config.slice(:week_start, :connection_timeout, :log_level).select { |_, value| value }
+        telemetry = config[:telemetry_enabled]
+        settings[:telemetry_enabled] = telemetry unless telemetry.nil?
+        assign_values(htm_config, settings)
       end
 
       def apply_section(config, section_name, values)
@@ -338,88 +358,97 @@ class HTM
 
           if value.is_a?(Hash)
             # Handle nested sections (like providers.openai)
-            subsection = section.send(key)
-            value.each do |subkey, subvalue|
-              subsection.send("#{subkey}=", subvalue) unless subvalue.nil?
-            end
+            assign_values(section.send(key), value)
           else
             section.send("#{key}=", value)
           end
         end
       end
 
-      def run_stats
-        puts "HTM Memory Statistics"
-        puts "====================="
-        puts
-
-        check_database_config!
-
-        begin
-          HTM::SequelConfig.establish_connection!
-
-          total_nodes     = HTM::Models::Node.count
-          deleted_nodes   = HTM::Models::Node.deleted.count
-          with_embeddings = HTM::Models::Node.with_embeddings.count
-          total_tags      = HTM::Models::Tag.count
-          total_robots    = HTM::Models::Robot.count
-          total_files     = HTM::Models::FileSource.count
-
-          # Get database size
-          db_size = HTM.db.fetch(
-            "SELECT pg_size_pretty(pg_database_size(current_database())) AS size"
-          ).first[:size]
-
-          puts "Nodes:   #{total_nodes} active, #{deleted_nodes} deleted, #{with_embeddings} with embeddings"
-          puts "Tags:    #{total_tags}"
-          puts "Robots:  #{total_robots}"
-          puts "Files:   #{total_files}"
-          puts
-          puts "Database size: #{db_size}"
-        rescue => e
-          warn "Stats failed: #{e.message}"
-          print_error_suggestion(e.message)
-          warn e.backtrace.first(5).join("\n") if ENV['DEBUG']
-          exit 1
-        end
+      # Call target.key = value for each non-nil value
+      def assign_values(target, values)
+        values.each { |key, value| target.send("#{key}=", value) unless value.nil? }
       end
 
+      def run_stats
+        print_heading("HTM Memory Statistics")
+        check_database_config!
+
+        HTM::SequelConfig.establish_connection!
+        puts stats_lines(memory_counts)
+      rescue => e
+        fail_with_error("Stats failed", e)
+      end
+
+      # Record counts across memory plus the database's size
+      def memory_counts
+        nodes = HTM::Models::Node
+        {
+          nodes:           nodes.count,
+          deleted:         nodes.deleted.count,
+          with_embeddings: nodes.with_embeddings.count,
+          tags:            HTM::Models::Tag.count,
+          robots:          HTM::Models::Robot.count,
+          files:           HTM::Models::FileSource.count,
+          db_size:         HTM.db.fetch("SELECT pg_size_pretty(pg_database_size(current_database())) AS size").first[:size]
+        }
+      end
+
+      # The stats report's lines for memory_counts
+      def stats_lines(counts)
+        [
+          "Nodes:   #{counts[:nodes]} active, #{counts[:deleted]} deleted, #{counts[:with_embeddings]} with embeddings",
+          "Tags:    #{counts[:tags]}",
+          "Robots:  #{counts[:robots]}",
+          "Files:   #{counts[:files]}",
+          "",
+          "Database size: #{counts[:db_size]}"
+        ]
+      end
+
+      def print_version
+        puts "HTM #{HTM::VERSION}"
+      end
+
+      # Commands that take no arguments, by name, and the method each runs
+      COMMANDS = {
+        'help' => :print_help, '-h' => :print_help, '--help' => :print_help,
+        'version' => :print_version, '-v' => :print_version, '--version' => :print_version,
+        'setup' => :run_setup, 'init' => :run_setup,
+        'verify' => :run_verify,
+        'stats' => :run_stats,
+        'config' => :output_default_config
+      }.freeze
+
+      # Commands that start the server; 'stdio' is accepted for compatibility
+      # with MCP clients that pass it as an argument
+      SERVER_COMMANDS = ['server', 'stdio', nil].freeze
+
+      # Run the command line; returns false when the server should start
       def run(args)
         args = args.dup
 
         # Handle -c / --config option first (can be combined with other commands)
         handle_config_option(args)
 
-        # Process remaining command
-        case args[0]&.downcase
-        when 'help', '-h', '--help'
-          print_help
-        when 'version', '-v', '--version'
-          puts "HTM #{HTM::VERSION}"
-        when 'setup', 'init'
-          run_setup
-        when 'verify'
-          run_verify
-        when 'stats'
-          run_stats
-        when 'config'
-          output_default_config
-        when 'tasks'
-          run_tasks(args[1..] || [])
-        when 'server', 'stdio', nil
-          # Return false to indicate server should start
-          # 'stdio' is accepted for compatibility with MCP clients that pass it as an argument
-          return false
-        when /^-/
-          warn "Unknown option: #{args[0]}"
-          warn "Run 'htm_mcp help' for usage."
-          exit 1
-        else
-          warn "Unknown command: #{args[0]}"
-          warn "Run 'htm_mcp help' for usage."
-          exit 1
-        end
+        command, *rest = args
+        return false if SERVER_COMMANDS.include?(command&.downcase)
+
+        run_command(command, rest)
         true
+      end
+
+      # Run a non-server command, or exit when it is unknown
+      def run_command(command, rest)
+        name = command.downcase
+        return run_tasks(rest) if name == 'tasks'
+
+        public_send(COMMANDS.fetch(name) { unknown_command!(command) })
+      end
+
+      def unknown_command!(command)
+        kind = command.start_with?('-') ? 'option' : 'command'
+        exit_with("Unknown #{kind}: #{command}", "Run 'htm_mcp help' for usage.")
       end
 
       # Handle -c / --config option, modifying args in place
@@ -428,22 +457,17 @@ class HTM
         config_idx = args.index('-c') || args.index('--config')
         return nil unless config_idx
 
-        # Remove the -c/--config flag
-        args.delete_at(config_idx)
+        # Remove the -c/--config flag and the argument after it
+        _flag, config_path = args.slice!(config_idx, 2)
 
-        # Check if next arg is a path (not another flag or command)
-        next_arg = args[config_idx]
-
-        if next_arg.nil? || next_arg.start_with?('-') || command?(next_arg)
+        if config_path.nil? || config_path.start_with?('-') || command?(config_path)
           # No path provided - output default config and exit
           output_default_config
           exit 0
-        else
-          # Path provided - load config file
-          config_path = args.delete_at(config_idx)
-          load_config_file(config_path)
-          true
         end
+
+        load_config_file(config_path)
+        true
       end
 
       def command?(arg)
@@ -479,47 +503,7 @@ class HTM
       def require_asgard
         require "asgard"
       rescue LoadError
-        warn "htm_mcp tasks runs HTM's asgard tasks; install asgard first:"
-        warn "  gem install asgard"
-        exit 1
-      end
-
-      private
-
-      def suggestion_lines_for(msg)
-        if msg.include?("does not exist") && !msg.include?("role")
-          dbname = extract_dbname(ENV['HTM_DATABASE__URL'] || ENV.fetch('HTM_DATABASE__NAME', nil))
-          ["Suggestion: The database does not exist. Create it with:",
-           "  createdb #{dbname}",
-           "Then initialize the schema with:", "  htm_mcp setup"]
-        elsif msg.include?("password authentication failed") || msg.include?("no password supplied")
-          ["Suggestion: Check your database credentials.",
-           "Verify HTM_DATABASE__URL has correct username and password:",
-           "  postgresql://USER:PASSWORD@localhost:5432/DATABASE"]
-        elsif msg.include?("connection refused") || msg.include?("could not connect")
-          ["Suggestion: PostgreSQL server is not running or not accepting connections.",
-           "Start PostgreSQL with:",
-           "  brew services start postgresql@17  # macOS with Homebrew",
-           "  sudo systemctl start postgresql    # Linux"]
-        elsif msg.include?("role") && msg.include?("does not exist")
-          ["Suggestion: The database user does not exist. Create it with:",
-           "  createuser -s YOUR_USERNAME"]
-        elsif msg.include?("permission denied")
-          ["Suggestion: The user lacks permission to access this database.",
-           "Grant access or use a different user with appropriate privileges."]
-        elsif msg.include?("timeout") || msg.include?("timed out")
-          ["Suggestion: Connection timed out. Check:",
-           "  - PostgreSQL is running",
-           "  - Firewall allows connections on port 5432",
-           "  - Host address is correct"]
-        elsif msg.include?("extension") && msg.include?("vector")
-          ["Suggestion: pgvector extension is not installed. Install it with:",
-           "  brew install pgvector  # macOS",
-           "Then enable it in your database:",
-           "  psql -d DATABASE -c 'CREATE EXTENSION vector;'"]
-        else
-          ["Suggestion: Run 'htm_mcp help' for configuration details."]
-        end
+        exit_with("htm_mcp tasks runs HTM's asgard tasks; install asgard first:", "  gem install asgard")
       end
     end
   end

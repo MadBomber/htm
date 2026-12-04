@@ -3,6 +3,7 @@
 |  |  |
 | --- | --- |
 | **Inherits** | FastMcp::Tool |
+| **Includes** | [HTM::MCP::ToolSupport](ToolSupport.md) |
 | **Defined in** | lib/htm/mcp/tools.rb |
 
 Tool: Set the robot identity for this session

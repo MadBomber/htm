@@ -23,8 +23,7 @@ class HTM
 
       # Final score scaling
       RELEVANCE_SCALE = 10.0
-      RELEVANCE_MIN = 0.0
-      RELEVANCE_MAX = 10.0
+      RELEVANCE_RANGE = (0.0..10.0)
 
       # Configurable scoring weights (via HTM.configuration)
       def weight_semantic
@@ -51,46 +50,21 @@ class HTM
       #
       # @param node [Hash] Node data with similarity, tags, created_at, access_count
       # @param query_tags [Array<String>] Tags associated with the query
-      # @param vector_similarity [Float, nil] Pre-computed vector similarity (0-1)
       # @param node_tags [Array<String>, nil] Pre-loaded tags for this node (avoids N+1 query)
       # @return [Float] Composite relevance score (RELEVANCE_MIN to RELEVANCE_MAX)
       #
-      def calculate_relevance(node:, query_tags: [], vector_similarity: nil, node_tags: nil)
-        # 1. Vector similarity (semantic match)
-        semantic_score = if vector_similarity
-                           vector_similarity
-                         elsif node['similarity']
-                           node['similarity'].to_f
-                         else
-                           DEFAULT_NEUTRAL_SCORE  # Neutral if no embedding
-                         end
-
-        # 2. Tag overlap (categorical relevance)
-        # Use pre-loaded tags if provided, otherwise fetch (for backward compatibility)
+      def calculate_relevance(node:, query_tags: [], node_tags: nil)
         node_tags ||= get_node_tags(node['id'])
-        tag_score = if query_tags.any? && node_tags.any?
-                      weighted_hierarchical_jaccard(query_tags, node_tags)
-                    else
-                      DEFAULT_NEUTRAL_SCORE  # Neutral if no tags
-                    end
-
-        # 3. Recency (temporal relevance) - exponential decay with half-life
-        age_hours = (Time.now - Time.parse(node['created_at'].to_s)) / 3600.0
-        recency_score = Math.exp(-age_hours / recency_half_life_hours)
-
-        # 4. Access frequency (behavioral signal) - log-normalized
-        access_count = node['access_count'] || 0
-        access_score = Math.log(1 + access_count) / ACCESS_SCORE_NORMALIZER
 
         # Weighted composite with final scaling
         relevance = (
-          (semantic_score * weight_semantic) +
-          (tag_score * weight_tag) +
-          (recency_score * weight_recency) +
-          (access_score * weight_access)
+          (semantic_score(node) * weight_semantic) +
+          (tag_score(query_tags, node_tags) * weight_tag) +
+          (recency_score(node['created_at']) * weight_recency) +
+          (access_score(node['access_count']) * weight_access)
         ) * RELEVANCE_SCALE
 
-        relevance.clamp(RELEVANCE_MIN, RELEVANCE_MAX)
+        relevance.clamp(RELEVANCE_RANGE)
       end
 
       # Search with dynamic relevance scoring
@@ -98,69 +72,31 @@ class HTM
       # Returns nodes with calculated relevance scores based on query context
       #
       # @param timeframe [nil, Range, Array<Range>] Time range(s) to search (nil = no filter)
+      # @param limit [Integer] Maximum results
       # @param query [String, nil] Search query
       # @param query_tags [Array<String>] Tags to match
-      # @param limit [Integer] Maximum results
       # @param embedding_service [Object, nil] Service to generate embeddings
-      # @param metadata [Hash] Filter by metadata fields (default: {})
+      # @param metadata [Hash] Filter by metadata fields
       # @return [Array<Hash>] Nodes with relevance scores
       #
       def search_with_relevance(timeframe:, query: nil, query_tags: [], limit: 20, embedding_service: nil, metadata: {})
-        # Get candidates from appropriate search method
-        candidates = if query && embedding_service
-                       # Vector search (returns hashes directly)
-                       search_uncached(timeframe: timeframe, query: query, limit: limit * 2, embedding_service: embedding_service,
-                                       metadata: metadata)
-                     elsif query
-                       # Full-text search (returns hashes directly)
-                       search_fulltext_uncached(timeframe: timeframe, query: query, limit: limit * 2, metadata: metadata)
-                     else
-                       # Time-range only - use raw SQL to avoid ORM object instantiation
-                       # This is more efficient than .map(&:attributes) which creates intermediate objects
-                       fetch_candidates_by_timeframe(timeframe: timeframe, metadata: metadata, limit: limit * 2)
-                     end
+        candidates = relevance_candidates(query, embedding_service, { timeframe:, metadata:, limit: limit * 2 })
 
         # Normalize similarity and text_rank to [0,1] across all candidates
         # before scoring so weighted sum is unbiased (ts_rank is unbounded,
         # similarity is already [0,1] but may be narrow)
         normalize_scores_batch(candidates)
 
-        # Batch load all tags for candidates (fixes N+1 query)
-        node_ids = candidates.map { |n| n['id'] }
-        tags_by_node = batch_load_node_tags(node_ids)
-
-        # Calculate relevance for each candidate, building final hash in-place
-        scored_nodes = candidates.map do |node|
-          node_tags = tags_by_node[node['id']] || []
-
-          relevance = calculate_relevance(
-            node: node,
-            query_tags: query_tags,
-            vector_similarity: node['similarity']&.to_f,
-            node_tags: node_tags
-          )
-
-          # Modify in-place to avoid creating new Hash
-          node['relevance'] = relevance
-          node['tags'] = node_tags
-          node
-        end
-
-        # Sort by relevance and return top K
-        scored_nodes
-          .sort_by { |n| -n['relevance'] }
-          .take(limit)
+        enrich_nodes_with_relevance(candidates, query_tags:).take(limit)
       end
 
       # Fetch candidates by timeframe using raw SQL (avoids ORM overhead)
       #
-      # @param timeframe [nil, Range, Array<Range>] Time range(s) to search
-      # @param metadata [Hash] Filter by metadata fields
-      # @param limit [Integer] Maximum results
-      # @return [Array<Hash>] Candidate nodes as hashes
+      # @param filters [Hash] timeframe: (nil, Range or Array<Range>), metadata: (Hash), limit: (Integer)
+      # @return [Array<Hash>] Candidate nodes as hashes, newest first
       #
-      def fetch_candidates_by_timeframe(timeframe:, metadata:, limit:)
-        conditions = ['deleted_at IS NULL', *HTM::SqlBuilder.filter_conditions(timeframe, metadata)]
+      def fetch_candidates_by_timeframe(filters)
+        conditions = ['deleted_at IS NULL', *HTM::SqlBuilder.filter_conditions(*filters.values_at(:timeframe, :metadata))]
 
         sql = <<~SQL
           SELECT id, content, access_count, created_at, token_count
@@ -170,148 +106,93 @@ class HTM
           LIMIT ?
         SQL
 
-        HTM.db.fetch(sql, limit).all.map { |r| r.transform_keys(&:to_s) }
+        HTM.db.fetch(sql, filters.fetch(:limit)).all.map { |row| row.transform_keys(&:to_s) }
       end
 
       # Search nodes by tags
       #
       # @param tags [Array<String>] Tags to search for
-      # @param match_all [Boolean] If true, match ALL tags; if false, match ANY tag
-      # @param timeframe [Range, nil] Optional time range filter
+      # @param match [Symbol] :any (a node carries at least one tag) or :all (every tag)
+      # @param timeframe [Range, Array<Range>, nil] Optional time range filter
       # @param limit [Integer] Maximum results
       # @return [Array<Hash>] Matching nodes with relevance scores
       #
-      def search_by_tags(tags:, match_all: false, timeframe: nil, limit: 20)
+      def search_by_tags(tags:, match: :any, timeframe: nil, limit: 20)
         return [] if tags.empty?
 
-        nodes = fetch_nodes_by_tags(tags, match_all: match_all, timeframe: timeframe, limit: limit)
+        nodes = TagSearch.rows(TagSearch.query(tags, match, timeframe).limit(limit))
         enrich_nodes_with_relevance(nodes, query_tags: tags)
       end
 
       private
 
-      def fetch_nodes_by_tags(tags, match_all:, timeframe:, limit:)
-        query = build_tag_base_query(tags, timeframe)
-        query = apply_match_all_constraint(query, tags) if match_all
-        query.limit(limit).all.map do |row|
-          { 'id' => row[:id], 'content' => row[:content],
-            'access_count' => row[:access_count], 'created_at' => row[:created_at], 'token_count' => row[:token_count] }
+      # Candidates for search_with_relevance: vector search with a query and
+      # an embedding service, full-text search with only a query, else the
+      # newest nodes
+      #
+      # @param query [String, nil] Search query
+      # @param embedding_service [Object, nil] Service to generate embeddings
+      # @param filters [Hash] timeframe:, metadata:, limit:
+      # @return [Array<Hash>] Candidate nodes with string keys
+      #
+      def relevance_candidates(query, embedding_service, filters)
+        if query && embedding_service
+          search_uncached(query:, embedding_service:, **filters)
+        elsif query
+          search_fulltext_uncached(query:, **filters)
+        else
+          # Raw SQL avoids instantiating ORM objects
+          fetch_candidates_by_timeframe(filters)
         end
       end
 
-      def build_tag_base_query(tags, timeframe)
-        cols  = [Sequel[:nodes][:id], Sequel[:nodes][:content], Sequel[:nodes][:access_count],
-                 Sequel[:nodes][:created_at], Sequel[:nodes][:token_count]]
-        query = HTM::Models::Node
-                .select(*cols)
-                .join(:node_tags, node_id: :id)
-                .join(:tags, id: Sequel[:node_tags][:tag_id])
-                .where(Sequel[:tags][:name] => tags)
-                .distinct
-        timeframe ? query.where(Sequel[:nodes][:created_at] => timeframe) : query
-      end
-
-      def apply_match_all_constraint(query, tags)
-        query.group(Sequel[:nodes][:id])
-             .having { Sequel.function(:count, Sequel[:tags][:name].distinct) =~ tags.size }
-      end
-
+      # Score each node against +query_tags+, in place, adding 'relevance' and 'tags'
+      #
+      # @param nodes [Array<Hash>] Nodes with string keys
+      # @param query_tags [Array<String>] Tags associated with the query
+      # @return [Array<Hash>] the nodes, most relevant first
+      #
       def enrich_nodes_with_relevance(nodes, query_tags:)
-        tags_by_node = batch_load_node_tags(nodes.map { |n| n['id'] })
-        enriched = nodes.map do |node|
+        tags_by_node = batch_load_node_tags(nodes.map { it['id'] })
+        scored = nodes.each do |node|
           node_tags = tags_by_node[node['id']] || []
-          node['relevance'] = calculate_relevance(node: node, query_tags: query_tags, node_tags: node_tags)
-          node['tags'] = node_tags
-          node
+          node.merge!('relevance' => calculate_relevance(node:, query_tags:, node_tags:), 'tags' => node_tags)
         end
-        enriched.sort_by { |n| -n['relevance'] }
+        scored.sort_by { -it['relevance'] }
       end
 
-      # Calculate weighted hierarchical Jaccard similarity
+      # @param node [Hash] Node data, with 'similarity' when it came from vector search
+      # @return [Float] the vector similarity, or DEFAULT_NEUTRAL_SCORE without one
       #
-      # Compares hierarchical tags accounting for partial matches at different levels.
-      # Optimized to pre-compute tag hierarchies and use early termination.
+      def semantic_score(node) = node['similarity']&.to_f || DEFAULT_NEUTRAL_SCORE
+
+      # @param query_tags [Array<String>] Tags associated with the query
+      # @param node_tags [Array<String>] Tags of the node
+      # @return [Float] hierarchical Jaccard similarity, or DEFAULT_NEUTRAL_SCORE
+      #   when either side has no tags
       #
-      # Performance: O(n*m) where n,m are tag counts, but with:
-      # - Pre-computed splits to avoid repeated String#split
-      # - Early termination when root categories don't match
-      # - Set-based exact match fast path
-      #
-      # @param set_a [Array<String>] First set of hierarchical tags
-      # @param set_b [Array<String>] Second set of hierarchical tags
-      # @return [Float] Weighted similarity (0.0-1.0)
-      #
-      def weighted_hierarchical_jaccard(set_a, set_b)
-        return 0.0 if set_a.empty? || set_b.empty?
+      def tag_score(query_tags, node_tags)
+        return DEFAULT_NEUTRAL_SCORE if query_tags.empty? || node_tags.empty?
 
-        # Fast path: check for exact matches first
-        exact_matches = (set_a & set_b).size
-        return 1.0 if exact_matches == set_a.size && exact_matches == set_b.size
-
-        # Pre-compute tag hierarchies to avoid repeated String#split
-        hierarchies_a = set_a.map { |tag| tag.split(':') }
-        hierarchies_b = set_b.map { |tag| tag.split(':') }
-
-        # Build root category index for early termination optimization
-        # Group tags by their root category for faster matching
-        roots_b = hierarchies_b.group_by(&:first)
-
-        total_weighted_similarity = 0.0
-        total_weights = 0.0
-
-        hierarchies_a.each do |parts_a|
-          root_a = parts_a.first
-
-          # Only compare with tags that share the same root category
-          matching_hierarchies = roots_b[root_a] || []
-
-          # Also include all hierarchies if no root match (for cross-category comparison)
-          candidates = matching_hierarchies.empty? ? hierarchies_b : matching_hierarchies
-
-          candidates.each do |parts_b|
-            similarity, weight = calculate_hierarchical_similarity_cached(parts_a, parts_b)
-            total_weighted_similarity += similarity * weight
-            total_weights += weight
-          end
-
-          # Add zero-similarity weight for non-matching root categories
-          (hierarchies_b.size - candidates.size).times do
-            # Non-matching roots contribute weight but zero similarity
-            total_weights += 0.5  # Average weight for non-matches
-          end
-        end
-
-        total_weights.positive? ? total_weighted_similarity / total_weights : 0.0
+        HierarchicalJaccard.similarity(query_tags, node_tags)
       end
 
-      # Calculate similarity between two pre-split hierarchical tags
+      # Exponential decay with the configured half-life
       #
-      # Optimized version that takes pre-split arrays to avoid redundant splits.
+      # @param created_at [Time, String] When the node was created
+      # @return [Float] 1.0 for a brand-new node, falling toward 0.0 with age
       #
-      # @param parts_a [Array<String>] First tag hierarchy (pre-split)
-      # @param parts_b [Array<String>] Second tag hierarchy (pre-split)
-      # @return [Array<Float, Float>] [similarity, weight] both in range 0.0-1.0
-      #
-      def calculate_hierarchical_similarity_cached(parts_a, parts_b)
-        # Calculate overlap at each level using zip for efficiency
-        max_depth = [parts_a.length, parts_b.length].max
-        min_depth = [parts_a.length, parts_b.length].min
-
-        # Count common levels from root
-        common_levels = 0
-        min_depth.times do |i|
-          break unless parts_a[i] == parts_b[i]
-          common_levels += 1
-        end
-
-        # Weight based on hierarchy depth (deeper = less weight)
-        depth_weight = 1.0 / max_depth
-
-        # Normalized similarity
-        similarity = common_levels.to_f / max_depth
-
-        [similarity, depth_weight]
+      def recency_score(created_at)
+        age_hours = (Time.now - Time.parse(created_at.to_s)) / 3600.0
+        Math.exp(-age_hours / recency_half_life_hours)
       end
+
+      # Log-normalized access frequency
+      #
+      # @param access_count [Integer, nil] Times the node was accessed
+      # @return [Float]
+      #
+      def access_score(access_count) = Math.log(1 + access_count.to_i) / ACCESS_SCORE_NORMALIZER
 
       # Min-max normalize signal columns across all candidates to [0, 1]
       #
@@ -330,26 +211,173 @@ class HTM
       def normalize_scores_batch(candidates)
         return candidates if candidates.size <= 1
 
-        %w[similarity text_rank].each do |key|
-          values = candidates.filter_map { |c| c[key]&.to_f }
-          next if values.empty?
+        %w[similarity text_rank].each { normalize_signal(candidates, it) }
+        candidates
+      end
 
-          min_val = values.min
-          max_val = values.max
-          range = max_val - min_val
+      # Min-max normalize one signal across +candidates+, in place
+      #
+      # @param candidates [Array<Hash>] Candidate nodes (modified in-place)
+      # @param key [String] Signal column ('similarity' or 'text_rank')
+      # @return [void]
+      #
+      def normalize_signal(candidates, key)
+        values = candidates.filter_map { it[key]&.to_f }
+        return if values.empty?
 
-          candidates.each do |c|
-            next unless c.key?(key) && c[key]
+        min_val, max_val = values.minmax
+        candidates.each { |candidate| rescale_signal(candidate, key, min_val, max_val) }
+      end
 
-            c[key] = if range.zero?
-                       1.0
-                     else
-                       (c[key].to_f - min_val) / range
-                     end
+      # Map +candidate+[+key+] from [min_val, max_val] to [0, 1]; 1.0 when the
+      # range is empty. A missing or nil signal stays as it is.
+      #
+      # @param candidate [Hash] Candidate node (modified in-place)
+      # @param key [String] Signal column
+      # @param min_val [Float] Lowest value of the signal
+      # @param max_val [Float] Highest value of the signal
+      # @return [void]
+      #
+      def rescale_signal(candidate, key, min_val, max_val)
+        value = candidate[key] or return
+
+        range = max_val - min_val
+        candidate[key] = range.zero? ? 1.0 : (value.to_f - min_val) / range
+      end
+
+      # The dataset behind RelevanceScorer#search_by_tags
+      module TagSearch
+        # Columns a tag search returns for each node
+        COLUMNS = %i[id content access_count created_at token_count].freeze
+
+        # How a match mode narrows the nodes carrying any of the tags
+        MATCHES = {
+          any: ->(query, _tag_count) { query },
+          all: lambda do |query, tag_count|
+            query.group(Sequel[:nodes][:id])
+                 .having(Sequel.function(:count, Sequel[:tags][:name]).distinct =~ tag_count)
+          end
+        }.freeze
+
+        class << self
+          # Distinct nodes carrying +tags+, created within +timeframe+
+          #
+          # @param tags [Array<String>] Tag names
+          # @param match [Symbol] :any (at least one of the tags) or :all (every tag)
+          # @param timeframe [Range, Array<Range>, nil] Time range(s); nil for no filter
+          # @return [Sequel::Dataset]
+          # @raise [KeyError] For a match mode other than :any or :all
+          #
+          def query(tags, match, timeframe)
+            nodes = Sequel[:nodes]
+            tagged = HTM::Models::Node
+                     .select(*COLUMNS.map { nodes[it] })
+                     .join(:node_tags, node_id: :id)
+                     .join(:tags, id: Sequel[:node_tags][:tag_id])
+                     .where(Sequel[:tags][:name] => tags)
+                     .distinct
+            HTM::SqlBuilder.apply_timeframe(MATCHES.fetch(match).call(tagged, tags.size), timeframe,
+                                            column: nodes[:created_at])
+          end
+
+          # @param dataset [Sequel::Dataset] Node rows selected by #query
+          # @return [Array<Hash>] the rows, with string keys
+          #
+          def rows(dataset) = dataset.all.map { it.values.slice(*COLUMNS).transform_keys(&:to_s) }
+        end
+      end
+
+      # Weighted hierarchical Jaccard similarity between two sets of tags
+      #
+      # Compares hierarchical tags ("a:b:c") accounting for partial matches at
+      # different levels.
+      #
+      # Performance: O(n*m) where n,m are tag counts, but with:
+      # - Pre-computed splits to avoid repeated String#split
+      # - Comparison limited to tags sharing a root category
+      # - Set-based exact match fast path
+      module HierarchicalJaccard
+        # Weight a tag left out for its different root category adds, with no similarity
+        NON_MATCHING_ROOT_WEIGHT = 0.5
+
+        class << self
+          # @param set_a [Array<String>] First set of hierarchical tags
+          # @param set_b [Array<String>] Second set of hierarchical tags
+          # @return [Float] Weighted similarity (0.0-1.0)
+          #
+          def similarity(set_a, set_b)
+            return 0.0 if set_a.empty? || set_b.empty?
+
+            # Fast path: the same tags on both sides
+            exact_matches = (set_a & set_b).size
+            return 1.0 if exact_matches == set_a.size && exact_matches == set_b.size
+
+            weighted_similarity, weights = sum_terms(terms(set_a, set_b))
+            weights.positive? ? weighted_similarity / weights : 0.0
+          end
+
+          # @param tags [Array<String>] Hierarchical tags ("a:b:c")
+          # @return [Array<Array<String>>] each tag split into its levels
+          #
+          def split(tags) = tags.map { it.split(':') }
+
+          # The [similarity * weight, weight] terms of every tag of set A
+          #
+          # @param set_a [Array<String>] First set of hierarchical tags
+          # @param set_b [Array<String>] Second set of hierarchical tags
+          # @return [Array<Array(Float, Float)>]
+          #
+          def terms(set_a, set_b)
+            hierarchies_b = split(set_b)
+            roots_b = hierarchies_b.group_by(&:first)
+            split(set_a).flat_map { tag_terms(it, hierarchies_b, roots_b) }
+          end
+
+          # The [similarity * weight, weight] terms one tag of set A adds
+          #
+          # The tag is compared with the B tags sharing its root category, or
+          # with every B tag when none does. Each B tag left out adds
+          # NON_MATCHING_ROOT_WEIGHT with no similarity.
+          #
+          # @param parts_a [Array<String>] Tag hierarchy from set A
+          # @param hierarchies_b [Array<Array<String>>] Tag hierarchies of set B
+          # @param roots_b [Hash{String => Array<Array<String>>}] hierarchies_b by root
+          # @return [Array<Array(Float, Float)>]
+          #
+          def tag_terms(parts_a, hierarchies_b, roots_b)
+            candidates = roots_b.fetch(parts_a.first) { hierarchies_b }
+            matched = candidates.map do |parts_b|
+              similarity, weight = level_similarity(parts_a, parts_b)
+              [similarity * weight, weight]
+            end
+            matched + Array.new(hierarchies_b.size - candidates.size) { [0.0, NON_MATCHING_ROOT_WEIGHT] }
+          end
+
+          # Totals of the terms, added in order one at a time
+          #
+          # @param terms [Array<Array(Float, Float)>] [similarity * weight, weight] terms
+          # @return [Array(Float, Float)] [weighted similarity, weights]
+          #
+          def sum_terms(terms)
+            terms.inject([0.0, 0.0]) do |(weighted_sum, weight_sum), (weighted, weight)|
+              [weighted_sum + weighted, weight_sum + weight]
+            end
+          end
+
+          # Similarity between two pre-split hierarchical tags
+          #
+          # @param parts_a [Array<String>] First tag hierarchy (pre-split)
+          # @param parts_b [Array<String>] Second tag hierarchy (pre-split)
+          # @return [Array(Float, Float)] [similarity, weight] both in range 0.0-1.0:
+          #   the share of levels in common from the root, and 1 / the deeper depth
+          #
+          def level_similarity(parts_a, parts_b)
+            min_depth, max_depth = [parts_a.length, parts_b.length].minmax
+            common_levels = parts_a.first(min_depth).zip(parts_b).take_while { |level_a, level_b| level_a == level_b }.size
+
+            [common_levels.to_f / max_depth, 1.0 / max_depth]
           end
         end
-
-        candidates
       end
     end
   end

@@ -30,37 +30,22 @@ class HTM
         # Enforce limit to prevent DoS
         safe_limit = limit.to_i.clamp(1, MAX_VECTOR_LIMIT)
 
-        start_time = Process.clock_gettime(Process::CLOCK_MONOTONIC)
-        result = @cache.fetch(:search, timeframe, query, safe_limit, metadata) do
-          search_uncached(
-            timeframe: timeframe,
-            query: query,
-            limit: safe_limit,
-            embedding_service: embedding_service,
-            metadata: metadata
-          )
+        HTM::Telemetry.measure(HTM::Telemetry.search_latency, 'strategy' => 'vector') do
+          @cache.fetch(:search, timeframe, query, safe_limit, metadata) do
+            search_uncached(timeframe:, query:, limit: safe_limit, embedding_service:, metadata:)
+          end
         end
-        elapsed_ms = ((Process.clock_gettime(Process::CLOCK_MONOTONIC) - start_time) * 1000).round
-        HTM::Telemetry.search_latency.record(elapsed_ms, attributes: { 'strategy' => 'vector' })
-        result
       end
 
       private
 
-      # Uncached vector similarity search
+      # Uncached vector similarity search: the nearest rows, with access tracked
       #
-      # Generates query embedding client-side and performs vector search in database.
+      # Takes the keyword arguments of #fetch_vector_rows.
       #
-      # @param timeframe [nil, Range, Array<Range>] Time range(s) to search (nil = no filter)
-      # @param query [String] Search query
-      # @param limit [Integer] Maximum results
-      # @param embedding_service [Object] Service to generate query embedding
-      # @param metadata [Hash] Filter by metadata fields (default: {})
       # @return [Array<Hash>] Matching nodes
       #
-      def search_uncached(timeframe:, query:, limit:, embedding_service:, metadata: {})
-        accessed_rows(fetch_vector_rows(query:, embedding_service:, timeframe:, metadata:, limit:))
-      end
+      def search_uncached(...) = accessed_rows(fetch_vector_rows(...))
 
       # Nodes nearest +query+ by cosine distance, without access tracking
       #
@@ -76,7 +61,7 @@ class HTM
       #
       def fetch_vector_rows(query:, embedding_service:, timeframe:, metadata:, limit:)
         query_embedding = embedding_service.embed(query)
-        unless query_embedding.is_a?(Array) && query_embedding.any?
+        unless usable_embedding?(query_embedding)
           HTM.logger.error("Invalid embedding returned from embedding service")
           return []
         end
@@ -87,6 +72,11 @@ class HTM
 
         HTM.db.fetch(sql, embedding_str, embedding_str, limit).all.map { it.transform_keys(&:to_s) }
       end
+
+      # @param embedding [Object] What the embedding service returned
+      # @return [Boolean] true for a non-empty Array
+      #
+      def usable_embedding?(embedding) = embedding.is_a?(Array) && embedding.any?
     end
   end
 end

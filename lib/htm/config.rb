@@ -5,6 +5,7 @@ require 'logger'
 
 # Define Config class first to establish superclass
 class HTM
+  # HTM's layered configuration (defined in full below)
   class Config < MywayConfig::Base
   end
 end
@@ -12,6 +13,9 @@ end
 require_relative 'config/validator'
 require_relative 'config/database'
 require_relative 'config/builder'
+require_relative 'config/readers'
+require_relative 'config/coercion'
+require_relative 'config/ruby_llm_settings'
 
 class HTM
   # HTM Configuration using Anyway Config
@@ -56,6 +60,8 @@ class HTM
     include Validator
     include Database
     include Builder
+    include Readers
+    include Coercion
 
     config_name :htm
     env_prefix :htm
@@ -75,10 +81,6 @@ class HTM
           'development'
       end
     end
-
-    # ==========================================================================
-    # Validation
-    # ==========================================================================
 
     # Provider gems that register themselves with RubyLLM when required
     PROVIDER_GEMS = %w[
@@ -102,209 +104,21 @@ class HTM
       deepseek: 1536
     }.freeze
 
-    # String spellings accepted for nested boolean env vars
-    BOOLEAN_STRINGS = {
-      'true' => true, '1' => true, 'yes' => true, 'on' => true,
-      'false' => false, '0' => false, 'no' => false, 'off' => false
-    }.freeze
+    # Callables and the logger: set in Ruby (HTM.configure), never loaded
+    # from config sources
+    CALLABLE_SETTINGS = %i[embedding_generator tag_extractor proposition_extractor token_counter logger].freeze
 
     on_load :coerce_nested_types, :reconcile_database_config, :validate_config, :setup_defaults
 
-    # ==========================================================================
-    # Callable Accessors (not loaded from config sources)
-    # ==========================================================================
-
-    attr_accessor :embedding_generator, :tag_extractor, :proposition_extractor, :token_counter, :logger
-
-    # ==========================================================================
-    # Instance Methods
-    # ==========================================================================
-
-    # ==========================================================================
-    # Convenience Accessors (for common nested values)
-    # ==========================================================================
-
-    # Embedding convenience accessors
-    def embedding_provider
-      provider = embedding.provider
-      provider.is_a?(Symbol) ? provider : provider&.to_sym
+    CALLABLE_SETTINGS.each do |setting|
+      define_method(setting) { @callables[setting] }
+      define_method(:"#{setting}=") { |value| @callables[setting] = value }
     end
 
-    def embedding_model
-      embedding.model
-    end
-
-    def embedding_dimensions
-      embedding.dimensions.to_i
-    end
-
-    def embedding_timeout
-      embedding.timeout.to_i
-    end
-
-    def max_embedding_dimension
-      embedding.max_dimension.to_i
-    end
-
-    # Tag convenience accessors
-    def tag_provider
-      provider = tag.provider
-      provider.is_a?(Symbol) ? provider : provider&.to_sym
-    end
-
-    def tag_model
-      tag.model
-    end
-
-    def tag_timeout
-      tag.timeout.to_i
-    end
-
-    def max_tag_depth
-      tag.max_depth.to_i
-    end
-
-    # Proposition convenience accessors
-    def proposition_provider
-      provider = proposition.provider
-      provider.is_a?(Symbol) ? provider : provider&.to_sym
-    end
-
-    def proposition_model
-      proposition.model
-    end
-
-    def proposition_timeout
-      proposition.timeout.to_i
-    end
-
-    def extract_propositions
-      proposition.enabled
-    end
-
-    # Chunking convenience accessors
-    def chunk_size
-      chunking.chunk_size.to_i
-    end
-
-    def chunk_overlap
-      chunking.chunk_overlap.to_i
-    end
-
-    # Circuit breaker convenience accessors
-    def circuit_breaker_failure_threshold
-      circuit_breaker.failure_threshold.to_i
-    end
-
-    def circuit_breaker_reset_timeout
-      circuit_breaker.reset_timeout.to_i
-    end
-
-    def circuit_breaker_half_open_max_calls
-      circuit_breaker.half_open_max_calls.to_i
-    end
-
-    # Relevance scoring convenience accessors
-    def relevance_semantic_weight
-      relevance.semantic_weight.to_f
-    end
-
-    def relevance_tag_weight
-      relevance.tag_weight.to_f
-    end
-
-    def relevance_recency_weight
-      relevance.recency_weight.to_f
-    end
-
-    def relevance_access_weight
-      relevance.access_weight.to_f
-    end
-
-    def relevance_recency_half_life_hours
-      relevance.recency_half_life_hours.to_f
-    end
-
-    # Job backend convenience accessor
-    def job_backend
-      backend = job.backend
-      return nil if backend.nil?
-
-      backend.is_a?(Symbol) ? backend : backend.to_sym
-    end
-
-    # Service name convenience accessor
-    def service_name
-      service.name
-    end
-
-    # Provider credential convenience accessors
-    def openai_api_key
-      providers.openai&.api_key
-    end
-
-    def openai_organization
-      providers.openai&.organization
-    end
-
-    def openai_project
-      providers.openai&.project
-    end
-
-    def anthropic_api_key
-      providers.anthropic&.api_key
-    end
-
-    def gemini_api_key
-      providers.gemini&.api_key
-    end
-
-    def azure_api_key
-      providers.azure&.api_key
-    end
-
-    def azure_endpoint
-      providers.azure&.endpoint
-    end
-
-    def azure_api_version
-      providers.azure&.api_version
-    end
-
-    def lms_url
-      providers.lms&.url || 'http://localhost:1234/v1'
-    end
-
-    def lms_api_key
-      providers.lms&.api_key
-    end
-
-    def apfel_url
-      providers.apfel&.url
-    end
-
-    def huggingface_api_key
-      providers.huggingface&.api_key
-    end
-
-    def openrouter_api_key
-      providers.openrouter&.api_key
-    end
-
-    def bedrock_access_key
-      providers.bedrock&.access_key
-    end
-
-    def bedrock_secret_key
-      providers.bedrock&.secret_key
-    end
-
-    def bedrock_region
-      providers.bedrock&.region || 'us-east-1'
-    end
-
-    def deepseek_api_key
-      providers.deepseek&.api_key
+    # @see MywayConfig::Base#initialize
+    def initialize(...)
+      @callables = {}
+      super
     end
 
     # ==========================================================================
@@ -384,7 +198,7 @@ class HTM
     def self.symbolize_keys_deep(value)
       return value unless value.is_a?(Hash)
 
-      value.to_h { |k, v| [k.respond_to?(:to_sym) ? k.to_sym : k, symbolize_keys_deep(v)] }
+      value.to_h { |k, v| [k.is_a?(String) ? k.to_sym : k, symbolize_keys_deep(v)] }
     end
 
     # Merges the config sources (bundled defaults, XDG file, project file,
@@ -400,12 +214,21 @@ class HTM
     # Both fixes are upstream in MadBomber/myway_config#3; drop this override
     # once a myway_config release carries them.
     def load_from_sources(base_config, **)
-      source_filter = self.class.configuration_sources
-      self.class.with_environment(self.class.env) do
+      self.class.merge_sources(base_config, **)
+    end
+
+    # Deep-merge every enabled loader's values, with Symbol keys, into
+    # +base_config+ under HTM's environment (see #load_from_sources)
+    #
+    # @param base_config [Hash]
+    # @return [Hash] base_config
+    def self.merge_sources(base_config, **)
+      source_filter = configuration_sources
+      with_environment(env) do
         Anyway.loaders.each do |(id, loader)|
           next if source_filter && !source_filter.include?(id)
 
-          Anyway::Utils.deep_merge!(base_config, self.class.symbolize_keys_deep(loader.call(**)))
+          Anyway::Utils.deep_merge!(base_config, symbolize_keys_deep(loader.call(**)))
         end
       end
       base_config
@@ -449,15 +272,17 @@ class HTM
     def configure_ruby_llm(provider = nil)
       self.class.load_ruby_llm!
       provider ||= embedding_provider
-      RubyLLM.configure { |config| apply_provider_config(config, provider) }
+      RubyLLM.configure { |config| RubyLlmSettings.apply(config, self, provider) }
     end
 
     def reset_to_defaults
-      @embedding_generator = build_default_embedding_generator
-      @tag_extractor = build_default_tag_extractor
-      @proposition_extractor = build_default_proposition_extractor
-      @token_counter = build_default_token_counter
-      @logger = build_default_logger
+      @callables.merge!(
+        embedding_generator: build_default_embedding_generator,
+        tag_extractor: build_default_tag_extractor,
+        proposition_extractor: build_default_proposition_extractor,
+        token_counter: build_default_token_counter,
+        logger: build_default_logger
+      )
     end
 
     def validate!
@@ -475,101 +300,17 @@ class HTM
     private
 
     # ==========================================================================
-    # Type Coercion Callback
-    # ==========================================================================
-
-    def coerce_nested_types
-      coerce_provider_sections
-      coerce_database_integers
-      coerce_proposition_enabled
-    end
-
-    # Nested env vars (HTM_PROPOSITION__ENABLED=false) arrive as strings;
-    # "false" is truthy, so map the common spellings to real booleans.
-    def coerce_proposition_enabled
-      return unless proposition&.enabled.is_a?(String)
-      value = BOOLEAN_STRINGS[proposition.enabled.strip.downcase]
-      proposition.enabled = value unless value.nil?
-    end
-
-    def coerce_provider_sections
-      return unless providers.is_a?(MywayConfig::ConfigSection)
-      %i[openai anthropic gemini azure lms apfel huggingface openrouter bedrock deepseek].each do |provider|
-        value = providers[provider]
-        providers[provider] = MywayConfig::ConfigSection.new(value) if value.is_a?(Hash)
-      end
-    end
-
-    def coerce_database_integers
-      return unless database
-      database.port      = database.port.to_i      if database.port && !database.port.is_a?(Integer)
-      database.pool_size = database.pool_size.to_i if database.pool_size && !database.pool_size.is_a?(Integer)
-      database.timeout   = database.timeout.to_i   if database.timeout && !database.timeout.is_a?(Integer)
-    end
-
-    def apply_provider_config(config, provider)
-      handler = :"apply_#{provider}_provider_config"
-      send(handler, config) if respond_to?(handler, true)
-    end
-
-    def apply_openai_provider_config(config)
-      config.openai_api_key = openai_api_key     if openai_api_key
-      config.openai_organization_id = openai_organization if openai_organization
-      config.openai_project_id      = openai_project      if openai_project
-    end
-
-    def apply_anthropic_provider_config(config)
-      config.anthropic_api_key = anthropic_api_key if anthropic_api_key
-    end
-
-    def apply_gemini_provider_config(config)
-      config.gemini_api_key = gemini_api_key if gemini_api_key
-    end
-
-    def apply_azure_provider_config(config)
-      config.azure_api_key     = azure_api_key     if azure_api_key && config.respond_to?(:azure_api_key=)
-      config.azure_api_base    = azure_endpoint    if azure_endpoint
-      config.azure_api_version = azure_api_version if azure_api_version && config.respond_to?(:azure_api_version=)
-    end
-
-    def apply_lms_provider_config(config)
-      config.lms_api_base = self.class.openai_api_base(lms_url)
-      config.lms_api_key  = lms_api_key if lms_api_key
-    end
-
-    def apply_apfel_provider_config(config)
-      config.apfel_api_base = self.class.openai_api_base(apfel_url) if apfel_url
-    end
-
-    def apply_huggingface_provider_config(config)
-      config.huggingface_api_key = huggingface_api_key if huggingface_api_key && config.respond_to?(:huggingface_api_key=)
-    end
-
-    def apply_openrouter_provider_config(config)
-      config.openrouter_api_key = openrouter_api_key if openrouter_api_key && config.respond_to?(:openrouter_api_key=)
-    end
-
-    def apply_bedrock_provider_config(config)
-      config.bedrock_api_key    = bedrock_access_key if bedrock_access_key && config.respond_to?(:bedrock_api_key=)
-      config.bedrock_secret_key = bedrock_secret_key if bedrock_secret_key && config.respond_to?(:bedrock_secret_key=)
-      config.bedrock_region     = bedrock_region     if bedrock_region && config.respond_to?(:bedrock_region=)
-    end
-
-    def apply_deepseek_provider_config(config)
-      config.deepseek_api_key = deepseek_api_key if deepseek_api_key && config.respond_to?(:deepseek_api_key=)
-    end
-
-    # ==========================================================================
     # Setup Defaults Callback
     # ==========================================================================
 
     def setup_defaults
       job.backend = detect_job_backend if job_backend.nil?
-      @logger ||= build_default_logger
-      @embedding_generator ||= build_default_embedding_generator
-      @tag_extractor ||= build_default_tag_extractor
-      @proposition_extractor ||= build_default_proposition_extractor
-      @token_counter = build_default_token_counter if @token_counter.nil?
+      callables = @callables
+      callables[:logger] ||= build_default_logger
+      callables[:embedding_generator] ||= build_default_embedding_generator
+      callables[:tag_extractor] ||= build_default_tag_extractor
+      callables[:proposition_extractor] ||= build_default_proposition_extractor
+      callables[:token_counter] = build_default_token_counter if callables[:token_counter].nil?
     end
 
     def detect_job_backend

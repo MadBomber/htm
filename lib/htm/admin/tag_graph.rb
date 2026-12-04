@@ -23,8 +23,6 @@ class HTM
       D3_URL = 'https://cdnjs.cloudflare.com/ajax/libs/d3/7.9.0/d3.min.js'
       CONTENT_CHARS = 600
       FALLBACK_BRANCH = 'general'
-      # Proposition chains are one level deep; the cap only guards against cycles
-      MAX_PARENT_DEPTH = 5
 
       module_function
 
@@ -33,24 +31,27 @@ class HTM
       # @param prefix [String, nil] Tag prefix, e.g. "medicine"
       # @param path [String] Output file
       # @param title [String, nil] Page title; defaults to one naming the prefix
-      # @param d3 [String, nil, Symbol] d3 source to embed; :fetch downloads it,
+      # @param d3_js [String, nil, Symbol] d3 source to embed; :fetch downloads it,
       #   nil links the CDN copy instead (the page then needs a connection)
       # @param out [IO]
       # @return [String, nil] the path written, nil when no node matched
       #
-      def write(prefix = nil, path: DEFAULT_PATH, title: nil, d3: :fetch, out: $stdout)
+      def write(prefix = nil, path: DEFAULT_PATH, title: nil, d3_js: :fetch, out: $stdout)
         Admin.connect!
-        data = build(prefix:, **graph_data(prefix))
-        if data[:nodes].empty?
-          out.puts prefix ? "No nodes tagged under '#{prefix}'." : "No tagged nodes found."
-          return
-        end
+        data = build(graph_data(prefix), prefix:)
+        return Admin.say(out, prefix ? "No nodes tagged under '#{prefix}'." : "No tagged nodes found.") if data[:nodes].empty?
 
-        d3_js = d3 == :fetch ? fetch_d3(out:) : d3
-        File.write(path, render(data, title: title || default_title(prefix), database: database_name, d3_js:))
-        out.puts "Tag graph written to: #{path}"
-        out.puts "Nodes: #{data[:nodes].size}, links: #{data[:edges].size}, sources: #{data[:sources].size}"
+        title ||= default_title(prefix)
+        d3_js = download_d3_library(out:) if d3_js == :fetch
+        File.write(path, render(data, title:, database: database_name, d3_js:))
+        out.puts written_summary(path, data)
         path
+      end
+
+      # @return [Array<String>] the lines write reports once +data+ is written to +path+
+      def written_summary(path, data)
+        ["Tag graph written to: #{path}",
+         "Nodes: #{data[:nodes].size}, links: #{data[:edges].size}, sources: #{data[:sources].size}"]
       end
 
       # @return [String] "HTM memory graph: medicine" or "HTM memory graph"
@@ -63,7 +64,7 @@ class HTM
       #
       # @return [String, nil] the library source, nil when it cannot be fetched
       #
-      def fetch_d3(out: $stdout)
+      def download_d3_library(out: $stdout)
         require 'net/http'
         response = Net::HTTP.get_response(URI(D3_URL))
         return response.body if response.is_a?(Net::HTTPSuccess)
@@ -107,32 +108,45 @@ class HTM
 
       # @return [Hash{Integer => Array<String>}] live tag names per node id
       def node_tags(ids)
-        nt = Sequel[:node_tags]
-        t = Sequel[:tags]
+        links = Sequel[:node_tags]
+        tags = Sequel[:tags]
+        node_id = links[:node_id]
         pairs = HTM.db[:node_tags].join(:tags, id: :tag_id)
-                   .where(nt[:node_id] => ids, nt[:deleted_at] => nil, t[:deleted_at] => nil)
-                   .select_map([nt[:node_id], t[:name]])
+                   .where(node_id => ids, links[:deleted_at] => nil, tags[:deleted_at] => nil)
+                   .select_map([node_id, tags[:name]])
         pairs.group_by(&:first).transform_values { |rows| rows.map(&:last).sort }
       end
 
       # The source_id and parent of each node a proposition descends from
       # that is not itself in the graph, so propositions find their file
       #
+      # @param nodes [Array<Hash>] rows with :id, :metadata, :source_id
+      # @param max_depth [Integer] generations followed; proposition chains
+      #   are one level deep, so the cap only guards against cycles
       # @return [Hash{Integer => Hash}] id => { source_id:, parent: }
       #
-      def parent_rows(nodes)
-        known = nodes.to_h { [it[:id], { source_id: it[:source_id], parent: parent_id(it[:metadata]) }] }
-        wanted = known.values.filter_map { it[:parent] }.uniq - known.keys
+      def parent_rows(nodes, max_depth: 5)
+        known = lineage(nodes)
+        wanted = missing_parents(known.values, known)
 
-        MAX_PARENT_DEPTH.times do
+        max_depth.times do
           break if wanted.empty?
 
-          rows = HTM.db[:nodes].where(id: wanted).select(:id, :metadata, :source_id).all
-          rows.each { known[it[:id]] = { source_id: it[:source_id], parent: parent_id(it[:metadata]) } }
-          wanted = rows.filter_map { parent_id(it[:metadata]) }.uniq - known.keys
+          found = lineage(HTM.db[:nodes].where(id: wanted).select(:id, :metadata, :source_id).all)
+          known.merge!(found)
+          wanted = missing_parents(found.values, known)
         end
         known
       end
+
+      # @param rows [Array<Hash>] node rows with :id, :metadata, :source_id
+      # @return [Hash{Integer => Hash}] id => { source_id:, parent: } for each row
+      def lineage(rows) = rows.to_h { [it[:id], { source_id: it[:source_id], parent: parent_id(it[:metadata]) }] }
+
+      # @param links [Array<Hash>] { source_id:, parent: } values of lineage
+      # @param known [Hash{Integer => Hash}] the lineage read so far
+      # @return [Array<Integer>] the parents +links+ name that +known+ lacks
+      def missing_parents(links, known) = links.filter_map { it[:parent] }.uniq - known.keys
 
       # @return [Integer, nil] the source_node_id a proposition's metadata names
       def parent_id(metadata)
@@ -142,31 +156,43 @@ class HTM
 
       # Shape the rows graph_data reads into the page's data
       #
+      # @param rows [Hash] graph_data's rows:
+      #   - nodes [Array<Hash>] rows with :id, :content, :metadata, :source_id
+      #   - tags [Hash{Integer => Array<String>}]
+      #   - edges [Array<Array>] [source_id, target_id, weight]
+      #   - parents [Hash{Integer => Hash}] see parent_rows
+      #   - sources [Array<Hash>] file_sources rows
       # @param prefix [String, nil]
-      # @param nodes [Array<Hash>] rows with :id, :content, :metadata, :source_id
-      # @param tags [Hash{Integer => Array<String>}]
-      # @param edges [Array<Array>] [source_id, target_id, weight]
-      # @param parents [Hash{Integer => Hash}] see parent_rows
-      # @param sources [Array<Hash>] file_sources rows
       # @return [Hash] { meta:, branches:, sources:, nodes:, edges: }
       #
-      def build(prefix:, nodes:, tags:, edges:, parents:, sources:)
-        source_rows = sources.to_h { [it[:id], it] }
-        graph_nodes = nodes.map do |row|
-          node_tags = tags.fetch(row[:id], [])
-          source = source_of(row[:id], parents)
-          {
-            id: row[:id], c: row[:content].to_s[0, CONTENT_CHARS], p: proposition?(row[:metadata]),
-            s: source_rows.key?(source) ? source.to_s : nil, b: branch_of(node_tags, prefix), t: node_tags
-          }
-        end
+      def build(rows, prefix: nil)
+        source_rows = rows[:sources].to_h { [it[:id], it] }
+        graph_nodes = rows[:nodes].map { graph_node(it, rows, source_rows, prefix) }
 
         {
           meta: { prefix: },
           branches: ranked(graph_nodes.map { it[:b] }) - [FALLBACK_BRANCH],
           sources: ranked(graph_nodes.filter_map { it[:s] }).map { source_info(source_rows.fetch(it.to_i)) },
           nodes: graph_nodes,
-          edges: edges.map { |s, t, w| [s, t, w.to_f.round(3)] }
+          edges: rows[:edges].map { |from, to, weight| [from, to, weight.to_f.round(3)] }
+        }
+      end
+
+      # One node as the page draws it
+      #
+      # @param row [Hash] nodes row with :id, :content, :metadata
+      # @param rows [Hash] graph_data's rows (for :tags and :parents)
+      # @param source_rows [Hash{Integer => Hash}] file_sources rows by id
+      # @param prefix [String, nil]
+      # @return [Hash] { id:, c: content, p: proposition?, s: source id, b: branch, t: tags }
+      #
+      def graph_node(row, rows, source_rows, prefix)
+        id = row[:id]
+        tags = rows[:tags].fetch(id, [])
+        source = source_of(id, rows[:parents])
+        {
+          id:, c: row[:content].to_s[0, CONTENT_CHARS], p: proposition?(row[:metadata]),
+          s: source_rows.key?(source) ? source.to_s : nil, b: branch_of(tags, prefix), t: tags
         }
       end
 
@@ -206,7 +232,8 @@ class HTM
       def source_of(id, parents)
         seen = []
         while (row = parents[id]) && !seen.include?(id)
-          return row[:source_id] if row[:source_id]
+          source = row[:source_id]
+          return source if source
 
           seen << id
           id = row[:parent]
@@ -221,11 +248,11 @@ class HTM
       #
       def source_info(row)
         fm = (row[:frontmatter] || {}).to_h.transform_keys(&:to_s)
-        doi = fm['doi'] && "https://doi.org/#{fm['doi']}"
+        doi = fm['doi']
         {
           id: row[:id].to_s,
           title: fm['title'].to_s.strip.delete_suffix('.').then { it.empty? ? File.basename(row[:file_path].to_s) : it },
-          url: fm['url'] || doi,
+          url: fm['url'] || (doi && "https://doi.org/#{doi}"),
           detail: [fm['journal'] || fm['source'], fm['year'] || fm['date']].compact.join(' ')
         }
       end

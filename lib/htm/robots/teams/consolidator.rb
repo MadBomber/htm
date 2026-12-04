@@ -11,15 +11,13 @@ class HTM
       class Consolidator < Team
         SLUG = 'consolidator'
 
-        def system_prompt
-          <<~TEXT.strip
-            You consolidate duplicate memories. Two memories are duplicates when they
-            state the same facts, even in different words. Merge duplicates, keeping the
-            clearer or more complete one; if each adds a detail the other lacks, write
-            merged content that keeps every fact and drops nothing that is true.
-            Memories that are related but say different things are not duplicates.
-          TEXT
-        end
+        SYSTEM_PROMPT = <<~TEXT.strip
+          You consolidate duplicate memories. Two memories are duplicates when they
+          state the same facts, even in different words. Merge duplicates, keeping the
+          clearer or more complete one; if each adds a detail the other lacks, write
+          merged content that keeps every fact and drops nothing that is true.
+          Memories that are related but say different things are not duplicates.
+        TEXT
 
         def tool_classes = [Tools::MergeNodes]
 
@@ -28,19 +26,22 @@ class HTM
                            .map { { node_id: it[:node_id], other_id: it[:neighbor_id], distance: it[:distance] } }
         end
 
-        def needs_robot?(pair)
-          !pair[:other_id].nil? && pair[:distance].to_f <= setting(:max_distance).to_f
-        end
-
         def brief(pair)
+          node_id, other_id, distance = pair.values_at(:node_id, :other_id, :distance)
           <<~TEXT
-            Are these memories duplicates? (cosine distance #{pair[:distance].to_f.round(3)})
+            Are these memories duplicates? (cosine distance #{distance.to_f.round(3)})
 
-            #{node_lines([pair[:node_id], pair[:other_id]])}
+            #{node_lines([node_id, other_id])}
           TEXT
         end
 
         private
+
+        # Only a pair closer than consolidator.max_distance may be duplicates
+        def robot_case?(pair)
+          other_id, distance = pair.values_at(:other_id, :distance)
+          !other_id.nil? && distance.to_f <= setting(:max_distance).to_f
+        end
 
         def mark_reviewed(pair) = mark_nodes_reviewed([pair[:node_id]])
       end

@@ -355,6 +355,17 @@ class IntegrationTest < Minitest::Test
     assert(results.any? { |r| r['content']&.include?('PostgreSQL') })
   end
 
+  def test_search_by_tags_matching_all_tags
+    @htm.remember("PostgreSQL with Ruby", tags: ["database:postgresql", "programming:ruby"])
+    @htm.remember("PostgreSQL alone", tags: ["database:postgresql"])
+
+    results = @htm.long_term_memory.search_by_tags(tags: ["database:postgresql", "programming:ruby"], match: :all)
+    contents = results.map { |r| r['content'] }
+
+    assert_includes contents, "PostgreSQL with Ruby"
+    refute_includes contents, "PostgreSQL alone"
+  end
+
   def test_popular_tags
     # Add nodes with various tags
     3.times { @htm.remember("PostgreSQL content #{rand(1000)}", tags: ["database:postgresql"]) }

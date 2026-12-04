@@ -32,12 +32,36 @@ Returns the value of attribute htm.
 ### `pipeline` [R] <a id="attribute-i-pipeline"></a> <a id="pipeline-instance_method"></a>
 Returns the value of attribute pipeline.
 
+## Public Class Methods
+### `passthrough(&action)` <a id="method-c-passthrough"></a> <a id="passthrough-class_method"></a>
+A step that runs `action` on the node's state and passes the value on
+unchanged
+- **`@return`** [Proc]
+- **`@yieldparam`** `state` [NodeState]
+
+### `pipeline_steps(store)` <a id="method-c-pipeline_steps"></a> <a id="pipeline_steps-class_method"></a>
+The workflow's steps
+- **`@param`** `store` [#call] saves the node (see saving_step)
+- **`@return`** [Hash{Symbol => Array}] step name => [callable, dependencies]
+
+### `saving_step(store)` <a id="method-c-saving_step"></a> <a id="saving_step-class_method"></a>
+A step that saves the node, recording what `store` returns in the context
+- **`@param`** `store` [#call] takes the workflow input as keywords and returns
+a Hash of context key => value
+- **`@return`** [Proc]
+
+### `with_context(result, values)` <a id="method-c-with_context"></a> <a id="with_context-class_method"></a>
+- **`@param`** `result` [SimpleFlow::Result]
+- **`@param`** `values` [Hash] context key => value
+- **`@return`** [SimpleFlow::Result] result with every value added to its context
+
 ## Public Instance Methods
 ### `call(content:, tags: [], metadata: {})` <a id="method-i-call"></a> <a id="call-instance_method"></a>
 Execute the remember workflow
 - **`@param`** `content` [String] Content to remember
 - **`@param`** `tags` [Array<String>] Manual tags to assign
 - **`@param`** `metadata` [Hash] Metadata for the node
+- **`@raise`** [HTM::Error]
 - **`@return`** [Integer] Node ID of the created memory
 
 ### `execution_plan()` <a id="method-i-execution_plan"></a> <a id="execution_plan-instance_method"></a>

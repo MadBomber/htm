@@ -3,6 +3,7 @@
 |  |  |
 | --- | --- |
 | **Inherits** | Object |
+| **Extended by** | [HTM::Jobs::FailureLogging](FailureLogging.md), [HTM::Jobs::NodeLookup](NodeLookup.md) |
 | **Defined in** | lib/htm/jobs/generate_propositions_job.rb |
 
 Background job to extract propositions from nodes and create new nodes

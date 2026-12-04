@@ -1,0 +1,47 @@
+# Class HTM::Loaders::ChunkSync <a id="class-HTM-Loaders-ChunkSync"></a>
+
+|  |  |
+| --- | --- |
+| **Inherits** | Object |
+| **Defined in** | lib/htm/loaders/chunk_sync.rb |
+
+Syncs a file's chunks into long-term memory for one file source
+
+Chunks whose content is already stored for the source are refreshed in place
+(position, cursor, undeleted), new chunks become nodes through HTM#remember,
+and nodes whose chunk left the file are soft-deleted.
+
+**`@example`**
+```ruby
+ChunkSync.new(htm, source).call(chunker.chunk_with_metadata(body))
+# => { chunks_created: 2, chunks_updated: 1, chunks_deleted: 0 }
+```
+
+## Public Class Methods
+### `chunk_changes(node, chunk)` <a id="method-c-chunk_changes"></a> <a id="chunk_changes-class_method"></a>
+Column changes that bring a stored chunk node up to date
+- **`@param`** `node` [HTM::Models::Node] node already holding the chunk
+- **`@param`** `chunk` [Chunk] the chunk as it is now in the file
+- **`@return`** [Hash] changes to apply (empty when the node is current)
+
+### `existing_chunks(source_id)` <a id="method-c-existing_chunks"></a> <a id="existing_chunks-class_method"></a>
+Nodes already loaded from a source, by content hash
+- **`@param`** `source_id` [Integer, nil] the file source's id (nil when unsaved)
+- **`@return`** [Hash{String => HTM::Models::Node}] including soft-deleted nodes
+
+### `with_cursor(metadata, cursor)` <a id="method-c-with_cursor"></a> <a id="with_cursor-class_method"></a>
+Node metadata with a chunk cursor merged in
+- **`@param`** `metadata` [Hash, nil] current node metadata
+- **`@param`** `cursor` [Integer] Character offset in original file
+- **`@return`** [Hash]
+
+## Public Instance Methods
+### `call(chunks)` <a id="method-i-call"></a> <a id="call-instance_method"></a>
+Sync the chunks
+- **`@param`** `chunks` [Array<Hash>] New chunks with :text and :cursor keys
+- **`@return`** [Hash] :chunks_created, :chunks_updated and :chunks_deleted counts
+
+### `initialize(htm, source)` <a id="method-i-initialize"></a> <a id="initialize-instance_method"></a>
+- **`@param`** `htm` [HTM] memory that stores new chunks
+- **`@param`** `source` [HTM::Models::FileSource] the file the chunks came from
+- **`@return`** [ChunkSync] a new instance of ChunkSync

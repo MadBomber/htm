@@ -1,8 +1,7 @@
-# Class HTM::SequelConfig <a id="class-HTM-SequelConfig"></a>
+# Module HTM::SequelConfig <a id="module-HTM-SequelConfig"></a>
 
 |  |  |
 | --- | --- |
-| **Inherits** | Object |
 | **Defined in** | lib/htm/sequel_config.rb |
 
 Sequel database configuration and model loading
@@ -13,6 +12,12 @@ Uses HTM::Config for database settings. Configuration can come from:
 
 Sequel is fiber-safe by design, making it ideal for async/fiber-based
 concurrency patterns used in HTM's job processing.
+
+## Constants
+### `MODEL_LOADING` <a id="constant-MODEL_LOADING"></a> <a id="MODEL_LOADING-constant"></a>
+What establish_connection! does with the models once connected, by its
+load_models: value. false leaves them unloaded (migrations on a fresh
+database); any other value loads them once their tables exist.
 
 ## Attributes
 ### `db` [R] <a id="attribute-c-db"></a> <a id="db-class_method"></a>
@@ -43,10 +48,11 @@ Ensure models are loaded
 Call this after migrations to ensure models are available
 - **`@return`** [void]
 
-### `establish_connection!(load_models: true)` <a id="method-c-establish_connection-21"></a> <a id="establish_connection!-class_method"></a>
+### `establish_connection!(load_models: nil)` <a id="method-c-establish_connection-21"></a> <a id="establish_connection!-class_method"></a>
 Establish database connection from HTM::Config
-- **`@param`** `load_models` [Boolean] Whether to load models after connection (default: true)
-Set to false when running migrations on a fresh database
+- **`@param`** `load_models` [Boolean, nil] false to skip loading the models
+after connecting (when running migrations on a fresh database);
+loaded otherwise
 - **`@return`** [Sequel::Database] The database connection
 
 ### `execute(sql)` <a id="method-c-execute"></a> <a id="execute-class_method"></a>

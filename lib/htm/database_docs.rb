@@ -122,21 +122,28 @@ class HTM
     # ActiveRecord refuses to connect an anonymous class, and ActiveRecord is
     # loaded only here, so the abstract class is defined on first use
     def connection_class
-      return self.class.const_get(:SchemaConnection, false) if self.class.const_defined?(:SchemaConnection, false)
+      owner = self.class
+      return owner.const_get(:SchemaConnection, false) if owner.const_defined?(:SchemaConnection, false)
 
-      self.class.const_set(:SchemaConnection, Class.new(ActiveRecord::Base) { self.abstract_class = true })
+      owner.const_set(:SchemaConnection, Class.new(ActiveRecord::Base) { self.abstract_class = true })
     end
 
     def write(pages, db, report)
       FileUtils.mkdir_p(@output_dir)
-      diagrams = (db.tables.map(&:name) << 'schema').map { "#{it}.#{ERD_FORMAT}" }
-      self.class.stale_files(@output_dir, pages.keys + diagrams).each { File.delete(it) }
+      remove_stale_files(pages.keys, db)
 
       written = pages.map do |name, markdown|
         File.join(@output_dir, name).tap { File.write(it, markdown) }
       end
       erds = Pgdd::ErdWriter.new(db, models: [], name_for: ->(table) { report.basename(db.name, table) })
       written + erds.write(@output_dir, format: ERD_FORMAT)
+    end
+
+    # Delete the generated files this run will not write again: neither one
+    # of +page_names+ nor a diagram of one of +db+'s tables
+    def remove_stale_files(page_names, db)
+      diagrams = (db.tables.map(&:name) << 'schema').map { "#{it}.#{ERD_FORMAT}" }
+      self.class.stale_files(@output_dir, page_names + diagrams).each { File.delete(it) }
     end
   end
 end

@@ -383,4 +383,26 @@ class TagServiceTest < Minitest::Test
     end
     assert_match(/Array or String/, error.message)
   end
+
+  def test_tag_problem_names_each_rejection
+    assert_nil HTM::TagService.tag_problem("database:postgresql")
+    assert_equal "Invalid tag format", HTM::TagService.tag_problem("Bad Tag!")
+    assert_match(/exceeds max/, HTM::TagService.tag_problem("a:b:c:d:e:f:g:h:i:j:k"))
+  end
+
+  def test_hierarchy_problem_detects_self_containment_and_duplicates
+    assert_nil HTM::TagService.hierarchy_problem(%w[ai llm])
+    assert_equal "Self-containment detected (root == leaf)", HTM::TagService.hierarchy_problem(%w[ai llm ai])
+    assert_equal "Duplicate segment in hierarchy", HTM::TagService.hierarchy_problem(%w[ai llm llm])
+  end
+
+  def test_plural_candidate_skips_names_and_singular_endings
+    assert HTM::TagService.plural_candidate?("users")
+    refute HTM::TagService.plural_candidate?("analytics")
+    refute HTM::TagService.plural_candidate?("diagnosis")
+    refute HTM::TagService.plural_candidate?("nextjs")
+    refute HTM::TagService.plural_candidate?("us")
+    refute HTM::TagService.plural_candidate?("user")
+    refute HTM::TagService.plural_candidate?("active-jobs", keep: ["activejobs"])
+  end
 end

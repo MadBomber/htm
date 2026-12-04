@@ -89,6 +89,7 @@ class HTM
     def initialize(config, pool_size: nil, query_timeout: DEFAULT_QUERY_TIMEOUT, cache_size: DEFAULT_CACHE_SIZE,
                    cache_ttl: DEFAULT_CACHE_TTL)
       @config = config
+      @pool_size = pool_size
       @query_timeout = query_timeout  # in milliseconds
 
       # Set statement timeout for Sequel queries
@@ -136,9 +137,11 @@ class HTM
       @cache&.clear!
     end
 
-    # For backwards compatibility with tests/code that expect pool_size
-    def pool_size
-      HTM.db.pool.size
-    end
+    # Connection pool size: the one requested at construction, else the size
+    # of the shared Sequel pool
+    #
+    # @return [Integer]
+    #
+    def pool_size = @pool_size || HTM.db.pool.size
   end
 end

@@ -1,5 +1,8 @@
 # frozen_string_literal: true
 
+require_relative "working_memory/entry"
+require_relative "working_memory/store"
+
 class HTM
   # Working Memory - Token-limited active context for immediate LLM use
   #
@@ -7,10 +10,35 @@ class HTM
   # When full, it evicts less important or older nodes back to long-term storage.
   #
   # Thread Safety: All public methods are protected by a mutex to ensure
-  # safe concurrent access from multiple threads.
+  # safe concurrent access from multiple threads. The node bookkeeping
+  # itself lives in {Store}, which is not thread-safe on its own.
   #
   class WorkingMemory
     attr_reader :max_tokens
+
+    # Values of entries, in order, that fit within a token budget. Stops at
+    # the first entry that would exceed it.
+    #
+    # @param entries [Array<Entry>] Ordered entries
+    # @param budget [Integer] Maximum total tokens
+    # @return [Array<String>] Entry values
+    #
+    def self.fit_to_budget(entries, budget)
+      used = 0
+      entries.take_while { (used += it.token_count) <= budget }.map(&:value)
+    end
+
+    # How many leading token counts it takes to reach a target. Counts are
+    # taken until their sum is at least the target.
+    #
+    # @param counts [Array<Integer>] Token counts, in eviction order
+    # @param target [Integer] Tokens needed
+    # @return [Integer] Number of leading counts to take
+    #
+    def self.count_to_reach(counts, target)
+      freed = 0
+      counts.take_while { freed < target && (freed += it) }.size
+    end
 
     # Initialize working memory
     #
@@ -18,8 +46,7 @@ class HTM
     #
     def initialize(max_tokens:)
       @max_tokens = max_tokens
-      @nodes = {}
-      @access_order = []
+      @store = Store.new
       @mutex = Mutex.new
     end
 
@@ -29,22 +56,22 @@ class HTM
     # @param value [String] Node content
     # @param token_count [Integer] Number of tokens in this node
     # @param access_count [Integer] Access count from long-term memory (default: 0)
-    # @param last_accessed [Time, nil] Last access time from long-term memory
-    # @param from_recall [Boolean] Whether this node was recalled from long-term memory
     # @return [void]
     #
-    def add(key, value, token_count:, access_count: 0, last_accessed: nil, from_recall: false)
-      @mutex.synchronize do
-        @nodes[key] = {
-          value: value,
-          token_count: token_count,
-          access_count: access_count,
-          last_accessed: last_accessed || Time.now,
-          added_at: Time.now,
-          from_recall: from_recall
-        }
-        update_access_unlocked(key)
-      end
+    def add(key, value, token_count:, access_count: 0)
+      now = Time.now
+      add_entry(key, Entry.new(value:, token_count:, access_count:, last_accessed: now, added_at: now, origin: :local))
+    end
+
+    # Add a prepared entry, such as one recalled from long-term memory
+    # (see {Entry.recalled})
+    #
+    # @param key [Object] Node identifier
+    # @param entry [Entry] The node
+    # @return [void]
+    #
+    def add_entry(key, entry)
+      @mutex.synchronize { @store.put(key, entry) }
     end
 
     # Remove a node from working memory
@@ -53,10 +80,7 @@ class HTM
     # @return [void]
     #
     def remove(key)
-      @mutex.synchronize do
-        @nodes.delete(key)
-        @access_order.delete(key)
-      end
+      @mutex.synchronize { @store.delete(key) }
     end
 
     # Check if there's space for a node
@@ -65,49 +89,19 @@ class HTM
     # @return [Boolean] true if space available
     #
     def has_space?(token_count)
-      @mutex.synchronize do
-        current_tokens_unlocked + token_count <= @max_tokens
-      end
+      @mutex.synchronize { @store.tokens + token_count <= @max_tokens }
     end
 
     # Evict nodes to make space
     #
-    # Uses LFU + LRU strategy: Least Frequently Used + Least Recently Used
-    # Nodes with low access count and old timestamps are evicted first
+    # Uses LFU + LRU strategy: Least Frequently Used + Least Recently Used,
+    # combining access count and time since last access into one score.
     #
     # @param needed_tokens [Integer] Number of tokens needed
     # @return [Array<Hash>] Evicted nodes
     #
     def evict_to_make_space(needed_tokens)
-      @mutex.synchronize do
-        evicted = []
-        tokens_freed = 0
-
-        # Sort by access frequency + recency (lower score = more evictable)
-        candidates = @nodes.sort_by do |_key, node|
-          access_frequency = node[:access_count] || 0
-          time_since_accessed = Time.now - (node[:last_accessed] || node[:added_at])
-
-          # Combined score: lower is more evictable
-          # Frequently accessed = higher score (keep)
-          # Recently accessed = higher score (keep)
-          access_score = Math.log(1 + access_frequency)
-          recency_score = 1.0 / (1 + (time_since_accessed / 3600.0))
-
-          -(access_score + recency_score)  # Negative for ascending sort
-        end
-
-        candidates.each do |key, node|
-          break if tokens_freed >= needed_tokens
-
-          evicted << { key: key, value: node[:value] }
-          tokens_freed += node[:token_count]
-          @nodes.delete(key)
-          @access_order.delete(key)
-        end
-
-        evicted
-      end
+      @mutex.synchronize { @store.evict(needed_tokens) }
     end
 
     # Assemble context string for LLM
@@ -116,24 +110,12 @@ class HTM
     #   - :recent - Most recently accessed (LRU)
     #   - :frequent - Most frequently accessed (LFU)
     #   - :balanced - Combines frequency × recency
-    # @param max_tokens [Integer, nil] Optional token limit
+    # @param max_tokens [Integer] Optional token limit (default: this memory's limit)
     # @return [String] Assembled context
     #
-    def assemble_context(strategy:, max_tokens: nil)
-      @mutex.synchronize do
-        max = max_tokens || @max_tokens
-        nodes = sorted_nodes_by_strategy(strategy)
-
-        context_parts = []
-        current_tokens = 0
-        nodes.each do |node|
-          break if current_tokens + node[:token_count] > max
-          context_parts << node[:value]
-          current_tokens += node[:token_count]
-        end
-
-        context_parts.join("\n\n")
-      end
+    def assemble_context(strategy:, max_tokens: @max_tokens)
+      entries = @mutex.synchronize { @store.ordered(strategy) }
+      self.class.fit_to_budget(entries, max_tokens).join("\n\n")
     end
 
     # Get current token count
@@ -141,29 +123,21 @@ class HTM
     # @return [Integer] Total tokens in working memory
     #
     def token_count
-      @mutex.synchronize do
-        current_tokens_unlocked
-      end
+      @mutex.synchronize { @store.tokens }
     end
 
     # Get utilization percentage
     #
     # @return [Float] Percentage of working memory used
     #
-    def utilization_percentage
-      @mutex.synchronize do
-        (current_tokens_unlocked.to_f / @max_tokens * 100).round(2)
-      end
-    end
+    def utilization_percentage = (token_count.to_f / @max_tokens * 100).round(2)
 
     # Get node count
     #
     # @return [Integer] Number of nodes in working memory
     #
     def node_count
-      @mutex.synchronize do
-        @nodes.size
-      end
+      @mutex.synchronize { @store.size }
     end
 
     # Clear all nodes from working memory
@@ -171,10 +145,7 @@ class HTM
     # @return [void]
     #
     def clear
-      @mutex.synchronize do
-        @nodes.clear
-        @access_order.clear
-      end
+      @mutex.synchronize { @store.clear }
     end
 
     # ===========================================================================
@@ -193,22 +164,11 @@ class HTM
     # @return [void]
     #
     def add_from_sync(id:, content:, token_count:, created_at:)
-      @mutex.synchronize do
-        # Key on the integer node id, as HTM#add_to_working_memory does
-        key = Integer(id)
-        return if @nodes.key?(key)  # Already have this node
-
-        @nodes[key] = {
-          value: content,
-          token_count: token_count,
-          access_count: 0,
-          last_accessed: Time.now,
-          added_at: created_at,
-          from_recall: false,
-          from_sync: true
-        }
-        update_access_unlocked(key)
-      end
+      # Key on the integer node id, as HTM#add_to_working_memory does
+      key   = Integer(id)
+      entry = Entry.new(value: content, token_count:, access_count: 0,
+                        last_accessed: Time.now, added_at: created_at, origin: :sync)
+      @mutex.synchronize { @store.put(key, entry) unless @store.key?(key) }
     end
 
     # Remove a node from sync notification
@@ -218,13 +178,7 @@ class HTM
     # @param node_id [Integer] Node database ID
     # @return [void]
     #
-    def remove_from_sync(node_id)
-      @mutex.synchronize do
-        key = Integer(node_id)
-        @nodes.delete(key)
-        @access_order.delete(key)
-      end
-    end
+    def remove_from_sync(node_id) = remove(Integer(node_id))
 
     # Clear all nodes from sync notification
     #
@@ -232,42 +186,6 @@ class HTM
     #
     # @return [void]
     #
-    def clear_from_sync
-      @mutex.synchronize do
-        @nodes.clear
-        @access_order.clear
-      end
-    end
-
-    private
-
-    def sorted_nodes_by_strategy(strategy)
-      case strategy
-      when :recent
-        @access_order.reverse.map { |k| @nodes[k]&.dup }.compact
-      when :frequent
-        @nodes.sort_by { |_k, v| -(v[:access_count] || 0) }.map { |_, v| v.dup }
-      when :balanced
-        sorted = @nodes.sort_by do |_k, v|
-          freq = v[:access_count] || 0
-          age  = Time.now - (v[:last_accessed] || v[:added_at])
-          -(Math.log(1 + freq) * (1.0 / (1 + (age / 3600.0))))
-        end
-        sorted.map { |_, v| v.dup }
-      else
-        raise ArgumentError, "Unknown strategy: #{strategy}. Use :recent, :frequent, or :balanced"
-      end
-    end
-
-    # Internal unlocked version - must be called within @mutex.synchronize
-    def current_tokens_unlocked
-      @nodes.values.sum { |n| n[:token_count] }
-    end
-
-    # Internal unlocked version - must be called within @mutex.synchronize
-    def update_access_unlocked(key)
-      @access_order.delete(key)
-      @access_order << key
-    end
+    def clear_from_sync = clear
   end
 end

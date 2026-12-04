@@ -7,6 +7,11 @@ require_relative 'database_docs'
 class HTM
   # Database setup and configuration for HTM
   # Handles schema creation and database initialization using Sequel
+  #
+  # The class methods are the entry points (asgard db tasks, the MCP CLI);
+  # the work is done by the modules nested here: Connection (connection
+  # configs), Migrations, SchemaFile (db/schema.sql), Report (db info) and
+  # Teardown (dropping the schema).
   class Database
     # Every table created by db/migrate; keep in sync with db/schema.sql
     TABLES = %w[
@@ -14,73 +19,48 @@ class HTM
       file_sources schema_migrations
     ].freeze
 
+    # What setup does once the schema is up, by its dump_schema: value
+    AFTER_SETUP = {
+      true => lambda { |db_url|
+        puts ""
+        Database.dump_schema(db_url)
+      }
+    }.freeze
+
     class << self
-      # Set up the HTM database schema
+      # Set up the HTM database schema: run the migrations, then load the models
       #
       # @param db_url [String] Database connection URL (uses ENV['HTM_DATABASE__URL'] if not provided)
-      # @param run_migrations [Boolean] Whether to run migrations (default: true)
-      # @param dump_schema [Boolean] Whether to dump schema to db/schema.sql after setup (default: false)
+      # @param dump_schema [Boolean, nil] Whether to dump schema to db/schema.sql after setup
       # @return [void]
       #
-      def setup(db_url = nil, run_migrations: true, dump_schema: false)
-        require 'sequel'
-        require_relative 'sequel_config'
-
-        # Establish Sequel connection (don't load models yet - tables may not exist)
-        HTM::SequelConfig.establish_connection!(load_models: false)
-
-        # Run migrations using Sequel
-        if run_migrations
-          puts "Running Sequel migrations..."
-          run_sequel_migrations
-        end
-
-        # Now that tables exist, load models
+      def setup(db_url = nil, dump_schema: nil)
+        connect_for_migrations
+        puts "Running Sequel migrations..."
+        Migrations.run_all
         HTM::SequelConfig.ensure_models_loaded!
-
         puts "HTM database schema created successfully"
-
-        # Optionally dump schema
-        return unless dump_schema
-        puts ""
-        self.dump_schema(db_url)
+        AFTER_SETUP[dump_schema]&.call(db_url)
       end
 
       # Run pending database migrations
       #
-      # @param db_url [String] Database connection URL (uses ENV['HTM_DATABASE__URL'] if not provided)
       # @return [void]
       #
-      def migrate(db_url = nil)
-        require 'sequel'
-        require_relative 'sequel_config'
-
-        # Establish Sequel connection (don't load models - tables may not exist)
-        HTM::SequelConfig.establish_connection!(load_models: false)
-
-        run_sequel_migrations
-
-        # Load models now that tables exist
+      def migrate
+        connect_for_migrations
+        Migrations.run_all
         HTM::SequelConfig.ensure_models_loaded!
-
         puts "Database migrations completed"
       end
 
       # Show migration status
       #
-      # @param db_url [String] Database connection URL (uses ENV['HTM_DATABASE__URL'] if not provided)
       # @return [void]
       #
-      def migration_status(db_url = nil)
-        require 'sequel'
-        require_relative 'sequel_config'
-
-        HTM::SequelConfig.establish_connection!(load_models: false)
-
-        available = load_available_migrations
-        applied   = load_applied_versions
-
-        print_migration_status_table(available, applied)
+      def migration_status
+        connect_for_migrations
+        Migrations.print_status(Migrations.available, Migrations.applied_versions)
       end
 
       # Drop all HTM tables (respects RAILS_ENV)
@@ -89,39 +69,13 @@ class HTM
       # @return [void]
       #
       def drop(db_url = nil)
-        config = db_url ? parse_connection_url(db_url) : default_config
-        raise "Database configuration not found" unless config
-
+        config = config_for!(db_url)
         puts "Environment: #{HTM.env}"
         puts "Database: #{config[:dbname]}"
 
         conn = PG.connect(config)
-
         puts "Dropping HTM tables..."
-        TABLES.each do |table|
-          conn.exec("DROP TABLE IF EXISTS #{table} CASCADE")
-          puts "  Dropped #{table}"
-        rescue PG::Error => e
-          puts "  Error dropping #{table}: #{e.message}"
-        end
-
-        # Drop functions and triggers
-        begin
-          conn.exec("DROP FUNCTION IF EXISTS extract_ontology_topics() CASCADE")
-          puts "  Dropped ontology functions and triggers"
-        rescue PG::Error => e
-          puts "  Error dropping functions: #{e.message}"
-        end
-
-        # Drop views
-        begin
-          conn.exec("DROP VIEW IF EXISTS ontology_structure CASCADE")
-          conn.exec("DROP VIEW IF EXISTS topic_relationships CASCADE")
-          puts "  Dropped ontology views"
-        rescue PG::Error => e
-          puts "  Error dropping views: #{e.message}"
-        end
-
+        Teardown.drop_all(conn)
         conn.close
         puts "All HTM tables dropped"
       end
@@ -130,10 +84,9 @@ class HTM
       #
       # Loads and executes db/seeds.rb file following Rails conventions.
       #
-      # @param db_url [String] Database connection URL (uses ENV['HTM_DATABASE__URL'] if not provided)
       # @return [void]
       #
-      def seed(db_url = nil)
+      def seed
         seeds_file = File.expand_path('../../db/seeds.rb', __dir__)
 
         unless File.exist?(seeds_file)
@@ -142,7 +95,6 @@ class HTM
           exit 1
         end
 
-        # Load and execute seeds.rb
         load seeds_file
       end
 
@@ -153,48 +105,7 @@ class HTM
       # @param db_url [String] Database connection URL (uses default_config if not provided)
       # @return [void]
       #
-      def dump_schema(db_url = nil)
-        config = db_url ? parse_connection_url(db_url) : default_config
-        raise "Database configuration not found" unless config
-
-        schema_file = File.expand_path('../../db/schema.sql', __dir__)
-
-        puts "Dumping schema to #{schema_file}..."
-
-        env = {
-          'PGPASSWORD' => config[:password]
-        }
-
-        cmd = [
-          'pg_dump',
-          '--schema-only',
-          '--no-owner',
-          '--no-privileges',
-          '--no-tablespaces',
-          '--exclude-schema=_timescaledb_*',
-          '--exclude-schema=information_schema',
-          '--exclude-schema=pg_catalog',
-          '-h', config[:host],
-          '-p', config[:port].to_s,
-          '-U', config[:user],
-          '-d', config[:dbname]
-        ]
-
-        require 'open3'
-        stdout, stderr, status = Open3.capture3(env, *cmd)
-
-        unless status.success?
-          puts "Error dumping schema:"
-          puts stderr
-          exit 1
-        end
-
-        cleaned_schema = clean_schema_dump(stdout)
-        File.write(schema_file, cleaned_schema)
-
-        puts "Schema dumped successfully to #{schema_file}"
-        puts "  Size: #{File.size(schema_file)} bytes"
-      end
+      def dump_schema(db_url = nil) = SchemaFile.dump(config_for!(db_url))
 
       # Load schema from db/schema.sql (respects RAILS_ENV)
       #
@@ -203,45 +114,7 @@ class HTM
       # @param db_url [String] Database connection URL (uses default_config if not provided)
       # @return [void]
       #
-      def load_schema(db_url = nil)
-        config = db_url ? parse_connection_url(db_url) : default_config
-        raise "Database configuration not found" unless config
-
-        schema_file = File.expand_path('../../db/schema.sql', __dir__)
-
-        unless File.exist?(schema_file)
-          puts "Schema file not found: #{schema_file}"
-          puts "  Run 'asgard db schema_dump' first to create it"
-          exit 1
-        end
-
-        puts "Loading schema from #{schema_file}..."
-
-        env = {
-          'PGPASSWORD' => config[:password]
-        }
-
-        cmd = [
-          'psql',
-          '-h', config[:host],
-          '-p', config[:port].to_s,
-          '-U', config[:user],
-          '-d', config[:dbname],
-          '-f', schema_file,
-          '--quiet'
-        ]
-
-        require 'open3'
-        _, stderr, status = Open3.capture3(env, *cmd)
-
-        unless status.success?
-          puts "Error loading schema:"
-          puts stderr
-          exit 1
-        end
-
-        puts "Schema loaded successfully"
-      end
+      def load_schema(db_url = nil) = SchemaFile.apply(config_for!(db_url))
 
       # Generate as-built database documentation (Markdown + ERDs) using pgdd
       #
@@ -250,8 +123,7 @@ class HTM
       # @return [Array<String>] Paths of the files written
       #
       def generate_docs(db_url = nil, output_dir: HTM::DatabaseDocs::DEFAULT_OUTPUT)
-        config = db_url ? parse_connection_url(db_url) : default_config
-        HTM::DatabaseDocs.new(config, output_dir: output_dir).call
+        HTM::DatabaseDocs.new(config_for(db_url), output_dir: output_dir).call
       end
 
       # Show database info (respects RAILS_ENV)
@@ -260,19 +132,13 @@ class HTM
       # @return [void]
       #
       def info(db_url = nil)
-        config = db_url ? parse_connection_url(db_url) : default_config
-        raise "Database configuration not found" unless config
-
+        config = config_for!(db_url)
         conn = PG.connect(config)
-        puts "\nHTM Database Information (#{HTM.env})"
-        puts "=" * 80
-        print_connection_info(config)
-        print_pg_version(conn)
-        print_extensions_list(conn)
-        print_table_counts(conn)
-        print_db_size(conn, config[:dbname])
+        rule = "=" * 80
+        puts "\nHTM Database Information (#{HTM.env})", rule
+        Report.print_all(conn, config)
         conn.close
-        puts "=" * 80
+        puts rule
       end
 
       # Parse database connection URL
@@ -281,21 +147,70 @@ class HTM
       # @return [Hash, nil] Connection configuration hash
       # @raise [ArgumentError] If URL format is invalid
       #
-      def parse_connection_url(url)
+      def parse_connection_url(url) = Connection.from_url(url)
+
+      # Build config from individual environment variables
+      #
+      # @return [Hash, nil] Connection configuration hash
+      #
+      def parse_connection_params = Connection.from_env
+
+      # Get default database configuration
+      #
+      # Uses HTM::Config for database settings, then HTM_DATABASE__URL, then
+      # the HTM_DATABASE__* variables.
+      #
+      # @return [Hash, nil] Connection configuration hash with PG-style keys
+      #
+      def default_config
+        htm_config = HTM.config
+        return Connection.from_htm_config(htm_config.database_config) if htm_config.database_configured?
+
+        url = ENV.fetch('HTM_DATABASE__URL', nil)
+        url ? parse_connection_url(url) : parse_connection_params
+      end
+
+      private
+
+      # @return [Hash, nil] the PG-style config for +db_url+, or default_config when nil
+      def config_for(db_url) = db_url ? parse_connection_url(db_url) : default_config
+
+      # @return [Hash] config_for(+db_url+)
+      # @raise [RuntimeError] when there is no database configuration
+      def config_for!(db_url) = config_for(db_url) || raise("Database configuration not found")
+
+      # Connect without loading the models: their tables may not exist yet
+      def connect_for_migrations
+        require 'sequel'
+        require_relative 'sequel_config'
+        HTM::SequelConfig.establish_connection!(load_models: false)
+      end
+    end
+
+    # PG-style connection configs ({ host:, port:, dbname:, user:,
+    # password:, sslmode: }) from a URL, the environment or HTM::Config
+    module Connection
+      module_function
+
+      # Parse database connection URL
+      #
+      # @param url [String, nil] Connection URL (e.g., postgresql://user:pass@host:port/dbname)
+      # @return [Hash, nil] Connection configuration hash, nil without a URL
+      # @raise [ArgumentError] If URL format is invalid
+      #
+      def from_url(url)
         return nil unless url
 
         uri = URI.parse(url)
-        validate_pg_uri!(uri)
+        validate_uri!(uri)
 
-        dbname = uri.path&.slice(1..-1)
         params = URI.decode_www_form(uri.query || '').to_h
-
         {
           host: uri.host,
           port: uri.port || 5432,
-          dbname: dbname,
-          user: uri.user && URI.decode_uri_component(uri.user),
-          password: uri.password && URI.decode_uri_component(uri.password),
+          dbname: uri.path&.slice(1..-1),
+          user: HTM::Config::Database.decode_credential(uri.user),
+          password: HTM::Config::Database.decode_credential(uri.password),
           sslmode: params['sslmode'] || 'prefer'
         }
       rescue URI::InvalidURIError => e
@@ -304,9 +219,9 @@ class HTM
 
       # Build config from individual environment variables
       #
-      # @return [Hash, nil] Connection configuration hash
+      # @return [Hash, nil] Connection configuration hash, nil without HTM_DATABASE__NAME
       #
-      def parse_connection_params
+      def from_env
         return nil unless ENV['HTM_DATABASE__NAME']
 
         {
@@ -319,35 +234,210 @@ class HTM
         }
       end
 
-      # Get default database configuration
-      #
-      # Uses HTM::Config for database settings.
-      #
-      # @return [Hash, nil] Connection configuration hash with PG-style keys
-      #
-      def default_config
-        htm_config = HTM.config
+      # @param db_config [Hash] HTM::Config#database_config
+      # @return [Hash] the same settings with PG-style keys
+      def from_htm_config(db_config)
+        {
+          host: db_config[:host],
+          port: db_config[:port],
+          dbname: db_config[:database],
+          user: db_config[:username],
+          password: db_config[:password],
+          sslmode: db_config[:sslmode] || 'prefer'
+        }
+      end
 
-        if htm_config.database_configured?
-          db_config = htm_config.database_config
+      # @raise [ArgumentError] unless +uri+ is a postgres URL with a host and a database name
+      def validate_uri!(uri)
+        scheme = uri.scheme
+        unless scheme&.match?(/\Apostgres(?:ql)?\z/i)
+          raise ArgumentError, "Invalid database URL scheme: #{scheme}. Expected 'postgresql' or 'postgres'."
+        end
 
-          # Convert to PG-style keys
-          {
-            host: db_config[:host],
-            port: db_config[:port],
-            dbname: db_config[:database],
-            user: db_config[:username],
-            password: db_config[:password],
-            sslmode: db_config[:sslmode] || 'prefer'
-          }
-        elsif ENV['HTM_DATABASE__URL']
-          parse_connection_url(ENV['HTM_DATABASE__URL'])
-        elsif ENV['HTM_DATABASE__NAME']
-          parse_connection_params
+        host = uri.host
+        raise ArgumentError, "Database URL must include a host" if host.nil? || host.empty?
+
+        dbname = uri.path&.slice(1..-1)
+        raise ArgumentError, "Database URL must include a database name (path segment)" if dbname.nil? || dbname.empty?
+      end
+    end
+
+    # The Sequel migrations in db/migrate/ and the schema_migrations table
+    # that records which have run
+    module Migrations
+      DIR = File.expand_path('../../db/migrate', __dir__)
+
+      module_function
+
+      # Run every migration in DIR not yet recorded in schema_migrations
+      #
+      # @return [void]
+      #
+      def run_all
+        unless Dir.exist?(DIR)
+          puts "No migrations directory found at #{DIR}"
+          return
+        end
+
+        db = HTM.db
+        ensure_table(db)
+        files = Dir.glob("#{DIR}/*.rb")
+        puts "Found #{files.length} migration files"
+        files.each { run_file(it, db) }
+        puts "All migrations completed"
+      end
+
+      # Create schema_migrations unless it exists
+      def ensure_table(db)
+        return if db.table_exists?(:schema_migrations)
+
+        db.create_table(:schema_migrations) { String :version, primary_key: true, null: false }
+      end
+
+      # Run one migration file unless schema_migrations records it
+      def run_file(file, db)
+        version = File.basename(file).split('_').first
+        name = File.basename(file, '.rb')
+        migrations = db[:schema_migrations]
+
+        if migrations.where(version: version).any?
+          puts "  [x] #{name} (already migrated)"
+        else
+          puts "  --> Running #{name}..."
+          require file
+          Object.const_get(name.split('_')[1..].map(&:capitalize).join).new(db).up
+          migrations.insert(version: version)
+          puts "      Completed"
         end
       end
 
-      private
+      # @return [Array<Hash>] { version:, name: } of every migration file, by version
+      def available
+        migrations = Dir.glob(File.join(DIR, '*.rb')).map do |file|
+          { version: File.basename(file).split('_').first.to_i, name: File.basename(file, '.rb') }
+        end
+        migrations.sort_by { |migration| migration[:version] }
+      end
+
+      # @return [Array<Integer>] versions recorded in schema_migrations ([] before it exists)
+      def applied_versions
+        HTM.db[:schema_migrations].select_map(:version).map(&:to_i)
+      rescue Sequel::DatabaseError
+        []
+      end
+
+      # Print each available migration, marked when applied, and a summary
+      def print_status(available, applied)
+        rule = "=" * 100
+        puts "\nMigration Status", rule
+        puts "No migration files found in db/migrate/" if available.empty?
+        available.each { |migration| puts "#{applied.include?(migration[:version]) ? '[x]' : '[ ]'} #{migration[:name]}" }
+        applied_count = applied.length
+        puts "\nSummary: #{applied_count} applied, #{available.length - applied_count} pending", rule
+      end
+    end
+
+    # db/schema.sql: written with pg_dump, loaded with psql
+    module SchemaFile
+      PATH = File.expand_path('../../db/schema.sql', __dir__)
+
+      # Written above the dump
+      HEADER = [
+        "-- HTM Database Schema",
+        "-- Auto-generated from database using pg_dump",
+        "-- DO NOT EDIT THIS FILE MANUALLY",
+        "-- Run 'asgard db schema_dump' to regenerate",
+        ""
+      ].freeze
+
+      # The first line of pg_dump output worth keeping
+      CONTENT_START = /^(SET|CREATE|ALTER|--\s*Name:|COMMENT)/
+
+      # pg_dump lines left out
+      NOISE = /^(?:SET |SELECT pg_catalog\.set_config|COMMENT ON EXTENSION)/
+
+      module_function
+
+      # Dump the schema of the database +config+ names to PATH
+      #
+      # @param config [Hash] PG-style connection config
+      # @return [void]
+      #
+      def dump(config)
+        puts "Dumping schema to #{PATH}..."
+        require 'open3'
+        stdout, stderr, status = Open3.capture3(password_env(config), *dump_command(config))
+        fail_with("Error dumping schema:", stderr) unless status.success?
+
+        File.write(PATH, clean(stdout))
+        puts "Schema dumped successfully to #{PATH}"
+        puts "  Size: #{File.size(PATH)} bytes"
+      end
+
+      # Load PATH into the database +config+ names
+      #
+      # @param config [Hash] PG-style connection config
+      # @return [void]
+      #
+      def apply(config)
+        fail_with("Schema file not found: #{PATH}", "  Run 'asgard db schema_dump' first to create it") unless File.exist?(PATH)
+
+        puts "Loading schema from #{PATH}..."
+        require 'open3'
+        _, stderr, status = Open3.capture3(password_env(config), *load_command(config))
+        fail_with("Error loading schema:", stderr) unless status.success?
+
+        puts "Schema loaded successfully"
+      end
+
+      # @return [Array<String>] the pg_dump command line
+      def dump_command(config)
+        ['pg_dump', '--schema-only', '--no-owner', '--no-privileges', '--no-tablespaces',
+         '--exclude-schema=_timescaledb_*', '--exclude-schema=information_schema', '--exclude-schema=pg_catalog',
+         *connection_args(config)]
+      end
+
+      # @return [Array<String>] the psql command line loading PATH
+      def load_command(config) = ['psql', *connection_args(config), '-f', PATH, '--quiet']
+
+      # @return [Array<String>] host, port, user and database options for pg_dump and psql
+      def connection_args(config)
+        ['-h', config[:host], '-p', config[:port].to_s, '-U', config[:user], '-d', config[:dbname]]
+      end
+
+      # @return [Hash] the environment passing the password to pg_dump and psql
+      def password_env(config) = { 'PGPASSWORD' => config[:password] }
+
+      # Clean up pg_dump output to make it more readable: a header, nothing
+      # before the first statement, no SET lines or extension comments
+      #
+      # @param schema_dump [String] Raw pg_dump output
+      # @return [String] Cleaned schema
+      #
+      def clean(schema_dump)
+        lines = schema_dump.split("\n").drop_while { !it.match?(CONTENT_START) }
+        (HEADER + lines.grep_v(NOISE)).join("\n").gsub(/\n{3,}/, "\n\n")
+      end
+
+      # Print +lines+ and exit with status 1
+      def fail_with(*lines)
+        puts(*lines)
+        exit 1
+      end
+    end
+
+    # The sections of Database.info
+    module Report
+      module_function
+
+      # Print every section for the database behind +conn+
+      def print_all(conn, config)
+        print_connection_info(config)
+        print_pg_version(conn)
+        print_extensions_list(conn)
+        print_table_counts(conn)
+        print_db_size(conn, config[:dbname])
+      end
 
       def print_connection_info(config)
         puts "\nConnection:"
@@ -385,124 +475,28 @@ class HTM
         size = conn.exec("SELECT pg_size_pretty(pg_database_size($1)) AS size", [dbname]).first['size']
         puts "\nDatabase Size: #{size}"
       end
+    end
 
-      def ensure_schema_migrations_table(db)
-        return if db.table_exists?(:schema_migrations)
-        db.create_table(:schema_migrations) { String :version, primary_key: true, null: false }
+    # Dropping HTM's tables, functions and views
+    module Teardown
+      module_function
+
+      # Drop every HTM table, then the ontology functions and views,
+      # reporting each step; a step that fails is reported and skipped
+      def drop_all(conn)
+        TABLES.each { drop_step(conn, ["DROP TABLE IF EXISTS #{it} CASCADE"], "Dropped #{it}", "dropping #{it}") }
+        drop_step(conn, ["DROP FUNCTION IF EXISTS extract_ontology_topics() CASCADE"],
+                  "Dropped ontology functions and triggers", "dropping functions")
+        drop_step(conn, ["DROP VIEW IF EXISTS ontology_structure CASCADE", "DROP VIEW IF EXISTS topic_relationships CASCADE"],
+                  "Dropped ontology views", "dropping views")
       end
 
-      def run_migration_file(file, db)
-        version = File.basename(file).split('_').first
-        name    = File.basename(file, '.rb')
-
-        if db[:schema_migrations].where(version: version).any?
-          puts "  [x] #{name} (already migrated)"
-        else
-          puts "  --> Running #{name}..."
-          require file
-          class_name = name.split('_')[1..].map(&:capitalize).join
-          migration_class = Object.const_get(class_name)
-          migration_class.new(db).up
-          db[:schema_migrations].insert(version: version)
-          puts "      Completed"
-        end
-      end
-
-      # Run Sequel migrations from db/migrate/
-      #
-      # @return [void]
-      #
-      def run_sequel_migrations
-        migrations_path = File.expand_path('../../db/migrate', __dir__)
-        unless Dir.exist?(migrations_path)
-          puts "No migrations directory found at #{migrations_path}"
-          return
-        end
-
-        db = HTM.db
-        ensure_schema_migrations_table(db)
-
-        migration_files = Dir.glob("#{migrations_path}/*.rb")
-        puts "Found #{migration_files.length} migration files"
-        migration_files.each { |file| run_migration_file(file, db) }
-        puts "All migrations completed"
-      end
-
-      # Clean up pg_dump output to make it more readable
-      #
-      # @param schema_dump [String] Raw pg_dump output
-      # @return [String] Cleaned schema
-      #
-      def clean_schema_dump(schema_dump)
-        lines = schema_dump.split("\n")
-        cleaned = []
-
-        cleaned << "-- HTM Database Schema"
-        cleaned << "-- Auto-generated from database using pg_dump"
-        cleaned << "-- DO NOT EDIT THIS FILE MANUALLY"
-        cleaned << "-- Run 'asgard db schema_dump' to regenerate"
-        cleaned << ""
-
-        skip_until_content = true
-
-        lines.each do |line|
-          if skip_until_content
-            next unless line =~ /^(SET|CREATE|ALTER|--\s*Name:|COMMENT)/
-            skip_until_content = false
-
-          end
-
-          next if line =~ /^SET /
-          next if line =~ /^SELECT pg_catalog\.set_config/
-          next if line =~ /^COMMENT ON EXTENSION/
-
-          cleaned << line
-        end
-
-        result = cleaned.join("\n")
-        result.gsub!(/\n{3,}/, "\n\n")
-
-        result
-      end
-
-      def load_available_migrations
-        migrations_path = File.expand_path('../../db/migrate', __dir__)
-        migrations = Dir.glob(File.join(migrations_path, '*.rb')).map do |file|
-          { version: File.basename(file).split('_').first.to_i, name: File.basename(file, '.rb') }
-        end
-        migrations.sort_by { |m| m[:version] }
-      end
-
-      def load_applied_versions
-        HTM.db[:schema_migrations].select_map(:version).map(&:to_i)
-      rescue Sequel::DatabaseError
-        []
-      end
-
-      def print_migration_status_table(available, applied)
-        puts "\nMigration Status"
-        puts "=" * 100
-        if available.empty?
-          puts "No migration files found in db/migrate/"
-        else
-          available.each do |m|
-            mark = applied.include?(m[:version]) ? "[x]" : "[ ]"
-            puts "#{mark} #{m[:name]}"
-          end
-        end
-        pending = available.length - applied.length
-        puts "\nSummary: #{applied.length} applied, #{pending} pending"
-        puts "=" * 100
-      end
-
-      def validate_pg_uri!(uri)
-        unless uri.scheme&.match?(/\Apostgres(?:ql)?\z/i)
-          raise ArgumentError, "Invalid database URL scheme: #{uri.scheme}. Expected 'postgresql' or 'postgres'."
-        end
-        raise ArgumentError, "Database URL must include a host"    if uri.host.nil? || uri.host.empty?
-
-        dbname = uri.path&.slice(1..-1)
-        raise ArgumentError, "Database URL must include a database name (path segment)" if dbname.nil? || dbname.empty?
+      # Run +statements+, then report +done+; on a PG error report "Error +what+"
+      def drop_step(conn, statements, done, what)
+        statements.each { conn.exec(it) }
+        puts "  #{done}"
+      rescue PG::Error => e
+        puts "  Error #{what}: #{e.message}"
       end
     end
   end
