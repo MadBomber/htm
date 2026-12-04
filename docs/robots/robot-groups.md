@@ -87,13 +87,13 @@ channel.stop_listening
 ```ruby
 require 'htm'
 
-# Configure HTM (optional - uses Ollama by default)
-# Supports: :ollama, :openai, :anthropic, :gemini, :azure, :bedrock, :deepseek
+# Configure HTM (optional - uses LM Studio by default)
+# Supports: :lms, :openai, :anthropic, :gemini, :azure, :bedrock, :deepseek, ...
 HTM.configure do |config|
-  config.embedding.provider = :ollama
-  config.embedding.model = 'nomic-embed-text'
-  config.tag.provider = :ollama
-  config.tag.model = 'gemma3:latest'
+  config.embedding.provider = :lms
+  config.embedding.model = 'text-embedding-nomic-embed-text-v1.5'
+  config.tag.provider = :lms
+  config.tag.model = 'google/gemma-3-4b'
 end
 
 # Create a robot group with active and passive members
@@ -385,10 +385,10 @@ require 'htm'
 worker_name = ARGV[0] || "worker-#{Process.pid}"
 group_name = 'distributed-service'
 
-# Configure HTM (uses configured provider, defaults to Ollama)
+# Configure HTM (uses configured provider, defaults to LM Studio)
 HTM.configure do |config|
-  config.embedding.provider = :ollama  # or :openai, :gemini, etc.
-  config.embedding.model = 'nomic-embed-text'
+  config.embedding.provider = :lms  # or :openai, :gemini, etc.
+  config.embedding.model = 'text-embedding-nomic-embed-text-v1.5'
 end
 
 # Create HTM instance for this worker

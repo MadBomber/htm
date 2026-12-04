@@ -11,6 +11,10 @@ Robots can share memories through the many-to-many relationship with nodes.
 When a robot is deleted, only the robot_nodes links are removed; shared nodes
 remain in the database for other robots.
 
+## Constants
+### `REMEMBER_METADATA_COLUMNS` <a id="constant-REMEMBER_METADATA_COLUMNS"></a> <a id="REMEMBER_METADATA_COLUMNS-constant"></a>
+robot_nodes columns reported by #nodes_with_metadata
+
 ## Public Class Methods
 ### `find_or_create_by_name(robot_name)` <a id="method-c-find_or_create_by_name"></a> <a id="find_or_create_by_name-class_method"></a>
 Find or create a robot by name

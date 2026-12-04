@@ -1,0 +1,148 @@
+# frozen_string_literal: true
+
+class HTM
+  module Loaders
+    # Syncs a file's chunks into long-term memory for one file source
+    #
+    # Chunks whose content is already stored for the source are refreshed in
+    # place (position, cursor, undeleted), new chunks become nodes through
+    # HTM#remember, and nodes whose chunk left the file are soft-deleted.
+    #
+    # @example
+    #   ChunkSync.new(htm, source).call(chunker.chunk_with_metadata(body))
+    #   # => { chunks_created: 2, chunks_updated: 1, chunks_deleted: 0 }
+    #
+    class ChunkSync
+      # One chunk of the file: its stripped text, position (0-indexed) and
+      # character offset in the original file
+      Chunk = Data.define(:content, :position, :cursor)
+
+      # @param htm [HTM] memory that stores new chunks
+      # @param source [HTM::Models::FileSource] the file the chunks came from
+      def initialize(htm, source)
+        @htm = htm
+        @source = source
+        @existing_by_hash = self.class.existing_chunks(source.id)
+        @matched_hashes = Set.new
+      end
+
+      # Nodes already loaded from a source, by content hash
+      #
+      # @param source_id [Integer, nil] the file source's id (nil when unsaved)
+      # @return [Hash{String => HTM::Models::Node}] including soft-deleted nodes
+      #
+      def self.existing_chunks(source_id)
+        nodes = source_id ? HTM::Models::Node.with_deleted.where(source_id:).all : []
+        nodes.to_h { [it.content_hash, it] }
+      end
+
+      # Node metadata with a chunk cursor merged in
+      #
+      # @param metadata [Hash, nil] current node metadata
+      # @param cursor [Integer] Character offset in original file
+      # @return [Hash]
+      #
+      def self.with_cursor(metadata, cursor) = metadata.to_h.merge('cursor' => cursor)
+
+      # Column changes that bring a stored chunk node up to date
+      #
+      # @param node [HTM::Models::Node] node already holding the chunk
+      # @param chunk [Chunk] the chunk as it is now in the file
+      # @return [Hash] changes to apply (empty when the node is current)
+      #
+      def self.chunk_changes(node, chunk)
+        position = chunk.position
+        cursor = chunk.cursor
+        metadata = node.metadata
+        changes = {}
+        changes[:chunk_position] = position if node.chunk_position != position
+        changes[:deleted_at] = nil if node.deleted_at
+        changes[:metadata] = with_cursor(metadata, cursor) if metadata&.dig('cursor') != cursor
+        changes
+      end
+
+      # Sync the chunks
+      #
+      # @param chunks [Array<Hash>] New chunks with :text and :cursor keys
+      # @return [Hash] :chunks_created, :chunks_updated and :chunks_deleted counts
+      #
+      def call(chunks)
+        counts = { chunks_created: 0, chunks_updated: 0 }
+        chunks.each_with_index do |chunk_data, position|
+          outcome = sync_chunk(chunk_data, position)
+          counts[outcome] += 1 if outcome
+        end
+        counts.merge(chunks_deleted: soft_delete_removed)
+      end
+
+      private
+
+      # Sync one chunk: refresh the node that already holds it, or create one
+      #
+      # @return [Symbol, nil] :chunks_created, :chunks_updated, or nil when nothing changed
+      #
+      def sync_chunk(chunk_data, position)
+        content = chunk_data[:text].strip
+        return if content.empty?
+
+        chunk = Chunk.new(content:, position:, cursor: chunk_data[:cursor])
+        chunk_hash = HTM::Models::Node.generate_content_hash(content)
+        existing = @existing_by_hash[chunk_hash]
+        if existing
+          @matched_hashes << chunk_hash
+          :chunks_updated if refresh(existing, chunk).any?
+        elsif create_node(chunk)
+          :chunks_created
+        end
+      end
+
+      # Bring a stored chunk node up to date
+      #
+      # @return [Hash] the changes applied (empty when the node was current)
+      #
+      def refresh(node, chunk)
+        changes = self.class.chunk_changes(node, chunk)
+        node.update(changes) if changes.any?
+        changes
+      end
+
+      # Soft-delete stored chunks no longer in the file
+      #
+      # @return [Integer] number of nodes soft-deleted
+      #
+      def soft_delete_removed
+        removed = @existing_by_hash.values.reject { @matched_hashes.include?(it.content_hash) || it.deleted_at }
+        removed.each(&:soft_delete!).size
+      end
+
+      # Create a node for a chunk
+      #
+      # @return [HTM::Models::Node, nil] The created node, or the stored duplicate
+      #
+      def create_node(chunk)
+        content = chunk.content
+        cursor = chunk.cursor
+        # Cursor position only: the file path is on the source, not duplicated here
+        chunk_metadata = cursor ? { 'cursor' => cursor } : {}
+
+        # Use remember to get proper embedding/tag processing
+        node = HTM::Models::Node[@htm.remember(content, metadata: chunk_metadata)]
+        node.update(source_id: @source.id, chunk_position: chunk.position)
+        node
+      rescue Sequel::UniqueConstraintViolation
+        # Duplicate content exists (different source or no source): link it to this source
+        existing = HTM::Models::Node.find_by_content(content)
+        link_unsourced(existing, chunk) if existing && !existing.source_id
+        existing
+      end
+
+      # Link a node that has no source to this one, merging in the cursor
+      def link_unsourced(node, chunk)
+        cursor = chunk.cursor
+        metadata = node.metadata
+        metadata = self.class.with_cursor(metadata, cursor) if cursor
+        node.update(source_id: @source.id, chunk_position: chunk.position, metadata:)
+      end
+    end
+  end
+end

@@ -42,7 +42,7 @@ Histogram for embedding generation latency
 
 **@example Record latency**
 ```ruby
-Telemetry.embedding_latency.record(145, attributes: { 'provider' => 'ollama', 'status' => 'success' })
+Telemetry.embedding_latency.record(145, attributes: { 'provider' => 'lms', 'status' => 'success' })
 ```
 
 ### `enabled?()` <a id="method-c-enabled-3F"></a> <a id="enabled?-class_method"></a>
@@ -67,7 +67,7 @@ Measure execution time of a block and record to a histogram
 
 **@example Measure embedding generation**
 ```ruby
-result = Telemetry.measure(Telemetry.embedding_latency, 'provider' => 'ollama') do
+result = Telemetry.measure(Telemetry.embedding_latency, 'provider' => 'lms') do
   generate_embedding(text)
 end
 ```
@@ -75,6 +75,9 @@ end
 ### `meter()` <a id="method-c-meter"></a> <a id="meter-class_method"></a>
 Get the meter for creating instruments
 - **`@return`** [OpenTelemetry::Metrics::Meter, NullMeter] Real or null meter
+
+### `monotonic_now()` <a id="method-c-monotonic_now"></a> <a id="monotonic_now-class_method"></a>
+- **`@return`** [Float] the monotonic clock, in seconds
 
 ### `reset!()` <a id="method-c-reset-21"></a> <a id="reset!-class_method"></a>
 Reset telemetry state (for testing)
@@ -105,5 +108,5 @@ Histogram for tag extraction latency
 
 **@example Record latency**
 ```ruby
-Telemetry.tag_latency.record(250, attributes: { 'provider' => 'ollama', 'status' => 'success' })
+Telemetry.tag_latency.record(250, attributes: { 'provider' => 'lms', 'status' => 'success' })
 ```

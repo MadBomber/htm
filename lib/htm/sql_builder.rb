@@ -1,12 +1,14 @@
 # frozen_string_literal: true
 
+require "forwardable"
+
 class HTM
   # SQL building utilities for constructing safe, parameterized queries
   #
   # Provides class methods for building SQL conditions for:
   # - Timeframe filtering (single range or multiple ranges)
   # - Metadata filtering (JSONB containment)
-  # - Embedding sanitization and padding (SQL injection prevention)
+  # - Embedding conversion to pgvector sparsevec literals (SQL injection prevention)
   # - LIKE pattern sanitization (wildcard injection prevention)
   #
   # All methods use proper escaping and parameterization to prevent SQL injection.
@@ -21,65 +23,157 @@ class HTM
   #
   # @example Sanitize an embedding
   #   HTM::SqlBuilder.sanitize_embedding([0.1, 0.2, 0.3])
-  #   # => "[0.1,0.2,0.3]"
+  #   # => "{1:0.1,2:0.2,3:0.3}/2000"
   #
   # @example Sanitize a LIKE pattern
   #   HTM::SqlBuilder.sanitize_like_pattern("test%pattern")
   #   # => "test\\%pattern"
   #
   class SqlBuilder
-    # Maximum embedding dimension supported by pgvector with HNSW index
+    # Declared dimension of the nodes.embedding sparsevec column
     MAX_EMBEDDING_DIMENSION = 2000
 
-    class << self
-      # Sanitize embedding for SQL use
-      #
-      # Validates that all values are numeric and converts to safe PostgreSQL vector format.
-      # This prevents SQL injection by ensuring only valid numeric values are included.
-      #
-      # @param embedding [Array<Numeric>] Embedding vector
-      # @return [String] Sanitized vector string for PostgreSQL (e.g., "[0.1,0.2,0.3]")
-      # @raise [ArgumentError] If embedding contains non-numeric values
-      #
-      def sanitize_embedding(embedding)
-        unless embedding.is_a?(Array)
-          raise ArgumentError, "Embedding must be an Array, got #{embedding.class}"
+    # pgvector's HNSW index on sparsevec accepts at most this many non-zero elements
+    MAX_SPARSE_NONZERO = 1000
+
+    extend SingleForwardable
+
+    # Embedding conversions are part of SqlBuilder's API; Sparsevec does the work
+    def_delegators "HTM::SqlBuilder::Sparsevec",
+                   :sanitize_embedding, :parse_embedding, :finite_number?,
+                   :validate_embedding_shape!, :validate_embedding_values!, :validate_embedding_sparsity!
+
+    # Conversion between dense embedding Arrays and pgvector sparsevec literals,
+    # with the validation that keeps anything but finite numbers out of the SQL
+    module Sparsevec
+      class << self
+        # Convert an embedding to a pgvector sparsevec literal
+        #
+        # Validates that all values are finite numbers, drops zeros, and writes the
+        # remaining values with 1-based positions. Only numbers reach the SQL, so
+        # the result is safe to bind or quote.
+        #
+        # @param embedding [Array<Numeric>] Dense embedding vector
+        # @param dimension [Integer] Declared sparsevec dimension
+        # @return [String] Sparsevec literal (e.g., "{1:0.1,3:0.3}/2000")
+        # @raise [ArgumentError] If the embedding is empty, too long, or not numeric
+        #
+        def sanitize_embedding(embedding, dimension: MAX_EMBEDDING_DIMENSION)
+          validate_embedding_shape!(embedding, dimension)
+          validate_embedding_values!(embedding)
+          validate_embedding_sparsity!(embedding)
+
+          "{#{entries(embedding).join(',')}}/#{dimension}"
         end
 
-        if embedding.empty?
-          raise ArgumentError, "Embedding cannot be empty"
-        end
-
-        # Find invalid values for detailed error message
-        invalid_indices = []
-        embedding.each_with_index do |v, i|
-          unless v.is_a?(Numeric) && v.respond_to?(:finite?) && v.finite?
-            invalid_indices << i
+        # The "position:value" entries of a sparsevec literal: 1-based positions,
+        # zeros dropped
+        #
+        # @param embedding [Array<Numeric>] Dense embedding of finite numbers
+        # @return [Array<String>] e.g. ["1:0.1", "3:0.3"]
+        #
+        def entries(embedding)
+          embedding.each_with_index.filter_map do |value, index|
+            number = value.to_f
+            "#{index + 1}:#{number}" unless number.zero?
           end
         end
 
-        unless invalid_indices.empty?
-          sample = invalid_indices.first(5).map { |i| "index #{i}: #{embedding[i].inspect}" }.join(", ")
+        # Parse a pgvector sparsevec literal into a dense Array
+        #
+        # @param raw [String, Array, nil] Sparsevec text (e.g., "{1:0.1,3:0.3}/2000")
+        # @param length [Integer, nil] Length of the returned Array; defaults to the
+        #   highest non-zero position
+        # @return [Array<Float>, nil] Dense embedding
+        #
+        def parse_embedding(raw, length: nil)
+          return nil if raw.nil?
+          return raw.map(&:to_f) if raw.is_a?(Array)
+
+          densify(pairs(raw.to_s), *length)
+        end
+
+        # The [index, value] pairs of a sparsevec literal, with 0-based indexes
+        #
+        # @param text [String] Sparsevec text (e.g., "{1:0.1,3:0.3}/2000")
+        # @return [Array<Array(Integer, Float)>]
+        # @raise [ArgumentError] If +text+ is not a sparsevec literal
+        #
+        def pairs(text)
+          body = text[/\{([^}]*)\}/, 1] or raise ArgumentError, "Not a sparsevec literal: #{text[0, 40]}"
+          body.split(',').map do |pair|
+            index, value = pair.split(':')
+            [index.to_i - 1, value.to_f]
+          end
+        end
+
+        # @param pairs [Array<Array(Integer, Float)>] 0-based [index, value] pairs
+        # @return [Integer] Length that reaches the highest index (0 when empty)
+        #
+        def dense_length(pairs) = (pairs.map(&:first).max || -1) + 1
+
+        # +size+ zeros with +pairs+ filled in; pairs past +size+ are dropped
+        #
+        # @param pairs [Array<Array(Integer, Float)>] 0-based [index, value] pairs
+        # @param size [Integer] Length of the result (default: up to the highest index)
+        # @return [Array<Float>]
+        #
+        def densify(pairs, size = dense_length(pairs))
+          dense = Array.new(size, 0.0)
+          pairs.each { |index, value| dense[index] = value if index < size }
+          dense
+        end
+
+        # Raise unless +embedding+ is a non-empty Array no longer than +dimension+
+        #
+        # @param embedding [Object] Candidate embedding
+        # @param dimension [Integer] Declared sparsevec dimension
+        # @raise [ArgumentError] If the shape is wrong
+        #
+        def validate_embedding_shape!(embedding, dimension)
+          raise ArgumentError, "Embedding must be an Array, got #{embedding.class}" unless embedding.is_a?(Array)
+          raise ArgumentError, "Embedding cannot be empty" if embedding.empty?
+          size = embedding.length
+          return if size <= dimension
+
+          raise ArgumentError, "Embedding has #{size} dimensions, more than #{dimension}"
+        end
+
+        # Raise unless every value in +embedding+ is a finite number
+        #
+        # @param embedding [Array] Candidate embedding
+        # @raise [ArgumentError] Naming up to five offending indexes
+        #
+        def validate_embedding_values!(embedding)
+          invalid = embedding.each_with_index.reject { |value, _index| finite_number?(value) }
+          return if invalid.empty?
+
+          sample = invalid.first(5).map { |value, index| "index #{index}: #{value.inspect}" }.join(", ")
           raise ArgumentError, "Embedding contains invalid values at #{sample}"
         end
 
-        "[#{embedding.map(&:to_f).join(',')}]"
+        # Raise if +embedding+ has more non-zero values than the HNSW index allows
+        #
+        # @param embedding [Array<Numeric>] Embedding of finite numbers
+        # @raise [ArgumentError] If there are more than MAX_SPARSE_NONZERO non-zero values
+        #
+        def validate_embedding_sparsity!(embedding)
+          nonzero = embedding.count { !it.to_f.zero? }
+          return if nonzero <= MAX_SPARSE_NONZERO
+
+          raise ArgumentError, "Embedding has #{nonzero} non-zero values; the sparsevec HNSW index allows #{MAX_SPARSE_NONZERO}"
+        end
+
+        # @param value [Object]
+        # @return [Boolean] true if +value+ is a finite Numeric
+        #
+        def finite_number?(value)
+          value.is_a?(Numeric) && value.finite?
+        end
       end
+    end
 
-      # Pad embedding to target dimension
-      #
-      # Pads embedding with zeros to reach the target dimension for pgvector compatibility.
-      #
-      # @param embedding [Array<Numeric>] Embedding vector
-      # @param target_dimension [Integer] Target dimension (default: MAX_EMBEDDING_DIMENSION)
-      # @return [Array<Numeric>] Padded embedding
-      #
-      def pad_embedding(embedding, target_dimension: MAX_EMBEDDING_DIMENSION)
-        return embedding if embedding.length >= target_dimension
-
-        embedding + Array.new(target_dimension - embedding.length, 0.0)
-      end
-
+    class << self
       # Sanitize a string for use in SQL LIKE patterns
       #
       # Escapes SQL LIKE wildcards (% and _) to prevent pattern injection.
@@ -103,22 +197,23 @@ class HTM
       def timeframe_condition(timeframe, table_alias: nil, column: "created_at")
         return nil if timeframe.nil?
 
-        prefix = table_alias ? "#{table_alias}." : ""
-        full_column = "#{prefix}#{column}"
+        full_column = [table_alias, column].compact.join(".")
 
         case timeframe
         when Range
-          begin_quoted = HTM.db.literal(timeframe.begin.iso8601)
-          end_quoted = HTM.db.literal(timeframe.end.iso8601)
-          "(#{full_column} BETWEEN #{begin_quoted} AND #{end_quoted})"
+          between_condition(full_column, timeframe)
         when Array
-          conditions = timeframe.map do |range|
-            begin_quoted = HTM.db.literal(range.begin.iso8601)
-            end_quoted = HTM.db.literal(range.end.iso8601)
-            "(#{full_column} BETWEEN #{begin_quoted} AND #{end_quoted})"
-          end
-          "(#{conditions.join(' OR ')})"
+          "(#{timeframe.map { between_condition(full_column, it) }.join(' OR ')})"
         end
+      end
+
+      # @param column [String] Column name
+      # @param range [Range<Time>] Time range
+      # @return [String] "(column BETWEEN 'begin' AND 'end')" with quoted ISO 8601 times
+      #
+      def between_condition(column, range)
+        db = HTM.db
+        "(#{column} BETWEEN #{db.literal(range.begin.iso8601)} AND #{db.literal(range.end.iso8601)})"
       end
 
       # Apply timeframe filter to Sequel dataset
@@ -142,6 +237,47 @@ class HTM
         end
       end
 
+      # SQL for a nearest-neighbor query; binds the embedding twice, then the limit
+      #
+      # @param filters [Array<String>] extra conditions to AND into the WHERE clause
+      # @return [String]
+      #
+      def vector_search_sql(filters = [])
+        conditions = ["embedding IS NOT NULL", "deleted_at IS NULL", *filters]
+        <<~SQL
+          SELECT id, content, access_count, created_at, token_count,
+                 1 - (embedding <=> ?::sparsevec) as similarity
+          FROM nodes
+          WHERE #{conditions.join(' AND ')}
+          ORDER BY embedding <=> ?::sparsevec
+          LIMIT ?
+        SQL
+      end
+
+      # Timeframe and metadata filter conditions, for the searches to AND together
+      #
+      # @param timeframe [nil, Range, Array<Range>] Time range(s)
+      # @param metadata [Hash, nil] Metadata the node must contain
+      # @param table_alias [String, nil] Table alias (default: none)
+      # @return [Array<String>] zero, one or two SQL conditions
+      #
+      def filter_conditions(timeframe, metadata, table_alias: nil)
+        [
+          timeframe_condition(timeframe, table_alias:),
+          metadata_condition(metadata, table_alias:)
+        ].compact
+      end
+
+      # Filter conditions as an "AND ..." suffix for a WHERE clause
+      #
+      # @param (see #filter_conditions)
+      # @return [String] "" when there is nothing to filter
+      #
+      def and_filter_conditions(...)
+        conditions = filter_conditions(...)
+        conditions.empty? ? "" : "AND #{conditions.join(' AND ')}"
+      end
+
       # Build SQL condition for metadata filtering (JSONB containment)
       #
       # @param metadata [Hash] Metadata to filter by
@@ -152,11 +288,8 @@ class HTM
       def metadata_condition(metadata, table_alias: nil, column: "metadata")
         return nil if metadata.nil? || metadata.empty?
 
-        prefix = table_alias ? "#{table_alias}." : ""
-        full_column = "#{prefix}#{column}"
-
         quoted_metadata = HTM.db.literal(metadata.to_json)
-        "(#{full_column} @> #{quoted_metadata}::jsonb)"
+        "(#{[table_alias, column].compact.join('.')} @> #{quoted_metadata}::jsonb)"
       end
 
       # Apply metadata filter to Sequel dataset

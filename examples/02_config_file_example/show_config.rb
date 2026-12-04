@@ -17,7 +17,7 @@
 # Usage:
 #   ruby show_config.rb
 #   HTM_ENV=production ruby show_config.rb
-#   HTM_EMBEDDING__MODEL=mxbai-embed-large ruby show_config.rb
+#   HTM_EMBEDDING__MODEL=text-embedding-mxbai-embed-large-v1 ruby show_config.rb
 #   HTM_CONF=/path/to/custom.yml ruby show_config.rb
 
 require_relative '../../lib/htm'

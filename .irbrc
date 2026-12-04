@@ -22,13 +22,13 @@ end
 # Configure HTM with sensible defaults for interactive use
 HTM.configure do |config|
   config.job.backend = :inline
-  config.embedding.provider = :ollama
-  config.embedding.model = 'nomic-embed-text:latest'
+  config.embedding.provider = :lms
+  config.embedding.model = 'text-embedding-nomic-embed-text-v1.5'
   config.embedding.dimensions = 768
-  config.tag.provider = :ollama
-  config.tag.model = 'gemma3:latest'
+  config.tag.provider = :lms
+  config.tag.model = 'openai/gpt-oss-20b'
 end
-puts "✓ HTM configured (inline jobs, Ollama provider)"
+puts "✓ HTM configured (inline jobs, LM Studio provider at #{HTM.config.lms_url})"
 
 # Model shortcuts (constants for easy access)
 Node       = HTM::Models::Node
@@ -60,17 +60,17 @@ def htm
 end
 
 # RubyLLM shortcuts
-def llm
-  require 'ruby_llm' unless defined?(RubyLLM)
+def llm(provider: :lms)
+  HTM.config.configure_ruby_llm(provider)
   RubyLLM
 end
 
-def chat(message, model: 'gemma3:latest')
-  llm.chat(messages: [{ role: 'user', content: message }], model: model).content
+def chat(message, model: 'openai/gpt-oss-20b', provider: :lms)
+  llm(provider:).chat(model:, provider:).ask(message).content
 end
 
-def embed(text, model: 'nomic-embed-text:latest')
-  llm.embed(text, model: model)
+def embed(text, model: 'text-embedding-nomic-embed-text-v1.5', provider: :lms)
+  llm(provider:).embed(text, model:, provider:).vectors
 end
 
 # Database utilities
@@ -323,9 +323,9 @@ def htm_help
       today, yesterday, this_week, last_week
 
     RUBYLLM:
-      llm                   - RubyLLM module
-      chat(message, model:) - Quick chat
-      embed(text, model:)   - Generate embedding
+      llm(provider:)                  - RubyLLM module, configured for provider (default :lms)
+      chat(message, model:, provider:) - Quick chat
+      embed(text, model:, provider:)   - Generate embedding vector
 
     DATABASE:
       db_stats     - Show table counts

@@ -55,12 +55,12 @@ database:
   url: postgresql://user@localhost:5432/htm_development
 
 embedding:
-  provider: ollama
-  model: nomic-embed-text:latest
+  provider: lms
+  model: text-embedding-nomic-embed-text-v1.5
 
 tag:
-  provider: ollama
-  model: gemma3:latest
+  provider: lms
+  model: google/gemma-3-4b
 ```
 
 ### Environment-Specific Overrides
@@ -71,8 +71,8 @@ The config file supports environment sections:
 # Shared defaults
 defaults:
   embedding:
-    provider: ollama
-    model: nomic-embed-text:latest
+    provider: lms
+    model: text-embedding-nomic-embed-text-v1.5
 
 # Development overrides
 development:
@@ -109,8 +109,9 @@ database:
   name: ~
   user: ~
   password: ~
-  pool_size: 10
-  timeout: 5000
+  pool_size: 10             # connections in the process-wide pool
+  timeout: 5000             # ms to wait for a free pooled connection
+  statement_timeout: 30000  # ms before PostgreSQL cancels a query
   sslmode: prefer
 ```
 
@@ -123,6 +124,7 @@ HTM_DATABASE__NAME=htm_development
 HTM_DATABASE__USER=postgres
 HTM_DATABASE__PASSWORD=secret
 HTM_DATABASE__POOL_SIZE=10
+HTM_DATABASE__STATEMENT_TIMEOUT=30000
 ```
 
 ### Embedding Configuration
@@ -131,8 +133,8 @@ Access: `HTM.config.embedding.provider`, `HTM.config.embedding.model`, etc.
 
 ```yaml
 embedding:
-  provider: ollama          # LLM provider for embeddings
-  model: nomic-embed-text:latest
+  provider: lms             # LLM provider for embeddings
+  model: text-embedding-nomic-embed-text-v1.5
   dimensions: 768           # Vector dimensions
   timeout: 120              # Request timeout (seconds)
   max_dimension: 2000       # Maximum supported dimensions
@@ -152,8 +154,8 @@ Access: `HTM.config.tag.provider`, `HTM.config.tag.model`, etc.
 
 ```yaml
 tag:
-  provider: ollama
-  model: gemma3:latest
+  provider: lms
+  model: google/gemma-3-4b
   timeout: 180
   max_depth: 4              # Maximum tag hierarchy depth
 
@@ -184,8 +186,8 @@ Access: `HTM.config.proposition.provider`, `HTM.config.proposition.enabled`, etc
 
 ```yaml
 proposition:
-  provider: ollama
-  model: gemma3:latest
+  provider: lms
+  model: google/gemma-3-4b
   timeout: 180
   enabled: false            # Enable atomic fact extraction
 
@@ -272,6 +274,13 @@ relevance:
 
 Access: `HTM.config.providers.openai.api_key`, etc.
 
+Supported values for `embedding.provider`, `tag.provider` and `proposition.provider`:
+`lms` (LM Studio, default), `openai`, `anthropic`, `gemini`, `azure`, `apfel`, `claude_code`, `codex`, `copilot`, `huggingface`, `openrouter`, `bedrock`, `deepseek`.
+
+- `lms`, `apfel`, `claude_code`, `codex` and `copilot` come from the ruby_llm-providers-* gems. They are dependencies of htm and are loaded automatically; no extra `require` is needed.
+- `claude_code`, `codex` and `copilot` drive the corresponding CLI tools and are chat-only: use them for `tag` and `proposition`, not `embedding`.
+- `apfel` serves Apple's on-device Foundation Models and is also chat-only.
+
 ```yaml
 providers:
   openai:
@@ -290,8 +299,12 @@ providers:
     endpoint: ~
     api_version: '2024-02-01'
 
-  ollama:
-    url: http://localhost:11434
+  lms:                      # LM Studio (default local provider)
+    url: http://localhost:1234/v1
+    api_key: ~              # only if the server requires one
+
+  apfel:                    # Apple on-device Foundation Models (chat only)
+    url: ~
 
   huggingface:
     api_key: ~
@@ -340,15 +353,16 @@ service:
 | `HTM_DATABASE__USER` | Database user | - |
 | `HTM_DATABASE__PASSWORD` | Database password | - |
 | `HTM_DATABASE__POOL_SIZE` | Connection pool size | `10` |
-| `HTM_DATABASE__TIMEOUT` | Query timeout (ms) | `5000` |
+| `HTM_DATABASE__TIMEOUT` | Wait for a free pooled connection (ms) | `5000` |
+| `HTM_DATABASE__STATEMENT_TIMEOUT` | Query timeout on every pooled connection (ms) | `30000` |
 | `HTM_DATABASE__SSLMODE` | SSL mode | `prefer` |
 
 ### Embedding
 
 | Variable | Description | Default |
 |----------|-------------|---------|
-| `HTM_EMBEDDING__PROVIDER` | LLM provider | `ollama` |
-| `HTM_EMBEDDING__MODEL` | Model name | `nomic-embed-text:latest` |
+| `HTM_EMBEDDING__PROVIDER` | LLM provider | `lms` |
+| `HTM_EMBEDDING__MODEL` | Model name | `text-embedding-nomic-embed-text-v1.5` |
 | `HTM_EMBEDDING__DIMENSIONS` | Vector dimensions | `768` |
 | `HTM_EMBEDDING__TIMEOUT` | Timeout (seconds) | `120` |
 | `HTM_EMBEDDING__MAX_DIMENSION` | Max dimensions | `2000` |
@@ -357,8 +371,8 @@ service:
 
 | Variable | Description | Default |
 |----------|-------------|---------|
-| `HTM_TAG__PROVIDER` | LLM provider | `ollama` |
-| `HTM_TAG__MODEL` | Model name | `gemma3:latest` |
+| `HTM_TAG__PROVIDER` | LLM provider | `lms` |
+| `HTM_TAG__MODEL` | Model name | `google/gemma-3-4b` |
 | `HTM_TAG__TIMEOUT` | Timeout (seconds) | `180` |
 | `HTM_TAG__MAX_DEPTH` | Max hierarchy depth | `4` |
 
@@ -367,8 +381,8 @@ service:
 | Variable | Description | Default |
 |----------|-------------|---------|
 | `HTM_PROPOSITION__ENABLED` | Enable extraction | `true` |
-| `HTM_PROPOSITION__PROVIDER` | LLM provider | `ollama` |
-| `HTM_PROPOSITION__MODEL` | Model name | `gemma3:latest` |
+| `HTM_PROPOSITION__PROVIDER` | LLM provider | `lms` |
+| `HTM_PROPOSITION__MODEL` | Model name | `google/gemma-3-4b` |
 | `HTM_PROPOSITION__TIMEOUT` | Timeout (seconds) | `180` |
 
 ### Chunking
@@ -422,7 +436,9 @@ service:
 | `HTM_PROVIDERS__GEMINI__API_KEY` | Google Gemini API key |
 | `HTM_PROVIDERS__AZURE__API_KEY` | Azure OpenAI API key |
 | `HTM_PROVIDERS__AZURE__ENDPOINT` | Azure endpoint URL |
-| `HTM_PROVIDERS__OLLAMA__URL` | Ollama server URL |
+| `HTM_PROVIDERS__LMS__URL` | LM Studio server URL (default `http://localhost:1234/v1`) |
+| `HTM_PROVIDERS__LMS__API_KEY` | LM Studio API key (optional) |
+| `HTM_PROVIDERS__APFEL__URL` | apfel server URL |
 | `HTM_PROVIDERS__HUGGINGFACE__API_KEY` | HuggingFace API key |
 | `HTM_PROVIDERS__OPENROUTER__API_KEY` | OpenRouter API key |
 | `HTM_PROVIDERS__BEDROCK__ACCESS_KEY` | AWS access key |
@@ -437,7 +453,6 @@ service:
 | `OPENAI_API_KEY` | `HTM_PROVIDERS__OPENAI__API_KEY` |
 | `ANTHROPIC_API_KEY` | `HTM_PROVIDERS__ANTHROPIC__API_KEY` |
 | `GEMINI_API_KEY` | `HTM_PROVIDERS__GEMINI__API_KEY` |
-| `OLLAMA_URL` | `HTM_PROVIDERS__OLLAMA__URL` |
 | `AWS_ACCESS_KEY_ID` | `HTM_PROVIDERS__BEDROCK__ACCESS_KEY` |
 | `AWS_SECRET_ACCESS_KEY` | `HTM_PROVIDERS__BEDROCK__SECRET_KEY` |
 | `AWS_REGION` | `HTM_PROVIDERS__BEDROCK__REGION` |

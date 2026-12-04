@@ -300,4 +300,20 @@ class PropositionServiceTest < Minitest::Test
     end
     assert_match(/Array or String/, error.message)
   end
+
+  def test_rejection_reason_names_each_rejection
+    service = HTM::PropositionService
+
+    assert_nil service.rejection_reason("Neil Armstrong walked on the Moon.")
+    assert_equal :too_short, service.rejection_reason("Too short")
+    assert_equal :too_long, service.rejection_reason("word " * 300)
+    assert_equal :no_words, service.rejection_reason("12 34 56 78 90 !!")
+    assert_equal :few_words, service.rejection_reason("Supercalifragilistic")
+    assert_equal :meta_response, service.rejection_reason("Please provide the text to analyze.")
+  end
+
+  def test_keep_proposition_returns_false_for_rejected_text
+    assert HTM::PropositionService.keep_proposition?("Neil Armstrong walked on the Moon.")
+    refute HTM::PropositionService.keep_proposition?("Please provide the text to analyze.")
+  end
 end

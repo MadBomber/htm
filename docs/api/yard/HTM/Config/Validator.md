@@ -4,7 +4,13 @@
 | --- | --- |
 | **Defined in** | lib/htm/config/validator.rb |
 
+Checks on loaded settings (providers, job backend, week start, relevance
+weights) and on the callables set in Ruby
+
 ## Constants
+### `CALLABLES` <a id="constant-CALLABLES"></a> <a id="CALLABLES-constant"></a>
+Settings that must be callable
+
 ### `SUPPORTED_JOB_BACKENDS` <a id="constant-SUPPORTED_JOB_BACKENDS"></a> <a id="SUPPORTED_JOB_BACKENDS-constant"></a>
 Not documented.
 
@@ -13,6 +19,19 @@ Not documented.
 
 ### `SUPPORTED_WEEK_STARTS` <a id="constant-SUPPORTED_WEEK_STARTS"></a> <a id="SUPPORTED_WEEK_STARTS-constant"></a>
 Not documented.
+
+## Public Class Methods
+### `choice_error(name, value, choices)` <a id="method-c-choice_error"></a> <a id="choice_error-class_method"></a>
+The error for a value outside its allowed choices
+- **`@param`** `name` [#to_s] setting name for the message
+- **`@param`** `value` [Object]
+- **`@param`** `choices` [Array<Symbol>]
+- **`@return`** [String, nil] the message, or nil when value is allowed
+
+### `implements?(object, *messages)` <a id="method-c-implements-3F"></a> <a id="implements?-class_method"></a>
+- **`@param`** `object` [Object]
+- **`@param`** `messages` [Array<Symbol>]
+- **`@return`** [Boolean] whether object has a public method for every message
 
 ## Public Instance Methods
 ### `validate_callables()` <a id="method-i-validate_callables"></a> <a id="validate_callables-instance_method"></a>

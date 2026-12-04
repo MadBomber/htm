@@ -1,0 +1,68 @@
+# frozen_string_literal: true
+
+# htm's own documentation tasks, added to the shared `doc` group
+# (dev/doc_tasks.loki: install, build, serve, open for the MkDocs site).
+#
+#   asgard doc db           # as-built database docs in docs/database/ (pgdd)
+#   asgard doc yard         # YARD API reference in docs/api/yard/
+#   asgard doc all          # db + yard, then build and serve the site
+
+require_relative "lib/htm/loki" # HTM::LokiSupport
+
+class DocCommands < Tasks
+  include HTM::LokiSupport
+
+  desc "db", "Generate the as-built database documentation in docs/database/ (pgdd + Graphviz)"
+  def db
+    unless command_on_path?("dot")
+      abort "Error: Graphviz 'dot' is not installed (pgdd renders the diagrams with it).\nInstall it with: brew install graphviz"
+    end
+
+    htm_task do
+      written = HTM::Database.generate_docs
+      puts "Wrote #{written.size} files to #{HTM::DatabaseDocs::DEFAULT_OUTPUT}/ (start with INDEX.md)"
+    end
+  end
+
+  desc "yard", "Build the YARD API reference as Markdown for MkDocs (docs/api/yard/)"
+  def yard
+    built = htm_task { it::YardDocs.build }
+    abort "Failed to build documentation. Make sure YARD and yard-markdown are installed:\n  gem install yard yard-markdown" unless built
+  end
+
+  desc "yard_server [PORT]", "Start a live-reload YARD documentation server (default port 8808)"
+  def yard_server(port = "8808")
+    puts "Starting YARD documentation server on http://localhost:#{port}"
+    exec("yard", "server", "--reload", "--port", port.to_s)
+  end
+
+  desc "yard_stats", "Show YARD documentation coverage"
+  def yard_stats = sh("yard stats --list-undoc 'lib/**/*.rb'")
+
+  desc "fix_anchors", "Rewrite YARD anchor links in docs/api/yard/ for MkDocs"
+  def fix_anchors
+    htm_task do |admin|
+      dir = admin::YardDocs::OUTPUT_DIR
+      abort "YARD output directory not found: #{dir}\nRun 'asgard doc yard' first to generate documentation" unless Dir.exist?(dir)
+
+      totals = admin::YardDocs.fix_anchors(dir)
+      puts "Fixed #{totals[:anchors]} anchors in #{totals[:files]} files; run 'asgard doc build' to check for anchor warnings."
+    end
+  end
+
+  desc "clean", "Remove the generated YARD documentation"
+  def clean = htm_task { it::YardDocs.clean }
+
+  desc "all", "Generate the database and YARD docs, then build and serve the site"
+  # serve comes from dev/doc_tasks.loki; without it, all stops after the docs
+  depends_on -> { [:db, :yard, *(:serve if all_commands.key?("serve"))] }
+  def all = puts("Documentation generated and served (see `asgard jobs`).")
+
+  private
+
+  def command_on_path?(name) = ENV.fetch("PATH", "").split(File::PATH_SEPARATOR).any? { File.executable?(File.join(it, name)) }
+end
+
+# dev/doc_tasks.loki registers the group; register it here when that file
+# was not found.
+Tasks.subcommand("doc", DocCommands) unless Tasks.subcommands.include?("doc")

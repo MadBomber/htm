@@ -1,7 +1,14 @@
 # frozen_string_literal: true
 
+require_relative 'node_lookup'
+
 class HTM
   module Jobs
+    # Edges lighter than this are not stored (see GenerateRelationshipsJob)
+    MIN_WEIGHT_THRESHOLD = 0.1
+    # Most edges stored per node, highest weight first (see GenerateRelationshipsJob)
+    MAX_EDGES_PER_NODE   = 50
+
     # Background job to compute and upsert weighted edges between nodes.
     #
     # Runs after GenerateTagsJob so the node's tags are already present.
@@ -16,10 +23,9 @@ class HTM
     # Edges with weight below MIN_WEIGHT_THRESHOLD are skipped.
     # At most MAX_EDGES_PER_NODE edges are created (highest-weight first).
     #
-    MIN_WEIGHT_THRESHOLD = 0.1
-    MAX_EDGES_PER_NODE   = 50
-
     class GenerateRelationshipsJob
+      extend NodeLookup
+
       # Compute and persist relationship edges for a node.
       #
       # @param node_id [Integer] ID of the node to process
@@ -47,12 +53,6 @@ class HTM
 
       class << self
         private
-
-        def find_node(node_id)
-          node = HTM::Models::Node.first(id: node_id)
-          HTM.logger.warn "GenerateRelationshipsJob: Node #{node_id} not found" unless node
-          node
-        end
 
         # Return candidate neighbor rows [{target_id:, weight:}] sorted by weight desc.
         # Uses a single SQL query to compute Jaccard similarity for all tag-sharing nodes.
@@ -104,28 +104,32 @@ class HTM
         #
         def upsert_edges(node_id, candidates)
           now  = Time.now
-          rows = []
-
-          candidates.each do |row|
-            weight = row[:weight].to_f
-            next if weight < MIN_WEIGHT_THRESHOLD
-
-            rows << { source_id: node_id,          target_id: row[:target_id],
-                      rel_type: 'related_to', origin: 'tag_cooccurrence',
-                      weight: weight, created_at: now, updated_at: now }
-            rows << { source_id: row[:target_id], target_id: node_id,
-                      rel_type: 'related_to', origin: 'tag_cooccurrence',
-                      weight: weight, created_at: now, updated_at: now }
-          end
-
+          rows = candidates.flat_map { edge_pair(node_id, it, now) }
           return 0 if rows.empty?
 
+          excluded = Sequel[:excluded]
           HTM.db[:node_relationships].insert_conflict(
             target:  %i[source_id target_id rel_type],
-            update:  { weight: Sequel[:excluded][:weight], updated_at: Sequel[:excluded][:updated_at] }
+            update:  { weight: excluded[:weight], updated_at: excluded[:updated_at] }
           ).multi_insert(rows)
 
           rows.length / 2
+        end
+
+        # Rows for both directions of one candidate edge
+        #
+        # @param node_id [Integer] the node being processed
+        # @param candidate [Hash] {target_id:, weight:}
+        # @param now [Time] timestamp for created_at/updated_at
+        # @return [Array<Hash>] two rows, or none when the weight is below MIN_WEIGHT_THRESHOLD
+        #
+        def edge_pair(node_id, candidate, now)
+          weight = candidate[:weight].to_f
+          return [] if weight < MIN_WEIGHT_THRESHOLD
+
+          target_id = candidate[:target_id]
+          edge = { rel_type: 'related_to', origin: 'tag_cooccurrence', weight:, created_at: now, updated_at: now }
+          [{ source_id: node_id, target_id:, **edge }, { source_id: target_id, target_id: node_id, **edge }]
         end
 
         def elapsed_ms(start_time)

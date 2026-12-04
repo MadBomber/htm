@@ -7,51 +7,24 @@ class HTM
   #
   # This service wraps the configured embedding generator and provides:
   # - Response validation
-  # - Dimension handling (padding/truncation)
+  # - Dimension handling (truncation to the column's dimension)
   # - Error handling and logging
-  # - Storage formatting
+  # - Storage formatting as a pgvector sparsevec literal
   # - Circuit breaker protection for external LLM failures
   #
   # The actual LLM call is delegated to HTM.configuration.embedding_generator
   #
   class EmbeddingService
-    # Circuit breaker for embedding API calls
-    @circuit_breaker = nil
-    @circuit_breaker_mutex = Mutex.new
+    extend HTM::CircuitBreaker::Guarded
 
     class << self
-      # Maximum embedding dimension (configurable, default 2000)
+      # Maximum embedding dimension: the configured limit, capped at the
+      # declared dimension of the nodes.embedding sparsevec column
       #
-      # @return [Integer] Max dimensions for pgvector HNSW index
+      # @return [Integer]
       #
       def max_dimension
-        HTM.configuration.max_embedding_dimension
-      end
-
-      # Get or create the circuit breaker for embedding service
-      #
-      # @return [HTM::CircuitBreaker] The circuit breaker instance
-      #
-      def circuit_breaker
-        config = HTM.configuration
-        @circuit_breaker_mutex.synchronize do
-          @circuit_breaker ||= HTM::CircuitBreaker.new(
-            name: 'embedding_service',
-            failure_threshold: config.circuit_breaker_failure_threshold,
-            reset_timeout: config.circuit_breaker_reset_timeout,
-            half_open_max_calls: config.circuit_breaker_half_open_max_calls
-          )
-        end
-      end
-
-      # Reset the circuit breaker (useful for testing)
-      #
-      # @return [void]
-      #
-      def reset_circuit_breaker!
-        @circuit_breaker_mutex.synchronize do
-          @circuit_breaker&.reset!
-        end
+        [HTM.configuration.max_embedding_dimension, HTM::SqlBuilder::MAX_EMBEDDING_DIMENSION].min
       end
     end
 
@@ -62,8 +35,7 @@ class HTM
     #   {
     #     embedding: Array<Float>,           # Original embedding
     #     dimension: Integer,                # Original dimension
-    #     storage_embedding: String,         # Formatted for database storage
-    #     storage_dimension: Integer         # Padded dimension (2000)
+    #     storage_embedding: String          # Sparsevec literal for database storage
     #   }
     # @raise [CircuitBreakerOpenError] If circuit breaker is open
     #
@@ -73,31 +45,13 @@ class HTM
         HTM.configuration.embedding_generator.call(text)
       end
 
-      # Validate response
       validate_embedding!(raw_embedding)
-
-      # Get actual dimension
-      actual_dimension = raw_embedding.length
-
-      # Check dimension limit
-      max_dim = max_dimension
-      if actual_dimension > max_dim
-        HTM.logger.warn "EmbeddingService: Embedding dimension #{actual_dimension} exceeds max #{max_dim}, truncating"
-        raw_embedding = raw_embedding[0...max_dim]
-        actual_dimension = max_dim
-      end
-
-      # Pad to max dimensions for consistent storage
-      storage_embedding = pad_embedding(raw_embedding)
-
-      # Format for database storage
-      storage_string = format_for_storage(storage_embedding)
+      raw_embedding = truncate_embedding(raw_embedding)
 
       {
         embedding: raw_embedding,
-        dimension: actual_dimension,
-        storage_embedding: storage_string,
-        storage_dimension: max_dim
+        dimension: raw_embedding.length,
+        storage_embedding: format_for_storage(raw_embedding)
       }
     rescue HTM::CircuitBreakerOpenError, HTM::EmbeddingError
       raise
@@ -125,29 +79,35 @@ class HTM
       end
 
       # Check for NaN or Infinity
-      return unless embedding.any? { |v| (v.respond_to?(:nan?) && v.nan?) || (v.respond_to?(:infinite?) && v.infinite?) }
+      return unless embedding.any? { it.is_a?(Float) && !it.finite? }
+
       raise HTM::EmbeddingError, "Embedding contains NaN or Infinity values"
     end
 
-    # Pad embedding to max_dimension with zeros
+    # Truncate embedding to max_dimension, logging when values are dropped
     #
     # @param embedding [Array<Float>] Original embedding
-    # @return [Array<Float>] Padded embedding
+    # @return [Array<Float>] Embedding of at most max_dimension values
     #
-    def self.pad_embedding(embedding)
+    def self.truncate_embedding(embedding)
       max_dim = max_dimension
-      return embedding if embedding.length >= max_dim
+      dimension = embedding.length
+      return embedding if dimension <= max_dim
 
-      embedding + Array.new(max_dim - embedding.length, 0.0)
+      HTM.logger.warn "EmbeddingService: Embedding dimension #{dimension} exceeds max #{max_dim}, truncating"
+      embedding[0...max_dim]
     end
 
     # Format embedding for database storage
     #
-    # @param embedding [Array<Float>] Padded embedding
-    # @return [String] PostgreSQL array format
+    # @param embedding [Array<Float>] Embedding of at most max_dimension values
+    # @return [String] pgvector sparsevec literal
+    # @raise [HTM::EmbeddingError] If the embedding cannot be stored
     #
     def self.format_for_storage(embedding)
-      "[#{embedding.join(',')}]"
+      HTM::SqlBuilder.sanitize_embedding(embedding)
+    rescue ArgumentError => e
+      raise HTM::EmbeddingError, e.message
     end
   end
 end

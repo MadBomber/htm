@@ -10,7 +10,7 @@ Setting up HTM for development involves:
 2. Installing Ruby and system dependencies
 3. Installing Ruby gem dependencies
 4. Setting up PostgreSQL database
-5. Configuring an LLM provider (Ollama, OpenAI, etc.)
+5. Configuring an LLM provider (LM Studio, OpenAI, etc.)
 6. Verifying your setup
 7. Running tests and examples
 
@@ -142,7 +142,7 @@ This will install:
 - **connection_pool**: Database connection pooling
 - **tiktoken_ruby**: Token counting for working memory
 - **ruby_llm**: LLM client for embeddings
-- **rake**: Task automation
+- **asgard**: Task runner for the `.loki` task files
 - **minitest**: Testing framework
 - **minitest-reporters**: Test output formatting
 - **debug_me**: Debugging utility
@@ -213,7 +213,7 @@ Test your database connection:
 
 ```bash
 # From the htm directory
-rake htm:db:verify
+asgard db verify
 ```
 
 Expected output:
@@ -242,64 +242,53 @@ HTM uses RubyLLM to generate vector embeddings and extract tags. RubyLLM support
 
 | Provider | Best For | Setup Required |
 |----------|----------|----------------|
-| **Ollama** (default) | Local development, privacy | Install Ollama + models |
+| **LM Studio** (`:lms`, default) | Local development, privacy | Install LM Studio + models |
 | **OpenAI** | Production, high-quality | API key only |
 | **Anthropic** | Claude models for tags | API key only |
 | **Gemini** | Google Cloud users | API key only |
+| **apfel**, **Claude Code**, **Codex**, **Copilot** | Chat-only: tags and propositions, not embeddings | Local tool / CLI login |
 
-### Option A: Ollama (Recommended for Development)
+Azure, Bedrock, DeepSeek, HuggingFace and OpenRouter are also supported. The `:lms`, `:apfel`, `:claude_code`, `:codex` and `:copilot` providers come from the `ruby_llm-providers-*` gems, which HTM depends on and loads automatically.
 
-Ollama runs locally with no API costs.
+### Option A: LM Studio (Recommended for Development)
 
-#### Install Ollama
+LM Studio runs models locally with no API costs and serves an OpenAI-compatible API at `http://localhost:1234/v1`.
 
-**macOS:**
+#### Install LM Studio
+
+Download LM Studio for macOS, Linux or Windows from [https://lmstudio.ai](https://lmstudio.ai). It ships the `lms` CLI; if `lms` is not on your PATH, run LM Studio once and follow its prompt to install the CLI.
+
+#### Start the LM Studio Server
+
 ```bash
-# Direct download
-curl https://ollama.ai/install.sh | sh
-
-# Or using Homebrew
-brew install ollama
+lms server start
 ```
 
-**Linux:**
+Verify it's running:
+
 ```bash
-curl https://ollama.ai/install.sh | sh
+curl http://localhost:1234/v1/models
 ```
 
-#### Start Ollama Service
-
-Ollama typically starts automatically. Verify it's running:
+#### Download Required Models
 
 ```bash
-curl http://localhost:11434/api/version
-```
+# Download embedding model (768 dimensions)
+lms get nomic-embed-text-v1.5
 
-If not running:
-
-```bash
-# macOS - Check Activity Monitor or start from Applications
-# Linux
-ollama serve &
-```
-
-#### Pull Required Models
-
-```bash
-# Pull embedding model
-ollama pull nomic-embed-text
-
-# Pull tag extraction model
-ollama pull gemma3:latest
+# Download tag and proposition extraction model
+lms get google/gemma-3-4b
 
 # Verify models
-ollama list
+lms ls
 ```
+
+HTM's defaults refer to these as `text-embedding-nomic-embed-text-v1.5` and `google/gemma-3-4b`. LM Studio loads a model on its first request, so `lms load` is optional.
 
 #### Configure Custom URL (Optional)
 
 ```bash
-export OLLAMA_URL="http://custom-host:11434"
+export HTM_PROVIDERS__LMS__URL="http://custom-host:1234/v1"
 ```
 
 ### Option B: OpenAI (Recommended for Production)
@@ -330,7 +319,7 @@ Now that everything is set up, initialize the HTM database schema:
 
 ```bash
 # Run database setup
-rake db_setup
+asgard db setup
 ```
 
 This creates all required tables, indexes, views, and triggers. See the [Schema Documentation](schema.md) for details.
@@ -355,7 +344,7 @@ Let's make sure everything is working correctly.
 
 ```bash
 # Run all tests
-rake test
+asgard test
 ```
 
 Expected output:
@@ -384,7 +373,7 @@ ruby test/integration_test.rb
 Test the full workflow with a real example:
 
 ```bash
-rake example
+asgard examples
 
 # Or directly
 ruby examples/basic_usage.rb
@@ -412,39 +401,39 @@ HTM Basic Usage Example
 
 ## Development Tools
 
-HTM includes several Rake tasks to streamline development:
+HTM's development tasks are [asgard](https://github.com/MadBomber/asgard) tasks in `.loki` files (`gem install asgard`). The repository's `.loki` imports HTM's own tasks from `lib/htm/loki/`, the repo-only `test.loki`, `examples.loki` and `doc.loki`, and the shared tasks from the sibling `dev` repository:
 
-### Available Rake Tasks
+### Available Asgard Tasks
 
 ```bash
 # Show all available tasks
-rake --tasks
+asgard help
 
-# Output:
-# rake db_setup    # Run database setup
-# rake db_test     # Test database connection
-# rake example     # Run example
-# rake stats       # Show gem statistics
-# rake test        # Run tests
+# Highlights:
+# asgard db SUBCOMMAND        # HTM database: create, setup, migrate, verify, stats, ...
+# asgard enrich SUBCOMMAND    # process pending embeddings, tags and propositions
+# asgard examples SUBCOMMAND  # run the examples against htm_examples
+# asgard stats                # library and test line counts
+# asgard test [ARGS]          # run the test suite against htm_test
 ```
 
 ### Common Development Commands
 
 ```bash
 # Run all tests
-rake test
+asgard test
 
 # Test database connection
-rake db_test
+asgard db verify
 
 # Run example
-rake example
+asgard examples
 
 # Show code statistics
-rake stats
+asgard stats
 
 # Setup database schema
-rake db_setup
+asgard db setup
 ```
 
 ## Environment Configuration
@@ -466,7 +455,7 @@ HTM uses environment variables for configuration. Here's a complete reference:
 
 | Variable | Description | Example |
 |----------|-------------|---------|
-| `OLLAMA_URL` | Ollama API URL (if using Ollama) | `http://localhost:11434` |
+| `HTM_PROVIDERS__LMS__URL` | LM Studio server URL (if using LM Studio) | `http://localhost:1234/v1` |
 | `OPENAI_API_KEY` | OpenAI API key (if using OpenAI) | `sk-...` |
 | `ANTHROPIC_API_KEY` | Anthropic API key (if using Anthropic) | `sk-ant-...` |
 | `GEMINI_API_KEY` | Gemini API key (if using Gemini) | `...` |
@@ -508,22 +497,21 @@ docker ps | grep postgres
 
 **Symptoms**: Embedding generation fails
 
-**Solutions for Ollama**:
+**Solutions for LM Studio**:
 
 ```bash
-# Verify Ollama is running
-curl http://localhost:11434/api/version
+# Verify the LM Studio server is running
+curl http://localhost:1234/v1/models
 
-# Start Ollama service
-# macOS: Start from Applications or Activity Monitor
-# Linux: ollama serve &
+# Start the server
+lms server start
 
 # Check if models are downloaded
-ollama list | grep nomic-embed-text
+lms ls | grep nomic-embed-text
 
-# Pull models if missing
-ollama pull nomic-embed-text
-ollama pull gemma3:latest
+# Download models if missing
+lms get nomic-embed-text-v1.5
+lms get google/gemma-3-4b
 ```
 
 **Solutions for Cloud Providers**:
@@ -586,17 +574,17 @@ bundle install
 
 ```bash
 # Ensure database is set up
-rake db_setup
+asgard db setup
 
 # Verify environment variables
 source ~/.bashrc__tiger
 env | grep TIGER
 
-# Check LLM provider (if using Ollama)
-curl http://localhost:11434/api/version
+# Check LLM provider (if using LM Studio)
+curl http://localhost:1234/v1/models
 
 # Run tests with verbose output
-rake test TESTOPTS="-v"
+asgard test_verbose
 ```
 
 ### SSL/TLS Issues
@@ -666,7 +654,7 @@ Always run the test suite before committing:
 
 ```bash
 # Run all tests
-rake test
+asgard test
 
 # If tests pass, commit
 git commit -m "Your commit message"

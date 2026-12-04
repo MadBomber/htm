@@ -165,17 +165,106 @@ class WorkingMemoryTest < Minitest::Test
     assert_equal 10, @wm.token_count
   end
 
-  def test_add_with_from_recall_flag
-    @wm.add("node1", "recalled content", token_count: 10, access_count: 5, from_recall: true)
+  def test_add_entry_with_recalled_entry
+    row = { 'content' => "recalled content", 'token_count' => 10, 'access_count' => 5, 'last_accessed' => nil }
+    @wm.add_entry(1, HTM::WorkingMemory::Entry.recalled(row))
 
     assert_equal 1, @wm.node_count
+    assert_equal 10, @wm.token_count
+    assert_equal "recalled content", @wm.assemble_context(strategy: :recent)
   end
 
-  def test_add_with_last_accessed
-    last_accessed = Time.now - 3600  # 1 hour ago
-    @wm.add("node1", "content", token_count: 10, last_accessed: last_accessed)
+  # ========================================
+  # Entry
+  # ========================================
 
-    assert_equal 1, @wm.node_count
+  def test_entry_recalled_coerces_string_counts_and_parses_last_accessed
+    entry = HTM::WorkingMemory::Entry.recalled(
+      'content' => "fact", 'token_count' => "12", 'access_count' => nil, 'last_accessed' => "2026-01-02 03:04:05 UTC"
+    )
+
+    assert_equal 12, entry.token_count
+    assert_equal 0, entry.access_count
+    assert_equal Time.utc(2026, 1, 2, 3, 4, 5), entry.last_accessed
+    assert_equal :recall, entry.origin
+  end
+
+  def test_entry_recalled_without_last_accessed_uses_now
+    entry = HTM::WorkingMemory::Entry.recalled('content' => "fact", 'token_count' => 1)
+
+    assert_in_delta Time.now, entry.last_accessed, 5
+  end
+
+  def test_entry_recency_decays_with_age
+    now   = Time.now
+    fresh = build_entry(last_accessed: now)
+    stale = build_entry(last_accessed: now - 3600)
+
+    assert_in_delta 1.0, fresh.recency(now), 0.001
+    assert_in_delta 0.5, stale.recency(now), 0.001
+  end
+
+  def test_entry_age_falls_back_to_added_at
+    now   = Time.now
+    entry = build_entry(last_accessed: nil, added_at: now - 60)
+
+    assert_in_delta 60, entry.age(now), 0.001
+  end
+
+  def test_entry_frequency_treats_nil_as_zero
+    assert_equal 0, build_entry(access_count: nil).frequency
+  end
+
+  def test_entry_balanced_rank_orders_frequent_recent_first
+    now      = Time.now
+    frequent = build_entry(access_count: 50, last_accessed: now)
+    rare     = build_entry(access_count: 1, last_accessed: now)
+
+    assert_operator frequent.balanced_rank(now), :<, rare.balanced_rank(now)
+  end
+
+  # ========================================
+  # Store and helpers
+  # ========================================
+
+  def test_store_evict_stops_once_enough_tokens_are_freed
+    store = HTM::WorkingMemory::Store.new
+    now   = Time.now
+    store.put(:a, build_entry(value: "a", token_count: 100, access_count: 1, last_accessed: now))
+    store.put(:b, build_entry(value: "b", token_count: 100, access_count: 9, last_accessed: now))
+
+    evicted = store.evict(50, now)
+
+    assert_equal 1, evicted.size
+    assert_includes %w[a b], evicted.first[:value]
+
+    assert_equal 1, store.size
+  end
+
+  def test_store_ordered_recent_is_most_recent_first
+    store = HTM::WorkingMemory::Store.new
+    store.put(:a, build_entry(value: "a"))
+    store.put(:b, build_entry(value: "b"))
+    store.put(:a, build_entry(value: "a2"))
+
+    assert_equal %w[a2 b], store.ordered(:recent).map(&:value)
+  end
+
+  def test_store_ordered_rejects_unknown_strategy
+    assert_raises(ArgumentError) { HTM::WorkingMemory::Store.new.ordered(:bogus) }
+  end
+
+  def test_count_to_reach_takes_counts_until_target_met
+    assert_equal 2, HTM::WorkingMemory.count_to_reach([30, 30, 30], 50)
+    assert_equal 0, HTM::WorkingMemory.count_to_reach([30], 0)
+    assert_equal 2, HTM::WorkingMemory.count_to_reach([30, 30], 500)
+  end
+
+  def test_fit_to_budget_stops_at_first_entry_over_budget
+    entries = [build_entry(value: "a", token_count: 40), build_entry(value: "b", token_count: 40),
+               build_entry(value: "c", token_count: 10)]
+
+    assert_equal %w[a b], HTM::WorkingMemory.fit_to_budget(entries, 85)
   end
 
   def test_node_count
@@ -243,5 +332,11 @@ class WorkingMemoryTest < Minitest::Test
     @wm.remove(7)
 
     assert_equal 0, @wm.node_count
+  end
+
+  private
+
+  def build_entry(value: "v", token_count: 1, access_count: 0, last_accessed: Time.now, added_at: Time.now)
+    HTM::WorkingMemory::Entry.new(value:, token_count:, access_count:, last_accessed:, added_at:, origin: :local)
   end
 end

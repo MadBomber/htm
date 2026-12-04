@@ -41,7 +41,7 @@ ruby show_config.rb
 HTM_ENV=production ruby show_config.rb
 
 # Override with environment variable
-HTM_EMBEDDING__MODEL=mxbai-embed-large ruby show_config.rb
+HTM_EMBEDDING__MODEL=text-embedding-mxbai-embed-large-v1 ruby show_config.rb
 
 # Use custom config file
 HTM_CONF=./custom_config.yml ruby show_config.rb
@@ -148,8 +148,8 @@ database:
   name: "htm_example"  # from: htm.local.yml
   pool_size: 10  # from: bundled_defaults
 embedding:
-  provider: "ollama"  # from: htm.local.yml
-  model: "nomic-embed-text:latest"  # from: htm.local.yml
+  provider: "lms"  # from: htm.local.yml
+  model: "text-embedding-nomic-embed-text-v1.5"  # from: htm.local.yml
 ...
 ```
 

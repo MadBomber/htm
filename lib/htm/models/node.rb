@@ -10,45 +10,11 @@ class HTM
     # linked to multiple robots through the robot_nodes join table.
     #
     class Node < Sequel::Model(:nodes)
-      # Associations
-      one_to_many :robot_nodes, class: 'HTM::Models::RobotNode', key: :node_id
-      many_to_many :robots, class: 'HTM::Models::Robot',
-                   join_table: :robot_nodes, left_key: :node_id, right_key: :robot_id
-      one_to_many :node_tags, class: 'HTM::Models::NodeTag', key: :node_id
-      many_to_many :tags, class: 'HTM::Models::Tag',
-                   join_table: :node_tags, left_key: :node_id, right_key: :tag_id
+      # pgvector distance operators by metric name; anything else is cosine (<=>)
+      DISTANCE_OPERATORS = { "euclidean" => "<->", "l2" => "<->", "inner_product" => "<#>" }.freeze
 
-      # Optional source file association (for nodes loaded from files)
-      many_to_one :file_source, class: 'HTM::Models::FileSource', key: :source_id
-
-      # Plugins
-      plugin :validation_helpers
-      plugin :timestamps, update_on_create: true
-
-      # Override embedding getter to return Array instead of String
-      # pgvector stores as string format "[0.1,0.2,...]" and we need Array<Float>
-      def embedding
-        raw = super
-        return nil if raw.nil?
-        return raw if raw.is_a?(Array)
-
-        # Parse string format: "[0.1,0.2,0.3]"
-        if raw.is_a?(String)
-          raw.gsub(/[\[\]]/, '').split(',').map(&:to_f)
-        else
-          raw.to_a
-        end
-      end
-
-      # Validations
-      def validate
-        super
-        validates_presence %i[content content_hash]
-        validates_unique :content_hash
-      end
-
-      # Dataset methods (scopes)
-      dataset_module do
+      # Dataset methods (scopes), also available as Node class methods
+      module Scopes
         def active
           where(deleted_at: nil)
         end
@@ -87,6 +53,17 @@ class HTM
           where(Sequel.lit("metadata IS NULL OR metadata->>'is_proposition' IS NULL OR metadata->>'is_proposition' != 'true'"))
         end
 
+        # Ids of the nodes the propositions in this dataset were extracted from
+        #
+        # @return [Array<Integer>] distinct metadata.source_node_id values
+        #
+        def proposition_source_ids
+          propositions
+            .exclude(Sequel.lit("metadata->>'source_node_id' IS NULL"))
+            .distinct
+            .select_map(Sequel.lit("(metadata->>'source_node_id')::integer"))
+        end
+
         # Soft delete scopes
         def deleted
           # unfiltered drops the default deleted_at IS NULL scope
@@ -111,23 +88,161 @@ class HTM
         def nearest_neighbors(column, query_embedding, distance: "cosine")
           return where(Sequel.lit('1=0')) unless query_embedding.is_a?(Array) && query_embedding.any?
 
-          # Convert embedding to vector string format
-          vector_str = "[#{query_embedding.map(&:to_f).join(',')}]"
+          vector_str = HTM::SqlBuilder.sanitize_embedding(query_embedding)
 
-          # Select distance operator based on metric
-          operator = case distance.to_s
-                     when "euclidean", "l2" then "<->"
-                     when "inner_product" then "<#>"
-                     else "<=>"
-                     end
+          operator = DISTANCE_OPERATORS.fetch(distance.to_s, "<=>")
 
           # Return dataset with distance calculation
           select_all(:nodes)
-            .select_append(Sequel.lit("(#{column} #{operator} ?::vector) AS neighbor_distance", vector_str))
+            .select_append(Sequel.lit("(#{column} #{operator} ?::sparsevec) AS neighbor_distance", vector_str))
             .exclude(column => nil)
-            .order(Sequel.lit("#{column} #{operator} ?::vector", vector_str))
+            .order(Sequel.lit("#{column} #{operator} ?::sparsevec", vector_str))
         end
       end
+
+      # Vector similarity over a node's embedding
+      module VectorSimilarity
+        # Find nearest neighbors to this node's embedding
+        #
+        # @param limit [Integer] number of neighbors to return (default: 10)
+        # @param distance [String] distance metric ("cosine" (default), "euclidean", "inner_product")
+        # @return [Array<Node>] ordered by distance (closest first)
+        #
+        def nearest_neighbors(limit: 10, distance: "cosine")
+          query_embedding = embedding
+          return [] if query_embedding.nil? || query_embedding.empty?
+
+          self.class.exclude(id: id)
+              .nearest_neighbors(:embedding, query_embedding, distance: distance)
+              .limit(limit.to_i)
+              .all
+        end
+
+        # Accessor for neighbor_distance, the column both nearest_neighbors
+        # methods add to the SELECT
+        def neighbor_distance
+          values[:neighbor_distance]
+        end
+
+        # Get embedding as an Array (handles both String and Array storage)
+        # Note: The `embedding` getter already returns Array, this is an alias for compatibility
+        #
+        # @return [Array<Float>, nil] The embedding vector as an array
+        #
+        def embedding_array
+          embedding
+        end
+
+        # Calculate cosine similarity to another embedding or node
+        #
+        # @param other [Array, Node] query embedding vector or another Node
+        # @return [Float] similarity score (0.0 to 1.0, higher is more similar)
+        #
+        def similarity_to(other)
+          query_embedding = other.is_a?(Node) ? other.embedding_array : other
+          return nil unless embedding_array && query_embedding
+
+          # Handle query_embedding given as sparsevec text
+          query_embedding = HTM::SqlBuilder.parse_embedding(query_embedding) if query_embedding.is_a?(String)
+
+          unless query_embedding.is_a?(Array) && query_embedding.all? { |v| v.is_a?(Numeric) && v.finite? }
+            return nil
+          end
+
+          vector_str = HTM::SqlBuilder.sanitize_embedding(query_embedding)
+
+          result = self.class.db.fetch(
+            "SELECT 1 - (embedding <=> ?::sparsevec) AS similarity FROM nodes WHERE id = ?",
+            vector_str, id
+          ).first
+
+          result&.[](:similarity)&.to_f
+        end
+      end
+
+      # Soft deletion that cascades to the node's robot_nodes and node_tags
+      module SoftDeletion
+        # Soft delete - mark node as deleted without removing from database
+        #
+        # @return [Boolean] true if soft deleted successfully
+        #
+        def soft_delete!
+          db.transaction do
+            now = Time.now
+            update(deleted_at: now)
+
+            # Cascade soft delete to associated robot_nodes
+            HTM::Models::RobotNode.where(node_id: id).update(deleted_at: now)
+
+            # Cascade soft delete to associated node_tags
+            HTM::Models::NodeTag.where(node_id: id).update(deleted_at: now)
+          end
+          true
+        end
+
+        # Restore a soft-deleted node
+        #
+        # @return [Boolean] true if restored successfully
+        #
+        def restore!
+          db.transaction do
+            # Use unfiltered dataset to bypass the default scope that excludes deleted records
+            self.class.dataset.unfiltered.where(id: id).update(deleted_at: nil)
+
+            # Cascade restoration to associated robot_nodes
+            HTM::Models::RobotNode.dataset.unfiltered.where(node_id: id).update(deleted_at: nil)
+
+            # Cascade restoration to associated node_tags
+            HTM::Models::NodeTag.dataset.unfiltered.where(node_id: id).update(deleted_at: nil)
+
+            # Refresh this instance to reflect the change
+            self.deleted_at = nil
+          end
+          true
+        end
+
+        # Check if node is soft-deleted
+        #
+        # @return [Boolean] true if deleted_at is set
+        #
+        def deleted?
+          !deleted_at.nil?
+        end
+      end
+
+      include VectorSimilarity
+      include SoftDeletion
+
+      # Associations
+      one_to_many :robot_nodes, class: 'HTM::Models::RobotNode', key: :node_id
+      many_to_many :robots, class: 'HTM::Models::Robot',
+                   join_table: :robot_nodes, left_key: :node_id, right_key: :robot_id
+      one_to_many :node_tags, class: 'HTM::Models::NodeTag', key: :node_id
+      many_to_many :tags, class: 'HTM::Models::Tag',
+                   join_table: :node_tags, left_key: :node_id, right_key: :tag_id
+
+      # Optional source file association (for nodes loaded from files)
+      many_to_one :file_source, class: 'HTM::Models::FileSource', key: :source_id
+
+      # Plugins
+      plugin :validation_helpers
+      plugin :timestamps, update_on_create: true
+
+      # Override embedding getter to return a dense Array instead of String
+      # pgvector returns sparsevec text "{1:0.1,2:0.2,...}/2000"; zeros are
+      # restored up to embedding_dimension (or the last non-zero position)
+      def embedding
+        HTM::SqlBuilder.parse_embedding(super, length: embedding_dimension)
+      end
+
+      # Validations
+      def validate
+        super
+        validates_presence %i[content content_hash]
+        validates_unique :content_hash
+      end
+
+      dataset_module Scopes
 
       # Apply default scope for active records
       set_dataset(dataset.where(Sequel[:nodes][:deleted_at] => nil))
@@ -141,9 +256,10 @@ class HTM
       end
 
       def before_create
-        self.created_at ||= Time.now
-        self.updated_at ||= Time.now
-        self.last_accessed ||= Time.now
+        now = Time.now
+        self.created_at ||= now
+        self.updated_at ||= now
+        self.last_accessed ||= now
         super
       end
 
@@ -184,88 +300,6 @@ class HTM
 
       # Instance methods
 
-      # Find nearest neighbors to this node's embedding
-      #
-      # @param limit [Integer] number of neighbors to return (default: 10)
-      # @param distance [String] distance metric (default: "cosine")
-      # @return [Array<Node>] ordered by distance (closest first)
-      #
-      def nearest_neighbors(limit: 10, distance: "cosine")
-        return [] unless embedding
-
-        # Use raw SQL for vector similarity search
-        db = self.class.db
-
-        # Handle embedding - might be String or Array depending on Sequel pg extension
-        emb = embedding_array
-        return [] if emb.nil? || emb.empty?
-
-        vector_str = "[#{emb.join(',')}]"
-
-        sql = <<-SQL
-          SELECT nodes.*, (embedding <=> '#{vector_str}'::vector) AS neighbor_distance
-          FROM nodes
-          WHERE embedding IS NOT NULL
-            AND deleted_at IS NULL
-            AND id != #{id}
-          ORDER BY embedding <=> '#{vector_str}'::vector
-          LIMIT #{limit}
-        SQL
-
-        # Use call() to create instances from raw hashes without mass assignment restrictions
-        db.fetch(sql).all.map do |row|
-          node = self.class.call(row)
-          # Store neighbor_distance as an instance variable
-          node.instance_variable_set(:@neighbor_distance, row[:neighbor_distance])
-          node
-        end
-      end
-
-      # Accessor for neighbor_distance from nearest_neighbors query
-      # Works with both:
-      # - Instance method (stores in @neighbor_distance)
-      # - Dataset method (stores in values hash from SELECT)
-      def neighbor_distance
-        @neighbor_distance || values[:neighbor_distance]
-      end
-
-      # Get embedding as an Array (handles both String and Array storage)
-      # Note: The `embedding` getter already returns Array, this is an alias for compatibility
-      #
-      # @return [Array<Float>, nil] The embedding vector as an array
-      #
-      def embedding_array
-        embedding
-      end
-
-      # Calculate cosine similarity to another embedding or node
-      #
-      # @param other [Array, Node] query embedding vector or another Node
-      # @return [Float] similarity score (0.0 to 1.0, higher is more similar)
-      #
-      def similarity_to(other)
-        query_embedding = other.is_a?(Node) ? other.embedding_array : other
-        return nil unless embedding_array && query_embedding
-
-        # Handle query_embedding that might be a String
-        if query_embedding.is_a?(String)
-          query_embedding = query_embedding.gsub(/[\[\]]/, '').split(',').map(&:to_f)
-        end
-
-        unless query_embedding.is_a?(Array) && query_embedding.all? { |v| v.is_a?(Numeric) && v.finite? }
-          return nil
-        end
-
-        vector_str = "[#{query_embedding.map(&:to_f).join(',')}]"
-
-        result = self.class.db.fetch(
-          "SELECT 1 - (embedding <=> ?::vector) AS similarity FROM nodes WHERE id = ?",
-          vector_str, id
-        ).first
-
-        result&.[](:similarity)&.to_f
-      end
-
       # Get all tag names associated with this node
       #
       # @return [Array<String>] Array of hierarchical tag names
@@ -280,11 +314,8 @@ class HTM
       # @return [void]
       #
       def add_tags(tag_names)
-        Array(tag_names).each do |tag_name|
-          HTM::Models::Tag.find_or_create_with_ancestors(tag_name).each do |tag|
-            HTM::Models::NodeTag.link(node_id: id, tag_id: tag.id)
-          end
-        end
+        tags = Array(tag_names).flat_map { HTM::Models::Tag.find_or_create_with_ancestors(it) }
+        tags.each { HTM::Models::NodeTag.link(node_id: id, tag_id: it.id) }
       end
 
       # Remove a tag from this node
@@ -297,53 +328,6 @@ class HTM
         return unless tag
 
         node_tags_dataset.where(tag_id: tag.id).delete
-      end
-
-      # Soft delete - mark node as deleted without removing from database
-      #
-      # @return [Boolean] true if soft deleted successfully
-      #
-      def soft_delete!
-        db.transaction do
-          now = Time.now
-          update(deleted_at: now)
-
-          # Cascade soft delete to associated robot_nodes
-          HTM::Models::RobotNode.where(node_id: id).update(deleted_at: now)
-
-          # Cascade soft delete to associated node_tags
-          HTM::Models::NodeTag.where(node_id: id).update(deleted_at: now)
-        end
-        true
-      end
-
-      # Restore a soft-deleted node
-      #
-      # @return [Boolean] true if restored successfully
-      #
-      def restore!
-        db.transaction do
-          # Use unfiltered dataset to bypass the default scope that excludes deleted records
-          self.class.dataset.unfiltered.where(id: id).update(deleted_at: nil)
-
-          # Cascade restoration to associated robot_nodes
-          HTM::Models::RobotNode.dataset.unfiltered.where(node_id: id).update(deleted_at: nil)
-
-          # Cascade restoration to associated node_tags
-          HTM::Models::NodeTag.dataset.unfiltered.where(node_id: id).update(deleted_at: nil)
-
-          # Refresh this instance to reflect the change
-          self.deleted_at = nil
-        end
-        true
-      end
-
-      # Check if node is soft-deleted
-      #
-      # @return [Boolean] true if deleted_at is set
-      #
-      def deleted?
-        !deleted_at.nil?
       end
 
       # Check if node is a proposition (extracted atomic fact)

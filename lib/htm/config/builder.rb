@@ -2,7 +2,100 @@
 
 class HTM
   class Config
+    # Builds HTM's default logger, token counter and RubyLLM-backed callables
+    # (embedding generator, tag extractor, proposition extractor), and
+    # parses the LLM responses they get back
     module Builder
+      # Messages that yield an embedding from a response object, tried in
+      # order, each with how to finish the value it returns
+      EMBEDDING_READERS = {
+        vectors: ->(vectors) { Builder.first_vector(vectors) },
+        to_a: :itself.to_proc,
+        embedding: :itself.to_proc
+      }.freeze
+
+      # Messages that yield the text of a chat response, tried in order
+      TEXT_READERS = %i[content text].freeze
+
+      # The embedding in an embed response
+      #
+      # @param response [Array, #vectors, #to_a, #embedding, Object, nil]
+      # @return [Array, nil]
+      # @raise [HTM::EmbeddingError] when no embedding can be found
+      def self.extract_embedding(response)
+        return nil unless response
+        return response if response.is_a?(Array)
+
+        reader = reader_for(response, EMBEDDING_READERS.keys)
+        return EMBEDDING_READERS[reader].call(response.public_send(reader)) if reader
+
+        embedding_from_ivar(response)
+      end
+
+      # The first vector of a batch, or the vectors themselves when not nested
+      #
+      # @param vectors [Object]
+      # @return [Object]
+      def self.first_vector(vectors)
+        first = vectors.first if vectors.is_a?(Array)
+        first.is_a?(Array) ? first : vectors
+      end
+
+      # Last resort for response objects that expose no reader: their
+      # @vectors instance variable
+      #
+      # @param response [Object]
+      # @return [Array]
+      # @raise [HTM::EmbeddingError] when there is no usable @vectors
+      def self.embedding_from_ivar(response)
+        vectors = response.instance_variable_get(:@vectors)
+        return first_vector(vectors) if vectors.is_a?(Array)
+
+        raise HTM::EmbeddingError, "Cannot extract embedding from response: #{response.class}"
+      end
+
+      # The first of +readers+ that +response+ answers
+      #
+      # @param response [Object]
+      # @param readers [Enumerable<Symbol>]
+      # @return [Symbol, nil]
+      def self.reader_for(response, readers)
+        readers.find { Validator.implements?(response, it) }
+      end
+
+      # Per-call ruby_llm context, so concurrent embedding, tag and proposition
+      # calls don't overwrite each other's global request_timeout
+      def self.ruby_llm_context(timeout)
+        RubyLLM.context do |config|
+          config.request_timeout = timeout if timeout.positive?
+        end
+      end
+
+      # The text of a chat response
+      #
+      # @param response [String, #content, #text, Object, nil]
+      # @return [String]
+      def self.extract_text(response)
+        return '' unless response
+        return response if response.is_a?(String)
+
+        reader = reader_for(response, TEXT_READERS)
+        (reader ? response.public_send(reader) : response).to_s
+      end
+
+      # One proposition per non-empty line, without list bullets
+      #
+      # @param text [String]
+      # @return [Array<String>]
+      def self.parse_propositions(text)
+        text.to_s
+            .split("\n")
+            .map(&:strip)
+            .map { |line| line.sub(/^[-*]\s*/, '') }
+            .map(&:strip)
+            .reject(&:empty?)
+      end
+
       def build_default_logger
         logger = Logger.new($stdout)
         logger.level = log_level
@@ -22,14 +115,9 @@ class HTM
 
       def build_default_embedding_generator
         lambda do |text|
-          require 'ruby_llm' unless defined?(RubyLLM)
-
           configure_ruby_llm(embedding_provider)
-          refresh_ollama_models! if embedding_provider == :ollama
-
-          model = embedding_provider == :ollama ? normalize_ollama_model(embedding_model) : embedding_model
-          response = ruby_llm_context(embedding_timeout).embed(text, model: model)
-          embedding = extract_embedding_from_response(response)
+          response = Builder.ruby_llm_context(embedding_timeout).embed(text, model: embedding_model, provider: embedding_provider)
+          embedding = Builder.extract_embedding(response)
 
           unless embedding.is_a?(Array) && embedding.all?(Numeric)
             raise HTM::EmbeddingError, "Invalid embedding response format from #{embedding_provider}"
@@ -41,87 +129,31 @@ class HTM
 
       def build_default_tag_extractor
         lambda do |text, existing_ontology = []|
-          require 'ruby_llm' unless defined?(RubyLLM)
-
           configure_ruby_llm(tag_provider)
-          refresh_ollama_models! if tag_provider == :ollama
-
-          model = tag_provider == :ollama ? normalize_ollama_model(tag_model) : tag_model
 
           prompt = build_tag_extraction_prompt(text, existing_ontology)
           system_prompt = build_tag_system_prompt
 
-          chat = ruby_llm_context(tag_timeout).chat(model: model)
+          chat = Builder.ruby_llm_context(tag_timeout).chat(model: tag_model, provider: tag_provider)
           chat.with_instructions(system_prompt)
           response = chat.ask(prompt)
 
-          parse_tag_response(extract_text_from_response(response))
+          parse_tag_response(Builder.extract_text(response))
         end
       end
 
       def build_default_proposition_extractor
         lambda do |text|
-          require 'ruby_llm' unless defined?(RubyLLM)
-
           configure_ruby_llm(proposition_provider)
-          refresh_ollama_models! if proposition_provider == :ollama
-
-          model = proposition_provider == :ollama ? normalize_ollama_model(proposition_model) : proposition_model
 
           prompt = build_proposition_extraction_prompt(text)
           system_prompt = build_proposition_system_prompt
 
-          chat = ruby_llm_context(proposition_timeout).chat(model: model)
+          chat = Builder.ruby_llm_context(proposition_timeout).chat(model: proposition_model, provider: proposition_provider)
           chat.with_instructions(system_prompt)
           response = chat.ask(prompt)
 
-          parse_proposition_response(extract_text_from_response(response))
-        end
-      end
-
-      # Per-call ruby_llm context, so concurrent embedding, tag and proposition
-      # calls don't overwrite each other's global request_timeout
-      def ruby_llm_context(timeout)
-        RubyLLM.context do |config|
-          config.request_timeout = timeout if timeout.positive?
-        end
-      end
-
-      # ==========================================================================
-      # Response Extraction Helpers
-      # ==========================================================================
-
-      def extract_embedding_from_response(response)
-        return nil unless response
-
-        case response
-        when Array
-          response
-        when ->(r) { r.respond_to?(:vectors) }
-          vectors = response.vectors
-          vectors.is_a?(Array) && vectors.first.is_a?(Array) ? vectors.first : vectors
-        when ->(r) { r.respond_to?(:to_a) }
-          response.to_a
-        when ->(r) { r.respond_to?(:embedding) }
-          response.embedding
-        else
-          if response.respond_to?(:instance_variable_get)
-            vectors = response.instance_variable_get(:@vectors)
-            return vectors.first if vectors.is_a?(Array) && vectors.first.is_a?(Array)
-            return vectors if vectors.is_a?(Array)
-          end
-          raise HTM::EmbeddingError, "Cannot extract embedding from response: #{response.class}"
-        end
-      end
-
-      def extract_text_from_response(response)
-        return '' unless response
-
-        case response
-        when String then response
-        when ->(r) { r.respond_to?(:content) } then response.content.to_s
-        when ->(r) { r.respond_to?(:text) } then response.text.to_s
-        else response.to_s
+          Builder.parse_propositions(Builder.extract_text(response))
         end
       end
 
@@ -129,15 +161,6 @@ class HTM
         tags = text.to_s.split("\n").map(&:strip).reject(&:empty?)
         valid_tags = tags.grep(/^[a-z0-9-]+(:[a-z0-9-]+)*$/)
         valid_tags.select { |tag| tag.count(':') < max_tag_depth }
-      end
-
-      def parse_proposition_response(text)
-        text.to_s
-            .split("\n")
-            .map(&:strip)
-            .map { |line| line.sub(/^[-*]\s*/, '') }
-            .map(&:strip)
-            .reject(&:empty?)
       end
 
       # ==========================================================================

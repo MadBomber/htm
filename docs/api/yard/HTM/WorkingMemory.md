@@ -3,7 +3,7 @@
 |  |  |
 | --- | --- |
 | **Inherits** | Object |
-| **Defined in** | lib/htm/working_memory.rb |
+| **Defined in** | lib/htm/working_memory.rb, lib/htm/working_memory/entry.rb, lib/htm/working_memory/store.rb |
 
 Working Memory - Token-limited active context for immediate LLM use
 
@@ -11,21 +11,46 @@ WorkingMemory manages the active conversation context within token limits.
 When full, it evicts less important or older nodes back to long-term storage.
 
 Thread Safety: All public methods are protected by a mutex to ensure safe
-concurrent access from multiple threads.
+concurrent access from multiple threads. The node bookkeeping itself lives in
+{Store}, which is not thread-safe on its own.
+
+## Constants
+### `SECONDS_PER_HOUR` <a id="constant-SECONDS_PER_HOUR"></a> <a id="SECONDS_PER_HOUR-constant"></a>
+Seconds in an hour; recency decays on an hourly scale
 
 ## Attributes
 ### `max_tokens` [R] <a id="attribute-i-max_tokens"></a> <a id="max_tokens-instance_method"></a>
 Returns the value of attribute max_tokens.
 
+## Public Class Methods
+### `count_to_reach(counts, target)` <a id="method-c-count_to_reach"></a> <a id="count_to_reach-class_method"></a>
+How many leading token counts it takes to reach a target. Counts are taken
+until their sum is at least the target.
+- **`@param`** `counts` [Array<Integer>] Token counts, in eviction order
+- **`@param`** `target` [Integer] Tokens needed
+- **`@return`** [Integer] Number of leading counts to take
+
+### `fit_to_budget(entries, budget)` <a id="method-c-fit_to_budget"></a> <a id="fit_to_budget-class_method"></a>
+Values of entries, in order, that fit within a token budget. Stops at the
+first entry that would exceed it.
+- **`@param`** `entries` [Array<Entry>] Ordered entries
+- **`@param`** `budget` [Integer] Maximum total tokens
+- **`@return`** [Array<String>] Entry values
+
 ## Public Instance Methods
-### `add(key, value, token_count:, access_count: 0, last_accessed: nil, from_recall: false)` <a id="method-i-add"></a> <a id="add-instance_method"></a>
+### `add(key, value, token_count:, access_count: 0)` <a id="method-i-add"></a> <a id="add-instance_method"></a>
 Add a node to working memory
 - **`@param`** `key` [String] Node identifier
 - **`@param`** `value` [String] Node content
 - **`@param`** `token_count` [Integer] Number of tokens in this node
 - **`@param`** `access_count` [Integer] Access count from long-term memory (default: 0)
-- **`@param`** `last_accessed` [Time, nil] Last access time from long-term memory
-- **`@param`** `from_recall` [Boolean] Whether this node was recalled from long-term memory
+- **`@return`** [void]
+
+### `add_entry(key, entry)` <a id="method-i-add_entry"></a> <a id="add_entry-instance_method"></a>
+Add a prepared entry, such as one recalled from long-term memory (see
+{Entry.recalled})
+- **`@param`** `key` [Object] Node identifier
+- **`@param`** `entry` [Entry] The node
 - **`@return`** [void]
 
 ### `add_from_sync(id:, content:, token_count:, created_at:)` <a id="method-i-add_from_sync"></a> <a id="add_from_sync-instance_method"></a>
@@ -39,13 +64,13 @@ trigger notifications to avoid infinite loops.
 - **`@param`** `created_at` [Time] When node was created
 - **`@return`** [void]
 
-### `assemble_context(strategy:, max_tokens: nil)` <a id="method-i-assemble_context"></a> <a id="assemble_context-instance_method"></a>
+### `assemble_context(strategy:, max_tokens: @max_tokens)` <a id="method-i-assemble_context"></a> <a id="assemble_context-instance_method"></a>
 Assemble context string for LLM
 - **`@param`** `strategy` [Symbol] Assembly strategy (:recent, :frequent, :balanced)
 - :recent - Most recently accessed (LRU)
 - :frequent - Most frequently accessed (LFU)
 - :balanced - Combines frequency × recency
-- **`@param`** `max_tokens` [Integer, nil] Optional token limit
+- **`@param`** `max_tokens` [Integer] Optional token limit (default: this memory's limit)
 - **`@return`** [String] Assembled context
 
 ### `clear()` <a id="method-i-clear"></a> <a id="clear-instance_method"></a>
@@ -61,8 +86,8 @@ Called by RobotGroup when another robot clears working memory.
 ### `evict_to_make_space(needed_tokens)` <a id="method-i-evict_to_make_space"></a> <a id="evict_to_make_space-instance_method"></a>
 Evict nodes to make space
 
-Uses LFU + LRU strategy: Least Frequently Used + Least Recently Used Nodes
-with low access count and old timestamps are evicted first
+Uses LFU + LRU strategy: Least Frequently Used + Least Recently Used,
+combining access count and time since last access into one score.
 - **`@param`** `needed_tokens` [Integer] Number of tokens needed
 - **`@return`** [Array<Hash>] Evicted nodes
 

@@ -1,0 +1,88 @@
+# Robot Teams
+
+HTM ships four background teams of [robot_lab](https://github.com/MadBomber/robot_lab) robots that keep long-term memory in shape while your robots use it. Each team watches for one kind of problem, and its robots fix what they find directly. Nothing waits for review.
+
+| Team | Looks for | Acts with |
+| --- | --- | --- |
+| `tag_curator` | Tags that name the same concept: plurals, spelling variants, abbreviations, one term filed under two parents | `merge_tags`: retags every memory under the survivor and retires the duplicate subtree |
+| `consolidator` | Memories that say the same thing | `merge_nodes`: keeps one memory, which takes the others' tags, robot links and access counts. It can rewrite the content to cover both and then re-embeds and re-tags it |
+| `contradiction_detector` | Memories about the same subject that cannot both be true now | `supersede_node`: retires the outdated memory and records which one replaced it and why |
+| `archivist` | Old, rarely used memories that share a tag | `archive_nodes`: writes one digest memory that keeps the durable facts and retires the originals |
+
+Every team can also `pass`, which leaves memory unchanged.
+
+## How a team works
+
+1. **Find candidates with SQL.** Nothing here calls an LLM. The tag curator uses pg_trgm name similarity. The consolidator and contradiction detector use pgvector nearest neighbors. The archivist uses last access time, access count and tags.
+2. **Clear the obvious cases.** A memory with no close neighbor, or a cold group too small to digest, is marked reviewed without asking a model.
+3. **Ask a fresh robot.** Every remaining case goes to a new robot that has the team's tools and a `pass` tool. It must decide by calling exactly one of them. No case sees another case's conversation.
+4. **Mark the case reviewed.** The stamp is stored in the node's `metadata.robot_review.<team>` without touching `updated_at`. A memory comes back to a team only after it changes. Tag pairs have nowhere to store a stamp, so reviewed pairs are remembered for the life of the process.
+
+Every removal is a soft delete, so `htm.restore(id)` undoes any robot decision and `purge_deleted` clears them out for good. Retired memories record why they were removed:
+
+| Metadata key | Set on | Meaning |
+| --- | --- | --- |
+| `merged_into` | a dropped duplicate | id of the memory it was merged into |
+| `superseded_by`, `superseded_reason` | a contradicted memory | id of the memory that replaced it, and what changed |
+| `supersedes` | the current memory | ids of the memories it replaced |
+| `archived_into` | an archived memory | id of the digest |
+| `digest_of` | a digest | ids of the memories it summarizes |
+
+## Constant attention
+
+The supervisor gives every team one batch per cycle. When a whole cycle finds nothing to do, it idles for `robots.idle_seconds` and then looks again. A team that raises an error is logged and benched for one idle period, and the other teams keep working.
+
+```bash
+asgard robots work                       # every configured team, until Ctrl-C
+asgard robots work consolidator archivist # only these teams
+asgard robots once tag_curator           # one batch, then exit
+asgard robots status                     # cases waiting per team (no LLM calls)
+```
+
+Inside a long-running Ruby process:
+
+```ruby
+HTM::Robots.start            # background thread, all configured teams
+HTM::Robots.start(%w[tag_curator])
+HTM::Robots.running          # => the Supervisor, or nil
+HTM::Robots.stop             # wakes and joins the thread
+```
+
+For one foreground pass, use `HTM::Robots.supervisor.cycle`. Each team writes as its own HTM robot, `htm-robots:<team>`, which is the robot that owns any digests the archivist creates.
+
+## Configuration
+
+The teams default to the tag-extraction provider and model. That model has to make tool calls, and a small model may not; `openai/gpt-oss-20b` and `qwen/qwen3.8-27b` in LM Studio both do.
+
+```yaml
+robots:
+  provider: ~            # defaults to tag.provider
+  model: ~               # defaults to tag.model
+  teams: tag_curator,consolidator,contradiction_detector,archivist
+  batch_size: 5          # cases per team per cycle
+  idle_seconds: 60
+
+  tag_curator:
+    min_similarity: 0.6        # pg_trgm similarity of two tag names
+  consolidator:
+    max_distance: 0.08         # cosine distance at or below which two memories may be duplicates
+  contradiction_detector:
+    max_distance: 0.25         # neighbors between consolidator.max_distance and this may conflict
+  archivist:
+    cold_after_days: 90
+    max_access_count: 1
+    min_group: 3
+    max_group: 12
+```
+
+Every setting can also come from the environment, for example `HTM_ROBOTS__MODEL=openai/gpt-oss-20b` or `HTM_ROBOTS__CONSOLIDATOR__MAX_DISTANCE=0.1`.
+
+The distance thresholds depend on the embedding model. With `text-embedding-nomic-embed-text-v1.5`, copies of one sentence that differ only in punctuation sit around 0.06, and different but related items (two S3 gems, say) start near 0.1. The thresholds only decide which pairs reach a robot; the robot still makes the call.
+
+!!! warning "Embeddings must come from one model"
+    Distances between vectors from different embedding models mean nothing. After you change `embedding.model`, rebuild the embeddings before you run the consolidator or the contradiction detector.
+
+## What is never touched
+
+- **Archivist:** digests (no digest of a digest), propositions (they belong to their source memory), and file chunks (they are re-synced from their file).
+- **Consolidator and contradiction detector:** a proposition is never compared with the memory it was extracted from, or with another proposition from the same source.

@@ -42,6 +42,6 @@ Hybrid search using Reciprocal Rank Fusion
 - **`@param`** `query` [String] Search query
 - **`@param`** `limit` [Integer] Maximum results (capped at MAX_HYBRID_LIMIT)
 - **`@param`** `embedding_service` [Object] Service to generate embeddings
-- **`@param`** `prefilter_limit` [Integer] Candidates per search (default: 100)
-- **`@param`** `metadata` [Hash] Filter by metadata fields (default: {})
+- **`@param`** `prefilter_limit` [Integer] Candidates per search
+- **`@param`** `metadata` [Hash] Filter by metadata fields
 - **`@return`** [Array<Hash>] Matching nodes

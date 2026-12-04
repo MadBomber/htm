@@ -13,6 +13,11 @@ Handles creating, reading, updating, and deleting memory nodes with:
 *   Bulk access tracking
 
 ## Public Instance Methods
+### `accessed_rows(rows)` <a id="method-i-accessed_rows"></a> <a id="accessed_rows-instance_method"></a>
+Give the rows string keys and record an access for each one
+- **`@param`** `rows` [Array<Hash>] search result rows with an :id or 'id' key
+- **`@return`** [Array<Hash>] the rows with string keys
+
 ### `add(content:, robot_id:, token_count: 0, embedding: nil, metadata: {})` <a id="method-i-add"></a> <a id="add-instance_method"></a>
 Add a node to long-term memory (with deduplication)
 
@@ -36,11 +41,13 @@ Check if a node exists
 - **`@param`** `node_id` [Integer] Node database ID
 - **`@return`** [Boolean] True if node exists
 
-### `link_robot_to_node(robot_id:, node:, working_memory: false)` <a id="method-i-link_robot_to_node"></a> <a id="link_robot_to_node-instance_method"></a>
+### `link_robot_to_node(robot_id:, node:)` <a id="method-i-link_robot_to_node"></a> <a id="link_robot_to_node-instance_method"></a>
 Link a robot to a node (create or update robot_node record)
+
+An existing link records that the robot remembered the node again; a new link
+starts outside working memory.
 - **`@param`** `robot_id` [Integer] Robot ID
 - **`@param`** `node` [HTM::Models::Node] Node to link
-- **`@param`** `working_memory` [Boolean] Whether node is in working memory (default: false)
 - **`@return`** [HTM::Models::RobotNode] The robot_node link record
 
 ### `mark_evicted(robot_id:, node_ids:)` <a id="method-i-mark_evicted"></a> <a id="mark_evicted-instance_method"></a>

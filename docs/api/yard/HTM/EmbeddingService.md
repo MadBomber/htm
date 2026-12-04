@@ -3,28 +3,32 @@
 |  |  |
 | --- | --- |
 | **Inherits** | Object |
+| **Extended by** | [HTM::CircuitBreaker::Guarded](CircuitBreaker/Guarded.md) |
 | **Defined in** | lib/htm/embedding_service.rb |
 
 Embedding Service - Processes and validates vector embeddings
 
 This service wraps the configured embedding generator and provides:
 *   Response validation
-*   Dimension handling (padding/truncation)
+*   Dimension handling (truncation to the column's dimension)
 *   Error handling and logging
-*   Storage formatting
+*   Storage formatting as a pgvector sparsevec literal
 *   Circuit breaker protection for external LLM failures
 
 The actual LLM call is delegated to HTM.configuration.embedding_generator
 
 ## Public Class Methods
 ### `circuit_breaker()` <a id="method-c-circuit_breaker"></a> <a id="circuit_breaker-class_method"></a>
-Get or create the circuit breaker for embedding service
-- **`@return`** [HTM::CircuitBreaker] The circuit breaker instance
+- **`@return`** [HTM::CircuitBreaker] this service's circuit breaker
+
+### `circuit_breaker_name()` <a id="method-c-circuit_breaker_name"></a> <a id="circuit_breaker_name-class_method"></a>
+- **`@return`** [String] snake_case name of the extending class
 
 ### `format_for_storage(embedding)` <a id="method-c-format_for_storage"></a> <a id="format_for_storage-class_method"></a>
 Format embedding for database storage
-- **`@param`** `embedding` [Array<Float>] Padded embedding
-- **`@return`** [String] PostgreSQL array format
+- **`@param`** `embedding` [Array<Float>] Embedding of at most max_dimension values
+- **`@raise`** [HTM::EmbeddingError] If the embedding cannot be stored
+- **`@return`** [String] pgvector sparsevec literal
 
 ### `generate(text)` <a id="method-c-generate"></a> <a id="generate-class_method"></a>
 Generate embedding with validation and processing
@@ -34,22 +38,22 @@ Generate embedding with validation and processing
 {
   embedding: Array<Float>,           # Original embedding
   dimension: Integer,                # Original dimension
-  storage_embedding: String,         # Formatted for database storage
-  storage_dimension: Integer         # Padded dimension (2000)
+  storage_embedding: String          # Sparsevec literal for database storage
 }
 
 ### `max_dimension()` <a id="method-c-max_dimension"></a> <a id="max_dimension-class_method"></a>
-Maximum embedding dimension (configurable, default 2000)
-- **`@return`** [Integer] Max dimensions for pgvector HNSW index
-
-### `pad_embedding(embedding)` <a id="method-c-pad_embedding"></a> <a id="pad_embedding-class_method"></a>
-Pad embedding to max_dimension with zeros
-- **`@param`** `embedding` [Array<Float>] Original embedding
-- **`@return`** [Array<Float>] Padded embedding
+Maximum embedding dimension: the configured limit, capped at the declared
+dimension of the nodes.embedding sparsevec column
+- **`@return`** [Integer]
 
 ### `reset_circuit_breaker!()` <a id="method-c-reset_circuit_breaker-21"></a> <a id="reset_circuit_breaker!-class_method"></a>
 Reset the circuit breaker (useful for testing)
 - **`@return`** [void]
+
+### `truncate_embedding(embedding)` <a id="method-c-truncate_embedding"></a> <a id="truncate_embedding-class_method"></a>
+Truncate embedding to max_dimension, logging when values are dropped
+- **`@param`** `embedding` [Array<Float>] Original embedding
+- **`@return`** [Array<Float>] Embedding of at most max_dimension values
 
 ### `validate_embedding!(embedding)` <a id="method-c-validate_embedding-21"></a> <a id="validate_embedding!-class_method"></a>
 Validate embedding response format

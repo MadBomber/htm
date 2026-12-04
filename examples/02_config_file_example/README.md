@@ -129,7 +129,7 @@ export HTM_EMBEDDING__DIMENSIONS=1536
 
 # Provider credentials
 export HTM_PROVIDERS__OPENAI__API_KEY=sk-your-key
-export HTM_PROVIDERS__OLLAMA__URL=http://localhost:11434
+export HTM_PROVIDERS__LMS__URL=http://localhost:1234/v1
 
 # General settings
 export HTM_LOG_LEVEL=debug
@@ -195,7 +195,7 @@ ruby show_config.rb
 HTM_ENV=production ruby show_config.rb
 
 # Override with environment variable
-HTM_EMBEDDING__MODEL=mxbai-embed-large ruby show_config.rb
+HTM_EMBEDDING__MODEL=text-embedding-mxbai-embed-large-v1 ruby show_config.rb
 
 # Use custom config file
 HTM_CONF=./custom_config.yml ruby show_config.rb
@@ -232,8 +232,8 @@ database:
   name: "htm_example"  # from: htm.local.yml
   pool_size: 10  # from: bundled_defaults
 embedding:
-  provider: "ollama"  # from: htm.local.yml
-  model: "nomic-embed-text:latest"  # from: htm.local.yml
+  provider: "lms"  # from: htm.local.yml
+  model: "text-embedding-nomic-embed-text-v1.5"  # from: htm.local.yml
   dimensions: 768  # from: bundled_defaults
 ...
 ```

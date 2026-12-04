@@ -32,6 +32,16 @@ class HTM
     POOL_WARNING_THRESHOLD = 0.75  # 75% utilization triggers warning
     POOL_CRITICAL_THRESHOLD = 0.90 # 90% utilization triggers critical
 
+    # Pool status => [log level, label] for statuses worth logging
+    POOL_LOG_LEVELS = {
+      exhausted: [:error, 'EXHAUSTED'],
+      critical: [:warn, 'CRITICAL'],
+      warning: [:warn, 'WARNING']
+    }.freeze
+
+    # Health check key => PostgreSQL extension name
+    EXTENSIONS = { pgvector: 'vector', pg_trgm: 'pg_trgm' }.freeze
+
     # Timing metrics storage (thread-safe)
     @metrics_mutex = Mutex.new
     @query_timings = []
@@ -85,32 +95,7 @@ class HTM
         #
         # Unlike ActiveRecord, Sequel pre-allocates connections. The key health indicator
         # is num_waiting - if threads are waiting, the pool is under stress.
-        max_size = pool.max_size
-        current_size = pool.size
-        waiting = pool.num_waiting
-
-        # For Sequel's TimedQueueConnectionPool:
-        # - Pool is healthy if no threads are waiting
-        # - Pool is critical only if threads are waiting for connections
-        # - size == max_size is normal (pre-allocated pool), not a problem
-        status = if waiting.positive?
-                   waiting > max_size / 2 ? :exhausted : :critical
-                 else
-                   :healthy
-                 end
-
-        # Utilization based on waiting threads (pool stress indicator)
-        utilization = waiting.positive? ? ((waiting.to_f / max_size) * 100).round(2) : 0.0
-
-        stats = {
-          size: max_size,
-          connections: current_size,
-          in_use: 0,  # Sequel doesn't expose checked-out count; use waiting as stress indicator
-          available: max_size,  # All connections are available when not waiting
-          waiting: waiting,
-          utilization: utilization,
-          status: status
-        }
+        stats = pool_stats(pool.max_size, pool.size, pool.num_waiting)
 
         # Log warnings if pool is stressed
         log_pool_status(stats)
@@ -132,36 +117,26 @@ class HTM
         }
       end
 
-      # Get circuit breaker states for all services
+      # Get circuit breaker states for every service guarded by one
       #
-      # @return [Hash] Circuit breaker states:
-      #   - :embedding_service - State and failure count
-      #   - :tag_service - State and failure count
+      # @return [Hash{Symbol => Hash}] :embedding_service, :tag_service and
+      #   :proposition_service, each { state:, failure_count:, last_failure_time: }
       #
       def circuit_breaker_stats
-        stats = {}
-
-        if defined?(HTM::EmbeddingService)
-          cb = HTM::EmbeddingService.circuit_breaker
-          stats[:embedding_service] = {
-            state: cb.state,
-            failure_count: cb.failure_count,
-            last_failure_time: cb.last_failure_time
-          }
+        guarded_services.transform_values do |service|
+          service.circuit_breaker.stats.slice(:state, :failure_count, :last_failure_time)
         end
-
-        if defined?(HTM::TagService)
-          cb = HTM::TagService.circuit_breaker
-          stats[:tag_service] = {
-            state: cb.state,
-            failure_count: cb.failure_count,
-            last_failure_time: cb.last_failure_time
-          }
-        end
-
-        stats
       rescue StandardError => e
         { error: e.message }
+      end
+
+      # Services that call an LLM through a circuit breaker
+      #
+      # @return [Hash{Symbol => Class}] keyed by circuit breaker name
+      #
+      def guarded_services
+        [HTM::EmbeddingService, HTM::TagService, HTM::PropositionService]
+          .to_h { [it.circuit_breaker_name.to_sym, it] }
       end
 
       # Record query timing for metrics
@@ -215,7 +190,7 @@ class HTM
       # @return [Hash] Timing statistics including avg, min, max, p95
       #
       def query_timing_stats
-        calculate_timing_stats(@query_timings, :query)
+        calculate_timing_stats(@query_timings)
       end
 
       # Get service timing statistics (embedding and tag extraction)
@@ -224,8 +199,8 @@ class HTM
       #
       def service_timing_stats
         {
-          embedding: calculate_timing_stats(@embedding_timings, :embedding),
-          tag_extraction: calculate_timing_stats(@tag_extraction_timings, :tag)
+          embedding: calculate_timing_stats(@embedding_timings),
+          tag_extraction: calculate_timing_stats(@tag_extraction_timings)
         }
       end
 
@@ -250,13 +225,11 @@ class HTM
       #   - :issues - Array of identified issues
       #
       def health_check
-        checks = {}
-        issues = []
-        check_database(checks, issues)
-        check_pool(checks, issues)
-        check_circuit_breakers(checks, issues)
-        check_extensions(checks, issues) if connected?
-        { healthy: issues.empty?, checks: checks, issues: issues, checked_at: Time.now }
+        results = [database_health, pool_health, circuit_breaker_health]
+        results << extension_health if connected?
+        checks = results.map(&:first).reduce({}, :merge)
+        issues = results.flat_map(&:last)
+        { healthy: issues.empty?, checks:, issues:, checked_at: Time.now }
       end
 
       # Quick health check - returns boolean
@@ -281,46 +254,91 @@ class HTM
 
       private
 
-      def check_database(checks, issues)
-        checks[:database] = connected?
-        issues << "Database not connected" unless checks[:database]
+      # Each *_health check returns [checks, issues]: a Hash of check name =>
+      # passed, and the Array of problems found
+
+      def database_health
+        connected = connected?
+        [{ database: connected }, connected ? [] : ["Database not connected"]]
       end
 
-      def check_pool(checks, issues)
-        pool_stats = connection_pool_stats
-        checks[:connection_pool] = %i[healthy warning].include?(pool_stats[:status])
-        issues << "Connection pool #{pool_stats[:status]}" if %i[critical exhausted].include?(pool_stats[:status])
+      def pool_health
+        status = connection_pool_stats[:status]
+        issues = %i[critical exhausted].include?(status) ? ["Connection pool #{status}"] : []
+        [{ connection_pool: %i[healthy warning].include?(status) }, issues]
       end
 
-      def check_circuit_breakers(checks, issues)
-        cb_stats = circuit_breaker_stats
-        if cb_stats[:embedding_service]
-          checks[:embedding_circuit] = cb_stats[:embedding_service][:state] != :open
-          issues << "Embedding service circuit breaker open" unless checks[:embedding_circuit]
+      def circuit_breaker_health
+        results = circuit_breaker_stats.filter_map do |service, stats|
+          circuit_result(service, stats) if stats.is_a?(Hash)
         end
-        return unless cb_stats[:tag_service]
-        checks[:tag_circuit] = cb_stats[:tag_service][:state] != :open
-        issues << "Tag service circuit breaker open" unless checks[:tag_circuit]
+        [results.to_h(&:first), results.filter_map(&:last)]
       end
 
-      def check_extensions(checks, issues)
-        checks[:pgvector] = extension_installed?('vector')
-        issues << "pgvector extension not installed" unless checks[:pgvector]
-        checks[:pg_trgm] = extension_installed?('pg_trgm')
-        issues << "pg_trgm extension not installed" unless checks[:pg_trgm]
+      # One service's circuit check
+      #
+      # @param service [Symbol] circuit breaker name, e.g. :tag_service
+      # @param stats [Hash] the breaker's stats
+      # @return [Array] [[check name, passed], issue or nil]
+      def circuit_result(service, stats)
+        label = service.to_s.delete_suffix('_service')
+        closed = stats[:state] != :open
+        [[:"#{label}_circuit", closed], ("#{label.capitalize} service circuit breaker open" unless closed)]
+      end
+
+      def extension_health
+        checks = {}
+        issues = []
+        EXTENSIONS.each do |key, extension|
+          installed = checks[key] = extension_installed?(extension)
+          issues << "#{key} extension not installed" unless installed
+        end
+        [checks, issues]
       rescue StandardError => e
-        checks[:extensions] = false
-        issues << "Failed to check extensions: #{e.message}"
+        [checks.merge(extensions: false), issues + ["Failed to check extensions: #{e.message}"]]
       end
 
       # Check if Sequel database is connected
       def connected?
-        return false unless defined?(HTM) && HTM.respond_to?(:db)
         db = HTM.db
         return false unless db
+
         db.test_connection
       rescue StandardError
         false
+      end
+
+      # Pool statistics for a Sequel TimedQueueConnectionPool
+      #
+      # Unlike ActiveRecord, Sequel pre-allocates connections, so size ==
+      # max_size is normal. The key health indicator is the number of threads
+      # waiting for a connection: if any wait, the pool is under stress.
+      #
+      # @param max_size [Integer] maximum pool size
+      # @param current_size [Integer] connections currently in the pool
+      # @param waiting [Integer] threads waiting for a connection
+      # @return [Hash] see #connection_pool_stats
+      def pool_stats(max_size, current_size, waiting)
+        # Utilization based on waiting threads (pool stress indicator)
+        utilization = waiting.positive? ? ((waiting.to_f / max_size) * 100).round(2) : 0.0
+
+        {
+          size: max_size,
+          connections: current_size,
+          in_use: 0,  # Sequel doesn't expose checked-out count; use waiting as stress indicator
+          available: max_size,  # All connections are available when not waiting
+          waiting:,
+          utilization:,
+          status: pool_status(max_size, waiting)
+        }
+      end
+
+      # Healthy when no threads wait; critical when some do; exhausted when
+      # more than half the pool size wait
+      def pool_status(max_size, waiting)
+        return :healthy unless waiting.positive?
+
+        waiting > max_size / 2 ? :exhausted : :critical
       end
 
       # Check if a PostgreSQL extension is installed
@@ -332,11 +350,11 @@ class HTM
       end
 
       # Calculate timing statistics from samples
-      def calculate_timing_stats(timings, type)
+      def calculate_timing_stats(timings)
         @metrics_mutex.synchronize do
           return { sample_count: 0 } if timings.empty?
 
-          durations = timings.map { |t| t[:duration_ms] }.sort
+          durations = timings.map { |timing| timing[:duration_ms] }.sort
           count = durations.size
 
           {
@@ -355,13 +373,14 @@ class HTM
       def percentile(sorted_array, percentile)
         return 0 if sorted_array.empty?
 
-        k = (percentile / 100.0 * (sorted_array.size - 1))
-        f = k.floor
-        c = k.ceil
+        rank = (percentile / 100.0 * (sorted_array.size - 1))
+        lower = rank.floor
+        upper = rank.ceil
+        lower_value = sorted_array[lower]
 
-        return sorted_array[f] if f == c
+        return lower_value if lower == upper
 
-        (sorted_array[f] * (c - k)) + (sorted_array[c] * (k - f))
+        (lower_value * (upper - rank)) + (sorted_array[upper] * (rank - lower))
       end
 
       # Get process memory in MB
@@ -379,14 +398,11 @@ class HTM
 
       # Log pool status based on health
       def log_pool_status(stats)
-        case stats[:status]
-        when :exhausted
-          HTM.logger.error "Connection pool EXHAUSTED: #{stats[:in_use]}/#{stats[:size]} connections in use (#{stats[:utilization]}%)"
-        when :critical
-          HTM.logger.warn "Connection pool CRITICAL: #{stats[:in_use]}/#{stats[:size]} connections in use (#{stats[:utilization]}%)"
-        when :warning
-          HTM.logger.warn "Connection pool WARNING: #{stats[:in_use]}/#{stats[:size]} connections in use (#{stats[:utilization]}%)"
-        end
+        level, label = POOL_LOG_LEVELS[stats[:status]]
+        return unless level
+
+        in_use, size, utilization = stats.values_at(:in_use, :size, :utilization)
+        HTM.logger.public_send(level, "Connection pool #{label}: #{in_use}/#{size} connections in use (#{utilization}%)")
       end
     end
   end

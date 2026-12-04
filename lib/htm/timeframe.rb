@@ -134,9 +134,7 @@ class HTM
       #
       def normalize_date(date)
         # Convert Date to Time at beginning of day in local timezone
-        beginning = Time.new(date.year, date.month, date.day, 0, 0, 0)
-        ending = Time.new(date.year, date.month, date.day, 23, 59, 59)
-        beginning..ending
+        day_range(date.year, date.month, date.day)
       end
 
       # Normalize a DateTime to a Range spanning the entire day
@@ -155,9 +153,19 @@ class HTM
       # @return [Range] Time range for entire day containing this moment
       #
       def normalize_time(time)
-        beginning = Time.new(time.year, time.month, time.day, 0, 0, 0, time.utc_offset)
-        ending = Time.new(time.year, time.month, time.day, 23, 59, 59, time.utc_offset)
-        beginning..ending
+        day_range(time.year, time.month, time.day, time.utc_offset)
+      end
+
+      # A Range from the first to the last second of a day
+      #
+      # @param year [Integer]
+      # @param month [Integer]
+      # @param day [Integer]
+      # @param utc_offset [Integer, nil] seconds east of UTC; nil for local time
+      # @return [Range<Time>]
+      #
+      def day_range(year, month, day, utc_offset = nil)
+        Time.new(year, month, day, 0, 0, 0, utc_offset)..Time.new(year, month, day, 23, 59, 59, utc_offset)
       end
 
       # Normalize a String using TimeframeExtractor
@@ -168,10 +176,10 @@ class HTM
       def normalize_string(string)
         return nil if string.nil? || string.strip.empty?
 
-        result = HTM::TimeframeExtractor.extract(string)
+        timeframe = HTM::TimeframeExtractor.extract(string).timeframe
 
         # If extraction found a timeframe, return it
-        return result.timeframe if result.timeframe
+        return timeframe if timeframe
 
         # Fall back to treating the whole string as a timeframe expression
         # (for cases like just "last week" without surrounding text)
@@ -185,8 +193,18 @@ class HTM
       # @raise [ArgumentError] If range is invalid
       #
       def validate_range!(range)
-        return if range.begin.respond_to?(:to_time) && range.end.respond_to?(:to_time)
+        return if time_compatible?(range.begin) && time_compatible?(range.end)
+
         raise ArgumentError, "Range must have Time-compatible begin and end values"
+      end
+
+      # @param value [Object]
+      # @return [Boolean] whether value converts to a Time (has a public #to_time)
+      def time_compatible?(value)
+        value.public_method(:to_time)
+        true
+      rescue NameError
+        false
       end
     end
   end

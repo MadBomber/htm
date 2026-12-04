@@ -3,10 +3,11 @@
 |  |  |
 | --- | --- |
 | **Inherits** | Object |
-| **Defined in** | lib/htm.rb, lib/htm/config.rb, lib/htm/errors.rb, lib/htm/mcp/cli.rb, lib/htm/railtie.rb, lib/htm/version.rb, lib/htm/database.rb, lib/htm/mcp/tools.rb, lib/htm/migration.rb, lib/htm/telemetry.rb, lib/htm/timeframe.rb, lib/htm/mcp/server.rb, lib/htm/models/tag.rb, lib/htm/job_adapter.rb, lib/htm/models/node.rb, lib/htm/query_cache.rb, lib/htm/robot_group.rb, lib/htm/sql_builder.rb, lib/htm/tag_service.rb, lib/htm/models/robot.rb, lib/htm/mcp/resources.rb, lib/htm/observability.rb, lib/htm/sequel_config.rb, lib/htm/config/builder.rb, lib/htm/working_memory.rb, lib/htm/circuit_breaker.rb, lib/htm/config/database.rb, lib/htm/mcp/group_tools.rb, lib/htm/models/node_tag.rb, lib/htm/config/validator.rb, lib/htm/long_term_memory.rb, lib/htm/embedding_service.rb, lib/htm/models/robot_node.rb, lib/htm/models/file_source.rb, lib/htm/proposition_service.rb, lib/htm/timeframe_extractor.rb, lib/htm/integrations/sinatra.rb, lib/htm/jobs/generate_tags_job.rb, lib/htm/working_memory_channel.rb, lib/htm/loaders/markdown_loader.rb, lib/htm/loaders/markdown_chunker.rb, lib/htm/models/node_relationship.rb, lib/htm/jobs/generate_embedding_job.rb, lib/htm/workflows/remember_workflow.rb, lib/htm/jobs/generate_propositions_job.rb, lib/htm/long_term_memory/hybrid_search.rb, lib/htm/long_term_memory/vector_search.rb, lib/htm/jobs/generate_relationships_job.rb, lib/htm/long_term_memory/tag_operations.rb, lib/htm/long_term_memory/fulltext_search.rb, lib/htm/long_term_memory/node_operations.rb, lib/htm/long_term_memory/relevance_scorer.rb, lib/htm/long_term_memory/robot_operations.rb |
+| **Includes** | [HTM::FileMemory](HTM/FileMemory.md) |
+| **Defined in** | lib/htm.rb, lib/htm/loki.rb, lib/htm/admin.rb, lib/htm/config.rb, lib/htm/errors.rb, lib/htm/robots.rb, lib/htm/mcp/cli.rb, lib/htm/railtie.rb, lib/htm/version.rb, lib/htm/database.rb, lib/htm/tag_tree.rb, lib/htm/mcp/tools.rb, lib/htm/migration.rb, lib/htm/telemetry.rb, lib/htm/timeframe.rb, lib/htm/mcp/server.rb, lib/htm/models/tag.rb, lib/htm/file_memory.rb, lib/htm/job_adapter.rb, lib/htm/models/node.rb, lib/htm/query_cache.rb, lib/htm/robot_group.rb, lib/htm/robots/team.rb, lib/htm/sql_builder.rb, lib/htm/tag_service.rb, lib/htm/models/robot.rb, lib/htm/robots/tools.rb, lib/htm/class_methods.rb, lib/htm/database_docs.rb, lib/htm/mcp/resources.rb, lib/htm/observability.rb, lib/htm/sequel_config.rb, lib/htm/config/builder.rb, lib/htm/config/readers.rb, lib/htm/robots/actions.rb, lib/htm/working_memory.rb, lib/htm/admin/tag_graph.rb, lib/htm/admin/yard_docs.rb, lib/htm/circuit_breaker.rb, lib/htm/config/coercion.rb, lib/htm/config/database.rb, lib/htm/input_validator.rb, lib/htm/mcp/group_tools.rb, lib/htm/models/node_tag.rb, lib/htm/node_enrichment.rb, lib/htm/request_options.rb, lib/htm/config/validator.rb, lib/htm/jobs/node_lookup.rb, lib/htm/long_term_memory.rb, lib/htm/mcp/tool_support.rb, lib/htm/robots/neighbors.rb, lib/htm/embedding_service.rb, lib/htm/models/robot_node.rb, lib/htm/robots/supervisor.rb, lib/htm/admin/tag_commands.rb, lib/htm/loaders/chunk_sync.rb, lib/htm/models/file_source.rb, lib/htm/admin/file_commands.rb, lib/htm/jobs/llm_call_timer.rb, lib/htm/proposition_service.rb, lib/htm/timeframe_extractor.rb, lib/htm/integrations/sinatra.rb, lib/htm/jobs/failure_logging.rb, lib/htm/mcp/error_suggestion.rb, lib/htm/working_memory/entry.rb, lib/htm/working_memory/store.rb, lib/htm/admin/enrich_commands.rb, lib/htm/jobs/generate_tags_job.rb, lib/htm/robot_group/cache_sync.rb, lib/htm/robot_group/membership.rb, lib/htm/robots/teams/archivist.rb, lib/htm/working_memory_channel.rb, lib/htm/admin/database_commands.rb, lib/htm/loaders/markdown_loader.rb, lib/htm/config/ruby_llm_settings.rb, lib/htm/loaders/markdown_chunker.rb, lib/htm/models/node_relationship.rb, lib/htm/robots/teams/tag_curator.rb, lib/htm/robots/teams/consolidator.rb, lib/htm/jobs/generate_embedding_job.rb, lib/htm/workflows/remember_workflow.rb, lib/htm/jobs/generate_propositions_job.rb, lib/htm/long_term_memory/hybrid_search.rb, lib/htm/long_term_memory/vector_search.rb, lib/htm/jobs/generate_relationships_job.rb, lib/htm/long_term_memory/tag_operations.rb, lib/htm/long_term_memory/fulltext_search.rb, lib/htm/long_term_memory/node_operations.rb, lib/htm/long_term_memory/relevance_scorer.rb, lib/htm/long_term_memory/robot_operations.rb, lib/htm/robot_group/working_memory_ledger.rb, lib/htm/robots/teams/contradiction_detector.rb |
 
-examples/robot_groups/lib/htm/working_memory_channel.rb frozen_string_literal:
-true
+HTM (Hierarchical Temporal Memory): memory management for LLM robots (see
+lib/htm.rb). This file adds its Sequel connection.
 
 ## Constants
 ### `MAX_ARRAY_SIZE` <a id="constant-MAX_ARRAY_SIZE"></a> <a id="MAX_ARRAY_SIZE-constant"></a>
@@ -76,7 +77,7 @@ Check if running in development environment
 ### `embed(text)` <a id="method-c-embed"></a> <a id="embed-class_method"></a>
 Generate embedding using EmbeddingService
 - **`@param`** `text` [String] Text to embed
-- **`@return`** [Array<Float>] Embedding vector (original, not padded)
+- **`@return`** [Array<Float>] Embedding vector as returned by the provider
 
 ### `env()` <a id="method-c-env"></a> <a id="env-class_method"></a>
 Get current environment
@@ -96,6 +97,16 @@ Extract tags using TagService
 ### `logger()` <a id="method-c-logger"></a> <a id="logger-class_method"></a>
 Get configured logger
 - **`@return`** [Logger] Configured logger instance
+
+### `loki_dir()` <a id="method-c-loki_dir"></a> <a id="loki_dir-class_method"></a>
+The directory holding HTM's asgard task files (lib/htm/loki/*.loki).
+
+Requiring this file loads nothing else, so a host application's .loki can find
+the task files without paying for HTM itself until a task runs:
+
+    require "htm/loki"
+    import "#{Asgard.glob_escape(HTM.loki_dir)}/*.loki"
+- **`@return`** [String] Absolute path of lib/htm/loki
 
 ### `production?()` <a id="method-c-production-3F"></a> <a id="production?-class_method"></a>
 Check if running in production environment
@@ -121,7 +132,7 @@ in-memory cache. Nodes remain in long-term memory.
 htm.clear_working_memory  # => 5
 ```
 
-### `forget(node_id, soft: true, confirm: false)` <a id="method-i-forget"></a> <a id="forget-instance_method"></a>
+### `forget(node_id, soft: true, confirm: nil)` <a id="method-i-forget"></a> <a id="forget-instance_method"></a>
 Forget a memory node (soft delete by default, permanent delete requires
 confirmation)
 
@@ -131,6 +142,7 @@ confirm: :confirmed for permanent deletion.
 - **`@param`** `node_id` [Integer] ID of the node to delete
 - **`@param`** `soft` [Boolean] If true (default), soft delete; if false, permanent delete
 - **`@param`** `confirm` [Symbol] Must be :confirmed to proceed with permanent deletion
+- **`@raise`** [HTM::ValidationError] if node_id is not a positive Integer
 - **`@raise`** [ArgumentError] if permanent deletion requested without confirmation
 - **`@raise`** [HTM::NotFoundError] if node doesn't exist
 - **`@return`** [Boolean] true if deleted
@@ -146,7 +158,7 @@ htm.forget(node_id, soft: true)
 htm.forget(node_id, soft: false, confirm: :confirmed)
 ```
 
-### `forget_content(content_substring, soft: true, confirm: false)` <a id="method-i-forget_content"></a> <a id="forget_content-instance_method"></a>
+### `forget_content(content_substring, soft: true, confirm: nil)` <a id="method-i-forget_content"></a> <a id="forget_content-instance_method"></a>
 Forget all nodes whose content includes the given string
 
 Performs a soft delete on all matching nodes. The nodes remain in the database
@@ -171,20 +183,20 @@ htm.forget_content("test data", soft: false, confirm: :confirmed)
 
 ### `initialize(working_memory_size: 128_000, robot_name: nil, db_config: nil, db_pool_size: 5, db_query_timeout: 30_000, db_cache_size: 1000, db_cache_ttl: 300)` <a id="method-i-initialize"></a> <a id="initialize-instance_method"></a>
 Initialize a new HTM instance
-- **`@param`** `working_memory_size` [Integer] Maximum tokens for working memory (default: 128,000)
-- **`@param`** `robot_name` [String] Human-readable name for this robot (auto-generated if not provided)
-- **`@param`** `db_config` [Hash] Database configuration (uses ENV['HTM_DATABASE__URL'] if not provided)
-- **`@param`** `db_pool_size` [Integer] Database connection pool size (default: 5)
-- **`@param`** `db_query_timeout` [Integer] Database query timeout in milliseconds (default: 30000)
-- **`@param`** `db_cache_size` [Integer] Number of database query results to cache (default: 1000, use 0 to disable)
-- **`@param`** `db_cache_ttl` [Integer] Database cache TTL in seconds (default: 300)
+- **`@param`** `working_memory_size` [Integer] Maximum tokens for working memory
+- **`@param`** `robot_name` [String, nil] Human-readable name for this robot (auto-generated if nil)
+- **`@param`** `db_config` [Hash, nil] Database configuration (uses ENV['HTM_DATABASE__URL'] if nil)
+- **`@param`** `db_pool_size` [Integer] Database connection pool size
+- **`@param`** `db_query_timeout` [Integer] Database query timeout in milliseconds
+- **`@param`** `db_cache_size` [Integer] Number of database query results to cache (0 disables)
+- **`@param`** `db_cache_ttl` [Integer] Database cache TTL in seconds
 - **`@return`** [HTM] a new instance of HTM
 
 ### `load_directory(path, pattern: '**/*.md', force: false)` <a id="method-i-load_directory"></a> <a id="load_directory-instance_method"></a>
 Load all matching files from a directory into long-term memory
 - **`@param`** `path` [String] Directory path
-- **`@param`** `pattern` [String] Glob pattern (default: '**/*.md')
-- **`@param`** `force` [Boolean] Force re-sync even if unchanged (default: false)
+- **`@param`** `pattern` [String] Glob pattern
+- **`@param`** `force` [Boolean] Force re-sync even if unchanged
 - **`@return`** [Array<Hash>] Results for each file
 
 **@example Load all markdown files recursively**
@@ -201,10 +213,10 @@ results = htm.load_directory('/path/to/docs', pattern: '*.md')
 Load a single file into long-term memory
 
 Reads a text-based file (starting with markdown), chunks it by paragraph, and
-stores each chunk as a node. YAML frontmatter is preserved as metadata on the
-first chunk.
+stores each chunk as a node. YAML frontmatter is parsed and stored on the file
+source (HTM::Models::FileSource#frontmatter), not in chunk text.
 - **`@param`** `path` [String] Path to file
-- **`@param`** `force` [Boolean] Force re-sync even if mtime unchanged (default: false)
+- **`@param`** `force` [Boolean] Force re-sync even if mtime unchanged
 - **`@return`** [Hash] Result with keys:
 - :file_path [String] Absolute path to file
 - :chunks_created [Integer] Number of new chunks created
@@ -234,7 +246,7 @@ nodes = htm.nodes_from_file('/path/to/doc.md')
 nodes.each { |node| puts node.content }
 ```
 
-### `purge_deleted(older_than:, confirm: false)` <a id="method-i-purge_deleted"></a> <a id="purge_deleted-instance_method"></a>
+### `purge_deleted(older_than:, confirm: nil)` <a id="method-i-purge_deleted"></a> <a id="purge_deleted-instance_method"></a>
 Permanently delete all soft-deleted nodes older than specified time
 - **`@param`** `older_than` [Time, ActiveSupport::Duration] Purge nodes soft-deleted before this time
 - **`@param`** `confirm` [Symbol] Must be :confirmed to proceed
@@ -263,11 +275,12 @@ Recall memories from a timeframe and topic
 - String: Natural language (e.g., "last week", "few days ago")
 - :auto: Extract timeframe from topic query automatically
 - **`@param`** `limit` [Integer] Maximum number of nodes to retrieve (default: 20)
-- **`@param`** `strategy` [Symbol] Search strategy (:vector, :fulltext, :hybrid) (default: :vector)
+- **`@param`** `strategy` [Symbol] Search strategy (:vector, :fulltext, :hybrid) (default: :fulltext)
 - **`@param`** `with_relevance` [Boolean] Include dynamic relevance scores (default: false)
 - **`@param`** `query_tags` [Array<String>] Tags to boost relevance (default: [])
 - **`@param`** `raw` [Boolean] Return full node hashes (true) or just content strings (false) (default: false)
 - **`@param`** `metadata` [Hash] Filter by metadata fields using JSONB containment (default: {})
+- **`@raise`** [ValidationError] for an invalid option value
 - **`@return`** [Array<String>, Array<Hash>] Content strings (raw: false) or full node hashes (raw: true)
 
 **@example Basic usage - no time filter (returns content strings)**
@@ -328,6 +341,7 @@ node_id = htm.remember("User prefers dark mode", metadata: { source: "user", con
 ### `restore(node_id)` <a id="method-i-restore"></a> <a id="restore-instance_method"></a>
 Restore a soft-deleted memory node
 - **`@param`** `node_id` [Integer] ID of the soft-deleted node to restore
+- **`@raise`** [HTM::ValidationError] if node_id is not a positive Integer
 - **`@raise`** [HTM::NotFoundError] if node doesn't exist or isn't deleted
 - **`@return`** [Boolean] true if restored
 

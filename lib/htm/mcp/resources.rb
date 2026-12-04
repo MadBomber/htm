@@ -1,46 +1,57 @@
 # frozen_string_literal: true
 
 require 'fast_mcp'
+require_relative 'tool_support'
 
 class HTM
   module MCP
     # Resource: Robot Groups
     class RobotGroupsResource < FastMcp::Resource
+      include ToolSupport
+
       uri "htm://groups"
       resource_name "HTM Robot Groups"
       mime_type "application/json"
 
       def content
-        groups = GroupSession.group_names.map do |name|
-          group = GroupSession.get_group(name)
-          group.status
-        end
+        groups = GroupSession.group_names.map { find_group(it).status }
 
-        {
-          count:  groups.length,
-          groups: groups
-        }.to_json
+        { count: groups.length, groups: }.to_json
       end
     end
 
     # Resource: Memory Statistics
     class MemoryStatsResource < FastMcp::Resource
+      include ToolSupport
+
       uri "htm://statistics"
       resource_name "HTM Memory Statistics"
       mime_type "application/json"
 
       def content
-        htm = Session.htm_instance
+        { **record_counts, **robot_fields(session_htm), **embedding_fields(HTM.configuration) }.to_json
+      end
+
+      private
+
+      def record_counts
         {
-          total_nodes:        HTM::Models::Node.count,
-          total_tags:         HTM::Models::Tag.count,
-          total_robots:       HTM::Models::Robot.count,
-          current_robot:      htm.robot_name,
-          robot_id:           htm.robot_id,
-          robot_initialized:  Session.robot_initialized?,
-          embedding_provider: HTM.configuration.embedding_provider,
-          embedding_model:    HTM.configuration.embedding_model
-        }.to_json
+          total_nodes:  HTM::Models::Node.count,
+          total_tags:   HTM::Models::Tag.count,
+          total_robots: HTM::Models::Robot.count
+        }
+      end
+
+      def robot_fields(htm)
+        {
+          current_robot:     htm.robot_name,
+          robot_id:          htm.robot_id,
+          robot_initialized: Session.robot_initialized?
+        }
+      end
+
+      def embedding_fields(config)
+        { embedding_provider: config.embedding_provider, embedding_model: config.embedding_model }
       end
     end
 
@@ -50,13 +61,21 @@ class HTM
       resource_name "HTM Tag Hierarchy"
       mime_type "text/plain"
 
+      # The tree of every tag, or of the tags in the given dataset
+      def initialize(params = {}, tags: HTM::Models::Tag.dataset)
+        super(params)
+        @tags = tags
+      end
+
       def content
-        HTM::Models::Tag.tree_string
+        HTM::Models::Tag.tree_string(@tags)
       end
     end
 
     # Resource: Recent Memories
     class RecentMemoriesResource < FastMcp::Resource
+      include ToolSupport
+
       uri           "htm://memories/recent"
       resource_name "Recent HTM Memories"
       mime_type     "application/json"
@@ -66,14 +85,7 @@ class HTM
                                   .order(Sequel.desc(:created_at))
                                   .limit(20)
                                   .all
-                                  .map do |node|
-          {
-            id:         node.id,
-            content:    node.content[0..200],
-            tags:       node.tags.map(&:name),
-            created_at: node.created_at.iso8601
-          }
-        end
+                                  .map { node_summary(it, content_limit: 200) }
 
         { recent_memories: recent }.to_json
       end

@@ -4,11 +4,11 @@
 # Timeframe Demo - Demonstrates the various ways to use timeframes with recall
 #
 # Prerequisites:
-# 1. Set up examples database: rake examples:setup
+# 1. Set up examples database: asgard examples setup
 # 2. Install dependencies: bundle install
 #
 # Run via:
-#   rake timeframe_demo
+#   asgard examples timeframe_demo
 #   ruby examples/05_timeframe_demo.rb
 
 require_relative 'examples_helper'

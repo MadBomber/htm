@@ -4,7 +4,7 @@
 
 1. **Ruby** (version 3.0 or higher)
 2. **PostgreSQL** (14+ with pgvector and pg_trgm extensions)
-3. **Ollama** (for embeddings via RubyLLM)
+3. **LM Studio** (for embeddings and tag extraction via RubyLLM)
 
 ## PostgreSQL Setup
 
@@ -80,56 +80,56 @@ You should see:
 ✓ pg_trgm Extension: Version 1.6
 ```
 
-## Ollama Setup
+## LM Studio Setup
 
-HTM uses RubyLLM with the Ollama provider for generating embeddings. You need to install and run Ollama locally.
+HTM uses RubyLLM with the LM Studio provider (`:lms`, from the `ruby_llm-providers-lms` gem, installed and loaded automatically with HTM) for embeddings, tag extraction and proposition extraction. You need to install and run LM Studio locally.
 
-### 1. Install Ollama
+### 1. Install LM Studio
 
-**macOS:**
+Download LM Studio from https://lmstudio.ai. It ships the `lms` command-line tool; if `lms` is not on your PATH after installing, run LM Studio once and follow its prompt to install the CLI.
+
+### 2. Start the LM Studio Server
+
 ```bash
-curl https://ollama.ai/install.sh | sh
+lms server start
+
+# Verify it's running (OpenAI-compatible API):
+curl http://localhost:1234/v1/models
 ```
 
-**Or download from:** https://ollama.ai/download
-
-### 2. Start Ollama Service
+### 3. Download Required Models
 
 ```bash
-# Ollama typically starts automatically after installation
-# Verify it's running:
-curl http://localhost:11434/api/version
-```
+# Embedding model (768 dimensions)
+lms get nomic-embed-text-v1.5
 
-### 3. Pull Required Models
-
-```bash
-# Pull the embedding model
-ollama pull nomic-embed-text
-
-# Pull the chat model (for tag extraction)
-ollama pull llama3
+# Chat model (for tag and proposition extraction)
+lms get google/gemma-3-4b
 
 # Verify models are available
-ollama list
+lms ls
 ```
+
+LM Studio loads a model just in time on the first request, so `lms load <model>` is optional.
 
 ### 4. Test Embedding Generation
 
 ```bash
 # Test that embeddings work
-curl http://localhost:11434/api/embeddings -d '{
-  "model": "nomic-embed-text",
-  "prompt": "Hello, world!"
+curl http://localhost:1234/v1/embeddings \
+  -H "Content-Type: application/json" \
+  -d '{
+  "model": "text-embedding-nomic-embed-text-v1.5",
+  "input": "Hello, world!"
 }'
 ```
 
-### Optional: Custom Ollama URL
+### Optional: Custom LM Studio URL
 
-If Ollama is running on a different host/port, set the environment variable:
+If LM Studio is running on a different host/port, set the environment variable:
 
 ```bash
-export OLLAMA_URL="http://custom-host:11434"
+export HTM_PROVIDERS__LMS__URL="http://custom-host:1234/v1"
 ```
 
 ## Environment Variables Reference
@@ -142,7 +142,7 @@ export OLLAMA_URL="http://custom-host:11434"
 | `HTM_DATABASE__PASSWORD` | Database password (fallback) | `` |
 | `HTM_DATABASE__HOST` | Database host (fallback) | `localhost` |
 | `HTM_DATABASE__PORT` | Database port (fallback) | `5432` |
-| `OLLAMA_URL` | Ollama server URL | `http://localhost:11434` |
+| `HTM_PROVIDERS__LMS__URL` | LM Studio server URL | `http://localhost:1234/v1` |
 
 ## Development Workflow
 
@@ -156,10 +156,10 @@ export HTM_DATABASE__URL="postgresql://postgres@localhost:5432/htm_development"
 bundle install
 
 # 3. Initialize database schema
-rake db_setup
+asgard db setup
 
 # 4. Run tests
-rake test
+asgard test
 
 # 5. Try the basic example
 ruby examples/basic_usage.rb
@@ -171,7 +171,7 @@ HTM uses Minitest for testing:
 
 ```bash
 # Run all tests
-rake test
+asgard test
 
 # Run specific test file
 ruby test/htm_test.rb
@@ -213,34 +213,36 @@ HTM/
 ├── CLAUDE.md                     # AI assistant instructions
 ├── Gemfile
 ├── htm.gemspec
-└── Rakefile                      # Rake tasks
+├── .loki                        # asgard tasks (imports lib/htm/loki/*.loki)
+└── test.loki, examples.loki, doc.loki  # repo-only asgard tasks
 ```
 
 ## Troubleshooting
 
-### Ollama Issues
+### LM Studio Issues
 
 If you encounter embedding errors:
 
 ```bash
-# Verify Ollama is running
-curl http://localhost:11434/api/version
+# Verify the LM Studio server is running
+curl http://localhost:1234/v1/models
 
-# Check if models are available
-ollama list
+# Check if models are downloaded
+lms ls
 
 # Test embedding generation
-curl http://localhost:11434/api/embeddings -d '{"model": "nomic-embed-text", "prompt": "Test"}'
+curl http://localhost:1234/v1/embeddings -H "Content-Type: application/json" \
+  -d '{"model": "text-embedding-nomic-embed-text-v1.5", "input": "Test"}'
 
-# View Ollama logs (macOS)
-# Check Console.app or Activity Monitor
+# Stream LM Studio server logs
+lms log stream
 ```
 
-**Common Ollama Errors:**
+**Common LM Studio Errors:**
 
-- **"connection refused"**: Ollama service is not running. Start Ollama from Applications or via CLI.
-- **"model not found"**: Run `ollama pull nomic-embed-text` to download the model.
-- **Custom URL not working**: Ensure `OLLAMA_URL` environment variable is set correctly.
+- **"connection refused"**: The LM Studio server is not running. Start it with `lms server start` or from the Developer tab in the LM Studio app.
+- **"model not found"**: Run `lms get nomic-embed-text-v1.5` (or `lms get google/gemma-3-4b` for tag extraction) to download the model.
+- **Custom URL not working**: Ensure `HTM_PROVIDERS__LMS__URL` is set correctly and ends in `/v1`.
 
 ### Database Connection Issues
 
@@ -284,7 +286,7 @@ psql htm_development_test -c "CREATE EXTENSION IF NOT EXISTS vector; CREATE EXTE
 
 ## Resources
 
-- **Ollama**: https://ollama.ai/
+- **LM Studio**: https://lmstudio.ai/
 - **RubyLLM**: https://github.com/crmne/ruby_llm
 - **pgvector Docs**: https://github.com/pgvector/pgvector
 - **PostgreSQL Docs**: https://www.postgresql.org/docs/
@@ -295,5 +297,5 @@ psql htm_development_test -c "CREATE EXTENSION IF NOT EXISTS vector; CREATE EXTE
 For issues or questions:
 1. Check `htm_teamwork.md` for design decisions
 2. Review examples in `examples/` directory
-3. Run tests with `rake test` (Minitest framework)
-4. Check Ollama status for embedding issues
+3. Run tests with `asgard test` (Minitest framework)
+4. Check LM Studio server status (`curl http://localhost:1234/v1/models`) for embedding issues

@@ -27,13 +27,30 @@ class HTM
       # @param chunk_size [Integer] Maximum characters per chunk (default: from config or 1024)
       # @param chunk_overlap [Integer] Character overlap between chunks (default: from config or 64)
       def initialize(chunk_size: nil, chunk_overlap: nil)
-        @chunk_size = chunk_size || HTM.configuration.chunk_size
-        @chunk_overlap = chunk_overlap || HTM.configuration.chunk_overlap
+        settings = self.class.settings(chunk_size:, chunk_overlap:)
+        @chunk_size, @chunk_overlap = settings.values_at(:chunk_size, :chunk_overlap)
+        @splitter = Baran::MarkdownSplitter.new(**settings)
+      end
 
-        @splitter = Baran::MarkdownSplitter.new(
-          chunk_size: @chunk_size,
-          chunk_overlap: @chunk_overlap
-        )
+      # Chunk sizes to use: the given ones, falling back to HTM.configuration
+      # for any left nil
+      #
+      # @return [Hash] :chunk_size and :chunk_overlap
+      #
+      def self.settings(**given)
+        config = HTM.configuration
+        { chunk_size: config.chunk_size, chunk_overlap: config.chunk_overlap }.merge(given.compact)
+      end
+
+      # Prepare text for splitting
+      #
+      # @param text [String, nil]
+      # @return [String, nil] text with normalized line endings, or nil when blank
+      #
+      def self.normalize(text)
+        return if text.nil? || text.strip.empty?
+
+        text.gsub(/\r\n?/, "\n")
       end
 
       # Split text into markdown-aware chunks (text only)
@@ -42,16 +59,7 @@ class HTM
       # @return [Array<String>] Array of text chunks
       #
       def chunk(text)
-        return [] if text.nil? || text.strip.empty?
-
-        # Normalize line endings
-        normalized = text.gsub(/\r\n?/, "\n")
-
-        # Use Baran's MarkdownSplitter
-        result = @splitter.chunks(normalized)
-
-        # Extract text from chunk hashes, filter empty
-        result.map { |chunk| chunk[:text].strip }.reject(&:empty?)
+        chunk_with_metadata(text).map { it[:text].strip }.reject(&:empty?)
       end
 
       # Split text and return full chunk data (with cursor positions)
@@ -64,10 +72,7 @@ class HTM
       # @return [Array<Hash>] Array of chunk hashes with :text and :cursor
       #
       def chunk_with_metadata(text)
-        return [] if text.nil? || text.strip.empty?
-
-        # Normalize line endings
-        normalized = text.gsub(/\r\n?/, "\n")
+        normalized = self.class.normalize(text) or return []
 
         # Use Baran's MarkdownSplitter - returns [{text:, cursor:}, ...]
         @splitter.chunks(normalized)

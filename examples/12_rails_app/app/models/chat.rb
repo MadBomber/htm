@@ -7,7 +7,7 @@ class Chat < ApplicationRecord
   # This allows using models that may not be in RubyLLM's local registry
   def to_llm
     model_record = model_association
-    api_provider = map_provider_for_api(model_record.provider)
+    api_provider = model_record.provider.to_sym
 
     Rails.logger.info "Chat#to_llm: provider=#{model_record.provider} -> #{api_provider}, model=#{model_record.model_id}"
 
@@ -21,16 +21,5 @@ class Chat < ApplicationRecord
     @chat.reset_messages!
     messages_association.each { |msg| @chat.add_message(msg.to_llm) }
     setup_persistence_callbacks
-  end
-
-  private
-
-  # Map display providers to RubyLLM API providers
-  # LM Studio uses OpenAI-compatible API
-  def map_provider_for_api(provider)
-    case provider.to_s
-    when 'lmstudio' then :openai
-    else provider.to_sym
-    end
   end
 end

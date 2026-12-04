@@ -182,4 +182,25 @@ class CircuitBreakerTest < Minitest::Test
     assert_equal 5, default_breaker.stats[:failure_threshold]
     assert_equal 60, default_breaker.stats[:reset_timeout]
   end
+
+  # Status value object
+
+  def test_status_tally_failure_counts_and_clears_successes
+    status = HTM::CircuitBreaker::Status.new(:closed, 1, 2, nil)
+
+    assert_equal 2, status.tally_failure
+    assert_equal 0, status.success_count
+    assert_kind_of Time, status.last_failure_time
+  end
+
+  def test_status_success_closes_only_after_enough_successes
+    status = HTM::CircuitBreaker::Status.new(:half_open, 4, 0, Time.now)
+
+    refute status.success_closes?(2)
+    assert status.in?(:half_open)
+    assert status.success_closes?(2)
+    assert status.in?(:closed)
+    assert_equal 0, status.failure_count
+    assert_equal 0, status.success_count
+  end
 end

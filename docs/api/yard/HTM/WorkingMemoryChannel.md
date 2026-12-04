@@ -43,10 +43,25 @@ channel.stop_listening
 Prefix used for all PostgreSQL channel names
 - **`@return`** [String]
 
-## Attributes
-### `notifications_received` [R] <a id="attribute-i-notifications_received"></a> <a id="notifications_received-instance_method"></a>
-Number of notifications received since channel was created
+### `MAX_CHANNEL_BYTES` <a id="constant-MAX_CHANNEL_BYTES"></a> <a id="MAX_CHANNEL_BYTES-constant"></a>
+PostgreSQL identifier limit (NAMEDATALEN - 1); pg_notify rejects longer
+channels
 - **`@return`** [Integer]
+
+### `MAX_GROUP_NAME_LENGTH` <a id="constant-MAX_GROUP_NAME_LENGTH"></a> <a id="MAX_GROUP_NAME_LENGTH-constant"></a>
+Longest group name that fits in a channel name
+- **`@return`** [Integer]
+
+### `STOP_KEY` <a id="constant-STOP_KEY"></a> <a id="STOP_KEY-constant"></a>
+Thread-local key the listener thread checks to know it should stop
+
+## Public Class Methods
+### Subscribing
+#### `stop_thread(thread)` <a id="method-c-stop_thread"></a> <a id="stop_thread-class_method"></a>
+Asks a listener thread to stop, waits up to 0.5 seconds for it to exit
+cleanly, then kills it if it is still running.
+- **`@param`** `thread` [Thread] Listener thread started by {#start_listening}
+- **`@return`** [void]
 
 ## Public Instance Methods
 ### Publishing
@@ -153,6 +168,7 @@ characters replaced by underscores to ensure PostgreSQL compatibility.
 - **`@option`** `db_config[:password]` [String] Database password (optional)
 - **`@param`** `group_name` [String] Name of the robot group (used to create unique channel)
 - **`@param`** `db_config` [Hash] PostgreSQL connection configuration hash
+- **`@raise`** [ArgumentError] if the group name is longer than {MAX_GROUP_NAME_LENGTH} characters
 - **`@return`** [WorkingMemoryChannel] a new instance of WorkingMemoryChannel
 
 **`@example`**
@@ -160,3 +176,7 @@ characters replaced by underscores to ensure PostgreSQL compatibility.
 db_config = { host: 'localhost', port: 5432, dbname: 'htm_dev', user: 'postgres' }
 channel = HTM::WorkingMemoryChannel.new('customer-support', db_config)
 ```
+
+#### `notifications_received()` <a id="method-i-notifications_received"></a> <a id="notifications_received-instance_method"></a>
+Number of notifications received since channel was created
+- **`@return`** [Integer]

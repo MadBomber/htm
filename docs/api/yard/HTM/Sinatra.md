@@ -30,3 +30,15 @@ class MyApp < Sinatra::Base
   end
 end
 ```
+
+## Public Class Methods
+### `configure!(logger: nil)` <a id="method-c-configure-21"></a> <a id="configure!-class_method"></a>
+Configures HTM for a Sinatra app: the app's logger when one is given, and
+Sidekiq for background jobs when it is loaded (threads otherwise)
+- **`@param`** `logger` [Logger, nil] Logger HTM should write to
+
+### `connect!()` <a id="method-c-connect-21"></a> <a id="connect!-class_method"></a>
+Establishes the initial connection (Sequel handles pooling automatically)
+
+### `job_backend()` <a id="method-c-job_backend"></a> <a id="job_backend-class_method"></a>
+:sidekiq when Sidekiq is loaded, :thread otherwise

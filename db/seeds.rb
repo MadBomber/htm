@@ -6,19 +6,19 @@
 # and creates memory nodes with embeddings and tags.
 #
 # Configuration is read from environment variables:
-#   HTM_EMBEDDING__PROVIDER - Embedding provider (default: ollama)
-#   HTM_EMBEDDING__MODEL - Embedding model (default: nomic-embed-text)
+#   HTM_EMBEDDING__PROVIDER - Embedding provider (default: lms)
+#   HTM_EMBEDDING__MODEL - Embedding model (default: text-embedding-nomic-embed-text-v1.5)
 #   HTM_EMBEDDING__DIMENSIONS - Embedding dimensions (default: 768)
-#   HTM_TAG__PROVIDER - Tag extraction provider (default: ollama)
-#   HTM_TAG__MODEL - Tag extraction model (default: gemma3)
-#   HTM_PROVIDERS__OLLAMA__URL - Ollama server URL (default: http://localhost:11434)
+#   HTM_TAG__PROVIDER - Tag extraction provider (default: lms)
+#   HTM_TAG__MODEL - Tag extraction model (default: google/gemma-3-4b)
+#   HTM_PROVIDERS__LMS__URL - LM Studio server URL (default: http://localhost:1234/v1)
 #   HTM_EMBEDDING__TIMEOUT - Embedding generation timeout in seconds (default: 120)
 #   HTM_TAG__TIMEOUT - Tag generation timeout in seconds (default: 180)
 #   HTM_CONNECTION_TIMEOUT - LLM connection timeout in seconds (default: 30)
 #   HTM_DATABASE__URL - Database connection URL
 #
 # Usage:
-#   rake htm:db:seed
+#   asgard db seed
 #   # or
 #   ruby -r ./lib/htm -e "load 'db/seeds.rb'"
 
@@ -30,11 +30,11 @@ puts "=" * 80
 puts
 
 # Configure HTM using environment variables or defaults
-embedding_provider = (ENV['HTM_EMBEDDING__PROVIDER'] || 'ollama').to_sym
-embedding_model = ENV['HTM_EMBEDDING__MODEL'] || 'nomic-embed-text'
+embedding_provider = (ENV['HTM_EMBEDDING__PROVIDER'] || 'lms').to_sym
+embedding_model = ENV['HTM_EMBEDDING__MODEL'] || 'text-embedding-nomic-embed-text-v1.5'
 embedding_dimensions = (ENV['HTM_EMBEDDING__DIMENSIONS'] || '768').to_i
-tag_provider = (ENV['HTM_TAG__PROVIDER'] || 'ollama').to_sym
-tag_model = ENV['HTM_TAG__MODEL'] || 'gemma3'
+tag_provider = (ENV['HTM_TAG__PROVIDER'] || 'lms').to_sym
+tag_model = ENV['HTM_TAG__MODEL'] || 'google/gemma-3-4b'
 embedding_timeout = (ENV['HTM_EMBEDDING__TIMEOUT'] || '120').to_i
 tag_timeout = (ENV['HTM_TAG__TIMEOUT'] || '180').to_i
 connection_timeout = (ENV['HTM_CONNECTION_TIMEOUT'] || '60').to_i
@@ -57,7 +57,7 @@ HTM.configure do |c|
   c.embedding.timeout = embedding_timeout
   c.tag.timeout = tag_timeout
   c.connection_timeout = connection_timeout
-  c.providers.ollama.url = ENV['HTM_PROVIDERS__OLLAMA__URL'] if ENV['HTM_PROVIDERS__OLLAMA__URL']
+  c.providers.lms.url = ENV['HTM_PROVIDERS__LMS__URL'] if ENV['HTM_PROVIDERS__LMS__URL']
   c.reset_to_defaults  # Apply default implementations with configured settings
 end
 

@@ -2,6 +2,11 @@
 Gemfile.lock
 *.gem
 *.rbc
+
+notes/
+_notes.txt
+_notes.md
+
 /.config
 /coverage/
 /InstalledFiles
@@ -73,3 +78,9 @@ config/htm.local.yml
 # Editor and manual backup files
 *.bak
 *.bak[0-9]*
+
+# asgard quality gate output
+*_output.txt
+
+# asgard tags graph default output
+tags_graph.html

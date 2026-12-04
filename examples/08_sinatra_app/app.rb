@@ -10,7 +10,7 @@
 # - Thread-safe concurrent request handling
 #
 # Prerequisites:
-# 1. Set up examples database: rake examples:setup
+# 1. Set up examples database: asgard examples setup
 # 2. Install dependencies: cd examples/08_sinatra_app && bundle install
 #
 # Usage:
@@ -19,7 +19,7 @@
 #
 # Environment:
 #   REDIS_URL - Redis connection URL (for Sidekiq, default: redis://localhost:6379/0)
-#   OLLAMA_URL - Ollama server URL (default: http://localhost:11434)
+#   HTM_PROVIDERS__LMS__URL - LM Studio server URL (default: http://localhost:1234/v1)
 #
 
 require 'sinatra'

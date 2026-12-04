@@ -27,6 +27,32 @@ class HTM
   # @see ADR-016: Async Embedding and Tag Generation
   #
   module JobAdapter
+    # One job to run: the job class and the keyword arguments for its perform
+    Job = Data.define(:job_class, :params) do
+      # @return [String] the job class name
+      def name = job_class.name
+
+      # Run the job now, logging (not raising) any failure
+      #
+      # @param label [String] how the job was run, for the log ("Inline", "Fiber", ...)
+      # @return [Object] the job's result
+      #
+      def run(label)
+        job_class.perform(**params)
+      rescue StandardError => e
+        HTM.logger.error "#{label} job #{name} failed: #{e.class.name} - #{e.message}"
+      end
+    end
+
+    # Backend name => method that enqueues one Job with it
+    BACKENDS = {
+      active_job: :enqueue_active_job,
+      sidekiq: :enqueue_sidekiq,
+      inline: :enqueue_inline,
+      thread: :enqueue_thread,
+      fiber: :enqueue_fiber
+    }.freeze
+
     class << self
       # Enqueue a background job using the configured backend
       #
@@ -37,82 +63,8 @@ class HTM
       # @raise [HTM::Error] If job backend is unknown
       #
       def enqueue(job_class, **params)
-        backend = HTM.configuration.job_backend
-
-        case backend
-        when :active_job
-          enqueue_active_job(job_class, **params)
-        when :sidekiq
-          enqueue_sidekiq(job_class, **params)
-        when :inline
-          enqueue_inline(job_class, **params)
-        when :thread
-          enqueue_thread(job_class, **params)
-        when :fiber
-          enqueue_fiber(job_class, **params)
-        else
-          raise HTM::Error, "Unknown job backend: #{backend}. Supported backends: :active_job, :sidekiq, :inline, :thread, :fiber"
-        end
+        dispatch(Job.new(job_class:, params:), HTM.configuration.job_backend)
       end
-
-      private
-
-      # Enqueue job using ActiveJob (Rails)
-      def enqueue_active_job(job_class, **params)
-        unless defined?(ActiveJob)
-          raise HTM::Error, "ActiveJob is not available. Add 'activejob' gem or use a different backend."
-        end
-
-        # Convert job class to ActiveJob if needed
-        active_job_class = to_active_job_class(job_class)
-        active_job_class.perform_later(**params)
-      end
-
-      # Enqueue job using Sidekiq directly
-      def enqueue_sidekiq(job_class, **params)
-        unless defined?(Sidekiq)
-          raise HTM::Error, "Sidekiq is not available. Add 'sidekiq' gem or use a different backend."
-        end
-
-        # Convert job class to Sidekiq worker if needed
-        sidekiq_class = to_sidekiq_worker(job_class)
-
-        # Sidekiq 7.x requires native JSON types - convert symbol keys to strings
-        json_params = params.transform_keys(&:to_s)
-        sidekiq_class.perform_async(json_params)
-      end
-
-      # Execute job inline (synchronously)
-      def enqueue_inline(job_class, **params)
-        job_class.perform(**params)
-      rescue StandardError => e
-        HTM.logger.error "Inline job #{job_class.name} failed: #{e.class.name} - #{e.message}"
-      end
-
-      # Execute job in background thread (legacy)
-      def enqueue_thread(job_class, **params)
-        Thread.new do
-          job_class.perform(**params)
-        rescue StandardError => e
-          HTM.logger.error "Thread job #{job_class.name} failed: #{e.class.name} - #{e.message}"
-        end
-      rescue StandardError => e
-        HTM.logger.error "Failed to start thread for #{job_class.name}: #{e.message}"
-      end
-
-      # Execute job using async gem (fiber-based concurrency)
-      # Non-blocking for I/O-bound operations like LLM API calls
-      def enqueue_fiber(job_class, **params)
-        Async do
-          job_class.perform(**params)
-        rescue StandardError => e
-          HTM.logger.error "Fiber job #{job_class.name} failed: #{e.class.name} - #{e.message}"
-        end
-      rescue StandardError => e
-        HTM.logger.error "Failed to start fiber for #{job_class.name}: #{e.message}"
-      end
-
-      public
 
       # Execute multiple jobs in parallel using fibers
       # Best for I/O-bound jobs like LLM API calls
@@ -129,39 +81,82 @@ class HTM
       def enqueue_parallel(jobs)
         return if jobs.empty?
 
+        pending = jobs.map { |job_class, params| Job.new(job_class:, params:) }
         backend = HTM.configuration.job_backend
+        return enqueue_parallel_fiber(pending) if backend == :fiber
 
-        case backend
-        when :fiber
-          enqueue_parallel_fiber(jobs)
-        when :inline
-          # Run sequentially for inline backend
-          jobs.each { |job_class, params| enqueue_inline(job_class, **params) }
-        else
-          # For other backends, enqueue each job separately
-          jobs.each { |job_class, params| enqueue(job_class, **params) }
-        end
+        # Inline runs them one after another; other backends enqueue each job separately
+        pending.each { dispatch(it, backend) }
       end
 
       private
 
+      # Enqueue a job with the named backend
+      #
+      # @raise [HTM::Error] If the backend is unknown
+      def dispatch(job, backend)
+        method_name = BACKENDS.fetch(backend) do
+          raise HTM::Error, "Unknown job backend: #{backend}. Supported backends: :active_job, :sidekiq, :inline, :thread, :fiber"
+        end
+        send(method_name, job)
+      end
+
+      # Enqueue job using ActiveJob (Rails)
+      def enqueue_active_job(job)
+        unless defined?(ActiveJob)
+          raise HTM::Error, "ActiveJob is not available. Add 'activejob' gem or use a different backend."
+        end
+
+        # Convert job class to ActiveJob if needed
+        active_job_class = to_active_job_class(job.job_class)
+        active_job_class.perform_later(**job.params)
+      end
+
+      # Enqueue job using Sidekiq directly
+      def enqueue_sidekiq(job)
+        unless defined?(Sidekiq)
+          raise HTM::Error, "Sidekiq is not available. Add 'sidekiq' gem or use a different backend."
+        end
+
+        # Convert job class to Sidekiq worker if needed
+        sidekiq_class = to_sidekiq_worker(job.job_class)
+
+        # Sidekiq 7.x requires native JSON types - convert symbol keys to strings
+        sidekiq_class.perform_async(job.params.transform_keys(&:to_s))
+      end
+
+      # Execute job inline (synchronously)
+      def enqueue_inline(job) = job.run('Inline')
+
+      # Execute job in background thread (legacy)
+      def enqueue_thread(job)
+        Thread.new { job.run('Thread') }
+      rescue StandardError => e
+        HTM.logger.error "Failed to start thread for #{job.name}: #{e.message}"
+      end
+
+      # Execute job using async gem (fiber-based concurrency)
+      # Non-blocking for I/O-bound operations like LLM API calls
+      def enqueue_fiber(job)
+        Async { job.run('Fiber') }
+      rescue StandardError => e
+        HTM.logger.error "Failed to start fiber for #{job.name}: #{e.message}"
+      end
+
       # Execute multiple jobs in parallel using async fibers
       def enqueue_parallel_fiber(jobs)
-        Async do |_task|
+        Async do
           barrier = Async::Barrier.new
-
-          jobs.each do |job_class, params|
-            barrier.async do
-              job_class.perform(**params)
-            rescue StandardError => e
-              HTM.logger.error "Parallel fiber job #{job_class.name} failed: #{e.class.name} - #{e.message}"
-            end
-          end
-
+          jobs.each { start_in(barrier, it) }
           barrier.wait
         end
       rescue StandardError => e
         HTM.logger.error "Failed to start parallel fibers: #{e.message}"
+      end
+
+      # Start one job as a fiber under the barrier
+      def start_in(barrier, job)
+        barrier.async { job.run('Parallel fiber') }
       end
 
       # Convert HTM job class to ActiveJob class

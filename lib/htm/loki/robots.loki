@@ -1,0 +1,63 @@
+# frozen_string_literal: true
+
+# HTM robot team tasks: asgard robots SUBCOMMAND
+#
+# The robot_lab teams that maintain long-term memory (see
+# docs/guides/robot-teams.md). TEAMS are any of tag_curator, consolidator,
+# contradiction_detector, archivist; none means robots.teams from the config.
+#
+#   asgard robots work                 # constant attention, until Ctrl-C
+#   asgard robots once tag_curator     # one batch per team, then exit
+#   asgard robots status               # cases waiting per team
+
+require_relative "../loki"
+
+class HTMRobotsCommands < Tasks
+  include HTM::LokiSupport
+
+  desc "work [TEAMS...]", "Keep the robot teams working on memory until interrupted (Ctrl-C)"
+  def work(*teams)
+    htm_robots do |robots|
+      stopping = false
+      %w[INT TERM].each { |sig| trap(sig) { stopping = true } }
+      puts "Robot teams at work: #{robots.teams(names(teams)).map(&:slug).join(', ')} (Ctrl-C to stop)"
+      sup = robots.run_until(-> { stopping }, names: names(teams))
+      puts "Stopped after #{sup.cycles} cycles."
+    end
+  end
+
+  desc "once [TEAMS...]", "Give each robot team one batch, then exit"
+  def once(*teams)
+    htm_robots do |robots|
+      handled = robots.supervisor(names(teams)).cycle
+      puts "Handled #{handled} cases."
+    end
+  end
+
+  desc "status [TEAMS...]", "Show how many cases wait for each robot team (SQL only, no LLM calls)"
+  def status(*teams)
+    htm_robots do |robots|
+      robots.status(names(teams), limit: 1000).each do |slug, count|
+        puts format("  %<slug>-24s %<count>s", slug: slug, count: count >= 1000 ? "1000+" : count)
+      end
+    end
+  end
+
+  no_commands do
+    def names(teams) = teams.empty? ? nil : teams
+
+    # Connects HTM and yields HTM::Robots; an unknown team name ends the task cleanly
+    def htm_robots
+      admin = htm_admin
+      admin.connect!
+      yield HTM::Robots
+    rescue ArgumentError => e
+      abort e.message
+    end
+  end
+end
+
+class Tasks
+  desc "robots SUBCOMMAND", "HTM robot teams: work, once, status"
+  subcommand "robots", HTMRobotsCommands
+end

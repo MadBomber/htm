@@ -53,8 +53,8 @@ class HTM
   # - Invalid YAML syntax in config file
   #
   # @example
-  #   HTM_ENV=staginr rake htm:db:create  # => raises ConfigurationError
-  #   HTM_ENV=defaults rake htm:db:setup  # => raises ConfigurationError
+  #   HTM_ENV=staginr asgard db create  # => raises ConfigurationError
+  #   HTM_ENV=defaults asgard db setup  # => raises ConfigurationError
   #
   class ConfigurationError < Error; end
 
@@ -133,8 +133,8 @@ class HTM
 
   # Raised when a database query exceeds the configured timeout
   #
-  # Default timeout is 30 seconds. Configure via db_query_timeout parameter
-  # when initializing HTM.
+  # Default timeout is 30 seconds. Configure with database.statement_timeout
+  # (HTM.configure or HTM_DATABASE__STATEMENT_TIMEOUT).
   #
   # @example Handling timeout
   #   begin

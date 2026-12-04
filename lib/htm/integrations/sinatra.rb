@@ -43,6 +43,8 @@ class HTM
   #   end
   #
   module Sinatra
+    # Request helpers mixed into a Sinatra app by register_htm: one HTM
+    # instance per request, plus remember/recall shortcuts and a JSON helper
     module Helpers
       # Initialize HTM instance for current request
       #
@@ -135,61 +137,71 @@ class HTM
       def ensure_connection!
         # Sequel handles connection pooling automatically
         # Just verify the connection is available
-        unless HTM.db
-          HTM::SequelConfig.establish_connection!
-        end
+        HTM::SequelConfig.establish_connection! unless HTM.db
       rescue StandardError => e
-        HTM.logger.error "Failed to ensure connection: #{e.class} - #{e.message}"
+        HTM.logger.error "Failed to ensure connection: #{error_summary(e)}"
         raise
       end
+
+      # "Class - message" for a logged error
+      def error_summary(error) = "#{error.class} - #{error.message}"
+    end
+
+    # Configures HTM for a Sinatra app: the app's logger when one is given,
+    # and Sidekiq for background jobs when it is loaded (threads otherwise)
+    #
+    # @param logger [Logger, nil] Logger HTM should write to
+    def self.configure!(logger: nil)
+      HTM.configure do |config|
+        config.logger = logger if logger
+        config.job.backend = job_backend
+      end
+    end
+
+    # :sidekiq when Sidekiq is loaded, :thread otherwise
+    def self.job_backend = defined?(::Sidekiq) ? :sidekiq : :thread
+
+    # Establishes the initial connection (Sequel handles pooling automatically)
+    def self.connect!
+      Middleware.store_config!
+      HTM::SequelConfig.establish_connection!
+      HTM.logger.info "HTM database connection established"
+    rescue StandardError => e
+      HTM.logger.error "Failed to establish HTM database connection: #{e.message}"
+      raise
     end
   end
 end
 
 # Extend Sinatra::Base with HTM registration helper
 module ::Sinatra
+  # Sinatra's base application class, reopened to add register_htm
   class Base
     # Register HTM with Sinatra application
     #
     # Automatically configures HTM for Sinatra apps:
     # - Adds helpers
     # - Adds middleware
-    # - Configures logger
+    # - Configures the logger (when given) and the job backend
     #
     # @example
     #   class MyApp < Sinatra::Base
-    #     register_htm
+    #     set :logger, Logger.new($stdout)
+    #     register_htm logger: logger
     #
     #     post '/remember' do
     #       remember(params[:content])
     #     end
     #   end
     #
-    def self.register_htm
+    # @param logger [Logger, nil] Logger for HTM; nil leaves HTM's own
+    #
+    def self.register_htm(logger: nil)
       helpers HTM::Sinatra::Helpers
       use HTM::Sinatra::Middleware
 
-      # Configure HTM with Sinatra logger
-      HTM.configure do |config|
-        config.logger = logger if respond_to?(:logger)
-
-        # Use Sidekiq if available, otherwise thread-based
-        config.job.backend = if defined?(::Sidekiq)
-                               :sidekiq
-                             else
-                               :thread
-                             end
-      end
-
-      # Establish initial connection (Sequel handles pooling automatically)
-      begin
-        HTM::Sinatra::Middleware.store_config!
-        HTM::SequelConfig.establish_connection!
-        HTM.logger.info "HTM database connection established"
-      rescue StandardError => e
-        HTM.logger.error "Failed to establish HTM database connection: #{e.message}"
-        raise
-      end
+      HTM::Sinatra.configure!(logger:)
+      HTM::Sinatra.connect!
 
       HTM.logger.info "HTM registered with Sinatra application"
     end

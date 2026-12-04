@@ -35,7 +35,7 @@ class IntegrationTest < Minitest::Test
     end
   end
 
-  def test_htm_initializes_with_ollama
+  def test_htm_initializes_with_lms
     assert_instance_of HTM, @htm
     refute_nil @htm.robot_id
     assert_equal "Test Robot", @htm.robot_name
@@ -43,7 +43,7 @@ class IntegrationTest < Minitest::Test
 
   def test_working_memory_tracking
     # Add a node and check working memory
-    @htm.remember("Working memory test with Ollama embeddings")
+    @htm.remember("Working memory test with LM Studio embeddings")
 
     # Check working memory stats
     assert @htm.working_memory.node_count.positive?
@@ -353,6 +353,17 @@ class IntegrationTest < Minitest::Test
     results = @htm.long_term_memory.search_by_tags(tags: ["database:postgresql"])
 
     assert(results.any? { |r| r['content']&.include?('PostgreSQL') })
+  end
+
+  def test_search_by_tags_matching_all_tags
+    @htm.remember("PostgreSQL with Ruby", tags: ["database:postgresql", "programming:ruby"])
+    @htm.remember("PostgreSQL alone", tags: ["database:postgresql"])
+
+    results = @htm.long_term_memory.search_by_tags(tags: ["database:postgresql", "programming:ruby"], match: :all)
+    contents = results.map { |r| r['content'] }
+
+    assert_includes contents, "PostgreSQL with Ruby"
+    refute_includes contents, "PostgreSQL alone"
   end
 
   def test_popular_tags

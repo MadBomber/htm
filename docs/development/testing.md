@@ -53,7 +53,7 @@ HTM uses **Minitest** as its testing framework. The test suite is organized into
 
 - Slower execution (seconds)
 - Requires PostgreSQL
-- Requires Ollama for embeddings
+- Requires a running LM Studio server for embeddings (tests skip when it is down)
 - Tests real-world scenarios
 - Tests database interactions
 
@@ -75,8 +75,11 @@ HTM uses **Minitest** as its testing framework. The test suite is organized into
 ### Run All Tests
 
 ```bash
-# Using Rake (recommended)
-rake test
+# Using asgard (recommended): always runs against htm_test
+asgard test
+
+# One file, or matching tests
+asgard test test/tag_service_test.rb -n /parent/
 
 # Using Ruby directly
 ruby -Ilib:test test/**/*_test.rb
@@ -92,7 +95,7 @@ HTMTest
   ...
 
 IntegrationTest
-  test_htm_initializes_with_ollama                PASS (0.15s)
+  test_htm_initializes_with_lms                   PASS (0.15s)
   test_add_node_with_embedding                    PASS (0.32s)
   ...
 
@@ -127,7 +130,7 @@ ruby test/integration_test.rb -n /embedding/
 
 ```bash
 # Verbose output
-rake test TESTOPTS="-v"
+asgard test_verbose
 
 # Show test names as they run
 ruby test/htm_test.rb -v
@@ -137,7 +140,7 @@ ruby test/htm_test.rb -v
 
 ```bash
 # Run with debug output
-DEBUG=1 rake test
+DEBUG=1 asgard test
 
 # Run with Ruby debugger
 ruby -r debug test/htm_test.rb
@@ -282,26 +285,31 @@ For testing without external dependencies:
 ```ruby
 class EmbeddingServiceTest < Minitest::Test
   def test_generates_embedding_vector
-    service = HTM::EmbeddingService.new(:ollama, model: 'gpt-oss')
+    # Skip if the LM Studio server is not available
+    skip "LM Studio not running" unless lms_available?
 
-    # Skip if Ollama is not available
-    skip "Ollama not running" unless ollama_available?
+    HTM.configure do |config|
+      config.embedding.provider = :lms
+      config.embedding.model = 'text-embedding-nomic-embed-text-v1.5'
+    end
 
-    embedding = service.generate_embedding("test text")
+    result = HTM::EmbeddingService.generate("test text")
+    embedding = result[:embedding]
 
     assert_instance_of Array, embedding
-    assert_equal 1536, embedding.length
+    assert_equal 768, result[:dimension]
     assert embedding.all? { |v| v.is_a?(Float) }
   end
 
   private
 
-  def ollama_available?
+  # test/test_helper.rb defines an equivalent lms_available? helper
+  def lms_available?
     require 'net/http'
-    uri = URI('http://localhost:11434/api/version')
+    uri = URI('http://localhost:1234/v1/models')
     response = Net::HTTP.get_response(uri)
     response.is_a?(Net::HTTPSuccess)
-  rescue
+  rescue StandardError
     false
   end
 end
@@ -495,7 +503,7 @@ end
 
 ```bash
 # Generate coverage report
-rake test:coverage
+asgard test
 
 # View report
 open coverage/index.html
@@ -535,7 +543,10 @@ jobs:
           ruby-version: 3.3
           bundler-cache: true
       - name: Run tests
-        run: bundle exec rake test
+        env:
+          HTM_ENV: test
+          HTM_DATABASE__URL: postgresql://postgres:testpass@localhost:5432/htm_test
+        run: bundle exec ruby -Ilib:test -e 'Dir["test/**/*_test.rb"].each { require File.expand_path(it) }'
 ```
 
 ### CI Requirements

@@ -45,9 +45,48 @@ class HTM
     # @return [Integer]
     MAX_GROUP_NAME_LENGTH = MAX_CHANNEL_BYTES - CHANNEL_PREFIX.length - 1
 
-    # Number of notifications received since channel was created
-    # @return [Integer]
-    attr_reader :notifications_received
+    # Thread-safe registry of change callbacks. Decodes each notification
+    # payload, counts it, and passes it to every registered callback.
+    class Subscribers
+      # Number of notifications dispatched so far
+      # @return [Integer]
+      attr_reader :received
+
+      def initialize
+        @callbacks = []
+        @received  = 0
+        @mutex     = Mutex.new
+      end
+
+      # Registers a callback for (event, node_id, robot_id)
+      #
+      # @return [void]
+      #
+      def add(callback)
+        @mutex.synchronize { @callbacks << callback }
+      end
+
+      # Decodes a JSON notification payload and calls every callback with it.
+      # Logs and ignores a payload that is not valid JSON.
+      #
+      # @param payload [String] JSON payload from pg_notify
+      # @return [void]
+      #
+      def dispatch(payload)
+        data = JSON.parse(payload, symbolize_names: true)
+        args = [data[:event].to_sym, data[:node_id], data[:robot_id]]
+
+        @mutex.synchronize do
+          @received += 1
+          @callbacks.each { it.call(*args) }
+        end
+      rescue JSON::ParserError => e
+        HTM.logger.error "Invalid notification payload: #{e.message}"
+      end
+    end
+
+    # Thread-local key the listener thread checks to know it should stop
+    STOP_KEY = :htm_wm_stop_requested
 
     # Creates a new working memory channel for a robot group.
     #
@@ -68,20 +107,22 @@ class HTM
     #   channel = HTM::WorkingMemoryChannel.new('customer-support', db_config)
     #
     def initialize(group_name, db_config)
-      @group_name             = group_name
-      @channel                = "#{CHANNEL_PREFIX}_#{group_name.gsub(/[^a-z0-9_]/i, '_')}"
+      @channel = "#{CHANNEL_PREFIX}_#{group_name.gsub(/[^a-z0-9_]/i, '_')}"
       if @channel.bytesize > MAX_CHANNEL_BYTES
         raise ArgumentError,
               "Robot group name is too long (#{group_name.length} characters); " \
               "the maximum is #{MAX_GROUP_NAME_LENGTH} so the PostgreSQL channel name fits in #{MAX_CHANNEL_BYTES} bytes"
       end
-      @db_config              = db_config
-      @listeners              = []
-      @listen_thread          = nil
-      @stop_requested         = false
-      @notifications_received = 0
-      @mutex                  = Mutex.new
+      @db_config     = db_config
+      @subscribers   = Subscribers.new
+      @listen_thread = nil
     end
+
+    # Number of notifications received since channel was created
+    #
+    # @return [Integer]
+    #
+    def notifications_received = @subscribers.received
 
     # @!group Publishing
 
@@ -135,7 +176,7 @@ class HTM
     #   end
     #
     def on_change(&callback)
-      @mutex.synchronize { @listeners << callback }
+      @subscribers.add(callback)
     end
 
     # Starts listening for notifications in a background thread.
@@ -151,10 +192,7 @@ class HTM
     #   puts "Listening: #{channel.listening?}"  # => true
     #
     def start_listening
-      @stop_requested = false
-      @listen_thread  = Thread.new do
-        listen_loop
-      end
+      @listen_thread = Thread.new { listen_loop }
       @listen_thread.abort_on_exception = true
       @listen_thread
     end
@@ -172,11 +210,21 @@ class HTM
     #   puts "Listening: #{channel.listening?}"  # => false
     #
     def stop_listening
-      @stop_requested = true
-      # Give the thread a moment to exit cleanly
-      @listen_thread&.join(0.5)
-      @listen_thread&.kill if @listen_thread&.alive?
+      thread = @listen_thread
       @listen_thread = nil
+      self.class.stop_thread(thread) if thread
+    end
+
+    # Asks a listener thread to stop, waits up to 0.5 seconds for it to exit
+    # cleanly, then kills it if it is still running.
+    #
+    # @param thread [Thread] Listener thread started by {#start_listening}
+    # @return [void]
+    #
+    def self.stop_thread(thread)
+      thread[STOP_KEY] = true
+      thread.join(0.5)
+      thread.kill if thread.alive?
     end
 
     # @!endgroup
@@ -220,14 +268,14 @@ class HTM
       conn = PG.connect(@db_config)
       conn.exec("LISTEN #{conn.escape_identifier(@channel)}")
 
-      until @stop_requested
-        # Wait for notification with timeout (allows checking @stop_requested)
+      until stop_requested?
+        # Wait for notification with timeout (allows checking for a stop request)
         conn.wait_for_notify(0.5) do |_channel, _pid, payload|
-          handle_notification(payload)
+          @subscribers.dispatch(payload)
         end
       end
     rescue PG::Error => e
-      unless @stop_requested
+      unless stop_requested?
         HTM.logger.error "WorkingMemoryChannel error: #{e.message}"
         sleep 1
         retry
@@ -236,22 +284,11 @@ class HTM
       conn&.close
     end
 
-    def handle_notification(payload)
-      data = JSON.parse(payload, symbolize_names: true)
-
-      @mutex.synchronize do
-        @notifications_received += 1
-        @listeners.each do |callback|
-          callback.call(
-            data[:event].to_sym,
-            data[:node_id],
-            data[:robot_id]
-          )
-        end
-      end
-    rescue JSON::ParserError => e
-      HTM.logger.error "Invalid notification payload: #{e.message}"
-    end
+    # Whether {#stop_listening} has asked the current listener thread to stop
+    #
+    # @return [Boolean]
+    #
+    def stop_requested? = Thread.current[STOP_KEY] == true
 
     def with_connection
       conn = PG.connect(@db_config)

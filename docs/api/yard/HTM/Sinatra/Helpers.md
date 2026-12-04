@@ -4,6 +4,9 @@
 | --- | --- |
 | **Defined in** | lib/htm/integrations/sinatra.rb |
 
+Request helpers mixed into a Sinatra app by register_htm: one HTM instance per
+request, plus remember/recall shortcuts and a JSON helper
+
 ## Public Instance Methods
 ### `htm()` <a id="method-i-htm"></a> <a id="htm-instance_method"></a>
 Get current HTM instance

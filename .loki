@@ -1,0 +1,27 @@
+# frozen_string_literal: true
+
+# htm — Hierarchical Temporal Memory for LLM robots (PostgreSQL + pgvector).
+#
+# Shared development tasks (gem lifecycle, quality gates, git, docs) come
+# from the sibling dev repository; import_up walks up until it finds it.
+
+import_up "dev/.loki"
+
+# HTM's own tasks (db, enrich, files, tags), imported the way a host
+# application imports them, from this working copy's lib/ rather than an
+# installed htm gem.
+$LOAD_PATH.unshift(File.expand_path("lib", __dir__)) unless $LOAD_PATH.include?(File.expand_path("lib", __dir__))
+require "htm/loki"
+import "#{Asgard.glob_escape(HTM.loki_dir)}/*.loki"
+
+# Repo-only tasks, defined after the shared ones they replace or extend:
+# the test suite against htm_test, the examples, and the API docs.
+import "test.loki"
+import "examples.loki"
+import "doc.loki"
+
+class Tasks
+  @@gem_name ||= "htm" # rubocop:disable Style/ClassVars -- asgard shares settings through class variables
+
+  header "htm v#{gem_version} — hierarchical temporal memory for LLM robots"
+end

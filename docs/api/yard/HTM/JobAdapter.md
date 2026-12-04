@@ -31,6 +31,10 @@ end
 HTM::JobAdapter.enqueue(HTM::Jobs::GenerateEmbeddingJob, node_id: 123)
 ```
 
+## Constants
+### `BACKENDS` <a id="constant-BACKENDS"></a> <a id="BACKENDS-constant"></a>
+Backend name => method that enqueues one Job with it
+
 ## Public Class Methods
 ### `enqueue(job_class, **params)` <a id="method-c-enqueue"></a> <a id="enqueue-class_method"></a>
 Enqueue a background job using the configured backend

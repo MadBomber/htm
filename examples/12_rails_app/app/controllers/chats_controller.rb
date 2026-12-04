@@ -13,7 +13,7 @@ class ChatsController < ApplicationController
     @chat = Chat.find(params[:id])
     @messages = @chat.messages.order(:created_at)
     @available_providers = detect_available_providers
-    current_provider = @chat.model&.provider || 'ollama'
+    current_provider = @chat.model&.provider || 'lms'
     @available_models = fetch_models_for_provider(current_provider)
     @htm_settings = htm_settings
     session[:chat_id] = @chat.id
@@ -24,9 +24,9 @@ class ChatsController < ApplicationController
     @chat.assume_model_exists = true
 
     # Use remembered model for default provider, or fall back to env default
-    default_provider = 'ollama'
+    default_provider = 'lms'
     remembered_model = provider_model_memory[default_provider]
-    default_model = remembered_model || ENV.fetch('CHAT_MODEL', 'gemma3:latest')
+    default_model = remembered_model || ENV.fetch('CHAT_MODEL', 'google/gemma-3-4b')
 
     @chat.model = default_model
     @chat.provider = default_provider
@@ -65,7 +65,7 @@ class ChatsController < ApplicationController
 
     # Handle model change
     elsif params[:model_id].present?
-      current_provider = @chat.model&.provider || 'ollama'
+      current_provider = @chat.model&.provider || 'lms'
       model = Model.find_or_create_by!(model_id: params[:model_id], provider: current_provider) do |m|
         m.name = params[:model_id]
       end
@@ -80,7 +80,7 @@ class ChatsController < ApplicationController
 
   # API endpoint to get models for a provider (used by JavaScript)
   def models
-    provider = params[:provider] || 'ollama'
+    provider = params[:provider] || 'lms'
     models = fetch_models_for_provider(provider)
     render json: models
   end
@@ -117,7 +117,7 @@ class ChatsController < ApplicationController
 
     # Use RubyLLM's provider registry to dynamically detect available providers
     RubyLLM.providers.each do |provider_class|
-      provider_id = provider_class.name.split('::').last.downcase
+      provider_id = provider_class.slug
       display_name = provider_display_name(provider_id)
 
       if provider_class.local?
@@ -129,9 +129,6 @@ class ChatsController < ApplicationController
       end
     end
 
-    # Add custom local providers not in RubyLLM registry (use OpenAI-compatible API)
-    providers << { id: 'lmstudio', name: 'LM Studio (Local)' } if lmstudio_available?
-
     providers
   end
 
@@ -142,14 +139,17 @@ class ChatsController < ApplicationController
       'gemini' => 'Google Gemini',
       'deepseek' => 'DeepSeek',
       'openrouter' => 'OpenRouter',
-      'ollama' => 'Ollama',
+      'lms' => 'LM Studio',
+      'apfel' => 'Apple Foundation Models (apfel)',
+      'claude_code' => 'Claude Code',
+      'codex' => 'Codex',
+      'copilot' => 'GitHub Copilot',
       'gpustack' => 'GPUStack',
       'bedrock' => 'AWS Bedrock',
       'vertexai' => 'Google Vertex AI',
       'mistral' => 'Mistral',
       'perplexity' => 'Perplexity',
-      'xai' => 'xAI',
-      'lmstudio' => 'LM Studio'
+      'xai' => 'xAI'
     }[provider_id] || provider_id.titleize
   end
 
@@ -164,8 +164,8 @@ class ChatsController < ApplicationController
 
   def local_provider_available?(provider_id)
     case provider_id
-    when 'ollama'
-      ollama_available?
+    when 'lms'
+      lms_available?
     when 'gpustack'
       gpustack_available?
     else
@@ -173,10 +173,13 @@ class ChatsController < ApplicationController
     end
   end
 
-  def ollama_available?
-    ollama_url = ENV.fetch('OLLAMA_URL', 'http://localhost:11434')
-    uri = URI("#{ollama_url}/api/tags")
-    response = Net::HTTP.get_response(uri)
+  # LM Studio serves the OpenAI-compatible model list at {lms_url}/models
+  def lms_models_uri
+    URI("#{HTM::Config.openai_api_base(HTM.config.lms_url)}/models")
+  end
+
+  def lms_available?
+    response = Net::HTTP.get_response(lms_models_uri)
     response.is_a?(Net::HTTPSuccess)
   rescue StandardError
     false
@@ -191,23 +194,12 @@ class ChatsController < ApplicationController
     false
   end
 
-  def lmstudio_available?
-    lmstudio_url = ENV.fetch('LMSTUDIO_URL', 'http://localhost:1234')
-    uri = URI("#{lmstudio_url}/v1/models")
-    response = Net::HTTP.get_response(uri)
-    response.is_a?(Net::HTTPSuccess)
-  rescue StandardError
-    false
-  end
-
   def fetch_models_for_provider(provider)
     case provider
-    when 'ollama'
-      fetch_ollama_models
+    when 'lms'
+      fetch_lms_models
     when 'gpustack'
       fetch_gpustack_models
-    when 'lmstudio'
-      fetch_lmstudio_models
     else
       fetch_models_from_registry(provider)
     end
@@ -249,13 +241,12 @@ class ChatsController < ApplicationController
     end
   end
 
-  def fetch_ollama_models
-    ollama_url = ENV.fetch('OLLAMA_URL', 'http://localhost:11434')
-    response = Net::HTTP.get(URI("#{ollama_url}/api/tags"))
-    data = JSON.parse(response)
-    data['models'].map { |m| m['name'] }.sort
+  # Returns chat-capable model ids; embedding models are left out of the dropdown
+  def fetch_lms_models
+    data = JSON.parse(Net::HTTP.get(lms_models_uri))
+    data['data'].map { |m| m['id'] }.grep_v(/embed/i).sort
   rescue StandardError => e
-    Rails.logger.warn "Failed to fetch Ollama models: #{e.message}"
+    Rails.logger.warn "Failed to fetch LM Studio models: #{e.message}"
     []
   end
 
@@ -266,16 +257,6 @@ class ChatsController < ApplicationController
     data['data'].map { |m| m['id'] }.sort
   rescue StandardError => e
     Rails.logger.warn "Failed to fetch GPUStack models: #{e.message}"
-    []
-  end
-
-  def fetch_lmstudio_models
-    lmstudio_url = ENV.fetch('LMSTUDIO_URL', 'http://localhost:1234')
-    response = Net::HTTP.get(URI("#{lmstudio_url}/v1/models"))
-    data = JSON.parse(response)
-    data['data'].map { |m| m['id'] }.sort
-  rescue StandardError => e
-    Rails.logger.warn "Failed to fetch LM Studio models: #{e.message}"
     []
   end
 

@@ -8,7 +8,7 @@ This example demonstrates the core HTM operations: configuring the system, remem
 
 The basic usage example shows:
 
-- Configuring HTM with a provider (Ollama by default)
+- Configuring HTM with a provider (LM Studio by default)
 - Initializing an HTM instance for a robot
 - Storing memories with `remember()`
 - Retrieving memories with `recall()`
@@ -27,13 +27,13 @@ ruby examples/basic_usage.rb
 
 ```ruby
 HTM.configure do |config|
-  # Provider configuration (Ollama is default)
-  config.embedding.provider = :ollama
-  config.embedding.model = 'nomic-embed-text:latest'
+  # Provider configuration (LM Studio is default)
+  config.embedding.provider = :lms
+  config.embedding.model = 'text-embedding-nomic-embed-text-v1.5'
   config.embedding.dimensions = 768
 
-  config.tag.provider = :ollama
-  config.tag.model = 'gemma3:latest'
+  config.tag.provider = :lms
+  config.tag.model = 'google/gemma-3-4b'
 
   # Use inline job backend for synchronous execution
   # In production, use :thread or :sidekiq for async
@@ -86,14 +86,14 @@ memories = htm.recall("database features", strategy: :hybrid)
 HTM Basic Usage Example
 ============================================================
 
-1. Configuring HTM with Ollama provider...
-✓ HTM configured with Ollama provider (inline job backend)
+1. Configuring HTM with LM Studio provider...
+✓ HTM configured with LM Studio provider (inline job backend)
 
 2. Initializing HTM for 'Code Helper' robot...
 ✓ HTM initialized
   Robot ID: 1
   Robot Name: Code Helper
-  Embedding Service: ollama (nomic-embed-text:latest)
+  Embedding Service: lms (text-embedding-nomic-embed-text-v1.5)
 
 3. Remembering information...
 ✓ Remembered decision about database choice (node 1)

@@ -1,0 +1,85 @@
+# frozen_string_literal: true
+
+class HTM
+  # Validates arguments to HTM's public API. Every check raises
+  # HTM::ValidationError with a message naming the offending argument.
+  module InputValidator
+    # Hierarchical tag format: lowercase alphanumeric/hyphen segments joined by colons
+    TAG_FORMAT = /\A[a-z0-9-]+(:[a-z0-9-]+)*\z/
+
+    # Validates content passed to HTM#remember and returns it stripped
+    #
+    # @param content [Object] Raw content
+    # @return [String] Stripped content
+    # @raise [ValidationError] if content is nil, blank or too large
+    #
+    def self.remember_content!(content)
+      raise ValidationError, "Content cannot be nil" if content.nil?
+
+      text = content.to_s.strip
+      raise ValidationError, "Content cannot be empty" if text.empty?
+      raise ValidationError, "Content exceeds maximum size (#{MAX_VALUE_LENGTH} bytes)" if text.bytesize > MAX_VALUE_LENGTH
+
+      text
+    end
+
+    # @param tags [Array<String>] Manual tags passed to HTM#remember
+    # @raise [ValidationError] if tags is not an Array or holds a malformed tag
+    def self.tags!(tags)
+      array!(tags, "tags")
+      tags.each { tag!(it) }
+    end
+
+    # @param tag [Object] A single manual tag
+    # @raise [ValidationError] unless tag is a String in {TAG_FORMAT}
+    def self.tag!(tag)
+      return if tag.is_a?(String) && tag.match?(TAG_FORMAT)
+
+      raise ValidationError, "Invalid tag format: #{tag.inspect}. " \
+                             "Tags must be lowercase alphanumeric with hyphens, separated by colons."
+    end
+
+    # @param array [Object] Value that must be an Array
+    # @param name [String] Argument name for the error message
+    # @param max_size [Integer] Largest allowed size
+    # @raise [ValidationError] if array is not an Array or is too large
+    def self.array!(array, name, max_size: MAX_ARRAY_SIZE)
+      raise ValidationError, "#{name} must be an Array" unless array.is_a?(Array)
+      raise ValidationError, "#{name} too large (max #{max_size} items)" if array.size > max_size
+    end
+
+    # @param strategy [Object] Search strategy passed to HTM#recall
+    # @raise [ValidationError] unless strategy is one of {HTM::VALID_RECALL_STRATEGIES}
+    def self.recall_strategy!(strategy)
+      raise ValidationError, "Strategy must be a Symbol" unless strategy.is_a?(Symbol)
+      return if VALID_RECALL_STRATEGIES.include?(strategy)
+
+      raise ValidationError, "Invalid strategy: #{strategy}. Must be one of #{VALID_RECALL_STRATEGIES.join(', ')}"
+    end
+
+    # @param timeframe [Object] Timeframe passed to HTM#recall
+    # @raise [ValidationError] unless HTM::Timeframe accepts it
+    def self.timeframe!(timeframe)
+      return if HTM::Timeframe.valid?(timeframe)
+
+      raise ValidationError, "Invalid timeframe type: #{timeframe.class}. " \
+                             "Expected nil, Range, Array<Range>, Date, DateTime, Time, String, or :auto"
+    end
+
+    # @param value [Object] Value that must be a positive Integer
+    # @param name [String] Argument name for the error message
+    # @raise [ValidationError] unless value is a positive Integer
+    def self.positive_integer!(value, name)
+      raise ValidationError, "#{name} must be a positive Integer" unless value.is_a?(Integer) && value.positive?
+    end
+
+    # @param metadata [Object] Metadata that must be a Hash with String or Symbol keys
+    # @raise [ValidationError] if metadata is not a Hash or has another key type
+    def self.metadata!(metadata)
+      raise ValidationError, "Metadata must be a Hash" unless metadata.is_a?(Hash)
+      return if metadata.each_key.all? { it.is_a?(String) || it.is_a?(Symbol) }
+
+      raise ValidationError, "Metadata keys must be strings or symbols"
+    end
+  end
+end

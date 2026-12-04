@@ -4,6 +4,30 @@
 | --- | --- |
 | **Defined in** | lib/htm/config/database.rb |
 
+HTM::Config's database settings: the database.url / database.* components
+(kept in step with each other at load time), the {service_name}_{environment}
+naming rule, and the connection hash HTM::SequelConfig connects with. Mixed
+into HTM::Config.
+
+## Constants
+### `COMPONENT_DEFAULTS` <a id="constant-COMPONENT_DEFAULTS"></a> <a id="COMPONENT_DEFAULTS-constant"></a>
+Component values that are defaults rather than configuration
+
+## Public Class Methods
+### `connection_config(uri, **settings)` <a id="method-c-connection_config"></a> <a id="connection_config-class_method"></a>
+The connection hash (see #database_config) for a database URL
+- **`@param`** `uri` [URI::Generic] a postgresql:// URL
+- **`@param`** `settings` [Hash] pool:, timeout:, sslmode:
+- **`@return`** [Hash] nil values left out
+
+### `decode_credential(value)` <a id="method-c-decode_credential"></a> <a id="decode_credential-class_method"></a>
+Percent-decode a user or password read from a URL's userinfo
+
+### `url_components(uri)` <a id="method-c-url_components"></a> <a id="url_components-class_method"></a>
+The parts of a database URL
+- **`@param`** `uri` [URI::Generic] a postgresql:// URL
+- **`@return`** [Hash] host, port, name, user, password, sslmode (nil parts left out)
+
 ## Public Instance Methods
 ### `actual_database_name()` <a id="method-i-actual_database_name"></a> <a id="actual_database_name-instance_method"></a>
 Extract the actual database name from URL or config

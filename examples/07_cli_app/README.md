@@ -21,14 +21,12 @@ This example demonstrates using HTM in a command-line application with synchrono
    source ~/.bashrc__tiger
    ```
 
-2. **Ollama** (recommended but optional)
+2. **LM Studio** (recommended but optional)
    ```bash
-   # Install Ollama
-   curl https://ollama.ai/install.sh | sh
-
-   # Pull models
-   ollama pull nomic-embed-text  # For embeddings
-   ollama pull llama3            # For tag extraction
+   # Install LM Studio from https://lmstudio.ai (it ships the `lms` CLI)
+   lms server start                      # serves http://localhost:1234/v1
+   lms get nomic-embed-text-v1.5         # For embeddings
+   lms get google/gemma-3-4b             # For tag extraction
    ```
 
 3. **Ruby Dependencies**
@@ -252,21 +250,23 @@ echo $HTM_DATABASE__URL
 psql $HTM_DATABASE__URL -c "SELECT version();"
 
 # Initialize schema if needed
-cd ../.. && rake db_setup
+cd ../.. && asgard db setup
 ```
 
-### Ollama Connection Errors
+### LM Studio Connection Errors
 
 ```bash
-# Check if Ollama is running
-curl http://localhost:11434/api/version
+# Check if the LM Studio server is running (lists available models)
+curl http://localhost:1234/v1/models
 
-# Start Ollama
-ollama serve
+# Start the LM Studio server
+lms server start
 
-# Verify models are pulled
-ollama list
+# Verify models are downloaded
+lms ls
 ```
+
+If your server is not on the default port, set `HTM_PROVIDERS__LMS__URL` (default `http://localhost:1234/v1`).
 
 ### Slow Performance
 

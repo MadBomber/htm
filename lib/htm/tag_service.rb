@@ -18,9 +18,7 @@ class HTM
   class TagService
     TAG_FORMAT = /\A[a-z0-9-]+(:[a-z0-9-]+)*\z/  # Validation regex
 
-    # Circuit breaker for tag extraction API calls
-    @circuit_breaker = nil
-    @circuit_breaker_mutex = Mutex.new
+    extend HTM::CircuitBreaker::Guarded
 
     class << self
       # Maximum tag hierarchy depth (configurable, default 4)
@@ -29,32 +27,6 @@ class HTM
       #
       def max_depth
         HTM.configuration.max_tag_depth
-      end
-
-      # Get or create the circuit breaker for tag service
-      #
-      # @return [HTM::CircuitBreaker] The circuit breaker instance
-      #
-      def circuit_breaker
-        config = HTM.configuration
-        @circuit_breaker_mutex.synchronize do
-          @circuit_breaker ||= HTM::CircuitBreaker.new(
-            name: 'tag_service',
-            failure_threshold: config.circuit_breaker_failure_threshold,
-            reset_timeout: config.circuit_breaker_reset_timeout,
-            half_open_max_calls: config.circuit_breaker_half_open_max_calls
-          )
-        end
-      end
-
-      # Reset the circuit breaker (useful for testing)
-      #
-      # @return [void]
-      #
-      def reset_circuit_breaker!
-        @circuit_breaker_mutex.synchronize do
-          @circuit_breaker&.reset!
-        end
       end
     end
 
@@ -75,7 +47,7 @@ class HTM
       parsed_tags = parse_tags(raw_tags)
 
       # Validate and filter tags
-      validate_and_filter_tags(parsed_tags)
+      validate_and_filter_tags(parsed_tags, content: content)
     rescue HTM::CircuitBreakerOpenError, HTM::TagError
       raise
     rescue StandardError => e
@@ -104,48 +76,53 @@ class HTM
     # Validate and filter tags
     #
     # @param tags [Array<String>] Parsed tags
+    # @param content [String, nil] The text the tags came from; names it
+    #   spells like AlchemyCMS stay plural (see proper_plurals)
     # @return [Array<String>] Valid tags only
     #
-    def self.validate_and_filter_tags(tags)
-      valid_tags = []
+    def self.validate_and_filter_tags(tags, content: nil)
+      keep = proper_plurals(content)
+      tags.filter_map { accepted_tag(singularize_tag_levels(it, keep:)) }.uniq
+    end
 
-      tags.each do |tag|
-        # Normalize: convert plural levels to singular
-        tag = singularize_tag_levels(tag)
-        # Check format
-        unless tag.match?(TAG_FORMAT)
-          HTM.logger.warn "TagService: Invalid tag format, skipping: #{tag}"
-          next
-        end
+    # Return a tag if it is valid; otherwise log why and return nil
+    #
+    # @param tag [String] Normalized tag
+    # @return [String, nil]
+    #
+    def self.accepted_tag(tag)
+      problem = tag_problem(tag) or return tag
 
-        # Check depth
-        depth = tag.count(':')
-        max_tag_depth = max_depth
-        if depth >= max_tag_depth
-          HTM.logger.warn "TagService: Tag depth #{depth + 1} exceeds max #{max_tag_depth}, skipping: #{tag}"
-          next
-        end
+      HTM.logger.warn "TagService: #{problem}, skipping: #{tag}"
+      nil
+    end
 
-        # Parse hierarchy for ontological validation
-        levels = tag.split(':')
+    # Describe what is wrong with a tag
+    #
+    # @param tag [String] Tag to check
+    # @return [String, nil] The problem, or nil when the tag is valid
+    #
+    def self.tag_problem(tag)
+      return "Invalid tag format" unless tag.match?(TAG_FORMAT)
 
-        # Check for self-containment (root == leaf creates circular reference)
-        if levels.size > 1 && levels.first == levels.last
-          HTM.logger.warn "TagService: Self-containment detected (root == leaf), skipping: #{tag}"
-          next
-        end
+      depth = tag.count(':')
+      max_tag_depth = max_depth
+      return "Tag depth #{depth + 1} exceeds max #{max_tag_depth}" if depth >= max_tag_depth
 
-        # Check for duplicate segments in path (indicates circular/redundant hierarchy)
-        if levels.size != levels.uniq.size
-          HTM.logger.warn "TagService: Duplicate segment in hierarchy, skipping: #{tag}"
-          next
-        end
+      hierarchy_problem(tag.split(':'))
+    end
 
-        # Tag is valid
-        valid_tags << tag
-      end
-
-      valid_tags.uniq
+    # Ontological validation of a tag's levels
+    #
+    # @param levels [Array<String>] The tag split on ':'
+    # @return [String, nil] The problem, or nil when the hierarchy is sound
+    #
+    def self.hierarchy_problem(levels)
+      count = levels.size
+      # Self-containment: root == leaf creates a circular reference
+      return "Self-containment detected (root == leaf)" if count > 1 && levels.first == levels.last
+      # Duplicate segments indicate a circular/redundant hierarchy
+      "Duplicate segment in hierarchy" if count != levels.uniq.size
     end
 
     # Validate single tag format
@@ -154,17 +131,7 @@ class HTM
     # @return [Boolean] True if valid
     #
     def self.valid_tag?(tag)
-      return false unless tag.is_a?(String)
-      return false if tag.empty?
-      return false unless tag.match?(TAG_FORMAT)
-      return false if tag.count(':') >= max_depth
-
-      # Ontological validation
-      levels = tag.split(':')
-      return false if levels.size > 1 && levels.first == levels.last  # Self-containment
-      return false if levels.size != levels.uniq.size  # Duplicate segments
-
-      true
+      tag.is_a?(String) && !tag.empty? && tag_problem(tag).nil?
     end
 
     # Parse hierarchical structure of a tag
@@ -181,13 +148,14 @@ class HTM
     #
     def self.parse_hierarchy(tag)
       levels = tag.split(':')
+      depth = levels.size
 
       {
         full: tag,
         root: levels.first,
-        parent: levels.size > 1 ? levels[0..-2].join(':') : nil,
-        levels: levels,
-        depth: levels.size
+        parent: depth > 1 ? levels[0..-2].join(':') : nil,
+        levels:,
+        depth:
       }
     end
 
@@ -198,7 +166,36 @@ class HTM
       analytics statistics mathematics physics ethics dynamics
       graphics linguistics economics robotics
       pages windows
+      dns gps sms aws https rss news rights
+      ios ipados watchos tvos visionos chromeos webos
+      mlops gitops finops secops devsecops llmops aiops
     ].freeze
+
+    # Endings no English plural has, so a level ending in one is a name
+    # (alchemycms, nextjs, saas), never a plural to trim
+    NEVER_PLURAL_SUFFIXES = %w[cms js aas].freeze
+
+    # Endings of words that are usually singular already:
+    # -ics (analytics, robotics), -ous (adjectives: victorious, precious),
+    # -ss (class, access), -sis (diagnosis, necropsis, dyserythropoiesis)
+    SINGULAR_SUFFIXES = %w[ics ous ss sis].freeze
+
+    # Words in +content+ that end in "s" and are spelled as names:
+    # an inner capital (AlchemyCMS, ActiveAgents, DNS) or an underscore
+    # (active_jobs). Returned lowercased without "_" or "-", the way a tag
+    # level is compared with them.
+    #
+    # @param content [String, nil]
+    # @return [Array<String>]
+    #
+    def self.proper_plurals(content)
+      return [] if content.nil? || content.empty?
+
+      content.scan(/[A-Za-z][A-Za-z0-9_]*[sS]\b/)
+             .select { |word| word[1..].match?(/[A-Z_]/) }
+             .map { it.downcase.delete('_') }
+             .uniq
+    end
 
     # Normalize tag levels to singular form
     #
@@ -208,15 +205,17 @@ class HTM
     # Skips:
     # - Proper nouns and technical terms (Rails, MkDocs, etc.)
     # - Words ending in -ics (analytics, robotics, etc.)
+    # - Words ending in -sis (diagnosis, necropsis, etc.)
     # - Words that don't end in common plural patterns
     #
     # @param tag [String] Tag with potentially plural levels
+    # @param keep [Array<String>] names to leave plural (see proper_plurals)
     # @return [String] Tag with all levels singularized
     #
-    def self.singularize_tag_levels(tag)
+    def self.singularize_tag_levels(tag, keep: [])
       levels = tag.split(':')
       singularized = levels.map do |level|
-        singularize_level(level)
+        singularize_level(level, keep: keep)
       end
       singularized.join(':')
     rescue NoMethodError
@@ -227,43 +226,39 @@ class HTM
     # Singularize a single tag level with safety checks
     #
     # @param level [String] Single tag level
+    # @param keep [Array<String>] names to leave plural (see proper_plurals)
     # @return [String] Singularized level or original if skipped
     #
-    def self.singularize_level(level)
-      # Skip if in the skip list
-      return level if SINGULARIZE_SKIP_LIST.include?(level.downcase)
-
-      # Skip words ending in -ics (usually singular: analytics, robotics, etc.)
-      return level if level.end_with?('ics')
-
-      # Skip words ending in -ous (adjectives: victorious, precious, etc.)
-      return level if level.end_with?('ous')
-
-      # Skip words ending in -ss (class, access, etc.)
-      return level if level.end_with?('ss')
-
-      # Skip single-letter or very short words
-      return level if level.length <= 2
-
-      # Only singularize if it looks like a regular plural
-      # (ends in s but not ss, ics, ous)
-      unless level.end_with?('s')
-        return level
-      end
+    def self.singularize_level(level, keep: [])
+      return level unless plural_candidate?(level, keep:)
 
       singular = level.singularize
 
       # Sanity check: if singularize made it weird, keep original
       # (e.g., "pages" -> "page" is fine, but "bus" -> "bu" is not)
-      if singular.length < level.length - 2
-        return level
-      end
+      return level if singular.length < level.length - 2
 
-      if singular != level
-        HTM.logger.debug "TagService: Normalized '#{level}' to '#{singular}'"
-      end
-
+      HTM.logger.debug "TagService: Normalized '#{level}' to '#{singular}'" if singular != level
       singular
+    end
+
+    # Does a tag level look like a regular plural worth singularizing?
+    #
+    # @param level [String] Single tag level
+    # @param keep [Array<String>] names to leave plural (see proper_plurals)
+    # @return [Boolean]
+    #
+    def self.plural_candidate?(level, keep: [])
+      lowered = level.downcase
+      # Names the source text spells as names (AlchemyCMS, active_jobs)
+      return false if keep.include?(lowered.delete('-_'))
+      # The level, or the last word of a hyphenated level, is in the skip list
+      return false if SINGULARIZE_SKIP_LIST.include?(lowered.split('-').last)
+      # Endings no plural has, or that are usually singular
+      return false if level.end_with?(*NEVER_PLURAL_SUFFIXES, *SINGULAR_SUFFIXES)
+
+      # Very short words are never singularized
+      level.length > 2 && level.end_with?('s')
     end
   end
 end

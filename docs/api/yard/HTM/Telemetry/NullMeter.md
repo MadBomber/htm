@@ -18,3 +18,6 @@ Not documented.
 
 ### `create_up_down_counter()` <a id="method-i-create_up_down_counter"></a> <a id="create_up_down_counter-instance_method"></a>
 Not documented.
+
+### `initialize()` <a id="method-i-initialize"></a> <a id="initialize-instance_method"></a>
+- **`@return`** [NullMeter] a new instance of NullMeter

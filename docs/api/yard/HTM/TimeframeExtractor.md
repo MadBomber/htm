@@ -35,18 +35,8 @@ result[:timeframe] # => Range from 3 days ago to now
 ```
 
 ## Constants
-### `DEFAULT_RECENT_UNIT` <a id="constant-DEFAULT_RECENT_UNIT"></a> <a id="DEFAULT_RECENT_UNIT-constant"></a>
-Default unit for "recently" when no time unit is specified
-
 ### `FEW` <a id="constant-FEW"></a> <a id="FEW-constant"></a>
 The numeric value for "few" and "recently" without units
-
-### `TEMPORAL_PATTERNS` <a id="constant-TEMPORAL_PATTERNS"></a> <a id="TEMPORAL_PATTERNS-constant"></a>
-Patterns for temporal expressions (order matters - more specific first) Each
-pattern should match ORIGINAL text (including "few", "a few")
-
-### `TIME_UNITS` <a id="constant-TIME_UNITS"></a> <a id="TIME_UNITS-constant"></a>
-Time unit patterns for matching
 
 ### `UNIT_SECONDS` <a id="constant-UNIT_SECONDS"></a> <a id="UNIT_SECONDS-constant"></a>
 Seconds per singular time unit (used by parse_last_x and parse_recent)

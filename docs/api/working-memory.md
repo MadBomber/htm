@@ -74,16 +74,12 @@ wm.max_tokens  # => 128000
 
 ## Public Methods
 
-### `add(key, value, **options)` {: #add }
+### `add(key, value, token_count:, access_count: 0)` {: #add }
 
 Add a node to working memory.
 
 ```ruby
-add(key, value,
-  token_count:,
-  importance: 1.0,
-  from_recall: false
-)
+add(key, value, token_count:, access_count: 0)
 ```
 
 #### Parameters
@@ -93,48 +89,40 @@ add(key, value,
 | `key` | String | *required* | Node identifier |
 | `value` | String | *required* | Node content |
 | `token_count` | Integer | *required* | Number of tokens in this node |
-| `importance` | Float | `1.0` | Importance score (0.0-10.0) |
-| `from_recall` | Boolean | `false` | Whether this node was recalled from long-term memory |
+| `access_count` | Integer | `0` | How often the node has been accessed (used by eviction and the `:frequent` strategy) |
 
 #### Returns
 
-- `void`
-
-#### Side Effects
-
-- Adds node to internal hash
-- Updates access order (LRU tracking)
-- Records timestamp
+- The stored `HTM::WorkingMemory::Entry`
 
 #### Examples
 
 ```ruby
-# Add a simple node
-wm.add("fact_001", "PostgreSQL is our database",
-  token_count: 50,
-  importance: 7.0
-)
-
-# Add recalled node
-wm.add("decision_001", "Use microservices architecture",
-  token_count: 120,
-  importance: 9.0,
-  from_recall: true
-)
-
-# Add low-importance temporary note
-wm.add("temp_note", "Check deployment at 3pm",
-  token_count: 30,
-  importance: 2.0
-)
+wm.add("fact_001", "PostgreSQL is our database", token_count: 50)
+wm.add("decision_001", "Use microservices architecture", token_count: 120, access_count: 3)
 ```
 
 #### Notes
 
 - Does **not** check capacity - use `has_space?` first
-- Updates existing node if key already exists
-- Automatically updates access order for LRU
+- Replaces the node if the key already exists
+- The node's origin is `:local`
 
+---
+
+### `add_entry(key, entry)` {: #add_entry }
+
+Store a prepared `HTM::WorkingMemory::Entry`. `HTM#recall` uses it for nodes
+pulled in from long-term memory, built with `Entry.recalled(row)`, which gives
+them the origin `:recall` and keeps their access count and last access time.
+
+```ruby
+entry = HTM::WorkingMemory::Entry.recalled(node_row)
+wm.add_entry(node_row['id'], entry)
+```
+
+An entry's `origin` is `:local` (added by this robot), `:recall` (recalled from
+long-term memory) or `:sync` (added by another robot in the group).
 ---
 
 ### `remove(key)` {: #remove }
@@ -570,7 +558,7 @@ wm.add("temp_reminder",
 ### Space Complexity
 
 - O(n) where n is the number of nodes
-- Each node stores: key, value, token_count, importance, timestamp, from_recall flag
+- Each node stores an `Entry`: value, token_count, access_count, last_accessed, added_at and origin
 
 ### Optimization Tips
 
@@ -583,17 +571,17 @@ wm.add("temp_reminder",
 
 ### Node Storage
 
+Nodes are `HTM::WorkingMemory::Entry` values held by `HTM::WorkingMemory::Store`, keyed by node id:
+
 ```ruby
-@nodes = {
-  "key1" => {
-    value: "content...",
-    token_count: 150,
-    importance: 7.0,
-    added_at: Time.now,
-    from_recall: false
-  },
-  "key2" => { ... }
-}
+HTM::WorkingMemory::Entry.new(
+  value: "content...",
+  token_count: 150,
+  access_count: 2,
+  last_accessed: Time.now,
+  added_at: Time.now,
+  origin: :local   # or :recall, :sync
+)
 ```
 
 ### Access Order

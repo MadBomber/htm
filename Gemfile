@@ -7,16 +7,21 @@ gemspec
 
 gem "debug_me", "~> 1.0"
 gem "minitest", "~> 5.0"
-gem "rake", "~> 13.0"
+
+# Task runner (the test suite loads the .loki task files)
+group :development, :test do
+  gem "asgard", ">= 0.6.0"
+end
 
 # Development tools
 group :development do
+  gem "activerecord" # only for pgdd's schema inspection (asgard doc db)
   gem "aigcm"
   gem "flog"
+  gem "pgdd"         # as-built database docs in docs/database/
   gem "pry"
   gem "pry-byebug"
   gem "rubocop"
-  gem "ruby_llm-mcp"
   gem "yard"
   gem "yard-markdown"
 end

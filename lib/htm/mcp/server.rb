@@ -57,7 +57,7 @@ class HTM
         end
 
         # Set logger for MCP session
-        Session.logger = @stderr_logger
+        Session.attach_logger(@stderr_logger)
       end
 
       def configure_htm!
@@ -76,11 +76,8 @@ class HTM
       end
 
       def register_tools(server)
-        # Register individual robot/memory tools
-        TOOLS.each { |tool| server.register_tool(tool) }
-
-        # Register group tools
-        GROUP_TOOLS.each { |tool| server.register_tool(tool) }
+        # Individual robot/memory tools, then group tools
+        (TOOLS + GROUP_TOOLS).each { |tool| server.register_tool(tool) }
       end
 
       def register_resources(server)

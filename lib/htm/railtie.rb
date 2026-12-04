@@ -8,8 +8,10 @@ class HTM
   # This railtie automatically configures HTM when Rails boots:
   # - Sets logger to Rails.logger
   # - Sets job backend to :active_job
-  # - Loads Rake tasks
   # - Configures test environment for synchronous jobs
+  #
+  # HTM's maintenance tasks are asgard tasks, not Rake tasks: see
+  # docs/using_asgard_tasks_in_your_app.md.
   #
   # @example Rails application
   #   # HTM is automatically configured on Rails boot
@@ -39,12 +41,6 @@ class HTM
       end
 
       HTM.logger.info "HTM initialized for Rails application"
-    end
-
-    # Load Rake tasks
-    rake_tasks do
-      load File.expand_path('../tasks/htm.rake', __dir__)
-      load File.expand_path('../tasks/jobs.rake', __dir__)
     end
 
     # Add middleware for connection management (if needed)

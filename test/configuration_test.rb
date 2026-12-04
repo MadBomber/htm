@@ -8,7 +8,7 @@ require 'minitest/mock'
 
 class ConfigurationTest < Minitest::Test
   def setup
-    # Tests assume the default service name ('htm'). `rake test` honours
+    # Tests assume the default service name ('htm'). `asgard test` honours
     # HTM_SERVICE__NAME to pick the test database, so hide it here.
     @saved_service_name = ENV.fetch('HTM_SERVICE__NAME', nil)
     @original_config = HTM.config
@@ -39,11 +39,11 @@ class ConfigurationTest < Minitest::Test
     begin
       config = HTM::Config.new
 
-      assert_equal :ollama, config.embedding_provider
-      assert_equal 'nomic-embed-text:latest', config.embedding_model
+      assert_equal :lms, config.embedding_provider
+      assert_equal 'text-embedding-nomic-embed-text-v1.5', config.embedding_model
       assert_equal 768, config.embedding_dimensions
-      assert_equal :ollama, config.tag_provider
-      assert_equal 'gemma3:latest', config.tag_model
+      assert_equal :lms, config.tag_provider
+      assert_equal 'google/gemma-3-4b', config.tag_model
       assert_equal 120, config.embedding_timeout
       assert_equal 180, config.tag_timeout
       assert_equal 60, config.connection_timeout
@@ -54,6 +54,51 @@ class ConfigurationTest < Minitest::Test
       saved_xdg ? ENV['XDG_CONFIG_HOME'] = saved_xdg : ENV.delete('XDG_CONFIG_HOME')
       FileUtils.rm_rf(temp_dir) if temp_dir && Dir.exist?(temp_dir)
     end
+  end
+
+  def test_env_var_overrides_one_key_without_hiding_the_xdg_section
+    saved = ENV.fetch('HTM_PROPOSITION__ENABLED', nil)
+    ENV['HTM_PROPOSITION__ENABLED'] = 'false'
+
+    config = with_xdg_config("proposition:\n  model: xdg-model\n  timeout: 42\n") { HTM::Config.new }
+
+    assert_equal 'xdg-model', config.proposition_model
+    assert_equal 42, config.proposition.timeout
+    refute config.proposition.enabled
+  ensure
+    saved ? ENV['HTM_PROPOSITION__ENABLED'] = saved : ENV.delete('HTM_PROPOSITION__ENABLED')
+  end
+
+  # Runs the block with XDG_CONFIG_HOME pointing at an htm.yml holding +yaml+,
+  # so the user's ~/.config/htm/htm.yml cannot leak into a test
+  def with_xdg_config(yaml)
+    saved = ENV.fetch('XDG_CONFIG_HOME', nil)
+    dir = Dir.mktmpdir('htm_config_test')
+    FileUtils.mkdir_p(File.join(dir, 'htm'))
+    File.write(File.join(dir, 'htm', 'htm.yml'), "# test config\n#{yaml}")
+    ENV['XDG_CONFIG_HOME'] = dir
+    yield
+  ensure
+    saved ? ENV['XDG_CONFIG_HOME'] = saved : ENV.delete('XDG_CONFIG_HOME')
+    FileUtils.rm_rf(dir)
+  end
+
+  def test_bundled_defaults_follow_htm_env
+    saved = %w[HTM_ENV HTM_DATABASE__URL HTM_DATABASE__NAME].to_h { [it, ENV.fetch(it, nil)] }
+    ENV.delete('HTM_DATABASE__URL')
+    ENV.delete('HTM_DATABASE__NAME')
+    ENV['HTM_ENV'] = 'test'
+
+    config = with_xdg_config('') { HTM::Config.new }
+
+    assert_equal 'htm_test', config.database.name
+    assert_nil Anyway::Settings.current_environment
+  ensure
+    saved.each { |k, v| v ? ENV[k] = v : ENV.delete(k) }
+  end
+
+  def test_symbolize_keys_deep
+    assert_equal({ a: { b: 1 }, c: [{ 'd' => 2 }] }, HTM::Config.symbolize_keys_deep('a' => { 'b' => 1 }, c: [{ 'd' => 2 }]))
   end
 
   def test_configure_block
@@ -148,7 +193,7 @@ class ConfigurationTest < Minitest::Test
     assert_includes HTM::Config::SUPPORTED_PROVIDERS, :anthropic
     assert_includes HTM::Config::SUPPORTED_PROVIDERS, :gemini
     assert_includes HTM::Config::SUPPORTED_PROVIDERS, :azure
-    assert_includes HTM::Config::SUPPORTED_PROVIDERS, :ollama
+    assert_includes HTM::Config::SUPPORTED_PROVIDERS, :lms
     assert_includes HTM::Config::SUPPORTED_PROVIDERS, :huggingface
     assert_includes HTM::Config::SUPPORTED_PROVIDERS, :openrouter
     assert_includes HTM::Config::SUPPORTED_PROVIDERS, :bedrock
@@ -157,23 +202,32 @@ class ConfigurationTest < Minitest::Test
 
   def test_default_dimensions_by_provider
     assert_equal 1536, HTM::Config::DEFAULT_DIMENSIONS[:openai]
-    assert_equal 768, HTM::Config::DEFAULT_DIMENSIONS[:ollama]
+    assert_equal 768, HTM::Config::DEFAULT_DIMENSIONS[:lms]
     assert_equal 768, HTM::Config::DEFAULT_DIMENSIONS[:gemini]
   end
 
-  def test_normalize_ollama_model
-    config = HTM::Config.new
-
-    assert_equal 'llama3:latest', config.normalize_ollama_model('llama3')
-    assert_equal 'llama3:7b', config.normalize_ollama_model('llama3:7b')
-    assert_equal 'nomic-embed-text:latest', config.normalize_ollama_model('nomic-embed-text')
+  def test_openai_api_base_appends_v1_once
+    assert_equal 'http://localhost:1234/v1', HTM::Config.openai_api_base('http://localhost:1234')
+    assert_equal 'http://localhost:1234/v1', HTM::Config.openai_api_base('http://localhost:1234/v1/')
   end
 
-  def test_normalize_ollama_model_with_nil
+  def test_lms_settings_reach_ruby_llm
     config = HTM::Config.new
+    config.providers.lms.url = 'http://lms.invalid:4321'
+    config.providers.lms.api_key = 'lms-key'
 
-    assert_nil config.normalize_ollama_model(nil)
-    assert_equal '', config.normalize_ollama_model('')
+    config.configure_ruby_llm(:lms)
+
+    assert_equal 'http://lms.invalid:4321/v1', RubyLLM.config.lms_api_base
+    assert_equal 'lms-key', RubyLLM.config.lms_api_key
+  end
+
+  def test_provider_gems_register_with_ruby_llm
+    HTM::Config.load_ruby_llm!
+
+    %i[lms apfel claude_code codex copilot].each do |slug|
+      refute_nil RubyLLM::Provider.resolve(slug), "#{slug} provider not registered"
+    end
   end
 
   def test_reset_to_defaults
@@ -914,7 +968,7 @@ class ConfigurationTest < Minitest::Test
     ENV['HTM_ENV'] = 'test'
     ENV['HTM_SERVICE__NAME'] = 'myapp'
 
-    config = HTM::Config.new
+    config = with_xdg_config("") { HTM::Config.new }
 
     # Name should be auto-generated as {service_name}_{environment}
     assert_equal 'myapp_test', config.database.name
@@ -1012,14 +1066,12 @@ class ConfigurationTest < Minitest::Test
       llm
     end
 
-    config.stub(:refresh_ollama_models!, nil) do
-      RubyLLM.stub(:context, record_context) do
-        RubyLLM.stub(:embed, llm.embed) do
-          RubyLLM.stub(:chat, llm) do
-            config.build_default_embedding_generator.call('text')
-            config.build_default_tag_extractor.call('text')
-            config.build_default_proposition_extractor.call('text')
-          end
+    RubyLLM.stub(:context, record_context) do
+      RubyLLM.stub(:embed, llm.embed) do
+        RubyLLM.stub(:chat, llm) do
+          config.build_default_embedding_generator.call('text')
+          config.build_default_tag_extractor.call('text')
+          config.build_default_proposition_extractor.call('text')
         end
       end
     end
@@ -1038,8 +1090,8 @@ class ConfigurationTest < Minitest::Test
 
     config = HTM::Config.new
     llm_config = RubyLLM::Configuration.new
-    config.send(:apply_provider_config, llm_config, :openai)
-    config.send(:apply_provider_config, llm_config, :azure)
+    HTM::Config::RubyLlmSettings.apply(llm_config, config, :openai)
+    HTM::Config::RubyLlmSettings.apply(llm_config, config, :azure)
 
     assert_equal 'org-probe', llm_config.openai_organization_id
     assert_equal 'proj-probe', llm_config.openai_project_id

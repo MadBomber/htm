@@ -27,17 +27,13 @@ class HTM
     class NullMeter
       include Singleton
 
-      def create_counter(*)
-        NullInstrument.instance
+      def initialize
+        @instrument = NullInstrument.instance
       end
 
-      def create_histogram(*)
-        NullInstrument.instance
-      end
-
-      def create_up_down_counter(*)
-        NullInstrument.instance
-      end
+      def create_counter(*) = @instrument
+      def create_histogram(*) = @instrument
+      def create_up_down_counter(*) = @instrument
     end
 
     # Null instrument that accepts but ignores all metric operations
@@ -83,8 +79,8 @@ class HTM
         return unless enabled?
         return if @setup_complete
 
-        OpenTelemetry::SDK.configure do |c|
-          c.service_name = 'htm'
+        OpenTelemetry::SDK.configure do |config|
+          config.service_name = 'htm'
         end
 
         @setup_complete = true
@@ -141,7 +137,7 @@ class HTM
       # @return [OpenTelemetry::Metrics::Histogram, NullInstrument]
       #
       # @example Record latency
-      #   Telemetry.embedding_latency.record(145, attributes: { 'provider' => 'ollama', 'status' => 'success' })
+      #   Telemetry.embedding_latency.record(145, attributes: { 'provider' => 'lms', 'status' => 'success' })
       #
       def embedding_latency
         @embedding_latency ||= meter.create_histogram(
@@ -156,7 +152,7 @@ class HTM
       # @return [OpenTelemetry::Metrics::Histogram, NullInstrument]
       #
       # @example Record latency
-      #   Telemetry.tag_latency.record(250, attributes: { 'provider' => 'ollama', 'status' => 'success' })
+      #   Telemetry.tag_latency.record(250, attributes: { 'provider' => 'lms', 'status' => 'success' })
       #
       def tag_latency
         @tag_latency ||= meter.create_histogram(
@@ -208,17 +204,20 @@ class HTM
       # @return [Object] The result of the block
       #
       # @example Measure embedding generation
-      #   result = Telemetry.measure(Telemetry.embedding_latency, 'provider' => 'ollama') do
+      #   result = Telemetry.measure(Telemetry.embedding_latency, 'provider' => 'lms') do
       #     generate_embedding(text)
       #   end
       #
       def measure(histogram, attributes = {})
-        start = Process.clock_gettime(Process::CLOCK_MONOTONIC)
+        start = monotonic_now
         result = yield
-        elapsed_ms = ((Process.clock_gettime(Process::CLOCK_MONOTONIC) - start) * 1000).round
+        elapsed_ms = ((monotonic_now - start) * 1000).round
         histogram.record(elapsed_ms, attributes: attributes)
         result
       end
+
+      # @return [Float] the monotonic clock, in seconds
+      def monotonic_now = Process.clock_gettime(Process::CLOCK_MONOTONIC)
     end
   end
 end

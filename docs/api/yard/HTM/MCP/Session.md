@@ -12,10 +12,13 @@ process, so this is naturally isolated
 Not documented.
 
 ## Attributes
-### `logger` [RW] <a id="attribute-c-logger"></a> <a id="logger-class_method"></a>
+### `logger` [R] <a id="attribute-c-logger"></a> <a id="logger-class_method"></a>
 Returns the value of attribute logger.
 
 ## Public Class Methods
+### `attach_logger(logger)` <a id="method-c-attach_logger"></a> <a id="attach_logger-class_method"></a>
+Use the given logger for all MCP session logging
+
 ### `htm_instance()` <a id="method-c-htm_instance"></a> <a id="htm_instance-class_method"></a>
 Not documented.
 

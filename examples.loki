@@ -1,0 +1,88 @@
+# frozen_string_literal: true
+
+# htm's examples, always against the htm_examples database.
+#
+#   asgard examples setup    # create htm_examples and its schema
+#   asgard examples          # run examples/01_basic_usage.rb
+#   asgard examples all
+
+require_relative "lib/htm/loki" # HTM::LokiSupport
+import "test.loki"              # htm_env_for, env_prefix
+
+class ExamplesCommands < Tasks
+  include HTM::LokiSupport
+
+  default_task :basic
+
+  STANDALONE_EXAMPLES = %w[
+    examples/01_basic_usage.rb
+    examples/03_custom_llm_configuration.rb
+    examples/04_file_loader_usage.rb
+    examples/05_timeframe_demo.rb
+  ].freeze
+
+  desc "setup", "Create the examples database and set up its schema"
+  def setup
+    use_examples_database!
+    htm_task do |admin|
+      admin::DatabaseCommands.create
+      HTM::Database.setup
+    end
+  end
+
+  desc "reset", "Drop the examples database's tables and set the schema up again"
+  def reset
+    use_examples_database!
+    htm_task { it::DatabaseCommands.reset(confirm: true) }
+  end
+
+  desc "basic", "Run examples/01_basic_usage.rb"
+  def basic = run_example("examples/01_basic_usage.rb")
+
+  desc "timeframe_demo", "Run examples/05_timeframe_demo.rb"
+  def timeframe_demo = run_example("examples/05_timeframe_demo.rb")
+
+  desc "all", "Run every standalone example"
+  def all
+    STANDALONE_EXAMPLES.select { File.exist?(it) }.each do |example|
+      puts "\n#{'=' * 60}\nRunning: #{example}\n#{'=' * 60}"
+      run_example(example)
+    end
+  end
+
+  desc "status", "Show the examples database's connection and table counts"
+  def status
+    use_examples_database!
+    htm_task { puts examples_status }
+  end
+
+  private
+
+  def use_examples_database! = ENV.update(htm_env_for("examples"))
+
+  def run_example(path) = sh("#{env_prefix(htm_env_for('examples'))}bundle exec ruby #{path}")
+
+  # The status report: environment, database and table counts
+  def examples_status(config = HTM.config, tables: %i[nodes robots tags file_sources])
+    lines = ["Examples Environment Status", "=" * 40,
+             "HTM_ENV: #{ENV.fetch('HTM_ENV', nil)}",
+             "Database URL: #{ENV.fetch('HTM_DATABASE__URL', nil)}",
+             "Expected database: #{config.expected_database_name}"]
+    return [*lines, "Database configured: No"].join("\n") unless config.database_configured?
+
+    lines << "Database configured: Yes"
+    begin
+      HTM::SequelConfig.establish_connection!
+      lines << "Database connected: Yes" << "\nTable counts:"
+      tables.each { lines << "  #{it}: #{HTM.db[it].count}" }
+    rescue StandardError => e
+      lines << "Database connected: No (#{e.message})"
+    end
+    lines.join("\n")
+  end
+end
+
+class Tasks
+  desc "examples SUBCOMMAND", "Run htm's examples against the htm_examples database"
+  subcommand "examples", ExamplesCommands
+end

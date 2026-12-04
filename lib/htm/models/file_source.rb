@@ -75,29 +75,27 @@ class HTM
       # @return [Array<String>] Tag names from frontmatter 'tags' field
       #
       def frontmatter_tags
-        return [] unless frontmatter_hash?
-
-        tags = frontmatter['tags'] || frontmatter[:tags] || []
-        Array(tags).map(&:to_s)
+        Array(frontmatter_value(:tags)).map(&:to_s)
       end
 
       # Get title from frontmatter
       #
       # @return [String, nil] Title from frontmatter
       #
-      def title
-        return nil unless frontmatter_hash?
-        frontmatter['title'] || frontmatter[:title]
-      end
+      def title = frontmatter_value(:title)
 
       # Get author from frontmatter
       #
       # @return [String, nil] Author from frontmatter
       #
-      def author
-        return nil unless frontmatter_hash?
-        frontmatter['author'] || frontmatter[:author]
-      end
+      def author = frontmatter_value(:author)
+
+      # Look up a frontmatter key; String and Symbol keys are equivalent
+      #
+      # @param key [Symbol, String] Frontmatter key
+      # @return [Object, nil] The value, or nil when absent or frontmatter is not a hash
+      #
+      def frontmatter_value(key) = frontmatter_data[key.to_s]
 
       # Soft delete all chunks from this file, cascading to their
       # robot_nodes and node_tags like Node#soft_delete!
@@ -129,13 +127,18 @@ class HTM
 
       private
 
-      # Check if frontmatter is a hash-like object
-      # Sequel::Postgres::JSONBHash doesn't inherit from Hash but acts like one
+      # Frontmatter as a Hash with String keys. Sequel::Postgres::JSONBHash
+      # delegates to a Hash without inheriting from it, so it is accepted
+      # explicitly.
       #
-      # @return [Boolean]
+      # @return [Hash{String => Object}] Frontmatter, or an empty Hash when it
+      #   is not hash-shaped
       #
-      def frontmatter_hash?
-        frontmatter.respond_to?(:[]) && frontmatter.respond_to?(:key?)
+      def frontmatter_data
+        case frontmatter
+        when Hash, Sequel::Postgres::JSONHashBase then frontmatter.to_hash.transform_keys(&:to_s)
+        else {}
+        end
       end
     end
   end

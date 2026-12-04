@@ -1,183 +1,60 @@
-# htm_development
+# HTM Database Documentation
 
-## Tables
+**Start with [INDEX.md](INDEX.md).** It is the primary file in this directory: it describes each database the application uses, lists every table with a link to that table's own page, and ends with the enum types and a data element index of every column.
 
-| Name | Columns | Comment | Type |
-| ---- | ------- | ------- | ---- |
-| [public.file_sources](public.file_sources.md) | 9 | Source file metadata for loaded documents | BASE TABLE |
-| [public.node_relationships](public.node_relationships.md) | 8 | Weighted directed edges between nodes for graph traversal | BASE TABLE |
-| [public.node_tags](public.node_tags.md) | 5 | Join table connecting nodes to tags (many-to-many) | BASE TABLE |
-| [public.nodes](public.nodes.md) | 14 | Core memory storage for conversation messages and context | BASE TABLE |
-| [public.robot_nodes](public.robot_nodes.md) | 10 | Join table connecting robots to nodes (many-to-many) | BASE TABLE |
-| [public.robots](public.robots.md) | 4 | Registry of all LLM robots using the HTM system | BASE TABLE |
-| [public.schema_migrations](public.schema_migrations.md) | 1 |  | BASE TABLE |
-| [public.tags](public.tags.md) | 4 | Unique tag names for categorization | BASE TABLE |
+## As built, not as designed
 
-## Stored procedures and functions
+This documentation is **as built**. It is generated automatically, not written by hand, from two sources:
 
-| Name | ReturnType | Arguments | Type |
-| ---- | ------- | ------- | ---- |
-| public.array_to_halfvec | halfvec | double precision[], integer, boolean | FUNCTION |
-| public.array_to_halfvec | halfvec | integer[], integer, boolean | FUNCTION |
-| public.array_to_halfvec | halfvec | numeric[], integer, boolean | FUNCTION |
-| public.array_to_halfvec | halfvec | real[], integer, boolean | FUNCTION |
-| public.array_to_sparsevec | sparsevec | double precision[], integer, boolean | FUNCTION |
-| public.array_to_sparsevec | sparsevec | integer[], integer, boolean | FUNCTION |
-| public.array_to_sparsevec | sparsevec | numeric[], integer, boolean | FUNCTION |
-| public.array_to_sparsevec | sparsevec | real[], integer, boolean | FUNCTION |
-| public.array_to_vector | vector | double precision[], integer, boolean | FUNCTION |
-| public.array_to_vector | vector | integer[], integer, boolean | FUNCTION |
-| public.array_to_vector | vector | numeric[], integer, boolean | FUNCTION |
-| public.array_to_vector | vector | real[], integer, boolean | FUNCTION |
-| public.avg | halfvec | halfvec | a |
-| public.avg | vector | vector | a |
-| public.binary_quantize | bit | halfvec | FUNCTION |
-| public.binary_quantize | bit | vector | FUNCTION |
-| public.cosine_distance | float8 | halfvec, halfvec | FUNCTION |
-| public.cosine_distance | float8 | sparsevec, sparsevec | FUNCTION |
-| public.cosine_distance | float8 | vector, vector | FUNCTION |
-| public.gin_extract_query_trgm | internal | text, internal, smallint, internal, internal, internal, internal | FUNCTION |
-| public.gin_extract_value_trgm | internal | text, internal | FUNCTION |
-| public.gin_trgm_consistent | bool | internal, smallint, text, integer, internal, internal, internal, internal | FUNCTION |
-| public.gin_trgm_triconsistent | char | internal, smallint, text, integer, internal, internal, internal | FUNCTION |
-| public.gtrgm_compress | internal | internal | FUNCTION |
-| public.gtrgm_consistent | bool | internal, text, smallint, oid, internal | FUNCTION |
-| public.gtrgm_decompress | internal | internal | FUNCTION |
-| public.gtrgm_distance | float8 | internal, text, smallint, oid, internal | FUNCTION |
-| public.gtrgm_in | gtrgm | cstring | FUNCTION |
-| public.gtrgm_options | void | internal | FUNCTION |
-| public.gtrgm_out | cstring | gtrgm | FUNCTION |
-| public.gtrgm_penalty | internal | internal, internal, internal | FUNCTION |
-| public.gtrgm_picksplit | internal | internal, internal | FUNCTION |
-| public.gtrgm_same | internal | gtrgm, gtrgm, internal | FUNCTION |
-| public.gtrgm_union | gtrgm | internal, internal | FUNCTION |
-| public.halfvec | halfvec | halfvec, integer, boolean | FUNCTION |
-| public.halfvec_accum | _float8 | double precision[], halfvec | FUNCTION |
-| public.halfvec_add | halfvec | halfvec, halfvec | FUNCTION |
-| public.halfvec_avg | halfvec | double precision[] | FUNCTION |
-| public.halfvec_cmp | int4 | halfvec, halfvec | FUNCTION |
-| public.halfvec_combine | _float8 | double precision[], double precision[] | FUNCTION |
-| public.halfvec_concat | halfvec | halfvec, halfvec | FUNCTION |
-| public.halfvec_eq | bool | halfvec, halfvec | FUNCTION |
-| public.halfvec_ge | bool | halfvec, halfvec | FUNCTION |
-| public.halfvec_gt | bool | halfvec, halfvec | FUNCTION |
-| public.halfvec_in | halfvec | cstring, oid, integer | FUNCTION |
-| public.halfvec_l2_squared_distance | float8 | halfvec, halfvec | FUNCTION |
-| public.halfvec_le | bool | halfvec, halfvec | FUNCTION |
-| public.halfvec_lt | bool | halfvec, halfvec | FUNCTION |
-| public.halfvec_mul | halfvec | halfvec, halfvec | FUNCTION |
-| public.halfvec_ne | bool | halfvec, halfvec | FUNCTION |
-| public.halfvec_negative_inner_product | float8 | halfvec, halfvec | FUNCTION |
-| public.halfvec_out | cstring | halfvec | FUNCTION |
-| public.halfvec_recv | halfvec | internal, oid, integer | FUNCTION |
-| public.halfvec_send | bytea | halfvec | FUNCTION |
-| public.halfvec_spherical_distance | float8 | halfvec, halfvec | FUNCTION |
-| public.halfvec_sub | halfvec | halfvec, halfvec | FUNCTION |
-| public.halfvec_to_float4 | _float4 | halfvec, integer, boolean | FUNCTION |
-| public.halfvec_to_sparsevec | sparsevec | halfvec, integer, boolean | FUNCTION |
-| public.halfvec_to_vector | vector | halfvec, integer, boolean | FUNCTION |
-| public.halfvec_typmod_in | int4 | cstring[] | FUNCTION |
-| public.hamming_distance | float8 | bit, bit | FUNCTION |
-| public.hnsw_bit_support | internal | internal | FUNCTION |
-| public.hnsw_halfvec_support | internal | internal | FUNCTION |
-| public.hnsw_sparsevec_support | internal | internal | FUNCTION |
-| public.hnswhandler | index_am_handler | internal | FUNCTION |
-| public.inner_product | float8 | halfvec, halfvec | FUNCTION |
-| public.inner_product | float8 | sparsevec, sparsevec | FUNCTION |
-| public.inner_product | float8 | vector, vector | FUNCTION |
-| public.ivfflat_bit_support | internal | internal | FUNCTION |
-| public.ivfflat_halfvec_support | internal | internal | FUNCTION |
-| public.ivfflathandler | index_am_handler | internal | FUNCTION |
-| public.jaccard_distance | float8 | bit, bit | FUNCTION |
-| public.l1_distance | float8 | halfvec, halfvec | FUNCTION |
-| public.l1_distance | float8 | sparsevec, sparsevec | FUNCTION |
-| public.l1_distance | float8 | vector, vector | FUNCTION |
-| public.l2_distance | float8 | halfvec, halfvec | FUNCTION |
-| public.l2_distance | float8 | sparsevec, sparsevec | FUNCTION |
-| public.l2_distance | float8 | vector, vector | FUNCTION |
-| public.l2_norm | float8 | halfvec | FUNCTION |
-| public.l2_norm | float8 | sparsevec | FUNCTION |
-| public.l2_normalize | halfvec | halfvec | FUNCTION |
-| public.l2_normalize | sparsevec | sparsevec | FUNCTION |
-| public.l2_normalize | vector | vector | FUNCTION |
-| public.set_limit | float4 | real | FUNCTION |
-| public.show_limit | float4 |  | FUNCTION |
-| public.show_trgm | _text | text | FUNCTION |
-| public.similarity | float4 | text, text | FUNCTION |
-| public.similarity_dist | float4 | text, text | FUNCTION |
-| public.similarity_op | bool | text, text | FUNCTION |
-| public.sparsevec | sparsevec | sparsevec, integer, boolean | FUNCTION |
-| public.sparsevec_cmp | int4 | sparsevec, sparsevec | FUNCTION |
-| public.sparsevec_eq | bool | sparsevec, sparsevec | FUNCTION |
-| public.sparsevec_ge | bool | sparsevec, sparsevec | FUNCTION |
-| public.sparsevec_gt | bool | sparsevec, sparsevec | FUNCTION |
-| public.sparsevec_in | sparsevec | cstring, oid, integer | FUNCTION |
-| public.sparsevec_l2_squared_distance | float8 | sparsevec, sparsevec | FUNCTION |
-| public.sparsevec_le | bool | sparsevec, sparsevec | FUNCTION |
-| public.sparsevec_lt | bool | sparsevec, sparsevec | FUNCTION |
-| public.sparsevec_ne | bool | sparsevec, sparsevec | FUNCTION |
-| public.sparsevec_negative_inner_product | float8 | sparsevec, sparsevec | FUNCTION |
-| public.sparsevec_out | cstring | sparsevec | FUNCTION |
-| public.sparsevec_recv | sparsevec | internal, oid, integer | FUNCTION |
-| public.sparsevec_send | bytea | sparsevec | FUNCTION |
-| public.sparsevec_to_halfvec | halfvec | sparsevec, integer, boolean | FUNCTION |
-| public.sparsevec_to_vector | vector | sparsevec, integer, boolean | FUNCTION |
-| public.sparsevec_typmod_in | int4 | cstring[] | FUNCTION |
-| public.strict_word_similarity | float4 | text, text | FUNCTION |
-| public.strict_word_similarity_commutator_op | bool | text, text | FUNCTION |
-| public.strict_word_similarity_dist_commutator_op | float4 | text, text | FUNCTION |
-| public.strict_word_similarity_dist_op | float4 | text, text | FUNCTION |
-| public.strict_word_similarity_op | bool | text, text | FUNCTION |
-| public.subvector | halfvec | halfvec, integer, integer | FUNCTION |
-| public.subvector | vector | vector, integer, integer | FUNCTION |
-| public.sum | halfvec | halfvec | a |
-| public.sum | vector | vector | a |
-| public.vector | vector | vector, integer, boolean | FUNCTION |
-| public.vector_accum | _float8 | double precision[], vector | FUNCTION |
-| public.vector_add | vector | vector, vector | FUNCTION |
-| public.vector_avg | vector | double precision[] | FUNCTION |
-| public.vector_cmp | int4 | vector, vector | FUNCTION |
-| public.vector_combine | _float8 | double precision[], double precision[] | FUNCTION |
-| public.vector_concat | vector | vector, vector | FUNCTION |
-| public.vector_dims | int4 | halfvec | FUNCTION |
-| public.vector_dims | int4 | vector | FUNCTION |
-| public.vector_eq | bool | vector, vector | FUNCTION |
-| public.vector_ge | bool | vector, vector | FUNCTION |
-| public.vector_gt | bool | vector, vector | FUNCTION |
-| public.vector_in | vector | cstring, oid, integer | FUNCTION |
-| public.vector_l2_squared_distance | float8 | vector, vector | FUNCTION |
-| public.vector_le | bool | vector, vector | FUNCTION |
-| public.vector_lt | bool | vector, vector | FUNCTION |
-| public.vector_mul | vector | vector, vector | FUNCTION |
-| public.vector_ne | bool | vector, vector | FUNCTION |
-| public.vector_negative_inner_product | float8 | vector, vector | FUNCTION |
-| public.vector_norm | float8 | vector | FUNCTION |
-| public.vector_out | cstring | vector | FUNCTION |
-| public.vector_recv | vector | internal, oid, integer | FUNCTION |
-| public.vector_send | bytea | vector | FUNCTION |
-| public.vector_spherical_distance | float8 | vector, vector | FUNCTION |
-| public.vector_sub | vector | vector, vector | FUNCTION |
-| public.vector_to_float4 | _float4 | vector, integer, boolean | FUNCTION |
-| public.vector_to_halfvec | halfvec | vector, integer, boolean | FUNCTION |
-| public.vector_to_sparsevec | sparsevec | vector, integer, boolean | FUNCTION |
-| public.vector_typmod_in | int4 | cstring[] | FUNCTION |
-| public.word_similarity | float4 | text, text | FUNCTION |
-| public.word_similarity_commutator_op | bool | text, text | FUNCTION |
-| public.word_similarity_dist_commutator_op | float4 | text, text | FUNCTION |
-| public.word_similarity_dist_op | float4 | text, text | FUNCTION |
-| public.word_similarity_op | bool | text, text | FUNCTION |
+- the schema of the database in the development environment, as it exists after every migration has run: tables, columns, types, indexes, foreign keys, constraints, triggers and enum types;
+- the ActiveRecord model definitions in the codebase: associations, enums, validations, STI hierarchies and delegated types.
 
-## Enums
+It therefore records what the application actually has, not what any design document says it should have. Where the two disagree, this directory is the one that is right about the current state, and the design document is the one that needs a conversation. The generation date and the schema version are recorded at the top of [INDEX.md](INDEX.md), and a warning appears there if the database had pending migrations when the report was generated.
 
-| Name | Values |
-| ---- | ------- |
-| paradedb.rangerelation | Contains, Intersects, Within |
-| paradedb.testtable | Customers, Deliveries, Items, Orders, Parts |
+Do not edit these files by hand; regenerate them instead (see below). This README is generated too.
 
-## Relations
+## What is in this directory
 
-![er](schema.svg)
+| File          | Content                                                                                                                                                                            |
+| ------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `INDEX.md`    | The index. Databases, tables, enum types, models without a table, and the data element index.                                                                                      |
+| `<table>.md`  | One page per table: columns, indexes, foreign keys, the tables that reference it, check constraints, triggers, the migrations that changed it, and the models backed by the table. |
+| `<table>.svg` | The entity relationship diagram for that table, embedded in its page.                                                                                                              |
+| `schema.svg`  | One diagram of every table in the database.                                                                                                                                        |
 
----
+## Reading the diagrams
 
-> Generated by [tbls](https://github.com/k1LoW/tbls)
+Each table's page embeds a diagram of the table and the tables it is related to.
+
+**The table the page is about is drawn in full, with every column. The related tables are not.** A related table shows only its primary key and the columns that take part in the relationship being drawn, such as the foreign key column that points at the table in focus. This keeps a diagram readable: a table with a dozen children would otherwise stack a dozen full column lists on top of each other, and the picture becomes several screens tall.
+
+**The full schema of any table is one click away.** Every table name in a diagram is a link to that table's own markdown page, where all of its columns, indexes and constraints are listed. Column cells are links too.
+
+`schema.svg` draws every table the same compact way, keys only, so that the shape of the whole database fits on one page.
+
+### Notation
+
+- An edge runs from the foreign key column of the child table to the primary key of the parent. The crow's foot marks the many side; the bar and ring mark the one, optional parent.
+- **Solid edges** are foreign keys that exist in the database.
+- **Dashed edges** are polymorphic associations declared in the models (`has_one`/`has_many ..., as:`), which Rails cannot back with a database foreign key. The related table shows the `_id` and `_type` column pair for these. A single bar instead of a crow's foot on the child end means the inverse is `has_one`.
+- Hovering over a table, a column or an edge shows its comment, where one exists, and for a dashed edge the model the type column must name.
+
+### Links inside the diagrams
+
+The table names and columns in each diagram are hyperlinks to the table pages, but **they do not work on GitHub**. GitHub shows an SVG as a static image, both when it is embedded in a page and when the file itself is viewed, and clicking an image on GitHub opens the image file. The same is true of most Markdown renderers. The links only work when the diagram is opened on its own in a browser from a checkout of the repository, where the pages sit next to it.
+
+For navigation that works everywhere, every page's Relations section starts with a list of the tables it references and the tables that reference it, each one a link, including the polymorphic associations. The Foreign Keys and Referenced By tables further down link to the related tables as well.
+
+## Migrations
+
+Each table page lists every migration that changed the table, oldest first, with a link to the file and a summary of what it did to this table (`create_table`, `add_column availability`, `ALTER TABLE (SQL)`, and so on). The list is built by reading the migration files, not by replaying them, so it covers the schema DSL calls, the SQL inside `execute`, and backfills that go through a model with an explicit table name. A migration that touches a table only through application models it does not name will not appear. Only the forward direction is read; `down` methods are ignored.
+
+## Regenerating
+
+The files are produced by the `pgdd` gem, which boots the application, reads the database and the models, and writes the pages and diagrams into this directory. The diagrams are rendered with Graphviz, so `dot` has to be on the `PATH`. This copy was generated on 2026-12-02 with:
+
+```bash
+asgard doc db
+```
+
+Run it after any migration that changes the schema and commit the result together with the migration.

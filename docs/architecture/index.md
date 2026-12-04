@@ -115,7 +115,7 @@ Generates vector embeddings for semantic search and manages token counting for m
 
 **Supported Providers (via RubyLLM):**
 
-- **Ollama** (default): Local embedding models (nomic-embed-text, mxbai-embed-large)
+- **LM Studio** (`:lms`, default): Local embedding models (text-embedding-nomic-embed-text-v1.5)
 - **OpenAI**: text-embedding-3-small, text-embedding-3-large
 - **Gemini**: text-embedding-004
 - **Azure**: Azure OpenAI Service
@@ -318,7 +318,7 @@ Explore detailed architecture documentation:
 
 - **Working Memory**: Limited by process RAM (~1-2GB for 128K tokens)
 - **Database**: PostgreSQL scales to TBs with proper indexing
-- **Embeddings**: Local models (Ollama) bounded by GPU/CPU; cloud providers scale independently
+- **Embeddings**: Local models (LM Studio) bounded by GPU/CPU; cloud providers scale independently
 
 ### Horizontal Scaling
 

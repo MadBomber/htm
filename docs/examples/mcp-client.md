@@ -2,14 +2,14 @@
 
 This example demonstrates using the HTM MCP (Model Context Protocol) server with an interactive AI chat interface.
 
-**Source:** [`examples/mcp_client.rb`](https://github.com/madbomber/htm/blob/main/examples/mcp_client.rb)
+**Source:** [`examples/09_mcp_client.rb`](https://github.com/madbomber/htm/blob/main/examples/09_mcp_client.rb)
 
 ## Overview
 
 The MCP Client example shows:
 
-- Connecting to the HTM MCP server via STDIO transport
-- Interactive chat with tool calling
+- Connecting to the HTM MCP server via STDIO transport with RubyLLM's built-in MCP client (`RubyLLM::MCP`, part of ruby_llm 2.1+; no extra gem needed)
+- Interactive chat with tool calling, using a local LM Studio model
 - Memory operations through natural language
 - Session persistence and restoration
 - Available tools and resources
@@ -17,73 +17,72 @@ The MCP Client example shows:
 ## Prerequisites
 
 ```bash
-# Install the MCP client gem
-gem install ruby_llm-mcp
+# Install LM Studio from https://lmstudio.ai (it ships the `lms` CLI), then:
+lms server start                 # serves http://localhost:1234/v1
+lms get openai/gpt-oss-20b       # or another model that supports tool calling
 
-# Have Ollama running with a chat model
-ollama pull gpt-oss  # or llama3, mistral, etc.
-
-# Set database connection
-export HTM_DATABASE__URL="postgresql://user@localhost:5432/htm_development"
+# Set up the examples database
+asgard examples setup
 ```
 
 ## Running the Example
 
 ```bash
-ruby examples/mcp_client.rb
+ruby examples/09_mcp_client.rb
 ```
 
 ## Code Walkthrough
 
 ### MCP Client Setup
 
+Describe the server in a `RubyLLM::MCP` subclass. A `command` starts a local server that speaks MCP over stdio. The child process inherits only a short list of safe environment variables, so pass along the `HTM_*` settings it needs.
+
 ```ruby
-# Configure RubyLLM for Ollama
-RubyLLM.configure do |config|
-  config.ollama_api_base = "http://localhost:11434/v1"
+class HTMMemoryServer < RubyLLM::MCP
+  command RbConfig.ruby, File.expand_path('../bin/htm_mcp', __dir__)
+  env(**ENV.select { |key, _| key.start_with?('HTM_', 'BUNDLE') }.transform_keys(&:to_sym))
+  timeout 60 # seconds
 end
 
-# Connect to HTM MCP server
-@mcp_client = RubyLLM::MCP.client(
-  name: 'htm-memory',
-  transport_type: :stdio,
-  request_timeout: 60_000,
-  config: {
-    command: RbConfig.ruby,
-    args: ['bin/htm_mcp'],
-    env: {
-      'HTM_DATABASE__URL' => ENV['HTM_DATABASE__URL'],
-      'OLLAMA_URL' => 'http://localhost:11434'
-    }
-  }
-)
+# Configure RubyLLM for LM Studio the same way HTM does
+# (registers the :lms provider, sets lms_api_base from HTM.config.lms_url)
+HTM.config.configure_ruby_llm(:lms)
+
+# The server process starts on the first request
+@mcp_client = HTMMemoryServer.new
+@tools = @mcp_client.tools
 ```
 
 ### Set Robot Identity
 
+FastMCP names HTM's tools after their classes (`HTMMCPSetRobotTool`, `HTMMCPStatsTool`, ...), so the example looks them up by suffix. Calling a tool returns a `RubyLLM::MCP::Result` whose `text` holds the tool's JSON.
+
 ```ruby
-set_robot_tool = @tools.find { |t| t.name == 'SetRobotTool' }
+set_robot_tool = @tools.find { |t| t.name.end_with?('SetRobotTool') }
 result = set_robot_tool.call(name: "My Assistant")
+JSON.parse(result.text) # => {"success" => true, "robot_name" => "My Assistant", ...}
 ```
 
 ### Chat with Tools
 
 ```ruby
-@chat = RubyLLM.chat(
-  model: 'gpt-oss:latest',
-  provider: :ollama,
-  assume_model_exists: true
-)
+# LM Studio is a local provider: any model id is accepted and
+# LM Studio just-in-time loads the model on the first request
+@chat = RubyLLM.chat(model: 'openai/gpt-oss-20b', provider: :lms)
 
-# Attach MCP tools to chat
-@chat.with_tools(*@tools)
+# Attach the MCP server's tools to the chat
+@chat.with_mcp(@mcp_client)
+
+# Log tool calls
+@chat.before_tool_call { |tool_call| puts "[Tool Call] #{tool_call.name}" }
+@chat.after_tool_result { |result| puts "[Tool Result] #{result}" }
 
 # Natural language interactions
 response = @chat.ask("Remember that the API rate limit is 1000 requests per minute")
-# The LLM will call RememberTool automatically
+# The LLM will call the RememberTool automatically
 
 response = @chat.ask("What do you know about databases?")
-# The LLM will call RecallTool and summarize results
+# The LLM will call the RecallTool and summarize results
 ```
 
 ### Session Restoration
@@ -91,11 +90,12 @@ response = @chat.ask("What do you know about databases?")
 The client can restore previous session context:
 
 ```ruby
-get_wm_tool = @tools.find { |t| t.name == 'GetWorkingMemoryTool' }
-result = get_wm_tool.call({})
+get_wm_tool = @tools.find { |t| t.name.end_with?('GetWorkingMemoryTool') }
+response = JSON.parse(get_wm_tool.call.text)
 
-if result['count'] > 0
+if response['count'].to_i > 0
   # Restore previous memories to chat context
+  memories = response['working_memory'].map { |mem| "- #{mem['content']}" }
   @chat.add_message(
     role: :user,
     content: "Previous session context: #{memories.join("\n")}"
@@ -117,6 +117,8 @@ end
 
 ## Available MCP Tools
 
+The server exposes each tool with an `HTMMCP` prefix (for example `HTMMCPRememberTool`).
+
 | Tool | Description |
 |------|-------------|
 | `SetRobotTool` | Set the current robot identity |
@@ -132,18 +134,18 @@ end
 ```
 you> Remember that the PostgreSQL connection string is in the DATABASE_URL env var
 
-[Tool Call] RememberTool
-  Arguments: {content: "PostgreSQL connection string is in DATABASE_URL env var"}
-[Tool Result] RememberTool
+[Tool Call] HTMMCPRememberTool
+  Arguments: {"content" => "PostgreSQL connection string is in DATABASE_URL env var"}
+[Tool Result]
   Result: {"success": true, "node_id": 42}
 
 Assistant> I've stored that information about the PostgreSQL connection string.
 
 you> What do you know about databases?
 
-[Tool Call] RecallTool
-  Arguments: {query: "databases", limit: 5}
-[Tool Result] RecallTool
+[Tool Call] HTMMCPRecallTool
+  Arguments: {"query" => "databases", "limit" => 5}
+[Tool Result]
   Result: {"memories": [...]}
 
 Assistant> Based on my memories, I know that:
@@ -155,11 +157,11 @@ Assistant> Based on my memories, I know that:
 ## Configuration
 
 ```bash
-# Use a different Ollama model
-export OLLAMA_MODEL="llama3:latest"
+# Use a different LM Studio model (must support tool calling)
+export CHAT_MODEL="qwen/qwen3-4b"
 
-# Use a different Ollama URL
-export OLLAMA_URL="http://192.168.1.100:11434"
+# Use an LM Studio server on another host or port
+export HTM_PROVIDERS__LMS__URL="http://192.168.1.100:1234/v1"
 
 # Set robot name via environment
 export HTM_ROBOT_NAME="My Custom Bot"
@@ -169,4 +171,4 @@ export HTM_ROBOT_NAME="My Custom Bot"
 
 - [MCP Server Guide](../guides/mcp-server.md)
 - [HTM API Reference](../api/htm.md)
-- [RubyLLM-MCP Documentation](https://github.com/contextco/ruby_llm-mcp)
+- [RubyLLM MCP documentation](https://rubyllm.com)

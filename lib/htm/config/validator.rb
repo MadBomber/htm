@@ -2,14 +2,42 @@
 
 class HTM
   class Config
+    # Checks on loaded settings (providers, job backend, week start,
+    # relevance weights) and on the callables set in Ruby
     module Validator
       SUPPORTED_PROVIDERS = %i[
-        openai anthropic gemini azure ollama
+        openai anthropic gemini azure lms apfel
+        claude_code codex copilot
         huggingface openrouter bedrock deepseek
       ].freeze
 
       SUPPORTED_JOB_BACKENDS = %i[active_job sidekiq inline thread fiber].freeze
       SUPPORTED_WEEK_STARTS = %i[sunday monday].freeze
+
+      # Settings that must be callable
+      CALLABLES = %i[embedding_generator tag_extractor proposition_extractor token_counter].freeze
+
+      # The error for a value outside its allowed choices
+      #
+      # @param name [#to_s] setting name for the message
+      # @param value [Object]
+      # @param choices [Array<Symbol>]
+      # @return [String, nil] the message, or nil when value is allowed
+      def self.choice_error(name, value, choices)
+        return if choices.include?(value)
+
+        "#{name} must be one of: #{choices.join(', ')} (got #{value.inspect})"
+      end
+
+      # @param object [Object]
+      # @param messages [Array<Symbol>]
+      # @return [Boolean] whether object has a public method for every message
+      def self.implements?(object, *messages)
+        messages.each { object.public_method(it) }
+        true
+      rescue NameError
+        false
+      end
 
       def validate_config
         validate_providers
@@ -25,22 +53,16 @@ class HTM
       end
 
       def validate_provider(name, value)
-        return if value.nil?
-
-        return if SUPPORTED_PROVIDERS.include?(value)
-        raise_validation_error("#{name} must be one of: #{SUPPORTED_PROVIDERS.join(', ')} (got #{value.inspect})")
+        validate_choice(name, value, SUPPORTED_PROVIDERS) unless value.nil?
       end
 
       def validate_job_backend
-        return unless job_backend
-
-        return if SUPPORTED_JOB_BACKENDS.include?(job_backend)
-        raise_validation_error("job.backend must be one of: #{SUPPORTED_JOB_BACKENDS.join(', ')} (got #{job_backend.inspect})")
+        backend = job_backend
+        validate_choice('job.backend', backend, SUPPORTED_JOB_BACKENDS) if backend
       end
 
       def validate_week_start
-        return if SUPPORTED_WEEK_STARTS.include?(week_start)
-        raise_validation_error("week_start must be one of: #{SUPPORTED_WEEK_STARTS.join(', ')} (got #{week_start.inspect})")
+        validate_choice(:week_start, week_start, SUPPORTED_WEEK_STARTS)
       end
 
       def validate_relevance_weights
@@ -48,29 +70,26 @@ class HTM
                 relevance_recency_weight + relevance_access_weight
 
         return if (0.99..1.01).cover?(total)
+
         raise_validation_error("relevance weights must sum to 1.0 (got #{total})")
       end
 
       def validate_callables
-        unless @embedding_generator.respond_to?(:call)
-          raise HTM::ValidationError, "embedding_generator must be callable"
-        end
-
-        unless @tag_extractor.respond_to?(:call)
-          raise HTM::ValidationError, "tag_extractor must be callable"
-        end
-
-        unless @proposition_extractor.respond_to?(:call)
-          raise HTM::ValidationError, "proposition_extractor must be callable"
-        end
-
-        return if @token_counter.respond_to?(:call)
-        raise HTM::ValidationError, "token_counter must be callable"
+        name = CALLABLES.find { !Validator.implements?(public_send(it), :call) }
+        raise HTM::ValidationError, "#{name} must be callable" if name
       end
 
       def validate_logger
-        return if @logger.respond_to?(:info) && @logger.respond_to?(:warn) && @logger.respond_to?(:error)
+        return if Validator.implements?(logger, :info, :warn, :error)
+
         raise HTM::ValidationError, "logger must respond to :info, :warn, and :error"
+      end
+
+      private
+
+      def validate_choice(name, value, choices)
+        message = Validator.choice_error(name, value, choices)
+        raise_validation_error(message) if message
       end
     end
   end

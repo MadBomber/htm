@@ -39,13 +39,14 @@ Robot Groups enable multiple AI agents (robots) to share context and collaborate
 
 1. **Database Setup**
    ```bash
-   rake examples:setup
+   asgard examples setup
    ```
 
-2. **Ollama Models** (for embeddings and tag extraction)
+2. **LM Studio Models** (for embeddings and tag extraction)
    ```bash
-   ollama pull nomic-embed-text
-   ollama pull gemma3
+   lms server start
+   lms get nomic-embed-text-v1.5
+   lms get google/gemma-3-4b
    ```
 
 3. **Ruby Dependencies**

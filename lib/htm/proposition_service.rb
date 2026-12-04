@@ -41,37 +41,7 @@ class HTM
       /no text provided/i
     ].freeze
 
-    # Circuit breaker for proposition extraction API calls
-    @circuit_breaker = nil
-    @circuit_breaker_mutex = Mutex.new
-
-    class << self
-      # Get or create the circuit breaker for proposition service
-      #
-      # @return [HTM::CircuitBreaker] The circuit breaker instance
-      #
-      def circuit_breaker
-        config = HTM.configuration
-        @circuit_breaker_mutex.synchronize do
-          @circuit_breaker ||= HTM::CircuitBreaker.new(
-            name: 'proposition_service',
-            failure_threshold: config.circuit_breaker_failure_threshold,
-            reset_timeout: config.circuit_breaker_reset_timeout,
-            half_open_max_calls: config.circuit_breaker_half_open_max_calls
-          )
-        end
-      end
-
-      # Reset the circuit breaker (useful for testing)
-      #
-      # @return [void]
-      #
-      def reset_circuit_breaker!
-        @circuit_breaker_mutex.synchronize do
-          @circuit_breaker&.reset!
-        end
-      end
-    end
+    extend HTM::CircuitBreaker::Guarded
 
     # Extract propositions from text content
     #
@@ -161,50 +131,49 @@ class HTM
       META_RESPONSE_PATTERNS.any? { |pattern| proposition.match?(pattern) }
     end
 
+    # How each logged rejection is reported: [log level, message builder]
+    REJECTION_LOGS = {
+      too_long: [:warn, ->(text) { "Proposition too long, skipping: #{text[0..50]}..." }],
+      few_words: [:debug, ->(text) { "Proposition too short (#{text.split.size} words), skipping: #{text}" }],
+      meta_response: [:warn, ->(text) { "Filtered meta-response: #{text[0..50]}..." }]
+    }.freeze
+
     # Validate and filter propositions
     #
     # @param propositions [Array<String>] Parsed propositions
     # @return [Array<String>] Valid propositions only
     #
     def self.validate_and_filter_propositions(propositions)
-      valid_propositions = []
-      min_char_length = min_length
-      max_char_length = max_length
-      min_word_count = min_words
+      propositions.select { keep_proposition?(it) }.uniq
+    end
 
-      propositions.each do |proposition|
-        # Check minimum length (characters)
-        next if proposition.length < min_char_length
+    # Decide whether to keep a proposition, logging why it is dropped
+    #
+    # @param proposition [String] Proposition to check
+    # @return [Boolean] True if the proposition is valid
+    #
+    def self.keep_proposition?(proposition)
+      reason = rejection_reason(proposition) or return true
 
-        # Check maximum length
-        if proposition.length > max_char_length
-          HTM.logger.warn "PropositionService: Proposition too long, skipping: #{proposition[0..50]}..."
-          next
-        end
+      level, message = REJECTION_LOGS[reason]
+      HTM.logger.public_send(level, "PropositionService: #{message.call(proposition)}") if level
+      false
+    end
 
-        # Check for actual content (not just punctuation/whitespace)
-        unless proposition.match?(/[a-zA-Z]{3,}/)
-          next
-        end
+    # Why a proposition is not valid
+    #
+    # @param proposition [String] Proposition to check
+    # @return [Symbol, nil] :too_short, :too_long, :no_words, :few_words,
+    #   :meta_response, or nil when the proposition is valid
+    #
+    def self.rejection_reason(proposition)
+      length = proposition.length
+      return :too_short if length < min_length
+      return :too_long if length > max_length
+      return :no_words unless proposition.match?(/[a-zA-Z]{3,}/)
+      return :few_words if proposition.split.size < min_words
 
-        # Check minimum word count
-        word_count = proposition.split.size
-        if word_count < min_word_count
-          HTM.logger.debug "PropositionService: Proposition too short (#{word_count} words), skipping: #{proposition}"
-          next
-        end
-
-        # Filter out meta-responses (LLM asking for more input)
-        if meta_response?(proposition)
-          HTM.logger.warn "PropositionService: Filtered meta-response: #{proposition[0..50]}..."
-          next
-        end
-
-        # Proposition is valid
-        valid_propositions << proposition
-      end
-
-      valid_propositions.uniq
+      :meta_response if meta_response?(proposition)
     end
 
     # Validate single proposition
@@ -213,14 +182,7 @@ class HTM
     # @return [Boolean] True if valid
     #
     def self.valid_proposition?(proposition)
-      return false unless proposition.is_a?(String)
-      return false if proposition.length < min_length
-      return false if proposition.length > max_length
-      return false unless proposition.match?(/[a-zA-Z]{3,}/)
-      return false if proposition.split.size < min_words
-      return false if meta_response?(proposition)
-
-      true
+      proposition.is_a?(String) && rejection_reason(proposition).nil?
     end
   end
 end

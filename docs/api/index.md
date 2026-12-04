@@ -70,10 +70,10 @@ HTM is a two-tier intelligent memory management system for LLM-based robots:
   <rect x="470" y="250" width="180" height="120" class="class-box" rx="5"/>
   <text x="560" y="275" text-anchor="middle" class="class-title">EmbeddingService</text>
   <line x1="480" y1="285" x2="640" y2="285" stroke="#4a9eff" stroke-width="1"/>
-  <text x="480" y="305" class="class-method">+ embed()</text>
-  <text x="480" y="320" class="class-method">+ count_tokens()</text>
-  <text x="480" y="335" class="class-method">- embed_ollama()</text>
-  <text x="480" y="350" class="class-method">- embed_openai()</text>
+  <text x="480" y="305" class="class-method">+ generate()</text>
+  <text x="480" y="320" class="class-method">+ validate_embedding!()</text>
+  <text x="480" y="335" class="class-method">+ truncate_embedding()</text>
+  <text x="480" y="350" class="class-method">+ format_for_storage()</text>
 
   <!-- Database -->
   <rect x="300" y="470" width="200" height="90" class="class-box" rx="5"/>

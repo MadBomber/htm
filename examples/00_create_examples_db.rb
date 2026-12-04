@@ -100,8 +100,8 @@ puts <<~FOOTER
 
   You can now run examples:
     ruby examples/01_basic_usage.rb
-    rake examples:basic
-    rake examples:all
+    asgard examples basic
+    asgard examples all
   ==========================================
 
 FOOTER

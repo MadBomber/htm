@@ -9,6 +9,9 @@ class HTM
     # nodes remain in the database for other robots.
     #
     class Robot < Sequel::Model(:robots)
+      # robot_nodes columns reported by #nodes_with_metadata
+      REMEMBER_METADATA_COLUMNS = %i[remember_count first_remembered_at last_remembered_at].freeze
+
       # Associations - Many-to-many with nodes via robot_nodes
       # dependent: :destroy removes links only, NOT the shared nodes
       one_to_many :robot_nodes, class: 'HTM::Models::RobotNode', key: :robot_id
@@ -83,14 +86,7 @@ class HTM
           .order(Sequel.desc(:last_remembered_at))
           .limit(limit)
           .all
-          .map do |rn|
-            {
-              node: rn.node,
-              remember_count: rn.remember_count,
-              first_remembered_at: rn.first_remembered_at,
-              last_remembered_at: rn.last_remembered_at
-            }
-          end
+          .map { { node: it.node, **it.values.slice(*REMEMBER_METADATA_COLUMNS) } }
       end
 
       # Get a summary of this robot's memory state

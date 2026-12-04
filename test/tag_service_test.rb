@@ -226,6 +226,14 @@ class TagServiceTest < Minitest::Test
     assert_equal "religion:ethics", HTM::TagService.singularize_tag_levels("religion:ethics")
   end
 
+  def test_singularize_tag_levels_preserves_sis_words
+    # Words ending in -sis are singular medical and scientific terms
+    assert_equal "medicine:necropsis", HTM::TagService.singularize_tag_levels("medicine:necropsis")
+    assert_equal "hematology:dyserythropoiesis", HTM::TagService.singularize_tag_levels("hematology:dyserythropoiesis")
+    assert_equal "medicine:diagnosis", HTM::TagService.singularize_tag_levels("medicine:diagnosis")
+    assert_equal "biology:cell-mitosis", HTM::TagService.singularize_tag_levels("biology:cell-mitosis")
+  end
+
   def test_singularize_tag_levels_preserves_ous_words
     # Words ending in -ous are adjectives, not plurals
     assert_equal "victory:victorious", HTM::TagService.singularize_tag_levels("victory:victorious")
@@ -237,6 +245,34 @@ class TagServiceTest < Minitest::Test
 
     # rails is a proper noun and should be preserved
     assert_equal ["user:preference", "framework:component"], result
+  end
+
+  def test_names_written_with_inner_capitals_in_the_content_stay_plural
+    content = "AlchemyCMS sites can call ActiveAgents and active_jobs from Rails."
+    tags = %w[web:cms:alchemycms ai:activeagents ruby:active-jobs web:frameworks]
+
+    assert_equal %w[web:cms:alchemycms ai:activeagents ruby:active-jobs web:framework],
+                 HTM::TagService.validate_and_filter_tags(tags, content: content)
+  end
+
+  def test_proper_plurals_collects_camel_case_acronym_and_snake_case_names
+    names = HTM::TagService.proper_plurals("AlchemyCMS, ActiveAgents, DNS, active_jobs, Users and frameworks")
+
+    assert_equal %w[activeagents activejobs alchemycms dns], names.sort
+  end
+
+  def test_suffixes_that_are_never_plural_endings_are_kept
+    assert_equal "web:alchemycms", HTM::TagService.singularize_tag_levels("web:alchemycms")
+    assert_equal "js:nextjs", HTM::TagService.singularize_tag_levels("js:nextjs")
+    assert_equal "cloud:saas", HTM::TagService.singularize_tag_levels("cloud:saas")
+  end
+
+  def test_fixed_plural_phrases_and_operating_systems_are_kept
+    assert_equal "law:civil-rights", HTM::TagService.singularize_tag_levels("law:civil-rights")
+    assert_equal "os:chromeos", HTM::TagService.singularize_tag_levels("os:chromeos")
+    assert_equal "ml:mlops", HTM::TagService.singularize_tag_levels("ml:mlops")
+    assert_equal "media:video", HTM::TagService.singularize_tag_levels("media:videos")
+    assert_equal "biology:organism", HTM::TagService.singularize_tag_levels("biology:organisms")
   end
 
   # Tests for parse_hierarchy
@@ -346,5 +382,27 @@ class TagServiceTest < Minitest::Test
       HTM::TagService.extract("test content")
     end
     assert_match(/Array or String/, error.message)
+  end
+
+  def test_tag_problem_names_each_rejection
+    assert_nil HTM::TagService.tag_problem("database:postgresql")
+    assert_equal "Invalid tag format", HTM::TagService.tag_problem("Bad Tag!")
+    assert_match(/exceeds max/, HTM::TagService.tag_problem("a:b:c:d:e:f:g:h:i:j:k"))
+  end
+
+  def test_hierarchy_problem_detects_self_containment_and_duplicates
+    assert_nil HTM::TagService.hierarchy_problem(%w[ai llm])
+    assert_equal "Self-containment detected (root == leaf)", HTM::TagService.hierarchy_problem(%w[ai llm ai])
+    assert_equal "Duplicate segment in hierarchy", HTM::TagService.hierarchy_problem(%w[ai llm llm])
+  end
+
+  def test_plural_candidate_skips_names_and_singular_endings
+    assert HTM::TagService.plural_candidate?("users")
+    refute HTM::TagService.plural_candidate?("analytics")
+    refute HTM::TagService.plural_candidate?("diagnosis")
+    refute HTM::TagService.plural_candidate?("nextjs")
+    refute HTM::TagService.plural_candidate?("us")
+    refute HTM::TagService.plural_candidate?("user")
+    refute HTM::TagService.plural_candidate?("active-jobs", keep: ["activejobs"])
   end
 end
