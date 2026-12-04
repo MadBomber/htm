@@ -15,8 +15,10 @@ class CLITest < Minitest::Test
       "enrich" => %w[stats process_embeddings process_tags process_propositions process_all
                      reprocess_embeddings failed clear_all],
       "files" => %w[load load_dir list info unload sync stats],
-      "robots" => %w[work once status],
-      "tags" => %w[tree mermaid svg export graph rebuild restore_plurals cleanup]
+      "robots" => %w[list work once status],
+      "tags" => %w[list search popular pairs nodes topic tree mermaid svg export graph rebuild
+                   restore_plurals cleanup],
+      "wm" => %w[list context clear]
     }
 
     assert_equal expected.keys.sort, HTM::CLI.subcommands.sort
@@ -41,6 +43,32 @@ class CLITest < Minitest::Test
     end
 
     assert_equal ["docs/a.md", true], received
+  end
+
+  def test_memory_commands_are_at_the_root
+    assert_empty %w[recall remember show forget restore deleted purge tag untag related propositions stats] -
+                 HTM::CLI.commands.keys
+  end
+
+  def test_search_runs_recall_with_its_options
+    received = run_memory_command(%w[search vector storage -s fulltext -l 3 -m version:2 -t today], :Search, :recall)
+
+    assert_equal [["vector storage"], { strategy: "fulltext", limit: 3, timeframe: "today", metadata: { "version" => 2 },
+                                        query_tags: nil, with_relevance: nil }], received
+  end
+
+  def test_forget_turns_ids_into_integers
+    assert_equal [[[4, 2]], { permanent: nil }], run_memory_command(%w[forget 4 2], :Edit, :forget)
+  end
+
+  def test_a_bad_node_id_exits_non_zero
+    _out, err = capture_io do
+      HTM::Admin::MemoryCommands.stub(:log_to_stderr!, nil) do
+        assert_raises(SystemExit) { HTM::CLI.start(%w[show 4x]) }
+      end
+    end
+
+    assert_includes err, "not a node ID: 4x"
   end
 
   def test_unknown_command_exits_non_zero
@@ -83,6 +111,18 @@ class CLITest < Minitest::Test
 
   def test_htm_task_lets_other_errors_through
     assert_raises(ArgumentError) { HTM::CLI::Db.new.send(:htm_task) { raise ArgumentError } }
+  end
+
+  private
+
+  # Run +argv+ with the +name+ console's +command+ stubbed; return the arguments it got
+  def run_memory_command(argv, name, command)
+    received = nil
+    console = HTM::Admin::MemoryCommands.const_get(name)
+    console.stub(:new, ->(**) { Object.new.tap { |c| c.define_singleton_method(command) { |*args, **kw| received = [args, kw] } } }) do
+      HTM::Admin::MemoryCommands.stub(:log_to_stderr!, nil) { HTM::CLI.start(argv) }
+    end
+    received
   end
 end
 
@@ -159,8 +199,8 @@ end
 class CLIEnvironmentHelpTest < Minitest::Test
   DEFAULTS_PATH = File.expand_path("../lib/htm/config/defaults.yml", __dir__)
 
-  # HTM_ENV selects the environment; it is not a config key.
-  NON_CONFIG_VARS = %w[HTM_ENV].freeze
+  # HTM_ENV selects the environment and HTM_ROBOT_NAME the CLI's robot; neither is a config key.
+  NON_CONFIG_VARS = %w[HTM_ENV HTM_ROBOT_NAME].freeze
 
   def setup
     @defaults = YAML.safe_load_file(DEFAULTS_PATH, permitted_classes: [Symbol])["defaults"]
@@ -178,6 +218,8 @@ class CLIEnvironmentHelpTest < Minitest::Test
 
   def test_documented_defaults_match_defaults_yml
     mismatches = @help.scan(/^\s+(HTM_[A-Z_]+)\s.*\(default: ([^)]+)\)/).filter_map do |name, documented|
+      next if NON_CONFIG_VARS.include?(name)
+
       actual = @defaults.dig(*key_path(name))
       "#{name}: htm env says #{documented}, defaults.yml says #{actual}" unless documented == actual.to_s
     end

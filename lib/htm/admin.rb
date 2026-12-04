@@ -47,7 +47,7 @@ class HTM
       end
 
       # @return [Boolean] true with assume_yes, else whether the answer to +prompt+ is "yes"
-      def confirmed?(prompt) = @assume_yes || Admin.confirmed?(prompt, input:, out:)
+      def confirmed?(prompt) = @assume_yes || Admin.confirmed?(prompt, input:, out: prompt_out)
 
       # @return [Boolean] whether the user typed "yes" to go ahead
       def proceed? = confirmed?("\nType 'yes' to confirm: ")
@@ -72,6 +72,11 @@ class HTM
 
       # Admin.each_with_progress, reporting to +out+
       def each_with_progress(dataset, title, &) = Admin.each_with_progress(dataset, title, out:, &)
+
+      private
+
+      # Where confirmation prompts are written
+      def prompt_out = out
     end
 
     module_function
@@ -250,4 +255,5 @@ require_relative "admin/enrich_commands"
 require_relative "admin/tag_commands"
 require_relative "admin/tag_graph"
 require_relative "admin/file_commands"
+require_relative "admin/memory_commands"
 require_relative "admin/yard_docs"

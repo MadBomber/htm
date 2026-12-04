@@ -86,8 +86,7 @@ class HTM
         log_info "ListDeletedTool called: limit=#{limit}"
 
         guarded do
-          nodes = HTM::Models::Node.deleted.eager(:tags).order(Sequel.desc(:deleted_at)).limit(limit).all
-                                   .map { { **node_summary(it, content_limit: 200), deleted_at: it.deleted_at&.iso8601 } }
+          nodes = deleted_entries(limit:)
 
           success(count: nodes.length, nodes:)
         end
@@ -203,19 +202,10 @@ class HTM
 
         guarded do
           find_node!(node_id)
-          edges   = HTM::Models::NodeRelationship.neighbors_of(node_id).above_weight(min_weight).limit(limit).all
-          nodes   = HTM::Models::Node.where(id: edges.map(&:target_id)).eager(:tags).all.to_h { [it.id, it] }
-          related = edges.filter_map { related_entry(it, nodes[it.target_id]) }
+          related = related_entries(node_id, limit:, min_weight:)
 
           success(node_id:, count: related.length, related:)
         end
-      end
-
-      private
-
-      def related_entry(edge, node)
-        node && { **node_summary(node, content_limit: 200), weight: edge.weight.to_f.round(4),
-                  rel_type: edge.rel_type, origin: edge.origin }
       end
     end
 
@@ -258,22 +248,10 @@ class HTM
         log_info "ListRobotsTool called: limit=#{limit}"
 
         guarded do
-          robots = HTM::Models::Robot.order(Sequel.desc(:last_active)).limit(limit).all.map { robot_entry(it) }
+          robots = robot_entries(limit:)
 
           success(current_robot: session_htm.robot_name, count: robots.length, robots:)
         end
-      end
-
-      private
-
-      def robot_entry(robot)
-        {
-          id:          robot.id,
-          name:        robot.name,
-          node_count:  robot.node_count,
-          created_at:  robot.created_at&.iso8601,
-          last_active: robot.last_active&.iso8601
-        }
       end
     end
 

@@ -7,7 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- **Memory commands in the `htm` CLI** - search and change memory from the terminal, the operations the MCP tools offer: `htm recall` (alias `search`; `--strategy`, `--timeframe`, `--metadata`, `--relevance`, `--boost`), `remember` (text or stdin, `--tags`, `--metadata`), `show`, `related`, `forget` (by id or `--matching`, `--permanent`), `restore`, `deleted`, `purge`, `tag`, `untag`, `propositions` and `stats`; `htm wm list|context|clear` for a robot's working memory; `htm tags list|search|popular|pairs|nodes|topic`; and `htm robots list`. Each takes `--robot` (default `$HTM_ROBOT_NAME` or `htm_cli`), `--json` and `--verbose`. The logic lives in `HTM::Admin::MemoryCommands`
+
 ### Changed
+- **MCP node and search views moved to `HTM::NodeView`** (`lib/htm/node_view.rb`), shared by the MCP tools and the CLI; restoring a robot's working memory from the database is now `HTM::WorkingMemory#restore(robot_id)`
 - **`htm` command line replaces `htm_mcp` and the gem-shipped asgard tasks** - `bin/htm` is a [Thor](https://github.com/rails/thor) CLI (`HTM::CLI`, `lib/htm/cli.rb`). `htm mcp` starts the MCP server (no arguments now prints help instead); `db`, `enrich`, `files`, `robots` and `tags` are its subcommand groups (`lib/htm/cli/*.rb`), with the same commands and options the asgard tasks had; `htm config`, `htm env` and `htm version` round it out. Every command takes `-c/--config PATH`. Database errors now print a fix-it suggestion from every command
   - MCP client configs change from `"command": "htm_mcp"` to `"command": "htm", "args": ["mcp"]`
   - `htm_mcp setup`/`init`, `verify` and `stats` became `htm db setup`, `htm db verify` and `htm db stats`; `htm_mcp --config` without a path became `htm config`; `htm_mcp tasks ...` became `htm ...`

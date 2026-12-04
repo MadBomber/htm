@@ -62,8 +62,10 @@ htm mcp          # Start the MCP server
 htm db setup     # Initialize database schema
 htm db verify    # Check the connection and pgvector
 htm db stats     # Show memory statistics
+htm recall "how do we store embeddings"   # Search memory
+htm remember "We chose pgvector" -t database:postgresql
 htm env          # List the configuration environment variables
-htm help         # Every command (db, enrich, files, robots, tags, ...)
+htm help         # Every command (recall, remember, forget, wm, db, tags, ...)
 ```
 
 See the [Command Line reference](https://madbomber.github.io/htm/guides/cli/) for every command.

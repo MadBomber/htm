@@ -4,33 +4,8 @@ require_relative 'tool'
 
 class HTM
   module MCP
-    # Helpers for tools that take a timeframe but no query to extract it from
-    module TimeframeArgument
-      private
-
-      # The timeframe argument normalized to nil, a Range or an Array of Ranges
-      #
-      # @raise [ArgumentError] for 'auto', which needs a query
-      def normalized_timeframe(text)
-        input = timeframe_input(text)
-        raise ArgumentError, "timeframe 'auto' needs a query; use recall" if input == :auto
-
-        HTM::Timeframe.normalize(input)
-      end
-
-      # The timeframe argument as a single Range spanning every window, or nil
-      def timeframe_span(text)
-        timeframe = normalized_timeframe(text)
-        return timeframe unless timeframe.is_a?(Array)
-
-        timeframe.map(&:begin).min..timeframe.map(&:end).max
-      end
-    end
-
     # Tool: Most used tags
     class PopularTagsTool < Tool
-      include TimeframeArgument
-
       read_only!
       description "List the most used tags, optionally only counting memories from a timeframe"
 
@@ -77,8 +52,6 @@ class HTM
 
     # Tool: Memories carrying given tags
     class SearchByTagsTool < Tool
-      include TimeframeArgument
-
       read_only!
       description "Find memories carrying any or all of the given tags, ranked by relevance"
 

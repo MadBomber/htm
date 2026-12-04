@@ -36,7 +36,7 @@ class HTM
         exit 1
       end
 
-      def reportable?(error) = (defined?(HTM::Admin::Error) && error.is_a?(HTM::Admin::Error)) || database_error?(error)
+      def reportable?(error) = (defined?(HTM::Error) && error.is_a?(HTM::Error)) || database_error?(error)
 
       def database_error?(error) = defined?(Sequel::DatabaseError) && error.is_a?(Sequel::DatabaseError)
     end

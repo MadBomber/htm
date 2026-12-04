@@ -8,6 +8,8 @@ require_relative "cli/enrich"
 require_relative "cli/files"
 require_relative "cli/robots"
 require_relative "cli/tags"
+require_relative "cli/working_memory"
+require_relative "cli/memory"
 
 class HTM
   # The htm command line (bin/htm). `htm mcp` starts the MCP server; the
@@ -61,10 +63,13 @@ class HTM
     desc "files SUBCOMMAND", "File loading: load, load_dir, list, info, unload, sync, stats"
     subcommand "files", Files
 
-    desc "robots SUBCOMMAND", "Robot teams that maintain memory: work, once, status"
+    desc "robots SUBCOMMAND", "Robots: list those sharing memory; run the maintenance teams (work, once, status)"
     subcommand "robots", Robots
 
-    desc "tags SUBCOMMAND", "Tags: tree, mermaid, svg, export, graph, rebuild, restore_plurals, cleanup"
+    desc "tags SUBCOMMAND", "Tags: list, search, popular, pairs, nodes, topic, tree, export, graph, rebuild, ..."
     subcommand "tags", Tags
+
+    desc "wm SUBCOMMAND", "Working memory: list, context, clear"
+    subcommand "wm", WorkingMemory
   end
 end
