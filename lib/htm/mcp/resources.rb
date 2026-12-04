@@ -91,8 +91,27 @@ class HTM
       end
     end
 
+    # Resource: Startup prompt telling the robot how to use its long-term memory
+    class StartupPromptResource < FastMcp::Resource
+      uri           "htm://prompts/startup"
+      resource_name "HTM Startup Prompt"
+      description   "System prompt for a robot that uses HTM as its long-term memory"
+      mime_type     "text/plain"
+
+      # @param session [#robot_name, #robot_initialized?] The MCP session
+      def initialize(params = {}, session: Session)
+        super(params)
+        @session = session
+      end
+
+      def content
+        HTM::StartupPrompt.render(robot_name: (@session.robot_name if @session.robot_initialized?), channel: :mcp)
+      end
+    end
+
     # All resources for registration
     RESOURCES = [
+      StartupPromptResource,
       MemoryStatsResource,
       TagHierarchyResource,
       RecentMemoriesResource,

@@ -732,6 +732,17 @@ Gracefully shutdown a robot group, removing all members.
 
 ## Resources Reference
 
+### htm://prompts/startup
+
+A system prompt (plain text) that tells the robot it has HTM as its long-term memory: recall from memory before saying it does not know, remember what is worth keeping with hierarchical tags, treat memories as dated evidence, and which MCP tools to use for each. It names the session's robot once `SetRobotTool` has been called, and the user from `$USER`.
+
+Load it into the client's system prompt at the start of a session. Outside MCP, the same text comes from Ruby:
+
+```ruby
+HTM.startup_prompt(robot_name: htm.robot_name)            # Ruby API robots
+HTM.startup_prompt(robot_name: "Assistant", channel: :mcp)  # adds the MCP tool guidance
+```
+
 ### htm://statistics
 
 Memory statistics as JSON.

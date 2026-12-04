@@ -32,6 +32,7 @@ require_relative "htm/request_options"
 require_relative "htm/node_enrichment"
 require_relative "htm/file_memory"
 require_relative "htm/class_methods"
+require_relative "htm/startup_prompt"
 require_relative "htm/tag_tree"
 
 require "pg"
