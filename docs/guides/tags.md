@@ -10,7 +10,7 @@ The tagging system provides:
 - **LLM-powered extraction**: Tags auto-generated from content
 - **Ontology awareness**: New tags consider existing taxonomy
 - **Prefix queries**: Find all `database:*` tags easily
-- **Visualization**: Export as text tree, Mermaid, or SVG
+- **Visualization**: Export as text tree, Mermaid, SVG, or an interactive HTML graph
 
 ## Quick Start
 
@@ -28,8 +28,8 @@ htm.remember(
   tags: ["database:redis", "database:nosql", "caching"]
 )
 
-# Query by tag
-results = htm.recall("database features", tags: ["database:postgresql"])
+# Find memories by tag
+results = htm.long_term_memory.search_by_tags(tags: ["database:postgresql"])
 ```
 
 ## Tag Format
@@ -53,10 +53,14 @@ category:subcategory:topic
 
 ### Naming Conventions
 
-- **Lowercase**: Use lowercase for consistency
-- **Singular nouns**: `database` not `databases`
+- **Lowercase**: Only `a-z`, `0-9` and hyphens in each level (`HTM::TagService::TAG_FORMAT`)
+- **Singular nouns**: `database` not `databases`; extracted tags are singularized, except names the content spells as names (AlchemyCMS) and known exceptions
 - **Hierarchical**: Most general → most specific
+- **Depth**: At most `tag.max_depth` levels (default 4, `HTM_TAG__MAX_DEPTH`)
+- **No repeats**: A level may not appear twice, and the root may not equal the leaf
 - **Descriptive**: Clear, semantic meaning
+
+Extracted tags that break these rules are dropped (and logged). `HTM::TagService.valid_tag?(tag)` checks a tag.
 
 ## Automatic Tag Extraction
 
@@ -96,11 +100,13 @@ Provide your own tag extraction logic:
 HTM.configure do |config|
   config.tag_extractor = lambda do |text, existing_ontology|
     # Your custom logic here
-    # Must return Array<String>
+    # Return an Array<String> (or a newline-separated String)
     ["custom:tag:one", "custom:tag:two"]
   end
 end
 ```
+
+The result still passes through `HTM::TagService`, which validates and singularizes each tag.
 
 ## Manual Tag Operations
 
@@ -110,30 +116,35 @@ end
 # Via remember
 htm.remember("Content here", tags: ["topic:subtopic"])
 
-# Via long-term memory directly
-htm.long_term_memory.add_tag(node_id: node.id, tag: "new:tag")
+# Via long-term memory directly (also links the ancestors "new")
+htm.long_term_memory.add_tag(node_id: node_id, tag: "new:tag")
 ```
+
+Adding `a:b:c` to a node also creates and links its ancestors `a` and `a:b`. From the shell: `htm tag ID TAG...` and `htm untag ID TAG`.
 
 ### Querying Tags
 
 ```ruby
 # Get tags for a node
-tags = htm.long_term_memory.node_topics(node.id)
-# => ["database:postgresql", "search:vector"]
+tags = htm.long_term_memory.node_topics(node_id)
+# => ["database", "database:postgresql", "search", "search:vector"]
 
 # Find nodes by tag (via Sequel)
 nodes = HTM::Models::Node
-  .join(:nodes_tags, node_id: :id)
+  .join(:node_tags, node_id: :id)
   .join(:tags, id: :tag_id)
-  .where(Sequel[:tags][:name] => "database:postgresql")
+  .where(Sequel[:tags][:name] => "database:postgresql", Sequel[:node_tags][:deleted_at] => nil)
   .all
 
 # Find by tag prefix
 nodes = HTM::Models::Node
-  .join(:nodes_tags, node_id: :id)
+  .join(:node_tags, node_id: :id)
   .join(:tags, id: :tag_id)
-  .where(Sequel.like(Sequel[:tags][:name], "database:%"))
+  .where(Sequel.like(Sequel[:tags][:name], "database:%"), Sequel[:node_tags][:deleted_at] => nil)
   .all
+
+# Or by topic: the tag and everything under it
+nodes = htm.long_term_memory.nodes_by_topic("database")
 ```
 
 ### Tag Relationships
@@ -141,7 +152,7 @@ nodes = HTM::Models::Node
 Find tags that co-occur frequently:
 
 ```ruby
-relationships = htm.long_term_memory.topic_relationships(min_shared_nodes: 2)
+relationships = htm.long_term_memory.topic_relationships(min_shared_nodes: 2, limit: 50)
 # => [
 #   { "topic1" => "database:postgresql", "topic2" => "search:vector", "shared_nodes" => 15 },
 #   { "topic1" => "programming:ruby", "topic2" => "web:rails", "shared_nodes" => 12 }
@@ -155,6 +166,13 @@ relationships = htm.long_term_memory.topic_relationships(min_shared_nodes: 2)
 ```ruby
 # All tags as directory-style tree
 puts HTM::Models::Tag.tree_string
+
+# One branch: pass a dataset
+puts HTM::Models::Tag.tree_string(HTM::Models::Tag.with_prefix("database"))
+
+# Nested Hash of the same tree
+HTM::Models::Tag.tree
+# => { "database" => { "postgresql" => { ... }, ... }, ... }
 ```
 
 Output:
@@ -180,8 +198,11 @@ programming
 mermaid = HTM::Models::Tag.tree_mermaid
 File.write("tags.md", "```mermaid\n#{mermaid}\n```")
 
-# Left-to-right orientation
+# Left-to-right orientation ('TD' default, 'LR', 'BT', 'RL')
 mermaid = HTM::Models::Tag.tree_mermaid(direction: 'LR')
+
+# One branch
+mermaid = HTM::Models::Tag.tree_mermaid(dataset: HTM::Models::Tag.with_prefix("api"))
 ```
 
 ### SVG Diagram
@@ -191,8 +212,8 @@ mermaid = HTM::Models::Tag.tree_mermaid(direction: 'LR')
 svg = HTM::Models::Tag.tree_svg
 File.write("tags.svg", svg)
 
-# With custom title
-svg = HTM::Models::Tag.tree_svg(title: "Knowledge Taxonomy")
+# With custom title (default: "HTM Tag Hierarchy") and one branch
+svg = HTM::Models::Tag.tree_svg(title: "Knowledge Taxonomy", dataset: HTM::Models::Tag.with_prefix("web"))
 ```
 
 ## Command Line
@@ -212,28 +233,39 @@ htm tags mermaid api
 htm tags svg
 htm tags svg web
 
-# Export all formats
+# Export all formats (tags.txt, tags.md, tags.svg)
 htm tags export
 htm tags export database
 
-# Rebuild all tags (regenerate via LLM)
-htm tags rebuild
+# Interactive graph of the nodes under a prefix and their shared-tag links
+htm tags graph medicine -o medicine.html
+
+# List, search and browse
+htm tags list database          # tags with their memory counts
+htm tags search postgresq       # typo-tolerant name search
+htm tags nodes database:postgresql search:vector --match all
+htm tags topic database         # memories under a topic
+htm tags popular
+htm tags pairs --min-shared 2   # tags used together
+
+# Maintenance
+htm tags rebuild                # regenerate all tags via the LLM (asks first)
+htm tags cleanup                # soft delete orphaned tags (asks first)
+htm tags restore_plurals        # list plural names the old normalizer trimmed; --apply renames
 ```
+
+See the [CLI guide](cli.md) for every option.
 
 ## Filtering by Tags
 
 ### In Recall
 
+`recall` does not filter by tag. With `with_relevance: true`, `query_tags:` boosts the relevance score of memories carrying those tags:
+
 ```ruby
-# Filter by specific tag
-results = htm.recall("query", query_tags: ["database:postgresql"])
-
-# Filter by multiple tags (AND)
-results = htm.recall("query", query_tags: ["database:postgresql", "search:vector"])
-
-# Combine with other filters
 results = htm.recall(
   "performance optimization",
+  with_relevance: true,
   query_tags: ["database:postgresql"],
   timeframe: "last week",
   strategy: :hybrid,
@@ -247,8 +279,13 @@ results = htm.recall(
 # Find all nodes with a specific tag (via LongTermMemory)
 results = htm.long_term_memory.search_by_tags(tags: ["database:postgresql"])
 
-# Find nodes with multiple tags
-results = htm.long_term_memory.search_by_tags(tags: ["database:postgresql", "search:vector"])
+# Nodes with any of the tags (match: :any, the default) or all of them
+results = htm.long_term_memory.search_by_tags(
+  tags: ["database:postgresql", "search:vector"],
+  match: :all,
+  limit: 20
+)
+# Each result hash carries 'relevance' and 'tags'
 ```
 
 ## Database Schema
@@ -257,25 +294,32 @@ results = htm.long_term_memory.search_by_tags(tags: ["database:postgresql", "sea
 
 ```sql
 CREATE TABLE tags (
-  id SERIAL PRIMARY KEY,
-  name VARCHAR(255) NOT NULL UNIQUE,
-  created_at TIMESTAMP DEFAULT NOW()
+  id bigint NOT NULL,          -- primary key
+  name text NOT NULL,
+  created_at timestamp with time zone DEFAULT CURRENT_TIMESTAMP,
+  deleted_at timestamp with time zone
 );
 
-CREATE INDEX idx_tags_name ON tags(name);
-CREATE INDEX idx_tags_name_prefix ON tags USING btree (name text_pattern_ops);
+CREATE UNIQUE INDEX idx_tags_name_unique ON tags USING btree (name);
+CREATE INDEX idx_tags_name_pattern ON tags USING btree (name text_pattern_ops);
+CREATE INDEX idx_tags_name_trgm ON tags USING gin (name gin_trgm_ops);
 ```
 
 ### Node-Tag Association
 
 ```sql
 CREATE TABLE node_tags (
-  node_id INTEGER REFERENCES nodes(id),
-  tag_id INTEGER REFERENCES tags(id),
-  created_at TIMESTAMP DEFAULT NOW(),
-  PRIMARY KEY (node_id, tag_id)
+  id bigint NOT NULL,          -- primary key
+  node_id bigint NOT NULL,     -- references nodes(id)
+  tag_id bigint NOT NULL,      -- references tags(id)
+  created_at timestamp with time zone DEFAULT CURRENT_TIMESTAMP,
+  deleted_at timestamp with time zone
 );
+
+CREATE UNIQUE INDEX idx_node_tags_unique ON node_tags USING btree (node_id, tag_id);
 ```
+
+Both tables soft delete (`deleted_at`).
 
 ## Best Practices
 
@@ -294,13 +338,13 @@ concept:       # Abstract concepts and patterns
 ### Use Appropriate Depth
 
 - **2-3 levels**: Typical for most use cases
-- **4+ levels**: Only for highly specialized domains
+- **4 levels**: The default maximum (`tag.max_depth`); deeper tags are rejected
 
 ```ruby
 # Good
 "database:postgresql:extensions"
 
-# Too deep (usually)
+# Too deep (rejected with the default max_depth of 4)
 "database:sql:relational:postgresql:extensions:pgvector:hnsw"
 ```
 

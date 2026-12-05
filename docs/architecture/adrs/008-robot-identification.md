@@ -1,12 +1,15 @@
 # ADR-008: Robot Identification System
 
-**Status**: Accepted
+**Status**: Accepted (amended: integer robot ids replaced UUIDs)
 
 **Date**: 2025-10-25
 
 **Decision Makers**: Dewayne VanHoozer, Claude (Anthropic)
 
 ---
+
+!!! warning "Implementation has moved on (0.1.0, December 2026)"
+    `HTM.new` identifies a robot only by `robot_name:`; there is no `robot_id:` argument and no UUID. `register_robot(robot_name)` finds or creates the row in `robots` by name, and `htm.robot_id` is that row's **integer** id. An omitted name becomes `robot_<8 hex characters>`, so a robot that needs a stable identity must pass the same name each time. The `operations_log` table referenced below does not exist. The UUID design below is historical.
 
 ## Quick Summary
 

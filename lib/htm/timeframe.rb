@@ -168,23 +168,61 @@ class HTM
         Time.new(year, month, day, 0, 0, 0, utc_offset)..Time.new(year, month, day, 23, 59, 59, utc_offset)
       end
 
-      # Normalize a String using TimeframeExtractor
+      # Normalize a String: an ISO8601 date (that day), an ISO8601
+      # "start..end" range, or a natural language expression ("last 30
+      # days", "3 days ago", "March 3, 2025")
       #
-      # @param string [String] Natural language timeframe
-      # @return [Range, nil] Parsed timeframe or nil if unparseable
+      # @param string [String] Timeframe text; blank means no filter
+      # @return [Range, nil] Parsed timeframe, nil for a blank string
+      # @raise [HTM::ValidationError] if the string is not a timeframe HTM understands
       #
       def normalize_string(string)
-        return nil if string.nil? || string.strip.empty?
+        text = string.to_s.strip
+        return nil if text.empty?
+        return iso_date_range(text) if text.match?(/\A\d{4}-\d{2}-\d{2}\z/)
+        return iso_range(text) if text.include?('..')
 
-        timeframe = HTM::TimeframeExtractor.extract(string).timeframe
+        as_range(HTM::TimeframeExtractor.extract(text).timeframe || HTM::TimeframeExtractor.parse(text)) or
+          raise HTM::ValidationError, "Unrecognized timeframe: #{text.inspect}. Try \"today\", \"last week\", " \
+                                      "\"last 30 days\", \"3 days ago\", \"2026-03-01\" or \"2026-03-01..2026-03-31\""
+      end
 
-        # If extraction found a timeframe, return it
-        return timeframe if timeframe
+      # @param text [String] "YYYY-MM-DD"
+      # @return [Range] That whole day
+      # @raise [HTM::ValidationError] for an impossible date
+      def iso_date_range(text)
+        normalize_date(Date.iso8601(text))
+      rescue Date::Error
+        raise HTM::ValidationError, "Invalid date in timeframe: #{text.inspect}"
+      end
 
-        # Fall back to treating the whole string as a timeframe expression
-        # (for cases like just "last week" without surrounding text)
-        fallback = HTM::TimeframeExtractor.extract("show me #{string}")
-        fallback.timeframe
+      # @param text [String] "start..end", each side an ISO8601 date or time;
+      #   a date side covers its whole day
+      # @return [Range]
+      # @raise [HTM::ValidationError] if either side does not parse
+      def iso_range(text)
+        first, last = text.split('..', 2).map { iso_span(it.strip) }
+        first.begin..last.end
+      rescue ArgumentError
+        raise HTM::ValidationError, "Invalid timeframe range: #{text.inspect}. Use ISO8601, e.g. 2026-03-01..2026-03-31"
+      end
+
+      # @param value [String] ISO8601 date or time
+      # @return [Range] The whole day for a date, a single moment for a time
+      # @raise [ArgumentError] if value is not ISO8601
+      def iso_span(value)
+        return normalize_date(Date.iso8601(value)) if value.match?(/\A\d{4}-\d{2}-\d{2}\z/)
+
+        moment = Time.iso8601(value)
+        moment..moment
+      end
+
+      # A parsed expression as a Range: a single moment means its whole day
+      #
+      # @param value [Range, Time, nil]
+      # @return [Range, nil]
+      def as_range(value)
+        value.is_a?(Time) ? normalize_time(value) : value
       end
 
       # Validate that a Range has Time-compatible begin/end

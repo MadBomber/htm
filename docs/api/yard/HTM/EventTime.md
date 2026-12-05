@@ -21,20 +21,11 @@ Time axes a timeframe can read: when it happened, or when it was stored
 ### `COUNT` <a id="constant-COUNT"></a> <a id="COUNT-constant"></a>
 Not documented.
 
-### `MONTH` <a id="constant-MONTH"></a> <a id="MONTH-constant"></a>
-Not documented.
-
 ### `PATTERNS` <a id="constant-PATTERNS"></a> <a id="PATTERNS-constant"></a>
 Time expressions a statement can carry, most specific first
 
 ### `SOURCES` <a id="constant-SOURCES"></a> <a id="SOURCES-constant"></a>
 Where a node's occurred_at came from
-
-### `UNIT` <a id="constant-UNIT"></a> <a id="UNIT-constant"></a>
-Not documented.
-
-### `WEEKDAY` <a id="constant-WEEKDAY"></a> <a id="WEEKDAY-constant"></a>
-Not documented.
 
 ### `WORD_COUNTS` <a id="constant-WORD_COUNTS"></a> <a id="WORD_COUNTS-constant"></a>
 Written counts as numbers, for "two weeks ago"
@@ -69,7 +60,7 @@ when the span is longer than an instant), valid_from:, valid_until:
 ### `expression_time(expression, reference)` <a id="method-c-expression_time"></a> <a id="expression_time-class_method"></a>
 - **`@return`** [Time, nil] start of the period +expression+ names
 
-### `for_content(content, occurred_at: nil, occurred_until: nil, valid_from: nil, valid_until: nil, now: Time.now)` <a id="method-c-for_content"></a> <a id="for_content-class_method"></a>
+### `for_content(content, now: Time.now, **times)` <a id="method-c-for_content"></a> <a id="for_content-class_method"></a>
 The event-time columns for a new node
 
 A stated occurred_at wins ('stated'); otherwise, with event_time.infer on, a
@@ -105,6 +96,12 @@ was written). The first expression found wins.
 ### `parse(text, name, now:)` <a id="method-c-parse"></a> <a id="parse-class_method"></a>
 - **`@raise`** [ArgumentError] when the text is not a time
 - **`@return`** [Time, nil] nil for blank text
+
+### `span_of(source)` <a id="method-c-span_of"></a> <a id="span_of-class_method"></a>
+- **`@return`** [Array(Time, Time)] when +source+ started and ended (its start when it has no end)
+
+### `validity_of(source)` <a id="method-c-validity_of"></a> <a id="validity_of-class_method"></a>
+- **`@return`** [Hash] +source+'s valid_from: and valid_until:
 
 ### `value(source, field)` <a id="method-c-value"></a> <a id="value-class_method"></a>
 - **`@return`** [Object, nil] the field of a model or a row Hash

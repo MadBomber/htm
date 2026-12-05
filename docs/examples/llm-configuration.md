@@ -2,7 +2,7 @@
 
 This example demonstrates the various ways to configure LLM providers for embeddings and tag extraction in HTM.
 
-**Source:** [`examples/custom_llm_configuration.rb`](https://github.com/madbomber/htm/blob/main/examples/custom_llm_configuration.rb)
+**Source:** [`examples/03_custom_llm_configuration.rb`](https://github.com/madbomber/htm/blob/main/examples/03_custom_llm_configuration.rb)
 
 ## Overview
 
@@ -13,11 +13,16 @@ HTM uses RubyLLM for multi-provider LLM support. This example shows:
 - Service object integration
 - Mixed configuration patterns
 - Provider-specific settings
+- Custom generators in use by `htm.remember`
+
+The custom generators return random 768-dimension vectors (512 in the mixed example) and fixed tags, so only the first part talks to a model provider.
 
 ## Running the Example
 
 ```bash
-ruby examples/custom_llm_configuration.rb
+ruby examples/03_custom_llm_configuration.rb
+# or, with the other standalone examples
+asgard examples all
 ```
 
 ## Configuration Patterns
@@ -28,28 +33,30 @@ ruby examples/custom_llm_configuration.rb
 HTM.configure  # Uses defaults from config files
 
 htm = HTM.new(robot_name: "DefaultBot")
-# Uses: lms/text-embedding-nomic-embed-text-v1.5 for embeddings
-# Uses: lms/google/gemma-3-4b for tag extraction
+puts "  Embedding provider: #{HTM.configuration.embedding_provider}"
+puts "  Embedding model: #{HTM.configuration.embedding_model}"
+# With the bundled defaults:
+#   lms / text-embedding-nomic-embed-text-v1.5 for embeddings
+#   lms / google/gemma-3-4b for tag extraction
 ```
 
 ### Custom Lambda Functions
 
 ```ruby
 HTM.configure do |config|
-  # Custom embedding generator
+  # Custom embedding generator: must return Array<Float>
   config.embedding_generator = lambda do |text|
-    # Your custom embedding logic
-    # Must return Array<Float>
-    MyEmbeddingService.embed(text)
+    Array.new(768) { rand }  # stands in for your embedding service
   end
 
-  # Custom tag extractor
+  # Custom tag extractor: must return Array<String>
   config.tag_extractor = lambda do |text, existing_ontology|
-    # Your custom tag extraction logic
-    # Must return Array<String>
-    MyTagService.extract(text, ontology: existing_ontology)
+    ['custom:tag:example', 'test:automated']
   end
 end
+
+embedding = HTM.embed("This is a test message")             # 768 dimensions
+tags = HTM.extract_tags("PostgreSQL is a powerful database", existing_ontology: ['database:sql'])
 ```
 
 ### Service Object Pattern
@@ -59,7 +66,7 @@ class MyAppLLMService
   def self.embed(text)
     # Integrate with LangChain, LlamaIndex, or custom infrastructure
     # Returns embedding vector as Array<Float>
-    Array.new(1024) { rand }
+    Array.new(768) { rand }  # sparsevec allows at most 1,000 non-zero values
   end
 
   def self.extract_tags(text, ontology)
@@ -74,40 +81,38 @@ HTM.configure do |config|
 end
 ```
 
-### Provider Configuration
-
-```ruby
-HTM.configure do |config|
-  # Configure embedding provider
-  config.embedding.provider = :openai
-  config.embedding.model = 'text-embedding-3-small'
-  config.embedding.dimensions = 1536
-
-  # Configure tag extraction provider
-  config.tag.provider = :anthropic
-  config.tag.model = 'claude-3-haiku-20240307'
-
-  # Provider-specific settings
-  config.providers.lms.url = 'http://localhost:1234/v1'
-  config.providers.openai.api_key = ENV['OPENAI_API_KEY']
-end
-```
-
 ### Mixed Configuration
 
 Use custom embedding with default tag extraction:
 
 ```ruby
 HTM.configure do |config|
-  # Custom embedding
-  config.embedding_generator = ->(text) {
-    MyCustomEmbedder.generate(text)
-  }
+  config.reset_to_defaults  # back to the RubyLLM generators for both
 
-  # Keep default RubyLLM-based tag extraction
-  # (uses configured tag.provider and tag.model)
+  # Then override just embedding; tags still use tag.provider and tag.model
+  config.embedding_generator = ->(text) { Array.new(512) { rand } }
 end
 ```
+
+### Provider Configuration
+
+```ruby
+HTM.configure do |config|
+  config.embedding.provider = :lms
+  config.embedding.model = 'text-embedding-nomic-embed-text-v1.5'
+  config.embedding.dimensions = 768
+
+  config.tag.provider = :lms
+  config.tag.model = 'google/gemma-3-4b'
+
+  config.providers.lms.url = ENV['HTM_PROVIDERS__LMS__URL'] || 'http://localhost:1234/v1'
+
+  # Go back to the default (RubyLLM) generators so these settings take effect
+  config.reset_to_defaults
+end
+```
+
+Other providers are set the same way, for example `config.tag.provider = :anthropic` with `config.tag.model = 'claude-3-haiku-20240307'` and `config.providers.openai.api_key = ENV['OPENAI_API_KEY']`.
 
 ## Supported Providers
 
@@ -115,18 +120,18 @@ HTM uses RubyLLM plus the `ruby_llm-providers-*` gems (installed with HTM and re
 
 | Provider | Embedding Models | Chat Models |
 |----------|-----------------|-------------|
-| LM Studio, `:lms` (default) | `text-embedding-nomic-embed-text-v1.5`, `text-embedding-mxbai-embed-large-v1` | `google/gemma-3-4b`, `qwen/qwen3-4b`, `openai/gpt-oss-20b` |
-| OpenAI | `text-embedding-3-small`, `text-embedding-3-large` | `gpt-4o-mini`, `gpt-4o` |
+| LM Studio, `:lms` (default) | `text-embedding-nomic-embed-text-v1.5` (768-dim) | `google/gemma-3-4b`, `qwen/qwen3-4b`, `openai/gpt-oss-20b` |
+| OpenAI | - (its 1536- and 3072-dim models exceed the limit) | `gpt-4o-mini`, `gpt-4o` |
 | Anthropic | - | `claude-3-haiku`, `claude-3-sonnet` |
-| Google Gemini | `text-embedding-004` | `gemini-1.5-flash`, `gemini-1.5-pro` |
-| Azure OpenAI | Same as OpenAI | Same as OpenAI |
+| Google Gemini | `text-embedding-004` (768-dim) | `gemini-1.5-flash`, `gemini-1.5-pro` |
+| Azure OpenAI | - (as OpenAI) | Same as OpenAI |
 | HuggingFace | Various | Various |
 | AWS Bedrock | Titan, Cohere | Claude, Llama |
 | DeepSeek | - | `deepseek-chat` |
 | apfel, `:apfel` | - | Apple on-device Foundation Models |
 | Claude Code / Codex / Copilot, `:claude_code` / `:codex` / `:copilot` | - | CLI-backed; suitable for tag and proposition extraction |
 
-The chat-only providers (`apfel`, `claude_code`, `codex`, `copilot`) cannot generate embeddings; pair them with an embedding provider such as `:lms` or `:openai`.
+Embeddings are stored as `sparsevec`, whose index allows at most 1,000 non-zero values, so embedding models with more than 1,000 dimensions are rejected. The chat-only providers (`apfel`, `claude_code`, `codex`, `copilot`) cannot generate embeddings; pair them with an embedding provider such as `:lms` or `:gemini`.
 
 ## Environment Variables
 
@@ -135,38 +140,45 @@ The chat-only providers (`apfel`, `claude_code`, `codex`, `copilot`) cannot gene
 export HTM_PROVIDERS__LMS__URL="http://localhost:1234/v1"
 
 # OpenAI
-export OPENAI_API_KEY="sk-..."
-export OPENAI_ORGANIZATION="org-..."
+export HTM_PROVIDERS__OPENAI__API_KEY="sk-..."
+export HTM_PROVIDERS__OPENAI__ORGANIZATION="org-..."
 
 # Anthropic
-export ANTHROPIC_API_KEY="sk-ant-..."
+export HTM_PROVIDERS__ANTHROPIC__API_KEY="sk-ant-..."
 
 # Google Gemini
-export GEMINI_API_KEY="..."
+export HTM_PROVIDERS__GEMINI__API_KEY="..."
 
 # Azure OpenAI
-export AZURE_OPENAI_API_KEY="..."
-export AZURE_OPENAI_ENDPOINT="https://....openai.azure.com/"
+export HTM_PROVIDERS__AZURE__API_KEY="..."
+export HTM_PROVIDERS__AZURE__ENDPOINT="https://....openai.azure.com/"
 ```
 
 ## Integration with HTM Operations
 
-When you call `htm.remember()`, HTM uses your configured generators:
+When you call `htm.remember()`, HTM's embedding and tag jobs call your configured generators (`HTM.embed` and `HTM.extract_tags`):
 
 ```ruby
 HTM.configure do |config|
   config.embedding_generator = ->(text) {
-    puts "Embedding: #{text[0..40]}..."
-    MyService.embed(text)
+    puts "  → Embedding: #{text[0..40]}..."
+    Array.new(768) { rand }
+  }
+
+  config.tag_extractor = ->(text, ontology) {
+    puts "  → Tagging: #{text[0..40]}..."
+    ['example:ruby:gem', 'memory:llm']
   }
 end
 
-# This triggers your custom embedding generator
-node_id = htm.remember("PostgreSQL supports vector search")
+htm = HTM.new(robot_name: "IntegrationBot")
+
+# This triggers your custom generators (immediately, with the examples' inline job backend)
+node_id = htm.remember("PostgreSQL with pgvector enables efficient vector similarity search")
 ```
 
 ## See Also
 
 - [Basic Usage Example](basic-usage.md)
-- [Configuration Guide](../getting-started/quick-start.md)
+- [Configuration Guide](../guides/configuration.md)
 - [EmbeddingService API](../api/embedding-service.md)

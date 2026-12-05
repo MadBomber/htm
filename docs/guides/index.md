@@ -35,11 +35,21 @@ Dive deeper into HTM's powerful capabilities.
 - [**Multi-Robot Usage**](../robots/multi-robot.md) - Building hive mind systems with multiple robots
 - [**Search Strategies**](search-strategies.md) - Vector, full-text, and hybrid search
 - [**Context Assembly**](context-assembly.md) - Creating optimized context for LLMs
+- [**Hierarchical Tags**](tags.md) - LLM-extracted colon-separated tags
+- [**Propositions**](propositions.md) - Atomic facts extracted from memories
+- [**File Loading**](file-loading.md) - Loading markdown files into memory
+- [**Event Time**](event-time.md) - When a memory happened, not only when it was stored
+- [**Memory Timelines**](timeline.md) - How a memory changed over time
+- [**Epistemic Status**](epistemic-status.md) - How a memory is known, and how confidently
+- [**Robot Teams**](robot-teams.md) - Background memory maintenance
+- [**Telemetry**](telemetry.md) - OpenTelemetry metrics
+- [**Configuration**](configuration.md) - Configuration files, environment variables and providers
 
 ### Integrations
 
 Connect HTM to external tools and services.
 
+- [**Command Line**](cli.md) - The `htm` command
 - [**MCP Server**](mcp-server.md) - Use HTM with Claude Desktop, Claude Code, and AIA
 
 ## Learning Path
@@ -76,18 +86,16 @@ We recommend the following progression:
 - **Multi-robot setup**: See [Multi-Robot Usage](../robots/multi-robot.md#setting-up-multiple-robots)
 - **Use with Claude/AIA**: See [MCP Server](mcp-server.md#client-configuration)
 
-### Memory Types
+### Epistemic Status
 
-HTM supports six memory types, each optimized for different use cases:
+Every memory records how it is known (see [Epistemic Status](epistemic-status.md)):
 
-| Type | Purpose | Example |
-|------|---------|---------|
-| `:fact` | Immutable facts | "User's name is Alice" |
-| `:context` | Conversation state | "Discussing database architecture" |
-| `:code` | Code snippets | "Ruby function for parsing dates" |
-| `:preference` | User preferences | "Prefers dark theme" |
-| `:decision` | Design decisions | "Chose PostgreSQL for storage" |
-| `:question` | Unresolved questions | "Should we add caching?" |
+| Status | Meaning | Example |
+|--------|---------|---------|
+| `asserted` | Stated directly (the default for `remember`) | "User's name is Alice" |
+| `extracted` | A proposition taken from another memory | "The project uses PostgreSQL." |
+| `inferred` | Concluded from other memories | "Alice probably prefers dark themes" |
+| `hypothesis` | A guess still to be confirmed | "The cache may cause the slowdown" |
 
 ### Search Strategies
 

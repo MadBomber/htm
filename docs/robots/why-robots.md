@@ -68,7 +68,7 @@ This architecture maps naturally to the robot metaphor:
 
 ## Robots Never Forget
 
-HTM follows a **never-forget philosophy** (see [ADR-009](../architecture/adrs/009-never-forget.md)). Memories are never truly deleted—only soft-deleted, always recoverable. This aligns with the robot metaphor:
+HTM follows a **never-forget philosophy** (see [ADR-009](../architecture/adrs/009-never-forget.md)). Forgetting is a soft delete by default, so a forgotten memory can be restored; only an explicitly confirmed permanent delete or purge removes it for good. This aligns with the robot metaphor:
 
 A good robot doesn't lose your data. A good robot remembers what you told it, years later if necessary. A good robot is *reliable* in a way that ephemeral "agents" are not.
 

@@ -17,7 +17,7 @@ HTM provides intelligent memory management through five core components that wor
   <text x="150" y="235" text-anchor="middle" fill="#E0E0E0" font-size="14" font-weight="bold">Working Memory</text>
   <text x="150" y="255" text-anchor="middle" fill="#B0B0B0" font-size="11">Token-Limited</text>
   <text x="150" y="275" text-anchor="middle" fill="#B0B0B0" font-size="11">In-Memory</text>
-  <text x="150" y="295" text-anchor="middle" fill="#B0B0B0" font-size="11">LRU Eviction</text>
+  <text x="150" y="295" text-anchor="middle" fill="#B0B0B0" font-size="11">Frequency + Recency Eviction</text>
 
   <!-- Long-Term Memory -->
   <rect x="300" y="200" width="200" height="120" fill="rgba(156, 39, 176, 0.2)" stroke="#9C27B0" stroke-width="2" rx="5"/>
@@ -36,7 +36,7 @@ HTM provides intelligent memory management through five core components that wor
   <!-- Database -->
   <rect x="300" y="380" width="200" height="120" fill="rgba(244, 67, 54, 0.2)" stroke="#F44336" stroke-width="2" rx="5"/>
   <text x="400" y="415" text-anchor="middle" fill="#E0E0E0" font-size="14" font-weight="bold">Database</text>
-  <text x="400" y="435" text-anchor="middle" fill="#B0B0B0" font-size="11">PostgreSQL 16+</text>
+  <text x="400" y="435" text-anchor="middle" fill="#B0B0B0" font-size="11">PostgreSQL 17</text>
   <text x="400" y="455" text-anchor="middle" fill="#B0B0B0" font-size="11">Sequel ORM</text>
   <text x="400" y="475" text-anchor="middle" fill="#B0B0B0" font-size="11">pgvector + pg_trgm</text>
 
@@ -74,7 +74,7 @@ The HTM class is the primary interface for memory operations. It coordinates bet
 
 - Initialize and coordinate all memory subsystems
 - Manage robot identification and registration
-- Generate embeddings for new memories
+- Store new memories and enqueue the background jobs that add embeddings, tags and propositions
 - Orchestrate recall operations with RAG-based retrieval
 - Assemble context for LLM consumption
 - Track memory statistics and robot activity
@@ -83,13 +83,13 @@ The HTM class is the primary interface for memory operations. It coordinates bet
 
 ### Working Memory
 
-Token-limited, in-memory storage for active conversation context. Working memory acts as a fast cache for recently accessed or highly important memories that the LLM needs immediate access to.
+Token-limited, in-memory storage for active conversation context. Working memory acts as a fast cache for the recently and frequently accessed memories that the LLM needs immediate access to.
 
 **Characteristics:**
 
 - **Capacity:** Token-limited (default: 128,000 tokens)
 - **Storage:** Ruby Hash (in-memory)
-- **Eviction:** Hybrid importance + recency (LRU-based)
+- **Eviction:** Least frequently and least recently accessed first
 - **Lifetime:** Process lifetime
 - **Access Time:** O(1) hash lookups
 
@@ -103,8 +103,8 @@ Durable PostgreSQL storage for permanent knowledge retention. All memories are s
 
 - **Capacity:** Effectively unlimited
 - **Storage:** PostgreSQL with pgvector and pg_trgm extensions
-- **Retention:** Permanent (explicit deletion only)
-- **Access Pattern:** RAG-based retrieval (semantic + temporal)
+- **Retention:** Permanent (soft delete by default; permanent deletion only on explicit confirmation)
+- **Access Pattern:** RAG-based retrieval (semantic, full-text and tag search, filtered by event time)
 - **Lifetime:** Forever
 
 **Related ADRs:** [ADR-001](adrs/001-postgresql-timescaledb.md), [ADR-005](adrs/005-rag-retrieval.md)
@@ -115,22 +115,22 @@ Generates vector embeddings for semantic search and manages token counting for m
 
 **Supported Providers (via RubyLLM):**
 
-- **LM Studio** (`:lms`, default): Local embedding models (text-embedding-nomic-embed-text-v1.5)
-- **OpenAI**: text-embedding-3-small, text-embedding-3-large
+- **LM Studio** (`:lms`, default): Local embedding models (text-embedding-nomic-embed-text-v1.5, 768 dimensions)
 - **Gemini**: text-embedding-004
 - **Azure**: Azure OpenAI Service
 - **Bedrock**: Amazon Titan, Cohere models
-- **DeepSeek**: DeepSeek embeddings
+
+Embeddings are stored as `sparsevec(2000)` without padding. The HNSW index allows at most 1,000 non-zero values, so models with more than 1,000 dimensions (such as OpenAI's `text-embedding-3-small`) are rejected.
 
 **Related ADRs:** [ADR-003](adrs/003-ollama-embeddings.md)
 
 ### Database
 
-PostgreSQL 16+ with extensions for vector similarity search, full-text search, and fuzzy matching.
+PostgreSQL 17 with extensions for vector similarity search, full-text search, and fuzzy matching. HTM talks to it through Sequel (`HTM::SequelConfig`, models in `HTM::Models`).
 
 **Key Extensions:**
 
-- **pgvector**: Vector similarity search with HNSW indexing
+- **pgvector**: Vector similarity search on `sparsevec` embeddings with HNSW indexing
 - **pg_trgm**: Trigram-based fuzzy text matching
 
 **Related ADRs:** [ADR-001](adrs/001-postgresql-timescaledb.md)
@@ -143,24 +143,22 @@ PostgreSQL 16+ with extensions for vector similarity search, full-text search, a
 sequenceDiagram
     participant User
     participant HTM
-    participant EmbeddingService
     participant LongTermMemory
     participant WorkingMemory
+    participant Jobs as Background Jobs
     participant Database
 
-    User->>HTM: add_node(key, value, ...)
-    HTM->>EmbeddingService: embed(value)
-    EmbeddingService-->>HTM: embedding vector
-    HTM->>EmbeddingService: count_tokens(value)
-    EmbeddingService-->>HTM: token_count
-    HTM->>LongTermMemory: add(key, value, embedding, ...)
-    LongTermMemory->>Database: INSERT INTO nodes
+    User->>HTM: remember(content, tags:, metadata:, ...)
+    HTM->>HTM: count tokens, resolve event time
+    HTM->>LongTermMemory: add(content:, robot_id:, ...)
+    LongTermMemory->>Database: INSERT INTO nodes (or reuse by content_hash)
     Database-->>LongTermMemory: node_id
     LongTermMemory-->>HTM: node_id
-    HTM->>WorkingMemory: add(key, value, token_count, ...)
+    HTM->>WorkingMemory: add(node_id, content, token_count:)
     Note over WorkingMemory: Evict if needed
-    WorkingMemory-->>HTM: success
+    HTM->>Jobs: enqueue embedding, tags, propositions
     HTM-->>User: node_id
+    Jobs->>Database: UPDATE embedding, INSERT tags and relationships
 ```
 
 ### Recalling Memories
@@ -174,11 +172,11 @@ sequenceDiagram
     participant Database
     participant WorkingMemory
 
-    User->>HTM: recall(timeframe, topic, ...)
-    HTM->>EmbeddingService: embed(topic)
-    EmbeddingService-->>HTM: query_embedding
-    HTM->>LongTermMemory: search(timeframe, embedding, ...)
-    LongTermMemory->>Database: SELECT with vector similarity
+    User->>HTM: recall(topic, timeframe:, strategy:, ...)
+    HTM->>LongTermMemory: search / search_fulltext / search_hybrid
+    LongTermMemory->>EmbeddingService: generate(topic) (vector and hybrid only)
+    EmbeddingService-->>LongTermMemory: query_embedding
+    LongTermMemory->>Database: SELECT with vector, full-text and tag ranking
     Database-->>LongTermMemory: matching nodes
     LongTermMemory-->>HTM: recalled_memories
     loop For each recalled memory
@@ -192,7 +190,7 @@ sequenceDiagram
 
 ### 1. Never Forget (Unless Told)
 
-HTM implements a "never forget" philosophy. Eviction from working memory moves data to long-term storage, it doesn't delete it. Only explicit `forget(key, confirm: :confirmed)` operations delete data.
+HTM implements a "never forget" philosophy. Eviction from working memory moves data to long-term storage, it doesn't delete it. `forget(node_id)` is a soft delete that `restore(node_id)` undoes; only `forget(node_id, soft: false, confirm: :confirmed)` deletes data permanently.
 
 !!! info "Design Principle"
     Memory eviction is about managing working memory tokens, not data deletion. All evicted memories remain searchable and recallable from long-term storage.
@@ -201,7 +199,7 @@ HTM implements a "never forget" philosophy. Eviction from working memory moves d
 
 ### 2. Two-Tier Memory Hierarchy
 
-Working memory provides fast O(1) access to recent/important context, while long-term memory provides unlimited durable storage with RAG-based retrieval.
+Working memory provides fast O(1) access to recent and frequently used context, while long-term memory provides unlimited durable storage with RAG-based retrieval.
 
 !!! success "Performance Benefit"
     This architecture balances the competing needs of fast access (working memory) and unlimited retention (long-term memory).
@@ -219,21 +217,21 @@ All robots share a global long-term memory database, enabling cross-robot learni
 
 ### 4. RAG-Based Retrieval
 
-HTM uses Retrieval-Augmented Generation patterns with hybrid search strategies combining semantic similarity (vector search) and temporal relevance (time-range filtering).
+HTM uses Retrieval-Augmented Generation patterns with hybrid search strategies combining semantic similarity (vector search), keywords (full-text) and tags, filtered by when memories happened (event time).
 
 !!! note "Search Strategies"
     - **Vector**: Pure semantic similarity
     - **Full-text**: Keyword-based search
-    - **Hybrid**: Combines both with RRF scoring
+    - **Hybrid**: Fuses vector, full-text and tag rankings with Reciprocal Rank Fusion (RRF)
 
 **Related ADRs:** [ADR-005](adrs/005-rag-retrieval.md)
 
-### 5. Importance-Weighted Eviction
+### 5. Frequency- and Recency-Weighted Eviction
 
-Working memory eviction prioritizes low-importance older memories first, preserving critical context even if it's old.
+Working memory eviction removes the least frequently and least recently accessed memories first, so context the robot keeps using stays even if it is old.
 
 !!! warning "Token Budget Management"
-    Eviction is inevitable with finite token limits. The hybrid importance + recency strategy ensures the most valuable memories stay in working memory.
+    Eviction is inevitable with finite token limits. Ranking by access frequency and recency keeps the memories in active use in working memory.
 
 **Related ADRs:** [ADR-007](adrs/007-eviction-strategy.md)
 
@@ -241,7 +239,7 @@ Working memory eviction prioritizes low-importance older memories first, preserv
 
 ```mermaid
 stateDiagram-v2
-    [*] --> Created: add_node()
+    [*] --> Created: remember()
     Created --> InWorkingMemory: Add to WM
     Created --> InLongTermMemory: Persist to LTM
 
@@ -252,8 +250,9 @@ stateDiagram-v2
     Recalled --> InWorkingMemory: Add back to WM
 
     InWorkingMemory --> [*]: Process ends
-    InLongTermMemory --> Forgotten: forget(confirm: :confirmed)
-    Forgotten --> [*]: Permanently deleted
+    InLongTermMemory --> SoftDeleted: forget()
+    SoftDeleted --> InLongTermMemory: restore()
+    InLongTermMemory --> [*]: forget(soft: false, confirm: :confirmed)
 
     note right of InWorkingMemory
         Fast O(1) access
@@ -280,12 +279,14 @@ Explore detailed architecture documentation:
 
 | Layer | Technology | Purpose |
 |-------|-----------|---------|
-| **Language** | Ruby 3.2+ | Core implementation |
-| **Database** | PostgreSQL 16+ | Relational storage with soft delete |
-| **Vector Search** | pgvector | Semantic similarity (HNSW) |
-| **Full-Text** | pg_trgm | Fuzzy text matching |
-| **Embeddings** | RubyLLM (multi-provider) | Vector generation |
-| **Connection Pool** | connection_pool gem | Database connection management |
+| **Language** | Ruby 4.0+ | Core implementation |
+| **Database** | PostgreSQL 17 | Relational storage with soft delete |
+| **ORM** | Sequel | Models, migrations and the process-wide connection pool |
+| **Vector Search** | pgvector | Semantic similarity (`sparsevec`, HNSW) |
+| **Full-Text** | PostgreSQL tsvector + pg_trgm | Keyword search and fuzzy text matching |
+| **Embeddings and tags** | RubyLLM 2.x (multi-provider) | Vector generation, tag and proposition extraction |
+| **Background jobs** | async (default `:fiber`), ActiveJob, Sidekiq | Embedding, tag, proposition and relationship jobs |
+| **Command line** | Thor | The `htm` executable |
 | **Testing** | Minitest | Test framework |
 
 ## Performance Characteristics
@@ -307,7 +308,7 @@ Explore detailed architecture documentation:
 
 ### Overall System
 
-- **Memory Addition**: < 100ms (including embedding generation)
+- **Memory Addition**: ~15ms to save the node; embedding and tags follow from background jobs
 - **Recall Operation**: < 200ms (typical hybrid search)
 - **Context Assembly**: < 10ms (working memory sort)
 - **Eviction**: < 10ms (rare, only when working memory full)

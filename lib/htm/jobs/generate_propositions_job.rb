@@ -23,7 +23,7 @@ class HTM
       #
       def self.perform(node_id:, robot_id:)
         node = find_node(node_id) or return
-        return if node.epistemic_status == 'extracted'
+        return if made_by_this_job?(node)
 
         begin
           propose(node, robot_id)
@@ -36,6 +36,16 @@ class HTM
       end
 
       class << self
+        # True for a proposition this job stored (it carries a derived_from
+        # link made by the job), so propositions never yield propositions.
+        # File chunks and other extracted nodes do get them.
+        #
+        # @param node [HTM::Models::Node]
+        # @return [Boolean]
+        def made_by_this_job?(node)
+          !HTM::Models::NodeLink.where(from_node_id: node.id, kind: 'derived_from', process: 'proposition_job').empty?
+        end
+
         private
 
         # Extract the node's propositions and store each as a node

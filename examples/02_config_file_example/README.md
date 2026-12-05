@@ -67,6 +67,8 @@ Project-specific configuration. Supports environment-specific sections:
 ```yaml
 # ./config/htm.yml
 defaults:
+  service:
+    name: myapp   # database names must be {service}_{environment}
   database:
     host: localhost
     port: 5432

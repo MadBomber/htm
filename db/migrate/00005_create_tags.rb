@@ -5,10 +5,10 @@ require_relative '../../lib/htm/migration'
 class CreateTags < HTM::Migration
   def up
     create_table(:tags) do
-      primary_key :id
+      primary_key :id, type: :Bignum
       String :name, text: true, null: false
-      DateTime :created_at, default: Sequel::CURRENT_TIMESTAMP
-      DateTime :deleted_at
+      column :created_at, :timestamptz, default: Sequel::CURRENT_TIMESTAMP
+      column :deleted_at, :timestamptz
     end
 
     add_index :tags, :name, unique: true, name: :idx_tags_name_unique

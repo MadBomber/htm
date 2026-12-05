@@ -5,10 +5,10 @@ require_relative '../../lib/htm/migration'
 class CreateRobots < HTM::Migration
   def up
     create_table(:robots) do
-      primary_key :id
+      primary_key :id, type: :Bignum
       String :name, text: true
-      DateTime :created_at, default: Sequel::CURRENT_TIMESTAMP
-      DateTime :last_active, default: Sequel::CURRENT_TIMESTAMP
+      column :created_at, :timestamptz, default: Sequel::CURRENT_TIMESTAMP
+      column :last_active, :timestamptz, default: Sequel::CURRENT_TIMESTAMP
     end
 
     run "COMMENT ON TABLE robots IS 'Registry of all LLM robots using the HTM system'"

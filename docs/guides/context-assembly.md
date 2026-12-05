@@ -115,8 +115,8 @@ The `assemble_context` method on working memory creates a context string:
 ```ruby
 # Basic context assembly
 context = htm.working_memory.assemble_context(
-  strategy: :balanced,    # Assembly strategy
-  max_tokens: nil        # Optional token limit
+  strategy: :balanced,    # Assembly strategy (:recent, :frequent, :balanced)
+  max_tokens: 20_000      # Optional token limit (default: the working memory size)
 )
 
 # Use with your LLM
@@ -133,13 +133,17 @@ PROMPT
 response = llm.complete(prompt)
 ```
 
+The nodes are joined with blank lines. Each node is prefixed with how it is known and when, for example `[stated 2026-11-21]` or `[inferred from #88, 2026-11-22, confidence 0.60]` (see [Epistemic Status](epistemic-status.md)). A node retired since it entered working memory (superseded, merged or archived) also carries a note such as `(superseded by #41 on 2026-03-03: moved)`. An unknown strategy raises `ArgumentError`.
+
+The same context is available from the shell with `htm wm context` and from the MCP server with the `assemble_context` tool.
+
 ## Assembly Strategies
 
 HTM provides three strategies for assembling context, each optimized for different use cases.
 
 ### Recent Strategy
 
-The `:recent` strategy prioritizes newest memories first.
+The `:recent` strategy puts the memories most recently added to or recalled into working memory first.
 
 ```ruby
 context = htm.working_memory.assemble_context(strategy: :recent)
@@ -147,8 +151,8 @@ context = htm.working_memory.assemble_context(strategy: :recent)
 
 **How it works:**
 
-1. Sort memories by access time (most recent first)
-2. Add memories in order until token limit reached
+1. Sort memories by when they entered working memory (most recent first)
+2. Add memories in order until the next one would exceed the token limit
 3. Return assembled context
 
 **Best for:**
@@ -215,7 +219,7 @@ context = htm.working_memory.assemble_context(strategy: :frequent)
 **How it works:**
 
 1. Sort memories by access count (highest first)
-2. Add memories in order until token limit reached
+2. Add memories in order until the next one would exceed the token limit
 3. Return assembled context
 
 **Best for:**
@@ -283,29 +287,31 @@ context = htm.working_memory.assemble_context(strategy: :balanced)
 
 **How it works:**
 
-1. Calculate score: `log(1 + access_count) × recency_factor`
+1. Calculate score: `log(1 + access_count) × recency`, where `recency = 1 / (1 + hours since last access)`
 2. Sort by score (highest first)
-3. Add memories until token limit reached
+3. Add memories in order until the next one would exceed the token limit
 4. Return assembled context
 
 **Scoring examples:**
 
 ```ruby
-# Recent + Frequently accessed: High score
+# Recent + Frequently accessed: High score (placed first)
 # Access count: 10, Age: 1 hour
-# Score: log(11) × (1 / (1 + 1/3600)) ≈ 2.4 ✓ Included
+# Score: log(11) × (1 / (1 + 1)) ≈ 1.20
 
 # Old + Frequently accessed: Medium score
 # Access count: 10, Age: 24 hours
-# Score: log(11) × (1 / (1 + 24)) ≈ 0.10 ≈ Maybe
+# Score: log(11) × (1 / (1 + 24)) ≈ 0.10
 
 # Recent + Rarely accessed: Low score
 # Access count: 1, Age: 1 hour
-# Score: log(2) × (1 / (1 + 1/3600)) ≈ 0.69 ≈ Maybe
+# Score: log(2) × (1 / (1 + 1)) ≈ 0.35
 
-# Old + Rarely accessed: Very low score
+# Old + Rarely accessed: Very low score (placed last, cut first by max_tokens)
 # Access count: 1, Age: 24 hours
-# Score: log(2) × (1 / (1 + 24)) ≈ 0.03 ✗ Excluded
+# Score: log(2) × (1 / (1 + 24)) ≈ 0.03
+
+# A node never accessed (access_count 0) scores 0 and sorts last
 ```
 
 **Best for:**
@@ -448,10 +454,11 @@ end
 
 **Notes:**
 
-- `:recent` is fastest (simple sort)
+- `:recent` is fastest (no sort; it reads the access order)
 - `:frequent` is fast (simple sort)
-- `:balanced` is slower (complex calculation)
+- `:balanced` is slower (computes a score per node)
 - All are typically < 100ms for normal working memory sizes
+- Each call also reads the epistemic labels and retirement notes of the nodes from the database
 
 ### Quality Comparison
 
@@ -461,7 +468,7 @@ end
 # Setup
 htm = HTM.new(robot_name: "Test")
 
-# Add frequently accessed data (simulate high access count)
+# Add data that will be accessed often (metadata does not affect ordering)
 htm.remember("Critical system constraint", metadata: { priority: "critical" })
 sleep 1  # Simulate age
 
@@ -553,7 +560,7 @@ def filtered_context(category:)
   # Recall memories with specific metadata
   memories = htm.recall(
     category,
-    timeframe: "last 24 hours",
+    timeframe: "today",
     metadata: { category: category },
     strategy: :hybrid,
     limit: 50,
@@ -578,7 +585,6 @@ def sectioned_context
   # Get different types of context using metadata filtering
   facts = htm.recall(
     "facts",
-    timeframe: "all time",
     metadata: { category: "fact" },
     limit: 5,
     raw: true
@@ -586,7 +592,6 @@ def sectioned_context
 
   decisions = htm.recall(
     "decisions",
-    timeframe: "all time",
     metadata: { category: "decision" },
     limit: 5,
     raw: true
@@ -594,7 +599,7 @@ def sectioned_context
 
   recent = htm.recall(
     "recent",
-    timeframe: "last hour",
+    timeframe: (Time.now - 3600)..Time.now,
     limit: 5,
     raw: true
   )
@@ -634,7 +639,7 @@ class TokenAwareContext
     )
 
     # Verify token count
-    actual_tokens = HTM.configuration.count_tokens(context)
+    actual_tokens = HTM.count_tokens(context)
 
     if actual_tokens > available
       warn "Context exceeded limit! Truncating..."
@@ -767,7 +772,7 @@ class ContextCache
     @cache = {}
   end
 
-  def get_context(strategy:, max_tokens: nil)
+  def get_context(strategy:, max_tokens: @htm.working_memory.max_tokens)
     cache_key = "#{strategy}_#{max_tokens}"
 
     # Check cache
@@ -849,8 +854,7 @@ def selective_context(query)
   if include_facts
     facts = htm.recall(
       query,
-      timeframe: "all time",
-      metadata: { category: "fact" },
+        metadata: { category: "fact" },
       limit: 5,
       raw: true
     )
@@ -860,8 +864,7 @@ def selective_context(query)
   if include_decisions
     decisions = htm.recall(
       query,
-      timeframe: "all time",
-      metadata: { category: "decision" },
+        metadata: { category: "decision" },
       limit: 5,
       raw: true
     )
@@ -871,8 +874,7 @@ def selective_context(query)
   if include_code
     code = htm.recall(
       query,
-      timeframe: "all time",
-      metadata: { category: "code" },
+        metadata: { category: "code" },
       limit: 3,
       raw: true
     )
@@ -923,7 +925,7 @@ def monitor_context
   puts "Context length: #{context.length} characters"
 
   # Count tokens
-  tokens = HTM.configuration.count_tokens(context)
+  tokens = HTM.count_tokens(context)
   puts "Estimated tokens: #{tokens}"
 
   # Check if too small or too large
@@ -973,7 +975,7 @@ htm.remember("Check logs later", metadata: { category: "note", priority: "low" }
 puts "=== Recent Strategy ==="
 recent = htm.working_memory.assemble_context(strategy: :recent, max_tokens: 5_000)
 puts recent
-puts "\n(Newest first)"
+puts "\n(Most recently added first)"
 
 puts "\n=== Frequent Strategy ==="
 frequent = htm.working_memory.assemble_context(strategy: :frequent, max_tokens: 5_000)

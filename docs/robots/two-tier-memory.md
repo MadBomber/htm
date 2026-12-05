@@ -13,7 +13,7 @@ The two-tier architecture addresses a fundamental challenge in LLM-based applica
 
 ## Working Memory (Hot Tier)
 
-Working memory is a token-limited, in-memory cache for recently accessed or highly important memories. It provides O(1) access times for the LLM's immediate context needs.
+Working memory is a token-limited, in-memory cache for recently and frequently accessed memories. It provides O(1) access times for the LLM's immediate context needs.
 
 ### Design Characteristics
 
@@ -21,10 +21,10 @@ Working memory is a token-limited, in-memory cache for recently accessed or high
 |--------|---------|
 | **Purpose** | Immediate context for LLM consumption |
 | **Capacity** | Token-limited (default: 128,000 tokens) |
-| **Storage** | Ruby Hash: `{ key => node }` |
+| **Storage** | Ruby Hash: `{ node_id => Entry }`, plus an access-order list |
 | **Access Pattern** | Frequent reads, moderate writes |
-| **Eviction Policy** | Hybrid importance + recency (LRU-based) |
-| **Lifetime** | Process lifetime (cleared on restart) |
+| **Eviction Policy** | Access frequency + recency (LFU + LRU) |
+| **Lifetime** | Process lifetime; `robot_nodes.working_memory` flags persist, and `working_memory.restore(robot_id)` refills a new process |
 | **Performance** | O(1) hash lookups, O(n log n) eviction |
 
 ### Data Structure
@@ -33,8 +33,8 @@ Working memory is a token-limited, in-memory cache for recently accessed or high
 class WorkingMemory
   def initialize(max_tokens:)
     @max_tokens = max_tokens
-    @nodes = {}           # key => node_data
-    @access_order = []    # LRU tracking
+    @store = Store.new    # { key => Entry } plus access order (LRU tracking)
+    @mutex = Mutex.new    # every public method is thread-safe
   end
 
   # Each node is an HTM::WorkingMemory::Entry:
@@ -74,27 +74,26 @@ The caller checks the budget first (`has_space?`, then `evict_to_make_space`); `
 
 **Time Complexity:** O(1) amortized (eviction is O(n log n) when triggered)
 
-#### Retrieve Node
+#### Check Space
 
 ```ruby
-def retrieve(key)
-  return nil unless @nodes.key?(key)
-
-  # Update access order
-  update_access(key)
-
-  @nodes[key]
-end
+wm.has_space?(token_count)   # current tokens + token_count <= max_tokens
+wm.token_count               # tokens held now
+wm.node_count                # nodes held now
+wm.utilization_percentage    # e.g. 42.5
 ```
 
-**Time Complexity:** O(1)
+There is no per-key lookup: the LLM reads working memory through `assemble_context`.
+
+**Time Complexity:** O(n) (token totals are summed on demand)
 
 #### Remove Node
 
 ```ruby
-def remove(key)
-  @nodes.delete(key)
+# WorkingMemory#remove delegates to Store#delete under the mutex
+def delete(key)
   @access_order.delete(key)
+  @entries.delete(key)
 end
 ```
 
@@ -102,50 +101,34 @@ end
 
 ### Eviction Strategy
 
-When working memory exceeds its token limit, HTM evicts nodes based on a hybrid importance + recency score.
+When a node does not fit, HTM evicts nodes ranked by how often and how recently they were used (LFU + LRU). Evicted nodes leave working memory only; they stay in long-term memory, and their `robot_nodes.working_memory` flag is cleared.
 
 #### Eviction Algorithm
 
 ```ruby
-def evict_to_make_space(needed_tokens)
-  evicted = []
-  tokens_freed = 0
-
-  # Sort by [importance ASC, age DESC]
-  # Lower importance evicted first
-  # Within same importance, older evicted first
-  candidates = @nodes.sort_by do |key, node|
-    recency = Time.now - node[:added_at]
-    [node[:importance], -recency]
-  end
-
-  # Greedy eviction: stop when enough space
-  candidates.each do |key, node|
-    break if tokens_freed >= needed_tokens
-
-    evicted << { key: key, value: node[:value] }
-    tokens_freed += node[:token_count]
-    @nodes.delete(key)
-    @access_order.delete(key)
-  end
-
-  evicted
-end
+# HTM::WorkingMemory::Store#evict (WorkingMemory#evict_to_make_space)
+#   score   = Math.log(1 + access_count) + recency
+#   recency = 1.0 / (1 + hours since last_accessed (else added_at))
+# Entries are ranked by score, lowest first, and taken from the front until
+# their tokens reach needed_tokens. Returns [{ key:, value: }, ...].
+evicted = htm.working_memory.evict_to_make_space(5_000)
 ```
+
+`HTM` calls this itself before a recalled or remembered node joins working memory (`has_space?`, then `evict_to_make_space`), and clears the evicted nodes' `robot_nodes.working_memory` flags.
 
 #### Eviction Priority
 
 Nodes are evicted in this order:
 
-1. **Low importance, old** (e.g., importance: 1.0, age: 5 days)
-2. **Low importance, recent** (e.g., importance: 1.0, age: 1 hour)
-3. **High importance, old** (e.g., importance: 9.0, age: 5 days)
-4. **High importance, recent** (e.g., importance: 9.0, age: 1 hour) ← **Kept longest**
+1. **Rarely accessed, untouched for a long time** (e.g., access_count: 0, last accessed 5 days ago)
+2. **Rarely accessed, recently touched** (e.g., access_count: 0, last accessed 1 hour ago)
+3. **Often accessed, untouched for a long time** (e.g., access_count: 20, last accessed 5 days ago)
+4. **Often accessed, recently touched** (e.g., access_count: 20, last accessed 1 hour ago) ← **Kept longest**
 
 ![Eviction Priority](../assets/images/eviction-priority.svg)
 
-!!! warning "Importance Matters"
-    **Assign meaningful importance scores!** Low-importance memories (1.0-3.0) will be evicted first. Use higher scores (7.0-10.0) for critical information like architectural decisions, user preferences, and long-term facts.
+!!! tip "Access Counts Matter"
+    `access_count` is the node's long-term `access_count`, which grows each time a search returns it. Memories that keep being recalled stay in working memory; tags and metadata do not affect eviction.
 
 !!! info "Related ADR"
     See [ADR-007: Working Memory Eviction Strategy](../architecture/adrs/007-eviction-strategy.md) for detailed rationale and alternatives considered.
@@ -156,13 +139,11 @@ Working memory provides three strategies for assembling context strings for LLM 
 
 #### 1. Recent (`:recent`)
 
-Sort by access order, most recently accessed first.
+Sort by access order, most recently added or recalled first.
 
 ```ruby
-def assemble_context(strategy: :recent, max_tokens: nil)
-  nodes = @access_order.reverse.map { |key| @nodes[key] }
-  build_context(nodes, max_tokens || @max_tokens)
-end
+# HTM::WorkingMemory::Store
+when :recent then @access_order.reverse.filter_map { [it, @entries[it]] if @entries.key?(it) }
 ```
 
 **Best For:**
@@ -199,28 +180,26 @@ context = htm.working_memory.assemble_context(strategy: :frequent)
 # Most frequently accessed decisions and facts prioritized
 ```
 
-#### 3. Balanced (`:balanced`) - **Recommended Default**
+#### 3. Balanced (`:balanced`)
 
-Hybrid scoring with time decay: `importance * (1.0 / (1 + recency_hours))`
+Frequency weighted by time decay: `log(1 + access_count) * (1.0 / (1 + hours_since_last_access))`
 
 ```ruby
-def assemble_context(strategy: :balanced, max_tokens: nil)
-  nodes = @nodes.sort_by { |k, v|
-    recency_hours = (Time.now - v[:added_at]) / 3600.0
-    score = v[:importance] * (1.0 / (1 + recency_hours))
-    -score  # Descending
-  }.map(&:last)
+# HTM::WorkingMemory::Entry
+def balanced_rank(now) = -(Math.log(1 + frequency) * recency(now))
 
-  build_context(nodes, max_tokens || @max_tokens)
-end
+# HTM::WorkingMemory::Store
+when :balanced then @entries.sort_by { |_key, entry| entry.balanced_rank(now) }
 ```
 
 **Decay Function:**
 
-- **Just added (0 hours):** `importance * 1.0` (full weight)
-- **1 hour old:** `importance * 0.5` (half weight)
-- **3 hours old:** `importance * 0.25` (quarter weight)
-- **24 hours old:** `importance * 0.04` (4% weight)
+- **Just accessed (0 hours):** `log(1 + access_count) * 1.0` (full weight)
+- **1 hour ago:** `log(1 + access_count) * 0.5` (half weight)
+- **3 hours ago:** `log(1 + access_count) * 0.25` (quarter weight)
+- **24 hours ago:** `log(1 + access_count) * 0.04` (4% weight)
+
+A node that has never been accessed (`access_count` 0) scores 0 whatever its age.
 
 **Best For:**
 
@@ -236,7 +215,9 @@ context = htm.working_memory.assemble_context(strategy: :balanced)
 # Recent debugging context + important architectural decisions
 ```
 
-![Balanced Strategy: Importance Decay Over Time](../assets/images/balanced-strategy-decay.svg)
+![Balanced Strategy: Decay Over Time](../assets/images/balanced-strategy-decay.svg)
+
+`strategy:` is required. `assemble_context` takes nodes in strategy order until the next one would exceed `max_tokens` (default: the working memory's limit), joins them with blank lines, and prefixes each with how it is known and when (`[stated 2026-02-01]`, `[inferred from #87, ...]`; see [Epistemic Status](../guides/epistemic-status.md)) and, for a node retired since it joined, a note saying what replaced it.
 
 !!! info "Related ADR"
     See [ADR-006: Context Assembly Strategies](../architecture/adrs/006-context-assembly.md) for detailed strategy analysis.
@@ -246,7 +227,6 @@ context = htm.working_memory.assemble_context(strategy: :balanced)
 | Operation | Time Complexity | Typical Latency |
 |-----------|----------------|-----------------|
 | Add node | O(1) amortized | < 1ms |
-| Retrieve node | O(1) | < 1ms |
 | Eviction (when needed) | O(n log n) | < 10ms (for 200 nodes) |
 | Context assembly | O(n log n) | < 10ms (for 200 nodes) |
 | Check space | O(n) | < 1ms |
@@ -267,11 +247,11 @@ Long-term memory provides unlimited, durable storage for all memories with advan
 |--------|---------|
 | **Purpose** | Permanent knowledge base |
 | **Capacity** | Effectively unlimited |
-| **Storage** | PostgreSQL 16+ with pgvector and pg_trgm |
+| **Storage** | PostgreSQL 14+ (17 recommended) with pgvector and pg_trgm, through Sequel |
 | **Access Pattern** | RAG-based retrieval (semantic + temporal) |
-| **Retention** | Permanent (explicit deletion only) |
+| **Retention** | Permanent; `forget` soft-deletes, permanent deletion needs confirmation |
 | **Lifetime** | Forever (survives process restarts) |
-| **Performance** | O(log n) with indexes and HNSW |
+| **Performance** | O(log n) with B-tree, GIN and HNSW indexes |
 
 ### Database Schema (Simplified)
 
@@ -279,26 +259,42 @@ Long-term memory provides unlimited, durable storage for all memories with advan
 CREATE TABLE nodes (
   id BIGSERIAL PRIMARY KEY,
   content TEXT NOT NULL,
-  content_hash TEXT UNIQUE,
-  type TEXT,
+  content_hash VARCHAR(64),             -- unique among active nodes
   token_count INTEGER,
-  metadata JSONB DEFAULT '{}',
+  access_count INTEGER NOT NULL DEFAULT 0,
+  last_accessed TIMESTAMPTZ,
+  metadata JSONB NOT NULL DEFAULT '{}',
   source_id BIGINT REFERENCES file_sources(id),
-  embedding vector(3072),
-  deleted_at TIMESTAMP,
-  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-  updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+  chunk_position INTEGER,
+  embedding sparsevec(2000),            -- non-zero values only
+  embedding_dimension INTEGER,
+  occurred_at TIMESTAMPTZ NOT NULL,     -- event time (see Event Time guide)
+  occurred_until TIMESTAMPTZ,
+  valid_from TIMESTAMPTZ,
+  valid_until TIMESTAMPTZ,
+  time_source TEXT NOT NULL DEFAULT 'recorded',
+  epistemic_status TEXT NOT NULL DEFAULT 'asserted',
+  confidence REAL,
+  deleted_at TIMESTAMPTZ,
+  created_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP,
+  updated_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP
 );
 
--- HNSW index for vector similarity
+-- HNSW index for vector similarity (at most 1,000 non-zero values per embedding)
 CREATE INDEX idx_nodes_embedding ON nodes
-  USING hnsw (embedding vector_cosine_ops)
+  USING hnsw (embedding sparsevec_cosine_ops)
   WITH (m = 16, ef_construction = 64);
 
 -- Full-text search
 CREATE INDEX idx_nodes_content_gin ON nodes
   USING gin(to_tsvector('english', content));
+
+-- Fuzzy matching
+CREATE INDEX idx_nodes_content_trgm ON nodes
+  USING gin(content gin_trgm_ops);
 ```
+
+See `db/schema.sql` for the full schema.
 
 ### Why PostgreSQL?
 
@@ -322,7 +318,6 @@ CREATE INDEX idx_nodes_content_gin ON nodes
 ```ruby
 # High-level API (recommended)
 node_id = htm.remember("PostgreSQL is great for vector search",
-                       type: :fact,
                        tags: ["database:postgresql"],
                        metadata: { source: "docs" })
 ```
@@ -336,58 +331,30 @@ node_id = htm.remember("PostgreSQL is great for vector search",
 node = HTM::Models::Node.first(id: node_id)
 ```
 
-**Time Complexity:** O(1) with unique index on key
+**Time Complexity:** O(log n) primary key lookup (soft-deleted nodes need `HTM::Models::Node.with_deleted`)
 
 #### Vector Search
 
 ```ruby
-def search(timeframe:, query:, limit:, embedding_service:)
-  query_embedding = embedding_service.embed(query)
-
-  result = @db.exec_params(<<~SQL, [timeframe.begin, timeframe.end, query_embedding, limit])
-    SELECT *, embedding <=> $3 AS distance
-    FROM nodes
-    WHERE created_at BETWEEN $1 AND $2
-    ORDER BY distance ASC
-    LIMIT $4
-  SQL
-
-  result.to_a
-end
+# HTM::LongTermMemory#search (called by recall(strategy: :vector))
+ltm.search(query: "database optimization", limit: 20,
+           embedding_service: HTM::EmbeddingService,
+           filters: HTM::SearchFilters.none)
 ```
+
+It embeds the query, then orders active nodes that have an embedding by cosine distance (`embedding <=> query`), applying the filters' timeframe (event time by default), metadata, `as_of` and status conditions. Results are cached, and each returned node's `access_count` is incremented.
 
 **Time Complexity:** O(log n) with HNSW approximate nearest neighbor
 
-#### Hybrid Search (Vector + Full-Text)
+#### Hybrid Search (Vector + Full-Text + Tags)
 
-Combines vector similarity and full-text search using Reciprocal Rank Fusion (RRF):
+`search_hybrid(query:, limit:, embedding_service:, candidate_limit: nil, filters:)` runs three independent searches over the whole corpus (vector nearest neighbours, full-text, and tags matching the query) and fuses them with Reciprocal Rank Fusion in one SQL statement:
 
-```ruby
-def search_hybrid(timeframe:, query:, limit:, embedding_service:)
-  query_embedding = embedding_service.embed(query)
-
-  # Get both vector and full-text results
-  vector_results = search(timeframe, query, limit * 2, embedding_service)
-  fulltext_results = search_fulltext(timeframe, query, limit * 2)
-
-  # RRF scoring
-  scores = {}
-
-  vector_results.each_with_index do |node, rank|
-    scores[node['id']] ||= 0
-    scores[node['id']] += 1.0 / (rank + 60)  # RRF constant: 60
-  end
-
-  fulltext_results.each_with_index do |node, rank|
-    scores[node['id']] ||= 0
-    scores[node['id']] += 1.0 / (rank + 60)
-  end
-
-  # Sort by combined score
-  all_nodes = (vector_results + fulltext_results).uniq { |n| n['id'] }
-  all_nodes.sort_by { |n| -scores[n['id']] }.take(limit)
-end
+```text
+score(node) = Σ 1 / (60 + rank)   over each search that found the node
 ```
+
+No search filters another, so a node that is semantically close but shares no keyword or tag is still found. Nodes found by more than one search rank higher.
 
 !!! info "Related ADR"
     See [ADR-005: RAG-Based Retrieval with Hybrid Search](../architecture/adrs/005-rag-retrieval.md) for search strategy details.
@@ -437,7 +404,7 @@ memories = htm.recall("TimescaleDB compression", timeframe: "last week", strateg
 
 ##### 3. Hybrid Search (`:hybrid`) - **Recommended**
 
-Combines vector and full-text with RRF scoring.
+Combines vector, full-text and tag rankings with RRF scoring.
 
 **Best For:**
 
@@ -468,7 +435,7 @@ memories = htm.recall("PostgreSQL performance", timeframe: "last month", strateg
 With PostgreSQL TOAST compression:
 
 - Text node: ~1KB (minimal overhead)
-- Node with embedding: ~7KB (1536-dim float32 vector)
+- Node with embedding: ~7KB (768-dim `sparsevec`: a 4-byte index and a 4-byte float per non-zero value)
 - 100,000 nodes: ~700MB typical storage
 
 ## Memory Flow: Add → Evict → Recall
@@ -481,34 +448,24 @@ With PostgreSQL TOAST compression:
 
 ```ruby
 # Initial state
-htm.memory_stats[:working_memory]
-# => {
-#   current_tokens: 127_500,
-#   max_tokens: 128_000,
-#   utilization: 99.6%,
-#   node_count: 85
-# }
+wm = htm.working_memory
+[wm.token_count, wm.max_tokens, wm.utilization_percentage, wm.node_count]
+# => [127_500, 128_000, 99.61, 85]
 
 # Add large memory
 htm.remember(large_documentation)
 
-# HTM automatically:
-# 1. Generates embedding (LM Studio: ~50ms)
-# 2. Stores in long-term memory (PostgreSQL: ~30ms)
+# HTM:
+# 1. Stores the node in long-term memory (PostgreSQL: ~15ms)
+# 2. Enqueues background jobs for its embedding, tags and propositions
 # 3. Checks working memory space: 5000 + 127500 > 128000 (no space!)
-# 4. Evicts low-importance old nodes to free 4500+ tokens
-#    - Evicts 3 nodes: (importance: 1.0, age: 3 days), (importance: 2.0, age: 1 day), etc.
-# 5. Adds new memory to working memory
-# 6. Total time: ~100ms
+# 4. Evicts the least used, longest untouched nodes until 4500+ tokens are freed
+#    and clears their robot_nodes.working_memory flags
+# 5. Adds the new memory to working memory
 
 # New state
-htm.memory_stats[:working_memory]
-# => {
-#   current_tokens: 128_000,
-#   max_tokens: 128_000,
-#   utilization: 100.0%,
-#   node_count: 83  # Lost 3 nodes, gained 1
-# }
+[wm.token_count, wm.node_count]
+# => [~128_000, 83]  # Lost 3 nodes, gained 1
 
 # Evicted nodes still in long-term memory!
 # Retrieve via recall with the original content
@@ -523,7 +480,7 @@ evicted_results = htm.recall("old_debug_log", strategy: :fulltext)  # Still work
 |----------|----------|---------------|----------------|
 | **Recent** | Access order (newest first) | Conversations, debugging | Recent 5-10 messages |
 | **Frequent** | Access count (highest first) | Planning, decisions | Top 10 most accessed facts |
-| **Balanced** | `importance / (1 + hours)` | General assistant | Mix of recent + frequent |
+| **Balanced** | `log(1 + access_count) / (1 + hours)` | General assistant | Mix of recent + frequent |
 
 ### Code Examples
 
@@ -587,17 +544,13 @@ htm = HTM.new(working_memory_size: 8_000)  # Leave room for prompt + response
 htm = HTM.new(working_memory_size: 128_000)  # Default
 ```
 
-#### 2. Adjust Importance Scores
+#### 2. Keep Important Memories in Use
+
+Eviction and the `:frequent` and `:balanced` strategies rank by `access_count` and last access, which grow as searches return a node. Tags, metadata and epistemic status do not change a node's place in working memory, so recalling a memory is what keeps it warm:
 
 ```ruby
-# Store critical information
-htm.remember("User prefers Vim keybindings", metadata: { priority: "high" })
-
-# Store transient information
-htm.remember("Temporary debug output", metadata: { category: "debug" })
-
-# Store general context
-htm.remember("Discussed API design patterns")
+# Recalled memories join working memory with their long-term access counts
+htm.recall("user preferences", strategy: :hybrid, limit: 5)
 ```
 
 #### 3. Use Appropriate Context Strategy
@@ -609,7 +562,7 @@ chat_context = htm.working_memory.assemble_context(strategy: :recent, max_tokens
 # For planning: frequent strategy
 planning_context = htm.working_memory.assemble_context(strategy: :frequent, max_tokens: 4000)
 
-# For general: balanced strategy (default)
+# For general: balanced strategy
 general_context = htm.working_memory.assemble_context(strategy: :balanced)
 ```
 
@@ -636,7 +589,7 @@ exact_matches = htm.recall("PostgreSQL", timeframe: "last week", strategy: :full
 # For semantic similarity: vector
 similar_concepts = htm.recall("database performance", timeframe: "last month", strategy: :vector)
 
-# For best results: hybrid (default)
+# For best results: hybrid (recall defaults to :fulltext)
 best_results = htm.recall("PostgreSQL performance", timeframe: "last month", strategy: :hybrid)
 ```
 
@@ -652,9 +605,9 @@ REINDEX INDEX CONCURRENTLY idx_nodes_embedding;
 -- Analyze query plans
 EXPLAIN ANALYZE
 SELECT * FROM nodes
-WHERE created_at > NOW() - INTERVAL '7 days'
-  AND embedding <=> '[...]' < 0.5
-ORDER BY embedding <=> '[...]'
+WHERE occurred_at > NOW() - INTERVAL '7 days'
+  AND embedding <=> '{...}/2000'::sparsevec < 0.5
+ORDER BY embedding <=> '{...}/2000'::sparsevec
 LIMIT 20;
 ```
 

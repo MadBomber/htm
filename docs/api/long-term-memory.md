@@ -8,9 +8,9 @@ PostgreSQL-backed permanent memory storage with RAG-based retrieval.
 
 - **Vector similarity search** - Semantic understanding via embeddings
 - **Full-text search** - Fast keyword and phrase matching
-- **Tag-enhanced hybrid search** - Combines fulltext + vector + tag matching
+- **Hybrid search** - Fulltext, vector and tag rankings merged by Reciprocal Rank Fusion (RRF)
 - **Content deduplication** - SHA-256 based node deduplication
-- **Query result caching** - LRU cache for frequent queries
+- **Query result caching** - TTL LRU cache for search results
 - **Hierarchical tagging** - Colon-separated tag namespaces
 
 ## Initialization
@@ -31,7 +31,7 @@ HTM::LongTermMemory.new(
 
 | Parameter | Type | Default | Description |
 |-----------|------|---------|-------------|
-| `config` | Hash | *required* | PostgreSQL connection configuration |
+| `config` | Hash | *required* | PostgreSQL connection configuration (kept for reference; queries use the process-wide `HTM.db` connection) |
 | `cache_size` | Integer | `1000` | LRU cache size (0 to disable) |
 | `cache_ttl` | Integer | `300` | Cache TTL in seconds |
 
@@ -79,9 +79,13 @@ Add a node to long-term memory with content deduplication.
 ```ruby
 add(
   content:,
-  token_count: 0,
   robot_id:,
-  embedding: nil
+  token_count: 0,
+  embedding: nil,
+  metadata: {},
+  event_time: {},
+  epistemic_status: 'asserted',
+  confidence: nil
 )
 ```
 
@@ -93,20 +97,30 @@ add(
 | `token_count` | Integer | `0` | Token count |
 | `robot_id` | Integer | *required* | Robot identifier |
 | `embedding` | Array\<Float\>, nil | `nil` | Pre-generated embedding vector |
+| `metadata` | Hash | `{}` | JSONB metadata for a new node |
+| `event_time` | Hash | `{}` | Event-time columns for a new node: `occurred_at:`, `occurred_until:`, `valid_from:`, `valid_until:`, `time_source:` (see `HTM::EventTime.for_content`) |
+| `epistemic_status` | String | `'asserted'` | How the content is known (`asserted`, `extracted`, `inferred`, `hypothesis`) |
+| `confidence` | Float, nil | `nil` | Confidence from 0 to 1 |
+
+`metadata`, `event_time`, `epistemic_status` and `confidence` apply to a new node only; they are ignored when the content is already stored.
 
 #### Returns
 
 - `Hash` - `{ node_id:, is_new:, robot_node: }`
+
+#### Raises
+
+- `ArgumentError` - `metadata` is not a Hash
 
 #### Content Deduplication
 
 When `add()` is called:
 
 1. A SHA-256 hash of the content is computed
-2. If a node with the same hash exists:
-   - Links the robot to the existing node (or updates `remember_count`)
+2. If an active node with the same hash exists, or a soft-deleted one that was plainly forgotten (not retired by a supersede, merge or archive link), it is reused (a forgotten node is restored):
+   - Links the robot to the existing node (or increments `remember_count`)
    - Returns `is_new: false`
-3. If no match:
+3. Otherwise:
    - Creates a new node
    - Links the robot to it
    - Returns `is_new: true`
@@ -158,8 +172,8 @@ retrieve(node_id)
 
 #### Returns
 
-- `Hash` - Node attributes if found
-- `nil` - If node doesn't exist
+- `Hash` - Node columns with String keys, if found
+- `nil` - If the node doesn't exist or is soft-deleted
 
 #### Side Effects
 
@@ -198,7 +212,7 @@ exists?(node_id)
 
 #### Returns
 
-- `Boolean` - True if node exists
+- `Boolean` - True if an active (not soft-deleted) node has this ID
 
 #### Examples
 
@@ -226,9 +240,9 @@ delete(node_id)
 
 #### Side Effects
 
-- Deletes node from database
-- Cascades to robot_nodes and node_tags
-- Invalidates query cache
+- Deletes the active node with this ID from the database (does nothing for an unknown or soft-deleted ID)
+- Cascades to robot_nodes, node_tags, node_links and node_relationships
+- Invalidates cached search results
 
 #### Warning
 
@@ -242,25 +256,27 @@ Vector similarity search using embeddings.
 
 ```ruby
 search(
-  timeframe:,
   query:,
   limit:,
-  embedding_service:
+  embedding_service:,
+  filters: HTM::SearchFilters.none
 )
 ```
 
 #### Parameters
 
-| Parameter | Type | Description |
-|-----------|------|-------------|
-| `timeframe` | Range | Time range to search (Time..Time) |
-| `query` | String | Search query text |
-| `limit` | Integer | Maximum results |
-| `embedding_service` | Object | Service to generate query embedding |
+| Parameter | Type | Default | Description |
+|-----------|------|---------|-------------|
+| `query` | String | *required* | Search query text |
+| `limit` | Integer | *required* | Maximum results (clamped to 1..1000) |
+| `embedding_service` | Object | *required* | Responds to `embed(text)`; `HTM` itself works |
+| `filters` | HTM::SearchFilters | `HTM::SearchFilters.none` | Timeframe, metadata, time axis, `as_of`, statuses and minimum confidence (see [Search Filters](#search-filters)) |
 
 #### Returns
 
-- `Array<Hash>` - Matching nodes sorted by similarity (highest first)
+- `Array<Hash>` - Active nodes with an embedding, sorted by similarity (highest first); `[]` if the embedding service returns no embedding
+
+Access is tracked (`access_count`, `last_accessed`) for every returned node.
 
 #### Hash Structure
 
@@ -269,22 +285,23 @@ search(
   "id" => 123,
   "content" => "content...",
   "access_count" => 5,
-  "created_at" => "2025-01-15 10:30:00",
+  "created_at" => 2025-01-15 10:30:00 -0600,
+  "occurred_at" => 2025-01-15 10:30:00 -0600,
   "token_count" => 50,
-  "similarity" => 0.8745  # 0.0-1.0, higher = more similar
+  "similarity" => 0.8745  # 1 - cosine distance, higher = more similar
 }
 ```
 
 #### Examples
 
 ```ruby
-timeframe = (Time.now - 7*24*3600)..Time.now
+filters = HTM::SearchFilters.build(timeframe: (Time.now - 7*24*3600)..Time.now)
 
 results = ltm.search(
-  timeframe: timeframe,
   query: "database performance optimization",
   limit: 20,
-  embedding_service: HTM
+  embedding_service: HTM,
+  filters: filters
 )
 
 results.each do |node|
@@ -296,60 +313,13 @@ end
 
 ### `search_fulltext(**params)` {: #search_fulltext }
 
-Full-text search using PostgreSQL's text search.
+Full-text search using PostgreSQL's text search (`tsvector`), with trigram similarity (`pg_trgm`, threshold 0.1) as a fuzzy fallback for nodes the `tsvector` search misses.
 
 ```ruby
 search_fulltext(
-  timeframe:,
-  query:,
-  limit:
-)
-```
-
-#### Parameters
-
-| Parameter | Type | Description |
-|-----------|------|-------------|
-| `timeframe` | Range | Time range to search |
-| `query` | String | Search query |
-| `limit` | Integer | Maximum results |
-
-#### Returns
-
-- `Array<Hash>` - Matching nodes sorted by rank (highest first)
-
-#### Hash Structure
-
-```ruby
-{
-  ...,
-  "rank" => 0.456  # Higher = better match
-}
-```
-
-#### Examples
-
-```ruby
-results = ltm.search_fulltext(
-  timeframe: (Time.now - 30*24*3600)..Time.now,
-  query: "PostgreSQL connection pooling",
-  limit: 10
-)
-```
-
----
-
-### `search_hybrid(**params)` {: #search_hybrid }
-
-Tag-enhanced hybrid search combining fulltext, vector, and tag matching.
-
-```ruby
-search_hybrid(
-  timeframe:,
   query:,
   limit:,
-  embedding_service:,
-  candidate_limit: 100
+  filters: HTM::SearchFilters.none
 )
 ```
 
@@ -357,15 +327,13 @@ search_hybrid(
 
 | Parameter | Type | Default | Description |
 |-----------|------|---------|-------------|
-| `timeframe` | Range | *required* | Time range to search |
 | `query` | String | *required* | Search query |
-| `limit` | Integer | *required* | Maximum final results |
-| `embedding_service` | Object | *required* | Service for embeddings |
-| `candidate_limit` | Integer | `100` | Base candidates per search; fulltext, tag and vector each take `candidate_limit × 3` from all nodes before RRF fusion |
+| `limit` | Integer | *required* | Maximum results (clamped to 1..1000) |
+| `filters` | HTM::SearchFilters | `HTM::SearchFilters.none` | See [Search Filters](#search-filters) |
 
 #### Returns
 
-- `Array<Hash>` - Matching nodes with combined scores
+- `Array<Hash>` - Matching nodes sorted by rank (highest first); access is tracked for each
 
 #### Hash Structure
 
@@ -373,36 +341,124 @@ search_hybrid(
 {
   "id" => 123,
   "content" => "...",
-  "similarity" => 0.87,       # Vector similarity (0-1)
-  "tag_boost" => 0.3,         # Tag match score (0-1)
-  "combined_score" => 0.79    # (similarity × 0.7) + (tag_boost × 0.3)
+  "access_count" => 5,
+  "created_at" => ...,
+  "occurred_at" => ...,
+  "token_count" => 50,
+  "rank" => 1.0607,          # tsvector matches score 1.0 + ts_rank; trigram matches their similarity
+  "match_type" => "tsvector" # or "trigram"
+}
+```
+
+#### Examples
+
+```ruby
+results = ltm.search_fulltext(
+  query: "PostgreSQL connection pooling",
+  limit: 10,
+  filters: HTM::SearchFilters.build(timeframe: (Time.now - 30*24*3600)..Time.now)
+)
+```
+
+---
+
+### `search_hybrid(**params)` {: #search_hybrid }
+
+Hybrid search: fulltext, tag and vector searches run independently over all active nodes, and their rankings are merged with Reciprocal Rank Fusion.
+
+```ruby
+search_hybrid(
+  query:,
+  limit:,
+  embedding_service:,
+  candidate_limit: 100,
+  filters: HTM::SearchFilters.none
+)
+```
+
+#### Parameters
+
+| Parameter | Type | Default | Description |
+|-----------|------|---------|-------------|
+| `query` | String | *required* | Search query |
+| `limit` | Integer | *required* | Maximum final results (clamped to 1..1000) |
+| `embedding_service` | Object | *required* | Responds to `embed(text)`; `HTM` itself works |
+| `candidate_limit` | Integer | `100` | Base candidates per search; fulltext, tag and vector each take `candidate_limit × 3` from all nodes before RRF fusion |
+| `filters` | HTM::SearchFilters | `HTM::SearchFilters.none` | See [Search Filters](#search-filters) |
+
+#### Returns
+
+- `Array<Hash>` - Matching nodes sorted by `rrf_score` (highest first); access is tracked for each
+
+#### Hash Structure
+
+```ruby
+{
+  "id" => 123,
+  "content" => "...",
+  "access_count" => 5,
+  "created_at" => ...,
+  "occurred_at" => ...,
+  "token_count" => 50,
+  "rrf_score" => 0.0489,        # Σ 1/(60 + rank) over the searches that found it
+  "sources" => ["vector", "fulltext", "tags"],  # the searches that found it
+  "vector_rank" => 1,           # nil when that search did not find it
+  "fulltext_rank" => 2,
+  "tag_rank" => 1,
+  "similarity" => 0.87,         # vector similarity (0.0 when not found by vector)
+  "text_rank" => 1.06,          # fulltext score (0.0 when not found by fulltext)
+  "matched_tags" => ["database:postgresql"],
+  "tag_depth_score" => 1.0      # how many levels of the query's tags matched (0.0-1.0)
 }
 ```
 
 #### Strategy
 
-1. **Find matching tags**: Searches tags for query term matches
-2. **Build candidate pool**: Fulltext matches + tag-matching nodes
-3. **Score candidates**: Vector similarity + tag boost
-4. **Return top results**: Sorted by combined_score
+1. **Extract query tags**: `HTM::TagService` (an LLM call) extracts tags from the query; they are matched against stored tags (see `query_tag_matches`)
+2. **Gather candidates**: fulltext (tsvector + trigram), tag and vector (nearest neighbours) candidates, each from the whole corpus
+3. **Rank each list** on its own score
+4. **Fuse**: `rrf_score = Σ 1/(60 + rank)`; a node found by several searches ranks higher
+
+Without a usable query embedding the vector search is left out; without matching tags the tag search is left out.
 
 #### Examples
 
 ```ruby
 results = ltm.search_hybrid(
-  timeframe: (Time.now - 30*24*3600)..Time.now,
   query: "PostgreSQL performance",
   limit: 15,
-  embedding_service: HTM
+  embedding_service: HTM,
+  filters: HTM::SearchFilters.build(timeframe: (Time.now - 30*24*3600)..Time.now)
 )
 
 results.each do |node|
-  puts "#{node['content']}"
+  puts node['content']
+  puts "  RRF score: #{node['rrf_score']} (found by #{node['sources'].join(', ')})"
   puts "  Similarity: #{node['similarity']}"
-  puts "  Tag boost: #{node['tag_boost']}"
-  puts "  Combined: #{node['combined_score']}"
+  puts "  Matched tags: #{node['matched_tags'].join(', ')}"
 end
 ```
+
+---
+
+### Search Filters {: #search-filters }
+
+Every search takes an `HTM::SearchFilters`, built with keyword options (all optional):
+
+```ruby
+HTM::SearchFilters.build(
+  timeframe: nil,       # nil, Range or Array<Range> of Times (already normalized; see HTM::Timeframe.normalize)
+  metadata: {},         # JSONB containment (@>)
+  time_axis: :event,    # :event (occurred_at/occurred_until span overlaps the range) or :recorded (created_at)
+  as_of: nil,           # Time: COALESCE(valid_from, occurred_at) <= as_of and valid_until NULL or later
+  statuses: nil,        # epistemic statuses to keep
+  min_confidence: nil   # an unrated node counts as 1.0
+)
+
+HTM::SearchFilters.none  # keeps every active node
+```
+
+`HTM#recall` builds one from its arguments.
 
 ---
 
@@ -422,13 +478,15 @@ find_query_matching_tags(query)
 
 #### Returns
 
-- `Array<String>` - Matching tag names
+- `Array<String>` - Matching stored tag names (`[]` for a blank query)
+
+`query_tag_matches(query)` returns both lists: `{ extracted: [...], matched: [...] }`.
 
 #### How It Works
 
-1. Extracts words from query (3+ chars, lowercase)
-2. Searches tags where any hierarchy level matches (ILIKE)
-3. Returns all matching tag names
+1. Extracts hierarchical tags from the query with `HTM::TagService` (an LLM call), using popular stored tags as ontology context
+2. Matches stored tags in one query: exact names, parent paths of the extracted tags, tags with an extracted level at any depth, then trigram similarity on the levels
+3. Returns the matching tag names
 
 #### Examples
 
@@ -456,6 +514,8 @@ add_tag(node_id:, tag:)
 |-----------|------|-------------|
 | `node_id` | Integer | Node database ID |
 | `tag` | String | Tag name |
+
+Creates the tag and every ancestor (`database:postgresql` also creates `database`) and links each to the node; existing links are ignored.
 
 #### Examples
 
@@ -495,7 +555,7 @@ tags = ltm.get_node_tags(123)
 
 ### `node_topics(node_id)` {: #node_topics }
 
-Alias for `get_node_tags` - returns topics/tags for a node.
+Returns the node's tag names sorted by name (like `get_node_tags`, which returns them unsorted and `[]` on a database error).
 
 ```ruby
 node_topics(node_id)
@@ -503,12 +563,12 @@ node_topics(node_id)
 
 ---
 
-### `nodes_by_topic(topic_path, exact:, limit:)` {: #nodes_by_topic }
+### `nodes_by_topic(topic_path, exact:, fuzzy:, min_similarity:, limit:)` {: #nodes_by_topic }
 
 Retrieve nodes by tag/topic.
 
 ```ruby
-nodes_by_topic(topic_path, exact: false, limit: 50)
+nodes_by_topic(topic_path, exact: nil, fuzzy: nil, min_similarity: 0.3, limit: 50)
 ```
 
 #### Parameters
@@ -516,12 +576,16 @@ nodes_by_topic(topic_path, exact: false, limit: 50)
 | Parameter | Type | Default | Description |
 |-----------|------|---------|-------------|
 | `topic_path` | String | *required* | Topic hierarchy path |
-| `exact` | Boolean | `false` | Exact match or prefix match |
-| `limit` | Integer | `50` | Maximum results |
+| `exact` | Boolean | `nil` | Only the exact tag name (takes precedence over `fuzzy`) |
+| `fuzzy` | Boolean | `nil` | Trigram similarity on tag names (typo-tolerant) |
+| `min_similarity` | Float | `0.3` | Minimum similarity in fuzzy mode |
+| `limit` | Integer | `50` | Maximum results (clamped to 1..1000) |
+
+With neither `exact` nor `fuzzy`, the topic matches by prefix (`database` matches `database:postgresql`).
 
 #### Returns
 
-- `Array<Hash>` - Matching node attributes
+- `Array<Hash>` - Node columns (String keys), newest first
 
 #### Examples
 
@@ -542,8 +606,8 @@ Search nodes by tags with relevance scoring.
 ```ruby
 search_by_tags(
   tags:,
-  match_all: false,
-  timeframe: nil,
+  match: :any,
+  filters: HTM::SearchFilters.none,
   limit: 20
 )
 ```
@@ -553,13 +617,13 @@ search_by_tags(
 | Parameter | Type | Default | Description |
 |-----------|------|---------|-------------|
 | `tags` | Array\<String\> | *required* | Tags to search for |
-| `match_all` | Boolean | `false` | Match ALL tags or ANY tag |
-| `timeframe` | Range, nil | `nil` | Optional time range filter |
+| `match` | Symbol | `:any` | `:any` (a node carries at least one tag) or `:all` (every tag) |
+| `filters` | HTM::SearchFilters | `HTM::SearchFilters.none` | See [Search Filters](#search-filters) |
 | `limit` | Integer | `20` | Maximum results |
 
 #### Returns
 
-- `Array<Hash>` - Nodes with relevance scores and tags
+- `Array<Hash>` - Nodes (`id`, `content`, `access_count`, `created_at`, `occurred_at`, `token_count`) plus `relevance` (0-10) and `tags`, sorted by relevance; `[]` for empty `tags`
 
 #### Examples
 
@@ -570,15 +634,40 @@ nodes = ltm.search_by_tags(tags: ["database", "api"])
 # Match ALL tags
 nodes = ltm.search_by_tags(
   tags: ["database:postgresql", "architecture"],
-  match_all: true
+  match: :all
 )
 
 # With timeframe
 nodes = ltm.search_by_tags(
   tags: ["security"],
-  timeframe: (Time.now - 7*24*3600)..Time.now
+  filters: HTM::SearchFilters.build(timeframe: (Time.now - 7*24*3600)..Time.now)
 )
 ```
+
+---
+
+### `search_with_relevance(**params)` {: #search_with_relevance }
+
+Search with a composite relevance score. `HTM#recall(with_relevance: true)` uses it.
+
+```ruby
+search_with_relevance(
+  query: nil,
+  query_tags: [],
+  limit: 20,
+  embedding_service: nil,
+  filters: HTM::SearchFilters.none
+)
+```
+
+Candidates (`limit × 2`) come from vector search when both `query` and `embedding_service` are given, from full-text search with only a `query`, else the newest nodes on the filters' time axis. Each is scored:
+
+```ruby
+relevance = (semantic × relevance_semantic_weight + tag × relevance_tag_weight +
+             recency × relevance_recency_weight + access × relevance_access_weight) × 10   # clamped to 0..10
+```
+
+with the weights and the recency half-life from `HTM.configuration`. Tag score is the hierarchical Jaccard similarity of `query_tags` and the node's tags. Returns the top `limit` nodes, each with `relevance` and `tags`, highest relevance first.
 
 ---
 
@@ -658,18 +747,19 @@ update_robot_activity(robot_id)
 
 ---
 
-### `mark_evicted(node_ids)` {: #mark_evicted }
+### `mark_evicted(robot_id:, node_ids:)` {: #mark_evicted }
 
-Mark nodes as evicted from working memory.
+Mark nodes as evicted from a robot's working memory (sets `robot_nodes.working_memory` to false).
 
 ```ruby
-mark_evicted(node_ids)
+mark_evicted(robot_id:, node_ids:)
 ```
 
 #### Parameters
 
 | Parameter | Type | Description |
 |-----------|------|-------------|
+| `robot_id` | Integer | Robot whose working memory evicted them |
 | `node_ids` | Array\<Integer\> | Node IDs to mark |
 
 ---
@@ -698,22 +788,28 @@ stats()
 
 ```ruby
 {
-  total_nodes: 1234,
+  total_nodes: 1234,        # active (not soft-deleted) nodes
   nodes_by_robot: { 1 => 500, 2 => 734 },
   total_tags: 890,
   oldest_memory: Time,
   newest_memory: Time,
-  active_robots: 3,
+  active_robots: 3,         # all registered robots
   robot_activity: [{ id:, name:, last_active: }, ...],
   database_size: 12345678,  # bytes
   cache: {                  # Only if cache enabled
     hits: 150,
     misses: 50,
-    hit_rate: 75.0,
+    hit_rate: 75.0,         # percent
     size: 200
   }
 }
 ```
+
+---
+
+### `clear_cache!()` {: #clear_cache }
+
+Drop every cached query result. `HTM` calls it after a soft delete, restore or purge.
 
 ---
 
@@ -725,40 +821,48 @@ stats()
 
 Primary memory storage:
 
-- `id` - BIGSERIAL primary key
+- `id` - bigint identity primary key
 - `content` - TEXT (the memory content)
-- `content_hash` - VARCHAR(64) UNIQUE (SHA-256 for deduplication)
+- `content_hash` - VARCHAR(64) (SHA-256 for deduplication; unique among active nodes)
 - `access_count` - INTEGER (retrieval count)
 - `token_count` - INTEGER
 - `embedding` - sparsevec(2000)
 - `embedding_dimension` - INTEGER
-- `created_at`, `updated_at`, `last_accessed` - TIMESTAMPTZ
-- `in_working_memory` - BOOLEAN
+- `metadata` - JSONB
+- `source_id`, `chunk_position` - file source and chunk order for loaded files
+- `occurred_at`, `occurred_until`, `valid_from`, `valid_until` - TIMESTAMPTZ (event time and validity)
+- `time_source` - TEXT
+- `epistemic_status` - TEXT, `confidence` - REAL
+- `created_at`, `updated_at`, `last_accessed`, `deleted_at` - TIMESTAMPTZ
 
 #### `robot_nodes`
 
 Robot-node associations (many-to-many):
 
-- `id` - BIGSERIAL primary key
+- `id` - bigint identity primary key
 - `robot_id` - BIGINT FK
 - `node_id` - BIGINT FK
 - `first_remembered_at`, `last_remembered_at` - TIMESTAMPTZ
 - `remember_count` - INTEGER
+- `working_memory` - BOOLEAN (node is in this robot's working memory)
+- `created_at`, `updated_at`, `deleted_at` - TIMESTAMPTZ
 
 #### `tags`
 
 Hierarchical tag registry:
 
-- `id` - BIGSERIAL primary key
-- `name` - TEXT UNIQUE (colon-separated hierarchy)
-- `created_at` - TIMESTAMPTZ
+- `id` - bigint identity primary key
+- `name` - TEXT (colon-separated hierarchy)
+- `created_at`, `deleted_at` - TIMESTAMPTZ
 
 #### `node_tags`
 
 Node-tag associations (many-to-many):
 
+- `id` - bigint identity primary key
 - `node_id` - BIGINT FK
 - `tag_id` - BIGINT FK
+- `created_at`, `deleted_at` - TIMESTAMPTZ
 
 ---
 
@@ -766,7 +870,7 @@ Node-tag associations (many-to-many):
 
 ### Query Caching
 
-Results are cached in an LRU cache with TTL:
+Search results are cached in an LRU cache with TTL, keyed by query, limit and filters:
 
 ```ruby
 # Check cache stats
@@ -774,30 +878,30 @@ stats = ltm.stats
 puts "Cache hit rate: #{stats[:cache][:hit_rate]}%"
 ```
 
-Cache is automatically invalidated when:
-- Nodes are added
-- Nodes are deleted
+Cached search results are invalidated when:
+- A new node is added or a forgotten node is restored by `add`
+- A node is deleted
+- `clear_cache!` is called (by `HTM#forget`, `#restore`, `#purge_deleted`, ...)
 
 ### Indexing
 
 Automatic indexes:
 
-- `content_hash` - UNIQUE index for deduplication
-- `embedding` - HNSW index for vector search
+- `content_hash` - partial UNIQUE index (active nodes) for deduplication
+- `embedding` - HNSW index (`sparsevec_cosine_ops`) for vector search
 - `content` - GIN indexes for fulltext and trigram search
-- `created_at` - B-tree for time-range queries
+- `metadata` - GIN index
+- `created_at`, `occurred_at` - B-tree for time-range queries
 - `robot_nodes` and `node_tags` - Indexes on foreign keys
 
 ### Query Optimization
 
 ```ruby
-# Good: Time-limited searches
-ltm.search(timeframe: (Time.now - 7*24*3600)..Time.now, ...)
+# Time-limited searches
+ltm.search_fulltext(query: "...", limit: 20,
+                    filters: HTM::SearchFilters.build(timeframe: (Time.now - 7*24*3600)..Time.now))
 
-# Bad: All-time searches (slow)
-ltm.search(timeframe: (Time.at(0)..Time.now), ...)
-
-# Good: Reasonable limits
+# Reasonable limits
 ltm.search_fulltext(query: "...", limit: 20)
 ```
 
@@ -805,16 +909,9 @@ ltm.search_fulltext(query: "...", limit: 20)
 
 ## Error Handling
 
-### PG::Error
+### Sequel::DatabaseError
 
-```ruby
-# Connection errors
-ltm = HTM::LongTermMemory.new(invalid_config)
-# => PG::ConnectionBad
-
-# Unique constraint violations (rare with deduplication)
-# => PG::UniqueViolation
-```
+Queries run on the process-wide Sequel connection (`HTM.db`); connection and query failures raise `Sequel::DatabaseError` subclasses (for example `Sequel::DatabaseConnectionError`).
 
 ### Best Practices
 
@@ -824,8 +921,10 @@ if ltm.exists?(node_id)
   ltm.delete(node_id)
 end
 
-# Use HTM#forget for safe deletion with confirmation
-htm.forget(node_id, confirm: :confirmed)
+# Use HTM#forget: a recoverable soft delete by default,
+# permanent only with confirmation
+htm.forget(node_id)
+htm.forget(node_id, soft: false, confirm: :confirmed)
 ```
 
 ---

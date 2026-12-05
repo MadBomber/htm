@@ -29,7 +29,7 @@ memories = htm.recall("PostgreSQL", limit: 10)
 puts "Found #{memories.length} memories"
 ```
 
-**Example:** [`examples/cli_app/htm_cli.rb`](https://github.com/madbomber/htm/blob/main/examples/cli_app/htm_cli.rb)
+**Example:** [`examples/07_cli_app/htm_cli.rb`](https://github.com/madbomber/htm/blob/main/examples/07_cli_app/htm_cli.rb)
 
 ---
 
@@ -41,7 +41,7 @@ require 'htm'
 require 'htm/integrations/sinatra'
 
 class MyApp < Sinatra::Base
-  # Automatically configures HTM with Sidekiq
+  # Configures HTM: Sidekiq jobs if Sidekiq is loaded, otherwise threads
   register_htm
 
   enable :sessions
@@ -62,7 +62,7 @@ class MyApp < Sinatra::Base
 end
 ```
 
-**Example:** [`examples/sinatra_app/app.rb`](https://github.com/madbomber/htm/blob/main/examples/sinatra_app/app.rb)
+**Example:** [`examples/08_sinatra_app/app.rb`](https://github.com/madbomber/htm/blob/main/examples/08_sinatra_app/app.rb)
 
 ---
 
@@ -91,8 +91,9 @@ end
 
 Rails auto-configuration happens via `HTM::Railtie`:
 - Uses Rails.logger
-- Uses ActiveJob for background jobs
+- Uses ActiveJob for background jobs: each runs as `HTM::Jobs::ActiveJobRunner` on the `htm` queue, carrying the HTM job's class name and arguments
 - Inline jobs in test environment
+- Verifies the database connection and extensions at boot in development
 - HTM's maintenance commands available through the `htm` executable (`bundle exec htm db setup`)
 
 ---
@@ -101,6 +102,7 @@ Rails auto-configuration happens via `HTM::Railtie`:
 
 | Backend | Best For | Speed | Infrastructure | Use Case |
 |---------|----------|-------|----------------|----------|
+| `:fiber` (default) | Scripts, CLI, I/O-bound LLM calls | Runs each job in an `Async` block; outside a running reactor the caller waits for it | None (async gem) | General use |
 | `:inline` | CLI, Tests | Slow (synchronous) | None | Development, testing, CLI tools |
 | `:thread` | Simple apps | Fast | None | Quick prototypes, standalone |
 | `:sidekiq` | Sinatra | Fast | Redis required | Microservices, Sinatra apps |
@@ -126,26 +128,23 @@ node_id = htm.remember("text")  # ~15ms
 
 ## Configuration
 
-### Auto-Detection
+### Defaults
 
-HTM automatically detects the appropriate backend:
+The backend comes from configuration (`job.backend`), not from detecting which gems are loaded:
 
 ```ruby
-# Test environment → :inline (uses HTM.env which checks HTM_ENV > RAILS_ENV > RACK_ENV)
+# Bundled default → :fiber
+HTM.configuration.job_backend  # => :fiber
+
+# test and examples environments → :inline (HTM.env checks HTM_ENV > RAILS_ENV > RACK_ENV)
 ENV['HTM_ENV'] = 'test'
 HTM.configuration.job_backend  # => :inline
-
-# Rails app → :active_job
-defined?(ActiveJob)
-HTM.configuration.job_backend  # => :active_job
-
-# Sidekiq available → :sidekiq
-defined?(Sidekiq)
-HTM.configuration.job_backend  # => :sidekiq
-
-# Default → :thread
-HTM.configuration.job_backend  # => :thread
 ```
+
+The framework integrations set it for you:
+
+- **Rails** (`HTM::Railtie`): `:active_job`, or `:inline` when `Rails.env.test?`
+- **Sinatra** (`register_htm`): `:sidekiq` when `Sidekiq` is defined, otherwise `:thread`
 
 ### Manual Override
 
@@ -228,8 +227,8 @@ end
 # Start Redis
 redis-server
 
-# Start Sidekiq worker
-bundle exec sidekiq -r ./app.rb
+# Start Sidekiq worker (HTM jobs use the htm queue)
+bundle exec sidekiq -r ./app.rb -q htm
 
 # Start web server
 bundle exec ruby app.rb
@@ -328,23 +327,24 @@ htm2.remember("Message 2")  # ✓ Thread-safe
 
 ### CLI Applications
 ```ruby
-# Single connection, simple usage
+# The first HTM.new opens the process-wide Sequel pool
 htm = HTM.new
-# Connection established once
+# Later instances reuse it
 ```
 
 ### Sinatra Applications
 ```ruby
-# Connection pooling handled by middleware
+# register_htm connects at startup and installs HTM::Sinatra::Middleware,
+# which reconnects if the connection was lost
 class MyApp < Sinatra::Base
-  use HTM::Sinatra::Middleware  # Manages connections
+  register_htm
 end
 ```
 
 ### Rails Applications
 ```ruby
-# Rails manages connections automatically
-# HTM shares Rails' connection pool
+# HTM keeps its own Sequel connection pool (HTM::SequelConfig);
+# it does not share ActiveRecord's pool
 ```
 
 ### Connection Pool Settings
@@ -395,15 +395,16 @@ bundle exec sidekiq
 
 **Solution:**
 ```ruby
-# Use faster/smaller models
+# Use faster/smaller models (LM Studio model ids; see `lms ls`)
 HTM.configure do |config|
-  config.embedding.model = 'all-minilm'  # Smaller, faster
-  config.tag.model = 'gemma2:2b'         # Smaller model
+  config.embedding.model = 'text-embedding-nomic-embed-text-v1.5'  # 768-dim default
+  config.tag.model = 'google/gemma-3-1b'                           # Smaller chat model
 end
 
 # Or disable features
 HTM.configure do |config|
-  config.tag_extractor = ->(_text, _ontology) { [] }  # Skip tags
+  config.proposition.enabled = false                    # Skip proposition extraction
+  config.tag_extractor = ->(_text, _ontology) { [] }    # Skip tags
 end
 ```
 
@@ -422,7 +423,7 @@ $htm = HTM.new  # Global shared instance
 
 # DO:
 def htm
-  @htm ||= HTM.new(robot_name: current_user.id)
+  @htm ||= HTM.new(robot_name: "user_#{current_user.id}")
 end
 ```
 
@@ -452,7 +453,7 @@ require 'htm'
 
 # After:
 require 'htm/integrations/sinatra'
-register_htm  # Auto-configures Sidekiq
+register_htm  # Uses Sidekiq when it is loaded
 # Production-ready background jobs
 ```
 
@@ -486,7 +487,7 @@ register_htm  # Auto-configures Sidekiq
 ### Rails Applications
 1. Create initializer for custom configuration
 2. Use per-user robot names
-3. Let Rails manage database connections
+3. Size HTM's own pool (`database.pool_size`) for your web and job processes
 4. Use ActiveJob for all background processing
 
 ---
@@ -495,9 +496,9 @@ register_htm  # Auto-configures Sidekiq
 
 See working examples in the repository:
 
-- **CLI:** [`examples/cli_app/htm_cli.rb`](https://github.com/madbomber/htm/blob/main/examples/cli_app/htm_cli.rb)
-- **Sinatra:** [`examples/sinatra_app/app.rb`](https://github.com/madbomber/htm/blob/main/examples/sinatra_app/app.rb)
-- **Rails:** `examples/rails_app/` (full Rails 7 app)
+- **CLI:** [`examples/07_cli_app/htm_cli.rb`](https://github.com/madbomber/htm/blob/main/examples/07_cli_app/htm_cli.rb)
+- **Sinatra:** [`examples/08_sinatra_app/app.rb`](https://github.com/madbomber/htm/blob/main/examples/08_sinatra_app/app.rb)
+- **Rails:** [`examples/12_rails_app/`](https://github.com/madbomber/htm/tree/main/examples/12_rails_app) (full Rails app)
 
 ---
 
@@ -505,7 +506,7 @@ See working examples in the repository:
 
 | Feature | CLI | Sinatra | Rails |
 |---------|-----|---------|-------|
-| Job Backend | inline | sidekiq | active_job |
+| Job Backend | inline (or the default fiber) | sidekiq | active_job |
 | Setup Complexity | Low | Medium | Low (auto) |
 | Infrastructure | Database only | +Redis | +Rails |
 | Response Time | Slow (1-3s) | Fast (15ms) | Fast (15ms) |
@@ -516,4 +517,4 @@ See working examples in the repository:
 **Recommendation:**
 - CLI tools → Use `:inline` backend
 - Sinatra apps → Use `:sidekiq` backend
-- Rails apps → Use `:active_job` backend (default)
+- Rails apps → Use `:active_job` backend (set by the Railtie)

@@ -18,7 +18,7 @@ How a match mode narrows the nodes carrying any of the tags
 Distinct nodes carrying `tags` that pass `filters`
 - **`@param`** `tags` [Array<String>] Tag names
 - **`@param`** `match` [Symbol] :any (at least one of the tags) or :all (every tag)
-- **`@param`** `filters` [HTM::SearchFilters, nil] timeframe, metadata, axis, as_of; nil for none
+- **`@param`** `filters` [HTM::SearchFilters] timeframe, metadata, axis, as_of (SearchFilters.none for none)
 - **`@raise`** [KeyError] For a match mode other than :any or :all
 - **`@return`** [Sequel::Dataset]
 

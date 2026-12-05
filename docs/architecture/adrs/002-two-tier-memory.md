@@ -8,6 +8,9 @@
 
 ---
 
+!!! info "Implementation note (0.1.0, December 2026)"
+    The two-tier decision stands. The code samples below show the original API: today memories are stored with `htm.remember(content, tags:, metadata:, ...)` (returning a node id) and found with `htm.recall(topic, ...)`; there are no `key`/`importance`/`type` fields, robot ids are integer database ids, and working memory evicts by access frequency and recency (see ADR-007's note). TimescaleDB is not used (see ADR-001's note).
+
 ## Quick Summary
 
 HTM implements a **two-tier memory architecture** with token-limited working memory (hot tier) and unlimited long-term memory (cold tier), managing LLM context windows while preserving all historical data through RAG-based retrieval.

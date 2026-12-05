@@ -132,6 +132,13 @@ class IntegrationTest < Minitest::Test
     assert_nil node.deleted_at, "Restored node should have nil deleted_at"
   end
 
+  def test_restore_rejects_a_node_that_is_not_deleted
+    node_id = @htm.remember("Content that stays active #{SecureRandom.hex(4)}")
+
+    error = assert_raises(HTM::ValidationError) { @htm.restore(node_id) }
+    assert_match(/not soft-deleted/, error.message)
+  end
+
   def test_purge_deleted_requires_confirmation
     # Should require confirmation
     error = assert_raises(ArgumentError) do

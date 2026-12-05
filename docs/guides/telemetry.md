@@ -1,6 +1,6 @@
 # Telemetry
 
-HTM includes optional OpenTelemetry-based metrics for observability. Telemetry is disabled by default with zero overhead when off.
+HTM includes optional OpenTelemetry-based metrics for observability. Telemetry is off by default in the development, test and examples environments and on in production (`telemetry_enabled: true` in the bundled production settings). It has no overhead when off, and stays off whenever the OpenTelemetry SDK gems are not installed.
 
 ## Overview
 
@@ -50,10 +50,10 @@ export OTEL_EXPORTER_OTLP_ENDPOINT="http://localhost:4318"
 
 | Metric | Type | Labels | Description |
 |--------|------|--------|-------------|
-| `htm.jobs` | Counter | job, status | Job execution counts (embedding, tags) |
+| `htm.jobs` | Counter | job (`embedding`, `tags`), status (`success`, `error`, `circuit_open`) | Background job LLM call outcomes |
 | `htm.embedding.latency` | Histogram | provider, status | Embedding generation time (ms) |
 | `htm.tag.latency` | Histogram | provider, status | Tag extraction time (ms) |
-| `htm.search.latency` | Histogram | strategy | Search operation time (ms) |
+| `htm.search.latency` | Histogram | strategy (`vector`, `fulltext`, `hybrid`) | Search operation time (ms) |
 | `htm.cache.operations` | Counter | operation (hit/miss) | Query cache effectiveness |
 
 ## Compatible Backends
@@ -102,8 +102,11 @@ scrape_configs:
 
 ### Expose Metrics Endpoint
 
+HTM records its metrics through the OpenTelemetry SDK, not the `prometheus-client` registry, so send them to Prometheus with an OTLP exporter (through an OpenTelemetry Collector, or Prometheus's own OTLP receiver). The demo below does not use `HTM::Telemetry`: it records metrics with the same names in a `prometheus-client` registry and serves them on port 9394:
+
 ```ruby
 require 'prometheus/client'
+require 'prometheus/client/formats/text'
 require 'webrick'
 
 # Create metrics endpoint
@@ -121,7 +124,7 @@ Thread.new { server.start }
 ### Grafana Dashboard
 
 A pre-configured dashboard is available at:
-`examples/telemetry/grafana/dashboards/htm-metrics.json`
+`examples/10_telemetry/grafana/dashboards/htm-metrics.json`
 
 Import via Grafana UI:
 1. Go to Dashboards > Import
@@ -137,13 +140,21 @@ HTM uses the null object pattern for telemetry:
 - **Enabled**: Full metric collection and export
 
 ```ruby
-# No-op when disabled
-HTM::Telemetry.record_job(:embedding, :success)  # Does nothing
+HTM::Telemetry.enabled?  # => telemetry_enabled && SDK installed
+
+# No-op when disabled (the instrument is a null object)
+HTM::Telemetry.job_counter.add(1, attributes: { 'job' => 'embedding', 'status' => 'success' })
 
 # Active when enabled
 HTM.configure { |c| c.telemetry_enabled = true }
-HTM::Telemetry.record_job(:embedding, :success)  # Records metric
+HTM::Telemetry.reset!  # drop instruments created while disabled
+HTM::Telemetry.job_counter.add(1, attributes: { 'job' => 'embedding', 'status' => 'success' })
+
+# Time a block into a histogram (milliseconds)
+HTM::Telemetry.measure(HTM::Telemetry.search_latency, 'strategy' => 'vector') { run_search }
 ```
+
+`HTM::Observability` is separate: it collects in-process stats (connection pool, query cache, circuit breakers, query timings) without OpenTelemetry.
 
 ## Observability Architecture
 
@@ -158,7 +169,7 @@ HTM::Telemetry.record_job(:embedding, :success)  # Records metric
 │         └────────────────┼────────────────┘             │
 │                          │                              │
 │              ┌───────────▼───────────┐                  │
-│              │  HTM::Observability   │                  │
+│              │    HTM::Telemetry     │                  │
 │              └───────────┬───────────┘                  │
 └──────────────────────────┼──────────────────────────────┘
                            │
@@ -179,22 +190,24 @@ HTM::Telemetry.record_job(:embedding, :success)  # Records metric
 Run the included telemetry demo:
 
 ```bash
-cd examples/telemetry
+cd examples/10_telemetry
 ruby demo.rb
 ```
 
 This will:
-1. Start Prometheus and Grafana services
+1. Start Prometheus and Grafana services (installed with Homebrew) and configure the scrape
 2. Run HTM operations in a loop
-3. Export metrics to Prometheus
+3. Serve metrics for Prometheus on port 9394
 4. Open Grafana dashboard in your browser
+
+It needs the `prometheus-client` and `webrick` gems; see `examples/10_telemetry/README.md`.
 
 ## Best Practices
 
 ### Development
 
 ```ruby
-# Disable telemetry in development (default)
+# Telemetry is off in development by default
 HTM.configure do |config|
   config.telemetry_enabled = false
 end
@@ -203,7 +216,7 @@ end
 ### Production
 
 ```ruby
-# Enable with OTLP export
+# On by default in production; enable explicitly elsewhere
 HTM.configure do |config|
   config.telemetry_enabled = true
 end
@@ -216,7 +229,7 @@ ENV['OTEL_EXPORTER_OTLP_ENDPOINT'] = 'https://your-backend.com:4318'
 ### Testing
 
 ```ruby
-# Always disable in tests
+# Off by default in the test environment
 HTM.configure do |config|
   config.telemetry_enabled = false
 end

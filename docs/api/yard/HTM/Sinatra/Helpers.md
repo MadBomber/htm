@@ -30,8 +30,8 @@ Recall memories (convenience method)
 - **`@param`** `options` [Hash] Recall options (timeframe, limit, strategy, etc.)
 - **`@return`** [Array<Hash>] Matching memories
 
-### `remember(content, tags: [])` <a id="method-i-remember"></a> <a id="remember-instance_method"></a>
+### `remember(content)` <a id="method-i-remember"></a> <a id="remember-instance_method"></a>
 Remember information (convenience method)
 - **`@param`** `content` [String] Content to remember
-- **`@param`** `tags` [Array<String>] Optional tags to assign
+- **`@param`** `options` [Hash] HTM#remember options (tags, metadata, occurred_at, valid_from, ...)
 - **`@return`** [Integer] Node ID

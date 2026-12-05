@@ -68,7 +68,7 @@ Reference for the repository-only asgard tasks (defined in `.loki` files) used t
 - Example tasks (`asgard examples ...`) - run the examples against `htm_examples`
 - Documentation tasks (`asgard doc ...`) - YARD, MkDocs, database docs
 - Shared development tasks - build, install, release, quality gates
-- The rake-to-asgard/`htm` command mapping
+- Parallel test databases (`asgard test_check`, `asgard test_dbs`)
 
 ### [Database Schema](schema.md)
 Deep dive into HTM's database architecture, tables, indexes, and PostgreSQL optimization strategies.
@@ -78,9 +78,8 @@ Deep dive into HTM's database architecture, tables, indexes, and PostgreSQL opti
 - Complete schema reference
 - Entity-Relationship diagrams
 - Table definitions and column details
-- Indexes and constraints
-- Views and functions
-- Migration strategies
+- Indexes, check constraints and the event-time trigger
+- Sequel migrations
 
 ## Quick Start for Contributors
 
@@ -97,10 +96,16 @@ cd htm
 bundle install
 
 # Configure database (see setup guide)
-source ~/.bashrc__tiger
+export HTM_DATABASE__URL="postgresql://$(whoami)@localhost:5432/htm_development"
+bundle exec bin/htm db create
+bundle exec bin/htm db setup
 
 # Verify setup
 bundle exec bin/htm db verify
+
+# Create the test database
+HTM_ENV=test bundle exec bin/htm db create
+HTM_ENV=test bundle exec bin/htm db setup
 ```
 
 ### 2. Run the Tests
@@ -110,16 +115,20 @@ bundle exec bin/htm db verify
 asgard test
 
 # Run specific test file
-ruby test/htm_test.rb
+asgard test test/working_memory_test.rb
 
 # Run integration tests
-ruby test/integration_test.rb
+asgard test test/integration_test.rb
+
+# Run every quality gate
+asgard quality
 ```
 
 ### 3. Make Your Changes
 
 ```bash
-# Create a feature branch
+# Create a feature branch from develop
+git checkout develop
 git checkout -b feature/your-feature-name
 
 # Make your changes
@@ -128,8 +137,8 @@ git checkout -b feature/your-feature-name
 # Run tests to verify
 asgard test
 
-# Commit with descriptive message
-git commit -m "Add feature: your feature description"
+# Commit with a Conventional Commits message
+git commit -m "feat: your feature description"
 ```
 
 ### 4. Submit a Pull Request
@@ -150,7 +159,8 @@ HTM follows a streamlined development workflow:
 
 ### Branch Strategy
 
-- **`main`**: Stable, production-ready code
+- **`main`**: Released code; `asgard release` runs only here
+- **`develop`**: Integration branch; feature branches merge here, and `develop` merges into `main` for a release
 - **Feature branches**: `feature/description` for new features
 - **Bug fix branches**: `fix/description` for bug fixes
 - **Documentation branches**: `docs/description` for documentation updates
@@ -158,9 +168,9 @@ HTM follows a streamlined development workflow:
 ### Pull Request Process
 
 1. **Fork and clone** the repository
-2. **Create a branch** from `main`
+2. **Create a branch** from `develop`
 3. **Make your changes** with tests
-4. **Run the test suite** to verify
+4. **Run the test suite and quality gates** (`asgard test`, `asgard quality`) to verify
 5. **Push to your fork** and create a PR
 6. **Respond to review feedback** and iterate
 7. **Merge** after approval
@@ -171,7 +181,7 @@ All pull requests must:
 
 - Pass the test suite (100% pass rate)
 - Maintain or improve test coverage
-- Follow Ruby style guidelines
+- Pass `asgard quality` (RuboCop and the other gates)
 - Include documentation updates
 - Have clear commit messages
 - Be reviewed by at least one maintainer
@@ -188,7 +198,7 @@ All pull requests must:
 
 - **GitHub Issues**: [https://github.com/madbomber/htm/issues](https://github.com/madbomber/htm/issues)
 - **GitHub Discussions**: Ask questions and share ideas
-- **Planning Document**: See `htm_teamwork.md` for design decisions and rationale
+- **Architecture Decision Records**: See `.architecture/decisions/adrs/` for design decisions and rationale
 
 ### Common Questions
 
@@ -198,7 +208,7 @@ A: Check out issues labeled `good-first-issue` on GitHub. These are specifically
 
 **Q: How do I run tests without a database?**
 
-A: Unit tests (like `test/htm_test.rb`) don't require a database. Integration tests require PostgreSQL with pgvector. See the [Testing Guide](testing.md) for details.
+A: Unit tests (like `test/working_memory_test.rb`) don't require a database. Tests that do call `skip_without_database` and skip when `htm_test` is unavailable. No test needs a running LLM: `test/test_helper.rb` mocks embeddings, tags and propositions. See the [Testing Guide](testing.md) for details.
 
 **Q: What's the preferred debugging approach?**
 
@@ -228,10 +238,9 @@ HTM's development is guided by several key principles:
 
 Just like HTM's memory philosophy, we preserve development history and context. However, we're not afraid to evolve and improve:
 
-- Git history is sacred - no force pushes to `main`
-- Deprecate before removing - give users time to adapt
-- Document breaking changes clearly
-- Maintain backward compatibility when possible
+- Git history is sacred - no force pushes to `main` or `develop`
+- Breaking changes are allowed; HTM does not keep backward compatibility
+- Document breaking changes clearly in `CHANGELOG.md` and mark the commit with `!`
 
 ### Test Everything
 
@@ -272,27 +281,32 @@ HTM is built with modern Ruby tools:
 
 ### Core Technologies
 
-- **Ruby 3.2+**: Modern Ruby with pattern matching and better performance
+- **Ruby 4.0+**: The repository pins `4.1.0-preview1` in `.ruby-version`
 - **PostgreSQL 17**: Robust relational database with pgvector and pg_trgm
 - **pgvector**: Vector similarity search
-- **RubyLLM**: LLM client library for embeddings
+- **Sequel**: ORM and migrations (`HTM::SequelConfig`, `HTM::Models::*`)
+- **RubyLLM** (2.x): LLM client library for embeddings, tags and propositions
+- **robot_lab**: Background memory-maintenance robot teams
+- **Thor**: The `htm` command line
 - **LM Studio**: Local embedding generation and tag extraction (default `:lms` provider)
 
 ### Development Tools
 
 - **Minitest**: Testing framework
-- **Minitest Reporters**: Beautiful test output
+- **parallel_tests**: Parallel test runs, one database per worker
+- **SimpleCov**: Code coverage (`coverage/index.html`)
 - **asgard**: Task runner (`.loki` task files)
 - **Bundler**: Dependency management
 - **debug_me**: Debugging utility
-- **MkDocs**: Documentation generation
+- **MkDocs**: Documentation site
+- **YARD**: API reference (`asgard doc yard`)
+- **pgdd**: Database reference (`asgard doc db`)
+- **RuboCop, Reek, Flay, Flog, SCRAP, Typos, Bundler Audit**: Quality gates (`asgard quality`)
 
 ### Optional Tools
 
 - **VSCode**: Popular editor with Ruby extensions
-- **RuboCop**: Ruby style checker (future)
-- **SimpleCov**: Code coverage (future)
-- **YARD**: Documentation generator (future)
+- **Graphviz**: Needed by `asgard doc db` to draw the schema diagrams
 
 ## Next Steps
 

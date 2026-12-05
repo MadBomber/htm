@@ -23,6 +23,11 @@ Seconds in an hour; recency decays on an hourly scale
 Returns the value of attribute max_tokens.
 
 ## Public Class Methods
+### `context_prefixes(keys)` <a id="method-c-context_prefixes"></a> <a id="context_prefixes-class_method"></a>
+The notes assemble_context puts before each node's text
+- **`@param`** `keys` [Array] working-memory keys (node ids)
+- **`@return`** [Array<Hash>] knowledge_labels and retirement_notes for +keys+
+
 ### `count_to_reach(counts, target)` <a id="method-c-count_to_reach"></a> <a id="count_to_reach-class_method"></a>
 How many leading token counts it takes to reach a target. Counts are taken
 until their sum is at least the target.

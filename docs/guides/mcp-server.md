@@ -49,7 +49,7 @@ Before using the MCP server, ensure you have:
 
    **Option B: Cloud providers** (OpenAI, Anthropic, etc.)
    ```bash
-   export OPENAI_API_KEY="sk-..."
+   export HTM_PROVIDERS__OPENAI__API_KEY="sk-..."
    # Configure via HTM.configure or environment variables
    ```
 
@@ -143,7 +143,8 @@ Get information about the current robot for this session.
   "initialized": true,
   "memory_summary": {
     "total_nodes": 150,
-    "working_memory_nodes": 25
+    "in_working_memory": 25,
+    "with_embeddings": 148
   }
 }
 ```
@@ -240,7 +241,7 @@ Search and retrieve memories from HTM using semantic, full-text, or hybrid searc
 - `status` (Array<String>, optional): Only memories with these epistemic statuses (`["asserted", "extracted"]` keeps direct evidence only)
 - `min_confidence` (Float, optional): Only memories at least this confident (an unrated memory counts as 1.0)
 
-Every result carries `epistemic_status`, `confidence`, `evidence` (ids it rests on) and `conflicts` (ids it was found to contradict).
+Every result carries `epistemic_status`, `evidence` (ids it rests on) and `conflicts` (ids it was found to contradict), plus `confidence` when the memory is rated. `score` is the strategy's own score (RRF score for hybrid, cosine similarity for vector, rank for fulltext); `relevance` is added with `with_relevance`. Fields without a value (`occurred_until`, `confidence`, `relevance`, `status`, `history_note`) are left out. Found memories join the robot's working memory.
 
 **Returns:**
 ```json
@@ -255,14 +256,13 @@ Every result carries `epistemic_status`, `confidence`, `evidence` (ids it rests 
       "id": 123,
       "content": "Decided to use PostgreSQL for vector search",
       "tags": ["database:postgresql", "decision"],
+      "metadata": {},
       "occurred_at": "2024-01-08T00:00:00Z",
-      "occurred_until": null,
       "created_at": "2024-01-10T08:00:00Z",
+      "score": 0.0328,
       "epistemic_status": "asserted",
-      "confidence": null,
       "evidence": [],
-      "conflicts": [],
-      "score": 0.89
+      "conflicts": []
     }
   ]
 }
@@ -290,6 +290,7 @@ Soft-delete a memory from HTM (can be restored later), or delete it permanently.
   "success": true,
   "node_id": 123,
   "robot_name": "my-assistant",
+  "permanent": false,
   "message": "Memory soft-deleted. Use restore to recover."
 }
 ```
@@ -365,7 +366,7 @@ Search for tags using fuzzy matching (typo-tolerant). Use this when you're unsur
 
 ### find_by_topic
 
-Find memory nodes by topic/tag with optional fuzzy matching for typo tolerance.
+Find memory nodes by topic/tag with optional fuzzy matching for typo tolerance. Content is truncated to about 200 characters.
 
 **Parameters:**
 - `topic` (String, required): Topic or tag to search for
@@ -387,6 +388,7 @@ Find memory nodes by topic/tag with optional fuzzy matching for typo tolerance.
       "id": 123,
       "content": "PostgreSQL uses pgvector for similarity search...",
       "tags": ["database:postgresql", "vector-search"],
+      "occurred_at": "2024-01-10T08:00:00Z",
       "created_at": "2024-01-10T08:00:00Z"
     }
   ]
@@ -397,7 +399,7 @@ Find memory nodes by topic/tag with optional fuzzy matching for typo tolerance.
 
 ### stats
 
-Get statistics about HTM memory usage.
+Get statistics about HTM memory: nodes, enrichment coverage, tags, robots, loaded files, relationships, and this session's working memory.
 
 **Parameters:** None
 
@@ -408,17 +410,23 @@ Get statistics about HTM memory usage.
   "current_robot": {
     "name": "my-assistant",
     "id": 5,
-    "memory_summary": { "total_nodes": 150, "working_memory_nodes": 25 }
+    "memory_summary": { "total_nodes": 150, "in_working_memory": 25, "with_embeddings": 148 },
+    "working_memory": { "nodes": 25, "tokens": 1830, "max_tokens": 128000, "utilization": 1.43 }
   },
   "statistics": {
     "nodes": {
       "active": 500,
       "deleted": 20,
       "with_embeddings": 495,
-      "with_tags": 480
+      "without_embeddings": 5,
+      "with_tags": 480,
+      "without_tags": 20,
+      "propositions": 60
     },
     "tags": { "total": 75 },
-    "robots": { "total": 3 }
+    "robots": { "total": 3 },
+    "files": { "total": 4, "chunks": 38 },
+    "relationships": { "total": 1200 }
   }
 }
 ```
@@ -427,7 +435,7 @@ Get statistics about HTM memory usage.
 
 ### get_node
 
-Get one memory in full: content, tags, metadata, token and access counts, timestamps, embedding status (not the vector), proposition flag and source file. Finds soft-deleted nodes too. It also returns `status` (`current`, `superseded`, `merged`, `archived` or `deleted`) and `links`, the node's `node_links` rows (`kind`, `from`, `to`, `transition`, `reason`, `process`, `prior_status`, `robot_id`, `created_at`), plus `epistemic_status`, `confidence`, `evidence` and `conflicts` (see [Epistemic Status](epistemic-status.md)).
+Get one memory in full, as `{ "success": true, "node": { ... } }`: content, tags, metadata, event time (`occurred_at`, `occurred_until`, `valid_from`, `valid_until`, `time_source`), token and access counts, timestamps, embedding status (`embedding_dimension`, `has_embedding`; not the vector), proposition flag, `source_id`, `chunk_position` and `source_file`. Finds soft-deleted nodes too. It also returns `status` (`current`, `superseded`, `merged`, `archived` or `deleted`) and `links`, the node's `node_links` rows (`kind`, `from`, `to`, `transition`, `reason`, `process`, `prior_status`, `robot_id`, `created_at`), plus `epistemic_status`, `confidence`, `evidence` and `conflicts` (see [Epistemic Status](epistemic-status.md)).
 
 **Parameters:**
 - `node_id` (Integer, required)
@@ -515,7 +523,7 @@ Forget every memory whose content contains the text (case-insensitive).
 - `permanent` (Boolean, optional): Delete permanently (default: false)
 - `confirm` (String, optional): Must be `"confirmed"` when `permanent` is true
 
-**Returns:** `{ "success": true, "count": 2, "node_ids": [12, 40], ... }`
+**Returns:** `{ "success": true, "content": "scratch", "permanent": false, "count": 2, "node_ids": [12, 40] }`
 
 ---
 
@@ -525,6 +533,8 @@ List soft-deleted memories, newest deletions first, with `deleted_at`.
 
 **Parameters:**
 - `limit` (Integer, optional): default 20
+
+**Returns:** `{ "success": true, "count": 1, "nodes": [{ "id": 12, "content": "...", "tags": [], "occurred_at": "...", "created_at": "...", "deleted_at": "..." }] }`
 
 ---
 
@@ -537,11 +547,17 @@ Permanently delete memories soft-deleted before a cutoff.
 - `older_than` (String, optional): ISO8601 cutoff; overrides `older_than_days`
 - `confirm` (String, required): Must be `"confirmed"`
 
+**Returns:** `{ "success": true, "older_than": "2026-11-05T10:00:00-06:00", "purged": 4 }`
+
 ---
 
 ### clear_working_memory
 
 Clear the current robot's working memory. Memories stay in long-term memory.
+
+**Parameters:** None
+
+**Returns:** `{ "success": true, "robot_id": 5, "robot_name": "my-assistant", "cleared": 8 }` (`cleared` is the number of working-memory entries released)
 
 ---
 
@@ -555,11 +571,13 @@ Assemble the robot's working memory into one context string for an LLM prompt.
 
 **Returns:** `{ "success": true, "strategy": "balanced", "node_count": 12, "token_count": 1830, "context": "..." }`
 
+Each node in `context` is prefixed with how it is known and when (e.g. `[stated 2026-11-21]`); see [Context Assembly](context-assembly.md).
+
 ---
 
 ### tag_node / untag_node
 
-`tag_node` adds tags to a node (`node_id`, `tags`); parents are created too, so `a:b:c` also adds `a` and `a:b`. `untag_node` removes one exact tag (`node_id`, `tag`). Both return the node's tags.
+`tag_node` adds tags to a node (`node_id`, `tags`); parents are created too, so `a:b:c` also adds `a` and `a:b`. `untag_node` removes one exact tag (`node_id`, `tag`), leaving its parent and child tags alone. Both return `node_id` and the node's `tags`; `untag_node` also returns `removed`.
 
 ---
 
@@ -572,6 +590,8 @@ Follow the node relationship graph (edges weighted by shared tags), strongest fi
 - `limit` (Integer, optional): default 10
 - `min_weight` (Float, optional): 0.0-1.0, default 0.0
 
+**Returns:** `{ "success": true, "node_id": 42, "count": 3, "related": [{ "id": 57, "content": "...", "tags": [...], "occurred_at": "...", "created_at": "...", "weight": 0.75, "rel_type": "...", "origin": "..." }] }`
+
 ---
 
 ### extract_propositions
@@ -580,7 +600,9 @@ Break text into atomic, self-contained facts with the configured proposition mod
 
 **Parameters:**
 - `text` (String, required)
-- `remember` (Boolean, optional): Store each proposition as a memory (default: false)
+- `remember` (Boolean, optional): Store each proposition as a memory with epistemic status `extracted` (default: false)
+
+**Returns:** `{ "success": true, "count": 3, "propositions": ["..."], "node_ids": [] }`
 
 ---
 
@@ -591,23 +613,25 @@ List the robots sharing memory (the hive mind), most recently active first, with
 **Parameters:**
 - `limit` (Integer, optional): default 50
 
+**Returns:** `{ "success": true, "current_robot": "my-assistant", "count": 2, "robots": [{ "id": 5, "name": "my-assistant", "node_count": 150, "created_at": "...", "last_active": "..." }] }`
+
 ## Tag Analysis Tools
 
 ### popular_tags
 
-The most used tags. **Parameters:** `limit` (default 20), `timeframe` (natural language or ISO8601 range).
+The most used tags. **Parameters:** `limit` (default 20), `timeframe` (natural language or ISO8601 range). **Returns:** `timeframe`, `count`, `tags`.
 
 ### topic_relationships
 
-Pairs of tags used on the same memories. **Parameters:** `min_shared_nodes` (default 2), `limit` (default 50).
+Pairs of tags used on the same memories. **Parameters:** `min_shared_nodes` (default 2), `limit` (default 50). **Returns:** `count` and `relationships`, each `{ "topic1", "topic2", "shared_nodes" }`.
 
 ### search_by_tags
 
-Memories carrying `tags`, ranked by relevance. **Parameters:** `tags` (required), `match` (`"any"` default, or `"all"`), `limit` (default 20), `timeframe`.
+Memories carrying `tags`, ranked by relevance. **Parameters:** `tags` (required, exact names), `match` (`"any"` default, or `"all"`), `limit` (default 20), `timeframe`. **Returns:** `tags`, `match`, `count`, `results`.
 
 ### tag_tree
 
-The tag hierarchy, or the branch under `prefix`, as `format` `"text"` (default), `"mermaid"` (with `direction` `TD`/`LR`/`BT`/`RL`) or `"svg"`.
+The tag hierarchy, or the branch under `prefix`, as `format` `"text"` (default), `"mermaid"` (with `direction` `TD` (default)/`LR`/`BT`/`RL`) or `"svg"`. **Returns:** `prefix`, `format` and the rendered `tree` string.
 
 ## File Tools
 
@@ -623,61 +647,60 @@ Chunk a markdown file into memories and track it for re-sync. Unchanged files ar
 
 ### load_directory
 
-Load every file matching `pattern` (default `"**/*.md"`) under `path`. Returns per-file results and totals.
+Load every file matching `pattern` (default `"**/*.md"`) under `path`. **Parameters:** `path` (required), `pattern`, `force`. **Returns:** `path`, `pattern`, `totals`, `errors` (files that failed) and per-file results in `files`.
 
 ### list_files
 
-Loaded files with chunk counts and `sync_state` (`"synced"`, `"needs_sync"` or `"missing"`).
+Loaded files (`id`, `file_path`, `file_size`, `chunk_count`, `sync_state`, `last_synced_at`), where `sync_state` is `"synced"`, `"needs_sync"` or `"missing"`.
 
 ### file_info
 
-A loaded file's frontmatter, sync state and (unless `include_chunks` is false) its chunks.
+A loaded file's summary, `frontmatter` and `frontmatter_tags` (in `file`), and, unless `include_chunks` is false, its `chunks` (truncated content with `position`). **Parameters:** `path` (required), `include_chunks` (default true).
 
 ### unload_file
 
-Soft-delete a file's chunks and forget the file source.
+Soft-delete a file's chunks and forget the file source. **Parameters:** `path` (required). **Returns:** `file_path`, `chunks_deleted`.
 
 ### sync_files
 
-Reload every loaded file that changed on disk. Returns the synced, skipped (unchanged) and missing files.
+Reload every loaded file that changed on disk. **Returns:** the counts `synced`, `skipped` (unchanged) and `missing`, and the lists in `files`.
 
 ## Maintenance Tools
 
 ### robot_teams_status
 
-Cases waiting for each memory-maintenance robot team (`tag_curator`, `consolidator`, `contradiction_detector`, `archivist`). SQL only; no LLM calls. **Parameters:** `teams` (optional; default the configured teams).
+Cases waiting for each memory-maintenance robot team (`tag_curator`, `consolidator`, `contradiction_detector`, `archivist`). SQL only; no LLM calls. **Parameters:** `teams` (optional; default the configured teams). **Returns:** `teams` (cases per team) and `total`.
 
 ### run_robot_teams
 
-Run one batch of each team. Teams act directly (merging tags and near-duplicate memories, retiring contradicted memories, archiving cold ones); removals are soft deletes that `restore` undoes. Uses the configured LLM. See the [Robot Teams guide](robot-teams.md). **Parameters:** `teams` (optional).
+Run one batch of each team. Teams act directly (merging tags and near-duplicate memories, retiring contradicted memories, archiving cold ones); removals are soft deletes that `restore` undoes. Uses the configured LLM. See the [Robot Teams guide](robot-teams.md). **Parameters:** `teams` (optional). **Returns:** `teams`, `cases_handled` and the `pending` counts afterwards.
 
 ### enrich_pending
 
-Do what background jobs missed: embeddings and tags for nodes without them, and propositions for nodes not yet decomposed. **Parameters:** `kinds` (any of `"embeddings"`, `"tags"`, `"propositions"`; default all).
+Do what background jobs missed: embeddings and tags for nodes without them, and propositions for nodes not yet decomposed. **Parameters:** `kinds` (any of `"embeddings"`, `"tags"`, `"propositions"`; default all). **Returns:** `results` (per kind) and `pending` (`embeddings`, `tags` still missing).
 
 ## Robot Group Tools
 
-Robot Groups enable high-availability configurations with multiple robots sharing working memory. Groups support active/passive roles, automatic failover, and real-time synchronization via PostgreSQL LISTEN/NOTIFY.
+Robot Groups enable high-availability configurations with multiple robots sharing working memory. Groups support active/passive roles, failover, and real-time synchronization via PostgreSQL LISTEN/NOTIFY. Groups live in the MCP server process: they last for the session and are not shared with other clients. The session's robot (see [set_robot](#set_robot)) is the one that creates, joins and leaves groups.
 
 ### create_group
 
-Create a new robot group with shared working memory.
+Create a new robot group; the session's robot joins it.
 
 **Parameters:**
 - `name` (String, required): Unique name for the group
-- `sync_interval` (Integer, optional): Sync interval in seconds (default: 30)
-- `max_members` (Integer, optional): Maximum group members (default: 10)
-- `token_budget` (Integer, optional): Shared working memory token limit (default: 4000)
+- `max_tokens` (Integer, optional): Token budget for the shared working memory (default: 4000)
+- `join_as` (String, optional): Role for the session's robot, `"active"` (default) or `"passive"`
 
 **Returns:**
 ```json
 {
   "success": true,
   "group_name": "research-team",
-  "sync_interval": 30,
-  "max_members": 10,
-  "token_budget": 4000,
-  "message": "Robot group 'research-team' created successfully"
+  "max_tokens": 4000,
+  "robot_name": "researcher-1",
+  "role": "active",
+  "message": "Group 'research-team' created. Robot 'researcher-1' joined as active."
 }
 ```
 
@@ -685,7 +708,7 @@ Create a new robot group with shared working memory.
 
 ### list_groups
 
-List all active robot groups in the current MCP session.
+List the robot groups in this MCP session.
 
 **Parameters:** None
 
@@ -693,21 +716,21 @@ List all active robot groups in the current MCP session.
 ```json
 {
   "success": true,
-  "count": 2,
+  "count": 1,
   "groups": [
     {
       "name": "research-team",
-      "member_count": 3,
-      "active_robot": "researcher-1"
-    },
-    {
-      "name": "support-team",
-      "member_count": 2,
-      "active_robot": "support-bot"
+      "active_robots": ["researcher-1"],
+      "passive_robots": ["researcher-2"],
+      "total_members": 2,
+      "in_sync": true,
+      "token_utilization": 0.63
     }
   ]
 }
 ```
+
+`token_utilization` is a fraction of `max_tokens` (0.0 to 1.0).
 
 ---
 
@@ -724,17 +747,17 @@ Get detailed status of a robot group.
   "success": true,
   "group_name": "research-team",
   "status": {
-    "active_robot": "researcher-1",
-    "member_count": 3,
-    "members": [
-      { "name": "researcher-1", "role": "active", "last_seen": "2024-01-15T10:30:00Z" },
-      { "name": "researcher-2", "role": "passive", "last_seen": "2024-01-15T10:29:55Z" },
-      { "name": "researcher-3", "role": "passive", "last_seen": "2024-01-15T10:29:50Z" }
-    ],
+    "name": "research-team",
+    "active": ["researcher-1"],
+    "passive": ["researcher-2"],
+    "total_members": 2,
+    "working_memory_nodes": 15,
     "working_memory_tokens": 2500,
-    "token_budget": 4000,
-    "sync_interval": 30
-  }
+    "max_tokens": 4000,
+    "token_utilization": 0.63,
+    "in_sync": true
+  },
+  "sync_stats": { "nodes_synced": 12, "evictions_synced": 0 }
 }
 ```
 
@@ -742,21 +765,21 @@ Get detailed status of a robot group.
 
 ### join_group
 
-Add a robot to an existing group.
+Add the session's robot to an existing group.
 
 **Parameters:**
-- `group_name` (String, required): The group to join
-- `robot_name` (String, required): The robot name to add
-- `role` (String, optional): `"active"` or `"passive"` (default: `"passive"`)
+- `name` (String, required): The group to join
+- `role` (String, optional): `"active"` (default) or `"passive"`
 
 **Returns:**
 ```json
 {
   "success": true,
   "group_name": "research-team",
-  "robot_name": "researcher-4",
+  "robot_name": "researcher-2",
+  "robot_id": 7,
   "role": "passive",
-  "message": "Robot 'researcher-4' joined group 'research-team' as passive"
+  "message": "Robot 'researcher-2' joined group 'research-team' as passive"
 }
 ```
 
@@ -764,19 +787,18 @@ Add a robot to an existing group.
 
 ### leave_group
 
-Remove a robot from a group.
+Remove the session's robot from a group.
 
 **Parameters:**
-- `group_name` (String, required): The group to leave
-- `robot_name` (String, required): The robot to remove
+- `name` (String, required): The group to leave
 
 **Returns:**
 ```json
 {
   "success": true,
   "group_name": "research-team",
-  "robot_name": "researcher-4",
-  "message": "Robot 'researcher-4' left group 'research-team'"
+  "robot_name": "researcher-2",
+  "message": "Robot 'researcher-2' left group 'research-team'"
 }
 ```
 
@@ -784,7 +806,7 @@ Remove a robot from a group.
 
 ### group_remember
 
-Store memory shared across all group members. Only the active robot can write to group memory.
+Store a memory and add it to the working memory of every group member. The session's robot is recorded as the originator.
 
 **Parameters:**
 - `group_name` (String, required): The target group
@@ -796,11 +818,10 @@ Store memory shared across all group members. Only the active robot can write to
 ```json
 {
   "success": true,
-  "group_name": "research-team",
   "node_id": 789,
-  "content": "Found relevant paper on embeddings",
-  "tags": ["research:papers", "ai:embeddings"],
-  "message": "Memory stored in group working memory"
+  "group_name": "research-team",
+  "originator": "researcher-1",
+  "message": "Memory stored and synced to all group members"
 }
 ```
 
@@ -817,29 +838,13 @@ Recall memories through the group's primary robot.
 - `strategy` (String, optional): `"vector"`, `"fulltext"`, or `"hybrid"` (default: `"hybrid"`)
 - `timeframe`, `metadata`, `query_tags`, `with_relevance` (optional): As for [recall](#recall)
 
-**Returns:**
-```json
-{
-  "success": true,
-  "group_name": "research-team",
-  "query": "embeddings",
-  "count": 3,
-  "results": [
-    {
-      "id": 789,
-      "content": "Found relevant paper on embeddings",
-      "tags": ["research:papers", "ai:embeddings"],
-      "score": 0.92
-    }
-  ]
-}
-```
+**Returns:** `group_name`, `query`, `strategy`, `count` and `results`, each result shaped as in [recall](#recall).
 
 ---
 
 ### get_group_working_memory
 
-Get a group's working memory contents.
+Get the nodes in the group's shared working memory, newest first.
 
 **Parameters:**
 - `group_name` (String, required): The target group
@@ -849,15 +854,16 @@ Get a group's working memory contents.
 {
   "success": true,
   "group_name": "research-team",
-  "token_usage": 2500,
-  "token_budget": 4000,
   "count": 15,
-  "working_memory": [
+  "token_count": 2500,
+  "token_utilization": 0.63,
+  "contents": [
     {
       "id": 789,
       "content": "Found relevant paper on embeddings",
-      "tags": ["research:papers"],
-      "added_at": "2024-01-15T10:30:00Z"
+      "tags": ["research:paper"],
+      "occurred_at": "2024-01-15T10:30:00Z",
+      "created_at": "2024-01-15T10:30:00Z"
     }
   ]
 }
@@ -867,20 +873,19 @@ Get a group's working memory contents.
 
 ### promote_robot
 
-Promote a passive robot to active role. The current active robot becomes passive.
+Promote a passive robot to the active role.
 
 **Parameters:**
 - `group_name` (String, required): The target group
-- `robot_name` (String, required): The robot to promote
+- `robot_name` (String, required): The passive robot to promote
 
 **Returns:**
 ```json
 {
   "success": true,
   "group_name": "research-team",
-  "promoted_robot": "researcher-2",
-  "previous_active": "researcher-1",
-  "message": "Robot 'researcher-2' is now active. 'researcher-1' is now passive."
+  "robot_name": "researcher-2",
+  "message": "Robot 'researcher-2' promoted to active"
 }
 ```
 
@@ -888,7 +893,7 @@ Promote a passive robot to active role. The current active robot becomes passive
 
 ### failover
 
-Trigger failover to the next available robot in the group.
+Promote the first passive robot to active. Fails when the group has no passive robot.
 
 **Parameters:**
 - `group_name` (String, required): The target group
@@ -898,9 +903,8 @@ Trigger failover to the next available robot in the group.
 {
   "success": true,
   "group_name": "research-team",
-  "new_active": "researcher-2",
-  "previous_active": "researcher-1",
-  "message": "Failover complete. 'researcher-2' is now active."
+  "promoted_robot": "researcher-2",
+  "message": "Failover complete. Robot 'researcher-2' is now active."
 }
 ```
 
@@ -908,7 +912,7 @@ Trigger failover to the next available robot in the group.
 
 ### sync_group
 
-Manually synchronize group state across all members.
+Force synchronization of every member's working memory.
 
 **Parameters:**
 - `group_name` (String, required): The target group
@@ -918,8 +922,10 @@ Manually synchronize group state across all members.
 {
   "success": true,
   "group_name": "research-team",
-  "synced_members": 3,
-  "message": "Group state synchronized across 3 members"
+  "synced_nodes": 4,
+  "members_updated": 2,
+  "in_sync": true,
+  "message": "Synced 4 nodes to 2 members"
 }
 ```
 
@@ -931,6 +937,8 @@ Clear the group's shared working memory for every member. Memories stay in long-
 
 **Parameters:**
 - `group_name` (String, required)
+
+**Returns:** `{ "success": true, "group_name": "research-team", "cleared": 30 }`
 
 ---
 
@@ -944,23 +952,23 @@ Hand one member's working memory to another (e.g., before a robot leaves the gro
 - `to_robot` (String, required)
 - `clear_source` (Boolean, optional): Clear the source robot's working memory afterwards (default: true)
 
-**Returns:** `{ "success": true, "transferred": 15, ... }`
+**Returns:** `{ "success": true, "group_name": "research-team", "from_robot": "researcher-1", "to_robot": "researcher-2", "clear_source": true, "transferred": 15 }`
 
 ---
 
 ### shutdown_group
 
-Gracefully shutdown a robot group, removing all members.
+Shut down a robot group and release its resources.
 
 **Parameters:**
-- `group_name` (String, required): The group to shutdown
+- `name` (String, required): The group to shut down
 
 **Returns:**
 ```json
 {
   "success": true,
   "group_name": "research-team",
-  "message": "Robot group 'research-team' has been shut down"
+  "message": "Group 'research-team' has been shutdown"
 }
 ```
 
@@ -989,10 +997,12 @@ Memory statistics as JSON.
   "current_robot": "my-assistant",
   "robot_id": 5,
   "robot_initialized": true,
-  "embedding_provider": "lms",  // or "openai", "gemini", etc.
-  "embedding_model": "text-embedding-nomic-embed-text-v1.5"  // provider-specific model
+  "embedding_provider": "lms",
+  "embedding_model": "text-embedding-nomic-embed-text-v1.5"
 }
 ```
+
+`embedding_provider` and `embedding_model` are the configured values (e.g. `"gemini"`, `"text-embedding-004"`).
 
 ### htm://tags/hierarchy
 
@@ -1013,29 +1023,26 @@ ai
 
 ### htm://memories/recent
 
-Last 20 memories as JSON array.
+The 20 newest memories as `{ "recent_memories": [...] }`, each with `id`, truncated `content`, `tags`, `occurred_at` and `created_at`.
 
 ### htm://groups
 
-Active robot groups and their status:
+The robot groups in this MCP session, each with the status [get_group_status](#get_group_status) returns:
 
 ```json
 {
-  "count": 2,
+  "count": 1,
   "groups": [
     {
       "name": "research-team",
-      "member_count": 3,
-      "active_robot": "researcher-1",
-      "token_usage": 2500,
-      "token_budget": 4000
-    },
-    {
-      "name": "support-team",
-      "member_count": 2,
-      "active_robot": "support-bot",
-      "token_usage": 1200,
-      "token_budget": 4000
+      "active": ["researcher-1"],
+      "passive": ["researcher-2"],
+      "total_members": 2,
+      "working_memory_nodes": 15,
+      "working_memory_tokens": 2500,
+      "max_tokens": 4000,
+      "token_utilization": 0.63,
+      "in_sync": true
     }
   ]
 }
@@ -1043,11 +1050,11 @@ Active robot groups and their status:
 
 ### htm://config
 
-The active configuration, without credentials: environment, embedding/tag/proposition providers and models, chunking, job backend, week start, and robot-team settings.
+The active configuration, without credentials: `environment`, `embedding` (provider, model, dimensions), `tag` (provider, model), `proposition` (provider, model, enabled), `chunking` (chunk_size, chunk_overlap), `job_backend`, `week_start`, and `robots` (provider, model, teams, batch_size, idle_seconds).
 
 ### htm://files
 
-Loaded files with chunk counts and sync state, plus totals.
+Loaded files as `{ "count", "totals", "files" }`, each file with `file_path`, `chunk_count`, `sync_state` and `last_synced_at`.
 
 ## Client Configuration
 
@@ -1092,7 +1099,13 @@ After adding the configuration:
 
 ### Claude Code
 
-Add to `~/.claude/claude_code_config.json`:
+Register the server with the `claude` CLI:
+
+```bash
+claude mcp add htm-memory --env HTM_DATABASE__URL=postgresql://user@localhost:5432/htm_development -- htm mcp
+```
+
+Or add it to a project's `.mcp.json`:
 
 ```json
 {
@@ -1143,7 +1156,7 @@ mcp_servers:
     command: htm
     args: ["mcp"]
     env:
-      HTM_DATABASE__URL: postgresql://user@localhost:5432/my_project_htm
+      HTM_DATABASE__URL: postgresql://user@localhost:5432/htm_development
 ```
 
 ## Usage Examples
@@ -1179,7 +1192,9 @@ When starting a new session, you can restore context from a previous session:
    Set robot name to "project-assistant"
    ```
 
-2. **Get working memory**:
+   `set_robot` reloads that robot's working memory from the database (as many nodes as fit the token budget).
+
+2. **Get working memory** (or `assemble_context` for one prompt-ready string):
    ```
    Get my working memory contents
    ```
@@ -1201,21 +1216,21 @@ Set robot name to "project-b-assistant"
 Remember that project B uses Vue with JavaScript
 ```
 
-Each robot has its own working memory but shares the global long-term memory (hive mind).
+Each robot has its own working memory but shares the global long-term memory (hive mind). To keep a project's memories apart, point it at its own database with a different service name (`HTM_SERVICE__NAME=myproject` and a database named `myproject_development`).
 
 ### Using Robot Groups
 
 Robot Groups enable high-availability configurations where multiple robots share working memory:
 
-1. **Create a group**:
+1. **Create a group** (the session's robot joins it as active):
    ```
-   Create a robot group called "research-team" with 3 max members
+   Create a robot group called "research-team" with a 4000 token budget
    ```
 
-2. **Join robots to the group**:
+2. **Join another robot to the group** (switch the session's robot, then join):
    ```
-   Join robot "researcher-1" to group "research-team" as active
-   Join robot "researcher-2" to group "research-team" as passive
+   Set robot name to "researcher-2"
+   Join group "research-team" as passive
    ```
 
 3. **Store shared memories**:
@@ -1261,22 +1276,23 @@ This will find `database:postgresql` even with the typo.
 
 1. **Always set robot identity first**: Call `set_robot` at the start of each session
 2. **Use consistent robot names**: Use the same name to maintain continuity
-3. **Restore previous sessions**: Use `get_working_memory` to restore context
+3. **Restore previous sessions**: `set_robot` reloads the robot's working memory; `get_working_memory` lists it and `assemble_context` turns it into a prompt
 4. **Use descriptive robot names**: e.g., `"code-review-assistant"`, `"project-x-helper"`
 
 ## Troubleshooting
 
 ### Server Won't Start
 
-**Error: `fast-mcp gem not found`**
-```bash
-gem install fast-mcp
-```
+**Error: `Database not configured.`**
 
-**Error: `HTM_DATABASE__URL not set`**
+Set `HTM_DATABASE__URL` or `HTM_DATABASE__NAME` (or `database.url` / `database.name` in a `--config` file or `~/.config/htm/htm.yml`):
 ```bash
 export HTM_DATABASE__URL="postgresql://user@localhost:5432/htm_development"
 ```
+
+**Error: `Cannot connect to database.`**
+
+The server checks the connection before it starts; the message that follows says why it failed and what to try.
 
 ### Database Connection Issues
 
@@ -1318,7 +1334,7 @@ psql htm_development -c "CREATE EXTENSION IF NOT EXISTS pg_trgm;"
 **Error: `API key invalid` (when using cloud providers)**
 1. Verify the API key is set:
    ```bash
-   echo $OPENAI_API_KEY  # or ANTHROPIC_API_KEY, GEMINI_API_KEY
+   echo $HTM_PROVIDERS__OPENAI__API_KEY  # or HTM_PROVIDERS__ANTHROPIC__API_KEY, HTM_PROVIDERS__GEMINI__API_KEY
    ```
 
 ### Debugging
@@ -1334,7 +1350,7 @@ The server logs all tool calls and errors to STDERR.
 
 Run `htm env` for a complete list. Key variables:
 
-### Database (required)
+### Database
 
 | Variable | Description |
 |----------|-------------|
@@ -1344,7 +1360,7 @@ Run `htm env` for a complete list. Key variables:
 
 | Variable | Description | Default |
 |----------|-------------|---------|
-| `HTM_DATABASE__NAME` | Database name | - |
+| `HTM_DATABASE__NAME` | Database name (`{service}_{environment}`, e.g. `htm_development`) | - |
 | `HTM_DATABASE__HOST` | Database host | `localhost` |
 | `HTM_DATABASE__PORT` | Database port | `5432` |
 | `HTM_DATABASE__USER` | Database username | - |

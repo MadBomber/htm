@@ -175,7 +175,7 @@ class HTM
     knowledge = knowledge(status, confidence, evidence)
     result = store_node(content, metadata:, event_time: HTM::EventTime.for_content(content, **times), knowledge:,
                                  change: supersede_change(supersedes, reason:, transition:))
-    enrich(result, tags:, status: knowledge[:status], token_count: result[:token_count])
+    enrich(result, tags:, token_count: result[:token_count])
     store_in_working_memory(content, **result.slice(:node_id, :token_count, :robot_node))
     update_robot_activity
     result[:node_id]
@@ -332,7 +332,8 @@ class HTM
   # @param node_id [Integer] ID of the soft-deleted node to restore
   # @return [Boolean] true if restored
   # @raise [HTM::ValidationError] if node_id is not a positive Integer
-  # @raise [HTM::NotFoundError] if node doesn't exist or isn't deleted
+  # @raise [HTM::NotFoundError] if the node doesn't exist
+  # @raise [HTM::ValidationError] if the node isn't soft-deleted
   #
   # @example
   #   htm.forget(node_id)        # Soft delete
@@ -342,7 +343,7 @@ class HTM
     InputValidator.positive_integer!(node_id, "node_id")
 
     node = find_node!(node_id)
-    raise ArgumentError, "Node #{node_id} is not soft-deleted" unless node.deleted?
+    raise HTM::ValidationError, "Node #{node_id} is not soft-deleted" unless node.deleted?
 
     node.restore!
     @long_term_memory.clear_cache!  # Invalidate cache since node is visible again
@@ -406,13 +407,13 @@ class HTM
 
   # Logs the outcome of LongTermMemory#add and starts enrichment: background
   # jobs for a new node, manual tags only for one that already existed
-  def enrich(result, tags:, status:, token_count:)
+  def enrich(result, tags:, token_count:)
     node_id    = result[:node_id]
     enrichment = HTM::NodeEnrichment.new(node_id, robot_id: @robot_id)
 
     if result[:is_new]
       HTM.logger.info "Node #{node_id} created for robot #{@robot_name} (#{token_count} tokens)"
-      enrichment.enrich_new(tags:, status:)
+      enrichment.enrich_new(tags:)
     else
       remember_count = result[:robot_node].remember_count
       HTM.logger.info "Node #{node_id} already exists, linked to robot #{@robot_name} (remember_count: #{remember_count})"

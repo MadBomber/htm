@@ -64,10 +64,11 @@ memories = htm2.recall("vector search")  # Finds the first robot's memory
 - **Working Memory**: Token-limited context for immediate use (per-robot)
 - **Long-Term Memory**: Durable PostgreSQL storage (shared across all robots)
 - **Hive Mind**: All robots contribute to and benefit from collective knowledge
-- **Never Forget**: Memories are never truly deleted, only soft-deleted
+- **Never Forget**: `forget` soft-deletes, so `restore` brings a memory back; permanent deletion needs explicit confirmation
 
 ## See Also
 
 - [Getting Started Guide](../getting-started/index.md)
+- [Robot Teams](../guides/robot-teams.md): the background robots that maintain shared memory
 - [ADR-004: Hive Mind Architecture](../architecture/adrs/004-hive-mind.md)
 - [ADR-008: Robot Identification](../architecture/adrs/008-robot-identification.md)

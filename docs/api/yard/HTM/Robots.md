@@ -2,7 +2,7 @@
 
 |  |  |
 | --- | --- |
-| **Defined in** | lib/htm/robots.rb, lib/htm/robots/team.rb, lib/htm/robots/tools.rb, lib/htm/robots/actions.rb, lib/htm/robots/neighbors.rb, lib/htm/robots/supervisor.rb, lib/htm/robots/teams/archivist.rb, lib/htm/robots/teams/tag_curator.rb, lib/htm/robots/teams/consolidator.rb, lib/htm/robots/teams/contradiction_detector.rb |
+| **Defined in** | lib/htm/robots.rb, lib/htm/robots/team.rb, lib/htm/robots/tools.rb, lib/htm/robots/actions.rb, lib/htm/robots/neighbors.rb, lib/htm/robots/node_brief.rb, lib/htm/robots/supervisor.rb, lib/htm/robots/teams/archivist.rb, lib/htm/robots/teams/tag_curator.rb, lib/htm/robots/teams/consolidator.rb, lib/htm/robots/teams/contradiction_detector.rb |
 
 Background robot teams (built on robot_lab) that keep long-term memory in
 shape. They act directly; removals are soft deletes.

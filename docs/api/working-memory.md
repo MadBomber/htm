@@ -4,15 +4,16 @@ Token-limited active context for immediate LLM use.
 
 ## Overview
 
-`HTM::WorkingMemory` manages the active conversation context within strict token limits. When capacity is reached, it intelligently evicts less important or older nodes back to long-term storage.
+`HTM::WorkingMemory` manages the active conversation context within strict token limits. When capacity is reached, nodes are evicted from working memory; they stay in long-term storage.
 
 **Key Features:**
 
 - Token-based capacity management
-- LRU (Least Recently Used) tracking
-- Importance-weighted eviction
+- Access-order (LRU) tracking
+- Eviction ranked by access count and recency
 - Multiple context assembly strategies
 - Real-time utilization monitoring
+- Every public method is guarded by a mutex (thread-safe)
 
 ## Class Definition
 
@@ -86,14 +87,14 @@ add(key, value, token_count:, access_count: 0)
 
 | Parameter | Type | Default | Description |
 |-----------|------|---------|-------------|
-| `key` | String | *required* | Node identifier |
+| `key` | Object | *required* | Node identifier (HTM uses the Integer node id) |
 | `value` | String | *required* | Node content |
 | `token_count` | Integer | *required* | Number of tokens in this node |
 | `access_count` | Integer | `0` | How often the node has been accessed (used by eviction and the `:frequent` strategy) |
 
 #### Returns
 
-- The stored `HTM::WorkingMemory::Entry`
+- `void`
 
 #### Examples
 
@@ -123,6 +124,7 @@ wm.add_entry(node_row['id'], entry)
 
 An entry's `origin` is `:local` (added by this robot), `:recall` (recalled from
 long-term memory) or `:sync` (added by another robot in the group).
+
 ---
 
 ### `remove(key)` {: #remove }
@@ -137,7 +139,7 @@ remove(key)
 
 | Parameter | Type | Description |
 |-----------|------|-------------|
-| `key` | String | Node identifier |
+| `key` | Object | Node identifier |
 
 #### Returns
 
@@ -154,10 +156,8 @@ remove(key)
 # Remove a node
 wm.remove("temp_note_123")
 
-# Safe removal (checks existence)
-if wm.respond_to?(:has_key?) && wm.has_key?("old_key")
-  wm.remove("old_key")
-end
+# Removing a key that is not present is a no-op
+wm.remove("old_key")
 ```
 
 ---
@@ -232,12 +232,7 @@ Each hash contains:
 
 #### Eviction Strategy
 
-Nodes are sorted by:
-
-1. **Importance** (ascending) - Lower importance evicted first
-2. **Recency** (descending) - Older nodes evicted first
-
-Formula: `[importance, -recency_in_seconds]`
+Each node is ranked by `-(log(1 + access_count) + recency)`, where `recency = 1.0 / (1 + hours_since_last_access)`, and nodes are taken in ascending rank order until their token counts add up to at least `needed_tokens`.
 
 #### Side Effects
 
@@ -255,21 +250,17 @@ evicted.each do |node|
   puts "  - #{node[:key]}"
 end
 
-# Make space and log to long-term memory
+# Make space and record the eviction in long-term memory
 evicted = wm.evict_to_make_space(needed_tokens)
 evicted_keys = evicted.map { |n| n[:key] }
-long_term_memory.mark_evicted(evicted_keys)
-
-# Check how much was freed
-tokens_freed = evicted.sum { |n| n[:token_count] }
-puts "Freed #{tokens_freed} tokens"
+long_term_memory.mark_evicted(robot_id: robot_id, node_ids: evicted_keys)
 ```
 
 #### Notes
 
-- Evicts just enough to meet `needed_tokens`
+- Evicts nodes until at least `needed_tokens` are freed (the last node taken may free more than needed)
 - May evict more than one node
-- Preserves high-importance and recent nodes
+- Only removes nodes from working memory; the caller marks them evicted in the database (`HTM#remember` and `HTM#recall` do this for you)
 
 ---
 
@@ -286,7 +277,7 @@ assemble_context(strategy:, max_tokens: nil)
 | Parameter | Type | Default | Description |
 |-----------|------|---------|-------------|
 | `strategy` | Symbol | *required* | Assembly strategy (`:recent`, `:frequent`, `:balanced`) |
-| `max_tokens` | Integer, nil | `@max_tokens` | Optional token limit |
+| `max_tokens` | Integer | this memory's `max_tokens` | Token budget for the assembled context |
 
 #### Assembly Strategies
 
@@ -304,16 +295,22 @@ assemble_context(strategy:, max_tokens: nil)
 # Good for: Critical information prioritization
 ```
 
-**`:balanced`** - Weighted by importance and recency
+**`:balanced`** - Weighted by access frequency and recency
 
 ```ruby
-# Formula: importance × (1.0 / (1 + age_in_hours))
+# Formula: log(1 + access_count) × (1.0 / (1 + hours_since_last_access))
 # Good for: General-purpose use (recommended)
 ```
 
 #### Returns
 
-- `String` - Assembled context with nodes separated by `"\n\n"`
+- `String` - Assembled context with nodes separated by `"\n\n"`. Nodes are taken in strategy order and assembly stops at the first node that would exceed the token budget.
+
+Each node read from the database is prefixed with how it is known and when, e.g. `[stated 2026-11-21]` or `[inferred from #88, 2026-11-22, confidence 0.60]`. A node retired since it entered working memory (superseded, merged, archived) also gets a note, e.g. `(superseded by #41 on 2026-03-03: moved)`.
+
+#### Raises
+
+- `ArgumentError` - unknown strategy
 
 #### Examples
 
@@ -344,20 +341,22 @@ PROMPT
 
 #### Balanced Strategy Details
 
-The balanced strategy uses a decay function:
+The balanced strategy uses a decay function (highest score first):
 
 ```ruby
-score = importance × (1.0 / (1 + recency_in_hours))
+score = Math.log(1 + access_count) * (1.0 / (1 + hours_since_last_access))
 ```
 
 Examples:
 
-| Importance | Age | Score |
-|------------|-----|-------|
-| 10.0 | 1 hour | 5.0 |
-| 10.0 | 5 hours | 1.67 |
-| 5.0 | 1 hour | 2.5 |
-| 5.0 | 5 hours | 0.83 |
+| Access count | Age | Score |
+|--------------|-----|-------|
+| 10 | 1 hour | 1.20 |
+| 10 | 5 hours | 0.40 |
+| 3 | 1 hour | 0.69 |
+| 3 | 5 hours | 0.23 |
+
+A node that was never accessed (`access_count` 0) scores 0.
 
 ---
 
@@ -461,24 +460,49 @@ end
 
 ---
 
+### `clear()` {: #clear }
+
+Remove every node from working memory. Returns `void`. (`HTM#clear_working_memory` also marks the nodes as out of working memory in the database.)
+
+---
+
+### `restore(robot_id)` {: #restore }
+
+Refill working memory from the database: the nodes `robot_nodes` marks as in `robot_id`'s working memory, least recently remembered first, while they fit the token budget. A new process (the MCP server, the command line) uses it to pick up the context a robot built earlier.
+
+#### Returns
+
+- `Integer` - number of nodes now in working memory
+
+---
+
+### Sync methods
+
+`HTM::RobotGroup` keeps the working memories of a group's robots in step over PostgreSQL LISTEN/NOTIFY. These methods apply another robot's change without sending a notification:
+
+| Method | Effect |
+|--------|--------|
+| `add_from_sync(id:, content:, token_count:, created_at:)` | Adds the node under its Integer id with origin `:sync`, unless it is already present |
+| `remove_from_sync(node_id)` | Removes the node |
+| `clear_from_sync` | Removes every node |
+
+---
+
 ## Usage Patterns
 
 ### Capacity Management
 
 ```ruby
 # Check capacity before operations
-def add_with_eviction(wm, ltm, key, value, token_count, importance)
+def add_with_eviction(wm, ltm, robot_id, key, value, token_count)
   unless wm.has_space?(token_count)
     # Evict and mark in long-term memory
     evicted = wm.evict_to_make_space(token_count)
     evicted_keys = evicted.map { |n| n[:key] }
-    ltm.mark_evicted(evicted_keys) unless evicted_keys.empty?
+    ltm.mark_evicted(robot_id: robot_id, node_ids: evicted_keys) unless evicted_keys.empty?
   end
 
-  wm.add(key, value,
-    token_count: token_count,
-    importance: importance
-  )
+  wm.add(key, value, token_count: token_count)
 end
 ```
 
@@ -523,21 +547,14 @@ class ContextManager
 end
 ```
 
-### Importance-Based Retention
+### Access-Count Seeding
 
 ```ruby
-# Critical memories persist longer
-wm.add("critical_security_alert",
-  "SQL injection vulnerability found in user input",
+# A node recalled from long-term memory keeps its access count,
+# which feeds the :frequent and :balanced strategies
+wm.add(42, "SQL injection vulnerability found in user input",
   token_count: 150,
-  importance: 10.0  # Maximum importance
-)
-
-# Temporary notes evicted first
-wm.add("temp_reminder",
-  "Check logs after deployment",
-  token_count: 50,
-  importance: 1.0  # Minimum importance
+  access_count: 12
 )
 ```
 
@@ -547,7 +564,7 @@ wm.add("temp_reminder",
 
 | Operation | Complexity | Notes |
 |-----------|------------|-------|
-| `add` | O(1) | Hash insertion + array append |
+| `add` | O(n) | Hash insertion; the key is moved to the end of the access order |
 | `remove` | O(n) | Array deletion requires scan |
 | `has_space?` | O(n) | Sums all token counts |
 | `evict_to_make_space` | O(n log n) | Sorting nodes |
@@ -563,9 +580,8 @@ wm.add("temp_reminder",
 ### Optimization Tips
 
 1. **Batch Operations**: Add multiple nodes before checking space
-2. **Importance Scoring**: Use meaningful scores (1-10) for effective eviction
-3. **Token Limits**: Set `max_tokens` based on your LLM's context window
-4. **Strategy Selection**: Use `:recent` for speed, `:balanced` for quality
+2. **Token Limits**: Set `max_tokens` based on your LLM's context window
+3. **Strategy Selection**: Use `:recent` for speed, `:balanced` for quality
 
 ## Internal Data Structures
 
@@ -586,10 +602,7 @@ HTM::WorkingMemory::Entry.new(
 
 ### Access Order
 
-```ruby
-@access_order = ["key1", "key3", "key2"]
-# Most recently accessed at the end
-```
+`Store` also keeps the keys in the order they were stored, most recent at the end; `:recent` reads it newest first.
 
 ## Best Practices
 
@@ -608,23 +621,7 @@ end
 wm.add(key, value, token_count: tokens)
 ```
 
-### 2. Use Appropriate Importance Scores
-
-```ruby
-# Critical architectural decisions
-importance: 10.0
-
-# Important facts
-importance: 7.0-8.0
-
-# Normal information
-importance: 4.0-6.0
-
-# Temporary notes
-importance: 1.0-3.0
-```
-
-### 3. Monitor Utilization
+### 2. Monitor Utilization
 
 ```ruby
 # Set up alerts
@@ -633,7 +630,7 @@ if wm.utilization_percentage > 90
 end
 ```
 
-### 4. Choose Right Strategy
+### 3. Choose Right Strategy
 
 ```ruby
 # For chat/conversation

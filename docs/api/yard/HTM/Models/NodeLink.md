@@ -39,19 +39,25 @@ Not documented.
 Not documented.
 
 ## Public Class Methods
-### `link(from:, to:, kind:, reason: nil, transition: nil, robot_id: nil, process: nil, prior_status: nil)` <a id="method-c-link"></a> <a id="link-class_method"></a>
+### `link(from:, to:, kind:, **details)` <a id="method-c-link"></a> <a id="link-class_method"></a>
 Records a link, or updates the reason, transition, robot, process and prior
 status of the one already there
 - **`@param`** `from` [Integer] node id the link starts at
 - **`@param`** `to` [Integer] node id it points to
 - **`@param`** `kind` [String, Symbol] one of KINDS
-- **`@param`** `reason` [String, nil] why the change was made
+- **`@param`** `details` [Hash] reason:, transition:, robot_id:, process:, prior_status: (see .link_values)
+- **`@raise`** [ArgumentError] for an unknown kind, transition, process or detail, or a self-link
+- **`@return`** [NodeLink]
+
+### `link_values(reason: nil, transition: nil, robot_id: nil, process: nil, prior_status: nil)` <a id="method-c-link_values"></a> <a id="link_values-class_method"></a>
+The column values .link records besides the link's ends
+- **`@param`** `reason` [String, nil] why the change was made (blank becomes nil)
 - **`@param`** `transition` [String, Symbol, nil] removed, restored or changed (supersedes only)
 - **`@param`** `robot_id` [Integer, nil] robot recording the link
 - **`@param`** `process` [String, Symbol, nil] what made the link (one of PROCESSES)
 - **`@param`** `prior_status` [String, nil] for confirms: the node's status before
-- **`@raise`** [ArgumentError] for an unknown kind, transition or process, or a self-link
-- **`@return`** [NodeLink]
+- **`@raise`** [ArgumentError] for an unknown keyword
+- **`@return`** [Hash] { reason:, transition:, robot_id:, process:, prior_status: }
 
 ## Public Instance Methods
 ### `newer_id()` <a id="method-i-newer_id"></a> <a id="newer_id-instance_method"></a>

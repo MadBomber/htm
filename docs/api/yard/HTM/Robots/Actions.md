@@ -22,6 +22,10 @@ Moves `drop`'s tags, robot links and access count onto `keep`
 ### `active_node!(id)` <a id="method-c-active_node-21"></a> <a id="active_node!-class_method"></a>
 Not documented.
 
+### `archive_into(digest_id, nodes, robot_id)` <a id="method-c-archive_into"></a> <a id="archive_into-class_method"></a>
+Retires `nodes` into digest `digest_id`, which rests on them; returns their
+ids
+
 ### `archive_nodes(htm:, node_ids:, summary:, confidence: nil)` <a id="method-c-archive_nodes"></a> <a id="archive_nodes-class_method"></a>
 Replaces cold nodes with one digest node that summarizes them
 
@@ -42,6 +46,10 @@ began and `stale` has no end yet
 ### `confidence!(value)` <a id="method-c-confidence-21"></a> <a id="confidence!-class_method"></a>
 - **`@raise`** [ArgumentError] for anything but nil or a number from 0 to 1
 - **`@return`** [Float, nil] a valid confidence
+
+### `drop_ids!(keep_id, drop_ids)` <a id="method-c-drop_ids-21"></a> <a id="drop_ids!-class_method"></a>
+- **`@raise`** [ArgumentError] when that leaves none
+- **`@return`** [Array<Integer>] +drop_ids+ as Integers, less +keep_id+
 
 ### `fold_node(keep, drop, robot_id)` <a id="method-c-fold_node"></a> <a id="fold_node-class_method"></a>
 Moves `drop` into `keep`, then retires it, linked merged_into `keep`
@@ -68,7 +76,6 @@ the kept node.
 - **`@param`** `drop_ids` [Array<Integer>] Nodes folded into it
 - **`@param`** `content` [String, nil] Rewritten content for the kept node
 - **`@param`** `robot_id` [Integer, nil] Robot recording the links
-- **`@raise`** [ArgumentError]
 - **`@return`** [Hash] :kept and :dropped node ids
 
 ### `merge_tags(from:, into:)` <a id="method-c-merge_tags"></a> <a id="merge_tags-class_method"></a>
@@ -97,6 +104,9 @@ node_links kind contradicts.
 - **`@raise`** [ArgumentError] unless there are two distinct active nodes
 - **`@return`** [Hash] :conflict with the two node ids
 
+### `refuse_clash!(content_hash, keep_id)` <a id="method-c-refuse_clash-21"></a> <a id="refuse_clash!-class_method"></a>
+- **`@raise`** [ArgumentError] when a node other than +keep_id+ already holds +content_hash+
+
 ### `refuse_weaker!(stale, current)` <a id="method-c-refuse_weaker-21"></a> <a id="refuse_weaker!-class_method"></a>
 - **`@raise`** [ArgumentError] when +current+ is less directly known than +stale+
 
@@ -105,6 +115,10 @@ Links `link`'s node to each tag in `targets`, then soft-deletes `link`
 
 ### `relink_nodes(old_tag, targets)` <a id="method-c-relink_nodes"></a> <a id="relink_nodes-class_method"></a>
 Links every node tagged `old_tag` to the `targets` chain; returns links moved
+
+### `remember_digest(htm, nodes, summary, confidence)` <a id="method-c-remember_digest"></a> <a id="remember_digest-class_method"></a>
+Remembers `summary` through `htm` as an inferred digest of `nodes`, spanning
+their event times; returns its id
 
 ### `retire_node(node, **link)` <a id="method-c-retire_node"></a> <a id="retire_node-class_method"></a>
 Records the history link (see HTM::Models::NodeLink.link) and soft-deletes the
@@ -118,7 +132,6 @@ moved
 New content means a new hash, embedding and tag set; the old wording survives
 as a soft-deleted version node `keep` supersedes. The new wording is inferred
 from the version and `sources`.
-- **`@raise`** [ArgumentError]
 
 ### `save_version(id)` <a id="method-c-save_version"></a> <a id="save_version-class_method"></a>
 Copies node `id` as it stands into a soft-deleted node whose validity ends
@@ -127,7 +140,20 @@ now; returns the copy's id
 ### `shared_tags(nodes)` <a id="method-c-shared_tags"></a> <a id="shared_tags-class_method"></a>
 Tag names every node carries
 
-### `supersede_node(stale_id:, current_id:, reason:, transition: nil, robot_id: nil, allow_weaker: true)` <a id="method-c-supersede_node"></a> <a id="supersede_node-class_method"></a>
+### `strict_supersede_node()` <a id="method-c-strict_supersede_node"></a> <a id="strict_supersede_node-class_method"></a>
+Retires a node a newer one contradicts, as supersede_node does, unless the
+newer node is less directly known: an inferred or hypothesis node may not
+retire an asserted or extracted one (record a conflict instead). The
+contradiction detector's robots supersede through this.
+- **`@param`** `stale_id` [Integer] Node holding the outdated statement
+- **`@param`** `current_id` [Integer] Node holding the current statement
+- **`@param`** `reason` [String] Why the stale node is wrong now
+- **`@param`** `transition` [String, Symbol, nil] removed, restored or changed
+- **`@param`** `robot_id` [Integer, nil] Robot recording the change
+- **`@raise`** [ArgumentError] as supersede_node does, and for a weaker node retiring a stronger one
+- **`@return`** [Hash] :superseded and :by node ids
+
+### `supersede_node(stale_id:, current_id:, reason:, transition: nil, robot_id: nil)` <a id="method-c-supersede_node"></a> <a id="supersede_node-class_method"></a>
 Retires a node whose facts a newer node contradicts
 
 The stale node's state stops being valid when the current one starts (its
@@ -139,11 +165,10 @@ node_links row: current supersedes stale.
 - **`@param`** `reason` [String] Why the stale node is wrong now
 - **`@param`** `transition` [String, Symbol, nil] removed, restored or changed
 - **`@param`** `robot_id` [Integer, nil] Robot recording the change
-- **`@param`** `allow_weaker` [Boolean] when false, an inferred or hypothesis node
-may not retire a directly known (asserted or extracted) one
-- **`@raise`** [ArgumentError] for a self-supersede, an inactive node, an unknown
-transition, or a weaker node retiring a stronger one without allow_weaker
+- **`@raise`** [ArgumentError] for a self-supersede, an inactive node or an unknown transition
 - **`@return`** [Hash] :superseded and :by node ids
+- **`@yield`** [Array(HTM::Models::Node, HTM::Models::Node)] optional guard, handed
+[stale, current] inside the transaction before anything changes; it raises to refuse
 
 ### `validate_archive!(nodes, summary)` <a id="method-c-validate_archive-21"></a> <a id="validate_archive!-class_method"></a>
 - **`@raise`** [ArgumentError] unless there are two nodes and a summary

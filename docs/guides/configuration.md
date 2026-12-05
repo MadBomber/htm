@@ -1,17 +1,23 @@
 # Configuration
 
-HTM uses the [anyway_config](https://github.com/palkan/anyway_config) gem for flexible, layered configuration. The source of truth for the configuration schema and defaults is [`lib/htm/config/defaults.yml`](https://github.com/madbomber/htm/blob/main/lib/htm/config/defaults.yml).
+HTM uses [myway_config](https://github.com/madbomber/myway_config), built on the [anyway_config](https://github.com/palkan/anyway_config) gem, for flexible, layered configuration. The source of truth for the configuration schema and defaults is [`lib/htm/config/defaults.yml`](https://github.com/madbomber/htm/blob/main/lib/htm/config/defaults.yml).
 
 ## Configuration Hierarchy
 
 HTM loads configuration from multiple sources, with later sources overriding earlier ones:
 
 1. **Bundled defaults** (`lib/htm/config/defaults.yml`) - Gem defaults
-2. **XDG user config** (`~/.config/htm/htm.yml`) - User-wide settings
-3. **Project config** (`./config/htm.yml`) - Project-specific settings
+2. **XDG user config** (`~/.config/htm/htm.yml`; on macOS also `~/Library/Application Support/htm/htm.yml`) - User-wide settings
+3. **Project config** (`./config/htm.yml`, or the file `HTM_CONF` names) - Project-specific settings
 4. **Local overrides** (`./config/htm.local.yml`) - Gitignored local settings
 5. **Environment variables** (`HTM_*`) - Runtime overrides
 6. **Programmatic** (`HTM.configure` block) - Code-level configuration
+
+The `htm` command line can also apply a file given with `-c/--config PATH` (see below).
+
+!!! warning "How each file is read"
+    - Every config file (the **XDG user config**, the **project config** or an `HTM_CONF` file, and a **`--config` file**) applies its `defaults:` section with the current environment's section (`development:`, `test:`, ...) merged over it; a file with neither a `defaults:` nor an environment section is read as flat settings. In a file with sections, other top-level keys are ignored.
+    - The **local overrides** file is read the same way, and only when `RAILS_ENV`, `RACK_ENV` or `ANYWAY_ENV` is `development` (anyway_config's `use_local_files`).
 
 ## Important Environment Variables
 
@@ -20,7 +26,7 @@ HTM loads configuration from multiple sources, with later sources overriding ear
 | Variable | Description |
 |----------|-------------|
 | `HTM_ENV` | Environment name (`development`, `test`, `production`). Falls back to `RAILS_ENV`, then `RACK_ENV`, then `development`. |
-| `HTM_CONF` | Path to a custom YAML config file to load instead of default locations. |
+| `HTM_CONF` | Path to a YAML config file to load instead of `./config/htm.yml` (read by environment section). |
 
 ```bash
 # Use test environment settings
@@ -34,25 +40,24 @@ export HTM_CONF=/path/to/my/htm.yml
 
 ### Dump Default Configuration
 
-Use the `htm config` command to output the default configuration schema:
+Use the `htm config` command to output the bundled `defaults.yml` (a `defaults:` section plus environment sections):
 
 ```bash
 # Print defaults to stdout
 htm config
 
-# Save to a config file
-htm config > config/htm.yml
-
-# Save to XDG location
-htm config > ~/.config/htm/htm.yml
+# Save a starting point for a --config file
+htm config > htm-config.yml
 ```
 
-Any `htm` command loads a config file given with `-c PATH` / `--config PATH`, e.g. `htm mcp --config config/htm.yml` (see the [Command Line reference](cli.md)).
+Any `htm` command loads a config file given with `-c PATH` / `--config PATH`, e.g. `htm mcp --config htm-config.yml` (see the [Command Line reference](cli.md)). Like every config file, it applies its `defaults:` section with the current environment's section merged over it.
 
-### Minimal Config File
+### Minimal Config Files
+
+A user-wide XDG file may use top-level keys:
 
 ```yaml
-# config/htm.yml
+# ~/.config/htm/htm.yml
 database:
   url: postgresql://user@localhost:5432/htm_development
 
@@ -65,37 +70,43 @@ tag:
   model: google/gemma-3-4b
 ```
 
-### Environment-Specific Overrides
-
-The config file supports environment sections:
+A project file is read by environment, so put the same settings under the environment's key:
 
 ```yaml
-# Shared defaults
-defaults:
+# config/htm.yml
+development:
+  database:
+    url: postgresql://user@localhost:5432/htm_development
   embedding:
     provider: lms
     model: text-embedding-nomic-embed-text-v1.5
+```
 
-# Development overrides
+### Environment-Specific Overrides
+
+Environment sections select settings per `HTM_ENV`:
+
+```yaml
+# config/htm.yml
 development:
   database:
     name: htm_development
   log_level: debug
 
-# Test overrides
 test:
   database:
     name: htm_test
   job:
     backend: inline
 
-# Production overrides
 production:
   database:
     pool_size: 25
     sslmode: require
   telemetry_enabled: true
 ```
+
+In any config file you can also share settings across environments in a `defaults:` section.
 
 ## Configuration Sections
 
@@ -129,6 +140,8 @@ HTM_DATABASE__POOL_SIZE=10
 HTM_DATABASE__STATEMENT_TIMEOUT=30000
 ```
 
+The pool is shared by every `HTM` instance in the process; `HTM.new` takes no pool or timeout arguments. Database names must follow the `{service}_{environment}` [naming convention](../database/naming-convention.md).
+
 ### Embedding Configuration
 
 Access: `HTM.config.embedding.provider`, `HTM.config.embedding.model`, etc.
@@ -139,14 +152,16 @@ embedding:
   model: text-embedding-nomic-embed-text-v1.5
   dimensions: 768           # Vector dimensions
   timeout: 120              # Request timeout (seconds)
-  max_dimension: 2000       # Maximum supported dimensions
+  max_dimension: 2000       # Size of the sparsevec column
 ```
+
+Embeddings are stored as `sparsevec(2000)` without padding. The HNSW index accepts at most 1,000 non-zero values, so models with more than 1,000 dimensions (such as OpenAI's 1536-dimension `text-embedding-3-small`) are rejected; use a model of 1,000 dimensions or fewer (for example `text-embedding-nomic-embed-text-v1.5` at 768, or Gemini `text-embedding-004`). `claude_code`, `codex`, `copilot`, `apfel` and `anthropic` provide no embeddings.
 
 **Environment variables:**
 ```bash
-HTM_EMBEDDING__PROVIDER=openai
-HTM_EMBEDDING__MODEL=text-embedding-3-small
-HTM_EMBEDDING__DIMENSIONS=1536
+HTM_EMBEDDING__PROVIDER=gemini
+HTM_EMBEDDING__MODEL=text-embedding-004
+HTM_EMBEDDING__DIMENSIONS=768
 HTM_EMBEDDING__TIMEOUT=120
 ```
 
@@ -191,7 +206,10 @@ proposition:
   provider: lms
   model: google/gemma-3-4b
   timeout: 180
-  enabled: false            # Enable atomic fact extraction
+  enabled: true             # Extract atomic propositions from new memories
+  min_length: 10            # Shortest proposition kept (characters)
+  max_length: 1000          # Longest proposition kept (characters)
+  min_words: 5              # Fewest words in a kept proposition
 
   system_prompt: |
     You are an atomic fact extraction system...
@@ -204,7 +222,7 @@ proposition:
 
 **Environment variables:**
 ```bash
-HTM_PROPOSITION__ENABLED=true
+HTM_PROPOSITION__ENABLED=false
 HTM_PROPOSITION__PROVIDER=openai
 HTM_PROPOSITION__MODEL=gpt-4o-mini
 ```
@@ -283,6 +301,8 @@ relevance:
   recency_half_life_hours: 168.0  # Decay half-life (1 week)
 ```
 
+The four weights must sum to 1.0; config files and environment variables that break this fail when the configuration loads. These weights score `recall(..., with_relevance: true)`.
+
 ### Provider Credentials
 
 Access: `HTM.config.providers.openai.api_key`, etc.
@@ -333,6 +353,33 @@ providers:
   deepseek:
     api_key: ~
 ```
+
+### Robot Teams Configuration
+
+Access: `HTM.config.robots.batch_size`, `HTM.config.robots.consolidator.max_distance`, etc.
+
+```yaml
+robots:
+  provider: ~               # Defaults to tag.provider; the model must support tool calls
+  model: ~                  # Defaults to tag.model
+  teams: tag_curator,consolidator,contradiction_detector,archivist
+  batch_size: 5             # Cases per team per cycle
+  idle_seconds: 60          # Pause after a cycle that found nothing to do
+
+  tag_curator:
+    min_similarity: 0.6     # pg_trgm similarity of two tag names
+  consolidator:
+    max_distance: 0.08      # Cosine distance at or below which two memories may be duplicates
+  contradiction_detector:
+    max_distance: 0.25      # Neighbors between consolidator.max_distance and this may conflict
+  archivist:
+    cold_after_days: 90     # Not accessed for this long...
+    max_access_count: 1     # ...and used at most this often
+    min_group: 3            # Memories needed under one tag before a digest is written
+    max_group: 12           # Most memories in one digest
+```
+
+See [Robot Teams](robot-teams.md).
 
 ### General Settings
 
@@ -435,6 +482,16 @@ service:
 | `HTM_RELEVANCE__ACCESS_WEIGHT` | Access frequency weight | `0.1` |
 | `HTM_RELEVANCE__RECENCY_HALF_LIFE_HOURS` | Decay half-life | `168.0` |
 
+### Robot Teams
+
+| Variable | Description | Default |
+|----------|-------------|---------|
+| `HTM_ROBOTS__PROVIDER` | LLM provider for the teams | tag provider |
+| `HTM_ROBOTS__MODEL` | Model (must support tool calls) | tag model |
+| `HTM_ROBOTS__TEAMS` | Teams to run | `tag_curator,consolidator,contradiction_detector,archivist` |
+| `HTM_ROBOTS__BATCH_SIZE` | Cases per team per cycle | `5` |
+| `HTM_ROBOTS__IDLE_SECONDS` | Pause after an idle cycle | `60` |
+
 ### General
 
 | Variable | Description | Default |
@@ -465,16 +522,16 @@ service:
 | `HTM_PROVIDERS__BEDROCK__REGION` | AWS region |
 | `HTM_PROVIDERS__DEEPSEEK__API_KEY` | DeepSeek API key |
 
-**Note:** Standard provider environment variables are also supported:
+| `HTM_PROVIDERS__OPENAI__PROJECT` | OpenAI project |
+| `HTM_PROVIDERS__AZURE__API_VERSION` | Azure API version (default `2024-02-01`) |
 
-| Variable | Maps To |
-|----------|---------|
-| `OPENAI_API_KEY` | `HTM_PROVIDERS__OPENAI__API_KEY` |
-| `ANTHROPIC_API_KEY` | `HTM_PROVIDERS__ANTHROPIC__API_KEY` |
-| `GEMINI_API_KEY` | `HTM_PROVIDERS__GEMINI__API_KEY` |
-| `AWS_ACCESS_KEY_ID` | `HTM_PROVIDERS__BEDROCK__ACCESS_KEY` |
-| `AWS_SECRET_ACCESS_KEY` | `HTM_PROVIDERS__BEDROCK__SECRET_KEY` |
-| `AWS_REGION` | `HTM_PROVIDERS__BEDROCK__REGION` |
+**Note:** HTM reads provider credentials only from its own configuration; it does not read `OPENAI_API_KEY`, `ANTHROPIC_API_KEY` and the like by itself. Export the `HTM_PROVIDERS__*` form, or pass the standard variable through in code:
+
+```ruby
+HTM.configure do |config|
+  config.providers.openai.api_key = ENV['OPENAI_API_KEY']
+end
+```
 
 ## Programmatic Configuration
 
@@ -482,17 +539,18 @@ Override any setting in code:
 
 ```ruby
 HTM.configure do |config|
-  config.embedding.provider = :openai
-  config.embedding.model = 'text-embedding-3-small'
+  config.embedding.provider = :lms                       # embeddings stay local (768 dimensions)
+  config.embedding.model = 'text-embedding-nomic-embed-text-v1.5'
   config.tag.provider = :openai
   config.tag.model = 'gpt-4o-mini'
   config.providers.openai.api_key = ENV['OPENAI_API_KEY']
+  config.chunking.chunk_size = 512
 end
 ```
 
 ### Custom LLM Functions
 
-Provide your own embedding and tag extraction:
+Provide your own embedding, tag and proposition extraction, token counting and logger (these are set only in Ruby, never from config files or environment variables):
 
 ```ruby
 HTM.configure do |config|
@@ -503,8 +561,14 @@ HTM.configure do |config|
   config.tag_extractor = lambda do |text, existing_ontology|
     MyService.extract_tags(text)  # Must return Array<String>
   end
+
+  config.proposition_extractor = ->(text) { MyService.propositions(text) }  # Array<String>
+  config.token_counter = ->(text) { text.split.size }                       # Integer
+  config.logger = Logger.new($stderr)
 end
 ```
+
+`HTM.configure` validates the callables and the logger when the block returns.
 
 ## Accessing Configuration
 
@@ -526,17 +590,16 @@ HTM.env  # => "development"
 
 ## Config File Locations
 
-HTM searches for config files in this order:
+HTM reads these config files, later ones overriding earlier ones:
 
-1. **Custom path** - `HTM_CONF` environment variable
-2. **XDG config** - `~/.config/htm/htm.yml`
-3. **Project config** - `./config/htm.yml`
-4. **Local override** - `./config/htm.local.yml` (gitignored)
+1. **XDG config** - `$XDG_CONFIG_HOME/htm/htm.yml`, `~/.config/htm/htm.yml`, and on macOS `~/Library/Application Support/htm/htm.yml`
+2. **Project config** - `./config/htm.yml`, or the path in `HTM_CONF`
+3. **Local override** - `./config/htm.local.yml` (gitignored; read only when `RAILS_ENV`, `RACK_ENV` or `ANYWAY_ENV` is `development`)
 
-Create a local override for sensitive credentials:
+Keep credentials out of the repository in the XDG file or in `HTM_PROVIDERS__*` environment variables:
 
 ```yaml
-# config/htm.local.yml (add to .gitignore)
+# ~/.config/htm/htm.yml
 providers:
   openai:
     api_key: sk-your-actual-key

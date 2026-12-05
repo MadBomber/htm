@@ -35,13 +35,13 @@ ruby examples/09_mcp_client.rb
 
 ### MCP Client Setup
 
-Describe the server in a `RubyLLM::MCP` subclass. A `command` starts a local server that speaks MCP over stdio. The child process inherits only a short list of safe environment variables, so pass along the `HTM_*` settings it needs.
+Describe the server in a `RubyLLM::MCP` subclass. A `command` starts a local server that speaks MCP over stdio: here the repository's `bin/htm mcp`. The child process inherits only a short list of safe environment variables, so pass along the `HTM_*` settings (database, providers), Bundler's, and `RUBYOPT`.
 
 ```ruby
 class HTMMemoryServer < RubyLLM::MCP
   command RbConfig.ruby, File.expand_path('../bin/htm', __dir__), 'mcp'
-  env(**ENV.select { |key, _| key.start_with?('HTM_', 'BUNDLE') }.transform_keys(&:to_sym))
-  timeout 60 # seconds
+  env(**ENV.select { |key, _| key.start_with?('HTM_', 'BUNDLE') || key == 'RUBYOPT' }.transform_keys(&:to_sym))
+  timeout 60 # seconds; embedding generation can be slow on a cold model
 end
 
 # Configure RubyLLM for LM Studio the same way HTM does
@@ -74,8 +74,14 @@ JSON.parse(result.text) # => {"success" => true, "robot_name" => "My Assistant",
 @chat.with_mcp(@mcp_client)
 
 # Log tool calls
-@chat.before_tool_call { |tool_call| puts "[Tool Call] #{tool_call.name}" }
-@chat.after_tool_result { |result| puts "[Tool Result] #{result}" }
+@chat.before_tool_call do |tool_call|
+  puts "\n[Tool Call] #{tool_call.name}"
+  puts "  Arguments: #{tool_call.arguments.inspect}"
+end
+@chat.after_tool_result do |result|
+  puts '[Tool Result]'
+  puts "  Result: #{result.respond_to?(:text) ? result.text : result}"  # first 200 characters
+end
 
 # Natural language interactions
 response = @chat.ask("Remember that the API rate limit is 1000 requests per minute")
@@ -85,21 +91,25 @@ response = @chat.ask("What do you know about databases?")
 # The LLM will call the recall tool and summarize results
 ```
 
+The client's banner suggests time-aware queries too: "Remember that we deployed v2 of billing last Tuesday", "What happened with billing last week?", "Where did Alice live a year ago?" (`as_of`) and "Show the timeline of node 42".
+
 ### Session Restoration
 
-The client can restore previous session context:
+On startup the client asks for a robot name (or takes `HTM_ROBOT_NAME`; the default is `Assistant`), calls `set_robot`, and, if that robot's working memory holds anything, offers to restore it into the chat:
 
 ```ruby
 get_wm_tool = @tools.find { |t| t.name == 'get_working_memory' }
 response = JSON.parse(get_wm_tool.call.text)
 
-if response['count'].to_i > 0
-  # Restore previous memories to chat context
-  memories = response['working_memory'].map { |mem| "- #{mem['content']}" }
-  @chat.add_message(
-    role: :user,
-    content: "Previous session context: #{memories.join("\n")}"
-  )
+if response['success'] && response['count'].to_i > 0
+  # After the user answers y: restore previous memories to chat context
+  memories = response['working_memory'].map do |mem|
+    tags = mem['tags'].empty? ? '' : " [#{mem['tags'].join(', ')}]"
+    "- #{mem['content']}#{tags}"
+  end
+  @chat.add_message(role: :user, content: "Previous session context: ...#{memories.join("\n")}...")
+  @chat.add_message(role: :assistant,
+                    content: "I've restored context from our previous session. How can I help you today?")
 end
 ```
 
@@ -111,9 +121,9 @@ end
 | `/resources` | List available MCP resources |
 | `/stats` | Show memory statistics |
 | `/tags` | List all tags |
-| `/clear` | Clear chat history |
+| `/clear` | Clear chat history (a fresh chat with the tools attached) |
 | `/help` | Show help |
-| `/exit` | Quit |
+| `/exit` | Quit (also `/quit`, `/q`) |
 
 ## Available MCP Tools
 
@@ -122,14 +132,17 @@ The server exposes 52 tools with snake_case names. The client uses these most; s
 | Tool | Description |
 |------|-------------|
 | `set_robot` | Set the current robot identity |
-| `remember` | Store information in memory |
-| `recall` | Query memories by topic |
+| `remember` | Store information in memory (optional `occurred_at`, `occurred_until`, `valid_from`, `valid_until`) |
+| `recall` | Query memories by topic (optional `timeframe`, `time_axis`, `as_of`) |
 | `forget` | Delete a memory by ID |
 | `list_tags` | List all hierarchical tags |
 | `stats` | Show memory statistics |
 | `get_working_memory` | Get current working memory |
+| `timeline` | States and transitions of a memory over time |
 
 ## Example Interactions
+
+The reply is prefixed with the robot name (`Assistant` by default).
 
 ```
 you> Remember that the PostgreSQL connection string is in the DATABASE_URL env var

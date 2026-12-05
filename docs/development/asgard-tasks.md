@@ -6,7 +6,7 @@ HTM's operational commands (`db`, `enrich`, `files`, `robots`, `tags`) are not a
 
 | File | Tasks |
 |------|-------|
-| `test.loki` | `test`, `test_check`, `test_verbose`, `stats` |
+| `test.loki` | `test`, `test_verbose`, `test_check`, `test_dbs`, `stats` |
 | `examples.loki` | `examples ...` |
 | `doc.loki` | HTM's additions to the shared `doc` group |
 
@@ -44,13 +44,29 @@ The shared `test`, `test_check` and `test_verbose` tasks are replaced so the sui
 |------|--------------|
 | `test [ARGS]` | Run every `test/**/*_test.rb`, or the files given; other ARGS pass to Minitest |
 | `test_verbose [ARGS]` | The same with `-v` |
-| `test_check` | The suite as a `quality` gate |
+| `test_check` | The suite as a `quality` gate, run in parallel with `parallel_tests` |
+| `test_dbs [COUNT]` | Create or migrate the worker databases `htm2_test` .. `htmCOUNT_test` |
 | `stats` | Library and test file and line counts |
 
 ```bash
 asgard test
 asgard test test/tag_service_test.rb -n /parent/
+asgard test_dbs
 ```
+
+`test_check` runs one process per worker (`PARALLEL_TEST_PROCESSORS`, else the CPU count capped at 8). Worker 1 uses `htm_test`; worker N uses `htmN_test`, because `test/test_helper.rb` sets its service name to `htmN` so the `{service}_{environment}` naming rule holds. Before each run `test_check` creates a missing worker database and migrates one whose schema is behind `htm_test`'s; `test_dbs` does the same on demand.
+
+## Shared tasks (`../dev/.loki`)
+
+| Task | What it does |
+|------|--------------|
+| `quality` | Run every `*_check` gate in parallel: `rubocop_check`, `reek_check` (against `.quality/reek_baseline.txt`), `flay_check`, `flog_check`, `scrap_check`, `typos_check`, `bundler_audit_check`, `fasterer_check`, `erb_lint_check`, `archspec_check`, `exhale_check`, `jscpd_check` and `test_check` |
+| `rubocop_fix` / `typos_fix` | Auto-correct RuboCop offenses / spelling |
+| `reek_baseline` | Regenerate `.quality/reek_baseline.txt` |
+| `build` | `quality`, then build `pkg/htm-VERSION.gem` |
+| `install` | `build`, then install the gem locally |
+| `release` | From the release branch only: `build`, tag, push and `gem push` |
+| `console` | IRB with the gem loaded |
 
 ## Examples (`examples.loki`)
 
@@ -79,34 +95,6 @@ Every examples task uses the `htm_examples` database.
 | `doc clean` | Remove the generated YARD output |
 | `doc all` | `doc db`, `doc yard`, then build and serve the site |
 
----
-
-## From Rake
-
-| Rake | Now |
-|------|-----|
-| `rake htm:db:create` | `htm db create` |
-| `DUMP_SCHEMA=true rake htm:db:setup` | `htm db setup --dump-schema` |
-| `rake htm:db:migrate` / `status` / `verify` / `info` / `stats` / `console` / `seed` | `htm db migrate` / `status` / `verify` / `info` / `stats` / `console` / `seed` |
-| `CONFIRM=yes rake htm:db:drop` / `reset` | `htm db drop --yes` / `reset --yes` |
-| `rake htm:db:schema:dump` / `schema:load` | `htm db schema_dump` / `schema_load` |
-| `rake htm:db:rebuild:embeddings` / `rebuild:propositions` | `htm db rebuild_embeddings` / `rebuild_propositions` |
-| `rake htm:db:purge_all` | `htm db purge_all` |
-| `rake htm:db:tags:cleanup` | `htm tags cleanup` |
-| `rake htm:jobs:<task>` | `htm enrich <task>` |
-| `rake 'htm:tags:tree[database]'` (and `mermaid`, `svg`, `export`) | `htm tags tree database` |
-| `rake htm:tags:rebuild` | `htm tags rebuild` |
-| `rake 'htm:files:load[x.md]'`, `FORCE=true ...` | `htm files load x.md`, `... --force` |
-| `rake 'htm:files:load_dir[dir,**/*.md]'` | `htm files load_dir dir "**/*.md"` |
-| `rake htm:files:<list/info/unload/sync/stats>` | `htm files <list/info/unload/sync/stats>` |
-| `rake htm:doc:db` / `yard` / `all` / `clean` / `fix_anchors` | `asgard doc db` / `yard` / `all` / `clean` / `fix_anchors` |
-| `rake htm:doc:build` / `serve` | `asgard doc build` / `serve` (shared `doc` group) |
-| `rake htm:doc:server[port]` / `htm:doc:stats` | `asgard doc yard_server PORT` / `asgard doc yard_stats` |
-| `rake test` | `asgard test` |
-| `rake examples:<task>`, `rake example`, `rake timeframe_demo` | `asgard examples <task>`, `asgard examples`, `asgard examples timeframe_demo` |
-| `rake stats` | `asgard stats` |
-| `rake rubocop` / `rubocop_fix` / `flog_check` / `quality` | `asgard rubocop_check` / `rubocop_fix` / `flog_check` / `quality` (shared) |
-| `rake build` / `install` / `release` | `asgard build` / `install` / `release` (shared) |
 
 ## See Also
 

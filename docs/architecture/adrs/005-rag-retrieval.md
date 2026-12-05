@@ -11,6 +11,8 @@
 !!! warning "Update (December 2026)"
     Hybrid search no longer pre-filters by keyword (2026-12-04, issue #13): full-text, tag and vector searches each run over the whole corpus and Reciprocal Rank Fusion merges them. `prefilter_limit` is now `candidate_limit`. The pre-filter design below is historical.
 
+    TimescaleDB is not used (see ADR-001's note), embeddings are `sparsevec(2000)`, and `recall(timeframe:)` filters on event time (`occurred_at`/`occurred_until`, ADR-017) unless `time_axis: :recorded` is given. `recall` defaults to `strategy: :fulltext`.
+
 !!! info "Architecture Update (October 2025)"
     Following the reversal of ADR-011, query embeddings are now generated client-side in Ruby using `EmbeddingService` before being passed to SQL for vector similarity search. This provides a reliable, cross-platform solution.
 

@@ -48,7 +48,7 @@ research_bot.remember(
 # Code bot can access research findings (shared long-term memory)
 findings = code_bot.recall(
   "database performance",
-  timeframe: "last hour"
+  timeframe: "today"
 )
 
 # Docs bot can document findings
@@ -103,12 +103,12 @@ All robots are automatically registered in the database:
 bot = HTM.new(robot_name: "My Bot")
 puts "Registered with ID: #{bot.robot_id}"
 
-# Query robot registry using ActiveRecord
+# Query robot registry (Sequel models)
 puts "Registered robots:"
-HTM::Models::Robot.order(last_active_at: :desc).each do |robot|
+HTM::Models::Robot.order(Sequel.desc(:last_active)).each do |robot|
   puts "#{robot.name} (ID: #{robot.id})"
   puts "  Created: #{robot.created_at}"
-  puts "  Last active: #{robot.last_active_at}"
+  puts "  Last active: #{robot.last_active}"
   puts
 end
 ```
@@ -130,8 +130,9 @@ beta.remember("Beta's approach to testing", tags: ["testing"])
 # Query memories linked to a specific robot via RobotNode
 def memories_by_robot(robot_id)
   HTM::Models::RobotNode.where(robot_id: robot_id)
-    .includes(:node)
-    .map { |rn| rn.node.attributes }
+    .eager(:node)
+    .all
+    .filter_map { |rn| rn.node&.to_hash }  # nil for soft-deleted nodes
 end
 
 alpha_memories = memories_by_robot(alpha.robot_id)
@@ -146,14 +147,13 @@ Query which robots have contributed to specific topics:
 # Find nodes matching a topic and see which robots contributed
 def robots_discussing(topic)
   # Get matching nodes
-  nodes = HTM::Models::Node.where("content ILIKE ?", "%#{topic}%")
+  nodes = HTM::Models::Node.where(Sequel.ilike(:content, "%#{topic}%")).eager(robot_nodes: :robot).all
 
   # Count contributions by robot
   robot_counts = Hash.new(0)
   nodes.each do |node|
     node.robot_nodes.each do |rn|
-      robot = HTM::Models::Robot.find(rn.robot_id)
-      robot_counts[robot.name] += 1
+      robot_counts[rn.robot.name] += 1
     end
   end
 
@@ -176,10 +176,11 @@ See the chronological contributions across robots:
 # Get recent nodes with robot attribution
 def memory_timeline(topic, limit: 50)
   HTM::Models::Node
-    .where("content ILIKE ?", "%#{topic}%")
-    .order(created_at: :desc)
+    .where(Sequel.ilike(:content, "%#{topic}%"))
+    .order(Sequel.desc(:created_at))
     .limit(limit)
-    .includes(:robot_nodes)
+    .eager(:robot_nodes)
+    .all
 end
 
 timeline = memory_timeline("architecture decisions", limit: 50)
@@ -220,7 +221,7 @@ class MultiRobotSystem
     # 2. Developer recalls research and implements
     research = @developer.recall(
       "research #{feature}",
-      timeframe: "last hour"
+      timeframe: "today"
     )
 
     @developer.remember(
@@ -230,7 +231,7 @@ class MultiRobotSystem
     )
 
     # 3. Reviewer checks work
-    work = @reviewer.recall(feature, timeframe: "last hour")
+    work = @reviewer.recall(feature, timeframe: "today")
 
     @reviewer.remember(
       "Code review findings",
@@ -260,7 +261,7 @@ class ShiftHandoff
     # Recall context from previous shift
     handoff = @current_shift.recall(
       "shift handoff urgent",
-      timeframe: "last 24 hours",
+      timeframe: (Time.now - 86_400)..Time.now,
       strategy: :hybrid,
       limit: 20
     )
@@ -320,7 +321,6 @@ class ExpertSystem
     # Get expert knowledge (use raw: true for full node data)
     knowledge = expert.recall(
       topic,
-      timeframe: "all time",
       strategy: :hybrid,
       limit: 10,
       raw: true
@@ -388,7 +388,7 @@ class CollaborativeDecision
     # Recall all opinions
     opinions = decision_maker.recall(
       "decision #{@topic} opinion",
-      timeframe: "last hour",
+      timeframe: "today",
       strategy: :hybrid,
       limit: 50
     )
@@ -429,49 +429,37 @@ decision.make_decision(lead)
 
 ### Sharing Strategies
 
-Control what gets shared using tags:
+HTM has no access control: every robot can read every memory (see [Hive Mind](hive-mind.md#privacy-considerations)). A team can still agree on a convention. `recall`'s `metadata:` filter is a hard filter (JSONB containment), while `query_tags:` only boosts relevance, so mark visibility in metadata:
 
 ```ruby
 class SmartSharing
   def initialize(robot_name)
     @htm = HTM.new(robot_name: robot_name)
-    @private_tag = "private:#{@htm.robot_id}"
+    @owner = @htm.robot_name
   end
 
   def add_shared(value, **opts)
-    # Shared with all robots - use "shared" tag
+    # Meant for all robots
     @htm.remember(value,
-      tags: (opts[:tags] || []) + ["shared"],
-      metadata: opts[:metadata] || {}
+      tags: opts[:tags] || [],
+      metadata: (opts[:metadata] || {}).merge(visibility: "shared")
     )
   end
 
   def add_private(value, **opts)
-    # Private to this robot - use robot-specific tag
+    # Meant for this robot only (by convention)
     @htm.remember(value,
-      tags: (opts[:tags] || []) + [@private_tag],
-      metadata: opts[:metadata] || {}
+      tags: opts[:tags] || [],
+      metadata: (opts[:metadata] || {}).merge(visibility: "private", owner: @owner)
     )
   end
 
   def recall_shared(topic)
-    # Query with shared tag filter
-    @htm.recall(
-      "shared #{topic}",
-      timeframe: "all time",
-      strategy: :hybrid,
-      query_tags: ["shared"]
-    )
+    @htm.recall(topic, strategy: :hybrid, metadata: { visibility: "shared" })
   end
 
   def recall_private(topic)
-    # Query with private tag filter
-    @htm.recall(
-      topic,
-      timeframe: "all time",
-      strategy: :hybrid,
-      query_tags: [@private_tag]
-    )
+    @htm.recall(topic, strategy: :hybrid, metadata: { visibility: "private", owner: @owner })
   end
 end
 
@@ -481,8 +469,8 @@ bot1.add_shared("Everyone should know this", metadata: { category: "fact" })
 bot1.add_private("Private thought", metadata: { category: "context" })
 
 bot2 = SmartSharing.new("Bot 002")
-shared = bot2.recall_shared("fact")  # Can see shared content
-private = bot2.recall_private("thought")  # Won't see bot1's private thoughts
+shared = bot2.recall_shared("know")       # Finds bot1's shared content
+private = bot2.recall_private("thought")  # Filters to Bot 002's own; a plain recall would still find bot1's
 ```
 
 ## Cross-Robot Queries
@@ -490,20 +478,19 @@ private = bot2.recall_private("thought")  # Won't see bot1's private thoughts
 ### Finding Robot Activity
 
 ```ruby
-# Get all robots and their activity using ActiveRecord
+# Get all robots and their activity (Sequel models)
 def get_robot_activity
   HTM::Models::Robot.all.map do |robot|
-    memory_count = robot.robot_nodes.count
-    last_memory = robot.robot_nodes.maximum(:last_remembered_at)
+    links = robot.robot_nodes_dataset
 
     {
       id: robot.id,
       name: robot.name,
-      memory_count: memory_count,
-      last_memory: last_memory,
-      last_active_at: robot.last_active_at
+      memory_count: links.count,
+      last_memory: links.max(:last_remembered_at),
+      last_active: robot.last_active
     }
-  end.sort_by { |r| r[:last_active_at] || Time.at(0) }.reverse
+  end.sort_by { |r| r[:last_active] || Time.at(0) }.reverse
 end
 
 # Display activity
@@ -513,7 +500,7 @@ robots.each do |r|
   puts "\n#{r[:name]} (#{r[:id]})"
   puts "  Memories: #{r[:memory_count]}"
   puts "  Last memory: #{r[:last_memory]}"
-  puts "  Last active: #{r[:last_active_at]}"
+  puts "  Last active: #{r[:last_active]}"
 end
 ```
 
@@ -523,15 +510,15 @@ end
 def search_across_robots(topic, limit_per_robot: 5)
   results = {}
 
-  HTM::Models::Robot.find_each do |robot|
+  HTM::Models::Robot.each do |robot|
     # Find nodes linked to this robot via robot_nodes
-    node_ids = robot.robot_nodes.pluck(:node_id)
+    node_ids = robot.robot_nodes_dataset.select(:node_id)
 
     # Search within this robot's nodes using full-text search
     robot_nodes = HTM::Models::Node
       .where(id: node_ids)
-      .where("to_tsvector('english', content) @@ plainto_tsquery('english', ?)", topic)
-      .order(created_at: :desc)
+      .where(Sequel.lit("to_tsvector('english', content) @@ plainto_tsquery('english', ?)", topic))
+      .order(Sequel.desc(:created_at))
       .limit(limit_per_robot)
 
     results[robot.name] = robot_nodes.map do |n|
@@ -562,15 +549,15 @@ class MultiRobotDashboard
     total_robots = HTM::Models::Robot.count
     total_memories = HTM::Models::Node.count
 
-    # Per-robot breakdown using ActiveRecord
+    # Per-robot breakdown (Sequel models)
     breakdown = HTM::Models::Robot.all.map do |robot|
-      robot_node_ids = robot.robot_nodes.pluck(:node_id)
-      nodes = HTM::Models::Node.where(id: robot_node_ids)
+      links = robot.robot_nodes_dataset
+      nodes = HTM::Models::Node.where(id: links.select(:node_id))
 
       {
         name: robot.name,
         memories: nodes.count,
-        last_contribution: robot.robot_nodes.maximum(:last_remembered_at)
+        last_contribution: links.max(:last_remembered_at)
       }
     end.sort_by { |r| -r[:memories] }
 
@@ -647,7 +634,7 @@ def sync_robots(*robots)
   # Find recent high-priority memories using metadata
   shared_knowledge = robots.first.recall(
     "important shared",
-    timeframe: "last 24 hours",
+    timeframe: (Time.now - 86_400)..Time.now,
     strategy: :hybrid,
     limit: 50,
     metadata: { priority: "high" }
@@ -663,7 +650,7 @@ end
 def cleanup_inactive_robots(days: 30)
   cutoff = Time.now - (days * 24 * 3600)
 
-  inactive = HTM::Models::Robot.where("last_active_at < ?", cutoff)
+  inactive = HTM::Models::Robot.where { last_active < cutoff }
 
   puts "Inactive robots (last active > #{days} days):"
   inactive.each do |robot|
@@ -702,7 +689,7 @@ class DevTeam
     puts "\n2. Developer reviewing requirements..."
     requirements = @developer.recall(
       "requirements #{feature_name}",
-      timeframe: "last hour"
+      timeframe: "today"
     )
 
     puts "Found #{requirements.length} requirements"
@@ -717,7 +704,7 @@ class DevTeam
     puts "\n3. Tester creating test plan..."
     context = @tester.recall(
       feature_name,
-      timeframe: "last hour",
+      timeframe: "today",
       strategy: :hybrid
     )
 
@@ -732,13 +719,13 @@ class DevTeam
     # 4. Show collaboration timeline
     puts "\n4. Collaboration summary:"
     nodes = HTM::Models::Node
-      .where("content ILIKE ?", "%#{feature_name}%")
-      .order(created_at: :asc)
-      .includes(:robot_nodes)
+      .where(Sequel.ilike(:content, "%#{feature_name}%"))
+      .order(:created_at)
+      .eager(robot_nodes: :robot)
+      .all
 
     nodes.each do |node|
-      robot_ids = node.robot_nodes.map(&:robot_id)
-      robots = HTM::Models::Robot.where(id: robot_ids).select_map(:name)
+      robots = node.robot_nodes.map { |rn| rn.robot.name }
       puts "- #{robots.join(', ')}: #{node.content[0..50]}..."
     end
 
@@ -747,8 +734,7 @@ class DevTeam
     robot_counts = Hash.new(0)
     nodes.each do |node|
       node.robot_nodes.each do |rn|
-        robot = HTM::Models::Robot.find(rn.robot_id)
-        robot_counts[robot.name] += 1
+        robot_counts[rn.robot.name] += 1
       end
     end
 

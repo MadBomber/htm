@@ -35,12 +35,12 @@ HTM is a two-tier intelligent memory management system for LLM-based robots:
   <line x1="310" y1="55" x2="490" y2="55" stroke="#4a9eff" stroke-width="1"/>
   <text x="310" y="75" class="class-method">+ remember()</text>
   <text x="310" y="90" class="class-method">+ recall()</text>
-  <text x="310" y="105" class="class-method">+ restore()</text>
-  <text x="310" y="120" class="class-method">+ forget()</text>
-  <text x="310" y="135" class="class-method">+ working_memory()</text>
-  <text x="310" y="150" class="class-method">+ memory_stats()</text>
-  <text x="310" y="165" class="class-method">+ which_robot_said()</text>
-  <text x="310" y="180" class="class-method">+ conversation_timeline()</text>
+  <text x="310" y="105" class="class-method">+ forget() / restore()</text>
+  <text x="310" y="120" class="class-method">+ timeline()</text>
+  <text x="310" y="135" class="class-method">+ confirm()</text>
+  <text x="310" y="150" class="class-method">+ first_mention()</text>
+  <text x="310" y="165" class="class-method">+ load_file()</text>
+  <text x="310" y="180" class="class-method">+ working_memory()</text>
 
   <!-- WorkingMemory -->
   <rect x="50" y="250" width="180" height="150" class="class-box" rx="5"/>
@@ -62,7 +62,7 @@ HTM is a two-tier intelligent memory management system for LLM-based robots:
   <text x="270" y="335" class="class-method">+ search()</text>
   <text x="270" y="350" class="class-method">+ search_fulltext()</text>
   <text x="270" y="365" class="class-method">+ search_hybrid()</text>
-  <text x="270" y="380" class="class-method">+ add_relationship()</text>
+  <text x="270" y="380" class="class-method">+ search_by_tags()</text>
   <text x="270" y="395" class="class-method">+ add_tag()</text>
   <text x="270" y="410" class="class-method">+ stats()</text>
 
@@ -102,11 +102,11 @@ HTM is a two-tier intelligent memory management system for LLM-based robots:
 
 | Class | Purpose | Key Methods |
 |-------|---------|-------------|
-| [HTM](htm.md) | Main interface for memory management | `remember`, `recall`, `forget`, `restore`, `working_memory` |
+| [HTM](htm.md) | Main interface for memory management | `remember`, `recall`, `forget`, `restore`, `timeline`, `working_memory` |
 | [WorkingMemory](working-memory.md) | Token-limited active context | `add`, `evict_to_make_space`, `assemble_context` |
 | [LongTermMemory](long-term-memory.md) | Persistent PostgreSQL storage | `add`, `search`, `search_fulltext`, `search_hybrid` |
-| [EmbeddingService](embedding-service.md) | Vector embedding generation | `embed`, `count_tokens` |
-| [Database](database.md) | Schema setup and configuration | `setup`, `default_config` |
+| [EmbeddingService](embedding-service.md) | Vector embedding generation | `generate`, `format_for_storage` |
+| [Database](database.md) | Schema setup and configuration | `setup`, `migrate`, `default_config` |
 
 ### Sequel Models
 
@@ -116,7 +116,9 @@ HTM is a two-tier intelligent memory management system for LLM-based robots:
 | `HTM::Models::Tag` | tags | Hierarchical tag names |
 | `HTM::Models::NodeTag` | node_tags | Node ↔ tag join |
 | `HTM::Models::NodeRelationship` | node_relationships | Weighted directed edges between nodes; Jaccard-similarity scores from tag co-occurrence |
+| `HTM::Models::NodeLink` | node_links | Typed history and provenance links (`supersedes`, `derived_from`, ...) |
 | `HTM::Models::Robot` | robots | Robot registry |
+| `HTM::Models::RobotNode` | robot_nodes | Robot ↔ node join (remember counts, working memory flag) |
 | `HTM::Models::FileSource` | file_sources | Source file tracking |
 
 ### Common Usage Patterns
@@ -127,9 +129,9 @@ HTM is a two-tier intelligent memory management system for LLM-based robots:
 # Initialize HTM
 htm = HTM.new(robot_name: "Assistant")
 
-# Add memories
-htm.remember("PostgreSQL is our database",
-  type: :fact, tags: ["database"])
+# Add memories (returns the node id)
+node_id = htm.remember("PostgreSQL is our database",
+  tags: ["database"])
 
 # Recall memories
 memories = htm.recall("PostgreSQL", timeframe: "last week")
@@ -141,12 +143,16 @@ context = htm.working_memory.assemble_context(strategy: :balanced)
 #### Multi-Robot Collaboration
 
 ```ruby
-# Find who discussed a topic
-robots = htm.which_robot_said("deployment")
-# => {"robot-123" => 5, "robot-456" => 3}
+# Every robot shares the same long-term memory
+planner  = HTM.new(robot_name: "planner")
+deployer = HTM.new(robot_name: "deployer")
 
-# Get conversation timeline
-timeline = htm.conversation_timeline("deployment", limit: 20)
+planner.remember("Deploy v2 on Friday")
+deployer.recall("deploy")
+# => includes "Deploy v2 on Friday"
+
+# How a memory changed over time
+history = htm.timeline("deployment", limit: 5)
 ```
 
 #### Advanced Retrieval
@@ -155,7 +161,7 @@ timeline = htm.conversation_timeline("deployment", limit: 20)
 # Vector similarity search
 memories = htm.recall(
   "API design decisions",
-  timeframe: "last 30 days",
+  timeframe: "in the last 30 days",
   strategy: :vector,
   limit: 10
 )
@@ -173,35 +179,39 @@ memories = htm.recall(
 
 ```ruby
 # Get statistics
-stats = htm.memory_stats
-# => { total_nodes: 1234, working_memory: { current_tokens: 45000, ... }, ... }
+stats = htm.long_term_memory.stats
+# => { total_nodes: 1234, total_tags: 890, active_robots: 3, ... }
+htm.working_memory.utilization_percentage  # => 35.2
 
-# Explicitly forget
-htm.forget("temp_note", confirm: :confirmed)
+# Forget (soft delete; htm.restore(node_id) brings it back)
+htm.forget(node_id)
+
+# Permanent delete
+htm.forget(node_id, soft: false, confirm: :confirmed)
 ```
 
 ## Search Strategies
 
-HTM supports three search strategies for `recall`:
+HTM supports three search strategies for `recall` (default `:fulltext`):
 
 | Strategy | Description | Use Case |
 |----------|-------------|----------|
 | `:vector` | Semantic similarity using embeddings | Find conceptually related content |
 | `:fulltext` | PostgreSQL full-text search | Find exact terms and phrases |
-| `:hybrid` | Combines fulltext + vector | Best of both worlds - accurate and semantic |
+| `:hybrid` | Fulltext + vector + tag rankings merged by Reciprocal Rank Fusion | Keyword precision and semantic recall together |
 
-## Memory Types
+## Epistemic Status
 
-When adding nodes, you can specify a type:
+`remember(status:)` records how a memory is known (see [Epistemic Status](../guides/epistemic-status.md)):
 
-| Type | Purpose |
-|------|---------|
-| `:fact` | Factual information |
-| `:context` | Contextual background |
-| `:code` | Code snippets |
-| `:preference` | User preferences |
-| `:decision` | Architectural decisions |
-| `:question` | Questions and answers |
+| Status | Meaning |
+|--------|---------|
+| `:asserted` | Stated directly (default) |
+| `:extracted` | Derived from a source by extraction (propositions) |
+| `:inferred` | A conclusion drawn from other memories |
+| `:hypothesis` | A guess to be confirmed |
+
+Use `metadata:` and `tags:` to classify memories by kind (fact, decision, preference, ...).
 
 ## Context Assembly Strategies
 
@@ -211,7 +221,7 @@ When creating context with `working_memory.assemble_context`:
 |----------|----------|
 | `:recent` | Most recently accessed first |
 | `:frequent` | Most frequently accessed first |
-| `:balanced` | Weighted by access frequency and recency |
+| `:balanced` | Access frequency × recency |
 
 ## API Documentation
 
@@ -223,30 +233,33 @@ When creating context with `working_memory.assemble_context`:
 
 ## Error Handling
 
-HTM raises standard Ruby exceptions:
+HTM raises its own errors (`HTM::ValidationError`, `HTM::NotFoundError`, `HTM::EmbeddingError`, ...) plus standard Ruby exceptions:
 
 ```ruby
-# ArgumentError for invalid parameters
+# ArgumentError for a permanent delete without confirmation
 htm.forget(node_id, soft: false)  # Raises: Permanent deletion requires confirm: :confirmed
+
+# HTM::ValidationError for invalid arguments
+htm.remember("")                     # Content cannot be empty
+htm.recall("test", timeframe: 123)   # Invalid timeframe type: Integer ...
+
+# HTM::NotFoundError for an unknown node
+htm.forget(999_999)
 
 # Sequel::DatabaseError for database issues
 htm.remember("value")  # May raise database connection errors
-
-# Invalid timeframe
-htm.recall(timeframe: "invalid")  # Raises ArgumentError
 ```
 
 ## Thread Safety
 
-HTM is **not thread-safe** by default. Each instance maintains its own working memory state. For multi-threaded applications:
+Each HTM instance keeps its own working memory, whose methods are guarded by a mutex. Database access goes through one process-wide Sequel connection pool (`database.pool_size`, default 10), which is thread-safe. For multi-threaded applications:
 
-- Use separate HTM instances per thread
-- Or implement external synchronization
-- Database connections are created per operation (safe)
+- Prefer separate HTM instances per thread (they share long-term memory)
+- Synchronize externally if threads share one instance and depend on the order of its operations
 
 ## Performance Considerations
 
-- **Working Memory**: O(n) for eviction, O(1) for add/remove
+- **Working Memory**: O(n log n) for eviction, O(n) for add/remove
 - **Vector Search**: O(log n) with proper indexing
 - **Fulltext Search**: O(log n) with GIN indexes
 - **Hybrid Search**: Combines both overhead

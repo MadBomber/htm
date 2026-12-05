@@ -4,17 +4,24 @@ HTM includes working example programs that demonstrate various features and inte
 
 ## Running Examples
 
-All examples require the database to be configured:
+The example programs live in [`examples/`](https://github.com/madbomber/htm/tree/main/examples) and always run against the `htm_examples` database: `examples/examples_helper.rb` sets `HTM_ENV=examples` and points `HTM_DATABASE__URL` at `htm_examples` (it refuses to run against a URL that is not an examples database). Set that database up once:
 
 ```bash
-export HTM_DATABASE__URL="postgresql://user@localhost:5432/htm_development"
+asgard examples setup     # create htm_examples and its schema
 ```
 
-Then run any example with:
+Then run any example from the repository root:
 
 ```bash
-ruby examples/<example_name>.rb
+ruby examples/01_basic_usage.rb     # or ./examples/01_basic_usage.rb
+asgard examples basic               # same as `asgard examples`
+asgard examples timeframe_demo      # examples/05_timeframe_demo.rb
+asgard examples all                 # 01, 03, 04 and 05 in turn
+asgard examples status              # connection and table counts
+asgard examples reset               # drop the tables and set the schema up again
 ```
+
+The Sinatra app (`examples/08_sinatra_app`) and the Rails app (`examples/12_rails_app`) have their own Gemfiles; see their pages. [`examples/README.md`](https://github.com/madbomber/htm/blob/main/examples/README.md) describes every example.
 
 ## Available Examples
 
@@ -22,18 +29,27 @@ ruby examples/<example_name>.rb
 
 | Example | Description |
 |---------|-------------|
-| [Basic Usage](basic-usage.md) | Core HTM operations: remember, recall, forget |
+| [Basic Usage](basic-usage.md) | Core HTM operations: remember and recall |
 | [LLM Configuration](llm-configuration.md) | Configure providers, custom embeddings, and tag extractors |
 | [File Loading](file-loading.md) | Load markdown files with frontmatter and chunking |
+| [Config Files](config-files.md) | Layered configuration with source tracing |
+| [Standalone App](standalone-app.md) | Full workflow comparing search strategies |
 
 ### Advanced Features
 
 | Example | Description |
 |---------|-------------|
-| [Timeframes](timeframes.md) | Natural language temporal queries |
+| [Timeframes](timeframes.md) | Timeframe inputs, event time, `time_axis` and `as_of` |
 | [Robot Groups](robot-groups.md) | Multi-robot coordination with shared memory |
 | [MCP Client](mcp-client.md) | Interactive AI chat with memory tools |
 | [Telemetry](telemetry.md) | Prometheus metrics and Grafana visualization |
+
+### Web Frameworks
+
+| Example | Description |
+|---------|-------------|
+| [Sinatra App](sinatra-integration.md) | Web app with Sidekiq background jobs and a JSON API |
+| [Rails App](rails-integration.md) | Rails 8 app with memories, search, tags, files and chat |
 
 ## Quick Reference
 
@@ -58,13 +74,15 @@ htm.forget(node_id)
 ```ruby
 HTM.configure do |config|
   # Use any RubyLLM-supported provider
-  config.embedding.provider = :openai  # or :lms, :gemini, etc.
-  config.embedding.model = 'text-embedding-3-small'
+  config.embedding.provider = :gemini  # or :lms, :openai, etc.
+  config.embedding.model = 'text-embedding-004'  # 768 dimensions
 
   config.tag.provider = :openai
   config.tag.model = 'gpt-4o-mini'
 end
 ```
+
+Embeddings are stored as `sparsevec`, whose index allows at most 1,000 non-zero values, so embedding models with more than 1,000 dimensions (such as OpenAI's 1536-dimension `text-embedding-3-small`) are rejected.
 
 ### File Loading
 
@@ -83,7 +101,7 @@ Most examples require:
 
 1. **PostgreSQL** with pgvector extension
 2. **LLM Provider** - LM Studio (default), OpenAI, Anthropic, etc.
-3. **Ruby 3.2+** with HTM gem installed
+3. **Ruby 4.0+** and `bundle install` in the repository
 
 ### LM Studio Setup (Default Provider)
 
@@ -107,13 +125,13 @@ LM Studio loads a model on its first request, so `lms load` is optional.
 
 ```bash
 # OpenAI
-export OPENAI_API_KEY="your-key"
+export HTM_PROVIDERS__OPENAI__API_KEY="your-key"
 
 # Anthropic
-export ANTHROPIC_API_KEY="your-key"
+export HTM_PROVIDERS__ANTHROPIC__API_KEY="your-key"
 
 # Google Gemini
-export GEMINI_API_KEY="your-key"
+export HTM_PROVIDERS__GEMINI__API_KEY="your-key"
 ```
 
 ## See Also

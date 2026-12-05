@@ -32,9 +32,15 @@ class HTM
 
     # Word-to-number mapping for written numbers
     WORD_NUMBERS = {
-      'one' => 1, 'two' => 2, 'three' => 3, 'four' => 4, 'five' => 5,
+      'a' => 1, 'an' => 1, 'one' => 1, 'two' => 2, 'three' => 3, 'four' => 4, 'five' => 5,
       'six' => 6, 'seven' => 7, 'eight' => 8, 'nine' => 9, 'ten' => 10
     }.freeze
+
+    # A written count ("a", "an", "one".."ten") directly before a time unit
+    WRITTEN_COUNT = /
+      \b(?:an?|one|two|three|four|five|six|seven|eight|nine|ten)
+      (?=\s+(?:seconds?|minutes?|hours?|days?|weeks?|months?|years?)\b)
+    /ix
 
     # Seconds per singular time unit (used by parse_last_x and parse_recent)
     UNIT_SECONDS = {
@@ -54,6 +60,9 @@ class HTM
         seconds? minutes? hours? days? weeks? months? years?
       ].join('|').freeze
 
+      # A count of units: digits, a written number, "a"/"an", "few" or "several"
+      COUNT = '(?:\d+|an?|one|two|three|four|five|six|seven|eight|nine|ten|few|a\s+few|several)'
+
       # Patterns for temporal expressions (order matters - more specific first)
       # Each pattern should match ORIGINAL text (including "few", "a few")
       TEMPORAL = [
@@ -69,8 +78,12 @@ class HTM
         # "before/after X"
         /\b(before|after)\s+(.+?)(?=\s+(?:about|regarding|for|on|with)|$)/i,
 
-        # "in the last/past X units" (including "few", "a few", "several")
-        /\bin\s+the\s+(?:last|past)\s+(?:\d+|few|a\s+few|several)\s+(?:#{TIME_UNITS})/i,
+        # "(in the) last/past X units" (including "few", "a few", "several")
+        /\b(?:in\s+the\s+)?(?:last|past)\s+#{COUNT}\s+(?:#{TIME_UNITS})\b/i,
+
+        # "(in the) past week/month/year" and "(in the) last/past hour/minute/second/day":
+        # rolling windows ("last week/month/year" stay calendar periods)
+        /\b(?:in\s+the\s+)?(?:(?:last|past)\s+(?:an?\s+)?(?:hour|minute|second|day)|past\s+(?:week|month|year))\b/i,
 
         # "weekend before last" / "the weekend before last"
         /\b(?:the\s+)?weekend\s+before\s+last\b/i,
@@ -81,8 +94,8 @@ class HTM
         # "a few X ago" or "few X ago"
         /\b(?:a\s+)?few\s+(?:#{TIME_UNITS})\s+ago\b/i,
 
-        # "X units ago"
-        /\b\d+\s+(?:#{TIME_UNITS})\s+ago\b/i,
+        # "X units ago" ("3 days ago", "an hour ago", "two weeks ago")
+        /\b#{COUNT}\s+(?:#{TIME_UNITS})\s+ago\b/i,
 
         # "last/this/next weekend"
         /\b(?:last|this|next)\s+weekend\b/i,
@@ -147,6 +160,13 @@ class HTM
         Patterns::TEMPORAL.any? { |pattern| query.match?(pattern) }
       end
 
+      # Parse a whole string as one temporal expression ("last 30 days",
+      # "3 days ago", "March 3, 2025"), without looking for it inside a query
+      #
+      # @param expression [String]
+      # @return [Range, Time, nil] nil when the string is not a time expression
+      def parse(expression) = parse_expression(expression.strip)
+
       private
 
       # Normalize "few" and "a few" to the FEW constant value
@@ -160,6 +180,7 @@ class HTM
           .gsub(/\ba\s+few\b/i, few)
           .gsub(/\bfew\b/i, few)
           .gsub(/\bseveral\b/i, few)
+          .gsub(WRITTEN_COUNT) { |word| parse_number(word).to_s }
       end
 
       # Parse a temporal expression into a timeframe
@@ -169,23 +190,18 @@ class HTM
       #
       def parse_expression(expression)
         return parse_recent if expression.match?(/\b(?:recently|recent)\b/i)
-        return parse_weekends_ago(2) if expression.match?(/\bweekend\s+before\s+last\b/i)
+        return Weekend.ago(2) if expression.match?(/\bweekend\s+before\s+last\b/i)
+        return Weekend.ago(1) if expression.match?(/\blast\s+weekend\b/i)
+        return Weekend.this if expression.match?(/\bthis\s+weekend\b/i)
 
         if (match = expression.match(/\b(\d+|one|two|three|four|five|six|seven|eight|nine|ten|few|a\s+few|several)\s+weekends?\s+ago\b/i))
-          return parse_weekends_ago(parse_number(match[1]))
+          return Weekend.ago(parse_number(match[1]))
         end
 
         return parse_this_week if expression.match?(/\Athis\s+week\z/i)
 
-        normalized    = normalize_few_keywords(expression)
-        chronic_expr  = normalized.gsub(/\bin\s+the\s+/i, '')
-
-        if (last_x = normalized.match(/(?:in\s+the\s+)?(?:last|past)\s+(\d+)\s+(#{Patterns::TIME_UNITS})/i))
-          count, unit = last_x.captures
-          return parse_last_x(count.to_i, unit)
-        end
-
-        chronic_parse_expression(chronic_expr)
+        normalized = normalize_few_keywords(expression)
+        UnitSpan.parse(normalized, week_start: fetch_week_start) || chronic_parse_expression(normalized.gsub(/\bin\s+the\s+/i, ''))
       end
 
       # Parse a number from string (numeric or written word)
@@ -198,17 +214,6 @@ class HTM
         return FEW if ['few', 'a few', 'several'].include?(normalized)
         return WORD_NUMBERS[normalized] if WORD_NUMBERS.key?(normalized)
         normalized.to_i
-      end
-
-      # Parse "N weekends ago" to a Saturday-Sunday range
-      #
-      # @param count [Integer] Number of weekends ago (1 = last weekend)
-      # @return [Range] Time range for that weekend (Saturday 00:00 to Monday 00:00)
-      #
-      def parse_weekends_ago(count)
-        now = Time.now
-        target_saturday = last_saturday_before(now) - ((count - 1) * 7 * 86_400)
-        target_saturday..(target_saturday + (2 * 86_400))
       end
 
       # Recall looks backwards, so Chronic is parsed in past context.
@@ -236,26 +241,6 @@ class HTM
       end
 
       def fetch_week_start = HTM.configuration.week_start
-
-      def last_saturday_before(now)
-        wday = now.wday
-        days_since = (wday - 6) % 7
-        days_since = 7 if days_since.zero? && wday != 6
-        Time.new(now.year, now.month, now.day, 0, 0, 0) - (days_since * 86_400)
-      end
-
-      # Parse "last X units" or "past X units" to a proper range
-      #
-      # @param count [Integer] Number of units
-      # @param unit [String] Time unit (days, hours, etc.)
-      # @return [Range] Time range from count units ago to now
-      #
-      def parse_last_x(count, unit)
-        now = Time.now
-        unit_singular = unit.downcase.sub(/s$/, '')
-        seconds = count * (UNIT_SECONDS[unit_singular] || UNIT_SECONDS['day'])
-        (now - seconds)..now
-      end
 
       # Parse "recently" to a range from FEW days ago to now
       #
@@ -286,3 +271,6 @@ class HTM
     end
   end
 end
+
+require_relative 'timeframe_extractor/unit_span'
+require_relative 'timeframe_extractor/weekend'

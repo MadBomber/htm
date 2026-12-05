@@ -17,7 +17,7 @@ reading its live database and its ActiveRecord models.
 
 ## Database Tables
 
-**Extensions:** paradedb.pg_search, pg_catalog.plpgsql, pg_trgm, vector
+**Extensions:** pg_catalog.plpgsql, pg_trgm, vector
 
 | Table                                       | Kind  | Models | Rows     | Size     | Description                                                                            |
 | ------------------------------------------- | ----- | ------ | -------- | -------- | -------------------------------------------------------------------------------------- |

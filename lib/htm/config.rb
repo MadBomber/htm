@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require 'myway_config'
+require 'yaml'
 require 'logger'
 
 # Define Config class first to establish superclass
@@ -71,11 +72,13 @@ class HTM
     # This replaces manual attr_config and coerce_types declarations
     auto_configure!
 
-    # Custom environment detection: HTM_ENV > RAILS_ENV > RACK_ENV > 'development'
+    # Custom environment detection: HTM_ENV > RAILS_ENV > RACK_ENV > 'development'.
+    # HTM_ENV comes before Anyway's current environment, which anyway_config
+    # sets to Rails.env inside a Rails app.
     class << self
       def env
-        Anyway::Settings.current_environment ||
-          ENV['HTM_ENV'] ||
+        ENV['HTM_ENV'] ||
+          Anyway::Settings.current_environment ||
           ENV['RAILS_ENV'] ||
           ENV['RACK_ENV'] ||
           'development'
@@ -160,8 +163,8 @@ class HTM
       valid = valid_environments.join(', ')
       raise HTM::ConfigurationError,
             "Invalid environment '#{current}'. " \
-            "Valid environments are: #{valid}. " \
-            "Set HTM_ENV to a valid environment or add a '#{current}:' section to your config."
+            "Valid environments are: #{valid} (the sections of HTM's bundled defaults.yml). " \
+            "Set HTM_ENV to one of them."
     end
 
     # Instance method delegates
@@ -224,26 +227,57 @@ class HTM
     # @return [Hash] base_config
     def self.merge_sources(base_config, **)
       source_filter = configuration_sources
-      with_environment(env) do
+      current = env
+      with_environment(current) do
         Anyway.loaders.each do |(id, loader)|
           next if source_filter && !source_filter.include?(id)
 
-          Anyway::Utils.deep_merge!(base_config, symbolize_keys_deep(loader.call(**)))
+          values = id == :xdg ? xdg_settings(current) : loader.call(**)
+          Anyway::Utils.deep_merge!(base_config, symbolize_keys_deep(values))
         end
       end
       base_config
     end
 
     # Runs the block with Anyway::Settings.current_environment set to +env+
+    # and the project file's `defaults:` section merged under its +env+
+    # section (anyway_config's default_environmental_key); both are restored
+    # afterwards, so other anyway_config users in the process are untouched
     #
     # @param env [String]
     # @return [Object] the block's value
     def self.with_environment(env)
-      saved = Anyway::Settings.current_environment
-      Anyway::Settings.current_environment = env
+      settings = Anyway::Settings
+      saved = [settings.current_environment, settings.default_environmental_key]
+      settings.current_environment = env
+      settings.default_environmental_key = 'defaults'
       yield
     ensure
-      Anyway::Settings.current_environment = saved
+      settings.current_environment, settings.default_environmental_key = saved
+    end
+
+    # The XDG user file's settings for +env+ (see .file_settings); {} without one
+    #
+    # @param env [String]
+    # @return [Hash]
+    def self.xdg_settings(env)
+      path = active_xdg_config_file or return {}
+
+      file_settings(YAML.load_file(path, aliases: true, permitted_classes: [Symbol]) || {}, env)
+    end
+
+    # A config file's settings for +env+, read the same way for every file:
+    # its `defaults:` section overlaid with its +env+ section; a file with
+    # neither a `defaults:` nor an environment section is flat settings
+    #
+    # @param data [Hash] the parsed file
+    # @param env [String, Symbol]
+    # @return [Hash] Symbol-keyed settings
+    def self.file_settings(data, env)
+      data = symbolize_keys_deep(data)
+      return data unless data.key?(:defaults) || valid_environments.any? { data.key?(it.to_sym) }
+
+      Anyway::Utils.deep_merge!(data[:defaults] || {}, data[env.to_sym] || {})
     end
 
     def self.active_xdg_config_file

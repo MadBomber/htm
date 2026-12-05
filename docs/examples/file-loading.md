@@ -2,7 +2,7 @@
 
 This example demonstrates loading markdown files into HTM's long-term memory with automatic chunking, YAML frontmatter extraction, and source tracking.
 
-**Source:** [`examples/file_loader_usage.rb`](https://github.com/madbomber/htm/blob/main/examples/file_loader_usage.rb)
+**Source:** [`examples/04_file_loader_usage.rb`](https://github.com/madbomber/htm/blob/main/examples/04_file_loader_usage.rb)
 
 ## Overview
 
@@ -12,29 +12,34 @@ The file loading example shows:
 - Loading directories with glob patterns
 - YAML frontmatter extraction
 - Querying nodes from loaded files
-- Re-sync behavior for changed files
+- Re-sync behavior (unchanged files are skipped) and forced reloads
 - Unloading files from memory
 
 ## Running the Example
 
 ```bash
-export HTM_DATABASE__URL="postgresql://user@localhost:5432/htm_development"
-ruby examples/file_loader_usage.rb
+ruby examples/04_file_loader_usage.rb
+# or, with the other standalone examples
+asgard examples all
 ```
+
+The example writes two sample markdown files (one with YAML frontmatter, one without) to a temporary directory, loads them, and unloads both and removes the directory at the end.
 
 ## Code Walkthrough
 
 ### Loading a Single File
 
 ```ruby
-htm = HTM.new(robot_name: "FileLoaderDemo")
+htm = HTM.new(robot_name: "FileLoaderDemo", working_memory_size: 128_000)
 
 # Load a markdown file
-result = htm.load_file("docs/guide.md")
+result = htm.load_file(doc1_path)
 # => {
+#   file_path: ".../postgresql_guide.md",
 #   file_source_id: 1,
-#   chunks_created: 5,
+#   chunks_created: 1,
 #   chunks_updated: 0,
+#   chunks_deleted: 0,
 #   skipped: false
 # }
 ```
@@ -60,7 +65,7 @@ Content starts here...
 Access frontmatter via FileSource:
 
 ```ruby
-source = HTM::Models::FileSource.find(result[:file_source_id])
+source = HTM::Models::FileSource[result[:file_source_id]]
 source.title            # => "PostgreSQL Guide"
 source.author           # => "HTM Team"
 source.frontmatter_tags # => ["database", "postgresql"]
@@ -70,25 +75,27 @@ source.frontmatter      # => { "title" => "...", ... }
 ### Loading a Directory
 
 ```ruby
-# Load all markdown files
-results = htm.load_directory("docs/", pattern: "**/*.md")
+# Load the markdown files in the demo directory (the default pattern is "**/*.md")
+results = htm.load_directory(temp_dir, pattern: '*.md')
 # => [
-#   { file_path: "docs/guide.md", chunks_created: 3, ... },
-#   { file_path: "docs/api.md", chunks_created: 5, ... }
+#   { file_path: ".../postgresql_guide.md", skipped: true, ... },  # already loaded
+#   { file_path: ".../ruby_intro.md", chunks_created: 1, ... }
 # ]
 
-# Load with specific pattern
-results = htm.load_directory("docs/guides/", pattern: "*.md")
+results.each do |r|
+  status = r[:skipped] ? 'skipped' : "#{r[:chunks_created]} chunks"
+  puts "   - #{File.basename(r[:file_path])}: #{status}"
+end
 ```
 
 ### Querying Loaded Files
 
 ```ruby
 # Get all nodes from a specific file
-nodes = htm.nodes_from_file("docs/guide.md")
+nodes = htm.nodes_from_file(doc1_path)
 
-nodes.each do |node|
-  puts "#{node.id}: #{node.content[0..50]}..."
+nodes.each_with_index do |node, idx|
+  puts "   [#{idx}] #{node.content[0..50].gsub("\n", " ")}..."
 end
 ```
 
@@ -97,28 +104,26 @@ end
 HTM tracks file modification times for efficient updates:
 
 ```ruby
-# First load - creates chunks
-htm.load_file("docs/guide.md")
-# => { skipped: false, chunks_created: 5 }
-
 # Second load - skipped (unchanged)
-htm.load_file("docs/guide.md")
-# => { skipped: true }
+htm.load_file(doc1_path)
+# => { skipped: true, chunks_created: 0, ... }
 
-# After editing file - re-syncs
-htm.load_file("docs/guide.md")
-# => { skipped: false, chunks_updated: 2, chunks_created: 1 }
-
-# Force reload
-htm.load_file("docs/guide.md", force: true)
+# Force reload - re-syncs even though nothing changed
+htm.load_file(doc1_path, force: true)
+# => { skipped: false, chunks_updated: ..., ... }
 ```
+
+After a file changes, `load_file` re-syncs it without `force:`: new chunks are created, unchanged chunks kept, and removed chunks soft-deleted (`chunks_created`, `chunks_updated`, `chunks_deleted`).
+
 
 ### Unloading Files
 
 ```ruby
 # Soft delete all chunks from a file
-count = htm.unload_file("docs/guide.md")
-puts "Removed #{count} chunks"
+count = htm.unload_file(doc2_path)
+puts "   Chunks soft-deleted: #{count}"
+
+htm.nodes_from_file(doc2_path).size  # => 0
 ```
 
 ## Chunking Configuration
@@ -140,37 +145,51 @@ export HTM_CHUNKING__CHUNK_OVERLAP=50
 ## Expected Output
 
 ```
-HTM File Loader Example
-============================================================
+==============================
+== HTM File Loader Example ==
+==============================
 
-1. Configuring HTM with LM Studio provider...
-   Configured with LM Studio provider
+Environment: examples
+Database: htm_examples
+Job Backend: inline
+
+1. Configuring HTM...
+   Embeddings: lms (text-embedding-nomic-embed-text-v1.5)
+   Tags:       lms (google/gemma-3-4b)
 
 2. Initializing HTM...
    Robot: FileLoaderDemo (ID: 1)
 
 3. Creating sample markdown files...
-   Created: /tmp/htm_demo/postgresql_guide.md
-   Created: /tmp/htm_demo/ruby_intro.md
+   Created: /var/folders/.../htm_file_loader_demo.../postgresql_guide.md
+   Created: /var/folders/.../htm_file_loader_demo.../ruby_intro.md
 
 4. Loading single file with frontmatter...
    File: postgresql_guide.md
    Source ID: 1
-   Chunks created: 3
+   Chunks created: 1
+   Skipped: false
    Frontmatter title: PostgreSQL Guide
    Frontmatter author: HTM Team
    Frontmatter tags: database, postgresql
 
 5. Loading directory...
+   Directory: /var/folders/.../htm_file_loader_demo...
    Files processed: 2
    - postgresql_guide.md: skipped
-   - ruby_intro.md: 2 chunks
+   - ruby_intro.md: 1 chunks
 
 ...
 
+10. Cleaning up...
+    Removed temporary files
+
 ============================================================
 Example completed successfully!
+...
 ```
+
+The providers, models, ids and chunk counts depend on your configuration and database.
 
 ## Command Line
 

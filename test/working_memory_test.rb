@@ -87,13 +87,21 @@ class WorkingMemoryTest < Minitest::Test
 
     evicted = @wm.evict_to_make_space(200)
 
-    # The algorithm uses combined LFU + LRU scoring
-    # With significantly different access counts, low access should be evicted
-    evicted.map { |e| e[:key] }
-    # At least one node should be evicted
-    assert evicted.any?, "Expected at least one node to be evicted"
-    # The evicted node should free enough tokens
+    # Combined LFU + LRU score: the rarely used node goes, the hot one stays
+    assert_equal(["node2"], evicted.map { it[:key] })
     assert @wm.has_space?(200), "Expected space for 200 tokens after eviction"
+  end
+
+  def test_evict_prefers_least_recently_accessed_at_equal_access_count
+    two_hours_ago = Time.now - 7200
+    @wm.add_entry("stale", HTM::WorkingMemory::Entry.new(value: "content 1", token_count: 300, access_count: 3,
+                                                         last_accessed: two_hours_ago, added_at: two_hours_ago,
+                                                         origin: :local))
+    @wm.add("fresh", "content 2", token_count: 300, access_count: 3)
+
+    evicted = @wm.evict_to_make_space(200)
+
+    assert_equal(["stale"], evicted.map { it[:key] })
   end
 
   def test_assemble_context_recent
@@ -167,7 +175,8 @@ class WorkingMemoryTest < Minitest::Test
 
   def test_add_entry_with_recalled_entry
     row = { 'content' => "recalled content", 'token_count' => 10, 'access_count' => 5, 'last_accessed' => nil }
-    @wm.add_entry(1, HTM::WorkingMemory::Entry.recalled(row))
+    # A String key: Integer keys are node ids, labeled from the database
+    @wm.add_entry("recalled", HTM::WorkingMemory::Entry.recalled(row))
 
     assert_equal 1, @wm.node_count
     assert_equal 10, @wm.token_count

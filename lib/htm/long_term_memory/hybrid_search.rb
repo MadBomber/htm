@@ -164,6 +164,9 @@ class HTM
             SQL
           end
 
+          # The nodes carrying the most query tags (live links and tags only),
+          # best first, so the LIMIT keeps the strongest tag matches
+          #
           # @return [String, nil] the tag_candidates CTE; nil without tags
           def tag_candidates_cte
             return unless tags?
@@ -175,9 +178,12 @@ class HTM
                 JOIN node_tags nt ON nt.node_id = n.id
                 JOIN tags t ON t.id = nt.tag_id
                 WHERE n.deleted_at IS NULL
+                AND nt.deleted_at IS NULL
+                AND t.deleted_at IS NULL
                 AND t.name IN (#{tag_literals})
                 #{additional_sql_n}
                 GROUP BY n.id
+                ORDER BY tag_match_count DESC, n.id
                 LIMIT #{candidate_limit}
               )
             SQL

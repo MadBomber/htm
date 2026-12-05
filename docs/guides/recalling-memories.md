@@ -18,10 +18,12 @@ memories = htm.recall(
 memories.each do |memory|
   puts memory['content']
   puts "Similarity: #{memory['similarity']}"
-  puts "Created: #{memory['created_at']}"
+  puts "Happened: #{memory['occurred_at']}"
   puts
 end
 ```
+
+Without `raw: true`, `recall` returns the content strings. Every memory found is also loaded into the robot's working memory.
 
 <svg viewBox="0 0 900 700" xmlns="http://www.w3.org/2000/svg" style="background: transparent;">
   <!-- Title -->
@@ -48,7 +50,7 @@ end
   <!-- Step 3: Database Search -->
   <rect x="530" y="70" width="200" height="80" fill="rgba(156, 39, 176, 0.2)" stroke="#9C27B0" stroke-width="2" rx="5"/>
   <text x="630" y="95" text-anchor="middle" fill="#9C27B0" font-size="14" font-weight="bold">3. Search Database</text>
-  <text x="630" y="120" text-anchor="middle" fill="#B0B0B0" font-size="10">Vector + Temporal</text>
+  <text x="630" y="120" text-anchor="middle" fill="#B0B0B0" font-size="10">Vector + Event time</text>
   <text x="630" y="135" text-anchor="middle" fill="#B0B0B0" font-size="10">+ Full-text</text>
 
   <!-- Search Strategy Branches -->
@@ -68,14 +70,14 @@ end
   <rect x="350" y="210" width="200" height="120" fill="rgba(76, 175, 80, 0.15)" stroke="#4CAF50" stroke-width="2" rx="3"/>
   <text x="450" y="235" text-anchor="middle" fill="#4CAF50" font-size="12" font-weight="bold">Full-Text Search</text>
   <text x="370" y="260" fill="#B0B0B0" font-size="10">PostgreSQL GIN</text>
-  <text x="370" y="280" fill="#B0B0B0" font-size="10">ts_query matching</text>
+  <text x="370" y="280" fill="#B0B0B0" font-size="10">tsquery + pg_trgm</text>
   <text x="370" y="300" fill="#B0B0B0" font-size="10">Keyword matching</text>
   <text x="450" y="320" text-anchor="middle" fill="#4CAF50" font-size="9">~30ms</text>
 
   <!-- Hybrid Search -->
   <rect x="600" y="210" width="200" height="120" fill="rgba(156, 39, 176, 0.15)" stroke="#9C27B0" stroke-width="2" rx="3"/>
   <text x="700" y="235" text-anchor="middle" fill="#9C27B0" font-size="12" font-weight="bold">Hybrid Search</text>
-  <text x="620" y="260" fill="#B0B0B0" font-size="10">Both searches</text>
+  <text x="620" y="260" fill="#B0B0B0" font-size="10">Vector + text + tags</text>
   <text x="620" y="280" fill="#B0B0B0" font-size="10">RRF scoring</text>
   <text x="620" y="300" fill="#B0B0B0" font-size="10">Best results</text>
   <text x="700" y="320" text-anchor="middle" fill="#FFC107" font-size="9">~120ms</text>
@@ -108,7 +110,7 @@ end
   <text x="70" y="580" fill="#B0B0B0" font-size="9">✓ Temporal filtering</text>
   <text x="70" y="600" fill="#B0B0B0" font-size="9">✓ Semantic search</text>
   <text x="70" y="620" fill="#B0B0B0" font-size="9">✓ Keyword matching</text>
-  <text x="70" y="640" fill="#B0B0B0" font-size="9">✓ Importance ranking</text>
+  <text x="70" y="640" fill="#B0B0B0" font-size="9">✓ Tag matching</text>
 
   <!-- Performance -->
   <rect x="650" y="540" width="200" height="110" fill="rgba(255, 193, 7, 0.1)" stroke="#FFC107" stroke-width="1" rx="3"/>
@@ -161,24 +163,46 @@ Superseded, merged and archived states are left out of results. Pass `include_hi
 ### Natural Language Timeframes
 
 ```ruby
-# Last 24 hours (default if unparseable)
+# Today (midnight to now)
 htm.recall("...", timeframe: "today")
 
 # Yesterday
 htm.recall("...", timeframe: "yesterday")
 
-# Last week
+# Last calendar week / this week so far (week_start sets the first day)
 htm.recall("...", timeframe: "last week")
+htm.recall("...", timeframe: "this week")
 
-# Last N days
+# Last N units, ending now ("in the" is optional)
 htm.recall("...", timeframe: "last 7 days")
-htm.recall("...", timeframe: "last 30 days")
+htm.recall("...", timeframe: "in the past 30 days")
+htm.recall("...", timeframe: "past 24 hours")
 
-# This month
+# The whole day, hour, week or month N units back
+htm.recall("...", timeframe: "3 days ago")
+htm.recall("...", timeframe: "a month ago")
+
+# A date or an ISO8601 range (a date side covers its whole day)
+htm.recall("...", timeframe: "2026-03-01")
+htm.recall("...", timeframe: "2026-03-01..2026-03-31")
+
+# This month / last month
 htm.recall("...", timeframe: "this month")
-
-# Last month
 htm.recall("...", timeframe: "last month")
+
+# The last few (3) days
+htm.recall("...", timeframe: "recently")
+```
+
+A string HTM does not recognize (for example `"all time"` or `"2026-02-30"`) raises `HTM::ValidationError`; to search all time, leave `timeframe` out. `HTM::Timeframe.normalize("...")` shows the range a phrasing produces.
+
+### Extracting the Timeframe from the Query
+
+With `timeframe: :auto`, HTM reads the time expression out of the topic and searches for the rest:
+
+```ruby
+htm.recall("what did we discuss last week about PostgreSQL", timeframe: :auto)
+# timeframe: last week, query: "what did we discuss about PostgreSQL"
 ```
 
 ### Explicit Time Ranges
@@ -209,12 +233,18 @@ htm.recall(
   "bug fixes",
   timeframe: three_days_ago..Time.now
 )
+
+# A Date, Time or DateTime means that whole day
+htm.recall("standup notes", timeframe: Date.new(2026, 3, 3))
+
+# An Array means any of several windows
+htm.recall("meetings", timeframe: [Date.new(2026, 3, 2), Date.new(2026, 3, 6)])
 ```
 
 !!! tip "Choosing Timeframes"
     - Use **narrow timeframes** (days/weeks) for recent context
     - Use **wide timeframes** (months/years) for historical facts
-    - Use **"all time"** for searching unchanging facts or decisions
+    - **Leave out `timeframe:`** when searching unchanging facts or decisions
 
 ## Search Strategies
 
@@ -277,9 +307,9 @@ memories = htm.recall(
 
 **How it works**:
 
-1. Tokenizes your query into keywords
-2. Uses PostgreSQL's `ts_vector` and `ts_query` for matching
-3. Returns results ranked by text relevance
+1. Turns your query into stemmed terms with `plainto_tsquery('english', ...)`; a memory matches when its `tsvector` contains every term
+2. Adds fuzzy matches from `pg_trgm` trigram similarity (at least 0.1) for typos and partial words
+3. Returns results ranked by `rank`: keyword matches score `1.0 + ts_rank`, so they always come before trigram matches (scored by similarity); `match_type` says which kind each row is
 
 **Best for**:
 
@@ -291,18 +321,18 @@ memories = htm.recall(
 **Example**:
 
 ```ruby
-# Will only find memories containing "JWT"
+# Keyword matches need both "JWT" and "authentication" (stemmed)
 memories = htm.recall(
   "JWT authentication",
   strategy: :fulltext
 )
 
-# Finds: "JWT token validation", "Implemented JWT auth"
-# Misses: "Token-based authentication" (no keyword match)
+# Finds: "JWT authentication flow", "Implemented JWT auth for authenticated users"
+# Misses: "Token-based login" (no keyword or close trigram match)
 ```
 
 !!! note "Ranking Scores"
-    Full-text search returns a `rank` score. Higher values indicate better keyword matches.
+    Full-text search returns a `rank` score. Higher values indicate better keyword matches; values of 1.0 and above are keyword matches, values below 1.0 are trigram matches.
 
 ### Hybrid Search (Best of Both)
 
@@ -319,9 +349,11 @@ memories = htm.recall(
 
 **How it works**:
 
-1. Runs full-text, tag and vector searches, each over all memories
+1. Runs full-text, tag and vector searches, each over all memories (the query's tags are extracted by the tag LLM)
 2. Ranks each result list on its own score
 3. Merges the lists with Reciprocal Rank Fusion: a memory found by more than one search ranks above one found by a single search
+
+Raw rows carry `rrf_score`, `similarity` (0.0 when the vector search did not find the row), `text_rank`, `matched_tags`, `tag_depth_score`, the per-search ranks `vector_rank`, `fulltext_rank` and `tag_rank`, and `sources` (which searches found it).
 
 **Best for**:
 
@@ -336,7 +368,7 @@ memories = htm.recall(
 # Combines keyword matching with semantic understanding
 memories = htm.recall(
   "scaling our PostgreSQL database",
-  timeframe: "last quarter",
+  timeframe: "this year",
   strategy: :hybrid
 )
 
@@ -346,7 +378,7 @@ memories = htm.recall(
 ```
 
 !!! tip "When to Use Hybrid"
-    Hybrid is the recommended default strategy. It provides good results across different query types without needing to choose between vector and full-text.
+    Hybrid is the recommended strategy for most queries. It provides good results across different query types without needing to choose between vector and full-text. (`recall` itself defaults to `:fulltext`, which needs no LLM call.)
 
 ## Search Strategy Comparison
 
@@ -372,7 +404,7 @@ htm.recall("PostgreSQL query optimization", timeframe: "last year")
 
 ```ruby
 # Too wide: Includes outdated information
-htm.recall("current project status", timeframe: "last 5 years")
+htm.recall("current project status", timeframe: "in the last 5 years")
 
 # Right size: Recent context
 htm.recall("current project status", timeframe: "last week")
@@ -437,7 +469,7 @@ Metadata filtering uses PostgreSQL's JSONB containment operator (`@>`), which me
 
 ## Combining Search with Filters
 
-While `recall` handles timeframes, topics, and metadata, you can filter results further:
+While `recall` handles timeframes, topics, metadata, epistemic status and confidence in the database, you can filter the raw rows further. Raw rows carry `id`, `content`, `access_count`, `created_at`, `occurred_at`, `token_count`, the strategy's scores, and `epistemic_status`, `confidence`, `evidence` and `conflicts`; they do not include `metadata` (filter on it with `metadata:`). All robots share one memory, so rows have no robot field.
 
 ```ruby
 # Recall memories with full data
@@ -446,19 +478,32 @@ memories = htm.recall(
   timeframe: "last month",
   strategy: :hybrid,
   limit: 50,
-  raw: true  # Get full node hashes
+  metadata: { priority: "high" },  # Filter by metadata in the query
+  raw: true                        # Get full node hashes
 )
 
-# Filter by metadata
-high_priority = memories.select { |m| m['metadata']&.dig('priority') == 'high' }
+# Filter by when it happened (Time values)
+recent = memories.select { |m| m['occurred_at'] > Time.now - 7*24*3600 }
 
-# Filter by robot
-my_memories = memories.select { |m| m['robot_id'] == htm.robot_id }
+# Keep memories found by more than one hybrid search
+corroborated = memories.select { |m| m['sources'].size > 1 }
 
-# Filter by date
-recent = memories.select do |m|
-  Time.parse(m['created_at']) > Time.now - 7*24*3600
-end
+# Leave out memories something newer contradicts
+uncontested = memories.select { |m| m['conflicts'].empty? }
+```
+
+## Relevance Scoring
+
+`with_relevance: true` adds a `relevance` score (0 to 10) and the node's `tags` to each row and orders by it. The score weighs semantic similarity, tag overlap with `query_tags:`, recency and access frequency (weights under `relevance:` in the [configuration](configuration.md)). Candidates come from vector search for `strategy: :vector` or `:hybrid`, from full-text search otherwise.
+
+```ruby
+htm.recall(
+  "connection pooling",
+  strategy: :vector,
+  with_relevance: true,
+  query_tags: ["database:postgresql"],
+  raw: true
+).each { |m| puts "#{m['relevance'].round(2)} #{m['content']}" }
 ```
 
 ## Advanced Query Patterns
@@ -574,8 +619,7 @@ def recall_time_weighted(htm, topic, timeframe: nil, recency_weight: 0.3)
   # Calculate time-weighted score
   now = Time.now
   memories.each do |m|
-    created = Time.parse(m['created_at'])
-    age_days = (now - created) / (24 * 3600)
+    age_days = (now - m['occurred_at']) / (24 * 3600)
 
     # Decay factor: newer is better
     recency_score = Math.exp(-age_days / 30.0)  # 30-day half-life
@@ -662,15 +706,24 @@ When using `raw: true`, each memory returned by `recall` has these fields:
 
 ```ruby
 memory = {
-  'id' => 123,                           # Database ID
-  'content' => "Decision text...",       # The memory content
-  'created_at' => "2024-01-15 10:30:00", # Timestamp
-  'token_count' => 150,                  # Token count
-  'metadata' => { 'priority' => 'high' }, # JSONB metadata
-  'similarity' => 0.85                   # Similarity score (vector/hybrid)
-  # or 'rank' for fulltext
+  'id' => 123,                              # Database ID
+  'content' => "Decision text...",          # The memory content
+  'access_count' => 4,                      # Times recalled
+  'created_at' => 2026-01-15 10:30:00 UTC,  # When HTM stored it (Time)
+  'occurred_at' => 2026-01-14 09:00:00 UTC, # When it happened (Time)
+  'token_count' => 150,                     # Token count
+  'epistemic_status' => 'asserted',         # How it is known
+  'confidence' => nil,                      # 0.0-1.0, nil when unrated
+  'evidence' => [],                         # Nodes it rests on
+  'conflicts' => [],                        # Nodes that contradict it
+  # Strategy scores:
+  'similarity' => 0.85                      # :vector
+  # 'rank', 'match_type'                    # :fulltext
+  # 'rrf_score', 'similarity', 'text_rank', 'matched_tags', 'sources', ...  # :hybrid
 }
 ```
+
+With `include_history: true`, earlier states also carry a `history_note`.
 
 When using `raw: false` (default), `recall` returns just the content strings:
 
@@ -682,13 +735,13 @@ memories = htm.recall("database")
 ### Processing Results
 
 ```ruby
-memories = htm.recall("errors", timeframe: "last month", raw: true)
+memories = htm.recall("errors", timeframe: "last month", strategy: :vector, raw: true)
 
 # Sort by similarity
 by_similarity = memories.sort_by { |m| -m['similarity'].to_f }
 
-# Group by metadata category
-by_category = memories.group_by { |m| m['metadata']&.dig('category') }
+# Group by how each memory is known
+by_status = memories.group_by { |m| m['epistemic_status'] }
 
 # Extract just the content
 content = memories.map { |m| m['content'] }
@@ -709,7 +762,7 @@ Find recent errors and their solutions:
 # Find recent errors
 errors = htm.recall(
   "error exception failure",
-  timeframe: "last 7 days",
+  timeframe: "in the last 7 days",
   strategy: :fulltext,
   limit: 20,
   raw: true
@@ -741,14 +794,16 @@ decisions = htm.recall(
   raw: true
 )
 
-# Sort chronologically
-timeline = decisions.sort_by { |d| d['created_at'] }
+# Sort chronologically by when each decision happened
+timeline = decisions.sort_by { |d| d['occurred_at'] }
 
 puts "Decision timeline:"
 timeline.each do |decision|
-  puts "#{decision['created_at']}: #{decision['content'][0..100]}..."
+  puts "#{decision['occurred_at']}: #{decision['content'][0..100]}..."
 end
 ```
+
+For how one memory changed over time (superseded, merged or archived states), use `htm.timeline(id_or_query)`; see [Memory Timelines](timeline.md).
 
 ### Use Case 3: Knowledge Aggregation
 
@@ -756,20 +811,10 @@ Gather all knowledge about a topic:
 
 ```ruby
 def gather_knowledge(htm, topic)
-  # Gather all memories about a topic
-  all_memories = htm.recall(
-    topic,
-    strategy: :hybrid,
-    limit: 100,
-    raw: true
-  )
-
-  # Group by metadata category
-  {
-    facts: all_memories.select { |m| m['metadata']&.dig('category') == 'fact' },
-    decisions: all_memories.select { |m| m['metadata']&.dig('category') == 'decision' },
-    code_examples: all_memories.select { |m| m['metadata']&.dig('category') == 'code' }
-  }
+  # One metadata-filtered recall per category
+  %w[fact decision code].to_h do |category|
+    [category, htm.recall(topic, strategy: :hybrid, limit: 100, metadata: { category: category })]
+  end
 end
 
 knowledge = gather_knowledge(htm, "PostgreSQL")
@@ -780,13 +825,14 @@ knowledge = gather_knowledge(htm, "PostgreSQL")
 Recall recent conversation:
 
 ```ruby
-def get_conversation_context(htm, session_id, turns: 5)
-  # Get recent conversation turns by tag
+def get_conversation_context(htm, topic, session_id, turns: 5)
+  # Recent turns remembered with metadata: { session_id: ... }
   htm.recall(
-    "session:#{session_id}",
-    timeframe: "last 24 hours",
-    strategy: :fulltext,
-    limit: turns * 2,  # user + assistant messages
+    topic,
+    timeframe: "in the last 24 hours",
+    time_axis: :recorded,              # when the turns were stored
+    metadata: { session_id: session_id },
+    limit: turns * 2,                  # user + assistant messages
     raw: true
   ).sort_by { |m| m['created_at'] }
    .last(turns * 2)
@@ -807,7 +853,7 @@ Times vary based on database size and query complexity.
 
 ```ruby
 # Slow: Wide timeframe + high limit
-htm.recall("...", timeframe: "last 5 years", limit: 1000)
+htm.recall("...", timeframe: "in the last 5 years", limit: 1000)
 
 # Fast: Narrow timeframe + reasonable limit
 htm.recall("...", timeframe: "last week", limit: 20)
@@ -815,7 +861,7 @@ htm.recall("...", timeframe: "last week", limit: 20)
 
 ### Caching Results
 
-For repeated queries:
+Long-term memory already caches search results: `HTM.new(db_cache_size: 1000, db_cache_ttl: 300)` are the defaults (`db_cache_size: 0` turns the cache off), and forgetting or restoring a memory clears it. For an application-level cache of whole `recall` calls:
 
 ```ruby
 class CachedRecall
@@ -825,14 +871,14 @@ class CachedRecall
     @cache_ttl = cache_ttl
   end
 
-  def recall(**args)
-    cache_key = args.hash
+  def recall(topic, **args)
+    cache_key = [topic, args].hash
 
     if cached = @cache[cache_key]
       return cached[:results] if Time.now - cached[:time] < @cache_ttl
     end
 
-    results = @htm.recall(**args)
+    results = @htm.recall(topic, **args)
     @cache[cache_key] = { results: results, time: Time.now }
     results
   end

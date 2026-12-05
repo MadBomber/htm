@@ -61,6 +61,7 @@ A `~` before the date means the date was read from the content rather than given
 When evidence settles an inference or a hypothesis, confirm it:
 
 ```ruby
+said = htm.remember("Alice told us she lives in Berlin now")
 htm.confirm(guess, evidence: [said], reason: "Alice told us", confidence: 0.95)
 # => { node_id: 88, epistemic_status: "asserted", prior_status: "inferred", confidence: 0.95, evidence: [91] }
 ```
@@ -126,7 +127,7 @@ See the [MCP Server guide](mcp-server.md#confirm).
 
 Migration `00014` adds the columns and backfills them:
 
-- Propositions (formerly `metadata.is_proposition`) and file chunks become `extracted`, and the `is_proposition` key is removed. Existing `derived_from` links get `process: 'proposition_job'`.
+- Propositions (nodes marked `metadata.is_proposition`) and file chunks become `extracted`, and the `is_proposition` key is removed. Existing `derived_from` links get `process: 'proposition_job'`.
 - Archive digests and memories rewritten by a merge become `inferred`. Each digest is linked `derived_from` the memories it archived.
 
 ## See also

@@ -56,6 +56,13 @@ The pub/sub channel used for real-time synchronization
 Name of the robot group
 - **`@return`** [String]
 
+## Public Class Methods
+### `refill(htm)` <a id="method-c-refill"></a> <a id="refill-class_method"></a>
+Loads the nodes the database marks as in a member's working memory into its
+in-memory working memory (within its token budget)
+- **`@param`** `htm` [HTM] A member's HTM instance
+- **`@return`** [Integer] Nodes now in its working memory
+
 ## Public Instance Methods
 ### `active?(robot_name)` <a id="method-i-active-3F"></a> <a id="active?-instance_method"></a>
 - **`@return`** [Boolean] true if robot_name is an active member
@@ -133,6 +140,12 @@ group.add_passive('agent-2')
 Maximum token budget for working memory
 - **`@return`** [Integer]
 
+### `member(robot_name)` <a id="method-i-member"></a> <a id="member-instance_method"></a>
+A member's HTM instance, for its in-memory working memory.
+- **`@param`** `robot_name` [String]
+- **`@raise`** [ArgumentError] if robot_name is not a member
+- **`@return`** [HTM]
+
 ### `member?(robot_name)` <a id="method-i-member-3F"></a> <a id="member?-instance_method"></a>
 - **`@return`** [Boolean] true if robot_name is an active or passive member
 
@@ -205,11 +218,12 @@ Synchronizes all members to a consistent state.
 ### `sync_robot(robot_name)` <a id="method-i-sync_robot"></a> <a id="sync_robot-instance_method"></a>
 Synchronizes a specific robot to match the group's shared working memory.
 
-Copies working memory flags from other members to the specified robot,
-ensuring it has access to all shared context.
+Copies working memory flags from other members to the specified robot, then
+loads those nodes into its in-memory working memory, ensuring it has access to
+all shared context.
 - **`@param`** `robot_name` [String] Name of the robot to synchronize
 - **`@raise`** [ArgumentError] if robot_name is not a member
-- **`@return`** [Integer] Number of nodes synchronized
+- **`@return`** [Integer] Number of nodes newly flagged in the database
 
 ### `sync_stats()` <a id="method-i-sync_stats"></a> <a id="sync_stats-instance_method"></a>
 - **`@return`** [Hash] Copy of { nodes_synced:, evictions_synced: }

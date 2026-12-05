@@ -1,12 +1,16 @@
 # frozen_string_literal: true
 
+require 'yaml'
+
 class HTM
   class Config
     # Type coercion run when the config loads: nested values from env vars
-    # and YAML arrive as Strings or Hashes and are turned into the types
-    # the rest of HTM reads
+    # (HTM_PROPOSITION__MIN_WORDS=3) arrive as Strings and provider sections
+    # from YAML as Hashes. Every nested setting whose bundled default
+    # (lib/htm/config/defaults.yml) is an Integer, Float or boolean is turned
+    # into that type, so the rest of HTM never compares an Integer with "3".
     module Coercion
-      # String spellings accepted for nested boolean env vars
+      # String spellings accepted for boolean settings
       BOOLEAN_STRINGS = {
         'true' => true, '1' => true, 'yes' => true, 'on' => true,
         'false' => false, '0' => false, 'no' => false, 'off' => false
@@ -15,32 +19,96 @@ class HTM
       # Provider sections that hold credentials
       PROVIDER_SECTIONS = %i[openai anthropic gemini azure lms apfel huggingface openrouter bedrock deepseek].freeze
 
-      # Database settings that must be Integers
-      DATABASE_INTEGERS = %i[port pool_size timeout statement_timeout].freeze
+      # A nested setting with a typed default: the sections leading to it,
+      # its key and its bundled default
+      TypedSetting = Data.define(:path, :key, :default) do
+        # @return [String] the env var that sets it, e.g. HTM_PROPOSITION__MIN_WORDS
+        def env_var = "HTM_#{[*path, key].map(&:upcase).join('__')}"
 
-      # @param value [Object] a setting value
-      # @return [Integer, Object] the value as an Integer, or nil/Integer values unchanged
-      def self.to_integer(value) = value.nil? || value.is_a?(Integer) ? value : value.to_i
+        # @param value [Object] the configured value
+        # @return [Object] value as the default's type; non-Strings unchanged
+        # @raise [ArgumentError] for a String that is not of that type
+        def convert(value)
+          return value unless value.is_a?(String)
 
-      # @param value [Object] a setting value
-      # @return [Boolean, Object] true/false for a known boolean spelling, else the value unchanged
-      def self.to_boolean(value)
-        return value unless value.is_a?(String)
+          text = value.strip
+          case default
+          when Integer then Integer(text, 10)
+          when Float   then Float(text)
+          else Coercion::BOOLEAN_STRINGS.fetch(text.downcase) { raise ArgumentError, "not a boolean: #{value.inspect}" }
+          end
+        end
 
-        BOOLEAN_STRINGS.fetch(value.strip.downcase, value)
+        # Convert this setting in +config+, when its section exists
+        #
+        # @param config [HTM::Config]
+        # @return [void]
+        # @raise [HTM::ConfigurationError] naming the env var when the value is not of the setting's type
+        def apply_to(config)
+          section = Coercion.section_at(config, path) or return
+
+          Coercion.convert_in_place(section, key, method(:convert))
+        rescue ArgumentError, TypeError => e
+          raise HTM::ConfigurationError, "#{env_var} must be #{type_name} like #{default.inspect} (#{e.message})"
+        end
+
+        # @return [String] "an Integer", "a Float" or "a boolean"
+        def type_name
+          case default
+          when Integer then "an Integer"
+          when Float then "a Float"
+          else "a boolean"
+          end
+        end
+      end
+
+      # Every nested setting whose default is an Integer, Float or boolean
+      #
+      # @param defaults [Hash] the bundled defaults section (String keys)
+      # @param path [Array<Symbol>] sections above +defaults+
+      # @return [Array<TypedSetting>]
+      def self.typed_settings(defaults, path = [])
+        defaults.flat_map do |name, default|
+          key = name.to_sym
+          case default
+          when Hash then typed_settings(default, [*path, key])
+          when Integer, Float, true, false then path.empty? ? [] : [TypedSetting.new(path:, key:, default:)]
+          else []
+          end
+        end
+      end
+
+      # The bundled defaults' typed nested settings, read once
+      #
+      # @param defaults_path [String] lib/htm/config/defaults.yml
+      # @return [Array<TypedSetting>]
+      def self.bundled_typed_settings(defaults_path)
+        @bundled_typed_settings ||= typed_settings(
+          YAML.load_file(defaults_path, aliases: true, permitted_classes: [Symbol]).fetch('defaults')
+        ).freeze
       end
 
       # Replace a section value with its converted form, leaving the section
       # untouched when conversion changes nothing (so absent keys stay absent)
       #
-      # @param section [MywayConfig::ConfigSection]
+      # @param section [MywayConfig::ConfigSection, Hash]
       # @param key [Symbol]
-      # @param converter [#call] e.g. Coercion.method(:to_integer)
+      # @param converter [#call] e.g. setting.method(:convert)
       # @return [void]
       def self.convert_in_place(section, key, converter)
         value = section[key]
         converted = converter.call(value)
         section[key] = converted unless converted.equal?(value)
+      end
+
+      # The section at +path+ below +config+, or nil when one is missing
+      #
+      # @param config [HTM::Config]
+      # @param path [Array<Symbol>] e.g. [:robots, :archivist]
+      # @return [MywayConfig::ConfigSection, Hash, nil]
+      def self.section_at(config, path)
+        top, *rest = path
+        rest.reduce(config.public_send(top)) { |section, key| section && section[key] }
       end
 
       # Turn provider sections that arrived as Hashes into ConfigSections,
@@ -58,33 +126,13 @@ class HTM
       end
 
       def coerce_nested_types
-        coerce_provider_sections
-        coerce_database_integers
-        coerce_booleans
-      end
-
-      # Nested boolean settings, as section => key
-      BOOLEAN_SETTINGS = { proposition: :enabled, event_time: :infer }.freeze
-
-      # Nested env vars (HTM_PROPOSITION__ENABLED=false) arrive as strings;
-      # "false" is truthy, so map the common spellings to real booleans.
-      def coerce_booleans
-        BOOLEAN_SETTINGS.each do |name, key|
-          section = public_send(name) or next
-
-          Coercion.convert_in_place(section, key, Coercion.method(:to_boolean))
-        end
-      end
-
-      def coerce_provider_sections
         Coercion.wrap_provider_hashes(providers)
+        coerce_typed_settings
       end
 
-      def coerce_database_integers
-        section = database or return
-
-        to_integer = Coercion.method(:to_integer)
-        DATABASE_INTEGERS.each { Coercion.convert_in_place(section, it, to_integer) }
+      # @raise [HTM::ConfigurationError] naming the env var whose value is not of its setting's type
+      def coerce_typed_settings
+        Coercion.bundled_typed_settings(self.class.defaults_path).each { it.apply_to(self) }
       end
     end
   end

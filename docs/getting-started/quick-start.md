@@ -127,7 +127,7 @@ Create an HTM instance for your robot:
 # HTM uses RubyLLM which supports: :lms, :openai, :anthropic, :gemini, :azure, :bedrock, :deepseek,
 # :huggingface, :openrouter, plus chat-only :apfel, :claude_code, :codex, :copilot (tags/propositions only)
 HTM.configure do |config|
-  config.embedding.provider = :lms                                 # or :openai, etc.
+  config.embedding.provider = :lms                                 # or :gemini, etc.
   config.embedding.model = 'text-embedding-nomic-embed-text-v1.5'  # provider-specific model
   config.tag.provider = :lms
   config.tag.model = 'google/gemma-3-4b'
@@ -239,7 +239,7 @@ puts "\n5. Recalling memories about 'database'..."
 
 memories = htm.recall(
   "database",                      # Topic (first positional argument)
-  timeframe: "last week",          # Natural language time filter
+  timeframe: "today",              # Natural language time filter (when it happened)
   limit: 10,                       # Max results
   strategy: :hybrid,               # Search strategy (vector + full-text)
   raw: true                        # Return full node data
@@ -255,15 +255,18 @@ end
 
 - **`:vector`**: Semantic similarity search using embeddings
 - **`:fulltext`**: Keyword-based PostgreSQL full-text search (default)
-- **`:hybrid`**: Combines both for best results (recommended)
+- **`:hybrid`**: Combines vector, full-text and tag rankings with Reciprocal Rank Fusion (recommended)
 
 **Timeframe Options:**
 
-- `"last week"` - Last 7 days
+A timeframe matches a memory's event time (when it happened, `occurred_at`), which is the time `remember` was called unless you pass `occurred_at:` or the text states one. Pass `time_axis: :recorded` to filter on when HTM stored it instead.
+
+- `"today"` - Since midnight
 - `"yesterday"` - Previous day
-- `"last 30 days"` - Last month
-- `"this month"` - Current calendar month
-- Date ranges: `7.days.ago..Time.now`
+- `"last week"` - The previous calendar week (weeks start on `week_start`, default Sunday)
+- `"in the last 30 days"` - A rolling 30-day window
+- `"this month"` - From the start of the current month to now
+- Ranges of times: `(Time.now - 7 * 86_400)..Time.now`
 
 ### Step 7: Create Context for Your LLM
 
@@ -372,7 +375,7 @@ puts "✓ Memories added"
 # Step 3: Recall memories
 memories = htm.recall(
   "database",
-  timeframe: "last week",
+  timeframe: "today",
   strategy: :hybrid
 )
 
@@ -417,22 +420,18 @@ puts "Robot A added memory"
 # Robot B can access the same memory!
 memories = robot_b.recall(
   "documentation",
-  timeframe: "last week",
+  timeframe: "today",
   strategy: :hybrid
 )
 
 puts "Robot B found #{memories.length} memories"
 # Robot B sees Robot A's memory!
 
-# Query which robots have accessed which nodes
-HTM::Models::RobotNode.includes(:robot, :node)
-  .where(nodes: { content: 'documentation' })
-  .group(:robot_id)
-  .count
-  .each do |robot_id, count|
-    robot = HTM::Models::Robot.find(robot_id)
-    puts "  #{robot.name}: #{count} memories"
-  end
+# Count the memories each robot has remembered or recalled (Sequel models)
+HTM::Models::RobotNode.group_and_count(:robot_id).each do |row|
+  robot = HTM::Models::Robot[row[:robot_id]]
+  puts "  #{robot.name}: #{row[:count]} memories"
+end
 ```
 
 **Use cases for multi-robot:**
@@ -472,7 +471,8 @@ puts HTM::Models::Tag.tree_string
 #       └── postgresql
 #           └── features
 
-# Find all memories with a specific tag
+# Find all memories with a specific tag (parent tags are linked too,
+# so this includes the postgresql memories)
 nodes = HTM::Models::Tag.first(name: 'knowledge:databases')&.nodes
 ```
 
@@ -525,13 +525,14 @@ htm = HTM.new(
 
 # Try different providers or models
 HTM.configure do |config|
-  # Use OpenAI for production
-  config.embedding.provider = :openai
-  config.embedding.model = 'text-embedding-3-small'
+  # Use OpenAI for tag extraction (its embedding models have more than
+  # 1,000 dimensions, which HTM's sparsevec index rejects)
+  config.tag.provider = :openai
+  config.tag.model = 'gpt-4o-mini'
 
   # Or use LM Studio locally with a different embedding model (see `lms ls`)
   # config.embedding.provider = :lms
-  # config.embedding.model = 'text-embedding-mxbai-embed-large-v1'
+  # config.embedding.model = 'MODEL-ID-FROM-lms-ls'   # at most 1,000 dimensions
 end
 
 # Try different recall strategies
@@ -546,9 +547,8 @@ memories = htm.recall(
 
 For production applications:
 
-- Use connection pooling (built-in)
+- Use connection pooling (built-in; size it with `database.pool_size`)
 - Tune working memory size based on your LLM's context window
-- Adjust importance scores to prioritize critical memories
 - Use appropriate timeframes to limit search scope
 - Monitor memory statistics regularly
 
@@ -617,7 +617,7 @@ curl http://localhost:1234/v1/models
 **Solution**: Verify your API key is set:
 
 ```bash
-echo $OPENAI_API_KEY  # or ANTHROPIC_API_KEY, GEMINI_API_KEY, etc.
+echo $HTM_PROVIDERS__OPENAI__API_KEY  # or HTM_PROVIDERS__ANTHROPIC__API_KEY, HTM_PROVIDERS__GEMINI__API_KEY, etc.
 ```
 
 ### Issue: "Database connection failed"
@@ -643,7 +643,7 @@ lms ls | grep nomic-embed-text
 
 ### Issue: Memory not found during recall
 
-**Solution**: Check your timeframe. If you just added a memory, use a recent timeframe:
+**Solution**: Check your timeframe. It matches when a memory happened; a memory you just added happened now (unless its text states another time, such as "yesterday"), so use a recent timeframe:
 
 ```ruby
 # Instead of "last week", use:

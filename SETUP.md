@@ -2,8 +2,8 @@
 
 ## Prerequisites
 
-1. **Ruby** (version 3.0 or higher)
-2. **PostgreSQL** (14+ with pgvector and pg_trgm extensions)
+1. **Ruby** (version 4.0 or higher)
+2. **PostgreSQL** (17 recommended, with pgvector and pg_trgm extensions)
 3. **LM Studio** (for embeddings and tag extraction via RubyLLM)
 
 ## PostgreSQL Setup
@@ -44,8 +44,10 @@ sudo make install
 
 ### 3. Create Database and Enable Extensions
 
+`htm db create` creates the database named by your configuration and enables both extensions. To do it by hand:
+
 ```bash
-# Create the development database
+# Create the development database (the name must be {service_name}_{environment})
 createdb htm_development
 
 # Enable required extensions
@@ -69,15 +71,13 @@ export HTM_DATABASE__URL="postgresql://username:password@localhost:5432/htm_deve
 ### 5. Verify Connection
 
 ```bash
-cd /path/to/HTM
-ruby test_connection.rb
+htm db verify          # or, in a checkout: bundle exec bin/htm db verify
 ```
 
-You should see:
+You should see the host, port, database and user, then:
 ```
-✓ Connected successfully!
-✓ pgvector Extension: Version 0.8.x
-✓ pg_trgm Extension: Version 1.6
+  ✓ pgvector version: 0.8.x
+✓ Connection successful!
 ```
 
 ## LM Studio Setup
@@ -142,7 +142,10 @@ export HTM_PROVIDERS__LMS__URL="http://custom-host:1234/v1"
 | `HTM_DATABASE__PASSWORD` | Database password (fallback) | `` |
 | `HTM_DATABASE__HOST` | Database host (fallback) | `localhost` |
 | `HTM_DATABASE__PORT` | Database port (fallback) | `5432` |
+| `HTM_DATABASE__POOL_SIZE` | Connections in the process-wide pool | `10` |
+| `HTM_DATABASE__STATEMENT_TIMEOUT` | Query timeout in ms | `30000` |
 | `HTM_PROVIDERS__LMS__URL` | LM Studio server URL | `http://localhost:1234/v1` |
+| `HTM_ENV` | Environment (`development`, `test`, `production`); falls back to `RAILS_ENV`, `RACK_ENV`, then `development` | `development` |
 
 ## Development Workflow
 
@@ -161,24 +164,26 @@ bundle exec bin/htm db setup
 # 4. Run tests
 asgard test
 
-# 5. Try the basic example
-ruby examples/basic_usage.rb
+# 5. Try the basic example (uses its own htm_examples database)
+asgard examples setup
+asgard examples basic
 ```
 
 ### Testing
 
-HTM uses Minitest for testing:
+HTM uses Minitest for testing. Tests run against the `htm_test` database; `asgard test` sets the test environment.
 
 ```bash
+# Create the test database (one time)
+HTM_ENV=test bundle exec bin/htm db create
+HTM_ENV=test bundle exec bin/htm db setup
+
 # Run all tests
 asgard test
 
-# Run specific test file
-ruby test/htm_test.rb
-ruby test/embedding_service_test.rb
-
-# Run integration tests (requires database)
-ruby test/integration_test.rb
+# Run specific test files (other arguments pass to Minitest)
+asgard test test/embedding_service_test.rb
+asgard test test/integration_test.rb -n /recall/
 ```
 
 ## Project Structure
@@ -188,26 +193,30 @@ HTM/
 ├── lib/
 │   ├── htm.rb                    # Main HTM class
 │   ├── htm/
-│   │   ├── database.rb           # Database setup and schema
+│   │   ├── database.rb           # Database setup, migrations and schema
+│   │   ├── sequel_config.rb      # Sequel connection pool
 │   │   ├── long_term_memory.rb   # PostgreSQL-backed storage
 │   │   ├── working_memory.rb     # In-memory active context
 │   │   ├── embedding_service.rb  # RubyLLM embedding generation
 │   │   ├── tag_service.rb        # Hierarchical tag extraction
-│   │   ├── configuration.rb      # Multi-provider LLM config
+│   │   ├── proposition_service.rb # Atomic proposition extraction
+│   │   ├── config.rb             # Multi-provider LLM configuration
+│   │   ├── config/defaults.yml   # Default configuration values
+│   │   ├── models/               # Sequel models (Node, Tag, Robot, ...)
+│   │   ├── jobs/                 # Background jobs (embeddings, tags, propositions, relationships)
+│   │   ├── cli.rb, cli/          # The htm command line (Thor)
+│   │   ├── mcp/                  # MCP server tools and resources
 │   │   └── version.rb            # Version constant
-├── config/
-│   └── defaults.yml              # Default configuration values
 ├── db/
+│   ├── migrate/                  # Sequel migrations
 │   └── schema.sql                # Database schema
 ├── test/
 │   ├── test_helper.rb            # Minitest configuration
-│   ├── htm_test.rb               # Basic HTM tests
 │   ├── embedding_service_test.rb # Embedding tests
 │   └── integration_test.rb       # Full integration tests
 ├── examples/
-│   └── basic_usage.rb            # Basic usage example
-├── test_connection.rb            # Verify database connection
-├── enable_extensions.rb          # Enable PostgreSQL extensions
+│   ├── examples_helper.rb        # Shared setup (htm_examples database)
+│   └── 01_basic_usage.rb         # Basic usage example
 ├── SETUP.md                      # This file
 ├── README.md                     # Project overview
 ├── CLAUDE.md                     # AI assistant instructions
@@ -270,7 +279,7 @@ If extensions aren't available:
 psql htm_development -c "SELECT * FROM pg_available_extensions WHERE name = 'vector';"
 
 # Re-run extension setup
-ruby enable_extensions.rb
+psql htm_development -c "CREATE EXTENSION IF NOT EXISTS vector; CREATE EXTENSION IF NOT EXISTS pg_trgm;"
 
 # Check extension status
 psql htm_development -c "SELECT extname, extversion FROM pg_extension ORDER BY extname"
@@ -278,11 +287,11 @@ psql htm_development -c "SELECT extname, extversion FROM pg_extension ORDER BY e
 
 ### Test Database
 
-For running tests, create a separate test database:
+Tests use a separate `htm_test` database (the name must follow `{service_name}_{environment}`):
 
 ```bash
-createdb htm_development_test
-psql htm_development_test -c "CREATE EXTENSION IF NOT EXISTS vector; CREATE EXTENSION IF NOT EXISTS pg_trgm;"
+HTM_ENV=test bundle exec bin/htm db create   # creates htm_test with pgvector and pg_trgm
+HTM_ENV=test bundle exec bin/htm db setup
 ```
 
 ## Resources
@@ -291,12 +300,12 @@ psql htm_development_test -c "CREATE EXTENSION IF NOT EXISTS vector; CREATE EXTE
 - **RubyLLM**: https://github.com/crmne/ruby_llm
 - **pgvector Docs**: https://github.com/pgvector/pgvector
 - **PostgreSQL Docs**: https://www.postgresql.org/docs/
-- **Planning Document**: `htm_teamwork.md`
+- **Architecture decisions**: `.architecture/decisions/adrs/`
 
 ## Support
 
 For issues or questions:
-1. Check `htm_teamwork.md` for design decisions
+1. Check the ADRs in `.architecture/decisions/adrs/` for design decisions
 2. Review examples in `examples/` directory
 3. Run tests with `asgard test` (Minitest framework)
 4. Check LM Studio server status (`curl http://localhost:1234/v1/models`) for embedding issues

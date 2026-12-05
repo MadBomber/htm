@@ -1,6 +1,6 @@
 # ADR-003: Default Embedding Provider Selection
 
-**Status**: Accepted (Updated for Multi-Provider Support)
+**Status**: Superseded (LM Studio replaced Ollama as the default provider in 0.1.0)
 
 **Date**: 2025-10-25 (Updated: 2025-12-21)
 
@@ -8,8 +8,8 @@
 
 ---
 
-!!! success "Architecture Status"
-    HTM uses RubyLLM for embedding generation, supporting multiple providers. **Ollama is the default** for local development, but users can configure any supported provider (OpenAI, Anthropic, Gemini, Azure, Bedrock, DeepSeek) based on their requirements.
+!!! warning "Superseded (0.1.0, December 2026)"
+    **Ollama is no longer supported.** LM Studio (`:lms`, from the `ruby_llm-providers-lms` gem, served at `http://localhost:1234/v1`) replaced it as the default provider. The default embedding model is `text-embedding-nomic-embed-text-v1.5` (768 dimensions) and the default tag and proposition model is `google/gemma-3-4b`, through RubyLLM 2.2.3. The local-first, multi-provider reasoning below still applies; the Ollama specifics are historical. Embeddings are stored as `sparsevec(2000)`, so models with more than 1,000 dimensions (such as OpenAI's `text-embedding-3-small`) are rejected.
 
 ## Quick Summary
 

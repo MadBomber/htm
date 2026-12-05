@@ -83,6 +83,37 @@ class ConfigurationTest < Minitest::Test
     FileUtils.rm_rf(dir)
   end
 
+  def test_file_settings_overlay_the_environment_on_defaults
+    data = { 'defaults' => { 'a' => 1, 'b' => { 'c' => 2, 'd' => 3 } }, 'test' => { 'b' => { 'd' => 4 } },
+             'production' => { 'a' => 9 } }
+
+    assert_equal({ a: 1, b: { c: 2, d: 4 } }, HTM::Config.file_settings(data, 'test'))
+    assert_equal({ a: 1, b: { c: 2, d: 3 } }, HTM::Config.file_settings(data.except('test'), :test))
+    assert_equal({ a: 1 }, HTM::Config.file_settings({ a: 1 }, :test), 'a flat file is all settings')
+    assert_empty HTM::Config.file_settings({ production: { a: 9 } }, :test)
+  end
+
+  def test_xdg_file_defaults_section_applies
+    yaml = "defaults:\n  chunking:\n    chunk_size: 222\n    chunk_overlap: 11\n#{HTM.env}:\n  chunking:\n    chunk_size: 333\n"
+    config = with_xdg_config(yaml) { HTM::Config.new }
+
+    assert_equal 333, config.chunking.chunk_size
+    assert_equal 11, config.chunking.chunk_overlap
+  end
+
+  def test_project_file_defaults_section_applies
+    Dir.mktmpdir("htm_project") do |dir|
+      FileUtils.mkdir_p(File.join(dir, "config"))
+      File.write(File.join(dir, "config", "htm.yml"),
+                 "defaults:\n  chunking:\n    chunk_overlap: 12\n#{HTM.env}:\n  chunking:\n    chunk_size: 444\n")
+      config = Dir.chdir(dir) { with_xdg_config("") { HTM::Config.new } }
+
+      assert_equal 444, config.chunking.chunk_size
+      assert_equal 12, config.chunking.chunk_overlap
+      assert_nil Anyway::Settings.default_environmental_key, "restored after loading"
+    end
+  end
+
   def test_bundled_defaults_follow_htm_env
     saved = %w[HTM_ENV HTM_DATABASE__URL HTM_DATABASE__NAME].to_h { [it, ENV.fetch(it, nil)] }
     ENV.delete('HTM_DATABASE__URL')
@@ -395,7 +426,9 @@ class ConfigurationTest < Minitest::Test
     ENV.delete('HTM_DATABASE__URL')
     ENV['HTM_DATABASE__HOST'] = 'localhost'
     ENV['HTM_DATABASE__PORT'] = '5432'
-    ENV['HTM_DATABASE__NAME'] = 'test_db'
+    # The name must follow {service_name}_{environment}; parallel workers use htmN
+    db_name = "#{ENV.fetch('HTM_SERVICE__NAME', 'htm')}_test"
+    ENV['HTM_DATABASE__NAME'] = db_name
     ENV['HTM_DATABASE__USER'] = 'test_user'
     ENV['HTM_DATABASE__POOL_SIZE'] = '5'
 
@@ -405,7 +438,7 @@ class ConfigurationTest < Minitest::Test
     assert_equal 'postgresql', db_config[:adapter]
     assert_equal 'localhost', db_config[:host]
     assert_equal 5432, db_config[:port]
-    assert_equal 'test_db', db_config[:database]
+    assert_equal db_name, db_config[:database]
     assert_equal 'test_user', db_config[:username]
     assert_equal 5, db_config[:pool]
   ensure
@@ -466,6 +499,7 @@ class ConfigurationTest < Minitest::Test
     assert_match(/development/, error.message)
     assert_match(/test/, error.message)
     assert_match(/production/, error.message)
+    refute_match(/section to your config/, error.message)
   ensure
     saved_htm_env ? ENV['HTM_ENV'] = saved_htm_env : ENV.delete('HTM_ENV')
   end
@@ -756,6 +790,36 @@ class ConfigurationTest < Minitest::Test
   ensure
     saved_htm_env ? ENV['HTM_ENV'] = saved_htm_env : ENV.delete('HTM_ENV')
     saved_dburl ? ENV['HTM_DATABASE__URL'] = saved_dburl : ENV.delete('HTM_DATABASE__URL')
+  end
+
+  def test_validate_database_name_checks_a_given_name
+    config = HTM::Config.new
+
+    assert config.validate_database_name!(config.expected_database_name)
+    assert_raises(HTM::ConfigurationError) { config.validate_database_name!('htm_development') }
+  end
+
+  # The rule is enforced before any connection, so another environment's
+  # database is never read or written
+  def test_database_config_refuses_another_environments_database
+    config = HTM::Config.new
+    config.database.url = 'postgresql://user@localhost:5432/htm_development'
+
+    error = assert_raises(HTM::ConfigurationError) { config.database_config }
+    assert_match(/does not match expected '#{config.expected_database_name}'/, error.message)
+  end
+
+  def test_database_config_accepts_the_environments_database
+    config = HTM::Config.new
+    config.database.url = "postgresql://user@localhost:5432/#{config.expected_database_name}"
+
+    assert_equal config.expected_database_name, config.database_config[:database]
+  end
+
+  def test_database_commands_refuse_an_explicit_url_for_another_environment
+    assert_raises(HTM::ConfigurationError) do
+      HTM::Database.send(:config_for, 'postgresql://user@localhost:5432/htm_production')
+    end
   end
 
   # ==========================================================================

@@ -1,8 +1,8 @@
 # Telemetry Demo
 
-This example demonstrates HTM's OpenTelemetry-based metrics with live Prometheus and Grafana visualization.
+This example shows HTM's metrics in a live Grafana dashboard, using Homebrew-installed Prometheus and Grafana.
 
-**Source:** [`examples/telemetry/demo.rb`](https://github.com/madbomber/htm/blob/main/examples/telemetry/demo.rb)
+**Source:** [`examples/10_telemetry/demo.rb`](https://github.com/madbomber/htm/blob/main/examples/10_telemetry/demo.rb) (see also its [README](https://github.com/madbomber/htm/blob/main/examples/10_telemetry/README.md))
 
 ## Overview
 
@@ -10,8 +10,10 @@ The telemetry demo shows:
 
 - Setting up Prometheus metrics collection
 - Visualizing metrics in Grafana dashboards
-- Available HTM metrics (jobs, latency, cache)
-- Real-time monitoring during HTM operations
+- The metrics HTM defines (jobs, latency, cache)
+- A loop of HTM operations (remember, then recall with each search strategy) feeding the dashboard
+
+The demo does not go through HTM's OpenTelemetry instrumentation (`examples_helper.rb` turns telemetry off). It registers Prometheus metrics with the same names itself and serves them with WEBrick: search latency is measured around each `recall`, while the job, embedding/tag latency and cache numbers are simulated.
 
 ## Prerequisites
 
@@ -24,24 +26,26 @@ brew install prometheus grafana
 # Install Ruby gems (system gems, not bundled)
 gem install prometheus-client webrick
 
-# Set database connection
-export HTM_DATABASE__URL="postgresql://user@localhost:5432/htm_development"
+# The htm_examples database (the demo loads examples_helper.rb)
+asgard examples setup
 ```
 
 ## Running the Demo
 
 ```bash
-cd examples/telemetry
+cd examples/10_telemetry
 ruby demo.rb
 ```
 
 The demo will:
 
-1. Check and start Prometheus/Grafana services
-2. Configure Prometheus to scrape HTM metrics
+1. Check that Prometheus and Grafana are installed (it exits with the `brew install` command if not) and start them with `brew services` if they are not running
+2. Add an `htm-demo` scrape job for `localhost:9394` to `prometheus.yml` and restart Prometheus
 3. Start a metrics server on port 9394
-4. Run HTM operations in a loop
-5. Open Grafana in your browser
+4. Delete the nodes a previous run stored for its robot (`Telemetry Demo Robot`)
+5. Print where the dashboard JSON is, for you to import
+6. Open Grafana in your browser
+7. Run HTM operations in a loop until Ctrl+C
 
 ## Available Metrics
 
@@ -52,6 +56,8 @@ The demo will:
 | `htm_tag_latency_milliseconds` | Histogram | provider, status | Tag extraction time |
 | `htm_search_latency_milliseconds` | Histogram | strategy | Search operation time |
 | `htm_cache_operations_total` | Counter | operation | Cache hit/miss counts |
+
+These are the Prometheus names of HTM's OpenTelemetry metrics `htm.jobs`, `htm.embedding.latency`, `htm.tag.latency`, `htm.search.latency` and `htm.cache.operations`.
 
 ## Enabling Telemetry in Your App
 
@@ -87,7 +93,7 @@ export OTEL_EXPORTER_OTLP_ENDPOINT="http://localhost:4318"
 
 The demo includes a pre-configured Grafana dashboard:
 
-**Location:** `examples/telemetry/grafana/dashboards/htm-metrics.json`
+**Location:** `examples/10_telemetry/grafana/dashboards/htm-metrics.json`
 
 ### Import Dashboard
 
@@ -173,13 +179,29 @@ Checking Ruby dependencies...
 
 Loading HTM...
   [OK] HTM 0.1.0
+  [OK] Environment: examples
+  [OK] Database: htm_examples
+
+Checking Homebrew services...
+  prometheus: installed
+  grafana: installed
 
 Starting services...
   prometheus: already running
   grafana: already running
 
+Configuring Prometheus to scrape demo metrics...
+  [OK] htm-demo job already configured
+
 Starting metrics server on port 9394...
   [OK] Metrics available at http://localhost:9394/metrics
+
+Cleaning up previous demo data...
+  [OK] No previous demo data found
+
+Grafana dashboard setup...
+  Dashboard JSON: examples/10_telemetry/grafana/dashboards/htm-metrics.json
+  To import: Grafana > Dashboards > Import > Upload JSON
 
 Opening Grafana...
   Default login: admin / admin
@@ -202,7 +224,7 @@ Press Ctrl+C to stop
 
 ## Cleanup
 
-The demo prompts to stop services on exit:
+On Ctrl+C the demo asks whether to stop the services:
 
 ```
 Stop Prometheus and Grafana services? (y/N): y

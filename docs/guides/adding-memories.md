@@ -8,7 +8,9 @@ The primary method for adding memories is `remember`:
 
 ```ruby
 node_id = htm.remember(content, tags: [], metadata: {},
-                       occurred_at: nil, occurred_until: nil, valid_from: nil, valid_until: nil)
+                       occurred_at: nil, occurred_until: nil, valid_from: nil, valid_until: nil,
+                       supersedes: nil, reason: nil, transition: nil,
+                       status: :asserted, confidence: nil, evidence: nil)
 ```
 
 **Parameters:**
@@ -18,28 +20,29 @@ node_id = htm.remember(content, tags: [], metadata: {},
 | `content` | String | *required* | The information to remember |
 | `tags` | Array\<String\> | `[]` | Manual tags to assign (in addition to auto-extracted tags) |
 | `metadata` | Hash | `{}` | Arbitrary key-value metadata stored as JSONB |
-| `occurred_at` | Time, Date, String | `nil` | When it happened. Default: a time the content states ("yesterday", "March 3, 2025"), else now |
+| `occurred_at` | Time, Date, String | `nil` | When it happened. Default: a time the content states ("yesterday", "March 3, 2025") when `event_time.infer` is on (the default), else now |
 | `occurred_until` | Time, Date, String | `nil` | When it stopped, for an event span |
 | `valid_from` | Time, Date, String | `nil` | When the stated state became true |
 | `valid_until` | Time, Date, String | `nil` | When the stated state stopped being true |
-| `supersedes` | Integer, Array\<Integer\> | `[]` | Active memories this one replaces; they are retired in the same transaction |
+| `supersedes` | Integer, Array\<Integer\> | `nil` | Active memories this one replaces; they are retired in the same transaction |
 | `status` | Symbol | `:asserted` | How it is known: `:asserted`, `:extracted`, `:inferred` or `:hypothesis` |
 | `confidence` | Float | `nil` | Confidence in it, 0 to 1 |
-| `evidence` | Array\<Integer\> | `[]` | Memories it rests on (linked `derived_from`) |
+| `evidence` | Integer, Array\<Integer\> | `nil` | Memories it rests on (linked `derived_from`) |
 | `reason` | String | `nil` | Why the superseded memories are wrong now |
 | `transition` | String, Symbol | `nil` | `removed`, `restored` or `changed` |
 
-The method returns the database ID of the created node. Times are ISO8601 or natural language; see [Event Time](event-time.md). To update a fact, remember the new statement with `supersedes:`. The old one stays in its [timeline](timeline.md). To record an inference or a guess, pass `status:`, `confidence:` and `evidence:`; see [Epistemic Status](epistemic-status.md).
+The method returns the database ID of the node: a new one, or the existing node when the same content is already stored. Times are ISO8601 or natural language; see [Event Time](event-time.md). To update a fact, remember the new statement with `supersedes:`. The old one stays in its [timeline](timeline.md). To record an inference or a guess, pass `status:`, `confidence:` and `evidence:`; see [Epistemic Status](epistemic-status.md).
 
 ## How Remember Works
 
 When you call `remember()`:
 
-1. **Content hashing**: A SHA-256 hash of the content is computed
-2. **Deduplication check**: If a node with the same hash exists, reuse it
-3. **Node creation/linking**: Create new node OR link robot to existing node
-4. **Working memory**: Add node to working memory (evict if needed)
-5. **Background jobs**: Enqueue embedding and tag generation (async)
+1. **Validation**: Content, tags, metadata, times, status and confidence are checked (`HTM::ValidationError` on bad input)
+2. **Content hashing**: A SHA-256 hash of the content is computed
+3. **Deduplication check**: If an active node has the same hash, it is reused. A forgotten (soft-deleted) node with the same hash is restored and reused, unless a supersede, merge or archive retired it; restating a retired state creates a new node
+4. **Node creation/linking**: Create a new node (with its event time, status and confidence) OR link the robot to the existing node; manual `tags:` are linked either way
+5. **Working memory**: Add node to working memory (evict if needed)
+6. **Background jobs**: For a new node, enqueue embedding, tag and (when enabled) proposition extraction (async)
 
 ```ruby
 # First robot remembers something
@@ -48,7 +51,7 @@ node_id = htm.remember("PostgreSQL supports vector similarity search")
 
 # Same content remembered again (by same or different robot)
 node_id = htm.remember("PostgreSQL supports vector similarity search")
-# => 123 (same node_id returned, just updates remember_count)
+# => 123 (same node_id returned; the robot's remember_count goes up)
 ```
 
 ## Content Types
@@ -143,8 +146,11 @@ htm.remember(
 # Good: Consistent, lowercase, hierarchical
 tags: ["database:postgresql", "architecture:api", "security:authentication"]
 
-# Avoid: Inconsistent casing, flat tags, vague terms
-tags: ["PostgreSQL", "stuff", "misc"]
+# Avoid: flat or vague terms
+tags: ["stuff", "misc"]
+
+# Rejected: tags must be lowercase letters, digits and hyphens, levels separated by colons
+tags: ["PostgreSQL"]  # raises HTM::ValidationError
 ```
 
 ### Common Tag Patterns
@@ -165,7 +171,7 @@ tags: ["project:alpha", "project:beta"]
 
 ### Automatic Tag Extraction
 
-When a node is created, a background job (GenerateTagsJob) automatically extracts hierarchical tags from the content using an LLM. This happens asynchronously.
+When a node is created, a background job (GenerateTagsJob) automatically extracts hierarchical tags from the content using the configured tag LLM, with the existing tags as context. This happens asynchronously. Linking a tag such as `database:redis` also links its ancestors (`database`).
 
 ```ruby
 # Just provide content, tags are auto-extracted
@@ -354,20 +360,25 @@ node_id = htm.remember("Important fact about databases")
 # - GenerateEmbeddingJob runs (~100ms)
 # - GenerateTagsJob runs (~1 second)
 # - GenerateRelationshipsJob runs after tags (~1-2 seconds total)
+# - GeneratePropositionsJob runs when proposition extraction is enabled
 
 # 3. Node is eventually enriched
 # - embedding field populated (enables vector search)
-# - tags associated (enables tag navigation and boosting)
+# - tags associated (enables tag navigation and hybrid tag matching)
 # - relationship edges computed (enables graph traversal)
+# - proposition nodes created, each with its own embedding and tags
 ```
 
-### Job Chain
+### Background Jobs
 
-The three background jobs run in a chain so each job can depend on prior results:
+`remember` enqueues these jobs for a new node (an existing node gets none) through the configured job backend (`job.backend`, `:fiber` by default, `:inline` in the test environment):
 
 1. **`GenerateEmbeddingJob`** — generates a vector embedding for the node
-2. **`GenerateTagsJob`** — extracts hierarchical tags using an LLM; on success, enqueues step 3
+2. **`GenerateTagsJob`** — extracts hierarchical tags using an LLM; on success, enqueues `GenerateRelationshipsJob`
 3. **`GenerateRelationshipsJob`** — computes Jaccard-weighted edges to all tag-sharing nodes and upserts both directions (A→B and B→A) into `node_relationships`
+4. **`GeneratePropositionsJob`** — when `proposition.enabled` is true (the bundled default), breaks the content into atomic propositions stored as their own nodes; see [Propositions](propositions.md). Propositions themselves get no proposition job; file chunks do.
+
+The embedding and tag jobs are enqueued together and run independently. A failed job is logged and leaves the node without that enrichment; `htm enrich process_all` retries pending nodes.
 
 Edges below `MIN_WEIGHT_THRESHOLD` (0.1) are skipped; at most `MAX_EDGES_PER_NODE` (50) edges are stored per node.
 

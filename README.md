@@ -2,8 +2,8 @@
 <div align="center">
   <div style="background: linear-gradient(135deg, #90EE90 0%, #32CD32 100%); border: 4px solid #228B22; border-radius: 12px; padding: 20px; margin: 20px auto; max-width: 800px; box-shadow: 0 8px 16px rgba(34, 139, 34, 0.3);">
     <p style="color: #000; font-size: 27px; font-weight: bold; margin: 0; line-height: 1.6;">
-        <strong>Fiber-based concurrency</strong> is now the default.<br/>
-        Parallel embedding, tagging, and proposition extraction via simple_flow.
+        <strong>Fiber-based job backend</strong> (<code>:fiber</code>) is the default.<br/>
+        Embedding, tagging, and proposition extraction run as background jobs.
     </p>
   </div>
 
@@ -49,7 +49,7 @@ HTM includes a Model Context Protocol server with 52 tools covering memory, tags
     "htm": {
       "command": "htm",
       "args": ["mcp"],
-      "env": { "HTM_DATABASE__URL": "postgresql://localhost/htm" }
+      "env": { "HTM_DATABASE__URL": "postgresql://localhost/htm_development" }
     }
   }
 }
@@ -61,7 +61,7 @@ The `htm` executable starts the server and manages HTM from the command line:
 htm mcp          # Start the MCP server
 htm db setup     # Initialize database schema
 htm db verify    # Check the connection and pgvector
-htm db stats     # Show memory statistics
+htm db stats     # Show record counts for the HTM tables
 htm recall "how do we store embeddings"   # Search memory
 htm remember "We chose pgvector" -t database:postgresql
 htm env          # List the configuration environment variables
@@ -156,7 +156,7 @@ For MCP integration, database setup, and configuration options, see the [full do
 | **Graph Traversal** | CTE-based relationship traversal via Jaccard-weighted edges |
 | **Temporal Queries** | "last week", "yesterday", date ranges, filtered by when events happened (or were recorded), plus `as_of` validity |
 | **Memory Timelines** | `remember(supersedes:)` retires outdated facts; `timeline` and `recall(include_history:)` show how a memory changed |
-| **Epistemic Status** | Each memory is stated, extracted, inferred or a hypothesis, with evidence and confidence; `confirm` and `first_mention` |
+| **Epistemic Status** | Each memory is asserted, extracted, inferred or a hypothesis, with evidence and confidence; `confirm` and `first_mention` |
 | **Auto-Tagging** | LLM extracts hierarchical tags automatically |
 | **Auto-Relationships** | Tag co-occurrence edges computed after tagging |
 | **Robot Groups** | High-availability with failover |

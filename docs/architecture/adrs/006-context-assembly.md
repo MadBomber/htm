@@ -1,12 +1,15 @@
 # ADR-006: Context Assembly Strategies
 
-**Status**: Accepted
+**Status**: Accepted (amended: the `:important` strategy was replaced by `:frequent`)
 
 **Date**: 2025-10-25
 
 **Decision Makers**: Dewayne VanHoozer, Claude (Anthropic)
 
 ---
+
+!!! warning "Implementation has moved on (0.1.0, December 2026)"
+    HTM no longer has importance scores. `WorkingMemory#assemble_context(strategy:, max_tokens:)` takes **`:recent`** (most recently accessed first), **`:frequent`** (most often accessed first) or **`:balanced`** (log of access count × recency). Each memory in the assembled context is prefixed with its epistemic label (e.g. `[stated 2026-11-21]`). The `:important` strategy and importance-based scoring below are historical.
 
 ## Quick Summary
 

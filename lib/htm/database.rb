@@ -167,13 +167,22 @@ class HTM
         return Connection.from_htm_config(htm_config.database_config) if htm_config.database_configured?
 
         url = ENV.fetch('HTM_DATABASE__URL', nil)
-        url ? parse_connection_url(url) : parse_connection_params
+        config = url ? parse_connection_url(url) : parse_connection_params
+        htm_config.validate_database_name!(config[:dbname]) if config
+        config
       end
 
       private
 
       # @return [Hash, nil] the PG-style config for +db_url+, or default_config when nil
-      def config_for(db_url) = db_url ? parse_connection_url(db_url) : default_config
+      # @raise [HTM::ConfigurationError] when +db_url+ names another environment's database
+      def config_for(db_url)
+        return default_config unless db_url
+
+        config = parse_connection_url(db_url)
+        HTM.config.validate_database_name!(config[:dbname])
+        config
+      end
 
       # @return [Hash] config_for(+db_url+)
       # @raise [RuntimeError] when there is no database configuration
@@ -353,8 +362,9 @@ class HTM
       # The first line of pg_dump output worth keeping
       CONTENT_START = /^(SET|CREATE|ALTER|--\s*Name:|COMMENT)/
 
-      # pg_dump lines left out
-      NOISE = /^(?:SET |SELECT pg_catalog\.set_config|COMMENT ON EXTENSION)/
+      # pg_dump lines left out; \restrict and \unrestrict carry a random
+      # token that changes on every dump
+      NOISE = /^(?:SET |SELECT pg_catalog\.set_config|COMMENT ON EXTENSION|\\(?:un)?restrict )/
 
       module_function
 
@@ -397,8 +407,9 @@ class HTM
          *connection_args(config)]
       end
 
-      # @return [Array<String>] the psql command line loading PATH
-      def load_command(config) = ['psql', *connection_args(config), '-f', PATH, '--quiet']
+      # @return [Array<String>] the psql command line loading PATH; it stops
+      #   at the first failing statement and exits non-zero
+      def load_command(config) = ['psql', *connection_args(config), '-v', 'ON_ERROR_STOP=1', '-f', PATH, '--quiet']
 
       # @return [Array<String>] host, port, user and database options for pg_dump and psql
       def connection_args(config)
@@ -481,14 +492,10 @@ class HTM
     module Teardown
       module_function
 
-      # Drop every HTM table, then the ontology functions and views,
-      # reporting each step; a step that fails is reported and skipped
+      # Drop every HTM table, reporting each step; a step that fails is
+      # reported and skipped
       def drop_all(conn)
         TABLES.each { drop_step(conn, ["DROP TABLE IF EXISTS #{it} CASCADE"], "Dropped #{it}", "dropping #{it}") }
-        drop_step(conn, ["DROP FUNCTION IF EXISTS extract_ontology_topics() CASCADE"],
-                  "Dropped ontology functions and triggers", "dropping functions")
-        drop_step(conn, ["DROP VIEW IF EXISTS ontology_structure CASCADE", "DROP VIEW IF EXISTS topic_relationships CASCADE"],
-                  "Dropped ontology views", "dropping views")
       end
 
       # Run +statements+, then report +done+; on a PG error report "Error +what+"

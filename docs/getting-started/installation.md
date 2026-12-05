@@ -6,15 +6,15 @@ This guide will walk you through setting up HTM and all its dependencies.
 
 Before installing HTM, ensure you have:
 
-- **Ruby 3.2 or higher** - HTM requires modern Ruby features
-- **PostgreSQL 17+** - For the database backend
+- **Ruby 4.0 or higher** - HTM requires modern Ruby features
+- **PostgreSQL 17+** - For the database backend, with the pgvector and pg_trgm extensions
 - **LLM Provider** - For generating embeddings and tags (LM Studio is the default for local development, but OpenAI, Anthropic, Gemini, and others are also supported via RubyLLM)
 
 ### Check Your Ruby Version
 
 ```bash
 ruby --version
-# Should show: ruby 3.2.0 or higher
+# Should show: ruby 4.0.0 or higher
 ```
 
 If you need to install or upgrade Ruby, we recommend using [rbenv](https://github.com/rbenv/rbenv):
@@ -23,9 +23,9 @@ If you need to install or upgrade Ruby, we recommend using [rbenv](https://githu
 # Install rbenv (macOS)
 brew install rbenv ruby-build
 
-# Install Ruby 3.3 (latest stable)
-rbenv install 3.3.0
-rbenv global 3.3.0
+# Install Ruby 4.0
+rbenv install 4.0.0
+rbenv global 4.0.0
 ```
 
 ## Step 1: Install the HTM Gem
@@ -89,13 +89,16 @@ sudo systemctl enable postgresql
 
 ### Create Database
 
+The database name must follow HTM's naming convention, `{service_name}_{environment}` (for example `htm_development`, `htm_test`, `htm_production`); HTM refuses to use a database with any other name. The environment comes from `HTM_ENV`, then `RAILS_ENV`, then `RACK_ENV`, and defaults to `development`.
+
+`htm db create` (Step 5) creates the database and enables the extensions for you. To do it by hand:
+
 ```bash
-# Create database and user
-createdb htm_db
-psql htm_db
+createdb htm_development
+psql htm_development
 
 # In psql console:
-CREATE EXTENSION IF NOT EXISTS pgvector;
+CREATE EXTENSION IF NOT EXISTS vector;
 CREATE EXTENSION IF NOT EXISTS pg_trgm;
 ```
 
@@ -103,55 +106,47 @@ CREATE EXTENSION IF NOT EXISTS pg_trgm;
 
 ```bash
 # Add to ~/.bashrc or your preferred config file
-export HTM_DATABASE__URL="postgres://username:password@localhost:5432/htm_db"
-export HTM_DATABASE__NAME="htm_db"
-export HTM_DATABASE__USER="your_username"
-export HTM_DATABASE__PASSWORD="your_password"
-export HTM_DATABASE__PORT="5432"
-export HTM_DATABASE__HOST="localhost"
+export HTM_DATABASE__URL="postgres://username:password@localhost:5432/htm_development"
+
+# Or, instead of a URL, the individual parts:
+# export HTM_DATABASE__NAME="htm_development"
+# export HTM_DATABASE__USER="your_username"
+# export HTM_DATABASE__PASSWORD="your_password"
+# export HTM_DATABASE__PORT="5432"
+# export HTM_DATABASE__HOST="localhost"
 
 # Load the configuration
 source ~/.bashrc
 ```
 
 !!! tip "Environment Configuration"
-    HTM automatically uses the `HTM_DATABASE__URL` environment variable if available. You can also pass database configuration directly to `HTM.new()`.
-
-Set environment variable:
-
-```bash
-export HTM_DATABASE__URL="postgres://localhost/htm_db"
-```
+    HTM automatically uses the `HTM_DATABASE__URL` environment variable if available. You can also set `database.url` in a config file (`./config/htm.yml` or `~/.config/htm/htm.yml`) or in an `HTM.configure` block.
 
 ## Step 3: Enable PostgreSQL Extensions
 
 HTM requires two PostgreSQL extensions:
 
-- **pgvector**: Vector similarity search
-- **pg_trgm**: Full-text search
+- **pgvector** (extension name `vector`): Vector similarity search
+- **pg_trgm**: Trigram fuzzy matching for text and tag search
 
 ### Verify Extensions
 
-Test your database connection and verify extensions:
+List the extensions enabled in your database:
 
 ```bash
-# Download or use the included test script
-cd /path/to/your/project
-ruby -e "
-require 'pg'
-conn = PG.connect(ENV['HTM_DATABASE__URL'])
-result = conn.exec('SELECT extname, extversion FROM pg_extension ORDER BY extname')
-result.each { |row| puts \"✓ #{row['extname']}: Version #{row['extversion']}\" }
-conn.close
-"
+psql $HTM_DATABASE__URL -c "SELECT extname, extversion FROM pg_extension ORDER BY extname"
 ```
 
-Expected output:
+Expected output includes:
 
 ```
-✓ pg_trgm: Version 1.6
-✓ pgvector: Version 0.8.1
+ extname | extversion
+---------+------------
+ pg_trgm | 1.6
+ vector  | 0.8.1
 ```
+
+Once the gem is installed, `htm db verify` also checks the connection and reports the pgvector version.
 
 !!! warning "Missing Extensions"
     If extensions are missing, you may need to install them. On Debian/Ubuntu: `sudo apt-get install postgresql-17-pgvector`. On macOS: `brew install pgvector`.
@@ -165,12 +160,12 @@ HTM uses RubyLLM to generate vector embeddings and extract tags. RubyLLM support
 | Provider | Best For | API Key Required |
 |----------|----------|------------------|
 | **LM Studio** (`:lms`, default) | Local development, privacy, no API costs | No |
-| **OpenAI** | Production, high-quality embeddings | Yes (`OPENAI_API_KEY`) |
-| **Anthropic** | Tag extraction with Claude models | Yes (`ANTHROPIC_API_KEY`) |
-| **Gemini** | Google Cloud integration | Yes (`GEMINI_API_KEY`) |
-| **Azure** | Enterprise Azure deployments | Yes (Azure credentials) |
-| **Bedrock** | AWS integration | Yes (AWS credentials) |
-| **DeepSeek** | Cost-effective alternative | Yes (`DEEPSEEK_API_KEY`) |
+| **OpenAI** | Tag and proposition extraction (its embedding models exceed HTM's 1,000-dimension limit) | Yes (`HTM_PROVIDERS__OPENAI__API_KEY`) |
+| **Anthropic** | Tag extraction with Claude models | Yes (`HTM_PROVIDERS__ANTHROPIC__API_KEY`) |
+| **Gemini** | Google Cloud integration | Yes (`HTM_PROVIDERS__GEMINI__API_KEY`) |
+| **Azure** | Enterprise Azure deployments | Yes (`HTM_PROVIDERS__AZURE__API_KEY`, `HTM_PROVIDERS__AZURE__ENDPOINT`) |
+| **Bedrock** | AWS integration | Yes (`HTM_PROVIDERS__BEDROCK__ACCESS_KEY`, `HTM_PROVIDERS__BEDROCK__SECRET_KEY`) |
+| **DeepSeek** | Cost-effective alternative | Yes (`HTM_PROVIDERS__DEEPSEEK__API_KEY`) |
 | **HuggingFace**, **OpenRouter** | Hosted model catalogs | Yes |
 | **apfel** (`:apfel`) | Apple on-device Foundation Models; chat only (tags, propositions) | No |
 | **Claude Code**, **Codex**, **Copilot** (`:claude_code`, `:codex`, `:copilot`) | Chat-only providers backed by those CLIs; tags and propositions, not embeddings | Uses the CLI's own login |
@@ -217,21 +212,19 @@ If LM Studio is running on a different host or port:
 export HTM_PROVIDERS__LMS__URL="http://custom-host:1234/v1"
 ```
 
-### Option B: OpenAI (Recommended for Production)
+### Option B: OpenAI
 
-OpenAI provides high-quality embeddings with simple API access.
+OpenAI works well for tag and proposition extraction. Its embedding models (`text-embedding-3-small` is 1536-dimensional) are rejected: embeddings are stored as `sparsevec(2000)` and the HNSW index allows at most 1,000 non-zero values, so keep a model of 1,000 dimensions or fewer (LM Studio's nomic model, Gemini's `text-embedding-004`) for embeddings.
 
 ```bash
 # Set your API key
-export OPENAI_API_KEY="sk-..."
+export HTM_PROVIDERS__OPENAI__API_KEY="sk-..."
 ```
 
-Configure HTM to use OpenAI:
+Configure HTM to use OpenAI for tags:
 
 ```ruby
 HTM.configure do |config|
-  config.embedding.provider = :openai
-  config.embedding.model = 'text-embedding-3-small'
   config.tag.provider = :openai
   config.tag.model = 'gpt-4o-mini'
 end
@@ -243,10 +236,10 @@ For Anthropic, Gemini, Azure, Bedrock, or DeepSeek, set the appropriate API key 
 
 ```bash
 # Example: Anthropic
-export ANTHROPIC_API_KEY="sk-ant-..."
+export HTM_PROVIDERS__ANTHROPIC__API_KEY="sk-ant-..."
 
 # Example: Gemini
-export GEMINI_API_KEY="..."
+export HTM_PROVIDERS__GEMINI__API_KEY="..."
 ```
 
 ```ruby
@@ -285,15 +278,14 @@ require 'htm'
 HTM::Database.setup
 ```
 
-This creates the following tables:
+This enables the extensions and runs the Sequel migrations in `db/migrate/`, creating these tables:
 
-- **`nodes`**: Main memory storage with vector embeddings
-- **`tags`**: Hierarchical categorization
-- **`robots`**: Robot registry
+- **`nodes`**: Main memory storage with `sparsevec` embeddings, event time and epistemic status
+- **`tags`** and **`node_tags`**: Hierarchical categorization
+- **`robots`** and **`robot_nodes`**: Robot registry and which robot remembered what
+- **`node_relationships`**: Weighted edges between nodes that share tags
+- **`node_links`**: History links (`supersedes`, `merged_into`, `archived_into`, `derived_from`)
 - **`file_sources`**: Source file metadata for loaded documents
-
-!!! success "Schema Created"
-    You'll see confirmation messages as each table and index is created.
 
 ### htm CLI Commands
 
@@ -304,7 +296,7 @@ The gem installs an `htm` executable that starts the MCP server and manages HTM 
 | `htm db setup` | Initialize database schema |
 | `htm db verify` | Verify the connection and pgvector |
 | `htm db status` | Show applied and pending migrations |
-| `htm db stats` | Show memory statistics |
+| `htm db stats` | Show record counts for all HTM tables |
 | `htm env` | List the configuration environment variables |
 | `htm config` | Print the default configuration (YAML) |
 | `htm help` | Show every command (`db`, `enrich`, `files`, `robots`, `tags`, ...) |
@@ -381,16 +373,20 @@ HTM uses the following environment variables:
 
 | Variable | Description | Default | Required |
 |----------|-------------|---------|----------|
-| `HTM_DATABASE__URL` | PostgreSQL connection URL | - | Yes |
-| `HTM_DATABASE__NAME` | Database name | `htm_db` | No |
-| `HTM_DATABASE__USER` | Database user | `postgres` | No |
+| `HTM_DATABASE__URL` | PostgreSQL connection URL | - | Yes, unless `HTM_DATABASE__NAME` is set |
+| `HTM_DATABASE__NAME` | Database name (`{service_name}_{environment}`) | - | No |
+| `HTM_DATABASE__USER` | Database user | - | No |
 | `HTM_DATABASE__PASSWORD` | Database password | - | No |
+| `HTM_DATABASE__HOST` | Database host | `localhost` | No |
 | `HTM_DATABASE__PORT` | Database port | `5432` | No |
+| `HTM_ENV` | Environment (then `RAILS_ENV`, `RACK_ENV`) | `development` | No |
 | `HTM_PROVIDERS__LMS__URL` | LM Studio server URL (if using LM Studio) | `http://localhost:1234/v1` | No |
 | `HTM_PROVIDERS__LMS__API_KEY` | LM Studio API key (only if you enabled auth) | - | No |
-| `OPENAI_API_KEY` | OpenAI API key (if using OpenAI) | - | No |
-| `ANTHROPIC_API_KEY` | Anthropic API key (if using Anthropic) | - | No |
-| `GEMINI_API_KEY` | Gemini API key (if using Gemini) | - | No |
+| `HTM_PROVIDERS__OPENAI__API_KEY` | OpenAI API key (if using OpenAI) | - | No |
+| `HTM_PROVIDERS__ANTHROPIC__API_KEY` | Anthropic API key (if using Anthropic) | - | No |
+| `HTM_PROVIDERS__GEMINI__API_KEY` | Gemini API key (if using Gemini) | - | No |
+
+`htm env` lists every variable with its default.
 
 ### Example Configuration File
 
@@ -398,13 +394,13 @@ Create a configuration file for easy loading:
 
 ```bash
 # ~/.bashrc__htm
-export HTM_DATABASE__URL="postgres://user:pass@host:port/db?sslmode=require"
+export HTM_DATABASE__URL="postgres://user:pass@host:port/htm_production?sslmode=require"
 # LM Studio (for local development; this is the default URL)
 export HTM_PROVIDERS__LMS__URL="http://localhost:1234/v1"
 
 # Or use cloud providers:
-# export OPENAI_API_KEY="sk-..."
-# export ANTHROPIC_API_KEY="sk-ant-..."
+# export HTM_PROVIDERS__OPENAI__API_KEY="sk-..."
+# export HTM_PROVIDERS__ANTHROPIC__API_KEY="sk-ant-..."
 ```
 
 Load it in your shell:
@@ -461,16 +457,16 @@ lms ls | grep nomic-embed-text
 
 ```bash
 # Verify API key is set
-echo $OPENAI_API_KEY
-echo $ANTHROPIC_API_KEY
+echo $HTM_PROVIDERS__OPENAI__API_KEY
+echo $HTM_PROVIDERS__ANTHROPIC__API_KEY
 
 # Test API connectivity
-curl https://api.openai.com/v1/models -H "Authorization: Bearer $OPENAI_API_KEY"
+curl https://api.openai.com/v1/models -H "Authorization: Bearer $HTM_PROVIDERS__OPENAI__API_KEY"
 ```
 
 ### Missing Extensions
 
-**Error**: `PG::UndefinedObject: extension "pgvector" is not available`
+**Error**: `PG::UndefinedFile: extension "vector" is not available`
 
 **Solutions**:
 
@@ -482,12 +478,12 @@ make
 sudo make install
 
 # Enable in database
-psql $HTM_DATABASE__URL -c "CREATE EXTENSION IF NOT EXISTS pgvector;"
+psql $HTM_DATABASE__URL -c "CREATE EXTENSION IF NOT EXISTS vector;"
 ```
 
 ### Ruby Version Issues
 
-**Error**: `htm requires Ruby version >= 3.2.0`
+**Error**: `htm requires Ruby version >= 4.0`
 
 **Solutions**:
 
@@ -496,8 +492,8 @@ psql $HTM_DATABASE__URL -c "CREATE EXTENSION IF NOT EXISTS pgvector;"
 ruby --version
 
 # Install newer Ruby via rbenv
-rbenv install 3.3.0
-rbenv global 3.3.0
+rbenv install 4.0.0
+rbenv global 4.0.0
 
 # Verify
 ruby --version

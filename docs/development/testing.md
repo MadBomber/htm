@@ -26,49 +26,33 @@ We encourage (but don't strictly require) test-driven development:
 
 ## Test Suite Overview
 
-HTM uses **Minitest** as its testing framework. The test suite is organized into three categories:
+HTM uses **Minitest** as its testing framework. Every `test/**/*_test.rb` file belongs to the suite: the top level of `test/` plus `test/admin/`, `test/loaders/`, `test/models/`, `test/robots/` and `test/examples/`. `test/data/` holds input files the tests read.
 
 ### Unit Tests
 
 **Purpose**: Test individual methods and classes in isolation
 
-**Location**: `test/*_test.rb` (excluding `integration_test.rb`)
-
 **Characteristics**:
 
 - Fast execution (milliseconds)
 - No database required
-- Mock external dependencies
+- LLM calls replaced by the mocks in `test/test_helper.rb`
 - Test logic and behavior
 
-**Example**: `test/htm_test.rb`, `test/embedding_service_test.rb`
+**Example**: `test/working_memory_test.rb`, `test/embedding_service_test.rb`, `test/loaders/markdown_chunker_test.rb`
 
-### Integration Tests
+### Database Tests
 
-**Purpose**: Test full workflows with real dependencies
+**Purpose**: Test full workflows against PostgreSQL
 
-**Location**: `test/integration_test.rb`
+**Example**: `test/integration_test.rb`, `test/models/*_test.rb`, `test/timeline_test.rb`
 
 **Characteristics**:
 
-- Slower execution (seconds)
-- Requires PostgreSQL
-- Requires a running LM Studio server for embeddings (tests skip when it is down)
-- Tests real-world scenarios
-- Tests database interactions
-
-### Performance Tests
-
-**Purpose**: Ensure performance characteristics
-
-**Status**: Planned for future implementation
-
-**Focus areas**:
-
-- Query performance
-- Memory usage
-- Token counting accuracy
-- Embedding generation speed
+- Slower execution
+- Require the `htm_test` database (tests call `skip_without_database` in `setup`, so they skip when it is unavailable)
+- Use the same mocked embedding, tag and proposition generators, so no LM Studio server is needed
+- Test database interactions and real-world scenarios
 
 ## Running Tests
 
@@ -81,69 +65,63 @@ asgard test
 # One file, or matching tests
 asgard test test/tag_service_test.rb -n /parent/
 
-# Using Ruby directly
-ruby -Ilib:test test/**/*_test.rb
+# In parallel, as the quality gate does (one database per worker)
+asgard test_check
 ```
 
-Expected output:
+`asgard test` sets `HTM_ENV=test` and `HTM_DATABASE__URL=postgresql://$USER@localhost:5432/htm_test` (warning if it overrides a URL that names another database) and runs the files with `bundle exec ruby -Ilib:test`. Minitest prints its standard summary, `N runs, N assertions, 0 failures, 0 errors, N skips`.
 
+`asgard test_check` runs the suite with `parallel_tests`, one process per worker (`PARALLEL_TEST_PROCESSORS`, else the CPU count capped at 8). Worker 1 uses `htm_test`; worker N uses `htmN_test` (the test helper sets `HTM_SERVICE__NAME=htmN` from `TEST_ENV_NUMBER`). `test_check` creates or migrates the worker databases before it runs; `asgard test_dbs` does that on its own.
+
+### Test Database
+
+Create the test database once:
+
+```bash
+HTM_ENV=test bundle exec bin/htm db create
+HTM_ENV=test bundle exec bin/htm db setup
+
+# Start it over
+HTM_ENV=test bundle exec bin/htm db reset
 ```
-HTMTest
-  test_version_exists                             PASS (0.00s)
-  test_version_format                             PASS (0.00s)
-  test_htm_class_exists                           PASS (0.00s)
-  ...
 
-IntegrationTest
-  test_htm_initializes_with_lms                   PASS (0.15s)
-  test_add_node_with_embedding                    PASS (0.32s)
-  ...
-
-Finished in 2.47s
-28 tests, 0 failures, 0 errors, 0 skips
-```
+`test/test_helper.rb` sets `HTM_ENV=test` before loading HTM and aborts when `HTM_DATABASE__URL` names a database without `_test` in it, so the suite cannot touch a development or production database.
 
 ### Run Specific Test File
 
 ```bash
-# Run unit tests only
-ruby test/htm_test.rb
+# Through asgard
+asgard test test/embedding_service_test.rb
 
-# Run embedding service tests
-ruby test/embedding_service_test.rb
-
-# Run integration tests
-ruby test/integration_test.rb
+# Or directly
+bundle exec ruby -Ilib:test test/embedding_service_test.rb
 ```
 
 ### Run Specific Test Method
 
 ```bash
 # Run a single test method
-ruby test/htm_test.rb -n test_version_exists
+asgard test test/working_memory_test.rb -n test_add_node
 
 # Run tests matching a pattern
-ruby test/integration_test.rb -n /embedding/
+asgard test test/integration_test.rb -n /embedding/
 ```
 
 ### Run Tests with Verbose Output
 
 ```bash
-# Verbose output
+# Verbose output for the whole suite
 asgard test_verbose
 
-# Show test names as they run
-ruby test/htm_test.rb -v
+# Or for one file
+asgard test_verbose test/working_memory_test.rb
 ```
 
 ### Run Tests with Debugging
 
 ```bash
-# Run with debug output
-DEBUG=1 asgard test
-
-# Run with Ruby debugger
-ruby -r debug test/htm_test.rb
+# Run with the Ruby debugger
+bundle exec ruby -Ilib:test -r debug test/working_memory_test.rb
 ```
 
 ## Test Structure and Organization
@@ -194,25 +172,28 @@ end
 
 ### Test Helper Configuration
 
-`test/test_helper.rb` provides shared configuration:
+`test/test_helper.rb` provides the shared setup every test file loads with `require "test_helper"`:
 
-```ruby
-# frozen_string_literal: true
+- Starts SimpleCov (branch coverage; report in `coverage/index.html`)
+- Sets `HTM_ENV=test`, and for a `parallel_tests` worker the `htmN` service name and `htmN_test` database
+- Refuses to run when `HTM_DATABASE__URL` does not contain `_test`
+- Requires `htm` and `minitest/autorun`
+- Defines the helpers below and calls `configure_htm_with_mocks`
 
-$LOAD_PATH.unshift File.expand_path("../lib", __dir__)
-require "htm"
-
-require "minitest/autorun"
-require "minitest/reporters"
-
-Minitest::Reporters.use! [Minitest::Reporters::SpecReporter.new]
-```
+| Helper | What it does |
+|--------|--------------|
+| `configure_htm_with_mocks(dimensions: 768)` | Configures HTM with the `:inline` job backend, a deterministic embedding generator, tag and proposition extractors that return `[]`, proposition extraction off, and a Tiktoken token counter |
+| `reset_htm_configuration` | `HTM.reset_configuration!`, then `configure_htm_with_mocks` |
+| `database_available?` | Whether HTM can connect to its configured (test) database |
+| `skip_without_database` | Skip the test unless `database_available?` |
+| `lms_available?` | Whether an LM Studio server answers at `/v1/models` |
+| `MockEmbeddingService` | A stand-in embedding service with deterministic vectors and an LRU cache |
 
 ## Writing Tests
 
 ### Unit Test Example
 
-Testing a method in isolation:
+Testing a class in isolation:
 
 ```ruby
 class WorkingMemoryTest < Minitest::Test
@@ -220,22 +201,15 @@ class WorkingMemoryTest < Minitest::Test
     @memory = HTM::WorkingMemory.new(max_tokens: 1000)
   end
 
-  def test_calculates_token_count
-    node = { value: "Hello, world!" }
+  def test_add_counts_tokens
+    @memory.add(1, "Hello, world!", token_count: 4)
 
-    result = @memory.calculate_tokens(node)
-
-    assert_instance_of Integer, result
-    assert result > 0
+    assert_equal 4, @memory.token_count
+    assert_equal 1, @memory.node_count
   end
 
-  def test_rejects_nodes_exceeding_capacity
-    @memory = HTM::WorkingMemory.new(max_tokens: 10)
-    large_node = { value: "x" * 1000 }
-
-    assert_raises(HTM::WorkingMemoryFullError) do
-      @memory.add_node(large_node)
-    end
+  def test_has_space_respects_the_budget
+    refute @memory.has_space?(1001)
   end
 end
 ```
@@ -247,8 +221,10 @@ Testing with real database:
 ```ruby
 class DatabaseIntegrationTest < Minitest::Test
   def setup
-    skip "Database not configured" unless ENV['HTM_DATABASE__URL']
+    skip_without_database
+    return if skipped?
 
+    configure_htm_with_mocks
     @htm = HTM.new(
       robot_name: "Test Robot",
       working_memory_size: 128_000
@@ -280,81 +256,36 @@ end
 
 ### Testing with Mocks and Stubs
 
-For testing without external dependencies:
+The test helper replaces every LLM call, so tests set the generators they need on `HTM.configuration` and restore them afterwards:
 
 ```ruby
 class EmbeddingServiceTest < Minitest::Test
-  def test_generates_embedding_vector
-    # Skip if the LM Studio server is not available
-    skip "LM Studio not running" unless lms_available?
+  def setup
+    HTM::EmbeddingService.reset_circuit_breaker!
+    @original_generator = HTM.configuration.embedding_generator
+  end
 
-    HTM.configure do |config|
-      config.embedding.provider = :lms
-      config.embedding.model = 'text-embedding-nomic-embed-text-v1.5'
-    end
+  def teardown
+    HTM.configuration.embedding_generator = @original_generator
+    HTM::EmbeddingService.reset_circuit_breaker!
+  end
+
+  def test_generate_returns_the_dimension
+    HTM.configuration.embedding_generator = ->(_text) { [0.1, 0.2, 0.3] }
 
     result = HTM::EmbeddingService.generate("test text")
-    embedding = result[:embedding]
 
-    assert_instance_of Array, embedding
-    assert_equal 768, result[:dimension]
-    assert embedding.all? { |v| v.is_a?(Float) }
-  end
-
-  private
-
-  # test/test_helper.rb defines an equivalent lms_available? helper
-  def lms_available?
-    require 'net/http'
-    uri = URI('http://localhost:1234/v1/models')
-    response = Net::HTTP.get_response(uri)
-    response.is_a?(Net::HTTPSuccess)
-  rescue StandardError
-    false
+    assert_equal [0.1, 0.2, 0.3], result[:embedding]
+    assert_equal 3, result[:dimension]
   end
 end
 ```
 
-## Test Fixtures
+A test that needs a real model guards itself with `skip "LM Studio not running" unless lms_available?`.
 
-### What are Fixtures?
+## Test Data
 
-Fixtures are pre-defined test data that can be reused across tests. HTM will use fixtures for complex test scenarios.
-
-### Future Fixture Structure
-
-```ruby
-# test/fixtures/memories.rb
-module Fixtures
-  MEMORIES = {
-    fact: {
-      content: "User prefers debug_me over puts for debugging",
-      tags: ["preferences:debugging"]
-    },
-    decision: {
-      content: "We decided to use TimescaleDB for time-series optimization",
-      tags: ["database:timescaledb", "architecture"]
-    }
-  }
-end
-```
-
-### Using Fixtures
-
-```ruby
-require_relative 'fixtures/memories'
-
-class MemoryTest < Minitest::Test
-  def test_stores_fact
-    htm = HTM.new(robot_name: "Test")
-    fact = Fixtures::MEMORIES[:fact]
-
-    node_id = htm.remember(fact[:content], tags: fact[:tags])
-
-    assert node_id > 0
-  end
-end
-```
+There is no fixture framework. Tests build their records in `setup` (or in the test) and remove them in `teardown`; input files such as sample markdown live in `test/data/`.
 
 ## Assertions Reference
 
@@ -401,18 +332,17 @@ You can create custom assertions for HTM-specific checks:
 
 ```ruby
 module HTMAssertions
-  def assert_valid_embedding(embedding)
+  def assert_valid_embedding(embedding, dimensions: 768)
     assert_instance_of Array, embedding
-    assert_equal 1536, embedding.length
+    assert_equal dimensions, embedding.length
     assert embedding.all? { |v| v.is_a?(Float) }
   end
 
   def assert_valid_node(node)
     assert_instance_of Hash, node
-    assert node.key?('id')
-    assert node.key?('key')
-    assert node.key?('value')
-    assert node.key?('type')
+    assert node.key?(:id)
+    assert node.key?(:content)
+    assert node.key?(:created_at)
   end
 end
 
@@ -466,10 +396,8 @@ Temporarily replace method implementations:
 class NetworkTest < Minitest::Test
   def test_handles_network_failure
     # Stub a method to simulate failure
-    HTM::Database.stub :connected?, false do
-      assert_raises(HTM::DatabaseError) do
-        htm = HTM.new(robot_name: "Test")
-      end
+    HTM::SequelConfig.stub :connected?, false do
+      refute database_available?
     end
   end
 end
@@ -477,86 +405,28 @@ end
 
 ## Test Coverage
 
-### Coverage Goals
+### Coverage
 
-HTM aims for high test coverage:
-
-- **Unit tests**: 90%+ line coverage
-- **Integration tests**: Cover all critical paths
-- **Edge cases**: Test error conditions
-- **Documentation**: Tests serve as usage examples
-
-### Measuring Coverage (Future)
-
-We plan to add SimpleCov for coverage reporting:
-
-```ruby
-# test/test_helper.rb (future)
-require 'simplecov'
-SimpleCov.start do
-  add_filter '/test/'
-  minimum_coverage 90
-end
-```
-
-### Coverage Report
+`test/test_helper.rb` starts SimpleCov with branch coverage, filtering out `test/` and `vendor/` and grouping the report by area (Core, Long-term, Models, Jobs, Loaders, MCP, Config). Every run writes the report:
 
 ```bash
-# Generate coverage report
 asgard test
-
-# View report
 open coverage/index.html
 ```
 
+No minimum is enforced; aim to keep coverage where it is or raise it.
+
 ## Continuous Integration
 
-### GitHub Actions (Future)
+The only GitHub workflow, `.github/workflows/deploy-github-pages.yml`, publishes the documentation site. Tests and the other gates run locally: `asgard quality` runs every `*_check` gate in parallel (RuboCop, Reek, Flay, Flog, SCRAP, Typos, Bundler Audit, Fasterer, ERBLint, ArchSpec, exhale, jscpd and `test_check`), and `asgard build` runs `quality` before it builds the gem.
 
-HTM will use GitHub Actions for CI/CD:
-
-```yaml
-# .github/workflows/test.yml (future)
-name: Tests
-
-on: [push, pull_request]
-
-jobs:
-  test:
-    runs-on: ubuntu-latest
-
-    services:
-      postgres:
-        image: pgvector/pgvector:pg17
-        env:
-          POSTGRES_PASSWORD: testpass
-        options: >-
-          --health-cmd pg_isready
-          --health-interval 10s
-          --health-timeout 5s
-          --health-retries 5
-
-    steps:
-      - uses: actions/checkout@v3
-      - uses: ruby/setup-ruby@v1
-        with:
-          ruby-version: 3.3
-          bundler-cache: true
-      - name: Run tests
-        env:
-          HTM_ENV: test
-          HTM_DATABASE__URL: postgresql://postgres:testpass@localhost:5432/htm_test
-        run: bundle exec ruby -Ilib:test -e 'Dir["test/**/*_test.rb"].each { require File.expand_path(it) }'
-```
-
-### CI Requirements
+### Requirements
 
 All pull requests must:
 
-- Pass all tests (100%)
+- Pass all tests (`asgard test`)
+- Pass `asgard quality`
 - Maintain or improve coverage
-- Pass style checks (future)
-- Pass integration tests
 
 ## Testing Best Practices
 
@@ -564,21 +434,19 @@ All pull requests must:
 
 ```ruby
 # Good: Clear test name and assertions
-def test_working_memory_evicts_least_important_nodes_when_full
+def test_working_memory_reports_no_space_beyond_its_budget
   memory = HTM::WorkingMemory.new(max_tokens: 100)
-  memory.add_node(key: "important", importance: 9.0, tokens: 50)
-  memory.add_node(key: "unimportant", importance: 1.0, tokens: 51)
+  memory.add(1, "first", token_count: 60)
 
-  assert memory.contains?("important")
-  refute memory.contains?("unimportant")
+  assert memory.has_space?(40)
+  refute memory.has_space?(41)
 end
 
 # Bad: Unclear test
-def test_eviction
+def test_space
   memory = HTM::WorkingMemory.new(max_tokens: 100)
-  memory.add_node(key: "a", importance: 9.0, tokens: 50)
-  memory.add_node(key: "b", importance: 1.0, tokens: 51)
-  assert memory.contains?("a")
+  memory.add(1, "a", token_count: 60)
+  assert memory.has_space?(40)
 end
 ```
 
@@ -610,7 +478,7 @@ end
 # Good: Describes what is being tested
 def test_recall_returns_memories_from_specified_timeframe
 def test_forget_requires_confirmation_parameter
-def test_add_node_generates_embedding_automatically
+def test_remember_generates_embedding_automatically
 
 # Bad: Vague or unclear
 def test_recall
@@ -718,7 +586,7 @@ end
 ### Run Single Test with Verbose Output
 
 ```bash
-ruby test/htm_test.rb -v -n test_specific_test
+asgard test_verbose test/working_memory_test.rb -n test_specific_test
 ```
 
 ### Use debug_me in Tests
@@ -742,8 +610,8 @@ end
 ```ruby
 def test_database_state
   # Add debugging to inspect state
-  pp @htm.memory_stats
-  pp @htm.working_memory.inspect
+  debug_me { [ :@htm ] }
+  debug_me { "working memory: #{@htm.working_memory.node_count} nodes" }
 
   # Your test assertions
   assert something
@@ -757,7 +625,7 @@ end
 gem install debug
 
 # Run test with debugger
-ruby -r debug test/htm_test.rb
+bundle exec ruby -Ilib:test -r debug test/working_memory_test.rb
 
 # Set breakpoints in test
 def test_something

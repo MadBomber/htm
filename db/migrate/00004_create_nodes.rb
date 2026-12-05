@@ -5,17 +5,17 @@ require_relative '../../lib/htm/migration'
 class CreateNodes < HTM::Migration
   def up
     create_table(:nodes) do
-      primary_key :id
+      primary_key :id, type: :Bignum
       String :content, text: true, null: false
       Integer :access_count, default: 0, null: false
-      DateTime :created_at, default: Sequel::CURRENT_TIMESTAMP
-      DateTime :updated_at, default: Sequel::CURRENT_TIMESTAMP
-      DateTime :last_accessed, default: Sequel::CURRENT_TIMESTAMP
+      column :created_at, :timestamptz, default: Sequel::CURRENT_TIMESTAMP
+      column :updated_at, :timestamptz, default: Sequel::CURRENT_TIMESTAMP
+      column :last_accessed, :timestamptz, default: Sequel::CURRENT_TIMESTAMP
       Integer :token_count
       column :embedding, 'vector(2000)'
       Integer :embedding_dimension
       String :content_hash, size: 64
-      DateTime :deleted_at
+      column :deleted_at, :timestamptz
       Bignum :source_id
       Integer :chunk_position
       column :metadata, :jsonb, default: Sequel.lit("'{}'::jsonb"), null: false
