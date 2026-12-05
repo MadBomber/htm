@@ -2,7 +2,7 @@
 
 Registry of all LLM robots using the HTM system
 
-**Kind:** table · **Primary key:** id · **Rows:** ~318 (estimate) · **Size:** 136.0 KB
+**Kind:** table · **Primary key:** id · **Rows:** ~322 (estimate) · **Size:** 136.0 KB
 
 ## Relations
 

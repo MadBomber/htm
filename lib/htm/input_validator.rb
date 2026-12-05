@@ -66,6 +66,45 @@ class HTM
                              "Expected nil, Range, Array<Range>, Date, DateTime, Time, String, or :auto"
     end
 
+    # @param axis [Object] :event, :recorded (or their String forms), or nil
+    # @return [Symbol] the axis
+    # @raise [ValidationError] for any other axis
+    def self.time_axis!(axis)
+      HTM::EventTime.axis!(axis)
+    rescue ArgumentError, NoMethodError
+      raise ValidationError, "time_axis must be one of: #{HTM::EventTime::AXES.join(', ')}"
+    end
+
+    # @param value [nil, Time, Date, DateTime, String] a moment; Strings may
+    #   be ISO8601 or natural language ("yesterday", "March 3, 2025")
+    # @param name [String] argument name for the error message
+    # @return [Time, nil]
+    # @raise [ValidationError] when the value is not a time
+    def self.time!(value, name)
+      HTM::EventTime.coerce(value, name)
+    rescue ArgumentError => e
+      raise ValidationError, e.message
+    end
+
+    # The event-time arguments of HTM#remember, as Times
+    #
+    # @param times [Hash] occurred_at:, occurred_until:, valid_from:, valid_until:
+    # @return [Hash] the same keys with Time (or nil) values
+    # @raise [ValidationError] for a value that is not a time, or a span that ends before it starts
+    def self.event_times!(**times)
+      times = times.to_h { |name, value| [name, time!(value, name.to_s)] }
+      span!(times, :occurred_at, :occurred_until)
+      span!(times, :valid_from, :valid_until)
+      times
+    end
+
+    # @raise [ValidationError] when times[stop] is before times[start]
+    def self.span!(times, start, stop)
+      return unless times[start] && times[stop] && times[stop] < times[start]
+
+      raise ValidationError, "#{stop} must not be before #{start}"
+    end
+
     # @param value [Object] Value that must be a positive Integer
     # @param name [String] Argument name for the error message
     # @raise [ValidationError] unless value is a positive Integer

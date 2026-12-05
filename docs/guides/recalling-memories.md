@@ -144,6 +144,16 @@ end
 
 HTM supports both natural language timeframes and explicit ranges.
 
+A timeframe filters on **event time**, when the memory happened (`occurred_at`, or the span to `occurred_until`), not when it was stored. Pass `time_axis: :recorded` to filter on `created_at` instead, and `as_of:` to keep only memories whose state was true at a moment:
+
+```ruby
+htm.recall("deploys", timeframe: "last month")                       # happened last month
+htm.recall("deploys", timeframe: "last month", time_axis: :recorded) # stored last month
+htm.recall("where does Alice live", as_of: "2024-12-31")             # true at the end of 2024
+```
+
+See [Event Time](event-time.md).
+
 ### Natural Language Timeframes
 
 ```ruby

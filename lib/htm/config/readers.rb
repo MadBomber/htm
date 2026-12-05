@@ -34,6 +34,7 @@ class HTM
         extract_propositions: %i[proposition enabled],
         chunk_size: [:chunking, :chunk_size, TO_I],
         chunk_overlap: [:chunking, :chunk_overlap, TO_I],
+        infer_event_time: %i[event_time infer],
         circuit_breaker_failure_threshold: [:circuit_breaker, :failure_threshold, TO_I],
         circuit_breaker_reset_timeout: [:circuit_breaker, :reset_timeout, TO_I],
         circuit_breaker_half_open_max_calls: [:circuit_breaker, :half_open_max_calls, TO_I],

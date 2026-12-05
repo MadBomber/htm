@@ -31,14 +31,25 @@ class HTM
       HTM::Models::Node.with_deleted.eager(:tags).first(id:) or raise HTM::NotFoundError, "Node #{id} not found"
     end
 
-    # A node as id/content/tags/created_at; content_limit truncates content
+    # A node as id/content/tags/occurred_at/created_at; content_limit truncates content
     def node_summary(node, content_limit: nil)
       content = node.content
       {
-        id:         node.id,
-        content:    content_limit ? content[0..content_limit] : content,
-        tags:       node.tags.map(&:name),
-        created_at: node.created_at.iso8601
+        id:          node.id,
+        content:     content_limit ? content[0..content_limit] : content,
+        tags:        node.tags.map(&:name),
+        occurred_at: node.occurred_at&.iso8601,
+        created_at:  node.created_at.iso8601
+      }
+    end
+
+    # When a node's event happened and how long its state held
+    def event_time(node)
+      {
+        occurred_until: node.occurred_until&.iso8601,
+        valid_from:     node.valid_from&.iso8601,
+        valid_until:    node.valid_until&.iso8601,
+        time_source:    node.time_source
       }
     end
 
@@ -46,6 +57,7 @@ class HTM
     def node_detail(node)
       {
         **node_summary(node),
+        **event_time(node),
         metadata:            metadata_of(node),
         token_count:         node.token_count,
         access_count:        node.access_count,
@@ -102,12 +114,14 @@ class HTM
     end
 
     # Keyword options for HTM#recall (raw rows); +filters+ are the optional
-    # timeframe:, metadata:, query_tags: and with_relevance:
+    # timeframe:, metadata:, query_tags:, with_relevance:, time_axis: (event
+    # or recorded) and as_of: (ISO8601 or natural language)
     def recall_options(limit:, strategy:, **filters)
       {
         limit:, strategy: strategy.to_s.to_sym, raw: true,
         timeframe: timeframe_input(filters[:timeframe]), metadata: filters.fetch(:metadata, nil) || {},
-        query_tags: filters.fetch(:query_tags, nil) || [], with_relevance: filters[:with_relevance] == true
+        query_tags: filters.fetch(:query_tags, nil) || [], with_relevance: filters[:with_relevance] == true,
+        time_axis: filters.fetch(:time_axis, nil) || :event, as_of: filters[:as_of]
       }
     end
 
@@ -121,10 +135,12 @@ class HTM
           id:         node.id,
           content:    row['content'],
           tags:       tag_names(node),
-          metadata:   metadata_of(node),
-          created_at: node.created_at.iso8601,
-          score:      recall_score(row),
-          relevance:  row['relevance']&.to_f&.round(4)
+          metadata:       metadata_of(node),
+          occurred_at:    node.occurred_at&.iso8601,
+          occurred_until: node.occurred_until&.iso8601,
+          created_at:     node.created_at.iso8601,
+          score:          recall_score(row),
+          relevance:      row['relevance']&.to_f&.round(4)
         }.compact
       end
     end

@@ -19,7 +19,8 @@ class HTM
         #
         # @param query [String]
         # @param strategy [String] vector, fulltext or hybrid
-        # @param filters [Hash] limit:, timeframe:, metadata:, query_tags:, with_relevance:
+        # @param filters [Hash] limit:, timeframe:, metadata:, query_tags:, with_relevance:,
+        #   time_axis: (event or recorded), as_of: (a moment the memories were true at)
         # @return [Hash] { query:, strategy:, robot_name:, count:, results: }
         # @raise [ArgumentError] for an unknown strategy or a bad timeframe
         #
@@ -129,6 +130,8 @@ class HTM
         def detail_pairs(detail)
           dimension, file = detail.values_at(:embedding_dimension, :source_file)
           {
+            'Occurred' => span(detail[:occurred_at], detail[:occurred_until]),
+            'Valid' => validity(detail), 'Time source' => detail[:time_source],
             'Created' => detail[:created_at], 'Updated' => detail[:updated_at],
             'Last accessed' => detail[:last_accessed], 'Access count' => detail[:access_count],
             'Tokens' => detail[:token_count], 'Embedding' => dimension ? "#{dimension} dimensions" : 'none',
@@ -137,6 +140,14 @@ class HTM
             'Deleted' => detail[:deleted_at], 'Tags' => detail[:tags].join(', '),
             'Metadata' => detail[:metadata].to_json
           }.compact
+        end
+
+        def span(from, to) = to ? "#{from} .. #{to}" : from
+
+        # "from .. until" when the node states a validity window, else nil
+        def validity(detail)
+          from, to = detail.values_at(:valid_from, :valid_until)
+          "#{from || 'occurred_at'} .. #{to || 'now'}" if from || to
         end
       end
     end

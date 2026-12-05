@@ -60,15 +60,20 @@ class HTM
       def coerce_nested_types
         coerce_provider_sections
         coerce_database_integers
-        coerce_proposition_enabled
+        coerce_booleans
       end
+
+      # Nested boolean settings, as section => key
+      BOOLEAN_SETTINGS = { proposition: :enabled, event_time: :infer }.freeze
 
       # Nested env vars (HTM_PROPOSITION__ENABLED=false) arrive as strings;
       # "false" is truthy, so map the common spellings to real booleans.
-      def coerce_proposition_enabled
-        section = proposition or return
+      def coerce_booleans
+        BOOLEAN_SETTINGS.each do |name, key|
+          section = public_send(name) or next
 
-        Coercion.convert_in_place(section, :enabled, Coercion.method(:to_boolean))
+          Coercion.convert_in_place(section, key, Coercion.method(:to_boolean))
+        end
       end
 
       def coerce_provider_sections

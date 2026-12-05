@@ -1,34 +1,34 @@
 # HTM Database Documentation
 
-This report was generated on 2026-12-02 by booting the application and
+This report was generated on 2026-12-04 by booting the application and
 reading its live database and its ActiveRecord models.
 
 - **Application:** HTM (`htm`)
 - **Environment:** development
 - **Rails:** n/a (Sequel)
-- **Ruby:** 4.0.9
+- **Ruby:** 4.1.0
 - **Models:** 0
 
 ## Databases
 
 | Database | Adapter    | Server Version  | Location        | Schema Version | Tables | Views | Models |
 | -------- | ---------- | --------------- | --------------- | -------------- | ------ | ----- | ------ |
-| primary  | PostgreSQL | 18.7 (Homebrew) | htm_development | 10             | 8      | 0     | 0      |
+| primary  | PostgreSQL | 18.7 (Homebrew) | htm_development | 12             | 8      | 0     | 0      |
 
 ## Database Tables
 
 **Extensions:** paradedb.pg_search, pg_catalog.plpgsql, pg_trgm, vector
 
-| Table                                       | Kind  | Models | Rows    | Size     | Description                                               |
-| ------------------------------------------- | ----- | ------ | ------- | -------- | --------------------------------------------------------- |
-| [file_sources](file_sources.md)             | table |        | ~1      | 112.0 KB | Source file metadata for loaded documents                 |
-| [node_relationships](node_relationships.md) | table |        | ~0      | 168.0 KB | Weighted directed edges between nodes for graph traversal |
-| [node_tags](node_tags.md)                   | table |        | ~10,691 | 2.2 MB   | Join table connecting nodes to tags (many-to-many)        |
-| [nodes](nodes.md)                           | table |        | ~2,002  | 36.5 MB  | Core memory storage for conversation messages and context |
-| [robot_nodes](robot_nodes.md)               | table |        | ~2,074  | 808.0 KB | Join table connecting robots to nodes (many-to-many)      |
-| [robots](robots.md)                         | table |        | ~318    | 136.0 KB | Registry of all LLM robots using the HTM system           |
-| [schema_migrations](schema_migrations.md)   | table |        |         | 32.0 KB  |                                                           |
-| [tags](tags.md)                             | table |        | ~2,441  | 1.7 MB   | Unique tag names for categorization                       |
+| Table                                       | Kind  | Models | Rows     | Size     | Description                                               |
+| ------------------------------------------- | ----- | ------ | -------- | -------- | --------------------------------------------------------- |
+| [file_sources](file_sources.md)             | table |        | ~1       | 120.0 KB | Source file metadata for loaded documents                 |
+| [node_relationships](node_relationships.md) | table |        | ~369,982 | 93.2 MB  | Weighted directed edges between nodes for graph traversal |
+| [node_tags](node_tags.md)                   | table |        | ~25,866  | 6.3 MB   | Join table connecting nodes to tags (many-to-many)        |
+| [nodes](nodes.md)                           | table |        | ~9,082   | 174.8 MB | Core memory storage for conversation messages and context |
+| [robot_nodes](robot_nodes.md)               | table |        | ~8,937   | 2.8 MB   | Join table connecting robots to nodes (many-to-many)      |
+| [robots](robots.md)                         | table |        | ~322     | 136.0 KB | Registry of all LLM robots using the HTM system           |
+| [schema_migrations](schema_migrations.md)   | table |        |          | 32.0 KB  |                                                           |
+| [tags](tags.md)                             | table |        | ~3,429   | 2.1 MB   | Unique tag names for categorization                       |
 
 ## Data Element Index
 
@@ -77,6 +77,8 @@ Each table name links to that table's page.
 | name                | [tags](tags.md)                             | text                     | NO   | Hierarchical tag in format: root:level1:level2 (e.g., database:postgresql:timescaledb)                 |
 | node_id             | [node_tags](node_tags.md)                   | bigint                   | NO   | ID of the node being tagged                                                                            |
 | node_id             | [robot_nodes](robot_nodes.md)               | bigint                   | NO   | ID of the node being remembered                                                                        |
+| occurred_at         | [nodes](nodes.md)                           | timestamp with time zone | NO   | Event time: when it happened (start of the span for digests and merges); defaults to created_at        |
+| occurred_until      | [nodes](nodes.md)                           | timestamp with time zone | YES  | End of the event span (digests, merged nodes); NULL for a single moment                                |
 | origin              | [node_relationships](node_relationships.md) | text                     | NO   | How created: tag_cooccurrence, tag_hierarchy, explicit                                                 |
 | rel_type            | [node_relationships](node_relationships.md) | text                     | NO   | Semantic label: related_to, supports, contradicts, derived_from                                        |
 | remember_count      | [robot_nodes](robot_nodes.md)               | integer                  | NO   | Number of times this robot has tried to remember this content                                          |
@@ -85,11 +87,14 @@ Each table name links to that table's page.
 | source_id           | [nodes](nodes.md)                           | bigint                   | YES  | Reference to source file (for file-loaded nodes)                                                       |
 | tag_id              | [node_tags](node_tags.md)                   | bigint                   | NO   | ID of the tag being applied                                                                            |
 | target_id           | [node_relationships](node_relationships.md) | bigint                   | NO   | Ending node of the relationship                                                                        |
+| time_source         | [nodes](nodes.md)                           | text                     | NO   | Origin of occurred_at: recorded, stated, inferred, derived, frontmatter, file                          |
 | token_count         | [nodes](nodes.md)                           | integer                  | YES  | Number of tokens in the content (for context budget management)                                        |
 | updated_at          | [file_sources](file_sources.md)             | timestamp with time zone | YES  |                                                                                                        |
 | updated_at          | [node_relationships](node_relationships.md) | timestamp with time zone | YES  | When weight was last recalculated                                                                      |
 | updated_at          | [nodes](nodes.md)                           | timestamp with time zone | YES  | When this memory was last modified                                                                     |
 | updated_at          | [robot_nodes](robot_nodes.md)               | timestamp with time zone | YES  |                                                                                                        |
+| valid_from          | [nodes](nodes.md)                           | timestamp with time zone | YES  | When the state became true; NULL means from occurred_at                                                |
+| valid_until         | [nodes](nodes.md)                           | timestamp with time zone | YES  | When the state stopped being true (superseded); NULL means still true                                  |
 | version             | [schema_migrations](schema_migrations.md)   | character varying        | NO   |                                                                                                        |
 | weight              | [node_relationships](node_relationships.md) | double precision         | NO   | Relationship strength 0.0-1.0 (Jaccard similarity for tag_cooccurrence)                                |
 | working_memory      | [robot_nodes](robot_nodes.md)               | boolean                  | NO   | True if this node is currently in the robot working memory                                             |

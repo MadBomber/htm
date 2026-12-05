@@ -119,9 +119,19 @@ class HTM
 
       def node_lines(ids)
         HTM::Models::Node.where(id: ids).order(:id).all.map do |node|
-          "- id #{node.id} (created #{node.created_at&.strftime('%Y-%m-%d')}, used #{node.access_count}x, " \
+          "- id #{node.id} (#{time_label(node)}, used #{node.access_count}x, " \
             "tags: #{node.tag_names.sort.join(', ')})\n  #{node.content.to_s.strip.gsub(/\s+/, ' ')[0, 800]}"
         end.join("\n")
+      end
+
+      # When the node's event happened and, when different, when it was recorded
+      def time_label(node)
+        day       = ->(time) { time&.strftime('%Y-%m-%d') }
+        occurred  = day.call(node.occurred_at)
+        recorded  = day.call(node.created_at)
+        until_day = day.call(node.occurred_until)
+        occurred = "#{occurred}..#{until_day}" if until_day && until_day != occurred
+        occurred == recorded ? "occurred #{occurred}" : "occurred #{occurred}, recorded #{recorded}"
       end
     end
   end

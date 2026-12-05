@@ -54,7 +54,21 @@ class CLITest < Minitest::Test
     received = run_memory_command(%w[search vector storage -s fulltext -l 3 -m version:2 -t today], :Search, :recall)
 
     assert_equal [["vector storage"], { strategy: "fulltext", limit: 3, timeframe: "today", metadata: { "version" => 2 },
-                                        query_tags: nil, with_relevance: nil }], received
+                                        query_tags: nil, with_relevance: nil,
+                                        time_axis: "event", as_of: nil }], received
+  end
+
+  def test_remember_passes_event_time_options
+    received = run_memory_command(%w[remember shipped v2 --occurred-at 2026-03-03 --valid-until 2026-04-01], :Edit, :remember)
+
+    assert_equal ["shipped v2"], received.first
+    assert_equal({ occurred_at: "2026-03-03", valid_until: "2026-04-01" }, received.last.slice(:occurred_at, :valid_until))
+  end
+
+  def test_recall_passes_time_axis_and_as_of
+    received = run_memory_command(%w[recall deploys --time-axis recorded --as-of 2026-01-01], :Search, :recall)
+
+    assert_equal({ time_axis: "recorded", as_of: "2026-01-01" }, received.last.slice(:time_axis, :as_of))
   end
 
   def test_forget_turns_ids_into_integers

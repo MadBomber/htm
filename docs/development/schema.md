@@ -57,6 +57,11 @@ For the complete as-built schema (every table, column, index, foreign key and tr
 
 ## Key Concepts
 
+### Event Time
+
+`nodes` is bitemporal. `created_at` is when HTM stored a node; `occurred_at` (never null) and `occurred_until` are when the event it describes happened, and `valid_from`/`valid_until` bound when its stated state was true. `time_source` records where `occurred_at` came from (`recorded`, `stated`, `inferred`, `derived`, `frontmatter`, `file`). The `nodes_event_time` trigger fills `occurred_at` from `created_at` when none is given; CHECK constraints keep spans from ending before they start. `idx_nodes_occurred_at` serves event-axis timeframes and `idx_nodes_valid_until` (partial) serves `as_of`. See the [Event Time guide](../guides/event-time.md).
+
+
 ### Content Deduplication
 
 Content deduplication is enforced via SHA-256 hashing in the `nodes` table:

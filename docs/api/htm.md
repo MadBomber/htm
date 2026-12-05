@@ -139,12 +139,13 @@ htm.long_term_memory.stats  # => {...}
 
 ## Public Methods
 
-### `remember(content, tags:, metadata:)` {: #remember }
+### `remember(content, tags:, metadata:, occurred_at:, ...)` {: #remember }
 
 Remember new information by storing it in long-term memory.
 
 ```ruby
-remember(content, tags: [], metadata: {})
+remember(content, tags: [], metadata: {},
+         occurred_at: nil, occurred_until: nil, valid_from: nil, valid_until: nil)
 ```
 
 #### Parameters
@@ -154,6 +155,10 @@ remember(content, tags: [], metadata: {})
 | `content` | String | *required* | The information to remember |
 | `tags` | Array\<String\> | `[]` | Manual tags to assign (in addition to auto-extracted tags) |
 | `metadata` | Hash | `{}` | Arbitrary key-value metadata stored as JSONB. Keys must be strings or symbols. |
+| `occurred_at` | Time, Date, String | `nil` | When it happened (ISO8601 or natural language). Default: a time the content states, else now. See [Event Time](../guides/event-time.md) |
+| `occurred_until` | Time, Date, String | `nil` | When it stopped happening, for a span |
+| `valid_from` | Time, Date, String | `nil` | When the stated state became true |
+| `valid_until` | Time, Date, String | `nil` | When the stated state stopped being true |
 
 #### Returns
 
@@ -234,7 +239,9 @@ recall(
   with_relevance: false,
   query_tags: [],
   metadata: {},
-  raw: false
+  raw: false,
+  time_axis: :event,
+  as_of: nil
 )
 ```
 
@@ -250,6 +257,8 @@ recall(
 | `query_tags` | Array\<String\> | `[]` | Tags to boost relevance |
 | `metadata` | Hash | `{}` | Filter results by metadata (uses JSONB `@>` containment) |
 | `raw` | Boolean | `false` | Return full node hashes instead of content strings |
+| `time_axis` | Symbol | `:event` | What `timeframe` reads: `:event` (when it happened; spans overlapping the range match) or `:recorded` (`created_at`) |
+| `as_of` | Time, String | `nil` | Only memories whose state was true at this moment (`valid_from`/`valid_until`) |
 
 #### Timeframe Formats
 

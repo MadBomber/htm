@@ -2,7 +2,7 @@
 
 Source file metadata for loaded documents
 
-**Kind:** table · **Primary key:** id · **Rows:** ~1 (estimate) · **Size:** 112.0 KB
+**Kind:** table · **Primary key:** id · **Rows:** ~1 (estimate) · **Size:** 120.0 KB
 
 ## Relations
 

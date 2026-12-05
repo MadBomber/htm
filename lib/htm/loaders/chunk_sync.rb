@@ -19,8 +19,11 @@ class HTM
 
       # @param htm [HTM] memory that stores new chunks
       # @param source [HTM::Models::FileSource] the file the chunks came from
-      def initialize(htm, source)
+      # @param file_time [Hash] occurred_at: and time_source: for new chunks
+      #   that state no time of their own (the frontmatter date or file mtime)
+      def initialize(htm, source, file_time: {})
         @htm = htm
+        @file_time = file_time
         @source = source
         @existing_by_hash = self.class.existing_chunks(source.id)
         @matched_hashes = Set.new
@@ -128,7 +131,8 @@ class HTM
 
         # Use remember to get proper embedding/tag processing
         node = HTM::Models::Node[@htm.remember(content, metadata: chunk_metadata)]
-        node.update(source_id: @source.id, chunk_position: chunk.position)
+        node.update(source_id: @source.id, chunk_position: chunk.position,
+                    **(node.time_source == 'recorded' ? @file_time : {}))
         node
       rescue Sequel::UniqueConstraintViolation
         # Duplicate content exists (different source or no source): link it to this source

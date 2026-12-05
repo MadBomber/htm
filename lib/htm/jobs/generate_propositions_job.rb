@@ -45,14 +45,17 @@ class HTM
 
           node_id = node.id
           HTM.logger.info "GeneratePropositionsJob: Extracted #{propositions.length} propositions for node #{node_id}"
-          created = create_proposition_nodes(propositions, source_node_id: node_id, robot_id:)
+          created = create_proposition_nodes(propositions, source: node, robot_id:)
           HTM.logger.info "GeneratePropositionsJob: Created #{created} proposition nodes from node #{node_id}"
         end
 
         # Store each new proposition as a node. Text already stored (an
         # earlier extraction, or repeated in this one) is skipped, except a
-        # proposition soft-deleted with its old chunk, which is revived
-        def create_proposition_nodes(propositions, source_node_id:, robot_id:)
+        # proposition soft-deleted with its old chunk, which is revived.
+        # Each proposition takes the source's event time, unless it states
+        # its own (read relative to when the source was recorded)
+        def create_proposition_nodes(propositions, source:, robot_id:)
+          source_node_id = source.id
           propositions.uniq.count do |text|
             existing = HTM::Models::Node.with_deleted.first(content_hash: HTM::Models::Node.generate_content_hash(text))
             next revived?(existing, source_node_id) if existing
@@ -60,7 +63,8 @@ class HTM
             prop_node_id = HTM::Models::Node.create(
               content: text,
               token_count: HTM.count_tokens(text),
-              metadata: { is_proposition: true, source_node_id: }
+              metadata: { is_proposition: true, source_node_id: },
+              **HTM::EventTime.for_derived_text(text, source)
             ).id
             HTM::Models::RobotNode.find_or_create(robot_id:, node_id: prop_node_id)
             HTM::JobAdapter.enqueue(HTM::Jobs::GenerateEmbeddingJob, node_id: prop_node_id)

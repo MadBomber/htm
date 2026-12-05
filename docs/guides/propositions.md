@@ -113,6 +113,8 @@ This metadata allows you to:
 - Trace propositions back to source
 - Filter propositions in queries
 
+A proposition takes its source's [event time](event-time.md) (`time_source: 'derived'`), unless it states its own ("... in March 2025"), which is read relative to when the source was recorded.
+
 ## Usage
 
 ### Basic Usage

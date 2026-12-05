@@ -2,7 +2,7 @@
 
 Weighted directed edges between nodes for graph traversal
 
-**Kind:** table · **Primary key:** id · **Rows:** ~0 (estimate) · **Size:** 168.0 KB
+**Kind:** table · **Primary key:** id · **Rows:** ~369,982 (estimate) · **Size:** 93.2 MB
 
 ## Relations
 
@@ -54,8 +54,9 @@ Solid edges are database foreign keys; dashed edges are polymorphic associations
 
 ## Migrations
 
-| Version | Migration                                                                        | Changes to this table                                                                                                                                                   |
-| ------- | -------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 00008   | [create_node_relationships](../../db/migrate/00008_create_node_relationships.rb) | `create_table`, `add_index [source_id, target_id, rel_type]`, `add_index source_id`, `add_index target_id`, `add_index weight`, `add_index origin`, `ALTER TABLE (SQL)` |
+| Version | Migration                                                                                | Changes to this table                                                                                                                                                   |
+| ------- | ---------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 00008   | [create_node_relationships](../../db/migrate/00008_create_node_relationships.rb)         | `create_table`, `add_index [source_id, target_id, rel_type]`, `add_index source_id`, `add_index target_id`, `add_index weight`, `add_index origin`, `ALTER TABLE (SQL)` |
+| 00011   | [strip_frontmatter_from_chunks](../../db/migrate/00011_strip_frontmatter_from_chunks.rb) | `DELETE FROM (SQL)`                                                                                                                                                     |
 
 [Back to the index](INDEX.md)

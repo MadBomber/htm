@@ -72,8 +72,8 @@ class HTM
         guarded do
           raise ArgumentError, "match must be 'any' or 'all'" unless MATCHES.include?(match)
 
-          rows    = session_htm.long_term_memory.search_by_tags(tags:, match: match.to_sym, limit:,
-                                                                timeframe: normalized_timeframe(timeframe))
+          filters = HTM::SearchFilters.build(timeframe: normalized_timeframe(timeframe))
+          rows    = session_htm.long_term_memory.search_by_tags(tags:, match: match.to_sym, limit:, filters:)
           results = recall_entries(rows)
 
           success(tags:, match:, count: results.length, results:)

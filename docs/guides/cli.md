@@ -39,7 +39,7 @@ These commands search, store and change memories as a robot, the same operations
 | Command | What it does |
 |---------|--------------|
 | `recall QUERY...` (alias `search`) | Search memory; see [Searching](#searching) |
-| `remember [TEXT...] [-t TAG...] [-m KEY:VALUE...]` | Store a memory. TEXT is the arguments, or stdin when omitted or `-`. Its embedding and tags are generated before the command returns |
+| `remember [TEXT...] [-t TAG...] [-m KEY:VALUE...]` | Store a memory. TEXT is the arguments, or stdin when omitted or `-`. Its embedding and tags are generated before the command returns. `--occurred-at`, `--occurred-until`, `--valid-from` and `--valid-until` set its [event time](event-time.md) |
 | `show ID` | One memory in full: content, tags, metadata, timestamps, access count, embedding dimension, source file |
 | `related ID [-l N] [--min-weight W]` | Memories linked through shared tags, strongest link first |
 | `forget ID... [--permanent] [-y]` | Soft delete memories (`htm restore` brings them back); `--permanent` deletes them for good (asks first unless `--yes`) |
@@ -71,6 +71,8 @@ Every memory command also takes:
 | `-l`, `--limit N` | Maximum results (default 10) |
 | `-t`, `--timeframe` | `today`, `yesterday`, `last week`, `few days ago`, `last month`, ...; an ISO8601 date (since then); an ISO8601 range `START..END`; or `auto` to take it from the query |
 | `-m`, `--metadata KEY:VALUE...` | Only memories whose metadata contains every pair; values that read as JSON (`2`, `true`) match that type |
+| `--time-axis` | What `--timeframe` reads: `event` (default: when the memory happened) or `recorded` (when it was stored) |
+| `--as-of TIME` | Only memories whose state was true at TIME |
 | `--relevance` | Rank by composite relevance (semantic, tag, recency, access) and show the score |
 | `--boost TAG...` | Tags that raise relevance (with `--relevance`) |
 | `--full` | Whole contents instead of previews |
@@ -81,6 +83,7 @@ htm search "how are embeddings stored" -s vector -l 5 --full
 htm recall deployment -t "last week" -m environment:production
 htm recall "what did we decide last month about caching" -t auto
 htm recall postgres --json | jq '.results[].id'
+htm recall "Alice lives" --as-of 2024-12-31
 htm show 42
 ```
 
@@ -105,6 +108,8 @@ To find memories by tag instead, see `htm tags nodes` and `htm tags topic` under
 htm remember "The API rate limit is 1000 requests a minute" -t api:rate-limiting
 htm remember "User prefers dark mode" -m category:preference priority:high
 git log -1 --format=%B | htm remember -t project:htm
+htm remember "Deployed v2 to production" --occurred-at 2026-03-03
+htm remember "Alice lives in Berlin" --valid-from 2025-06-01
 htm tag 42 decision:database
 htm forget 42 43              # soft delete
 htm restore 42 43
