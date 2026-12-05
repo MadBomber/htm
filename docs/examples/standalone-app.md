@@ -2,7 +2,7 @@
 
 A simple Ruby application demonstrating HTM's core features with full RubyLLM integration.
 
-**Source:** [`examples/example_app/`](https://github.com/madbomber/htm/tree/main/examples/example_app)
+**Source:** [`examples/06_example_app/app.rb`](https://github.com/madbomber/htm/blob/main/examples/06_example_app/app.rb)
 
 ## Overview
 
@@ -11,14 +11,14 @@ The standalone example demonstrates:
 - HTM initialization and configuration
 - RubyLLM integration for embeddings and tags
 - Remembering information with automatic processing
+- Inspecting the generated tags and embeddings
 - Comparing search strategies (fulltext, vector, hybrid)
-- Background job processing for embeddings and tags
 
 ## Prerequisites
 
 ```bash
-# PostgreSQL with pgvector
-export HTM_DATABASE__URL="postgresql://user@localhost:5432/htm_development"
+# The htm_examples database (examples_helper.rb points HTM at it)
+asgard examples setup
 
 # LM Studio for embeddings and tags (install from https://lmstudio.ai)
 lms server start
@@ -29,8 +29,7 @@ lms get google/gemma-3-4b
 ## Running
 
 ```bash
-cd examples/example_app
-ruby app.rb
+ruby examples/06_example_app/app.rb
 ```
 
 ## Code Walkthrough
@@ -38,28 +37,24 @@ ruby app.rb
 ### Configuration
 
 ```ruby
-require_relative '../../lib/htm'
+require_relative '../examples_helper'
 require 'ruby_llm'
+require 'logger'
 
 HTM.configure do |c|
   # Logger
   c.logger = Logger.new($stdout)
   c.logger.level = Logger::INFO
 
-  # Embedding generation (using LM Studio)
-  c.embedding.provider = :lms
-  c.embedding.model = 'text-embedding-nomic-embed-text-v1.5'
-  c.embedding.dimensions = 768
+  # Providers and models come from the configuration files and HTM_* variables
   c.providers.lms.url = ENV['HTM_PROVIDERS__LMS__URL'] || 'http://localhost:1234/v1'
-
-  # Tag extraction (using LM Studio)
-  c.tag.provider = :lms
-  c.tag.model = 'google/gemma-3-4b'
 
   # Apply default implementations
   c.reset_to_defaults
 end
 ```
+
+The app then checks that the LM Studio server answers (`GET <lms url>/models`); if it does not, it warns that embeddings and tags will not be generated and carries on.
 
 ### Creating an HTM Instance
 
@@ -83,21 +78,18 @@ node_3 = htm.remember(
   "Can you explain how the working memory eviction algorithm works?"
 )
 
-puts "Remembered 3 messages (nodes #{node_1}, #{node_2}, #{node_3})"
-puts "Embeddings and tags are being generated asynchronously..."
+puts "✓ Remembered 3 conversation messages (nodes #{node_1}, #{node_2}, #{node_3})"
 ```
 
-### Waiting for Background Jobs
+### Checking Tags and Embeddings
+
+`examples_helper.rb` sets the `:inline` job backend, so the embedding and tag jobs have finished by the time `remember` returns; with the `:fiber` or `:active_job` backend they arrive a moment later.
 
 ```ruby
-# Tag generation with LLM can take 10-15 seconds
-puts "Waiting for background jobs to complete..."
-sleep 15
-
-# Check generated tags
 [node_1, node_2, node_3].each do |node_id|
-  node = HTM::Models::Node.includes(:tags).find(node_id)
+  node = HTM::Models::Node[node_id]
   puts "Node #{node_id}: #{node.tags.map(&:name).join(', ')}"
+  puts "  embedding: #{node.embedding_dimension} dimensions" if node.embedding
 end
 ```
 
@@ -105,37 +97,26 @@ end
 
 ```ruby
 # 1. Full-text search (doesn't require embeddings)
-fulltext_memories = htm.recall(
-  "memory",
-  timeframe: (Time.now - 3600)..Time.now,
-  strategy: :fulltext,
-  limit: 3
-)
+fulltext_memories = htm.recall("memory", strategy: :fulltext, limit: 3)
 
 # 2. Vector search (requires embeddings)
-vector_memories = htm.recall(
-  "intelligent memory system",
-  timeframe: (Time.now - 3600)..Time.now,
-  strategy: :vector,
-  limit: 3
-)
+vector_memories = htm.recall("intelligent memory system", strategy: :vector, limit: 3)
 
 # 3. Hybrid search (combines both)
-hybrid_memories = htm.recall(
-  "working memory architecture",
-  timeframe: (Time.now - 3600)..Time.now,
-  strategy: :hybrid,
-  limit: 3
-)
+hybrid_memories = htm.recall("working memory architecture", strategy: :hybrid, limit: 3)
+
+# Each returns an array of content strings
+fulltext_memories.each { |content| puts "  - #{content[0..60]}..." }
 ```
 
 ## Example Output
 
 ```
 === HTM Full-Featured Example Application ===
-
-Checking database connection...
-✓ Database configured: htm_development @ localhost
+Environment: examples
+Database: htm_examples
+Job Backend: inline
+Database configured: htm_examples
 
 Configuring HTM with RubyLLM...
 ✓ Configured with LM Studio:
@@ -150,8 +131,6 @@ Initializing HTM...
 
 Remembering example conversation...
 ✓ Remembered 3 conversation messages (nodes 1, 2, 3)
-
-Waiting for background jobs to complete (15 seconds)...
 
 --- Generated Tags ---
 Node 1:
@@ -189,7 +168,10 @@ Found 3 memories:
   - The two-tier architecture includes working memory and...
   - Can you explain how the working memory eviction algorit...
   - HTM provides intelligent memory management for LLM-based...
+...
 ```
+
+Log lines (the app logs at INFO) are left out above; the tags, ids and orderings vary from run to run.
 
 ## HTM Core API Summary
 
@@ -199,14 +181,16 @@ htm.remember(content, tags: [], metadata: {})
 # - Stores in long-term memory
 # - Adds to working memory for immediate use
 # - Generates embeddings and tags in background
+# - occurred_at:/valid_from: record when it happened and held true
 
 # 2. Recall - Retrieve relevant memories
 htm.recall(topic, timeframe:, strategy:, limit:)
 # - Strategies: :fulltext, :vector, :hybrid
+# - timeframe: filters on when it happened; as_of: on what was true then
 # - Results added to working memory
 
 # 3. Forget - Delete a memory
-htm.forget(node_id)                           # Soft delete (default)
+htm.forget(node_id)                           # Soft delete (default); htm.restore(node_id) undoes it
 htm.forget(node_id, soft: false, confirm: :confirmed)  # Permanent
 ```
 

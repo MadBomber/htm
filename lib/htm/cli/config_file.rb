@@ -25,7 +25,7 @@ class HTM
         abort "Error: Config file not found: #{path}" unless File.exist?(path)
 
         env = HTM::Config.env.to_sym
-        apply(for_env(read(path), env))
+        apply(HTM::Config.file_settings(read(path), env))
         @loaded = path
         $stderr.puts "Loaded configuration from: #{path} (#{env})" # rubocop:disable Style/StderrPuts -- warn is silent once HTM loads
       end
@@ -34,19 +34,6 @@ class HTM
       def read(path)
         require "yaml"
         YAML.safe_load_file(path, permitted_classes: [Symbol], symbolize_names: true, aliases: true) || {}
-      end
-
-      # The defaults section merged with the environment's overrides
-      def for_env(data, env) = deep_merge(data[:defaults] || {}, data[env] || {})
-
-      def deep_merge(base, override)
-        base.merge(override) do |_key, old_val, new_val|
-          if old_val.is_a?(Hash) && new_val.is_a?(Hash)
-            deep_merge(old_val, new_val)
-          else
-            new_val.nil? ? old_val : new_val
-          end
-        end
       end
 
       def apply(config)

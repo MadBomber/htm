@@ -8,6 +8,9 @@
 
 ---
 
+!!! info "Implementation note (0.1.0, December 2026)"
+    The shared-memory decision stands. Attribution no longer lives in a `robot_id` column on `nodes`: the `robot_nodes` join table records which robots remembered each node (with `remember_count` and a `working_memory` flag), and robot ids are integer database ids assigned from the robot's name. The `add_node(key, value, ...)` examples below are historical; the current API is `remember`/`recall`.
+
 ## Quick Summary
 
 HTM implements a **hive mind architecture** where all robots share a single global memory database with attribution tracking. This enables seamless context continuity across robots, cross-robot learning, and unified knowledge management without requiring users to repeat information.

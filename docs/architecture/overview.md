@@ -34,7 +34,7 @@ HTM implements a layered architecture with clear separation of concerns between 
 #### Coordination Layer
 
 - **Robot Management**: Registration, activity tracking, metadata
-- **Embedding Coordination**: Generate embeddings for new memories and search queries
+- **Enrichment**: Enqueue embedding, tag, proposition and relationship jobs for new memories; embed search queries
 - **Memory Orchestration**: Coordinate between working and long-term memory
 - **Context Assembly**: Build LLM context strings from working memory
 - **Token Management**: Count tokens and enforce limits
@@ -45,15 +45,15 @@ HTM implements a layered architecture with clear separation of concerns between 
 
 - **In-Memory Store**: Fast Ruby Hash-based storage
 - **Token Budget**: Enforce maximum token limit (default 128K)
-- **Eviction Policy**: Hybrid importance + recency eviction
-- **Access Tracking**: LRU-style access order for recency
-- **Context Assembly**: Three strategies (recent, important, balanced)
+- **Eviction Policy**: Least frequently and least recently accessed first
+- **Access Tracking**: Access order and access counts
+- **Context Assembly**: Three strategies (`:recent`, `:frequent`, `:balanced`)
 
 ##### Long-Term Memory
 
 - **Persistence**: Write all memories to PostgreSQL
-- **RAG Search**: Vector + temporal + full-text search
-- **Relationship Management**: Store and query node relationships
+- **RAG Search**: Vector, full-text and hybrid (RRF) search, filtered by event time, metadata and epistemic status
+- **Relationship Management**: Tag co-occurrence edges and history links (`node_links`)
 - **Robot Registry**: Track all robots using the system
 - **Eviction Marking**: Mark which nodes are in working memory
 
@@ -61,25 +61,24 @@ HTM implements a layered architecture with clear separation of concerns between 
 
 ##### Embedding Service
 
-- **Client-Side Generation**: Generate embeddings before database insertion
-- **Token Counting**: Estimate token counts for strings
+- **Client-Side Generation**: Generate embeddings in Ruby (from `GenerateEmbeddingJob`, and for search queries)
+- **Validation**: Reject malformed responses; store at most 2,000 dimensions as `sparsevec`, rejecting vectors with more than 1,000 non-zero values
 - **Model Management**: Handle different models per provider
-- **Multi-Provider Support**: LM Studio (`:lms`, default), OpenAI, Gemini, Azure, Bedrock, DeepSeek and others via RubyLLM
+- **Multi-Provider Support**: LM Studio (`:lms`, default), Gemini, Azure, Bedrock and others via RubyLLM
 
-!!! info "Architecture Change (October 2025)"
-    Embeddings are generated client-side in Ruby before database insertion. This provides reliable, cross-platform operation without complex database extension dependencies.
+Token counting is separate (`HTM.count_tokens`, Tiktoken). Tag and proposition extraction run through `TagService` and `PropositionService`, which also accept the chat-only providers (`:apfel`, `:claude_code`, `:codex`, `:copilot`).
 
 ##### Database Service
 
-- **Connection Pooling**: Manage PostgreSQL connections
+- **Connection Pooling**: One process-wide Sequel pool (`HTM::SequelConfig`; `database.pool_size`, `database.statement_timeout`)
 - **Query Execution**: Execute parameterized queries safely
 - **Transaction Management**: ACID guarantees for operations
-- **Error Handling**: Retry logic and failure recovery
+- **Migrations**: Sequel migrations in `db/migrate/` (`htm db migrate`)
 
 #### Data Layer
 
 - **PostgreSQL**: Relational storage with ACID guarantees
-- **pgvector**: Vector similarity search with HNSW
+- **pgvector**: Vector similarity search on `sparsevec` with HNSW
 - **pg_trgm**: Fuzzy text matching for search
 - **Sequel**: Ruby ORM for database access
 
@@ -93,10 +92,7 @@ HTM implements a layered architecture with clear separation of concerns between 
 
 ### Memory Addition Flow
 
-This diagram shows the complete flow of adding a new memory node to HTM with **client-side embedding generation**.
-
-!!! info "Architecture Note"
-    With client-side generation (October 2025), embeddings are generated in Ruby before database insertion. This provides reliable, cross-platform operation.
+This diagram shows the complete flow of adding a new memory node to HTM. The node is saved first; `GenerateEmbeddingJob`, `GenerateTagsJob` and (when enabled) `GeneratePropositionsJob` then enrich it through the configured job backend, and `GenerateTagsJob` enqueues `GenerateRelationshipsJob`.
 
 ![Memory Addition Flow](../assets/images/htm-memory-addition-flow.svg)
 
@@ -137,34 +133,40 @@ When working memory reaches its token limit, the eviction process runs to free u
 
 ### Table Details
 
+The generated per-table reference lives in [Database Tables](../database/INDEX.md); `db/schema.sql` is the authoritative schema. The tables in summary:
+
 #### nodes
 
-The main table storing all memory nodes with vector embeddings, metadata, and timestamps.
+The main table storing all memory nodes with embeddings, metadata, event time and epistemic status.
 
 | Column | Type | Description |
 |--------|------|-------------|
-| `id` | BIGSERIAL | Primary key, auto-incrementing |
-| `key` | TEXT | Unique identifier for node (user-defined) |
-| `value` | TEXT | Content of the memory |
-| `type` | TEXT | Memory type (fact, context, code, preference, decision, question) |
-| `category` | TEXT | Optional category for organization |
-| `importance` | REAL | Importance score (0.0-10.0, default 1.0) |
-| `created_at` | TIMESTAMP | Creation timestamp |
-| `updated_at` | TIMESTAMP | Last update timestamp |
-| `last_accessed` | TIMESTAMP | Last access timestamp |
-| `token_count` | INTEGER | Number of tokens in value |
-| `in_working_memory` | BOOLEAN | Whether currently in working memory |
-| `robot_id` | TEXT | Foreign key to robots table |
-| `embedding` | vector(1536) | Vector embedding for semantic search |
+| `id` | BIGSERIAL | Primary key |
+| `content` | TEXT | Content of the memory |
+| `content_hash` | VARCHAR(64) | SHA-256 of the content; unique among active nodes (deduplication) |
+| `token_count` | INTEGER | Number of tokens in the content |
+| `embedding` | sparsevec(2000) | Embedding for semantic search (no padding) |
+| `embedding_dimension` | INTEGER | Real dimension of the embedding |
+| `metadata` | JSONB | Arbitrary key-value data |
+| `access_count` | INTEGER | How often the node has been recalled |
+| `last_accessed` | TIMESTAMPTZ | Last access timestamp |
+| `occurred_at` / `occurred_until` | TIMESTAMPTZ | When the memory happened (never null; defaults to `created_at`) |
+| `valid_from` / `valid_until` | TIMESTAMPTZ | When the stated state was true |
+| `time_source` | TEXT | Where `occurred_at` came from (`recorded`, `stated`, `inferred`, `derived`, `frontmatter`, `file`) |
+| `epistemic_status` | TEXT | `asserted`, `extracted`, `inferred` or `hypothesis` |
+| `confidence` | REAL | Optional confidence, 0 to 1 |
+| `source_id` / `chunk_position` | BIGINT / INTEGER | File source and chunk order for loaded files |
+| `created_at` / `updated_at` | TIMESTAMPTZ | Record timestamps |
+| `deleted_at` | TIMESTAMPTZ | Soft delete timestamp (null = active) |
 
 **Indexes:**
 
-- Primary key on `id`
-- Unique index on `key`
-- B-tree indexes on `created_at`, `updated_at`, `last_accessed`, `type`, `category`, `robot_id`
-- HNSW index on `embedding` for vector similarity
-- GIN indexes on `to_tsvector('english', value)` for full-text search
-- GIN trigram index on `value` for fuzzy matching
+- HNSW index on `embedding` (`sparsevec_cosine_ops`; at most 1,000 non-zero values per vector)
+- GIN index on `to_tsvector('english', content)` for full-text search
+- GIN trigram index on `content` for fuzzy matching
+- GIN index on `metadata` for `@>` containment queries
+- Unique index on `content_hash` where `deleted_at IS NULL`
+- B-tree indexes on `created_at`, `updated_at`, `last_accessed`, `access_count`, `occurred_at`, `valid_until`, `epistemic_status`, `source_id`, `deleted_at`
 
 #### robots
 
@@ -172,63 +174,59 @@ Registry of all robots using the HTM system.
 
 | Column | Type | Description |
 |--------|------|-------------|
-| `id` | TEXT | Primary key, UUID v4 |
-| `name` | TEXT | Human-readable robot name |
-| `created_at` | TIMESTAMP | Registration timestamp |
-| `last_active` | TIMESTAMP | Last activity timestamp |
-| `metadata` | JSONB | Flexible robot configuration |
+| `id` | BIGSERIAL | Primary key |
+| `name` | TEXT | Robot name |
+| `created_at` | TIMESTAMPTZ | Registration timestamp |
+| `last_active` | TIMESTAMPTZ | Last activity timestamp |
 
-#### relationships
+#### robot_nodes
 
-Graph edges connecting related nodes.
+Which robot remembered which node (the hive mind's attribution), and whether the node is in that robot's working memory.
 
 | Column | Type | Description |
 |--------|------|-------------|
-| `id` | BIGSERIAL | Primary key |
-| `from_node_id` | BIGINT | Source node foreign key |
-| `to_node_id` | BIGINT | Target node foreign key |
-| `relationship_type` | TEXT | Type of relationship (e.g., "related_to", "follows") |
-| `strength` | REAL | Relationship strength (0.0-1.0) |
-| `created_at` | TIMESTAMP | Creation timestamp |
+| `robot_id` / `node_id` | BIGINT | The robot and the node (unique pair) |
+| `first_remembered_at` / `last_remembered_at` | TIMESTAMPTZ | First and latest time the robot remembered it |
+| `remember_count` | INTEGER | How many times the robot remembered it |
+| `working_memory` | BOOLEAN | Whether the node is in the robot's working memory |
+| `deleted_at` | TIMESTAMPTZ | Soft delete timestamp |
 
-**Indexes:**
+#### tags and node_tags
 
-- B-tree indexes on `from_node_id` and `to_node_id`
-- Unique constraint on `(from_node_id, to_node_id, relationship_type)`
+Hierarchical tags (`database:postgresql:extensions`) and the many-to-many link to nodes.
 
-#### tags
+| Table | Columns |
+|-------|---------|
+| `tags` | `id`, `name` (unique; B-tree pattern and trigram indexes), `created_at`, `deleted_at` |
+| `node_tags` | `id`, `node_id`, `tag_id` (unique pair), `created_at`, `deleted_at` |
 
-Flexible categorization system for nodes.
+#### node_relationships
 
-| Column | Type | Description |
-|--------|------|-------------|
-| `id` | BIGSERIAL | Primary key |
-| `node_id` | BIGINT | Foreign key to nodes |
-| `tag` | TEXT | Tag name |
-| `created_at` | TIMESTAMP | Creation timestamp |
-
-**Indexes:**
-
-- B-tree index on `node_id`
-- B-tree index on `tag`
-- Unique constraint on `(node_id, tag)`
-
-#### operations_log
-
-Audit trail of all memory operations for debugging and replay.
+Weighted graph edges between nodes, written by `GenerateRelationshipsJob` from tag co-occurrence (Jaccard similarity of the two nodes' tags).
 
 | Column | Type | Description |
 |--------|------|-------------|
-| `id` | BIGSERIAL | Primary key |
-| `timestamp` | TIMESTAMP | Operation timestamp |
-| `operation` | TEXT | Operation type (add, retrieve, recall, forget, evict) |
-| `node_id` | BIGINT | Foreign key to nodes (nullable) |
-| `robot_id` | TEXT | Foreign key to robots |
-| `details` | JSONB | Flexible operation metadata |
+| `source_id` / `target_id` | BIGINT | The two nodes (both directions are stored) |
+| `rel_type` | TEXT | Relationship type (default `related_to`) |
+| `origin` | TEXT | How the edge was found (default `tag_cooccurrence`) |
+| `weight` | DOUBLE PRECISION | Edge weight, 0.0-1.0 |
 
-**Indexes:**
+#### node_links
 
-- B-tree indexes on `timestamp`, `robot_id`, `operation`
+Typed history and provenance links, walked by `HTM::Timeline`.
+
+| Column | Type | Description |
+|--------|------|-------------|
+| `from_node_id` / `to_node_id` | BIGINT | The linked nodes |
+| `kind` | TEXT | `supersedes`, `merged_into`, `archived_into`, `derived_from`, `refers_to`, `confirms` or `contradicts` |
+| `transition` | TEXT | `removed`, `restored` or `changed` |
+| `reason` | TEXT | Why the link was made |
+| `robot_id` | BIGINT | Robot that made it |
+| `process` / `prior_status` | TEXT | Process that made it and the node's earlier epistemic status |
+
+#### file_sources
+
+Source files loaded into memory: `file_path` (unique), `file_hash`, `mtime`, `file_size`, `frontmatter` (JSONB), `last_synced_at`. Chunk nodes point here through `nodes.source_id`.
 
 ## Technology Stack
 
@@ -236,37 +234,41 @@ Audit trail of all memory operations for debugging and replay.
 
 | Technology | Version | Purpose | Why Chosen |
 |-----------|---------|---------|------------|
-| **Ruby** | 3.2+ | Implementation language | Readable, expressive, mature ecosystem |
-| **PostgreSQL** | 16+ | Relational database | ACID guarantees, rich extensions, production-proven |
-| **pgvector** | 0.5+ | Vector similarity | HNSW indexing, PostgreSQL-native, fast approximate search |
+| **Ruby** | 4.0+ | Implementation language | Readable, expressive, mature ecosystem |
+| **PostgreSQL** | 17 | Relational database | ACID guarantees, rich extensions, production-proven |
+| **pgvector** | 0.7+ (`sparsevec`) | Vector similarity | HNSW indexing, PostgreSQL-native, fast approximate search |
 | **pg_trgm** | - | Fuzzy text search | Built-in PostgreSQL extension for trigram matching |
 
 ### Ruby Dependencies
 
-```ruby
-# Core dependencies
-gem 'pg', '~> 1.5'                    # PostgreSQL client
-gem 'pgvector', '~> 0.2'              # Vector operations
-gem 'connection_pool', '~> 2.4'      # Connection pooling
-gem 'faraday', '~> 2.7'              # HTTP client (for embedding APIs)
+Main runtime dependencies (see `htm.gemspec` for the full list):
 
-# Optional dependencies
-gem 'tiktoken_ruby', '~> 0.0.6'      # Token counting (OpenAI-compatible)
+```ruby
+gem 'pg', '>= 1.5.0'                 # PostgreSQL client
+gem 'sequel', '>= 5.0'               # ORM, migrations, connection pool
+gem 'sequel_pg'                      # Faster Sequel on PostgreSQL
+gem 'ruby_llm', '>= 2.2.3', '< 3'    # Multi-provider LLM client
+gem 'ruby_llm-providers-lms'         # LM Studio (default provider); also -apfel, -claude_code, -codex, -copilot
+gem 'tiktoken_ruby'                  # Token counting
+gem 'async', '~> 2.0'                # Fiber job backend
+gem 'robot_lab', '>= 0.6.2'          # Background robot teams
+gem 'fast-mcp'                       # MCP server
+gem 'thor', '~> 1.3'                 # The htm command line
+gem 'myway_config', '>= 0.1.2'       # Layered configuration
+gem 'chronic'                        # Natural-language times
 ```
 
 ### Embedding Providers
 
 !!! info "Multi-Provider Support via RubyLLM"
-    HTM uses RubyLLM for embedding generation, supporting multiple providers. Choose based on your requirements for privacy, cost, and quality.
+    HTM uses RubyLLM for embedding generation, supporting multiple providers. Choose based on your requirements for privacy, cost, and quality. Models with more than 1,000 dimensions are rejected (the `sparsevec` HNSW index allows at most 1,000 non-zero values).
 
 | Provider | Models | Dimensions | Speed | Cost |
 |----------|--------|------------|-------|------|
 | **LM Studio** (`:lms`, default) | text-embedding-nomic-embed-text-v1.5 | 768 | Fast (local) | Free |
-| **OpenAI** | text-embedding-3-small, text-embedding-3-large | 1536-3072 | Fast (API) | $0.0001/1K tokens |
 | **Gemini** | text-embedding-004 | 768 | Fast (API) | Varies |
-| **Azure** | OpenAI models via Azure | 1536 | Fast (API) | Enterprise pricing |
+| **Azure** | Embedding deployments of 1,000 dimensions or fewer | Varies | Fast (API) | Enterprise pricing |
 | **Bedrock** | Amazon Titan, Cohere | Varies | Fast (API) | AWS pricing |
-| **DeepSeek** | DeepSeek embeddings | Varies | Fast (API) | Competitive |
 
 ## Performance Characteristics
 
@@ -275,17 +277,17 @@ gem 'tiktoken_ruby', '~> 0.0.6'      # Token counting (OpenAI-compatible)
 Based on typical production workloads with 10,000 nodes in long-term memory (client-side embeddings):
 
 !!! info "Performance Characteristics"
-    Client-side embedding generation provides reliable, debuggable operation. Latency includes HTTP call to LM Studio/OpenAI for embedding generation.
+    `remember()` saves the node and returns; embedding and tag generation happen in background jobs (with the `:inline` backend, before `remember` returns). Vector and hybrid recall include an HTTP call to the embedding provider for the query.
 
 | Operation | Median | P95 | P99 | Notes |
 |-----------|--------|-----|-----|-------|
-| `add_message()` | 50ms | 110ms | 190ms | Client-side embedding generation + insert |
+| `remember()` | 15ms | 30ms | 60ms | Insert; embedding and tags follow in background jobs |
 | `recall()` (vector) | 80ms | 140ms | 230ms | Client-side query embedding + vector search |
 | `recall()` (fulltext) | 30ms | 60ms | 100ms | GIN index search (no embedding needed) |
 | `recall()` (hybrid) | 110ms | 190ms | 330ms | Client-side embedding + hybrid search |
 | `HTM::Models::Node.first()` | 5ms | 10ms | 20ms | Simple primary key lookup |
 | `working_memory.assemble_context()` | 8ms | 15ms | 25ms | In-memory sort + join |
-| `forget()` | 10ms | 20ms | 40ms | DELETE with cascades |
+| `forget()` | 10ms | 20ms | 40ms | Soft delete (UPDATE `deleted_at`) |
 
 !!! tip "Performance Optimization"
     - Use connection pooling (included by default)
@@ -307,7 +309,7 @@ Based on typical production workloads with 10,000 nodes in long-term memory (cli
 | Component | Size Estimate | Compression |
 |-----------|--------------|-------------|
 | Node (text only) | ~1KB average | None |
-| Node (with embedding) | ~7KB (1536 dims × 4 bytes) | TOAST (auto) |
+| Node (with embedding) | ~7KB (768 non-zero values × 8 bytes as `sparsevec`) | TOAST (auto) |
 | Indexes | ~2x data size | Minimal |
 
 **Example:** 100,000 nodes with embeddings:
@@ -349,7 +351,7 @@ Based on typical production workloads with 10,000 nodes in long-term memory (cli
 #### Read Scaling
 
 - Add PostgreSQL read replicas
-- Route `recall()` and `retrieve()` to replicas
+- Route `recall()` to replicas
 - Primary handles writes only
 - PostgreSQL native replication support
 
@@ -358,11 +360,11 @@ Based on typical production workloads with 10,000 nodes in long-term memory (cli
 
 ### Future Scaling Enhancements
 
-1. **Redis-backed Working Memory**: Share working memory across processes
-2. **Horizontal Partitioning**: Shard `nodes` table by `robot_id` or time ranges
-3. **Caching Layer**: Add Redis cache for hot nodes
-4. **Async Embedding Generation**: Queue embedding jobs for batch processing
-5. **Vector Database Migration**: Consider specialized vector DB (Pinecone, Weaviate) at massive scale
+1. **Horizontal Partitioning**: Shard `nodes` table by `robot_id` or time ranges
+2. **Caching Layer**: Add Redis cache for hot nodes
+3. **Vector Database Migration**: Consider specialized vector DB (Pinecone, Weaviate) at massive scale
+
+Redis-backed working memory was considered and rejected ([ADR-010](adrs/010-redis-working-memory-rejected.md)); robot groups share working memory through PostgreSQL LISTEN/NOTIFY instead.
 
 ## Related Documentation
 

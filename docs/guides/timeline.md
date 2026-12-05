@@ -20,7 +20,7 @@ Each link can carry a `reason` (why the change happened), a `transition` (the ki
 | `restored` | Something that was removed became true again ("the cat came home") |
 | `changed` | A value changed ("moved from Paris to Berlin") |
 
-Propositions use a fourth kind, `derived_from` (proposition → source). It records provenance, not history, so the timeline does not follow it.
+`node_links` also holds `derived_from` (a proposition or inferred memory → what it rests on), `confirms` (evidence → the memory it confirmed), `contradicts` (two conflicting memories that were both kept) and `refers_to`. They record provenance and evidence, not history, so the timeline does not follow them; see [Epistemic Status](epistemic-status.md).
 
 ## Recording a change
 
@@ -35,7 +35,7 @@ berlin = htm.remember("Alice lives in Berlin",
 
 Storing the new node and retiring the old one happen in one transaction, so a bad id leaves nothing behind. Only active nodes can be superseded.
 
-Remembering text identical to a retired state creates a **new** node, so a sequence like "has a cat → has no cat → has a cat" keeps all three states. Remembering text identical to a plainly forgotten node (no history link) still revives that node, as before. `restore` refuses to bring back a node whose content is active again in another node.
+Remembering text identical to a retired state creates a **new** node, so a sequence like "has a cat → has no cat → has a cat" keeps all three states. Remembering text identical to a plainly forgotten node (no history link) revives that node. `restore` refuses to bring back a node whose content is active again in another node.
 
 ## Reading history
 

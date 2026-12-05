@@ -119,10 +119,9 @@ class TimeframeTest < Minitest::Test
     result = HTM::Timeframe.normalize("few days ago")
 
     refute_nil result
-    # Should be approximately 3 days ago
-    expected = Time.now - (3 * 24 * 60 * 60)
-    timeframe_point = result.is_a?(Range) ? result.begin : result
-    assert_in_delta expected.to_i, timeframe_point.to_i, 120
+    # The whole local day three days back
+    day = Date.today - 3
+    assert_equal Time.new(day.year, day.month, day.day)..Time.new(day.year, day.month, day.day, 23, 59, 59), result
   end
 
   # Test normalize with :auto
@@ -224,5 +223,67 @@ class TimeframeTest < Minitest::Test
     assert HTM::Timeframe.send(:time_compatible?, Time.now)
     assert HTM::Timeframe.send(:time_compatible?, Date.today)
     refute HTM::Timeframe.send(:time_compatible?, 1)
+  end
+
+  # Rolling windows end now and reach back the stated amount
+  def test_rolling_windows_with_and_without_in_the
+    {
+      "last 30 days" => 30 * 86_400, "in the last 7 days" => 7 * 86_400, "past 7 days" => 7 * 86_400,
+      "last 24 hours" => 86_400, "last two weeks" => 14 * 86_400, "past week" => 7 * 86_400,
+      "last hour" => 3600, "past day" => 86_400
+    }.each do |text, seconds|
+      range = HTM::Timeframe.normalize(text)
+      assert_in_delta Time.now.to_f, range.end.to_f, 5, text
+      assert_in_delta seconds, (range.end - range.begin), 5, text
+    end
+  end
+
+  def test_last_week_stays_the_previous_calendar_week
+    range = HTM::Timeframe.normalize("last week")
+
+    assert_equal 0, range.begin.hour
+    assert_operator range.end, :<, Time.now
+  end
+
+  def test_units_ago_cover_the_whole_unit
+    hour = HTM::Timeframe.normalize("an hour ago")
+    moment = Time.now - 3600
+    assert_equal Time.new(moment.year, moment.month, moment.day, moment.hour), hour.begin
+    assert_equal hour.begin + 3599, hour.end
+
+    month = HTM::Timeframe.normalize("1 month ago")
+    first = Date.today << 1
+    assert_equal Time.new(first.year, first.month, 1), month.begin
+    assert_equal Time.new((Date.new(first.year, first.month, 1) >> 1).year, (Date.new(first.year, first.month, 1) >> 1).month, 1) - 1, month.end
+  end
+
+  def test_iso_date_string_is_that_day
+    assert_equal Time.new(2026, 1, 1)..Time.new(2026, 1, 1, 23, 59, 59), HTM::Timeframe.normalize("2026-01-01")
+  end
+
+  def test_iso_range_string_covers_both_end_days
+    assert_equal Time.new(2026, 3, 1)..Time.new(2026, 3, 31, 23, 59, 59), HTM::Timeframe.normalize("2026-03-01..2026-03-31")
+    assert_equal Time.utc(2026, 3, 1, 10)..Time.utc(2026, 3, 2), HTM::Timeframe.normalize("2026-03-01T10:00:00Z..2026-03-02T00:00:00Z")
+  end
+
+  def test_whole_phrase_dates_parse
+    assert_equal Time.new(2025, 3, 3), HTM::Timeframe.normalize("March 3, 2025").begin
+  end
+
+  def test_unrecognized_timeframe_raises
+    ["all time", "gibberish here", "2026-02-30", "2026-03-01..soon"].each do |text|
+      assert_raises(HTM::ValidationError, text) { HTM::Timeframe.normalize(text) }
+    end
+  end
+
+  def test_blank_string_means_no_filter
+    assert_nil HTM::Timeframe.normalize("  ")
+  end
+
+  def test_auto_without_a_time_phrase_means_no_filter
+    result = HTM::Timeframe.normalize(:auto, query: "show me the billing notes")
+
+    assert_nil result.timeframe
+    assert_equal "show me the billing notes", result.query
   end
 end

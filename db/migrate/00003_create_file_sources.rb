@@ -5,15 +5,15 @@ require_relative '../../lib/htm/migration'
 class CreateFileSources < HTM::Migration
   def up
     create_table(:file_sources) do
-      primary_key :id
+      primary_key :id, type: :Bignum
       String :file_path, text: true, null: false
       String :file_hash, size: 64
-      DateTime :mtime
+      column :mtime, :timestamptz
       Integer :file_size
       column :frontmatter, :jsonb, default: Sequel.lit("'{}'::jsonb")
-      DateTime :last_synced_at
-      DateTime :created_at, default: Sequel::CURRENT_TIMESTAMP
-      DateTime :updated_at, default: Sequel::CURRENT_TIMESTAMP
+      column :last_synced_at, :timestamptz
+      column :created_at, :timestamptz, default: Sequel::CURRENT_TIMESTAMP
+      column :updated_at, :timestamptz, default: Sequel::CURRENT_TIMESTAMP
     end
 
     add_index :file_sources, :file_path, unique: true, name: :idx_file_sources_path_unique

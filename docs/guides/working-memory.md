@@ -8,8 +8,8 @@ Working memory is an in-memory cache that:
 
 - **Stores active memories** for fast access
 - **Respects token limits** (default: 128,000 tokens)
-- **Evicts old/unimportant memories** when full
-- **Syncs with long-term memory** for durability
+- **Evicts rarely and least recently used memories** when full (they stay in long-term memory)
+- **Is tracked in the database** (`robot_nodes.working_memory`), so a new process can restore it with `htm.working_memory.restore(htm.robot_id)`
 
 Think of it as RAM for your robot's consciousness - fast, limited, and volatile.
 
@@ -59,8 +59,8 @@ htm.remember("User prefers Ruby for scripting")
 # Internally:
 # 1. Calculate token count
 # 2. Store in long-term memory (PostgreSQL)
-# 3. Add to working memory (in-memory)
-# 4. Check capacity, evict if needed
+# 3. Evict from working memory if the new node does not fit
+# 4. Add to working memory (in-memory) and mark it in robot_nodes
 ```
 
 ### Recalling Memories
@@ -83,14 +83,15 @@ memories = htm.recall(
 
 ### Automatic Eviction
 
-When working memory is full, HTM evicts memories using a smart algorithm:
+When working memory is full, HTM evicts memories using a combined LFU + LRU score:
 
 ```ruby
 # Algorithm:
-# 1. Calculate eviction score = importance × recency
+# 1. Score each node: log(1 + access_count) + recency
+#    (recency = 1 / (1 + hours since last access))
 # 2. Sort by score (lowest first)
-# 3. Evict until enough space
-# 4. Mark as evicted in long-term memory
+# 3. Evict until enough tokens are freed
+# 4. Mark the evicted nodes as out of working memory (robot_nodes.working_memory = false)
 ```
 
 !!! note
@@ -159,19 +160,22 @@ puts "Health: #{health[:status]} - #{health[:message]}"
 
 HTM evicts memories based on two factors:
 
-1. **Importance**: Higher importance = less likely to evict
-2. **Recency**: Newer memories = less likely to evict
+1. **Access frequency** (`access_count`): more accesses = less likely to evict
+2. **Recency** (time since last access): recently used = less likely to evict
 
 ```ruby
-# Eviction score calculation
-score = importance × (1 / age_in_hours)
+# Eviction score calculation (HTM::WorkingMemory::Entry)
+recency = 1.0 / (1 + hours_since_last_access)
+score   = Math.log(1 + access_count) + recency
 
 # Example scores:
-# High importance (9.0), recent (1 hour): 9.0 × 1.0 = 9.0 (keep)
-# High importance (9.0), old (24 hours): 9.0 × 0.042 = 0.38 (maybe evict)
-# Low importance (2.0), recent (1 hour): 2.0 × 1.0 = 2.0 (evict soon)
-# Low importance (2.0), old (24 hours): 2.0 × 0.042 = 0.08 (evict first)
+# 10 accesses, used just now:     2.40 + 1.00 = 3.40 (keep)
+# 10 accesses, used 24 hours ago: 2.40 + 0.04 = 2.44
+# 0 accesses,  used just now:     0.00 + 1.00 = 1.00
+# 0 accesses,  used 24 hours ago: 0.00 + 0.04 = 0.04 (evict first)
 ```
+
+Metadata (such as a `priority` key) does not affect eviction.
 
 ### Eviction Example
 
@@ -182,7 +186,7 @@ htm = HTM.new(
   working_memory_size: 10_000  # Small for demo
 )
 
-# Add important fact (stays longer due to higher access frequency)
+# Add a fact (metadata does not protect it from eviction)
 critical_id = htm.remember(
   "Critical system password",
   metadata: { priority: "critical" }
@@ -224,6 +228,8 @@ end
 ## Best Practices
 
 ### 1. Use Metadata for Priority Tracking
+
+Metadata does not change eviction, but it lets you filter recall (`htm.recall(..., metadata: { priority: "critical" })`):
 
 ```ruby
 # Critical data: Mark with priority metadata
@@ -269,16 +275,6 @@ class WorkingMemoryManager
     end
   end
 
-  def auto_adjust_importance
-    util = @htm.working_memory.utilization_percentage
-
-    # If critically full, boost importance of current context
-    if util > 90
-      # Implementation would require tracking current context keys
-      # and updating their importance in the database
-      warn "Critical capacity reached"
-    end
-  end
 end
 ```
 
@@ -290,7 +286,6 @@ Don't load unnecessary data into working memory:
 # Bad: Load everything
 all_memories = htm.recall(
   "anything",
-  timeframe: "all time",
   limit: 1000
 )
 # This fills working memory with potentially irrelevant data
@@ -434,7 +429,7 @@ end
 
 ## Token Counting
 
-HTM uses Tiktoken to count tokens:
+HTM counts tokens with the configured `token_counter` (Tiktoken by default):
 
 ```ruby
 # Token counts vary by content
@@ -443,7 +438,7 @@ medium = "A" * 100     # ~25 tokens
 long = "word " * 1000  # ~1000 tokens
 
 # Check token count of a string
-tokens = HTM.configuration.count_tokens(long)
+tokens = HTM.count_tokens(long)
 puts "Token count: #{tokens}"
 ```
 
@@ -461,9 +456,9 @@ Working memory has minimal overhead:
 
 ```ruby
 # Memory usage per node (approximate):
-# - Key: ~50 bytes
+# - Key: the node id (Integer)
 # - Value: N bytes (your content)
-# - Metadata: ~100 bytes
+# - Entry bookkeeping (token_count, access_count, last_accessed, added_at, origin): ~150 bytes
 # - Total: ~150 bytes + content
 
 # For 1000 nodes with 500-char content:
@@ -531,7 +526,7 @@ context = htm.working_memory.assemble_context(
 # 3. Monitor and adjust
 util = htm.working_memory.utilization_percentage
 if util > 90
-  # Reduce working memory size or increase eviction
+  # Recall fewer nodes, or create HTM with a larger working_memory_size
 end
 ```
 
@@ -553,23 +548,14 @@ class WorkingMemoryInspector
     puts "Total tokens: #{wm.token_count}"
     puts
 
-    # Access internal structure (advanced)
-    # Note: This requires access to WorkingMemory internals
-    # For production, use public APIs only
-  end
-
-  def find_large_nodes(threshold: 1000)
-    # Find nodes using many tokens
-    # This would require iterating working memory
-    # (not directly exposed in current API)
-  end
-
-  def show_eviction_candidates
-    # Show which nodes would be evicted next
-    # Based on importance and recency
+    # The public API has no iterator over entries; assemble_context
+    # returns their text, most recently accessed first with :recent
+    puts wm.assemble_context(strategy: :recent)
   end
 end
 ```
+
+From the shell, `htm wm list` lists a robot's working memory and `htm wm context` prints it as one context string (see the [CLI guide](cli.md)).
 
 ### Common Issues
 
@@ -616,7 +602,7 @@ end
 
 - [**Context Assembly**](context-assembly.md) - Use working memory effectively with LLMs
 - [**Long-term Memory**](long-term-memory.md) - Understand persistent storage
-- [**Adding Memories**](adding-memories.md) - Learn about importance scoring
+- [**Adding Memories**](adding-memories.md) - Learn how memories are stored
 
 ## Complete Example
 

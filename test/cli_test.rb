@@ -231,13 +231,6 @@ class CLIConfigFileTest < Minitest::Test
     def respond_to_missing?(name, include_private = false) = name.end_with?("=") || super
   end
 
-  def test_for_env_merges_the_environment_over_defaults
-    data = { defaults: { a: 1, b: { c: 2, d: 3 } }, test: { b: { d: 4 } } }
-
-    assert_equal({ a: 1, b: { c: 2, d: 4 } }, ConfigFile.for_env(data, :test))
-    assert_equal({}, ConfigFile.for_env({}, :test))
-  end
-
   def test_apply_scalars_skips_missing_values_but_keeps_false_telemetry
     target = Recorder.new
 

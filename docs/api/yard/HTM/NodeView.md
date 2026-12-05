@@ -32,8 +32,17 @@ The Node with the given id, soft-deleted or not
 ### `first_mention_view(answer)` <a id="method-c-first_mention_view"></a> <a id="first_mention_view-class_method"></a>
 HTM#first_mention's answer with times as ISO8601 strings
 
+### `history_view(history)` <a id="method-c-history_view"></a> <a id="history_view-class_method"></a>
+One history with its entries' times as ISO8601 strings
+
 ### `iso_range(text)` <a id="method-c-iso_range"></a> <a id="iso_range-class_method"></a>
 Not documented.
+
+### `iso_time(value)` <a id="method-c-iso_time"></a> <a id="iso_time-class_method"></a>
+- **`@return`** [String, Object] a Time or Date as ISO8601, any other value as it is
+
+### `iso_values(entry)` <a id="method-c-iso_values"></a> <a id="iso_values-class_method"></a>
+`entry` (a Hash, or nil) with its Time and Date values as ISO8601 strings
 
 ### `knowledge(node)` <a id="method-c-knowledge"></a> <a id="knowledge-class_method"></a>
 How a node is known: its epistemic status, confidence, the nodes it rests on
@@ -71,6 +80,10 @@ or an Array of Ranges
 Raw recall rows as result entries with tags, metadata and how each is known
 (epistemic_status, confidence, evidence); rows whose node is gone are dropped.
 Earlier states from include_history keep their status and history note.
+
+### `recall_entry(row, node)` <a id="method-c-recall_entry"></a> <a id="recall_entry-class_method"></a>
+One recall result: `node`'s columns with `row`'s content, scores and history
+note
 
 ### `recall_options(limit:, strategy:, **filters)` <a id="method-c-recall_options"></a> <a id="recall_options-class_method"></a>
 Keyword options for HTM#recall (raw rows); `filters` are the optional

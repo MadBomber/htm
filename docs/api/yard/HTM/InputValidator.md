@@ -25,6 +25,13 @@ The event-time arguments of HTM#remember, as Times
 - **`@raise`** [ValidationError] for a value that is not a time, or a span that ends before it starts
 - **`@return`** [Hash] the same keys with Time (or nil) values
 
+### `known_nodes!(ids, scope, message)` <a id="method-c-known_nodes-21"></a> <a id="known_nodes!-class_method"></a>
+- **`@param`** `ids` [Array<Integer>] node ids
+- **`@param`** `scope` [Sequel::Dataset] the nodes they must be among
+- **`@param`** `message` [String] error message, followed by the missing ids
+- **`@raise`** [ValidationError] when any id has no node in +scope+
+- **`@return`** [Array<Integer>] the ids
+
 ### `metadata!(metadata)` <a id="method-c-metadata-21"></a> <a id="metadata!-class_method"></a>
 - **`@param`** `metadata` [Object] Metadata that must be a Hash with String or Symbol keys
 - **`@raise`** [ValidationError] if metadata is not a Hash or has another key type

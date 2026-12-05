@@ -28,6 +28,7 @@ end
 
 # Testing tools
 group :test do
+  gem "activejob", require: false # exercises the :active_job job backend
   gem "parallel_tests", require: false
   gem "simplecov", require: false
   gem "webmock"

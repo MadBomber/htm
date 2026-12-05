@@ -7,8 +7,8 @@ HTM provides three search strategies for retrieving memories: vector search, ful
 | Strategy | Method | Strength | Best For |
 |----------|--------|----------|----------|
 | **Vector** | Semantic similarity via embeddings | Understanding meaning | Conceptual queries, related topics |
-| **Full-text** | PostgreSQL text search | Exact keyword matching | Specific terms, proper nouns |
-| **Hybrid** | Vector + fulltext + tag matching | Best overall accuracy | General purpose queries |
+| **Full-text** | PostgreSQL text search + pg_trgm fuzzy matching | Exact keyword matching | Specific terms, proper nouns |
+| **Hybrid** | Vector + fulltext + tag rankings fused by RRF | Best overall accuracy | General purpose queries |
 
 <svg viewBox="0 0 900 650" xmlns="http://www.w3.org/2000/svg" style="background: transparent;">
   <!-- Title -->
@@ -36,8 +36,8 @@ HTM provides three search strategies for retrieving memories: vector search, ful
 
   <text x="340" y="155" fill="#B0B0B0" font-size="12" font-weight="bold">How it works:</text>
   <text x="340" y="175" fill="#B0B0B0" font-size="11">• Tokenize query</text>
-  <text x="340" y="195" fill="#B0B0B0" font-size="11">• Match against ts_vector</text>
-  <text x="340" y="215" fill="#B0B0B0" font-size="11">• Rank by tf-idf</text>
+  <text x="340" y="195" fill="#B0B0B0" font-size="11">• Match tsvector, pg_trgm</text>
+  <text x="340" y="215" fill="#B0B0B0" font-size="11">• Rank by ts_rank + trigram</text>
 
   <text x="340" y="245" fill="#2196F3" font-size="12" font-weight="bold">Best for:</text>
   <text x="340" y="265" fill="#2196F3" font-size="11">✓ Exact keywords</text>
@@ -50,7 +50,7 @@ HTM provides three search strategies for retrieving memories: vector search, ful
   <text x="740" y="125" text-anchor="middle" fill="#9C27B0" font-size="13" font-weight="bold">Best of Both Worlds</text>
 
   <text x="630" y="155" fill="#B0B0B0" font-size="12" font-weight="bold">How it works:</text>
-  <text x="630" y="175" fill="#B0B0B0" font-size="11">• Run both searches</text>
+  <text x="630" y="175" fill="#B0B0B0" font-size="11">• Run three searches</text>
   <text x="630" y="195" fill="#B0B0B0" font-size="11">• Apply RRF scoring</text>
   <text x="630" y="215" fill="#B0B0B0" font-size="11">• Merge & rank results</text>
 
@@ -114,10 +114,12 @@ User Query: "database optimization techniques"
       ↓
    PostgreSQL + pgvector
       ↓
-  Find nearest neighbors using cosine similarity
+  Find nearest neighbors by cosine distance (HNSW index on the sparsevec embedding column)
       ↓
-  Results ranked by similarity score
+  Results ranked by similarity score (1 - cosine distance)
 ```
+
+Memories whose embedding has not been generated yet (the background job has not run, or failed) are not found by vector search.
 
 ### Basic Usage
 
@@ -184,7 +186,6 @@ memories = htm.recall(
 # Find related concepts even without exact keywords
 memories = htm.recall(
   "machine learning",
-  timeframe: "all time",
   strategy: :vector
 )
 
@@ -207,7 +208,7 @@ queries = [
 ]
 
 queries.each do |q|
-  results = htm.recall(q, timeframe: "all time", strategy: :vector)
+  results = htm.recall(q, strategy: :vector)
   # All queries return similar results!
 end
 ```
@@ -218,7 +219,6 @@ end
 # If embeddings support multiple languages
 memories = htm.recall(
   "base de données",  # French: database
-  timeframe: "all time",
   strategy: :vector
 )
 
@@ -234,7 +234,6 @@ memories = htm.recall(
 # Bad for exact technical terms
 memories = htm.recall(
   "JWT",  # Specific acronym
-  timeframe: "all time",
   strategy: :vector
 )
 
@@ -248,7 +247,6 @@ memories = htm.recall(
 # Not ideal for names
 memories = htm.recall(
   "Alice Thompson",
-  timeframe: "all time",
   strategy: :vector
 )
 
@@ -264,7 +262,6 @@ memories = htm.recall(
 def vector_search_with_threshold(topic, threshold: 0.7)
   results = htm.recall(
     topic,
-    timeframe: "all time",
     strategy: :vector,
     limit: 50,
     raw: true  # Get hash with similarity scores
@@ -296,7 +293,6 @@ def expanded_vector_search(base_query, related_terms)
 
   htm.recall(
     expanded,
-    timeframe: "all time",
     strategy: :vector,
     limit: 20
   )
@@ -317,15 +313,18 @@ Full-text search uses PostgreSQL's powerful text search capabilities for exact k
 ```
 User Query: "PostgreSQL indexing"
       ↓
-   PostgreSQL ts_query
+   plainto_tsquery('english', query)
       ↓
-  Tokenize: ["postgresql", "index"]
+  Stemmed terms: 'postgresql' & 'index' (every term must match)
       ↓
-   Match against ts_vector in database
+   Match against to_tsvector('english', content)   ← GIN index
       ↓
-  Rank by relevance (tf-idf)
+  Keyword matches: rank = 1.0 + ts_rank
+      +
+  Fuzzy fallback (pg_trgm): similarity(content, query) >= 0.1,
+  rank = similarity (always below keyword matches)
       ↓
-  Results ranked by text rank
+  Results ordered by rank; match_type is 'tsvector' or 'trigram'
 ```
 
 ### Basic Usage
@@ -354,7 +353,6 @@ end
 # Finding specific technical terms
 memories = htm.recall(
   "JWT OAuth2 authentication",
-  timeframe: "all time",
   strategy: :fulltext
 )
 
@@ -367,7 +365,6 @@ memories = htm.recall(
 # Finding people, places, products
 memories = htm.recall(
   "Alice Thompson",
-  timeframe: "all time",
   strategy: :fulltext
 )
 
@@ -380,7 +377,6 @@ memories = htm.recall(
 # Technical acronyms
 memories = htm.recall(
   "REST API CRUD SQL",
-  timeframe: "all time",
   strategy: :fulltext
 )
 
@@ -393,7 +389,6 @@ memories = htm.recall(
 # Finding specific code or commands
 memories = htm.recall(
   "pg_dump VACUUM",
-  timeframe: "all time",
   strategy: :fulltext
 )
 
@@ -402,26 +397,29 @@ memories = htm.recall(
 
 ### Full-text Search Features
 
-**1. Boolean Operators**
+The query is plain text: HTM passes it to `plainto_tsquery`, which ignores punctuation and operators and requires every word. There is no OR, NOT or phrase syntax.
+
+**1. Every Word Must Match**
 
 ```ruby
-# PostgreSQL supports AND, OR, NOT
+# A keyword match needs both "PostgreSQL" and "indexing"
 memories = htm.recall(
-  "PostgreSQL AND (indexing OR optimization)",
-  timeframe: "all time",
+  "PostgreSQL indexing",
   strategy: :fulltext
 )
 ```
 
-**2. Phrase Matching**
+**2. Typo Tolerance**
 
 ```ruby
-# Find exact phrases
+# Trigram similarity can still find "PostgreSQL" memories
+# (similarity is measured against the whole content, so short memories match best)
 memories = htm.recall(
-  '"database connection pool"',  # Exact phrase
-  timeframe: "all time",
-  strategy: :fulltext
+  "Postgresq",
+  strategy: :fulltext,
+  raw: true
 )
+memories.map { |m| m['match_type'] }  # => ["trigram", ...]
 ```
 
 **3. Stemming**
@@ -432,7 +430,6 @@ memories = htm.recall(
 
 memories = htm.recall(
   "optimize",  # Matches "optimizing", "optimized", etc.
-  timeframe: "all time",
   strategy: :fulltext
 )
 ```
@@ -445,7 +442,6 @@ memories = htm.recall(
 # Doesn't understand meaning
 memories = htm.recall(
   "database",
-  timeframe: "all time",
   strategy: :fulltext
 )
 
@@ -459,7 +455,6 @@ memories = htm.recall(
 # Must use exact keywords
 memories = htm.recall(
   "speed up application",
-  timeframe: "all time",
   strategy: :fulltext
 )
 
@@ -469,34 +464,27 @@ memories = htm.recall(
 
 ### Optimizing Full-text Search
 
-**1. Use Multiple Keywords**
+**1. Use Few, Distinctive Keywords**
 
 ```ruby
-# Include variations and synonyms
-memories = htm.recall(
-  "database PostgreSQL SQL relational",
-  timeframe: "all time",
-  strategy: :fulltext
-)
+# Every word must appear for a keyword match, so extra synonyms narrow the results
+memories = htm.recall("PostgreSQL replication", strategy: :fulltext)
+
+# For synonyms, run one search per term (or use :vector / :hybrid)
+%w[PostgreSQL Postgres].flat_map { |term| htm.recall(term, strategy: :fulltext, raw: true) }
+                       .uniq { |m| m['id'] }
 ```
 
 **2. Wildcard Searches**
 
 ```ruby
-# Use prefix matching (requires direct SQL)
-config = HTM::Database.default_config
-conn = PG.connect(config)
-
-result = conn.exec_params(
-  <<~SQL,
-    SELECT key, value
-    FROM nodes
-    WHERE to_tsvector('english', value) @@ to_tsquery('english', $1)
-  SQL
-  ['postgres:*']  # Matches postgresql, postgres, etc.
-)
-
-conn.close
+# Prefix matching needs direct SQL (HTM.db is the Sequel connection)
+rows = HTM.db.fetch(<<~SQL, 'postgres:*').all  # Matches postgresql, postgres, etc.
+  SELECT id, content
+  FROM nodes
+  WHERE deleted_at IS NULL
+    AND to_tsvector('english', content) @@ to_tsquery('english', ?)
+SQL
 ```
 
 ## Hybrid Search (Tag-Enhanced)
@@ -508,22 +496,25 @@ Hybrid search combines full-text, vector, and tag matching for optimal results. 
 ```
 User Query: "PostgreSQL performance tuning"
       ↓
-  Step 1: Find Matching Tags
-  - Search tags for query terms (3+ chars)
-  - E.g., finds "database:postgresql", "performance:optimization"
+  Step 1: Prepare the query
+  - Embed the query (embedding provider)
+  - Extract hierarchical tags from it (tag LLM), e.g. "database:postgresql",
+    and look up the stored tags that match them
       ↓
-  Step 2: Build Candidate Pool
-  - Full-text matches (keyword)
-  - Nodes with matching tags (categorical)
+  Step 2: Three independent searches over all memories (one SQL query)
+  - Full-text: tsvector + pg_trgm matches, ranked by text_rank
+  - Tags: nodes carrying a matching tag, ranked by how many match
+  - Vector: nearest neighbours of the query embedding, ranked by similarity
+  Each keeps its top candidate_limit × 3 rows
       ↓
-  Step 3: Score and Rank
-  - Vector similarity (semantic)
-  - Tag boost (categorical match)
-  - Combined score: (similarity × 0.7) + (tag_boost × 0.3)
+  Step 3: Reciprocal Rank Fusion
+  - rrf_score = Σ 1 / (60 + rank) over the searches that found the node
+  - A node found by two or three searches outranks one found by a single search
       ↓
-  Final Results
-  - Keyword precision + Semantic understanding + Tag relevance
+  Final Results (ordered by rrf_score)
 ```
+
+Without a usable query embedding the vector search is skipped, and without query tags the tag search is skipped; full-text always runs.
 
 ### Basic Usage
 
@@ -536,30 +527,34 @@ memories = htm.recall(
   raw: true  # Get full node data with scores
 )
 
-# Results have keyword matches, semantic relevance, AND tag boosting
+# Results carry each search's score and rank, and the fused score
 memories.each do |m|
   puts "#{m['content']}"
-  puts "Similarity: #{m['similarity']}"     # Vector similarity (0-1)
-  puts "Tag Boost: #{m['tag_boost']}"        # Tag match score (0-1)
-  puts "Combined: #{m['combined_score']}"   # Weighted combination
+  puts "RRF score: #{m['rrf_score']}"        # Fused score (higher is better)
+  puts "Found by: #{m['sources'].join(', ')}" # vector, fulltext, tags
+  puts "Similarity: #{m['similarity']}"      # Vector similarity (0.0 if not found by vector)
+  puts "Text rank: #{m['text_rank']}"        # Full-text score (0.0 if not found by full-text)
+  puts "Matched tags: #{m['matched_tags'].join(', ')}"
   puts
 end
 ```
 
-### Tag-Enhanced Scoring
+Each row also has `vector_rank`, `fulltext_rank` and `tag_rank` (nil for a search that did not find it) and `tag_depth_score` (0 to 1, how deeply its matched tags agree with the query's tags).
+
+### Tag Matching
 
 The hybrid search automatically:
 
-1. **Finds matching tags**: Searches tags for query term matches
-2. **Includes tagged nodes**: Adds nodes with matching tags to candidate pool
-3. **Calculates combined score**: `(similarity × 0.7) + (tag_boost × 0.3)`
+1. **Extracts tags from the query** with the configured tag LLM, using the most popular stored tags as context
+2. **Matches them to stored tags**: exactly, by a parent path, or by one of their levels
+3. **Searches the nodes carrying those tags** as one of the three ranked lists fused by RRF
 
 ```ruby
-# Check which tags match a query
+# Check which stored tags match a query (calls the tag LLM)
 matching_tags = htm.long_term_memory.find_query_matching_tags("PostgreSQL database")
 # => ["database:postgresql", "database:postgresql:extensions", "database:sql"]
 
-# These tags boost relevance of associated nodes in hybrid search
+# Nodes carrying these tags form the tag ranking in hybrid search
 ```
 
 ### When Hybrid Search Excels
@@ -578,7 +573,7 @@ memories = htm.recall(
 # Combines:
 # - Keyword matches (database, query, speed)
 # - Semantic understanding (optimization, performance)
-# - Tag boost (nodes tagged with "database:*")
+# - Tag matches (nodes tagged with the query's database tags)
 ```
 
 **2. Mixed Terminology**
@@ -595,7 +590,7 @@ memories = htm.recall(
 # Finds:
 # - Exact "JWT" mentions (full-text)
 # - Related security concepts (vector)
-# - Nodes tagged "auth:jwt", "security:*" (tag boost)
+# - Nodes tagged with the query's tags, e.g. "security:authentication:jwt" (tag search)
 ```
 
 **3. Production Applications**
@@ -607,7 +602,7 @@ class ProductionSearch
     @htm = htm
   end
 
-  def search(query, timeframe: "last 90 days")
+  def search(query, timeframe: "in the last 90 days")
     @htm.recall(
       query,
       timeframe: timeframe,
@@ -634,11 +629,11 @@ keyword or tag with it is still found.
 
 # Direct access with more candidates per search
 results = htm.long_term_memory.search_hybrid(
-  timeframe: (Time.now - 365*24*3600)..Time.now,
   query: "database optimization",
   limit: 10,
-  embedding_service: HTM::EmbeddingService.new,
-  candidate_limit: 200  # More candidates per search
+  embedding_service: HTM,  # anything that responds to embed(text)
+  candidate_limit: 200,    # More candidates per search
+  filters: HTM::SearchFilters.build(timeframe: (Time.now - 365*24*3600)..Time.now)
 )
 ```
 
@@ -900,29 +895,26 @@ def search_with_fallback(query, timeframe: "last month")
 end
 ```
 
-### 3. Confidence Scoring
+### 3. Match Scoring
 
 ```ruby
-def search_with_confidence(query)
+def search_with_match_percent(query)
   results = htm.recall(
     query,
-    timeframe: "all time",
     strategy: :hybrid,
     limit: 20,
     raw: true  # Need hash access for scoring
   )
 
-  # Add confidence scores
+  # Add a 0-100 match percentage from the vector similarity
+  # (raw rows already use 'confidence' for the memory's epistemic confidence)
   results.map do |m|
-    similarity = m['similarity'].to_f
-
-    # Calculate confidence (0-100)
-    confidence = (similarity * 100).round(2)
-
-    m.merge('confidence' => confidence)
-  end.sort_by { |m| -m['confidence'] }
+    m.merge('match_percent' => (m['similarity'].to_f * 100).round(2))
+  end.sort_by { |m| -m['match_percent'] }
 end
 ```
+
+To filter on how certain a memory is rather than how well it matches, pass `min_confidence:` or `status:` to `recall`; see [Epistemic Status](epistemic-status.md).
 
 ## Troubleshooting
 
@@ -948,7 +940,6 @@ end
 def quality_search(query, min_similarity: 0.7)
   results = htm.recall(
     query,
-    timeframe: "all time",
     strategy: :hybrid,
     limit: 50,
     raw: true
@@ -974,16 +965,16 @@ htm.remember("Caching strategies for speed", tags: ["caching"], metadata: { cate
 query = "how to make database faster"
 
 puts "=== Vector Search (Semantic) ==="
-vector = htm.recall(query, timeframe: "all time", strategy: :vector, raw: true)
+vector = htm.recall(query, strategy: :vector, raw: true)
 vector.each { |m| puts "- #{m['content']} (#{m['similarity']})" }
 
 puts "\n=== Full-text Search (Keywords) ==="
-fulltext = htm.recall(query, timeframe: "all time", strategy: :fulltext, raw: true)
+fulltext = htm.recall(query, strategy: :fulltext, raw: true)
 fulltext.each { |m| puts "- #{m['content']} (#{m['rank']})" }
 
 puts "\n=== Hybrid Search (Combined) ==="
-hybrid = htm.recall(query, timeframe: "all time", strategy: :hybrid, raw: true)
-hybrid.each { |m| puts "- #{m['content']} (#{m['similarity']})" }
+hybrid = htm.recall(query, strategy: :hybrid, raw: true)
+hybrid.each { |m| puts "- #{m['content']} (#{m['rrf_score']}, found by #{m['sources'].join('+')})" }
 ```
 
 ## Next Steps

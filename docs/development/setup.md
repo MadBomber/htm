@@ -22,7 +22,7 @@ Before you begin, ensure you have:
 
 - **macOS, Linux, or WSL2** (Windows Subsystem for Linux)
 - **Git** installed (`git --version`)
-- **Ruby 3.2 or higher** (we'll install this)
+- **Ruby 4.0 or higher** (we'll install this; the repository pins `4.1.0-preview1` in `.ruby-version`)
 - **Internet connection** (for downloading dependencies)
 
 ## Step 1: Clone the Repository
@@ -47,6 +47,18 @@ git clone https://github.com/madbomber/htm.git
 cd htm
 ```
 
+### Clone the Shared Development Tasks
+
+HTM's `.loki` imports the shared build, install, release, quality-gate and documentation tasks from the [`dev`](https://github.com/MadBomber/dev) repository, which it finds by walking up from the checkout (`import_up "dev/.loki"`). Clone it beside `htm`:
+
+```bash
+cd ..
+git clone https://github.com/MadBomber/dev.git
+cd htm
+```
+
+Without it, only HTM's own tasks (`test`, `examples`, the `doc` additions) are available.
+
 ### Add Upstream Remote (For Forked Repos)
 
 If you forked, add the original repository as upstream:
@@ -58,16 +70,16 @@ git fetch upstream
 
 ## Step 2: Install Ruby
 
-HTM requires Ruby 3.2 or higher. We recommend using **rbenv** for managing Ruby versions.
+HTM requires Ruby 4.0 or higher (`required_ruby_version >= 4.0`); the repository's `.ruby-version` pins `4.1.0-preview1`. We recommend using **rbenv** for managing Ruby versions.
 
 ### Check Current Ruby Version
 
 ```bash
 ruby --version
-# Example output: ruby 3.3.0 (2023-12-25 revision 5124f9ac75) [arm64-darwin23]
+# Example output: ruby 4.1.0preview1 ... [arm64-darwin25]
 ```
 
-If you already have Ruby 3.2+, you can skip to Step 3.
+If you already have the version in `.ruby-version`, you can skip to Step 3.
 
 ### Install rbenv (macOS)
 
@@ -98,22 +110,18 @@ source ~/.bashrc
 git clone https://github.com/rbenv/ruby-build.git "$(rbenv root)"/plugins/ruby-build
 ```
 
-### Install Ruby 3.3 (Latest Stable)
+### Install the Repository's Ruby
 
 ```bash
-# List available Ruby versions
-rbenv install --list
+# From the htm directory: installs the version named in .ruby-version
+rbenv install
 
-# Install Ruby 3.3.0 (or latest 3.x version)
-rbenv install 3.3.0
-
-# Set as global default
-rbenv global 3.3.0
-
-# Verify installation
+# Verify installation (rbenv selects it from .ruby-version)
 ruby --version
-# Should show: ruby 3.3.0
+# Should show: ruby 4.1.0preview1
 ```
+
+If `rbenv install` does not know the version, update ruby-build (`brew upgrade ruby-build`, or `git -C "$(rbenv root)"/plugins/ruby-build pull`).
 
 ## Step 3: Install Ruby Dependencies
 
@@ -135,16 +143,17 @@ bundle --version
 bundle install
 ```
 
-This will install:
+This will install, among others:
 
-- **pg**: PostgreSQL adapter
-- **pgvector**: Vector similarity search support
-- **connection_pool**: Database connection pooling
+- **pg**, **sequel**, **sequel_pg**: PostgreSQL adapter and the Sequel ORM
+- **ruby_llm** (2.x) and the **ruby_llm-providers-*** gems (`lms`, `apfel`, `claude_code`, `codex`, `copilot`): LLM clients for embeddings, tags and propositions
+- **robot_lab**: the background memory teams
 - **tiktoken_ruby**: Token counting for working memory
-- **ruby_llm**: LLM client for embeddings
+- **thor**: the `htm` command line
+- **async**: background job execution
 - **asgard**: Task runner for the `.loki` task files
-- **minitest**: Testing framework
-- **minitest-reporters**: Test output formatting
+- **minitest**, **parallel_tests**, **simplecov**: Testing, parallel runs and coverage
+- **rubocop**, **flog**, **yard**, **pgdd**: Quality gates and documentation
 - **debug_me**: Debugging utility
 
 ### Verify Installation
@@ -156,34 +165,29 @@ bundle exec ruby -e "require 'htm'; puts HTM::VERSION"
 
 ## Step 4: Set Up PostgreSQL Database
 
-HTM requires PostgreSQL 16+ with pgvector and pg_trgm extensions. You have two options:
+HTM requires PostgreSQL 17 with the pgvector and pg_trgm extensions. The first migration enables both, so `htm db setup` fails if pgvector is not installed on the server; pg_trgm ships with PostgreSQL. You have two options:
 
 ### Option A: Local PostgreSQL (macOS/Homebrew)
 
 ```bash
-# Install PostgreSQL 17
-brew install postgresql@17
+# Install PostgreSQL 17 and pgvector
+brew install postgresql@17 pgvector
 brew services start postgresql@17
 
-# Create development database
-createdb htm_development
-
-# Enable required extensions
-psql htm_development -c "CREATE EXTENSION IF NOT EXISTS vector;"
-psql htm_development -c "CREATE EXTENSION IF NOT EXISTS pg_trgm;"
-
-# Configure environment variables
+# Point HTM at the development database
 export HTM_DATABASE__URL="postgresql://$(whoami)@localhost:5432/htm_development"
+
+# Create the database and enable pgvector and pg_trgm
+bundle exec bin/htm db create
 ```
 
 ### Option B: Local PostgreSQL with Docker
 
-For Docker-based development:
+For Docker-based development, use the pgvector image:
 
 ```bash
 # Create docker-compose.yml
 cat > docker-compose.yml <<'EOF'
-version: '3.8'
 services:
   postgres:
     image: pgvector/pgvector:pg17
@@ -201,7 +205,7 @@ volumes:
 EOF
 
 # Start PostgreSQL
-docker-compose up -d
+docker compose up -d
 
 # Configure environment variables
 export HTM_DATABASE__URL="postgresql://htm:devpassword@localhost:5432/htm_development"
@@ -216,23 +220,21 @@ Test your database connection:
 bundle exec bin/htm db verify
 ```
 
-Expected output:
+Expected output (your values will differ):
 
 ```
-Connected successfully!
-pgvector Extension: Version 0.8.0+
-pg_trgm Extension: Version 1.6
+Verifying HTM database connection (development)...
+  Host: localhost
+  Port: 5432
+  Database: htm_development
+  User: you
+  ✓ pgvector version: 0.8.1
+✓ Connection successful!
 ```
 
 ### Enable Required Extensions
 
-Run the extension setup script if needed:
-
-```bash
-ruby enable_extensions.rb
-```
-
-This ensures that pgvector and pg_trgm extensions are enabled.
+`htm db create` enables pgvector and pg_trgm when it creates the database, and `htm db setup` runs the migration that enables both again if needed.
 
 ## Step 5: Configure LLM Provider
 
@@ -291,17 +293,19 @@ HTM's defaults refer to these as `text-embedding-nomic-embed-text-v1.5` and `goo
 export HTM_PROVIDERS__LMS__URL="http://custom-host:1234/v1"
 ```
 
-### Option B: OpenAI (Recommended for Production)
+### Option B: Gemini (cloud)
+
+OpenAI's embedding models have more than 1,000 dimensions, which the `sparsevec` index rejects, so use a cloud model of 1,000 dimensions or fewer such as Gemini's 768-dimension `text-embedding-004`:
 
 ```bash
-export OPENAI_API_KEY="sk-..."
+export HTM_PROVIDERS__GEMINI__API_KEY="..."
 ```
 
 Configure in your code:
 ```ruby
 HTM.configure do |config|
-  config.embedding.provider = :openai
-  config.embedding.model = 'text-embedding-3-small'
+  config.embedding.provider = :gemini
+  config.embedding.model = 'text-embedding-004'
 end
 ```
 
@@ -322,18 +326,18 @@ Now that everything is set up, initialize the HTM database schema:
 bundle exec bin/htm db setup
 ```
 
-This creates all required tables, indexes, views, and triggers. See the [Schema Documentation](schema.md) for details.
+This runs every migration in `db/migrate/`, creating the tables, indexes, check constraints and the `nodes_event_time` trigger. `htm db status` shows which migrations have run. See the [Schema Documentation](schema.md) for details.
 
 ### Alternative: Manual Setup
 
-You can also run the schema SQL directly:
+You can also load the schema dump or call the setup method directly:
 
 ```bash
-# Using psql
-psql $HTM_DATABASE__URL -f sql/schema.sql
+# Load db/schema.sql
+bundle exec bin/htm db schema_load
 
 # Or using Ruby
-ruby -r ./lib/htm -e "HTM::Database.setup"
+bundle exec ruby -r ./lib/htm -e "HTM::Database.setup"
 ```
 
 ## Step 7: Verify Your Setup
@@ -342,60 +346,49 @@ Let's make sure everything is working correctly.
 
 ### Run the Test Suite
 
+The tests use their own database, `htm_test`. Create it once:
+
 ```bash
-# Run all tests
+HTM_ENV=test bundle exec bin/htm db create
+HTM_ENV=test bundle exec bin/htm db setup
+```
+
+Then run the suite (`asgard test` always points it at `htm_test`):
+
+```bash
 asgard test
 ```
 
-Expected output:
-
-```
-HTMTest
-  test_version_exists                             PASS (0.00s)
-  test_version_format                             PASS (0.00s)
-  test_htm_class_exists                           PASS (0.00s)
-  ...
-
-Finished in 0.05s
-12 tests, 0 failures, 0 errors, 0 skips
-```
-
-### Run Integration Tests
-
-Integration tests require a working database:
-
-```bash
-ruby test/integration_test.rb
-```
+Minitest ends with its summary line, `N runs, N assertions, 0 failures, 0 errors, N skips`. The tests mock every LLM call, so LM Studio need not be running. See the [Testing Guide](testing.md).
 
 ### Run the Example
 
-Test the full workflow with a real example:
+The examples use their own database, `htm_examples`:
 
 ```bash
-asgard examples
+# Create htm_examples and set up its schema (once)
+asgard examples setup
 
-# Or directly
-ruby examples/basic_usage.rb
+# Run examples/01_basic_usage.rb
+asgard examples basic
 ```
 
-Expected output:
+The examples use the configured LLM provider (LM Studio by default) for embeddings and tags. Expected output begins:
 
 ```
 HTM Basic Usage Example
-============================================================
+...
+1. Configuring HTM...
+✓ HTM configured (inline job backend)
 
-1. Initializing HTM for 'Code Helper' robot...
-   Using RubyLLM with configured provider for embeddings
+2. Initializing HTM for 'Code Helper' robot...
 ✓ HTM initialized
-  Robot ID: robot-abc123
+  Robot ID: 1
   Robot Name: Code Helper
-  Embedding Service: Configured provider via RubyLLM
+  Embedding Service: lms (text-embedding-nomic-embed-text-v1.5)
 
-2. Adding memory nodes...
-✓ Added decision about database choice
-✓ Added decision about RAG approach
-✓ Added fact about user preferences
+3. Remembering information...
+✓ Remembered decision about database choice (node 1)
 ...
 ```
 
@@ -412,8 +405,10 @@ asgard help
 # Highlights:
 # asgard doc SUBCOMMAND       # YARD, database and MkDocs documentation
 # asgard examples SUBCOMMAND  # run the examples against htm_examples
+# asgard quality              # every *_check quality gate, in parallel
 # asgard stats                # library and test line counts
 # asgard test [ARGS]          # run the test suite against htm_test
+# asgard test_check           # the suite in parallel, one database per worker
 ```
 
 ### Common Development Commands
@@ -425,8 +420,11 @@ asgard test
 # Test database connection
 bundle exec bin/htm db verify
 
-# Run example
-asgard examples
+# Run the basic example
+asgard examples basic
+
+# Run the quality gates
+asgard quality
 
 # Show code statistics
 asgard stats
@@ -450,29 +448,25 @@ HTM uses environment variables for configuration. Here's a complete reference:
 | `HTM_DATABASE__NAME` | Database name | `htm_development` |
 | `HTM_DATABASE__USER` | Database username | `postgres` |
 | `HTM_DATABASE__PASSWORD` | Database password | `your_password` |
+| `HTM_DATABASE__HOST` | Database host | `localhost` |
 | `HTM_DATABASE__PORT` | Database port | `5432` |
+| `HTM_DATABASE__POOL_SIZE` | Connections in the process-wide pool | `10` |
+| `HTM_DATABASE__STATEMENT_TIMEOUT` | Query timeout in ms | `30000` |
 | `HTM_SERVICE__NAME` | Service identifier (for DB naming) | `htm` |
+| `HTM_ENV` | Environment (`development`, `test`, `production`, ...); the database must be named `{service}_{environment}` | `development` |
 
 ### LLM Provider Variables
 
 | Variable | Description | Example |
 |----------|-------------|---------|
 | `HTM_PROVIDERS__LMS__URL` | LM Studio server URL (if using LM Studio) | `http://localhost:1234/v1` |
-| `OPENAI_API_KEY` | OpenAI API key (if using OpenAI) | `sk-...` |
-| `ANTHROPIC_API_KEY` | Anthropic API key (if using Anthropic) | `sk-ant-...` |
-| `GEMINI_API_KEY` | Gemini API key (if using Gemini) | `...` |
+| `HTM_PROVIDERS__OPENAI__API_KEY` | OpenAI API key (if using OpenAI) | `sk-...` |
+| `HTM_PROVIDERS__ANTHROPIC__API_KEY` | Anthropic API key (if using Anthropic) | `sk-ant-...` |
+| `HTM_PROVIDERS__GEMINI__API_KEY` | Gemini API key (if using Gemini) | `...` |
 
-### Managing Environment Files
+### Configuration Files
 
-You can organize your environment variables using multiple files:
-
-```bash
-# ~/.bashrc__tiger - Database configuration
-# LLM provider environment variables (set based on your chosen provider)
-
-# Load all configuration files in ~/.bashrc
-source ~/.bashrc__tiger
-```
+Besides environment variables, HTM reads `~/.config/htm/htm.yml` and `./config/htm.yml` over its bundled defaults; every `htm` command also takes `-c/--config PATH`. `bundle exec bin/htm config` prints the defaults and `bundle exec bin/htm env` lists the environment variables. See the [Configuration guide](../guides/configuration.md).
 
 ## Troubleshooting
 
@@ -519,12 +513,12 @@ lms get google/gemma-3-4b
 **Solutions for Cloud Providers**:
 
 ```bash
-# Verify API key is set
-echo $OPENAI_API_KEY
-echo $ANTHROPIC_API_KEY
+# Verify the key HTM reads is set (plain OPENAI_API_KEY is not read)
+echo $HTM_PROVIDERS__OPENAI__API_KEY
+echo $HTM_PROVIDERS__ANTHROPIC__API_KEY
 
 # Test API connectivity
-curl https://api.openai.com/v1/models -H "Authorization: Bearer $OPENAI_API_KEY"
+curl https://api.openai.com/v1/models -H "Authorization: Bearer $HTM_PROVIDERS__OPENAI__API_KEY"
 ```
 
 #### "Extension not available"
@@ -534,13 +528,10 @@ curl https://api.openai.com/v1/models -H "Authorization: Bearer $OPENAI_API_KEY"
 **Solutions**:
 
 ```bash
-# Re-run extension setup
-ruby enable_extensions.rb
-
 # Check extension status
 psql $HTM_DATABASE__URL -c "SELECT extname, extversion FROM pg_extension ORDER BY extname"
 
-# For local PostgreSQL, install extensions manually:
+# Enable them (pgvector must already be installed on the server)
 psql $HTM_DATABASE__URL -c "CREATE EXTENSION IF NOT EXISTS vector;"
 psql $HTM_DATABASE__URL -c "CREATE EXTENSION IF NOT EXISTS pg_trgm;"
 ```
@@ -575,18 +566,21 @@ bundle install
 **Solutions**:
 
 ```bash
-# Ensure database is set up
-bundle exec bin/htm db setup
+# Ensure the test database exists and is migrated
+HTM_ENV=test bundle exec bin/htm db create
+HTM_ENV=test bundle exec bin/htm db migrate
 
-# Verify environment variables
-source ~/.bashrc__tiger
-env | grep TIGER
-
-# Check LLM provider (if using LM Studio)
-curl http://localhost:1234/v1/models
+# Verify the test database connection
+HTM_ENV=test bundle exec bin/htm db verify
 
 # Run tests with verbose output
 asgard test_verbose
+```
+
+If `asgard test_check` fails on a worker database, run `asgard test_dbs` to create or migrate `htm2_test`, `htm3_test`, ...
+
+```bash
+asgard test_dbs
 ```
 
 ### SSL/TLS Issues
@@ -594,9 +588,8 @@ asgard test_verbose
 If you see SSL certificate errors:
 
 ```bash
-# Ensure sslmode is set in connection URL
+# HTM's default sslmode is prefer (require in production); a URL can set it
 echo $HTM_DATABASE__URL | grep sslmode
-# Should show: sslmode=require
 
 # For local development
 export HTM_DATABASE__URL="postgresql://user:pass@localhost:5432/htm_development"
@@ -610,9 +603,8 @@ If you see Ruby version errors:
 # Check Ruby version
 ruby --version
 
-# Update to Ruby 3.3
-rbenv install 3.3.0
-rbenv global 3.3.0
+# Install the version in .ruby-version
+rbenv install
 
 # Reinstall gems
 bundle install
@@ -694,6 +686,6 @@ If you encounter issues not covered here:
 
 - **Check existing issues**: [GitHub Issues](https://github.com/madbomber/htm/issues)
 - **Ask in discussions**: [GitHub Discussions](https://github.com/madbomber/htm/discussions)
-- **Review planning docs**: See `htm_teamwork.md` for design decisions
+- **Review design decisions**: See the ADRs in `.architecture/decisions/adrs/`
 
 Happy developing! We look forward to your contributions.

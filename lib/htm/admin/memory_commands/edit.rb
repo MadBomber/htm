@@ -77,7 +77,7 @@ class HTM
         # Restore soft-deleted nodes
         #
         # @return [Hash] { node_ids: }
-        # @raise [ArgumentError] when a node is not soft-deleted
+        # @raise [HTM::ValidationError] when a node is not soft-deleted
         #
         def restore(node_ids)
           node_ids.each { memory.restore(it) }

@@ -54,7 +54,10 @@ HTM::Robots.start            # background thread, all configured teams
 HTM::Robots.start(%w[tag_curator])
 HTM::Robots.running          # => the Supervisor, or nil
 HTM::Robots.stop             # wakes and joins the thread
+HTM::Robots.status           # => { "tag_curator" => 3, ... } cases waiting (SQL only)
 ```
+
+MCP clients have the same controls through the `run_robot_teams` and `robot_teams_status` tools.
 
 For one foreground pass, use `HTM::Robots.supervisor.cycle`. Each team writes as its own HTM robot, `htm-robots:<team>`, which is the robot that owns any digests the archivist creates.
 

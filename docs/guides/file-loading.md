@@ -22,11 +22,12 @@ htm = HTM.new(robot_name: "Document Loader")
 
 # Load a single markdown file
 result = htm.load_file("docs/guide.md")
-# => { file_source_id: 1, chunks_created: 5, chunks_updated: 0, skipped: false }
+# => { chunks_created: 5, chunks_updated: 0, chunks_deleted: 0,
+#      file_path: "/abs/path/docs/guide.md", file_source_id: 1, skipped: false }
 
 # Load all markdown files from a directory
 results = htm.load_directory("docs/", pattern: "**/*.md")
-# => [{ file_path: "docs/guide.md", ... }, { file_path: "docs/api.md", ... }]
+# => [{ file_path: "/abs/path/docs/guide.md", ... }, { file_path: "/abs/path/docs/api.md", ... }]
 
 # Query nodes from a specific file
 nodes = htm.nodes_from_file("docs/guide.md")
@@ -47,9 +48,10 @@ Loads a single file into long-term memory.
 | `force` | Boolean | `false` | Force reload even if file unchanged |
 
 **Returns:** Hash with keys:
-- `file_source_id`: ID of the FileSource record
+- `file_path`: Absolute path of the file
+- `file_source_id`: ID of the FileSource record (absent when the file was skipped)
 - `chunks_created`: Number of new chunks created
-- `chunks_updated`: Number of existing chunks updated
+- `chunks_updated`: Number of stored chunks whose position or cursor changed, or that were restored
 - `chunks_deleted`: Number of chunks no longer in the file; they are soft-deleted along with the propositions extracted from them, and come back (propositions included) if the text returns
 - `skipped`: Whether file was skipped (unchanged)
 
@@ -71,7 +73,7 @@ Loads all matching files from a directory.
 | `pattern` | String | `"**/*.md"` | Glob pattern for files |
 | `force` | Boolean | `false` | Force reload all files |
 
-**Returns:** Array of result hashes (one per file)
+**Returns:** Array of result hashes (one per file). A file that fails to load gives `{ file_path:, error:, skipped: false }` instead of stopping the run. Raises `ArgumentError` when `path` is missing or not a directory.
 
 ```ruby
 # Load all markdown files
@@ -86,7 +88,7 @@ results = htm.load_directory("docs/guides/", pattern: "**/*.md")
 
 ### nodes_from_file(path)
 
-Returns all nodes loaded from a specific file.
+Returns all active nodes loaded from a specific file, ordered by chunk position (an empty array when the file was never loaded).
 
 ```ruby
 nodes = htm.nodes_from_file("docs/guide.md")
@@ -97,7 +99,7 @@ end
 
 ### unload_file(path)
 
-Soft deletes all nodes from a file, along with their tag associations, robot links and the propositions extracted from them, and removes the file source. Both steps run in one transaction, so if either fails nothing changes. Loading the same content again restores them.
+Soft deletes all nodes from a file, along with their tag associations, robot links and the propositions extracted from them, removes them from working memory, and removes the file source. Both database steps run in one transaction, so if either fails nothing changes. Returns the number of chunks soft-deleted (0 when the file was never loaded). Loading the same content again restores them.
 
 ```ruby
 count = htm.unload_file("docs/guide.md")
@@ -106,7 +108,7 @@ puts "Removed #{count} chunks"
 
 ## YAML Frontmatter
 
-Files with YAML frontmatter have their metadata extracted and stored:
+Files with YAML frontmatter have it extracted and stored on the file source. The frontmatter is not part of any chunk's text, so it is not embedded, tagged or split into propositions. A `date:` key sets the chunks' event time.
 
 ```markdown
 ---
@@ -126,7 +128,7 @@ Content starts here...
 Access frontmatter via the FileSource model:
 
 ```ruby
-source = HTM::Models::FileSource.first(file_path: "docs/guide.md")
+source = HTM::Models::FileSource.by_path("docs/guide.md").first
 source.title            # => "PostgreSQL Guide"
 source.author           # => "HTM Team"
 source.frontmatter_tags # => ["database", "postgresql"]
@@ -143,7 +145,7 @@ source.frontmatter      # => { "title" => "...", "author" => "...", ... }
 4. **Sentence ends** (`.`, `!` or `?` followed by a capitalized word or a list/figure label such as `b,`)
 5. **Lines**, then **words**, then raw characters, used only when a single sentence is longer than `chunk_size`
 
-So a long paragraph is split between sentences, never inside one. Adjacent pieces are packed into chunks up to `chunk_size`; the overlap repeats the previous chunk's trailing whole sentences (or paragraphs) that fit in `chunk_overlap`, so chunks still start on a sentence. A heading split from the long section it introduces joins that section's first chunk. Each chunk's `cursor` is its character offset in the file (after the frontmatter is removed).
+So a long paragraph is split between sentences, never inside one. Adjacent pieces are packed into chunks up to `chunk_size`; the overlap repeats the previous chunk's trailing whole sentences (or paragraphs) that fit in `chunk_overlap`, so chunks still start on a sentence. A heading split from the long section it introduces joins that section's first chunk. Each chunk's `cursor` is its character offset in the file (after the frontmatter is removed), stored in the node's `metadata['cursor']`. Chunk nodes have the epistemic status `extracted`; see [Epistemic Status](epistemic-status.md).
 
 ### Configuration
 
@@ -159,6 +161,8 @@ end
 # HTM_CHUNKING__CHUNK_OVERLAP=50
 ```
 
+`chunk_overlap` must be less than `chunk_size`, or the chunker raises `ArgumentError`.
+
 ### Per-Loader Configuration
 
 ```ruby
@@ -167,7 +171,7 @@ loader = HTM::Loaders::MarkdownLoader.new(
   chunk_size: 512,
   chunk_overlap: 50
 )
-loader.load("docs/guide.md")
+loader.load_file("docs/guide.md")
 ```
 
 ## Re-Sync Behavior
@@ -176,8 +180,8 @@ The file loading system tracks file modification times for efficient re-syncing:
 
 1. **First load**: Creates FileSource record and chunks
 2. **Subsequent loads**: Compares mtime and content hash, skips unchanged files
-3. **Changed files**: Re-chunks and updates nodes
-4. **Force reload**: Bypasses mtime check
+3. **Changed files**: Re-chunks the file. Chunks whose text is already stored keep their node (position and cursor are refreshed), new text becomes new nodes, and chunks no longer in the file are soft-deleted
+4. **Force reload**: Re-chunks even when mtime and content hash are unchanged
 
 ```ruby
 # First load - creates chunks
@@ -190,11 +194,11 @@ htm.load_file("docs/guide.md")
 
 # After editing file - re-syncs
 htm.load_file("docs/guide.md")
-# => { skipped: false, chunks_updated: 2, chunks_created: 1 }
+# => { skipped: false, chunks_created: 1, chunks_updated: 2, chunks_deleted: 1 }
 
-# Force reload
+# Force reload of an unchanged file: every chunk is already current
 htm.load_file("docs/guide.md", force: true)
-# => { skipped: false, chunks_updated: 5 }
+# => { skipped: false, chunks_created: 0, chunks_updated: 0, chunks_deleted: 0 }
 ```
 
 ## FileSource Model
@@ -202,11 +206,11 @@ htm.load_file("docs/guide.md", force: true)
 The `HTM::Models::FileSource` tracks loaded files:
 
 ```ruby
-source = HTM::Models::FileSource.first(file_path: "docs/guide.md")
+source = HTM::Models::FileSource.by_path("docs/guide.md").first
 
 source.file_path       # Full path to file
 source.mtime           # Last modification time
-source.needs_sync?     # Check if file changed since load
+source.needs_sync?     # Check if the file's mtime changed since load
 source.chunks          # Associated nodes (ordered by position)
 source.frontmatter     # Parsed YAML frontmatter
 source.title           # Frontmatter title (convenience)
@@ -302,14 +306,15 @@ end
 
 # Load documentation
 htm.load_directory("docs/", pattern: "**/*.md")
-htm.load_directory("README.md")
-htm.load_directory("CHANGELOG.md")
+htm.load_file("README.md")
+htm.load_file("CHANGELOG.md")
 
 # Query the knowledge base
 results = htm.recall(
   "How do I configure authentication?",
   strategy: :hybrid,
-  limit: 5
+  limit: 5,
+  raw: true
 )
 
 results.each do |result|

@@ -59,7 +59,7 @@ HTM uses a hybrid memory topology:
 **Per-Robot Working Memory:**
 
 - Fast O(1) local access without network overhead
-- Process isolation (no distributed state synchronization)
+- Process isolation (no distributed state synchronization unless you opt in with [Robot Groups](robot-groups.md))
 - Independent token budgets per robot
 - Simple implementation (Ruby Hash, no Redis needed)
 
@@ -68,54 +68,43 @@ HTM uses a hybrid memory topology:
 
 ## Robot Identification System
 
-Every robot in the hive mind has a unique identity for attribution tracking and activity monitoring.
+Every robot in the hive mind has an identity for attribution tracking and activity monitoring.
 
-### Dual Identifier System
+### Name and ID
 
-HTM uses two identifiers for each robot:
+HTM identifies a robot by its name:
 
-#### 1. Robot ID (`robot_id`)
-
-- **Type**: UUID v4 (RFC 4122)
-- **Format**: `"f47ac10b-58cc-4372-a567-0e02b2c3d479"`
-- **Generation**: `SecureRandom.uuid` if not provided
-- **Purpose**: Primary key, foreign key references, attribution
-- **Uniqueness**: Guaranteed (collision probability: ~10^-36)
-
-#### 2. Robot Name (`robot_name`)
+#### 1. Robot Name (`robot_name`)
 
 - **Type**: String (human-readable)
 - **Format**: Any descriptive string (e.g., "Code Helper", "Research Assistant")
-- **Generation**: `"robot_#{robot_id[0..7]}"` if not provided
-- **Purpose**: Display, debugging, logging
-- **Uniqueness**: Not enforced (names can collide)
+- **Generation**: `"robot_" + 8 random hex characters` if not provided (a new robot every time)
+- **Purpose**: Identity, display, debugging, logging
+- **Lookup**: `HTM.new` finds the robot with that name, or creates it, so the same name means the same robot across sessions and processes
+
+#### 2. Robot ID (`robot_id`)
+
+- **Type**: Integer (the `robots.id` primary key)
+- **Generation**: Assigned by the database when the robot is first registered
+- **Purpose**: Foreign key references (`robot_nodes`, `node_links`), attribution
 
 ### Robot Initialization
 
 ```ruby
-# Option 1: Auto-generated identity (ephemeral robot)
+# Option 1: Named robot (persistent identity)
 htm = HTM.new(robot_name: "Code Helper")
-# robot_id: auto-generated UUID (new each session)
 # robot_name: "Code Helper"
+# robot_id: the existing "Code Helper" robot's id, or a new one
 
-# Option 2: Persistent identity (stable robot)
-ROBOT_ID = ENV['ROBOT_ID'] || "f47ac10b-58cc-4372-a567-0e02b2c3d479"
-htm = HTM.new(
-  robot_id: ROBOT_ID,
-  robot_name: "Code Helper"
-)
-# robot_id: same across sessions
-# robot_name: "Code Helper"
-
-# Option 3: Minimal (auto-generate everything)
+# Option 2: Minimal (generated name, new robot each time)
 htm = HTM.new
-# robot_id: auto-generated UUID
-# robot_name: "robot_f47ac10b" (derived from UUID)
+# robot_name: "robot_3f9a1c2b" (random)
+# robot_id: a new id
 ```
 
 !!! tip "Persistent vs Ephemeral Robots"
-    - **Ephemeral**: New UUID every session. Useful for testing or one-off tasks.
-    - **Persistent**: Store robot_id in config/environment. Recommended for production robots with stable identities.
+    - **Ephemeral**: No `robot_name`, so a new robot every session. Useful for testing or one-off tasks.
+    - **Persistent**: Pass a stable `robot_name` (from config or the environment). Recommended for production robots.
 
 ### Robot Registry
 
@@ -123,25 +112,21 @@ All robots are registered in the `robots` table on first initialization:
 
 ```sql
 CREATE TABLE robots (
-  id TEXT PRIMARY KEY,              -- robot_id (UUID)
-  name TEXT,                         -- robot_name (human-readable)
-  created_at TIMESTAMP DEFAULT NOW(),
-  last_active TIMESTAMP DEFAULT NOW(),
-  metadata JSONB                     -- future extensibility
+  id BIGSERIAL PRIMARY KEY,                 -- robot_id
+  name TEXT,                                -- robot_name
+  created_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP,
+  last_active TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP
 );
 ```
 
-**Registration flow:**
+**Registration flow** (`HTM::LongTermMemory#register_robot`):
 
 ```ruby
-def register_robot
-  @long_term_memory.register_robot(@robot_id, @robot_name)
+def register_robot(robot_name)
+  robot = HTM::Models::Robot.find_or_create(name: robot_name)
+  robot.update(last_active: Time.now)
+  robot.id
 end
-
-# SQL: UPSERT semantics
-# INSERT INTO robots (id, name) VALUES ($1, $2)
-# ON CONFLICT (id) DO UPDATE
-# SET name = $2, last_active = CURRENT_TIMESTAMP
 ```
 
 !!! info "Related ADR"
@@ -158,48 +143,52 @@ HTM uses a many-to-many relationship between robots and nodes, enabling both con
 CREATE TABLE nodes (
   id BIGSERIAL PRIMARY KEY,
   content TEXT NOT NULL,
-  content_hash VARCHAR(64) UNIQUE,  -- SHA-256 for deduplication
+  content_hash VARCHAR(64),  -- SHA-256 for deduplication
   ...
 );
+-- Unique among active nodes only, so a retired or forgotten state never blocks new content
+CREATE UNIQUE INDEX idx_nodes_content_hash_unique ON nodes(content_hash) WHERE deleted_at IS NULL;
 
 -- Robot-node relationships tracked in join table
 CREATE TABLE robot_nodes (
   id BIGSERIAL PRIMARY KEY,
   robot_id BIGINT NOT NULL REFERENCES robots(id),
   node_id BIGINT NOT NULL REFERENCES nodes(id),
-  first_remembered_at TIMESTAMPTZ,  -- When robot first saw this content
-  last_remembered_at TIMESTAMPTZ,   -- When robot last tried to remember
-  remember_count INTEGER DEFAULT 1  -- How many times robot remembered this
+  first_remembered_at TIMESTAMPTZ,              -- When robot first saw this content
+  last_remembered_at TIMESTAMPTZ,               -- When robot last tried to remember
+  remember_count INTEGER NOT NULL DEFAULT 1,    -- How many times robot remembered this
+  working_memory BOOLEAN NOT NULL DEFAULT FALSE, -- In this robot's working memory now
+  created_at TIMESTAMPTZ,
+  updated_at TIMESTAMPTZ,
+  deleted_at TIMESTAMPTZ                        -- Soft delete (follows the node)
 );
 
 -- Indexes for efficient queries
 CREATE UNIQUE INDEX idx_robot_nodes_unique ON robot_nodes(robot_id, node_id);
 CREATE INDEX idx_robot_nodes_robot_id ON robot_nodes(robot_id);
 CREATE INDEX idx_robot_nodes_node_id ON robot_nodes(node_id);
+CREATE INDEX idx_robot_nodes_working_memory ON robot_nodes(robot_id, working_memory) WHERE working_memory = true;
 ```
 
 ### Content Deduplication
 
-When a robot remembers content:
+When a robot remembers content, HTM hashes it and looks for a node that already holds it:
 
 ```ruby
-def remember(content, tags: [])
-  # 1. Compute SHA-256 hash of content
-  content_hash = Digest::SHA256.hexdigest(content)
+# Simplified from HTM#remember and HTM::LongTermMemory
+content_hash = HTM::Models::Node.generate_content_hash(content)  # SHA-256
 
-  # 2. Check if node with same hash exists
-  existing_node = HTM::Models::Node.first(content_hash: content_hash)
+# An active node with this hash, else a plainly forgotten one (which is
+# restored); a retired state (superseded, merged, archived) is never reused
+existing_node = long_term_memory.reusable_node(content_hash)
 
-  if existing_node
-    # 3a. Link robot to existing node (or update remember_count)
-    link_robot_to_node(robot_id: @robot_id, node: existing_node)
-    return existing_node.id
-  else
-    # 3b. Create new node and link robot
-    node = create_new_node(content, content_hash)
-    link_robot_to_node(robot_id: @robot_id, node: node)
-    return node.id
-  end
+if existing_node
+  # Link robot to existing node (or bump its remember_count)
+  long_term_memory.link_robot_to_node(robot_id: robot_id, node: existing_node)
+  existing_node.id
+else
+  # Create a new node, link the robot, and enqueue embedding/tag jobs
+  # ...
 end
 ```
 
@@ -212,7 +201,8 @@ end
 def robots_for_node(node_id)
   HTM::Models::RobotNode
     .where(node_id: node_id)
-    .includes(:robot)
+    .eager(:robot)
+    .all
     .map do |rn|
       {
         robot_name: rn.robot.name,
@@ -225,8 +215,8 @@ end
 # Example
 robots_for_node(123)
 # => [
-#   { robot_name: "Code Helper", first_remembered_at: "2025-01-15", remember_count: 3 },
-#   { robot_name: "Research Bot", first_remembered_at: "2025-01-16", remember_count: 1 }
+#   { robot_name: "Code Helper", first_remembered_at: 2025-01-15 ..., remember_count: 3 },
+#   { robot_name: "Research Bot", first_remembered_at: 2025-01-16 ..., remember_count: 1 }
 # ]
 ```
 
@@ -235,13 +225,16 @@ robots_for_node(123)
 ```ruby
 # Find content that multiple robots have remembered
 def shared_memories(min_robots: 2, limit: 50)
+  robot_count = Sequel.function(:count, Sequel.lit('DISTINCT robot_nodes.robot_id'))
+
   HTM::Models::Node
-    .joins(:robot_nodes)
-    .group('nodes.id')
-    .having('COUNT(DISTINCT robot_nodes.robot_id) >= ?', min_robots)
-    .order('COUNT(DISTINCT robot_nodes.robot_id) DESC')
+    .join(:robot_nodes, node_id: :id)
+    .group(Sequel[:nodes][:id])
+    .having(robot_count >= min_robots)
+    .order(Sequel.desc(robot_count))
     .limit(limit)
-    .map(&:attributes)
+    .select_all(:nodes)
+    .all
 end
 
 # Example
@@ -260,7 +253,7 @@ ORDER BY last_active DESC;
 -- Which robot has remembered the most nodes?
 SELECT r.name, COUNT(rn.node_id) as memory_count
 FROM robots r
-LEFT JOIN robot_nodes rn ON rn.robot_id = r.id
+LEFT JOIN robot_nodes rn ON rn.robot_id = r.id AND rn.deleted_at IS NULL
 GROUP BY r.id, r.name
 ORDER BY memory_count DESC;
 
@@ -336,14 +329,16 @@ Analyze what content is shared across robots:
 
 ```ruby
 # Find nodes remembered by multiple robots
+robot_count = Sequel.function(:count, Sequel.lit('DISTINCT robot_nodes.robot_id'))
 shared_nodes = HTM::Models::Node
-  .joins(:robot_nodes)
-  .group('nodes.id')
-  .having('COUNT(DISTINCT robot_nodes.robot_id) >= 2')
-  .select('nodes.*, COUNT(DISTINCT robot_nodes.robot_id) as robot_count')
+  .join(:robot_nodes, node_id: :id)
+  .group(Sequel[:nodes][:id])
+  .having(robot_count >= 2)
+  .select_all(:nodes)
+  .select_append(robot_count.as(:robot_count))
 
 shared_nodes.each do |node|
-  puts "Node #{node.id}: #{node.robot_count} robots"
+  puts "Node #{node.id}: #{node[:robot_count]} robots"
   puts "  Content: #{node.content[0..80]}..."
 
   # Show which robots
@@ -359,47 +354,18 @@ HTM automatically tracks robot activity through:
 
 ### 1. Robot Registry Updates
 
-Every HTM operation updates the robot's `last_active` timestamp:
+Memory operations (`remember`, `recall`, `forget`, `restore`, file loading, ...) update the robot's `last_active` timestamp:
 
 ```ruby
-def update_robot_activity
-  @long_term_memory.update_robot_activity(@robot_id)
-end
-
-# SQL
-# UPDATE robots
-# SET last_active = CURRENT_TIMESTAMP
-# WHERE id = $1
-```
-
-### 2. Operations Log
-
-Every operation is logged with robot attribution:
-
-```ruby
-def add_node(key, value, ...)
-  # ... add node ...
-
-  # Log operation
-  @long_term_memory.log_operation(
-    operation: 'add',
-    node_id: node_id,
-    robot_id: @robot_id,
-    details: { key: key, type: type }
-  )
+def update_robot_activity(robot_id)
+  robot = HTM::Models::Robot.first(id: robot_id)
+  robot&.update(last_active: Time.now)
 end
 ```
 
-```sql
-CREATE TABLE operations_log (
-  id BIGSERIAL PRIMARY KEY,
-  timestamp TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-  operation TEXT NOT NULL,  -- add, retrieve, recall, forget, evict
-  node_id BIGINT REFERENCES nodes(id),
-  robot_id TEXT NOT NULL REFERENCES robots(id),
-  details JSONB
-);
-```
+### 2. Attribution and History Links
+
+HTM keeps no separate operations log. Attribution lives in `robot_nodes` (who remembered what, when and how often), and changes to memories are recorded in `node_links` with the `robot_id` that made them (see [Memory Timelines](../guides/timeline.md)).
 
 ### 3. Activity Queries
 
@@ -410,21 +376,21 @@ FROM robots
 WHERE last_active > NOW() - INTERVAL '24 hours'
 ORDER BY last_active DESC;
 
--- Operations by robot
-SELECT r.name, COUNT(ol.id) as operation_count
-FROM robots r
-JOIN operations_log ol ON ol.robot_id = r.id
-WHERE ol.timestamp > NOW() - INTERVAL '7 days'
-GROUP BY r.name
-ORDER BY operation_count DESC;
-
 -- Most active robots by memory contributions
-SELECT r.name, COUNT(n.id) as memory_count
+SELECT r.name, COUNT(rn.node_id) as memory_count
 FROM robots r
-JOIN nodes n ON n.robot_id = r.id
-WHERE n.created_at > NOW() - INTERVAL '30 days'
+JOIN robot_nodes rn ON rn.robot_id = r.id
+WHERE rn.first_remembered_at > NOW() - INTERVAL '30 days'
+  AND rn.deleted_at IS NULL
 GROUP BY r.name
 ORDER BY memory_count DESC;
+
+-- Changes made by each robot (supersedes, merges, archives, ...)
+SELECT r.name, nl.kind, COUNT(*) as changes
+FROM node_links nl
+JOIN robots r ON r.id = nl.robot_id
+GROUP BY r.name, nl.kind
+ORDER BY changes DESC;
 ```
 
 ## Privacy Considerations
@@ -433,7 +399,7 @@ The hive mind architecture has important privacy implications:
 
 ### Current Design: Single-User Assumption
 
-HTM v1 assumes a **single-user scenario** where all robots work for the same user:
+HTM assumes a **single-user scenario** where all robots work for the same user:
 
 - All robots see all memories
 - No isolation between robots
@@ -467,40 +433,35 @@ SET app.tenant_id = 'user-123';
 
 #### 2. Robot Visibility Levels
 
-Add visibility controls to nodes:
+A possible schema extension (not part of HTM) adds visibility controls to nodes:
 
 ```sql
 ALTER TABLE nodes ADD COLUMN visibility TEXT DEFAULT 'shared';
 -- Values: 'private' (robot-only), 'shared' (all robots), 'team' (robot group)
-
--- Private memory (only this robot)
-htm.add_node("private_key", "sensitive data", visibility: :private)
-
--- Shared with specific robots
-htm.add_node("team_key", "team data", visibility: { team: ['robot-a', 'robot-b'] })
 ```
 
 #### 3. Robot Groups/Teams
 
-Organize robots into teams with shared memory:
+`HTM::RobotGroup` already coordinates robots in a group, but only their working memory; long-term memory stays shared by all (see [Robot Groups](robot-groups.md)). Restricting long-term memory to a team would need a schema extension (not part of HTM) such as:
 
 ```sql
 CREATE TABLE robot_teams (
   id BIGSERIAL PRIMARY KEY,
   name TEXT NOT NULL,
-  created_at TIMESTAMP DEFAULT NOW()
+  created_at TIMESTAMPTZ DEFAULT NOW()
 );
 
 CREATE TABLE robot_team_members (
-  robot_id TEXT REFERENCES robots(id),
+  robot_id BIGINT REFERENCES robots(id),
   team_id BIGINT REFERENCES robot_teams(id),
   PRIMARY KEY (robot_id, team_id)
 );
 
--- Query memories by team
-SELECT n.*
+-- Query memories by team (attribution lives in robot_nodes)
+SELECT DISTINCT n.*
 FROM nodes n
-JOIN robot_team_members rtm ON rtm.robot_id = n.robot_id
+JOIN robot_nodes rn ON rn.node_id = n.id
+JOIN robot_team_members rtm ON rtm.robot_id = rn.robot_id
 WHERE rtm.team_id = $1;
 ```
 
@@ -529,9 +490,9 @@ WHERE rtm.team_id = $1;
 
 #### Vertical Scaling
 
-- **Database connections**: Use connection pooling (default)
-- **Robot count**: Limited by database connections (~100-200 concurrent)
-- **Memory size**: Each robot process uses ~1-2GB RAM for working memory
+- **Database connections**: One process-wide pool (`database.pool_size`, default 10) shared by every HTM instance in the process
+- **Robot count**: Limited by database connections across processes, not by the number of robots in a process
+- **Memory size**: Working memory is bounded by its token budget (`working_memory_size`, default 128,000 tokens per robot)
 
 #### Horizontal Scaling
 
@@ -592,13 +553,12 @@ robot_b.remember(
 # Get all robots and their activity
 stats = []
 
-HTM::Models::Robot.order(last_active: :desc).each do |robot|
-  # Count memories via robot_nodes
-  memory_count = robot.robot_nodes.count
+HTM::Models::Robot.order(Sequel.desc(:last_active)).each do |robot|
+  # Count memories via robot_nodes (one row per robot and node)
+  memory_count = robot.robot_nodes_dataset.count
 
   # Get remember statistics
-  remember_stats = robot.robot_nodes.group(:node_id).count.size  # Unique nodes
-  total_remembers = robot.robot_nodes.sum(:remember_count)       # Total remembers
+  total_remembers = robot.robot_nodes_dataset.sum(:remember_count).to_i  # Total remembers
 
   stats << {
     name: robot.name,

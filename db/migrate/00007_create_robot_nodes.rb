@@ -5,16 +5,16 @@ require_relative '../../lib/htm/migration'
 class CreateRobotNodes < HTM::Migration
   def up
     create_table(:robot_nodes) do
-      primary_key :id
+      primary_key :id, type: :Bignum
       Bignum :robot_id, null: false
       Bignum :node_id, null: false
-      DateTime :first_remembered_at, default: Sequel::CURRENT_TIMESTAMP
-      DateTime :last_remembered_at, default: Sequel::CURRENT_TIMESTAMP
+      column :first_remembered_at, :timestamptz, default: Sequel::CURRENT_TIMESTAMP
+      column :last_remembered_at, :timestamptz, default: Sequel::CURRENT_TIMESTAMP
       Integer :remember_count, default: 1, null: false
       TrueClass :working_memory, default: false, null: false
-      DateTime :created_at, default: Sequel::CURRENT_TIMESTAMP
-      DateTime :updated_at, default: Sequel::CURRENT_TIMESTAMP
-      DateTime :deleted_at
+      column :created_at, :timestamptz, default: Sequel::CURRENT_TIMESTAMP
+      column :updated_at, :timestamptz, default: Sequel::CURRENT_TIMESTAMP
+      column :deleted_at, :timestamptz
     end
 
     add_index :robot_nodes, [:robot_id, :node_id], unique: true, name: :idx_robot_nodes_unique

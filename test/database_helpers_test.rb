@@ -35,7 +35,8 @@ class DatabaseSchemaFileTest < Minitest::Test
   CONFIG = { host: 'h', port: 5433, user: 'u', dbname: 'htm_test', password: 'secret' }.freeze
 
   def test_clean_drops_preamble_and_noise
-    raw = "-- dump\nSET a = 1;\nCREATE TABLE t ();\nSET b = 2;\n\n\n\nCOMMENT ON EXTENSION v IS 'x';\nALTER TABLE t;"
+    raw = "\\restrict abc\n-- dump\nSET a = 1;\nCREATE TABLE t ();\nSET b = 2;\n\n\n\n" \
+          "COMMENT ON EXTENSION v IS 'x';\nALTER TABLE t;\n\\unrestrict abc"
 
     assert_equal "#{SchemaFile::HEADER.join("\n")}\nCREATE TABLE t ();\n\nALTER TABLE t;", SchemaFile.clean(raw)
   end
@@ -43,7 +44,8 @@ class DatabaseSchemaFileTest < Minitest::Test
   def test_commands_target_the_configured_database
     args = %w[-h h -p 5433 -U u -d htm_test]
 
-    assert_equal ['psql', *args, '-f', SchemaFile::PATH, '--quiet'], SchemaFile.load_command(CONFIG)
+    assert_equal ['psql', *args, '-v', 'ON_ERROR_STOP=1', '-f', SchemaFile::PATH, '--quiet'],
+                 SchemaFile.load_command(CONFIG)
     assert_equal args, SchemaFile.dump_command(CONFIG).last(8)
     assert_equal({ 'PGPASSWORD' => 'secret' }, SchemaFile.password_env(CONFIG))
   end
@@ -66,14 +68,14 @@ class DatabaseTeardownTest < Minitest::Test
     conn = Object.new
     conn.define_singleton_method(:exec) do |sql|
       statements << sql
-      raise PG::Error, "boom" if sql.include?("FUNCTION")
+      raise PG::Error, "boom" if sql.include?(" #{HTM::Database::TABLES.first} ")
     end
 
     out, = capture_io { HTM::Database::Teardown.drop_all(conn) }
 
-    assert_equal HTM::Database::TABLES.size + 3, statements.size
-    assert_includes out, "  Error dropping functions: boom"
-    assert_includes out, "  Dropped ontology views"
+    assert_equal HTM::Database::TABLES.size, statements.size
+    assert_includes out, "  Error dropping #{HTM::Database::TABLES.first}: boom"
+    assert_includes out, "  Dropped #{HTM::Database::TABLES.last}"
   end
 end
 

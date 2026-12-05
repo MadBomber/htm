@@ -15,7 +15,20 @@ multiple robots through the robot_nodes join table.
 ### `DISTANCE_OPERATORS` <a id="constant-DISTANCE_OPERATORS"></a> <a id="DISTANCE_OPERATORS-constant"></a>
 pgvector distance operators by metric name; anything else is cosine (<=>)
 
+### `ID` <a id="constant-ID"></a> <a id="ID-constant"></a>
+nodes.id, qualified so it stays unambiguous in joins
+
 ## Public Class Methods
+### `create_proposition(text, source:, robot_id:)` <a id="method-c-create_proposition"></a> <a id="create_proposition-class_method"></a>
+Stores `text` as a proposition extracted from `source`: an extracted node that
+takes the source's event time (unless the text states its own), rests
+derived_from on the source and is linked to robot `robot_id`. Embedding and
+tags are left to the caller.
+- **`@param`** `text` [String] the proposition
+- **`@param`** `source` [Node] the node it was extracted from
+- **`@param`** `robot_id` [Integer] the robot it is linked to
+- **`@return`** [Node] the new proposition node
+
 ### `find_by_content(content)` <a id="method-c-find_by_content"></a> <a id="find_by_content-class_method"></a>
 Find a node by content hash, or return nil
 - **`@param`** `content` [String] The content to search for

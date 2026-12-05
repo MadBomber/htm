@@ -193,11 +193,11 @@ htm db info
 | `db info` | Connection, PostgreSQL version, extensions, table row counts and database size |
 | `db stats` | Record counts per table, the top robots by node count and the top root tag categories |
 | `db console` | Open `psql` on the database |
-| `db seed` | Load the sample data in `db/seed_data/` |
+| `db seed` | Run `db/seeds.rb`, which loads the sample markdown in `db/seed_data/` |
 | `db schema_dump` | Dump the current schema to `db/schema.sql` |
 | `db schema_load` | Load the schema from `db/schema.sql` |
 | `db drop [--yes]` | Drop all HTM tables; asks first unless `--yes` (`-y`) |
-| `db reset [--yes]` | Drop all HTM tables, set the schema up again and dump it; asks first unless `--yes` (`-y`) |
+| `db reset [--yes]` | Drop all HTM tables, set the schema up again and dump it to `db/schema.sql`; asks first unless `--yes` (`-y`) |
 | `db rebuild_embeddings` | Clear every embedding and regenerate them through the LLM (asks first) |
 | `db rebuild_propositions` | Delete every proposition node and extract them again through the LLM (asks first) |
 | `db purge_all` | Permanently delete soft-deleted nodes, node_tags and robot_nodes, plus orphaned propositions, join rows and robots (asks first; irreversible) |
@@ -207,11 +207,8 @@ htm db info
 ```bash
 $ htm db create
 $ htm db setup
-✓ pgvector version: 0.8.1+
-✓ pg_trgm version: 1.6
-Creating HTM schema...
-✓ Schema created
-✓ HTM database schema created successfully
+Running Sequel migrations...
+HTM database schema created successfully
 ```
 
 `db migrate` runs only the migrations in `db/migrate/` not yet recorded in `schema_migrations`; `db status` lists both:
@@ -220,12 +217,15 @@ Creating HTM schema...
 $ htm db status
 
 Migration Status
-================================================================================
-✓ 001_support_variable_dimensions (applied: 2025-10-26 04:27:15.428951+00)
-✓ 002_ontology_topic_extraction (applied: 2025-10-27 03:44:15.012345+00)
+====================================================================================================
+[x] 00001_enable_extensions
+[x] 00002_create_robots
+...
+[x] 00013_create_node_links
+[ ] 00014_add_epistemic_status
 
-Summary: 2 applied, 0 pending
-================================================================================
+Summary: 13 applied, 1 pending
+====================================================================================================
 ```
 
 ### Information
@@ -244,10 +244,11 @@ Verifying HTM database connection (development)...
 ```bash
 $ htm db info
 
-HTM Database Information
+HTM Database Information (development)
 ================================================================================
 
 Connection:
+  Environment: development
   Host: localhost
   Port: 5432
   Database: htm_development
@@ -263,10 +264,14 @@ Extensions:
 
 HTM Tables:
   nodes: 42 rows
+  node_tags: 130 rows
+  node_relationships: 210 rows
+  node_links: 6 rows
   tags: 156 rows
   robots: 3 rows
+  robot_nodes: 45 rows
   file_sources: 5 rows
-  schema_migrations: 2 rows
+  schema_migrations: 14 rows
 
 Database Size: 14 MB
 ================================================================================

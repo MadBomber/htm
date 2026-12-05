@@ -4,7 +4,7 @@ This document provides a comprehensive reference for HTM's PostgreSQL database s
 
 ## Schema Overview
 
-HTM uses PostgreSQL 17 with pgvector and pg_trgm extensions to provide:
+HTM uses PostgreSQL 17 with the pgvector and pg_trgm extensions to provide:
 
 - **Vector similarity search** via pgvector for semantic memory retrieval
 - **Full-text search** with PostgreSQL's built-in tsvector capabilities
@@ -13,7 +13,7 @@ HTM uses PostgreSQL 17 with pgvector and pg_trgm extensions to provide:
 
 ### Required Extensions
 
-HTM requires these PostgreSQL extensions:
+Migration `00001_enable_extensions.rb` enables these extensions; `db/schema.sql` records them as:
 
 ```sql
 CREATE EXTENSION IF NOT EXISTS pg_trgm WITH SCHEMA public;
@@ -46,13 +46,13 @@ For detailed table definitions, columns, indexes, and constraints, see the auto-
 | [robot_nodes](../database/robot_nodes.md) | Links robots to nodes (many-to-many) | Enables "hive mind" shared memory; includes `working_memory` boolean for per-robot working memory state |
 | [node_tags](../database/node_tags.md) | Links nodes to tags (many-to-many) | Flexible multi-tag categorization |
 | [node_relationships](../database/node_relationships.md) | Weighted directed edges between related nodes | Stores Jaccard-similarity edges in both directions (A→B and B→A) for CTE graph traversal; populated by `GenerateRelationshipsJob` |
-| [node_links](../database/node_links.md) | Typed history and provenance links between nodes | `supersedes`, `merged_into`, `archived_into` (a memory's [timeline](../guides/timeline.md)) and `derived_from` (evidence: proposition → source, inference → what it rests on), `confirms` and `contradicts` ([epistemic status](../guides/epistemic-status.md)), with `reason`, `transition`, `process`, `prior_status` and the acting `robot_id` |
+| [node_links](../database/node_links.md) | Typed history and provenance links between nodes | `supersedes`, `merged_into`, `archived_into` (a memory's [timeline](../guides/timeline.md)), `derived_from` (evidence: proposition → source, inference → what it rests on), `refers_to`, `confirms` and `contradicts` ([epistemic status](../guides/epistemic-status.md)), with `reason`, `transition`, `process`, `prior_status` and the acting `robot_id` |
 
 ### System Tables
 
 | Table | Description | Details |
 |-------|-------------|---------|
-| [schema_migrations](../database/schema_migrations.md) | Sequel migration tracking | Tracks applied migrations |
+| [schema_migrations](../database/schema_migrations.md) | Migration tracking for `HTM::Database` | One `version` row per applied `db/migrate/` file |
 
 For the complete as-built schema (every table, column, index, foreign key and trigger, plus a data element index of every column), see the [Database Tables Overview](../database/INDEX.md).
 
@@ -60,7 +60,7 @@ For the complete as-built schema (every table, column, index, foreign key and tr
 
 ### Event Time
 
-`nodes` is bitemporal. `created_at` is when HTM stored a node; `occurred_at` (never null) and `occurred_until` are when the event it describes happened, and `valid_from`/`valid_until` bound when its stated state was true. `time_source` records where `occurred_at` came from (`recorded`, `stated`, `inferred`, `derived`, `frontmatter`, `file`). The `nodes_event_time` trigger fills `occurred_at` from `created_at` when none is given; CHECK constraints keep spans from ending before they start. `idx_nodes_occurred_at` serves event-axis timeframes and `idx_nodes_valid_until` (partial) serves `as_of`. See the [Event Time guide](../guides/event-time.md).
+`nodes` is bitemporal. `created_at` is when HTM stored a node; `occurred_at` (never null) and `occurred_until` are when the event it describes happened, and `valid_from`/`valid_until` bound when its stated state was true. `time_source` (not null, default `recorded`) records where `occurred_at` came from (`recorded`, `stated`, `inferred`, `derived`, `frontmatter`, `file`; `chk_nodes_time_source`). The `nodes_event_time` trigger (`BEFORE INSERT OR UPDATE OF created_at`) fills `occurred_at` from `created_at` when none is given, and keeps a `recorded` node's `occurred_at` in step when `created_at` changes. `chk_nodes_occurred_span` and `chk_nodes_valid_span` keep spans from ending before they start. Migration `00012` added these columns. `idx_nodes_occurred_at` serves event-axis timeframes and `idx_nodes_valid_until` (partial) serves `as_of`. See the [Event Time guide](../guides/event-time.md).
 
 ### Epistemic Status
 
@@ -77,10 +77,11 @@ For the complete as-built schema (every table, column, index, foreign key and tr
 | `merged_into` | dropped → kept | A near-duplicate folded into the kept node |
 | `archived_into` | archived → digest | A cold memory summarized by a digest |
 | `derived_from` | node → evidence | Evidence: a proposition extracted from a node, or an inference, merge rewrite or digest resting on other nodes |
+| `refers_to` | node → node | The from node mentions the to node |
 | `confirms` | evidence → node | The evidence upgraded the node to `asserted`; `prior_status` keeps what it was |
 | `contradicts` | node → node | An unresolved conflict recorded by the contradiction detector; both stay active |
 
-Foreign keys cascade, so a purged node takes its links with it, and a CHECK constraint forbids self-links. The unique `(from_node_id, to_node_id, kind)` index keeps one row per relationship. `process` records what wrote a link (`caller`, `proposition_job`, `consolidator`, `archivist`, `contradiction_detector`). The first three kinds are the history links that `HTM::Timeline` walks with a depth-bounded recursive CTE. Migration `00013` backfilled them from the `metadata` keys they replace (`supersedes`, `superseded_by`, `superseded_reason`, `merged_into`, `archived_into`, `digest_of`, `source_node_id`).
+The node foreign keys cascade, so a purged node takes its links with it; `robot_id` is set to NULL when its robot is deleted. CHECK constraints limit `kind` and `transition` to the values above and forbid self-links. The unique `(from_node_id, to_node_id, kind)` index keeps one row per relationship. `process` records what wrote a link (`caller`, `proposition_job`, `consolidator`, `archivist`, `contradiction_detector`). The first three kinds are the history links that `HTM::Timeline` walks with a depth-bounded recursive CTE. Migration `00013` backfilled them from the `metadata` keys they replace (`supersedes`, `superseded_by`, `superseded_reason`, `merged_into`, `archived_into`, `digest_of`, `source_node_id`).
 
 ### Content Deduplication
 
@@ -176,9 +177,9 @@ The `node_relationships` table stores weighted directed edges between nodes. Edg
 | `id` | bigint | Primary key |
 | `source_id` | bigint | FK → nodes.id (ON DELETE CASCADE) |
 | `target_id` | bigint | FK → nodes.id (ON DELETE CASCADE) |
-| `rel_type` | varchar | Edge type: `related_to`, `supports`, `contradicts`, `derived_from` |
-| `origin` | varchar | How the edge was created: `tag_cooccurrence`, `tag_hierarchy`, `explicit` |
-| `weight` | float | Jaccard similarity score [0.0 – 1.0] |
+| `rel_type` | text | Edge type: `related_to`, `supports`, `contradicts`, `derived_from` |
+| `origin` | text | How the edge was created: `tag_cooccurrence`, `tag_hierarchy`, `explicit` |
+| `weight` | double precision | Jaccard similarity score [0.0 – 1.0], enforced by a CHECK constraint |
 | `created_at` | timestamptz | When edge was first created |
 | `updated_at` | timestamptz | When edge weight was last refreshed |
 
@@ -337,7 +338,7 @@ ORDER BY shared_nodes DESC, topic1, topic2;
 ### Vector Similarity Search with Tag Filter
 
 ```sql
-SELECT n.*, n.embedding <=> $1::vector AS distance
+SELECT n.*, n.embedding <=> $1::sparsevec AS distance
 FROM nodes n
 JOIN node_tags nt ON n.id = nt.node_id
 JOIN tags t ON nt.tag_id = t.id
@@ -378,7 +379,7 @@ ORDER BY robot_count DESC;
 
 ### Vector Search Performance
 
-The `idx_nodes_embedding` index uses HNSW (Hierarchical Navigable Small World) algorithm for fast approximate nearest neighbor search:
+`nodes.embedding` is `sparsevec(2000)`: only non-zero values are stored and the real dimension goes in `embedding_dimension` (`check_embedding_dimension`: 1 to 2000). The `idx_nodes_embedding` index uses HNSW (Hierarchical Navigable Small World) with `sparsevec_cosine_ops` for fast approximate nearest neighbor search. HNSW on sparsevec allows at most 1,000 non-zero values, so models with more than 1,000 dimensions are rejected:
 
 - **m=16**: Number of bi-directional links per node (higher = better recall, more memory)
 - **ef_construction=64**: Size of dynamic candidate list during index construction (higher = better quality, slower build)
@@ -432,15 +433,29 @@ REINDEX INDEX CONCURRENTLY idx_nodes_content_gin;
 
 ## Schema Migration
 
-The schema is managed through Sequel migrations located in `db/migrate/`:
+The schema is managed through Sequel migrations in `db/migrate/`, run in order by `HTM::Database`:
 
-1. `20250101000001_create_robots.rb` - Creates robots table
-2. `20250101000002_create_nodes.rb` - Creates nodes table with all indexes
-3. `20250101000005_create_tags.rb` - Creates tags and nodes_tags tables
-4. `20251128000002_create_file_sources.rb` - Creates file_sources table for document tracking
-5. `20251128000003_add_source_to_nodes.rb` - Adds source_id and chunk_position to nodes
-6. `00008_create_node_relationships.rb` - Creates node_relationships table with FK constraints and weight check
-7. `00009_fix_node_relationships_column_types.rb` - Promotes id to bigint and timestamps to timestamptz
+1. `00001_enable_extensions.rb` - Enables vector and pg_trgm
+2. `00002_create_robots.rb` - Creates robots
+3. `00003_create_file_sources.rb` - Creates file_sources
+4. `00004_create_nodes.rb` - Creates nodes with its indexes
+5. `00005_create_tags.rb` - Creates tags
+6. `00006_create_node_tags.rb` - Creates node_tags
+7. `00007_create_robot_nodes.rb` - Creates robot_nodes
+8. `00008_create_node_relationships.rb` - Creates node_relationships with FK constraints and weight check
+9. `00009_fix_node_relationships_column_types.rb` - Promotes id to bigint and timestamps to timestamptz
+10. `00010_convert_embedding_to_sparsevec.rb` - Converts `nodes.embedding` to `sparsevec(2000)`
+11. `00011_strip_frontmatter_from_chunks.rb` - Strips YAML frontmatter from file chunks
+12. `00012_add_event_time_to_nodes.rb` - Adds the event-time columns, checks and `nodes_event_time` trigger
+13. `00013_create_node_links.rb` - Creates node_links
+14. `00014_add_epistemic_status.rb` - Adds `epistemic_status` and `confidence`, and the `process`/`prior_status` link columns
+
+Each file defines a subclass of `HTM::Migration` (`lib/htm/migration.rb`) with `up` and `down` methods that use Sequel's schema DSL (`create_table`, `alter_table`, `add_index`) and `run` for raw SQL. A new migration takes the next number (`00015_...rb`).
+
+To check which migrations have run:
+```bash
+htm db status
+```
 
 To apply migrations:
 ```bash
@@ -467,9 +482,9 @@ Provides vector similarity search capabilities:
 CREATE EXTENSION IF NOT EXISTS vector WITH SCHEMA public;
 
 -- Vector operations
-SELECT embedding <=> $1::vector AS cosine_distance FROM nodes;  -- Cosine distance
-SELECT embedding <-> $1::vector AS l2_distance FROM nodes;      -- L2 distance
-SELECT embedding <#> $1::vector AS inner_product FROM nodes;    -- Inner product
+SELECT embedding <=> $1::sparsevec AS cosine_distance FROM nodes;  -- Cosine distance (the operator idx_nodes_embedding serves)
+SELECT embedding <-> $1::sparsevec AS l2_distance FROM nodes;      -- L2 distance
+SELECT embedding <#> $1::sparsevec AS inner_product FROM nodes;    -- Negative inner product
 ```
 
 ### pg_trgm
@@ -499,17 +514,16 @@ SELECT content ILIKE '%pattern%' FROM nodes;          -- Pattern matching (uses 
 
 ### Node Management
 
-1. **Set appropriate importance**: Use 0.0-1.0 scale for priority-based retrieval
-2. **Update last_accessed**: Touch timestamp when retrieving for LRU eviction
-3. **Manage token_count**: Update when content changes for working memory budget
-4. **Use appropriate types**: fact, context, code, preference, decision, question
+1. **Update last_accessed**: Touch the timestamp (and `access_count`) when retrieving
+2. **Manage token_count**: Update when content changes for the working memory budget
+3. **Keep extra attributes in `metadata`**: there are no type or importance columns; store such keys in the JSONB column and filter with `@>`
 
 ### Search Strategy
 
 1. **Vector search**: Best for semantic similarity ("concepts like X")
 2. **Full-text search**: Best for keyword matching ("documents containing Y")
 3. **Fuzzy search**: Best for typo tolerance and pattern matching
-4. **Hybrid search**: Combine vector + full-text with weighted scores
+4. **Hybrid search**: Merge the vector and full-text rankings with Reciprocal Rank Fusion
 5. **Graph traversal**: Follow `node_relationships` edges via CTE for association-based retrieval
 
 ### Performance Tuning
@@ -517,4 +531,4 @@ SELECT content ILIKE '%pattern%' FROM nodes;          -- Pattern matching (uses 
 1. **Monitor index usage**: Use pg_stat_user_indexes
 2. **Vacuum regularly**: Especially after bulk deletes
 3. **Adjust HNSW parameters**: Balance recall vs speed based on dataset size
-4. **Use connection pooling**: Managed by HTM::LongTermMemory
+4. **Use connection pooling**: Managed by `HTM::SequelConfig` (`database.pool_size`, default 10)

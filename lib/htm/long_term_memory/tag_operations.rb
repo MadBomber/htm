@@ -209,16 +209,6 @@ class HTM
           .map(&:to_hash)
       end
 
-      # Get ontology structure view
-      #
-      # @return [Array<Hash>] Ontology structure
-      #
-      def ontology_structure
-        HTM.db.fetch(
-          "SELECT * FROM ontology_structure WHERE root_topic IS NOT NULL ORDER BY root_topic, level1_topic, level2_topic"
-        ).all.map { |row| row.transform_keys(&:to_s) }
-      end
-
       # Get topic relationships (co-occurrence)
       #
       # @param min_shared_nodes [Integer] Minimum shared nodes

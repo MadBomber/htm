@@ -8,6 +8,10 @@
 The topic and keyword arguments HTM#recall was given. Knows which
 LongTermMemory search to run and with what.
 
+## Constants
+### `DEFAULTS` <a id="constant-DEFAULTS"></a> <a id="DEFAULTS-constant"></a>
+HTM#recall's options and their defaults
+
 ## Attributes
 ### `as_of` [R] <a id="attribute-i-as_of"></a> <a id="as_of-instance_method"></a>
 Returns the value of attribute as_of
@@ -62,9 +66,9 @@ Returns the value of attribute with_relevance
 - **`@return`** [Object] the current value of with_relevance
 
 ## Public Class Methods
-### `build(topic, timeframe: nil, limit: 20, strategy: :fulltext, with_relevance: false, query_tags: [], raw: false, metadata: {}, time_axis: :event, as_of: nil, include_history: false, status: nil, min_confidence: nil)` <a id="method-c-build"></a> <a id="build-class_method"></a>
+### `build(topic, **options)` <a id="method-c-build"></a> <a id="build-class_method"></a>
 - **`@param`** `topic` [String] Topic to search for
-- **`@param`** `options` [Hash] Keyword options given to HTM#recall
+- **`@param`** `options` [Hash] Keyword options given to HTM#recall (see DEFAULTS)
 - **`@raise`** [ValidationError] for an invalid option value
 - **`@raise`** [ArgumentError] for an unknown option
 - **`@return`** [RecallQuery]

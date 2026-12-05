@@ -20,6 +20,11 @@ One line of the robots table
 ### `STRATEGIES` <a id="constant-STRATEGIES"></a> <a id="STRATEGIES-constant"></a>
 Not documented.
 
+## Public Class Methods
+### `strategy!(strategy)` <a id="method-c-strategy-21"></a> <a id="strategy!-class_method"></a>
+- **`@raise`** [ArgumentError] unless it is one of STRATEGIES
+- **`@return`** [Symbol] +strategy+ as a Symbol
+
 ## Public Instance Methods
 ### `first_mention(query, strategy: 'fulltext', limit: 50, timeframe: nil)` <a id="method-i-first_mention"></a> <a id="first_mention-instance_method"></a>
 When was `query` first mentioned, and can memory establish it?

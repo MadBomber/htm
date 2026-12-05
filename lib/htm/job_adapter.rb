@@ -2,6 +2,7 @@
 
 require 'async'
 require 'async/barrier'
+require_relative 'jobs/runner'
 
 class HTM
   # Job adapter for pluggable background job backends
@@ -107,9 +108,7 @@ class HTM
           raise HTM::Error, "ActiveJob is not available. Add 'activejob' gem or use a different backend."
         end
 
-        # Convert job class to ActiveJob if needed
-        active_job_class = to_active_job_class(job.job_class)
-        active_job_class.perform_later(**job.params)
+        HTM::Jobs::ActiveJobRunner.perform_later(*HTM::Jobs::Runner.payload(job.job_class, job.params))
       end
 
       # Enqueue job using Sidekiq directly
@@ -118,11 +117,7 @@ class HTM
           raise HTM::Error, "Sidekiq is not available. Add 'sidekiq' gem or use a different backend."
         end
 
-        # Convert job class to Sidekiq worker if needed
-        sidekiq_class = to_sidekiq_worker(job.job_class)
-
-        # Sidekiq 7.x requires native JSON types - convert symbol keys to strings
-        sidekiq_class.perform_async(job.params.transform_keys(&:to_s))
+        HTM::Jobs::SidekiqRunner.perform_async(*HTM::Jobs::Runner.payload(job.job_class, job.params))
       end
 
       # Execute job inline (synchronously)
@@ -157,52 +152,6 @@ class HTM
       # Start one job as a fiber under the barrier
       def start_in(barrier, job)
         barrier.async { job.run('Parallel fiber') }
-      end
-
-      # Convert HTM job class to ActiveJob class
-      def to_active_job_class(job_class)
-        # If it's already an ActiveJob, return it
-        return job_class if job_class < ActiveJob::Base
-
-        # Create wrapper ActiveJob class
-        Class.new(ActiveJob::Base) do
-          queue_as :htm
-
-          define_method(:perform) do |**params|
-            job_class.perform(**params)
-          end
-
-          # Set descriptive name
-          define_singleton_method(:name) do
-            "#{job_class.name}ActiveJobWrapper"
-          end
-        end
-      end
-
-      # Convert HTM job class to Sidekiq worker
-      def to_sidekiq_worker(job_class)
-        # If it's already a Sidekiq worker, return it
-        return job_class if job_class.included_modules.include?(Sidekiq::Worker)
-
-        # Create wrapper Sidekiq worker
-        # Note: Sidekiq 7.x requires JSON-compatible args, so we accept a hash
-        # and convert string keys back to symbols for the underlying job
-        Class.new do
-          include Sidekiq::Worker
-
-          sidekiq_options queue: :htm, retry: 3
-
-          define_method(:perform) do |params|
-            # Convert string keys back to symbols for the job class
-            symbolized_params = params.transform_keys(&:to_sym)
-            job_class.perform(**symbolized_params)
-          end
-
-          # Set descriptive name
-          define_singleton_method(:name) do
-            "#{job_class.name}SidekiqWrapper"
-          end
-        end
       end
     end
   end

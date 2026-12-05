@@ -5,14 +5,14 @@ require_relative '../../lib/htm/migration'
 class CreateNodeRelationships < HTM::Migration
   def up
     create_table(:node_relationships) do
-      primary_key :id
+      primary_key :id, type: :Bignum
       Bignum :source_id, null: false
       Bignum :target_id, null: false
       String :rel_type,  null: false, default: 'related_to'
       String :origin,    null: false, default: 'tag_cooccurrence'
       Float  :weight,    null: false, default: 1.0
-      DateTime :created_at, default: Sequel::CURRENT_TIMESTAMP
-      DateTime :updated_at, default: Sequel::CURRENT_TIMESTAMP
+      column :created_at, :timestamptz, default: Sequel::CURRENT_TIMESTAMP
+      column :updated_at, :timestamptz, default: Sequel::CURRENT_TIMESTAMP
     end
 
     add_index :node_relationships, [:source_id, :target_id, :rel_type],

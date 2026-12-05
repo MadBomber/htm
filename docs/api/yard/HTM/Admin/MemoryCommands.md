@@ -2,7 +2,7 @@
 
 |  |  |
 | --- | --- |
-| **Defined in** | lib/htm/admin/memory_commands.rb, lib/htm/admin/memory_commands/edit.rb, lib/htm/admin/memory_commands/search.rb, lib/htm/admin/memory_commands/tag_search.rb, lib/htm/admin/memory_commands/working_memory.rb |
+| **Defined in** | lib/htm/admin/memory_commands.rb, lib/htm/admin/memory_commands/edit.rb, lib/htm/admin/memory_commands/text.rb, lib/htm/admin/memory_commands/search.rb, lib/htm/admin/memory_commands/tag_search.rb, lib/htm/admin/memory_commands/working_memory.rb |
 
 The commands that work on memory itself from the command line: recall,
 remember, show, forget, restore, tag, the working memory and tag searches (htm

@@ -11,11 +11,12 @@ The main interface for HTM's intelligent memory management system.
 
 Key features:
 
-- Never forgets unless explicitly told (`forget`)
+- Never forgets unless explicitly told (`forget` is a recoverable soft delete by default)
 - RAG-based retrieval (temporal + semantic search)
 - Multi-robot "hive mind" - all robots share global memory via content deduplication
 - Hierarchical tagging for knowledge organization
-- Tag-enhanced hybrid search for improved relevance
+- Hybrid search: fulltext, vector and tag rankings merged by Reciprocal Rank Fusion
+- Event time, validity, timelines and epistemic status on every memory
 
 ## Class Definition
 
@@ -47,11 +48,11 @@ HTM.new(
 |-----------|------|---------|-------------|
 | `working_memory_size` | Integer | `128_000` | Maximum tokens for working memory |
 | `robot_name` | String, nil | `"robot_#{uuid[0..7]}"` | Human-readable name |
-| `db_config` | Hash, nil | From `ENV['HTM_DATABASE__URL']` | Database configuration |
+| `db_config` | Hash, nil | `HTM::Database.default_config` | Database configuration handed to `LongTermMemory` (see note) |
 | `db_cache_size` | Integer | `1000` | Query cache size (0 to disable) |
 | `db_cache_ttl` | Integer | `300` | Cache TTL in seconds |
 
-The connection pool is shared by every HTM instance in the process. Size it and set its timeouts with `database.pool_size`, `database.timeout` and `database.statement_timeout` (see [Configuration](../guides/configuration.md#database-configuration)).
+The database connection is process-wide: the first `HTM.new` opens it from the HTM configuration (`HTM_DATABASE__URL` or the `database.*` settings), and `db_config` does not change which database is used. The connection pool is shared by every HTM instance in the process. Size it and set its timeouts with `database.pool_size`, `database.timeout` and `database.statement_timeout` (see [Configuration](../guides/configuration.md#database-configuration)).
 
 #### Returns
 
@@ -67,17 +68,6 @@ htm = HTM.new(robot_name: "Code Assistant")
 htm = HTM.new(
   robot_name: "Large Context Bot",
   working_memory_size: 256_000
-)
-
-# Custom database configuration
-htm = HTM.new(
-  db_config: {
-    host: 'localhost',
-    port: 5432,
-    dbname: 'htm_db',
-    user: 'postgres',
-    password: 'secret'
-  }
 )
 
 # With caching disabled
@@ -146,8 +136,8 @@ Remember new information by storing it in long-term memory.
 ```ruby
 remember(content, tags: [], metadata: {},
          occurred_at: nil, occurred_until: nil, valid_from: nil, valid_until: nil,
-         supersedes: [], reason: nil, transition: nil,
-         status: :asserted, confidence: nil, evidence: [])
+         supersedes: nil, reason: nil, transition: nil,
+         status: :asserted, confidence: nil, evidence: nil)
 ```
 
 #### Parameters
@@ -155,18 +145,18 @@ remember(content, tags: [], metadata: {},
 | Parameter | Type | Default | Description |
 |-----------|------|---------|-------------|
 | `content` | String | *required* | The information to remember |
-| `tags` | Array\<String\> | `[]` | Manual tags to assign (in addition to auto-extracted tags) |
+| `tags` | Array\<String\> | `[]` | Manual tags to assign (in addition to auto-extracted tags); each must be lowercase alphanumeric/hyphen levels joined by colons |
 | `metadata` | Hash | `{}` | Arbitrary key-value metadata stored as JSONB. Keys must be strings or symbols. |
-| `occurred_at` | Time, Date, String | `nil` | When it happened (ISO8601 or natural language). Default: a time the content states, else now. See [Event Time](../guides/event-time.md) |
+| `occurred_at` | Time, Date, String | `nil` | When it happened (ISO8601 or natural language). Default: a time the content states (when `event_time.infer` is on), else now. See [Event Time](../guides/event-time.md) |
 | `occurred_until` | Time, Date, String | `nil` | When it stopped happening, for a span |
-| `valid_from` | Time, Date, String | `nil` | When the stated state became true |
+| `valid_from` | Time, Date, String | `nil` | When the stated state became true (default: `occurred_at`) |
 | `valid_until` | Time, Date, String | `nil` | When the stated state stopped being true |
-| `supersedes` | Integer, Array\<Integer\> | `[]` | Active nodes this memory replaces. They are retired in the same transaction: soft-deleted, `valid_until` ended, and linked from the new node by a `supersedes` link. See [Memory Timelines](../guides/timeline.md) |
+| `supersedes` | Integer, Array\<Integer\> | `nil` | Active nodes this memory replaces. They are retired in the same transaction: soft-deleted, `valid_until` ended, and linked from the new node by a `supersedes` link. See [Memory Timelines](../guides/timeline.md) |
 | `reason` | String | `nil` | Why the superseded nodes are wrong now (stored on the link) |
 | `transition` | String, Symbol | `nil` | The kind of change: `removed`, `restored` or `changed` |
-| `status` | Symbol, String | `:asserted` | How it is known: `:asserted`, `:extracted`, `:inferred` or `:hypothesis`. See [Epistemic Status](../guides/epistemic-status.md) |
-| `confidence` | Float | `nil` | Confidence in it, 0 to 1 (unrated when nil) |
-| `evidence` | Integer, Array\<Integer\> | `[]` | Nodes it rests on; each is linked `derived_from` in the same transaction |
+| `status` | Symbol, String | `:asserted` | How it is known: `:asserted`, `:extracted`, `:inferred` or `:hypothesis` (applies to a new node only). See [Epistemic Status](../guides/epistemic-status.md) |
+| `confidence` | Float | `nil` | Confidence in it, 0 to 1 (unrated when nil; applies to a new node only) |
+| `evidence` | Integer, Array\<Integer\> | `nil` | Nodes it rests on; each is linked `derived_from` in the same transaction (also when the content was already stored) |
 
 #### Returns
 
@@ -174,15 +164,16 @@ remember(content, tags: [], metadata: {},
 
 #### Raises
 
-- `HTM::ValidationError` - a `supersedes` id is not an active node, `transition` or `status` is not a known kind, `confidence` is outside 0 to 1, or an `evidence` id is unknown
+- `HTM::ValidationError` - `content` is nil, blank or over 1,000,000 bytes; `tags` is not an Array or holds a malformed tag; `metadata` is invalid; a time cannot be parsed or a span ends before it starts; a `supersedes` id is not an active node; `transition` or `status` is not a known kind; `confidence` is outside 0 to 1; or an `evidence` id is unknown
 
 #### Side Effects
 
 - Stores node in PostgreSQL with content deduplication (via SHA-256 hash)
 - Creates/updates `robot_nodes` association for this robot
 - Adds node to working memory (evicts if needed)
-- Enqueues background job for embedding generation (new nodes only)
-- Enqueues background job for tag extraction (new nodes only)
+- Enqueues background jobs for embedding generation and tag extraction (new nodes only; an existing node only gets the manual `tags`)
+- Enqueues proposition extraction when `extract_propositions` is enabled (new nodes whose status is not `extracted`)
+- Retires the `supersedes` nodes and links the `evidence` nodes, in the same transaction as the node
 - Updates robot activity timestamp
 
 #### Content Deduplication
@@ -232,7 +223,7 @@ robot2.remember("Ruby 3.3 was released in December 2023")
 #### Notes
 
 - Embeddings and hierarchical tags are generated asynchronously via background jobs
-- Empty content returns the ID of the most recent node without creating a duplicate
+- Content is stripped of leading and trailing whitespace before it is stored
 - Token count is calculated automatically using the configured token counter
 - Metadata is stored in a JSONB column with a GIN index for efficient queries
 
@@ -245,13 +236,13 @@ Recall memories from long-term storage using RAG-based retrieval.
 ```ruby
 recall(
   topic,
-  timeframe: "last 7 days",
+  timeframe: nil,
   limit: 20,
-  strategy: :vector,
+  strategy: :fulltext,
   with_relevance: false,
   query_tags: [],
-  metadata: {},
   raw: false,
+  metadata: {},
   time_axis: :event,
   as_of: nil,
   include_history: false,
@@ -265,34 +256,36 @@ recall(
 | Parameter | Type | Default | Description |
 |-----------|------|---------|-------------|
 | `topic` | String | *required* | Topic to search for |
-| `timeframe` | String, Range | `"last 7 days"` | Time range |
+| `timeframe` | nil, Range, Array\<Range\>, Date, DateTime, Time, String, `:auto` | `nil` | Time filter on event time (no filter when nil); see below |
 | `limit` | Integer | `20` | Maximum number of nodes to retrieve |
-| `strategy` | Symbol | `:vector` | Search strategy (`:vector`, `:fulltext`, `:hybrid`) |
-| `with_relevance` | Boolean | `false` | Include dynamic relevance scores |
-| `query_tags` | Array\<String\> | `[]` | Tags to boost relevance |
+| `strategy` | Symbol | `:fulltext` | Search strategy (`:vector`, `:fulltext`, `:hybrid`) |
+| `with_relevance` | Boolean | `false` | Score results with `LongTermMemory#search_with_relevance` (adds `relevance` and `tags`); uses vector candidates for `:vector`/`:hybrid`, full-text candidates for `:fulltext` |
+| `query_tags` | Array\<String\> | `[]` | Tags that raise the tag score (only with `with_relevance: true`) |
 | `metadata` | Hash | `{}` | Filter results by metadata (uses JSONB `@>` containment) |
 | `raw` | Boolean | `false` | Return full node hashes instead of content strings |
 | `time_axis` | Symbol | `:event` | What `timeframe` reads: `:event` (when it happened; spans overlapping the range match) or `:recorded` (`created_at`) |
-| `as_of` | Time, String | `nil` | Only memories whose state was true at this moment (`valid_from`/`valid_until`) |
+| `as_of` | Time, Date, String | `nil` | Only memories whose state was true at this moment (`valid_from`/`valid_until`) |
 | `include_history` | Boolean | `false` | Follow each result with the earlier states it replaced. Raw rows gain `status` and `history_note`; strings are prefixed with the note, e.g. `"(superseded by #41 on 2026-03-03: moved) Alice lives in Paris"`. Earlier states do not join working memory, and the result can be longer than `limit` |
 | `status` | Symbol, String, Array | `nil` | Only memories with these epistemic statuses (an array or a comma-separated string). Raw rows always carry `epistemic_status`, `confidence`, `evidence` and `conflicts` |
 | `min_confidence` | Float | `nil` | Only memories at least this confident; an unrated memory counts as 1.0 |
 
 #### Timeframe Formats
 
-String format (natural language):
+- `nil` - no time filter (default)
+- `Range` of Times - `(Time.now - 7*24*3600)..Time.now`
+- `Array<Range>` - several windows, OR'd together
+- `Date`, `DateTime`, `Time` - the whole day containing it
+- `:auto` - extract the time expression from `topic` and search for the rest ("what did we discuss last week about PostgreSQL")
+- `String` - an ISO8601 date, an ISO8601 range, or a natural-language expression parsed by `HTM::TimeframeExtractor`, for example:
+    - `"2026-03-01"` (that day), `"2026-03-01..2026-03-31"` (a date side covers its whole day; times such as `2026-03-01T10:00:00Z` are exact)
+    - `"yesterday"`, `"today"`, `"this morning"`, `"last night"`
+    - `"last week"`, `"this week"`, `"last month"`, `"this month"`, `"last year"` (calendar periods; `this ...` runs to now)
+    - `"last 30 days"`, `"past 24 hours"`, `"in the last two weeks"`, `"last few days"`, `"past week"`, `"last hour"` (a window ending now)
+    - `"recently"` (the last 3 days to now)
+    - `"since March 1, 2026"` (from then to now), `"March 3, 2025"` (that day)
+    - `"3 days ago"`, `"an hour ago"`, `"2 weeks ago"`, `"a month ago"` (the whole day, clock hour, week from `week_start`, or calendar month it falls in)
 
-- `"last week"` - Last 7 days
-- `"yesterday"` - Previous day
-- `"last N days"` - Last N days (e.g., "last 30 days")
-- `"this month"` - Current month to now
-- `"last month"` - Previous calendar month
-- Default (unrecognized) - Last 24 hours
-
-Range format:
-
-- `Time` range: `(Time.now - 7*24*3600)..Time.now`
-- `Date` range: `Date.today-7..Date.today`
+A blank string means no time filter. Any other string HTM does not recognize (`"all time"`, `"2026-02-30"`) raises `HTM::ValidationError`.
 
 #### Search Strategies
 
@@ -302,42 +295,55 @@ Range format:
 | `:fulltext` | PostgreSQL full-text search | Find exact terms and phrases |
 | `:hybrid` | Vector + fulltext + tag matching | Best accuracy with tag boosting |
 
-#### Tag-Enhanced Hybrid Search
+#### Hybrid Search
 
-When using `:hybrid` strategy, the search automatically:
+When using the `:hybrid` strategy:
 
-1. Finds tags matching query terms (words 3+ chars)
-2. Includes nodes with matching tags in the candidate pool
-3. Calculates combined score: `(similarity × 0.7) + (tag_boost × 0.3)`
-4. Returns results sorted by combined score
+1. Tags are extracted from the query by the tag LLM and matched against stored tags
+2. Fulltext, tag and vector (nearest neighbour) candidates are gathered independently from all nodes
+3. The rankings are merged with Reciprocal Rank Fusion: `rrf_score = Σ 1/(60 + rank)`
+4. Results are sorted by `rrf_score`; a node found by several searches ranks higher
+
+See [`LongTermMemory#search_hybrid`](long-term-memory.md#search_hybrid).
 
 #### Returns
 
 - `Array<String>` - Content strings (when `raw: false`, default)
 - `Array<Hash>` - Full node hashes (when `raw: true`)
 
-When `raw: true`, each hash contains:
+When `raw: true`, each hash has String keys:
 
 ```ruby
 {
-  "id" => 123,                    # Database ID
-  "content" => "...",             # Node content
-  "content_hash" => "abc123...",  # SHA-256 hash
-  "access_count" => 5,            # Times accessed
-  "created_at" => "2025-01-15...", # Creation timestamp
-  "token_count" => 125,           # Token count
-  "metadata" => { "category" => "preference", "priority" => "high" },  # JSONB metadata
-  "similarity" => 0.87,           # Similarity score (hybrid/vector)
-  "tag_boost" => 0.3,             # Tag boost score (hybrid only)
-  "combined_score" => 0.79        # Combined score (hybrid only)
+  "id" => 123,                       # Database ID
+  "content" => "...",                # Node content
+  "access_count" => 5,               # Times accessed
+  "created_at" => 2025-01-15 ...,    # When HTM stored it
+  "occurred_at" => 2025-01-14 ...,   # When it happened
+  "token_count" => 125,              # Token count
+  # strategy-specific scores:
+  #   :fulltext - "rank", "match_type" ("tsvector" or "trigram")
+  #   :vector   - "similarity"
+  #   :hybrid   - "rrf_score", "sources", "similarity", "text_rank", "matched_tags", ...
+  #   with_relevance: true - "relevance" (0-10), "tags"
+  "epistemic_status" => "asserted",  # always added for raw results
+  "confidence" => nil,
+  "evidence" => [],                  # ids of the nodes it rests on
+  "conflicts" => []                  # recorded conflicts with other nodes
 }
 ```
 
 #### Side Effects
 
-- Adds recalled nodes to working memory
+- Adds recalled nodes to working memory (earlier states from `include_history` are not added)
 - Evicts existing nodes if working memory is full
+- Increments `access_count` and sets `last_accessed` on the returned nodes
 - Updates robot activity timestamp
+
+#### Raises
+
+- `HTM::ValidationError` - an invalid option value (strategy, timeframe type, limit, `query_tags`, metadata, `time_axis`, `as_of`, `status`, `min_confidence`)
+- `ArgumentError` - an unknown option
 
 #### Examples
 
@@ -348,7 +354,7 @@ memories = htm.recall("PostgreSQL")
 
 # Get full node hashes
 nodes = htm.recall("PostgreSQL", raw: true)
-# => [{"id" => 1, "content" => "...", "similarity" => 0.92, ...}, ...]
+# => [{"id" => 1, "content" => "...", "rank" => 1.06, ...}, ...]
 
 # Vector semantic search
 memories = htm.recall(
@@ -360,12 +366,12 @@ memories = htm.recall(
 # Fulltext search for exact phrases
 memories = htm.recall(
   "PostgreSQL connection pooling",
-  timeframe: "last 30 days",
+  timeframe: "in the last 30 days",
   strategy: :fulltext,
   limit: 10
 )
 
-# Hybrid search with tag boosting (recommended)
+# Hybrid search (fulltext + vector + tags)
 memories = htm.recall(
   "API rate limiting implementation",
   timeframe: "this month",
@@ -408,9 +414,9 @@ memories = htm.recall(
 
 #### Performance Notes
 
-- Vector search: Best for semantic understanding, requires embedding generation
-- Fulltext search: Fastest for exact matches, no embedding overhead
-- Hybrid search: Most accurate, combines vector + fulltext + tags with weighted scoring
+- Vector search: Best for semantic understanding; embeds the query (an LLM call) and only finds nodes that have an embedding
+- Fulltext search: Fastest for exact matches, no LLM call
+- Hybrid search: Combines vector + fulltext + tags with RRF; embeds the query and extracts tags from it (two LLM calls)
 
 ---
 
@@ -440,6 +446,7 @@ timeline(subject, strategy: :fulltext, limit: 5, max_depth: 25)
 
 #### Raises
 
+- `HTM::ValidationError` - an empty subject, a `max_depth` that is not a positive Integer, or an invalid search option
 - `HTM::NotFoundError` - an unknown node id
 
 #### Example
@@ -490,9 +497,22 @@ When was something first mentioned, and can memory establish it?
 first_mention(topic, strategy: :fulltext, limit: 50, timeframe: nil)
 ```
 
+#### Parameters
+
+| Parameter | Type | Default | Description |
+|-----------|------|---------|-------------|
+| `topic` | String | *required* | What to look for |
+| `strategy` | Symbol | `:fulltext` | Search strategy |
+| `limit` | Integer | `50` | Matches to judge at most |
+| `timeframe` | as for `recall` | `nil` | Optional time filter |
+
 #### Returns
 
 `Hash`: `{ topic:, established:, earliest_direct:, earlier_indirect:, earliest_known:, matches: }`. Direct evidence is an `asserted` or `extracted` match with a known event time (`time_source` is not `inferred`); everything else is indirect. `established` is true only when there is direct evidence and no indirect match is earlier. Each entry is `{ node_id:, content:, epistemic_status:, confidence:, at:, time_source:, evidence: }`.
+
+#### Raises
+
+- `HTM::ValidationError` - an empty topic or an invalid option
 
 #### Example
 
@@ -506,59 +526,128 @@ htm.first_mention("Berlin").values_at(:established, :earliest_known)
 
 ---
 
-### `forget(node_id, confirm:)` {: #forget }
+### `forget(node_id, soft:, confirm:)` {: #forget }
 
-Explicitly delete a memory node. Requires confirmation to prevent accidental deletion.
+Forget a memory node. By default this is a soft delete (recoverable with `restore`); a permanent delete requires confirmation.
 
 ```ruby
-forget(node_id, confirm: :confirmed)
+forget(node_id, soft: true, confirm: nil)
 ```
 
 #### Parameters
 
-| Parameter | Type | Description |
-|-----------|------|-------------|
-| `node_id` | Integer | ID of the node to delete |
-| `confirm` | Symbol | Must be `:confirmed` to proceed |
+| Parameter | Type | Default | Description |
+|-----------|------|---------|-------------|
+| `node_id` | Integer | *required* | ID of the node to forget |
+| `soft` | Boolean | `true` | Soft delete (sets `deleted_at`); `false` deletes permanently |
+| `confirm` | Symbol | `nil` | Must be `:confirmed` when `soft: false` |
 
 #### Returns
 
-- `true` - If successfully deleted
+- `true`
 
 #### Raises
 
-- `ArgumentError` - If `confirm` is not `:confirmed`
-- `ArgumentError` - If `node_id` is nil
-- `HTM::NotFoundError` - If node doesn't exist
+- `HTM::ValidationError` - `node_id` is not a positive Integer
+- `ArgumentError` - `soft: false` without `confirm: :confirmed`
+- `HTM::NotFoundError` - no node (active or soft-deleted) has this ID
 
 #### Side Effects
 
-- Deletes node from PostgreSQL
-- Removes node from working memory
+- Soft delete: sets `deleted_at` on the node and its `robot_nodes` and `node_tags` rows
+- Permanent delete: removes the node; `robot_nodes`, `node_tags`, `node_links` and `node_relationships` rows go with it (CASCADE)
+- Removes the node from working memory and clears the query cache
 - Updates robot activity timestamp
 
 #### Examples
 
 ```ruby
-# Correct usage
-htm.forget(123, confirm: :confirmed)
+# Soft delete (recoverable)
+htm.forget(123)
+htm.restore(123)
 
-# This will raise ArgumentError
-htm.forget(123)  # Missing confirm parameter
+# Permanent delete
+htm.forget(123, soft: false, confirm: :confirmed)
 
-# Safe deletion with verification
-if htm.long_term_memory.exists?(node_id)
-  htm.forget(node_id, confirm: :confirmed)
-  puts "Deleted node #{node_id}"
-end
+# This raises ArgumentError
+htm.forget(123, soft: false)
 ```
 
-#### Notes
+---
 
-- This is the **only** way to delete data from HTM
-- Deletion is permanent and cannot be undone
-- Related robot_nodes, node_tags are also deleted (CASCADE)
-- Other robots' associations to this node are also removed
+### `forget_content(content_substring, soft:, confirm:)` {: #forget_content }
+
+Forget every node whose content contains a substring (case-insensitive).
+
+```ruby
+forget_content(content_substring, soft: true, confirm: nil)
+```
+
+#### Returns
+
+- `Array<Integer>` - IDs of the nodes forgotten (`[]` when none match)
+
+#### Raises
+
+- `ArgumentError` - blank substring, or `soft: false` without `confirm: :confirmed`
+
+```ruby
+htm.forget_content("deprecated")                                  # => [42, 56, 78]
+htm.forget_content("test data", soft: false, confirm: :confirmed)
+```
+
+---
+
+### `restore(node_id)` {: #restore }
+
+Restore a soft-deleted node: clears `deleted_at` on it, on the propositions soft-deleted with it, and on their `robot_nodes` and `node_tags`.
+
+```ruby
+restore(node_id)
+```
+
+#### Returns
+
+- `true`
+
+#### Raises
+
+- `HTM::ValidationError` - `node_id` is not a positive Integer
+- `HTM::NotFoundError` - no node has this ID
+- `HTM::ValidationError` - the node is not soft-deleted
+- `HTM::ValidationError` - an active node already holds the same content
+
+---
+
+### `purge_deleted(older_than:, confirm:)` {: #purge_deleted }
+
+Permanently delete nodes soft-deleted before a time.
+
+```ruby
+purge_deleted(older_than:, confirm: nil)
+```
+
+#### Returns
+
+- `Integer` - number of nodes permanently deleted
+
+#### Raises
+
+- `ArgumentError` - `confirm` is not `:confirmed`
+
+```ruby
+htm.purge_deleted(older_than: Time.now - 30 * 86_400, confirm: :confirmed)
+```
+
+---
+
+### `clear_working_memory()` {: #clear_working_memory }
+
+Empty this robot's working memory and mark its nodes as out of working memory in the database. The nodes stay in long-term memory.
+
+#### Returns
+
+- `Integer` - number of `robot_nodes` rows that were marked
 
 ---
 
@@ -580,17 +669,19 @@ load_file(path, force: false)
 #### Returns
 
 - `Hash` with keys:
-  - `file_source_id` - ID of the FileSource record
+  - `file_path` - Absolute path of the file
+  - `file_source_id` - ID of the FileSource record (absent when skipped)
   - `chunks_created` - Number of new nodes created
   - `chunks_updated` - Number of existing nodes updated
   - `chunks_deleted` - Number of nodes soft-deleted
+  - `skipped` - `true` when the file was unchanged and not re-read
 
 #### Side Effects
 
 - Creates or updates a FileSource record for tracking
-- Parses YAML frontmatter and stores as metadata
-- Chunks content by paragraph, preserving code blocks
-- Creates nodes for each chunk with `source_id` linking to file
+- Parses YAML frontmatter and stores it on the FileSource (`frontmatter`)
+- Chunks content with `MarkdownChunker` (headers, code fences, blank lines, then sentence ends; `chunk_size`/`chunk_overlap` from the configuration)
+- Creates nodes for each chunk with `source_id` linking to file; a chunk's event time is the frontmatter `date:`, else the file's mtime
 - Triggers async embedding and tag extraction for new nodes
 
 #### Examples
@@ -598,7 +689,7 @@ load_file(path, force: false)
 ```ruby
 # Load a file
 result = htm.load_file("docs/guide.md")
-# => { file_source_id: 1, chunks_created: 5, chunks_updated: 0, chunks_deleted: 0 }
+# => { file_path: "/abs/path/docs/guide.md", file_source_id: 1, chunks_created: 5, chunks_updated: 0, chunks_deleted: 0, skipped: false }
 
 # Force reload even if unchanged
 result = htm.load_file("docs/guide.md", force: true)
@@ -639,6 +730,9 @@ load_directory(path, pattern: '**/*.md', force: false)
   - `chunks_created` - Number of new nodes created
   - `chunks_updated` - Number of existing nodes updated
   - `chunks_deleted` - Number of nodes soft-deleted
+  - `skipped` - `true` when the file was unchanged
+
+  A file that fails to load gives `{ file_path:, error:, skipped: false }` instead.
 
 #### Examples
 
@@ -726,34 +820,34 @@ end
 ### ArgumentError
 
 ```ruby
-# Invalid confirm parameter
-htm.forget(123)
-# => ArgumentError: Must pass confirm: :confirmed to delete
+# Permanent delete without confirmation
+htm.forget(123, soft: false)
+# => ArgumentError: Permanent deletion requires confirm: :confirmed
+```
 
+### HTM::ValidationError
+
+```ruby
 # Nil node_id
-htm.forget(nil, confirm: :confirmed)
-# => ArgumentError: node_id cannot be nil
+htm.forget(nil)
+# => HTM::ValidationError: node_id must be a positive Integer
 
 # Invalid timeframe
 htm.recall("test", timeframe: 123)
-# => ValidationError: Timeframe must be a Range or String
+# => HTM::ValidationError: Invalid timeframe type: Integer. Expected nil, Range, Array<Range>, Date, DateTime, Time, String, or :auto
 ```
 
 ### HTM::NotFoundError
 
 ```ruby
 # Node doesn't exist
-htm.forget(999999, confirm: :confirmed)
+htm.forget(999999)
 # => HTM::NotFoundError: Node not found: 999999
 ```
 
-### PG::Error
+### Sequel::DatabaseError
 
-```ruby
-# Database connection issues
-htm = HTM.new(db_config: { host: 'invalid' })
-# => PG::ConnectionBad: could not translate host name...
-```
+Database failures surface as `Sequel::DatabaseError` subclasses; an unreachable database (bad `HTM_DATABASE__URL`) raises `Sequel::DatabaseConnectionError` from `HTM.new`.
 
 ## Best Practices
 
@@ -777,7 +871,7 @@ htm.remember("The authentication system uses JWT tokens with 1-hour expiry")
 ### Search Strategies
 
 ```ruby
-# Use hybrid for best results (recommended)
+# Use hybrid to combine keyword and semantic matching
 memories = htm.recall(
   "security vulnerability",
   strategy: :hybrid  # Combines vector + fulltext + tags
@@ -789,24 +883,24 @@ memories = htm.recall(
   strategy: :vector  # Finds "slow queries", "optimization", etc.
 )
 
-# Use fulltext for exact terms
+# Use fulltext (the default) for exact terms
 memories = htm.recall(
   "PostgreSQL EXPLAIN ANALYZE",
-  strategy: :fulltext  # Exact match
+  strategy: :fulltext  # Keyword match
 )
 ```
 
-### Leveraging Tag-Enhanced Search
+### Leveraging Tag Matching in Hybrid Search
 
 ```ruby
-# Check what tags exist for a topic
+# Check which stored tags a query matches
 tags = htm.long_term_memory.find_query_matching_tags("database")
 # => ["database:postgresql", "database:redis", "database:timescaledb"]
 
-# Hybrid search automatically boosts nodes with matching tags
+# Hybrid search ranks nodes with matching tags higher
 memories = htm.recall("database optimization", strategy: :hybrid, raw: true)
 memories.each do |m|
-  puts "Score: #{m['combined_score']} (sim: #{m['similarity']}, tag: #{m['tag_boost']})"
+  puts "Score: #{m['rrf_score']} (found by #{m['sources'].join(', ')}; tags: #{m['matched_tags'].join(', ')})"
 end
 ```
 
@@ -831,20 +925,36 @@ memories = assistant.recall("Ruby YJIT")
 
 ```ruby
 # Check working memory before large operations
-stats = htm.working_memory.stats
-if stats[:utilization] > 90
+if htm.working_memory.utilization_percentage > 90
   # Consider clearing working memory or using smaller limits
 end
 
 # Use appropriate limits
 htm.recall("common_topic", limit: 10)  # Not 1000
 
-# Monitor node counts
+# Monitor node counts (active nodes)
 node_count = HTM::Models::Node.count
 if node_count > 1_000_000
   # Consider archival strategy
 end
 ```
+
+## Class Methods
+
+| Method | Returns | Description |
+|--------|---------|-------------|
+| `HTM.configure { \|config\| ... }` | `HTM::Config` | Change settings, then validate them (see [Configuration](../guides/configuration.md)) |
+| `HTM.config` (alias `HTM.configuration`) | `HTM::Config` | The configuration singleton |
+| `HTM.reset_configuration!` | `nil` | Drop the configuration; the next `HTM.config` rebuilds it |
+| `HTM.env` | String | Current environment (`HTM_ENV` > `RAILS_ENV` > `RACK_ENV` > `development`) |
+| `HTM.test?`, `HTM.development?`, `HTM.production?` | Boolean | Environment checks |
+| `HTM.embed(text)` | Array\<Float\> | Embedding from the configured provider, via `EmbeddingService.generate` |
+| `HTM.extract_tags(text, existing_ontology: [])` | Array\<String\> | Tags from the configured tag provider, via `TagService.extract` |
+| `HTM.extract_propositions(text)` | Array\<String\> | Atomic propositions, via `PropositionService.extract` |
+| `HTM.count_tokens(text)` | Integer | Token count from the configured counter; raises `HTM::ValidationError` if counting fails |
+| `HTM.startup_prompt(robot_name: nil, user: ENV['USER'], channel: :api)` | String | System prompt telling a robot how to use HTM (`channel: :mcp` adds the MCP tool guidance) |
+| `HTM.logger` | Logger | The configured logger |
+| `HTM.db` | Sequel::Database | The process-wide connection, opened on first use |
 
 ## See Also
 

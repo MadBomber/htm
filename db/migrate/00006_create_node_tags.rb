@@ -5,11 +5,11 @@ require_relative '../../lib/htm/migration'
 class CreateNodeTags < HTM::Migration
   def up
     create_table(:node_tags) do
-      primary_key :id
+      primary_key :id, type: :Bignum
       Bignum :node_id, null: false
       Bignum :tag_id, null: false
-      DateTime :created_at, default: Sequel::CURRENT_TIMESTAMP
-      DateTime :deleted_at
+      column :created_at, :timestamptz, default: Sequel::CURRENT_TIMESTAMP
+      column :deleted_at, :timestamptz
     end
 
     add_index :node_tags, [:node_id, :tag_id], unique: true, name: :idx_node_tags_unique

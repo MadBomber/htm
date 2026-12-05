@@ -1,6 +1,6 @@
 # Robot Groups: Coordinated Multi-Robot Systems
 
-Robot Groups extend HTM's [Hive Mind architecture](hive-mind.md) by adding real-time coordination, shared working memory, and automatic failover capabilities. While the Hive Mind enables knowledge sharing through a shared long-term memory database, Robot Groups take this further by synchronizing active working memory across multiple robots in real-time.
+Robot Groups extend HTM's [Hive Mind architecture](hive-mind.md) by adding real-time coordination, shared working memory, and hot-standby failover. While the Hive Mind enables knowledge sharing through a shared long-term memory database, Robot Groups take this further by synchronizing active working memory across multiple robots in real-time.
 
 ## Overview
 
@@ -22,7 +22,7 @@ Robot Groups build on the Hive Mind architecture:
 | **Long-Term Memory** | Shared globally | Shared globally |
 | **Working Memory** | Per-robot (isolated) | Synchronized across group |
 | **Synchronization** | Eventual (database reads) | Real-time (LISTEN/NOTIFY) |
-| **Failover** | Manual | Automatic |
+| **Failover** | Manual | `failover!` promotes a warm standby (your code decides when) |
 | **Scaling** | Independent robots | Coordinated group |
 
 !!! info "When to Use Robot Groups"
@@ -39,37 +39,49 @@ Robot Groups build on the Hive Mind architecture:
 
 ### HTM::RobotGroup
 
-Coordinates multiple robots with shared working memory and automatic failover.
+Coordinates multiple robots with shared working memory and hot-standby failover.
 
 ```ruby
 group = HTM::RobotGroup.new(
   name: 'customer-support',
   active: ['primary'],
   passive: ['standby'],
-  max_tokens: 8000
+  max_tokens: 8000   # default 4000; each member's working memory budget
 )
 ```
+
+`name` becomes part of a PostgreSQL channel name, so it may be at most 56 characters (`HTM::WorkingMemoryChannel::MAX_GROUP_NAME_LENGTH`); a longer name raises `ArgumentError`. `db_config:` defaults to `HTM::Database.default_config`. Each member is its own `HTM` instance, created with `working_memory_size: max_tokens`.
 
 **Key Methods:**
 
 | Method | Description |
 |--------|-------------|
-| `remember(content, originator:)` | Add to shared working memory |
-| `recall(query, **options)` | Search shared working memory |
-| `add_active(robot_name)` | Add an active robot |
-| `add_passive(robot_name)` | Add a passive (standby) robot |
+| `remember(content, originator: nil, **options)` | Store through `originator` (default: the first active robot) and share it into every member's working memory; `options` (`tags:`, `metadata:`, `occurred_at:`, ...) go to `HTM#remember`. Returns the node id |
+| `recall(query, **options)` | `HTM#recall` through the first active robot (searches long-term memory) |
+| `add_active(robot_name)` | Add an active robot; returns its robot id |
+| `add_passive(robot_name)` | Add a passive (standby) robot; returns its robot id |
+| `remove(robot_name)` | Remove a member and clear its working memory flags |
+| `member(robot_name)` | A member's `HTM` instance (`ArgumentError` if not a member) |
 | `promote(robot_name)` | Promote passive to active |
-| `demote(robot_name)` | Demote active to passive |
-| `failover!` | Promote first passive robot |
+| `demote(robot_name)` | Demote active to passive (not the last active one) |
+| `failover!` | Promote the first passive robot and return its name (`RuntimeError` when there is none) |
+| `sync_robot(robot_name)` | Bring one member up to the group's working memory |
+| `sync_all` | Sync every member; returns `{ synced_nodes:, members_updated: }` |
+| `transfer_working_memory(from, to, clear_source: true)` | Copy one member's working memory to another |
+| `clear_working_memory` | Clear every member's working memory |
+| `in_sync?` / `sync_stats` | Whether all members hold the same nodes / `{ nodes_synced:, evictions_synced: }` |
+| `active_robot_names` / `passive_robot_names` | Member names by role |
 | `status` | Get group status |
 | `shutdown` | Stop listening and clean up |
+
+A member joining the group (`add_active`, `add_passive`), `sync_robot` and `transfer_working_memory` update both the database flags and the member's in-memory working memory, within its token budget.
 
 ### HTM::WorkingMemoryChannel
 
 Low-level PostgreSQL LISTEN/NOTIFY pub/sub for real-time synchronization.
 
 ```ruby
-channel = HTM::WorkingMemoryChannel.new('group-name', db_config)
+channel = HTM::WorkingMemoryChannel.new('group-name', HTM::Database.default_config)
 
 channel.on_change do |event, node_id, robot_id|
   # Handle :added, :evicted, or :cleared events
@@ -111,7 +123,7 @@ group.remember("Open ticket #456 about billing issue.")
 # All members (active and passive) now have these memories
 # in their synchronized working memory
 
-# Query shared context
+# Search long-term memory through the first active robot
 results = group.recall('customer preferences', limit: 5, strategy: :fulltext)
 
 # Check group status
@@ -246,6 +258,8 @@ puts "Context preserved: #{results.length} memories available"
 ```ruby
 # Example: OpenAI primary with Anthropic standby
 class MultiProviderRobotGroup
+  attr_reader :group
+
   def initialize(group_name)
     @group_name = group_name
 
@@ -314,8 +328,8 @@ class MultiProviderRobotGroup
   private
 
   def setup_openai_robot(name)
-    # OpenAI-specific configuration
-    # Note: Each robot can use different LLM settings
+    # OpenAI-specific chat configuration for this robot's own LLM calls
+    # Note: HTM's embedding and tag settings (HTM.configure) are process-wide
   end
 
   def setup_anthropic_robot(name)
@@ -340,7 +354,7 @@ class MultiProviderRobotGroup
     # This is where you handle the differences between providers
     {
       system: template[:system],
-      context: context.map { |c| c['content'] }.join("\n\n"),
+      context: context.join("\n\n"),  # recall returns content strings
       query: query,
       format: template[:format]
     }
@@ -562,7 +576,7 @@ group = HTM::RobotGroup.new(
 
 ## Demo Applications
 
-HTM includes working examples in `examples/robot_groups/`:
+HTM includes working examples in `examples/11_robot_groups/`. They use the `htm_examples` database; set it up once with `asgard examples setup`.
 
 ### same_process.rb
 
@@ -574,7 +588,7 @@ Single-process demo showing:
 - Real-time sync via LISTEN/NOTIFY
 
 ```bash
-HTM_DATABASE__URL="postgresql://user@localhost:5432/htm_dev" ruby examples/robot_groups/same_process.rb
+ruby examples/11_robot_groups/same_process.rb
 ```
 
 ### multi_process.rb
@@ -586,10 +600,10 @@ Multi-process demo showing:
 - Dynamic scaling by spawning new processes
 
 ```bash
-HTM_DATABASE__URL="postgresql://user@localhost:5432/htm_dev" ruby examples/robot_groups/multi_process.rb
+ruby examples/11_robot_groups/multi_process.rb
 ```
 
-### robot_worker.rb
+### lib/robot_worker.rb
 
 Standalone worker process that:
 - Receives JSON commands via stdin

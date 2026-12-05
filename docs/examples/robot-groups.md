@@ -2,7 +2,7 @@
 
 This example demonstrates coordinating multiple robots with shared working memory and automatic failover capabilities.
 
-**Source:** [`examples/robot_groups/same_process.rb`](https://github.com/madbomber/htm/blob/main/examples/robot_groups/same_process.rb)
+**Source:** [`examples/11_robot_groups/`](https://github.com/madbomber/htm/tree/main/examples/11_robot_groups) (`same_process.rb`, `multi_process.rb`; see its [README](https://github.com/madbomber/htm/blob/main/examples/11_robot_groups/README.md))
 
 ## Overview
 
@@ -17,9 +17,14 @@ Robot Groups enable:
 ## Running the Example
 
 ```bash
-export HTM_DATABASE__URL="postgresql://user@localhost:5432/htm_development"
-ruby examples/robot_groups/same_process.rb
+# All robots in one Ruby process
+ruby examples/11_robot_groups/same_process.rb
+
+# Each robot in its own process (spawns examples/11_robot_groups/lib/robot_worker.rb)
+ruby examples/11_robot_groups/multi_process.rb
 ```
+
+Both run against the `htm_examples` database (`asgard examples setup`). The walkthrough below follows `same_process.rb`; `multi_process.rb` shows the same sharing, failover and scaling across separate processes kept in sync by PostgreSQL LISTEN/NOTIFY.
 
 ## Code Walkthrough
 
@@ -39,12 +44,12 @@ group = HTM::RobotGroup.new(
 ```ruby
 # Memories are automatically shared across all robots in the group
 group.remember(
-  'Customer account #12345 prefers email communication.',
+  'Customer account #12345 prefers email communication over phone calls.',
   originator: 'support-primary'
 )
 
 group.remember(
-  'Open ticket #789: Billing discrepancy reported.',
+  'Open ticket #789: Customer reported billing discrepancy on invoice dated Nov 15.',
   originator: 'support-primary'
 )
 ```
@@ -57,10 +62,16 @@ status = group.status
 #   name: 'customer-support-ha',
 #   active: ['support-primary'],
 #   passive: ['support-standby'],
+#   total_members: 2,
 #   working_memory_nodes: 3,
-#   token_utilization: 0.15,
+#   working_memory_tokens: 52,
+#   max_tokens: 8000,
+#   token_utilization: 0.01,
 #   in_sync: true
 # }
+
+# Force a sync if needed
+group.sync_all unless status[:in_sync]  # => { synced_nodes: ..., members_updated: ... }
 ```
 
 ### Simulate Failover
@@ -69,8 +80,11 @@ status = group.status
 # Primary robot fails
 puts "Primary robot stopped responding!"
 
-# Failover to standby
-group.failover!
+# Failover to standby: promotes the first passive robot and returns its name
+promoted = group.failover!   # => 'support-standby'
+
+# failover! only promotes; take the failed robot out of the group
+group.remove('support-primary')
 
 status = group.status
 # Active robots now: ['support-standby']
@@ -81,7 +95,7 @@ status = group.status
 
 ```ruby
 # Standby has full context after failover
-memories = group.recall('customer', limit: 5, strategy: :fulltext)
+memories = group.recall('customer', limit: 5, strategy: :fulltext, raw: true)
 # => All memories are available immediately
 ```
 
@@ -108,18 +122,18 @@ group.remember(
 
 ## Real-Time Sync
 
-Robot Groups use PostgreSQL LISTEN/NOTIFY for real-time synchronization:
+Robot Groups use PostgreSQL LISTEN/NOTIFY for real-time synchronization. Each member is an HTM instance with its own in-memory working memory, reached with `group.member(name)`:
 
 ```ruby
-sync_stats = group.sync_stats
-# => {
-#   nodes_synced: 5,
-#   evictions_synced: 0,
-#   notifications_received: 8
-# }
+group.active_robot_names.each do |name|
+  puts "#{name}: #{group.member(name).working_memory.node_count} nodes"
+end
 
-# Check listener status
-group.channel.listening?  # => true
+sync_stats = group.sync_stats
+# => { nodes_synced: 5, evictions_synced: 0 }
+
+group.channel.notifications_received  # => 8
+group.channel.listening?              # => true
 ```
 
 ## High Availability Pattern

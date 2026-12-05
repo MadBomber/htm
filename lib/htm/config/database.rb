@@ -93,6 +93,7 @@ class HTM
         url = database_url
         return {} unless url
 
+        validate_database_name!
         # Coercion now merges env vars with SCHEMA defaults, so pool_size/timeout
         # are always available even when only HTM_DATABASE__URL is set
         Database.connection_config(URI.parse(url), pool: database.pool_size.to_i, timeout: database.timeout.to_i,
@@ -176,10 +177,13 @@ class HTM
         database&.name
       end
 
-      # Validate that the database name follows the naming convention
+      # Validate that the database name follows the naming convention.
+      # Runs before every connection (#database_config, HTM::Database), so
+      # HTM never reads or writes another environment's database.
       #
       # Database names must be: {service_name}_{environment}
       #
+      # @param actual [String, nil] the name to check (default: the configured one)
       # @raise [HTM::ConfigurationError] if database name doesn't match expected
       # @return [true] if database name is valid
       #
@@ -192,8 +196,7 @@ class HTM
       #   HTM_ENV=test, service.name=htm, database=payroll_test    # Wrong service
       #   HTM_ENV=test, service.name=htm, database=mydb            # Wrong format
       #
-      def validate_database_name!
-        actual = actual_database_name
+      def validate_database_name!(actual = actual_database_name)
         expected = expected_database_name
 
         return true if actual == expected
@@ -208,7 +211,9 @@ class HTM
               "Either:\n  " \
               "- Set HTM_DATABASE__URL to point to '#{expected}'\n  " \
               "- Set HTM_DATABASE__NAME=#{expected}\n  " \
-              "- Change HTM_ENV to match the database suffix"
+              "- Change HTM_ENV to match the database suffix\n  " \
+              "- Remove database.name/url from a config file that applies to every environment " \
+              "(such as ~/.config/htm/htm.yml), so the name is derived"
       end
 
       # Check if the database name matches the expected convention

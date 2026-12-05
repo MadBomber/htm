@@ -53,10 +53,9 @@ class HTM
           perform(HTM::Jobs::GenerateTagsJob, 'Tag generation', node_id:)
         end
 
-        # Extract propositions from a new node, when enabled and the node is
-        # not itself extracted (a proposition or file chunk)
+        # Extract propositions from a new node (a file chunk included), when enabled
         def generate_propositions
-          return unless is_new && HTM.config.extract_propositions && status.to_s != 'extracted'
+          return unless is_new && HTM.config.extract_propositions
 
           perform(HTM::Jobs::GeneratePropositionsJob, 'Proposition extraction', node_id:, robot_id:)
         end

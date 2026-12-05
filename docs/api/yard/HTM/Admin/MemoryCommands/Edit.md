@@ -13,10 +13,6 @@ Permanent deletes ask first unless assume_yes.
 HTM::Admin::MemoryCommands::Edit.new.remember("We use pgvector", tags: ["database:postgresql"])
 ```
 
-## Constants
-### `FORGOT` <a id="constant-FORGOT"></a> <a id="FORGOT-constant"></a>
-The verb and closing hint of a forget report, by whether it was permanent
-
 ## Public Instance Methods
 ### `confirm(node_id, evidence:, reason: nil, confidence: nil)` <a id="method-i-confirm"></a> <a id="confirm-instance_method"></a>
 Confirm a memory: upgrade it to asserted on the strength of `evidence`

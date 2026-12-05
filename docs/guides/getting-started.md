@@ -6,8 +6,8 @@ Welcome to HTM! This guide will help you build your first intelligent memory sys
 
 Before starting, ensure you have:
 
-1. **Ruby 3.2+** installed
-2. **PostgreSQL 16+** with pgvector and pg_trgm extensions
+1. **Ruby 4.0+** installed
+2. **PostgreSQL 14+** (17 recommended) with pgvector and pg_trgm extensions
 3. **LLM Provider** configured - LM Studio (`:lms`, default for local development), OpenAI, Anthropic, Gemini, or others via RubyLLM
 4. Basic understanding of Ruby and LLMs
 
@@ -31,28 +31,33 @@ curl http://localhost:1234/v1/models
 
 HTM's defaults already point at LM Studio (`http://localhost:1234/v1`); override the URL with `HTM_PROVIDERS__LMS__URL` if needed.
 
-**Option B: OpenAI (Recommended for Production)**
+**Option B: Cloud Providers (e.g. OpenAI, Gemini)**
 
 ```bash
-export OPENAI_API_KEY="sk-..."
+export HTM_PROVIDERS__OPENAI__API_KEY="sk-..."
+export HTM_PROVIDERS__GEMINI__API_KEY="..."
 ```
 
 Configure HTM:
 ```ruby
 HTM.configure do |config|
-  config.embedding.provider = :openai
-  config.embedding.model = 'text-embedding-3-small'
+  config.embedding.provider = :gemini
+  config.embedding.model = 'text-embedding-004'   # 768 dimensions
+  config.tag.provider = :openai
+  config.tag.model = 'gpt-4o-mini'
 end
 ```
 
-**Option C: Other Providers** (Anthropic, Gemini, Azure, Bedrock, DeepSeek, HuggingFace, OpenRouter)
+**Option C: Other Providers** (Anthropic, Azure, Bedrock, DeepSeek, HuggingFace, OpenRouter)
 
 Set the appropriate API key and configure HTM with your preferred provider.
+
+Embeddings are stored as `sparsevec(2000)` with an HNSW index that allows at most 1,000 non-zero values, so embedding models with more than 1,000 dimensions (such as OpenAI's 1536-dimension `text-embedding-3-small`) are rejected. Pick a model of 1,000 dimensions or fewer.
 
 For tag and proposition extraction you can also use the chat-only providers `:claude_code`, `:codex` or `:copilot` (driven by their CLIs) or `:apfel` (Apple on-device Foundation Models). They cannot generate embeddings.
 
 !!! tip
-    HTM uses vector embeddings to understand the semantic meaning of your memories, not just keyword matches. Any provider will work—choose based on your privacy, cost, and quality requirements.
+    HTM uses vector embeddings to understand the semantic meaning of your memories, not just keyword matches. Any supported embedding model of 1,000 dimensions or fewer will work—choose based on your privacy, cost, and quality requirements.
 
 ## Installation
 
@@ -80,12 +85,10 @@ HTM requires a PostgreSQL database with pgvector and pg_trgm. Set your database 
 
 ```bash
 # Add to your .bashrc or .zshrc
-export HTM_DATABASE__URL="postgresql://user:password@host:port/database"
-
-# Or create a config file
-echo "export HTM_DATABASE__URL='your-connection-string'" > ~/.bashrc__tiger
-source ~/.bashrc__tiger
+export HTM_DATABASE__URL="postgresql://user:password@host:port/htm_development"
 ```
+
+The database name must follow the `{service_name}_{environment}` convention (`htm_development`, `htm_test`, `htm_production`). See [Database Naming Convention](../database/naming-convention.md).
 
 !!! warning
     Keep your database credentials secure. Never commit them to version control.
@@ -102,7 +105,9 @@ HTM::Database.setup
 Or from the command line:
 
 ```bash
-ruby -r ./lib/htm -e "HTM::Database.setup"
+htm db create   # create the database if it doesn't exist
+htm db setup    # create tables and indexes, run migrations
+htm db verify   # check the connection and pgvector
 ```
 
 ## Your First HTM Application
@@ -202,8 +207,8 @@ Retrieve a specific memory by its ID:
 memory = htm.long_term_memory.retrieve(node_id)
 
 if memory
-  puts "Found: #{memory.content}"
-  puts "Created: #{memory.created_at}"
+  puts "Found: #{memory[:content]}"     # a Hash with Symbol keys
+  puts "Created: #{memory[:created_at]}"
 end
 ```
 
@@ -215,9 +220,10 @@ Use HTM's RAG capabilities to recall relevant memories:
 # Recall memories about databases from the last week
 memories = htm.recall(
   "database architecture",  # Topic is first positional argument
-  timeframe: "last week",
+  timeframe: "last week",   # when the memory happened (event time)
+  strategy: :vector,        # default is :fulltext
   limit: 10,
-  raw: true  # Get full hash with similarity scores
+  raw: true  # Get full hashes (vector search adds 'similarity')
 )
 
 memories.each do |memory|
@@ -228,14 +234,14 @@ end
 ```
 
 !!! note "How Recall Works"
-    HTM uses vector embeddings to understand the semantic meaning of your query. It finds memories that are conceptually related, not just keyword matches.
+    `recall` defaults to `:fulltext` (PostgreSQL full-text search with trigram fuzzy matching). `strategy: :vector` uses embeddings to find memories that are conceptually related, not just keyword matches, and `:hybrid` combines both. Recalled memories are also added to working memory. See [Search Strategies](search-strategies.md).
 
 ### Creating Context for LLMs
 
 Assemble working memory into context for your LLM:
 
 ```ruby
-# Get a balanced mix of important and recent memories
+# Get a balanced mix of frequently and recently used memories
 context = htm.working_memory.assemble_context(
   strategy: :balanced,
   max_tokens: 50_000
@@ -310,10 +316,10 @@ class KnowledgeBase
   end
 
   def query(question)
-    # Search all time for relevant facts
+    # Search all memories (no timeframe) for relevant facts
     @htm.recall(
       question,
-      timeframe: "last 10 years",  # Effectively all memories
+      strategy: :hybrid,
       limit: 5
     )
   end
@@ -378,13 +384,13 @@ puts "Nodes in working memory: #{wm.node_count}"
 puts "Tokens used: #{wm.token_count} / #{wm.max_tokens}"
 puts "Utilization: #{wm.utilization_percentage}%"
 
-# Get comprehensive stats using ActiveRecord
+# Get comprehensive stats using the Sequel models
 puts "Total nodes in long-term: #{HTM::Models::Node.count}"
 puts "Active robots: #{HTM::Models::Robot.count}"
 ```
 
 !!! tip
-    Monitor working memory utilization regularly. If you consistently hit 100%, consider increasing `working_memory_size` or implementing more aggressive eviction strategies.
+    Monitor working memory utilization regularly. If you consistently hit 100%, consider increasing `working_memory_size` or recalling fewer memories at a time. Eviction never deletes anything: evicted memories stay in long-term memory.
 
 ## Best Practices for Beginners
 
@@ -467,7 +473,7 @@ htm.remember(
 )
 
 # Find related by shared tags
-htm.recall("database:postgresql", timeframe: "last month", limit: 10)
+htm.long_term_memory.search_by_tags(tags: ["database:postgresql", "decision:database"], match: :all, limit: 10)
 ```
 
 ### 5. Clean Up When Needed
@@ -507,24 +513,20 @@ lms ls
 
 ```bash
 # Verify API key is set
-echo $OPENAI_API_KEY      # or ANTHROPIC_API_KEY, GEMINI_API_KEY, etc.
+echo $HTM_PROVIDERS__OPENAI__API_KEY      # or HTM_PROVIDERS__ANTHROPIC__API_KEY, HTM_PROVIDERS__GEMINI__API_KEY, etc.
 
 # Test connectivity
-curl https://api.openai.com/v1/models -H "Authorization: Bearer $OPENAI_API_KEY"
+curl https://api.openai.com/v1/models -H "Authorization: Bearer $HTM_PROVIDERS__OPENAI__API_KEY"
 ```
 
 ### Database Connection Issues
 
-```ruby
-# Test your connection
-require 'htm'
+```bash
+# Test your connection and pgvector
+htm db verify
 
-begin
-  HTM::Database.setup
-  puts "Connection successful!"
-rescue => e
-  puts "Connection failed: #{e.message}"
-end
+# Show database size, tables and extensions
+htm db info
 ```
 
 ### Memory Not Found
@@ -537,7 +539,7 @@ memory = htm.long_term_memory.retrieve(node_id)
 if memory.nil?
   puts "Memory not found. Check the node ID."
 else
-  puts "Found: #{memory.content}"
+  puts "Found: #{memory[:content]}"
 end
 
 # Or search for memories by content
@@ -593,9 +595,9 @@ htm.remember(
 # Recall relevant memories
 memories = htm.recall(
   "user preferences",  # Topic is positional
-  timeframe: "last 7 days",
+  timeframe: "last week",
   limit: 5,
-  raw: true  # Get full hash with similarity scores
+  raw: true  # Get full node hashes
 )
 
 puts "Found #{memories.length} relevant memories:"

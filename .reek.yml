@@ -93,6 +93,8 @@ detectors:
       - "/HTM::LongTermMemory::/"
       # FastMcp calls a resource's content on an instance
       - "/HTM::MCP::\\w+Resource#content/"
+      # ActiveJob and Sidekiq call perform on an instance
+      - "/HTM::Jobs::(ActiveJob|Sidekiq)Runner#perform/"
 
 directories:
   # The MCP layer is an adapter: its helpers turn a model into a JSON-ready

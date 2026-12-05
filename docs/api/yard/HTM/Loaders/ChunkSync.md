@@ -24,6 +24,12 @@ Column changes that bring a stored chunk node up to date
 - **`@param`** `chunk` [Chunk] the chunk as it is now in the file
 - **`@return`** [Hash] changes to apply (empty when the node is current)
 
+### `chunk_metadata(cursor)` <a id="method-c-chunk_metadata"></a> <a id="chunk_metadata-class_method"></a>
+A new chunk node's metadata: its cursor only (the file path is on the source,
+not duplicated here)
+- **`@param`** `cursor` [Integer, nil] character offset in the original file
+- **`@return`** [Hash]
+
 ### `existing_chunks(source_id)` <a id="method-c-existing_chunks"></a> <a id="existing_chunks-class_method"></a>
 Nodes already loaded from a source, by content hash
 - **`@param`** `source_id` [Integer, nil] the file source's id (nil when unsaved)

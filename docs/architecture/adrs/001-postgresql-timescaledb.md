@@ -1,12 +1,15 @@
 # ADR-001: PostgreSQL with TimescaleDB for Storage
 
-**Status**: Accepted
+**Status**: Accepted (amended: TimescaleDB is not used)
 
 **Date**: 2025-10-25
 
 **Decision Makers**: Dewayne VanHoozer, Claude (Anthropic)
 
 ---
+
+!!! warning "Implementation has moved on (0.1.0, December 2026)"
+    PostgreSQL remains the storage backend, but **TimescaleDB is not used**: HTM runs on plain PostgreSQL 17 with the pgvector and pg_trgm extensions. Database access is through **Sequel** (`HTM::SequelConfig`, Sequel migrations in `db/migrate/`), not hand-written `PG` calls or ActiveRecord. Embeddings are stored as **`sparsevec(2000)`** (no padding; at most 1,000 non-zero values for the HNSW index), not `vector(1536)`, and the `nodes` table has `content` rather than `key`/`value`. The schema and SQL below are historical; see `db/schema.sql`.
 
 ## Quick Summary
 

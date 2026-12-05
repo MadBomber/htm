@@ -5,7 +5,8 @@ This guide walks through setting up a local PostgreSQL database with all require
 ## Prerequisites
 
 - macOS with Homebrew installed
-- PostgreSQL 14+ (PostgreSQL 17.6 recommended)
+- PostgreSQL 17 (17.6 or later recommended)
+- Ruby 4.0+ and the `htm` gem (or a checkout, using `bundle exec bin/htm`)
 - LM Studio server running locally at `http://localhost:1234/v1` (`lms server start`), with `nomic-embed-text-v1.5` and `google/gemma-3-4b` downloaded (`lms get ...`)
 
 ## Why Local Database?
@@ -42,7 +43,7 @@ This extension is included with PostgreSQL, no installation needed.
 
 ## Step 3: Configure Environment
 
-Update your `.envrc` file (already done):
+Add the settings to your `.envrc` file (read by [direnv](https://direnv.net)) or your shell profile. The database name must be `{service_name}_{environment}`, so `htm_development` for the default service and environment:
 
 ```bash
 # Database connection - Localhost PostgreSQL
@@ -70,10 +71,18 @@ direnv allow
 ## Step 4: Create Database
 
 ```bash
+htm db create     # creates htm_development and enables vector and pg_trgm
+```
+
+Or by hand:
+
+```bash
 createdb htm_development
 ```
 
 ## Step 5: Enable Extensions
+
+Skip this if you used `htm db create`.
 
 ```bash
 # Enable pgvector
@@ -89,19 +98,18 @@ psql -d htm_development -c "CREATE EXTENSION IF NOT EXISTS pg_trgm;"
 htm db setup
 ```
 
-This will:
-1. Verify extensions are available
-2. Create HTM schema (tables, indexes, triggers)
-3. Run any pending migrations
+This runs the Sequel migrations in `db/migrate/` (the first one enables the `vector` and `pg_trgm` extensions), creating the tables, indexes and triggers.
 
 Expected output:
 
 ```
-✓ pgvector version: X.X.X
-✓ pg_trgm version: X.X.X
-Creating HTM schema...
-✓ Schema created
-✓ HTM database schema created successfully
+Running Sequel migrations...
+Found 14 migration files
+  --> Running 00001_enable_extensions.rb...
+      Completed
+  ...
+All migrations completed
+HTM database schema created successfully
 ```
 
 ## Step 7: Test with Sample Data
@@ -110,24 +118,30 @@ Creating HTM schema...
 htm db seed
 ```
 
-This will:
-1. Initialize HTM with real EmbeddingService
-2. Create 6 sample conversation messages
-3. Generate embeddings client-side using your local LM Studio server
+This runs `db/seeds.rb`, which:
+1. Configures HTM from the `HTM_EMBEDDING__*`, `HTM_TAG__*` and `HTM_PROVIDERS__LMS__URL` variables
+2. Creates 6 sample conversation messages (3 exchanges)
+3. Loads the markdown files in `db/seed_data/` (US presidents and states)
+4. Generates embeddings and tags with your local LM Studio server
 
-Expected output:
+The output begins:
 
 ```
-Seeding database with sample data...
-Note: This requires LM Studio to be running locally for embedding generation.
+================================================================================
+HTM Database Seeding
+================================================================================
 
-  Creating sample conversation...
-✓ Database seeded with 6 conversation messages (3 exchanges)
+Configuration:
+  Embedding Provider: lms
+  ...
+Creating sample conversation...
+✓ Created 6 conversation messages (3 exchanges)
 ```
 
 ## Available Database Commands
 
 ```bash
+htm db create     # Create the database with pgvector and pg_trgm
 htm db setup      # Set up database schema and run migrations
 htm db migrate    # Run pending migrations
 htm db status     # Show migration status
@@ -137,6 +151,7 @@ htm db verify     # Test database connection
 htm db console    # Open PostgreSQL console
 htm db seed       # Seed database with sample data
 htm db info       # Show database info (size, tables, extensions)
+htm db stats      # Show record counts for all HTM tables
 ```
 
 `htm help` lists every command; see the [Command Line reference](guides/cli.md).
@@ -175,9 +190,9 @@ curl http://localhost:1234/v1/models
 lms server start
 ```
 
-### Error: "Database configuration not found"
+### Error: "No database configured for environment 'development'"
 
-**Problem:** Environment variables not loaded.
+**Problem:** Environment variables not loaded (neither `HTM_DATABASE__URL` nor `HTM_DATABASE__NAME` is set).
 
 **Solution:**
 ```bash
@@ -187,9 +202,10 @@ echo $HTM_DATABASE__URL  # Verify it's set
 
 ## Switching to a Remote Database
 
-To switch to a remote PostgreSQL database (e.g. production), update your environment:
+To switch to a remote PostgreSQL database (e.g. production), update your environment. The database name must match the environment, so set `HTM_ENV` too:
 
 ```bash
+export HTM_ENV=production
 export HTM_DATABASE__URL="postgresql://user:password@remote-host:5432/htm_production"
 ```
 
@@ -209,10 +225,11 @@ htm db info
 Should show:
 
 ```
-HTM Database Information
+HTM Database Information (development)
 ================================================================================
 
 Connection:
+  Environment: development
   Host: localhost
   Port: 5432
   Database: htm_development
@@ -228,8 +245,13 @@ Extensions:
 
 HTM Tables:
   nodes: X rows
+  node_tags: X rows
+  node_relationships: X rows
+  node_links: X rows
   tags: X rows
   robots: X rows
+  robot_nodes: X rows
+  file_sources: X rows
   schema_migrations: X rows
 
 Database Size: XX MB
@@ -243,7 +265,7 @@ Once your local database is set up:
 1. Run tests: `asgard test`
 2. Start using HTM in your application
 3. Embeddings will be generated client-side using LM Studio
-4. Check operations_log table to see all HTM operations
+4. Check `htm db stats` and `htm enrich stats` to see what has been stored and enriched
 
 ## Architecture Notes
 

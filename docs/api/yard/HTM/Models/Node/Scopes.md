@@ -36,6 +36,9 @@ Nodes extracted from any of the given source nodes (derived_from links)
 ### `in_timeframe(start_time, end_time)` <a id="method-i-in_timeframe"></a> <a id="in_timeframe-instance_method"></a>
 Nodes whose event span [occurred_at, occurred_until] overlaps the range
 
+### `missing_ids(ids)` <a id="method-i-missing_ids"></a> <a id="missing_ids-instance_method"></a>
+The given ids with no node in this dataset
+
 ### `nearest_neighbors(column, query_embedding, distance: "cosine")` <a id="method-i-nearest_neighbors"></a> <a id="nearest_neighbors-instance_method"></a>
 Find nearest neighbors by vector similarity
 - **`@param`** `column` [Symbol] Column containing the embedding (typically :embedding)
@@ -66,6 +69,9 @@ Not documented.
 
 ### `with_embeddings()` <a id="method-i-with_embeddings"></a> <a id="with_embeddings-instance_method"></a>
 Not documented.
+
+### `with_ids(ids)` <a id="method-i-with_ids"></a> <a id="with_ids-instance_method"></a>
+Nodes with any of the given ids
 
 ### `with_status(*statuses)` <a id="method-i-with_status"></a> <a id="with_status-instance_method"></a>
 Nodes with any of the given epistemic statuses (see HTM::Epistemics::STATUSES)

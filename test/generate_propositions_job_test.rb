@@ -56,6 +56,22 @@ class GeneratePropositionsJobTest < Minitest::Test
     assert_equal [@source.id], derived_from(old), "relinked to the new source only"
   end
 
+  # A file chunk is extracted too, but it is a source of facts, not one
+  def test_extracts_from_a_file_chunk_but_not_from_its_own_propositions
+    chunk = HTM::Models::Node.create(content: "#{@prefix} chunk", token_count: 3, epistemic_status: 'extracted')
+    fact = "#{@prefix} chunk fact."
+
+    HTM::PropositionService.stub(:extract, [fact]) do
+      HTM::Jobs::GeneratePropositionsJob.perform(node_id: chunk.id, robot_id: @robot.id)
+    end
+    proposition = HTM::Models::Node.first(content: fact)
+
+    assert_equal [chunk.id], derived_from(proposition)
+    HTM::PropositionService.stub(:extract, ->(*) { flunk 'a proposition must not yield propositions' }) do
+      HTM::Jobs::GeneratePropositionsJob.perform(node_id: proposition.id, robot_id: @robot.id)
+    end
+  end
+
   private
 
   def derived_from(node)

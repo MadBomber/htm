@@ -37,11 +37,12 @@ class HTM
       # @return [Float] 1.0 for a node accessed just now, decaying hourly toward 0
       def recency(now) = 1.0 / (1 + (age(now) / SECONDS_PER_HOUR))
 
-      # Sort key for eviction (ascending sort; evicted first comes first)
+      # Sort key for eviction (ascending sort; evicted first comes first).
+      # Rarely and long-ago accessed entries score lowest, so they go first.
       #
       # @param now [Time] Reference time
       # @return [Float]
-      def eviction_rank(now) = -(Math.log(1 + frequency) + recency(now))
+      def eviction_rank(now) = Math.log(1 + frequency) + recency(now)
 
       # Sort key for the :balanced context strategy (ascending sort)
       #

@@ -41,10 +41,8 @@ htm db drop  # DISASTER: Drops production database!
 With the naming convention enforced, this command fails immediately:
 
 ```
-Error: Database name does not follow naming convention!
-
-  Database names must be: {service_name}_{environment}
-
+Database name 'htm_production' does not match expected 'htm_test'.
+Database names must follow the convention: {service_name}_{environment}
   Service name: htm
   Environment:  test
   Expected:     htm_test
@@ -65,8 +63,8 @@ htm db setup  # DISASTER: Corrupts payroll application's data!
 With enforcement, this fails:
 
 ```
-Error: Database name does not follow naming convention!
-
+Database name 'payroll_production' does not match expected 'htm_production'.
+Database names must follow the convention: {service_name}_{environment}
   Service name: htm
   Environment:  production
   Expected:     htm_production
@@ -77,10 +75,17 @@ Error: Database name does not follow naming convention!
 
 ### Validation Points
 
-The naming convention is validated at these points:
+The name is checked before HTM opens any connection, so nothing is read or written first:
 
-1. **Every database command** (`htm db setup`, `migrate`, `drop`, ...): loading HTM's configuration validates it
-2. **Programmatic access** via `HTM.config.validate_database_name!`
+1. **Every connection from the configuration**: `HTM.config.database_config`, which `HTM.new`, the `htm` commands, the MCP server and robot groups all connect through
+2. **Every `HTM::Database` method given an explicit URL** (`HTM::Database.drop(url)`, `info(url)`, ...)
+3. **Programmatic access** via `HTM.config.validate_database_name!` (or `validate_database_name!(name)` to check a given name)
+
+### Deriving the Name
+
+With no URL and no `database.name` configured, HTM derives the name from the rule, so `HTM_ENV=test` connects to `htm_test` and `HTM_ENV=examples` to `htm_examples`.
+
+A `database.name` or `database.url` at the top level of a config file that applies everywhere, such as `~/.config/htm/htm.yml`, is used in every environment. With the rule enforced, that file then works only in the environment its name matches. Leave the name out of such a file and let HTM derive it, or put it under an environment section.
 
 ### No Bypass Option
 
@@ -123,12 +128,9 @@ Environment is determined by (in priority order):
 3. `RACK_ENV`
 4. Default: `development`
 
-**Valid environments:**
-- `development`
-- `test`
-- `production`
+The environment must be one with a section in the bundled `lib/htm/config/defaults.yml`: `development`, `test`, `production` or `examples` (`htm_examples`). The `htm` commands refuse any other.
 
-These correspond to the top-level keys in `config/defaults.yml`.
+Inside a Rails app `HTM_ENV` still comes first, so a Rails app in development can use `HTM_ENV=examples`.
 
 ## Validation Methods
 
@@ -220,7 +222,7 @@ export HTM_SERVICE__NAME="myapp"
 When validation fails, you'll see a clear error message:
 
 ```
-Error: Database name 'wrong_db' does not match expected 'htm_test'.
+Database name 'wrong_db' does not match expected 'htm_test'.
 Database names must follow the convention: {service_name}_{environment}
   Service name: htm
   Environment:  test
@@ -231,6 +233,7 @@ Either:
   - Set HTM_DATABASE__URL to point to 'htm_test'
   - Set HTM_DATABASE__NAME=htm_test
   - Change HTM_ENV to match the database suffix
+  - Remove database.name/url from a config file that applies to every environment (such as ~/.config/htm/htm.yml), so the name is derived
 ```
 
 ## Summary

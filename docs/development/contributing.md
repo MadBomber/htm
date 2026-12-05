@@ -73,12 +73,12 @@ git fetch upstream
 
 ### 2. Create a Branch
 
-Always work in a feature branch, never directly on `main`:
+Always work in a feature branch cut from `develop`. Feature branches merge into `develop`; `develop` merges into `main` for a release.
 
 ```bash
 # Sync with upstream first
-git checkout main
-git pull upstream main
+git checkout develop
+git pull upstream develop
 
 # Create and switch to feature branch
 git checkout -b feature/your-feature-name
@@ -119,10 +119,10 @@ Follow these guidelines:
 
 ```ruby
 # Good: Specific error with helpful message
-raise ArgumentError, "importance must be between 0 and 10, got #{importance}"
+raise ArgumentError, "limit must be positive, got #{limit}"
 
 # Bad: Generic error
-raise "Bad importance"
+raise "Bad limit"
 ```
 
 **Debugging**:
@@ -148,7 +148,7 @@ Every method, public or private, must be easily testable in isolation:
 
 ```ruby
 # Good: Testable method
-def calculate_importance(factors)
+def combined_score(factors)
   base_score = factors[:recency] * 0.4
   relevance_score = factors[:relevance] * 0.6
   base_score + relevance_score
@@ -165,7 +165,7 @@ When updating documentation:
 - Include code examples for features
 - Add diagrams for complex concepts
 - Use Material for MkDocs formatting
-- Check for spelling and grammar
+- Check spelling (`asgard typos_check`)
 
 #### Add Tests
 
@@ -194,27 +194,30 @@ end
 Before committing, ensure all tests pass:
 
 ```bash
-# Run all tests
+# Run all tests (against htm_test)
 asgard test
 
 # Run specific test file
-ruby test/your_feature_test.rb
+asgard test test/your_feature_test.rb
 
 # Run with verbose output
 asgard test_verbose
+
+# Run every quality gate (RuboCop, Reek, Flay, Flog, SCRAP, Typos,
+# Bundler Audit, ... and the suite in parallel)
+asgard quality
 ```
 
-All tests must pass before submitting a pull request.
+All tests and quality gates must pass before submitting a pull request. `asgard rubocop_fix` and `asgard typos_fix` auto-correct what they can.
 
 ### 5. Commit Your Changes
 
 #### Commit Message Format
 
-We follow a simple commit message convention:
+We follow [Conventional Commits](https://www.conventionalcommits.org/) (see `COMMITS.md` in the repository):
 
 ```
-<type>: <subject>
-
+<type>[optional scope]: <description>
 <optional body>
 
 <optional footer>
@@ -229,7 +232,11 @@ We follow a simple commit message convention:
 - `refactor`: Code refactoring (no behavior change)
 - `perf`: Performance improvement
 - `style`: Code style changes (formatting, etc.)
-- `chore`: Maintenance tasks (dependencies, build, etc.)
+- `build`: Build system or dependency changes
+- `ci`: CI configuration
+- `chore`: Maintenance tasks
+
+Add a scope in parentheses when it helps (`feat(cli): ...`), and mark a breaking change with `!` after the type or scope (`refactor!: ...`) or a `BREAKING CHANGE:` footer.
 
 **Examples**:
 
@@ -254,14 +261,13 @@ For more complex changes, include a body:
 ```bash
 git commit -m "feat: add partial index for active memories
 
-Implements partial index for active (non-deleted) memories to improve
+Adds a partial index on nodes for active (non-deleted) rows to improve
 query performance. This reduces index size and speeds up reads.
 
-
-- Adds compress_old_memories asgard task
-- Updates schema with compression settings
-- Adds tests for compression policy
-- Documents compression in schema guide
+- Adds migration 00015 with the index
+- Updates db/schema.sql (htm db schema_dump)
+- Adds tests for the active-node queries
+- Documents the index in the schema guide
 
 Closes #123"
 ```
@@ -272,15 +278,15 @@ Make commits focused and atomic:
 
 ```bash
 # Good: Focused commits
-git add lib/htm/compression.rb test/compression_test.rb
-git commit -m "feat: add memory compression for old data"
+git add db/migrate/00015_add_active_index.rb db/schema.sql test/active_index_test.rb
+git commit -m "feat: add partial index for active memories"
 
 git add docs/development/schema.md
-git commit -m "docs: document compression policy in schema guide"
+git commit -m "docs: document the active-node index in schema guide"
 
 # Bad: Kitchen sink commit
 git add .
-git commit -m "Add compression and fix bugs and update docs"
+git commit -m "Add index and fix bugs and update docs"
 ```
 
 ### 6. Push to Your Fork
@@ -305,8 +311,8 @@ git push origin feature/your-feature-name
 
 1. Visit your fork on GitHub
 2. Click "Compare & pull request"
-3. Ensure base is `madbomber/htm:main` and compare is `YOUR_USERNAME/htm:feature/your-feature-name`
-4. Fill out the pull request template
+3. Ensure base is `madbomber/htm:develop` and compare is `YOUR_USERNAME/htm:feature/your-feature-name`
+4. Describe the change (see below)
 
 #### Pull Request Title
 
@@ -330,7 +336,7 @@ search with PostgreSQL full-text search for better recall accuracy.
 
 ## Changes
 
-- Add `HybridSearch` class in `lib/htm/hybrid_search.rb`
+- Add `HybridSearch` module in `lib/htm/long_term_memory/hybrid_search.rb`
 - Update `recall` method to support `:hybrid` strategy
 - Add integration tests for hybrid search
 - Document hybrid search in user guide
@@ -383,15 +389,15 @@ The pull request will update automatically.
 
 ### 9. Merge
 
-Once approved, a maintainer will merge your pull request. Congratulations!
+Once approved, a maintainer will merge your pull request into `develop`. Congratulations!
 
 #### After Merging
 
 ```bash
 # Sync your fork with upstream
-git checkout main
-git pull upstream main
-git push origin main
+git checkout develop
+git pull upstream develop
+git push origin develop
 
 # Delete your feature branch (optional)
 git branch -d feature/your-feature-name
@@ -407,9 +413,12 @@ HTM follows standard Ruby conventions:
 #### General Style
 
 - **Indentation**: 2 spaces (no tabs)
-- **Line length**: Max 100 characters (prefer 80)
-- **String literals**: Use double quotes `"string"` for most strings
+- **Line length**: Max 140 characters (RuboCop's `Layout/LineLength`; `test/` is exempt)
+- **String literals**: Either quote style (`Style/StringLiterals` is off); follow the file you are editing
 - **Frozen strings**: Add `# frozen_string_literal: true` at the top of files
+- **Ruby 4.0 idioms**: hash shorthand (`add(key:, value:)`), the `it` block parameter, endless methods
+
+`.rubocop.yml` holds the full configuration; run `asgard rubocop_check`.
 
 #### Naming Conventions
 
@@ -444,7 +453,7 @@ end
 
 ```ruby
 # Good: Clear parameter names
-def add_node(key, value, type:, importance: 1.0, tags: [])
+def add(key, value, token_count:, access_count: 0)
   # Implementation
 end
 
@@ -457,8 +466,8 @@ def process(value)
 end
 
 # Good: Testable in isolation
-def calculate_score(importance, recency)
-  (importance * 0.6) + (recency * 0.4)
+def calculate_score(semantic, recency)
+  (semantic * 0.6) + (recency * 0.4)
 end
 ```
 
@@ -466,7 +475,7 @@ end
 
 ```ruby
 # Good: Specific, actionable error messages
-raise ArgumentError, "importance must be between 0 and 10, got #{importance}"
+raise ArgumentError, "limit must be positive, got #{limit}"
 raise HTM::DatabaseError, "Failed to connect to database at #{url}: #{error.message}"
 
 # Bad: Vague errors
@@ -489,16 +498,18 @@ recency_score = calculate_recency(timestamp)
 recency_score = calculate_recency(timestamp)
 ```
 
-#### Method Documentation (Future: YARD)
+#### Method Documentation (YARD)
+
+Public methods carry YARD tags; `asgard doc yard` builds the API reference from them and `asgard doc yard_stats` lists what is undocumented.
 
 ```ruby
-# Calculates the importance score based on recency and relevance.
+# Combines semantic similarity and recency into one score.
 #
-# @param importance [Float] Base importance (0-10)
+# @param semantic [Float] Semantic similarity (0-1)
 # @param recency [Float] Recency factor (0-1)
 # @return [Float] Combined score
-# @raise [ArgumentError] If importance is out of range
-def calculate_score(importance, recency)
+# @raise [ArgumentError] If a factor is out of range
+def calculate_score(semantic, recency)
   # Implementation
 end
 ```
@@ -549,6 +560,7 @@ Update
 Ensure your pull request:
 
 - [ ] **Passes all tests** - Run `asgard test`
+- [ ] **Passes the quality gates** - Run `asgard quality`
 - [ ] **Includes new tests** - For new features or bug fixes
 - [ ] **Updates documentation** - If behavior changes
 - [ ] **Follows code style** - Consistent with existing code
@@ -564,6 +576,7 @@ Include this checklist in your PR description:
 ## Checklist
 
 - [ ] Tests pass locally (`asgard test`)
+- [ ] Quality gates pass (`asgard quality`)
 - [ ] Added tests for new functionality
 - [ ] Updated documentation (if applicable)
 - [ ] Followed code style guidelines
@@ -584,7 +597,7 @@ Large PRs are harder to review and more likely to have issues. Consider splittin
 
 ### Handling Merge Conflicts
 
-If your branch conflicts with `main`:
+If your branch conflicts with `develop`:
 
 ```bash
 # Sync with upstream
@@ -592,7 +605,7 @@ git fetch upstream
 
 # Rebase your branch
 git checkout feature/your-feature
-git rebase upstream/main
+git rebase upstream/develop
 
 # Resolve conflicts
 # ... edit files ...
@@ -647,8 +660,10 @@ Update documentation if you:
 
 ### Documentation Locations
 
-- **User Guide**: `docs/guides/getting-started.md` - How to use the feature
-- **API Reference**: `docs/api/` - Method signatures and parameters
+- **User Guides**: `docs/guides/` - How to use the feature
+- **API Reference**: `docs/api/` - Method signatures and parameters (`docs/api/yard/` is generated by `asgard doc yard`; do not edit it by hand)
+- **Database Reference**: `docs/database/` - Generated from the live schema by `asgard doc db` (pgdd); do not edit it by hand
+- **CLI Reference**: `docs/guides/cli.md` - The `htm` command line
 - **Development Guide**: `docs/development/` - Developer information
 - **README**: `README.md` - High-level overview
 - **Code Comments**: Inline documentation for complex logic
@@ -686,7 +701,7 @@ memories = htm.recall(
 
 **Returns:**
 
-Array of memory hashes with relevance scores.
+Array of content strings (`raw: true` returns node hashes).
 
 !!! warning
     Hybrid search requires the configured embedding provider (LM Studio by default) to be running.
@@ -705,12 +720,11 @@ HTM uses [Semantic Versioning](https://semver.org/):
 
 ### Release Checklist (Maintainers)
 
-1. Update `lib/htm/version.rb`
-2. Update `CHANGELOG.md` (future)
-3. Run full test suite
-4. Create git tag
-5. Push to RubyGems
-6. Create GitHub release
+1. Merge `develop` into `main`
+2. Update `lib/htm/version.rb`
+3. Update `CHANGELOG.md`
+4. Run `asgard release` on `main`: it refuses any other branch, runs `asgard quality` and `asgard build`, asks for confirmation, then tags `vVERSION`, pushes the branch and tag, and pushes `pkg/htm-VERSION.gem` to RubyGems
+5. Create a GitHub release
 
 Contributors don't need to worry about releases - maintainers handle this.
 
@@ -745,7 +759,6 @@ If you're stuck:
 
 Contributors are recognized in several ways:
 
-- Listed in `CONTRIBUTORS.md` (future)
 - Mentioned in release notes
 - GitHub contributor badge
 - Our gratitude and appreciation!
@@ -772,7 +785,7 @@ If you have questions about contributing:
 
 - Open a [GitHub Discussion](https://github.com/madbomber/htm/discussions)
 - Comment on a related issue
-- Review `htm_teamwork.md` for design context
+- Review the ADRs in `.architecture/decisions/adrs/` for design context
 
 ## Thank You!
 

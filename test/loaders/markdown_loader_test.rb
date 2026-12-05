@@ -374,6 +374,22 @@ class MarkdownLoaderTest < Minitest::Test
     refute_empty HTM::Models::RobotNode.where(node_id: proposition.id).all
   end
 
+  def test_loading_a_file_extracts_propositions_from_its_chunks
+    path = create_test_file('extract.md', "Delta paragraph #{SecureRandom.hex(4)}.")
+    fact = "Delta fact #{SecureRandom.hex(8)}."
+    HTM.configuration.proposition.enabled = true
+
+    chunk_id = HTM::PropositionService.stub(:extract, [fact]) { load_chunk_ids(path).first }
+    proposition = HTM::Models::Node.first(content: fact)
+    (@propositions ||= []) << proposition&.id
+
+    refute_nil proposition, 'the chunk should yield its proposition'
+    assert_equal [chunk_id], HTM::Models::NodeLink.of_kind(:derived_from).where(from_node_id: proposition.id)
+                                                  .select_map(:to_node_id)
+  ensure
+    HTM.configuration.proposition.enabled = false
+  end
+
   def test_unload_and_reload_cascade_to_propositions
     path = create_test_file('unload_propositions.md', "Gamma paragraph #{SecureRandom.hex(4)}.")
     proposition = make_proposition(load_chunk_ids(path).first)

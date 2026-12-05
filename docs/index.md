@@ -23,7 +23,7 @@ HTM implements a realistic memory model inspired by human cognition:
 - **Working Memory**: Token-limited active context optimized for immediate LLM consumption
 - **Long-term Memory**: Durable PostgreSQL storage that persists forever
 
-The two tiers work seamlessly together - working memory pulls from long-term storage as needed, and automatically evicts less important memories back to long-term storage when space is limited.
+The two tiers work seamlessly together - working memory pulls from long-term storage as needed, and when space is limited it evicts the least frequently and least recently used memories (they stay in long-term storage).
 
 ### Never-Forget Philosophy
 
@@ -31,8 +31,9 @@ HTM follows a "never forget unless explicitly told" principle:
 
 - All memories persist in long-term storage indefinitely
 - Working memory evictions move data to long-term storage, never delete it
-- Only explicit `forget()` commands with confirmation actually delete data
-- Complete audit trail of all memory operations
+- `forget()` is a soft delete by default; `restore()` brings a memory back
+- Permanent deletion requires `soft: false, confirm: :confirmed`
+- Superseded, merged and archived memories keep their history in `node_links` (see `timeline`)
 
 ### RAG-Based Retrieval
 
@@ -41,8 +42,8 @@ HTM uses advanced Retrieval-Augmented Generation techniques:
 - **Vector Similarity Search**: Semantic search using pgvector with embeddings via RubyLLM (multiple providers supported)
 - **Full-Text Search**: PostgreSQL full-text search for keyword matching
 - **Hybrid Search**: Combines both vector and full-text for best results
-- **Temporal Filtering**: Natural language time queries like "last week" or "yesterday"
-- **Importance Scoring**: Prioritize critical memories over trivial ones
+- **Temporal Filtering**: Natural language time queries like "last week" or "yesterday", matched against when a memory happened (or, with `time_axis: :recorded`, when it was stored)
+- **Relevance Scoring**: Optional composite score from semantic similarity, tag overlap, recency and access frequency (`with_relevance: true`)
 
 ### Multi-Robot Hive Mind
 
@@ -57,9 +58,9 @@ HTM enables multiple AI robots to share a collective memory:
 
 Build rich relationship networks between memories using a hierarchical taxonomy:
 
-- Link related memories together
 - Tag-based categorization with up to four levels of abstraction
-- Importance scoring for prioritization
+- Weighted relationship edges between memories that share tags
+- History links between a memory and the states it replaced
 - Navigate memory relationship abstractions
 
 ## Quick Example
@@ -138,21 +139,18 @@ HTM consists of several key components working together:
 - **HTM API**: Main interface for all memory operations
 - **WorkingMemory**: Token-limited in-memory cache for immediate LLM use
 - **LongTermMemory**: PostgreSQL-backed durable storage
-- **EmbeddingService**: Generates vector embeddings via RubyLLM (supports LM Studio, OpenAI, Gemini, Azure, Bedrock, DeepSeek, and more)
-- **Database**: Schema management and connection pooling
+- **EmbeddingService**: Generates vector embeddings via RubyLLM (supports LM Studio, Gemini, Azure, Bedrock, DeepSeek, and more)
+- **TagService** / **PropositionService**: Extract hierarchical tags and atomic propositions via RubyLLM chat
+- **Database** / **SequelConfig**: Schema management, migrations and the Sequel connection pool
 
-## Memory Types
+## Organizing Memories
 
-HTM supports different categories of memories:
+HTM has no fixed memory types. Each memory carries:
 
-- **`:fact`**: Immutable facts ("User's name is Dewayne")
-- **`:context`**: Conversation state and context
-- **`:code`**: Code snippets and programming patterns
-- **`:preference`**: User preferences and settings
-- **`:decision`**: Architectural and design decisions
-- **`:question`**: Unresolved questions needing answers
-
-Each type can have custom importance scores, tags, and relationships.
+- **Tags**: hierarchical, colon-separated (`database:postgresql`), given by you or extracted by the LLM
+- **Metadata**: any JSON you choose, e.g. `metadata: { category: "decision" }`, filterable in `recall`
+- **Event time**: when it happened (`occurred_at`) and when its state was true (`valid_from`/`valid_until`)
+- **Epistemic status**: `asserted`, `extracted`, `inferred` or `hypothesis`, with optional confidence and evidence
 
 ## Getting Started
 

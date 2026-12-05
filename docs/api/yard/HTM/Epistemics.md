@@ -77,6 +77,9 @@ The nodes each of `ids` conflicts with (contradicts links, either way)
 - **`@return`** [Boolean] true when the node is direct evidence: asserted or
 extracted, with an event time that was not guessed from its text
 
+### `earlier_than(nodes, time)` <a id="method-c-earlier_than"></a> <a id="earlier_than-class_method"></a>
+- **`@return`** [Array] the +nodes+ that happened before +time+ (all of them when time is nil)
+
 ### `evidence(ids)` <a id="method-c-evidence"></a> <a id="evidence-class_method"></a>
 The nodes each of `ids` rests on (derived_from links), lowest id first
 - **`@param`** `ids` [Array<Integer>]
@@ -93,11 +96,17 @@ evidence points earlier than the earliest direct one.
 where earliest_direct is an entry (or nil), earlier_indirect a list of
 entries, earliest_known the earliest event time among all matches
 
+### `known_as(ids)` <a id="method-c-known_as"></a> <a id="known_as-class_method"></a>
+- **`@return`** [Hash{Integer => Array}] [epistemic_status, confidence] of each of +ids+
+
 ### `label(node, evidence_ids = [], file_path = nil)` <a id="method-c-label"></a> <a id="label-class_method"></a>
 - **`@param`** `node` [HTM::Models::Node]
 - **`@param`** `evidence_ids` [Array<Integer>]
 - **`@param`** `file_path` [String, nil] the file a chunk came from
 - **`@return`** [String]
+
+### `label_date(node)` <a id="method-c-label_date"></a> <a id="label_date-class_method"></a>
+A node's event date, with a tilde when it was read from the content
 
 ### `labels(ids)` <a id="method-c-labels"></a> <a id="labels-class_method"></a>
 Context labels for `ids`, e.g. "[stated 2026-11-21]" or "[inferred from #88,
@@ -131,5 +140,5 @@ Links `node_id` derived_from each evidence id
 - **`@raise`** [ValidationError] for an unknown status
 - **`@return`** [Array<String>, nil] nil when there is no filter
 
-### `weaker?(a, b)` <a id="method-c-weaker-3F"></a> <a id="weaker?-class_method"></a>
-- **`@return`** [Boolean] true when status +a+ is weaker than +b+ (inferred is weaker than asserted)
+### `weaker?(status, other)` <a id="method-c-weaker-3F"></a> <a id="weaker?-class_method"></a>
+- **`@return`** [Boolean] true when +status+ is weaker than +other+ (inferred is weaker than asserted)

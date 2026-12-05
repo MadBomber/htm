@@ -560,7 +560,37 @@ class HybridSearchRRFTest < Minitest::Test
     assert_in_delta 1.0, match['similarity'].to_f, 0.001
   end
 
+  def test_tag_candidates_keep_the_nodes_matching_the_most_tags
+    prefix = "rrftest#{rand(1 << 30)}"
+    both = create_node_with_tag("[RRF_TEST] both tags #{prefix}", "#{prefix}:a")
+    HTM::Models::NodeTag.create(node_id: both.id, tag_id: HTM::Models::Tag.find_or_create(name: "#{prefix}:b").id)
+    create_node_with_tag("[RRF_TEST] one tag #{prefix}", "#{prefix}:a")
+
+    assert_equal [both.id], tag_candidate_ids(["#{prefix}:a", "#{prefix}:b"], candidate_limit: 1)
+  end
+
+  def test_tag_candidates_ignore_soft_deleted_links_and_tags
+    prefix = "rrftest#{rand(1 << 30)}"
+    live = create_node_with_tag("[RRF_TEST] live link #{prefix}", "#{prefix}:a")
+    unlinked = create_node_with_tag("[RRF_TEST] retired link #{prefix}", "#{prefix}:a")
+    HTM::Models::NodeTag.first(node_id: unlinked.id).soft_delete!
+    retired = create_node_with_tag("[RRF_TEST] retired tag #{prefix}", "#{prefix}:old")
+    HTM::Models::Tag.first(name: "#{prefix}:old").soft_delete!
+
+    assert_equal [live.id], tag_candidate_ids(["#{prefix}:a", "#{prefix}:old"])
+    refute_includes tag_candidate_ids(["#{prefix}:old"]), retired.id
+  end
+
   private
+
+  # Ids the hybrid query's tag_candidates CTE selects for +tags+, best first
+  def tag_candidate_ids(tags, candidate_limit: 10)
+    query = HTM::LongTermMemory::HybridSearch::RrfSql::Query.new(
+      query_literal: "'x'", embedding_literal: nil, tag_literals: tags.map { HTM.db.literal(it) }.join(', '),
+      additional_sql: '', additional_sql_n: '', candidate_limit:, limit: 10
+    )
+    HTM.db.fetch("WITH #{query.tag_candidates_cte} SELECT id FROM tag_candidates").map { it[:id] }
+  end
 
   # Create a node with embedding (for vector search)
   # Returns the Node model instance

@@ -90,11 +90,7 @@ class TimeframeExtractorTest < Minitest::Test
     assert_equal "show me notes from", result.query
     refute_nil result.timeframe
 
-    # The timeframe should be approximately 3 days ago
-    # May be a Range or Time depending on Chronic's parsing
-    expected_time = Time.now - (3 * 24 * 60 * 60)
-    timeframe_point = result.timeframe.is_a?(Range) ? result.timeframe.begin : result.timeframe
-    assert_in_delta expected_time.to_i, timeframe_point.to_i, 120
+    assert_whole_day_ago 3, result.timeframe
   end
 
   # Test "a few days ago" maps to 3 days
@@ -104,9 +100,7 @@ class TimeframeExtractorTest < Minitest::Test
     assert_equal "show me notes from", result.query
     refute_nil result.timeframe
 
-    expected_time = Time.now - (3 * 24 * 60 * 60)
-    timeframe_point = result.timeframe.is_a?(Range) ? result.timeframe.begin : result.timeframe
-    assert_in_delta expected_time.to_i, timeframe_point.to_i, 120
+    assert_whole_day_ago 3, result.timeframe
   end
 
   # Test "few weeks ago"
@@ -114,9 +108,11 @@ class TimeframeExtractorTest < Minitest::Test
     result = HTM::TimeframeExtractor.extract("what happened few weeks ago")
 
     refute_nil result.timeframe
-    expected_time = Time.now - (3 * 7 * 24 * 60 * 60)
-    timeframe_point = result.timeframe.is_a?(Range) ? result.timeframe.begin : result.timeframe
-    assert_in_delta expected_time.to_i, timeframe_point.to_i, 120
+    # The whole week (from week_start) holding the day three weeks back
+    day = Date.today - 21
+    assert_operator result.timeframe.begin.to_date, :<=, day
+    assert_operator result.timeframe.end.to_date, :>=, day
+    assert_equal 6, (result.timeframe.end.to_date - result.timeframe.begin.to_date).to_i
   end
 
   # Test "recently" defaults to 3 days range
@@ -279,9 +275,9 @@ class TimeframeExtractorTest < Minitest::Test
     assert_equal "weekend before last", result.original_expression
     assert_kind_of Range, result.timeframe
 
-    # Should be a Saturday to Monday range
+    # Saturday 00:00 through Sunday 23:59:59
     assert_equal 6, result.timeframe.begin.wday  # Saturday
-    assert_equal 1, result.timeframe.end.wday    # Monday
+    assert_equal 0, result.timeframe.end.wday    # Sunday
   end
 
   # Test "the weekend before last"
@@ -300,9 +296,9 @@ class TimeframeExtractorTest < Minitest::Test
     refute_nil result.timeframe
     assert_kind_of Range, result.timeframe
 
-    # Should be Saturday to Monday range
+    # Saturday 00:00 through Sunday 23:59:59
     assert_equal 6, result.timeframe.begin.wday  # Saturday
-    assert_equal 1, result.timeframe.end.wday    # Monday
+    assert_equal 0, result.timeframe.end.wday    # Sunday
   end
 
   # Test "two weekends ago" (written number)
@@ -324,7 +320,7 @@ class TimeframeExtractorTest < Minitest::Test
     assert_equal 6, result.timeframe.begin.wday  # Saturday
   end
 
-  # Test "last weekend" still works via Chronic
+  # Test "last weekend"
   def test_extract_last_weekend
     result = HTM::TimeframeExtractor.extract("what did we do last weekend")
 
@@ -348,5 +344,12 @@ class TimeframeExtractorTest < Minitest::Test
     end
     assert_equal now, timeframe.end
     timeframe.begin
+  end
+
+  # A "N days ago" timeframe covers that whole local day
+  def assert_whole_day_ago(days, timeframe)
+    day = Date.today - days
+    assert_equal Time.new(day.year, day.month, day.day), timeframe.begin
+    assert_equal Time.new(day.year, day.month, day.day, 23, 59, 59), timeframe.end
   end
 end

@@ -27,6 +27,10 @@ filters = HTM::SearchFilters.build(timeframe: range, as_of: Time.utc(2026, 3, 1)
 filters.conditions(table_alias: 'n') # => ["(...)", "(...)"]
 ```
 
+## Constants
+### `DEFAULTS` <a id="constant-DEFAULTS"></a> <a id="DEFAULTS-constant"></a>
+build's options and their defaults
+
 ## Attributes
 ### `as_of` [R] <a id="attribute-i-as_of"></a> <a id="as_of-instance_method"></a>
 Returns the value of attribute as_of
@@ -53,7 +57,8 @@ Returns the value of attribute timeframe
 - **`@return`** [Object] the current value of timeframe
 
 ## Public Class Methods
-### `build(timeframe: nil, metadata: {}, time_axis: :event, as_of: nil, statuses: nil, min_confidence: nil)` <a id="method-c-build"></a> <a id="build-class_method"></a>
+### `build(**options)` <a id="method-c-build"></a> <a id="build-class_method"></a>
+- **`@param`** `options` [Hash] any of:
 - **`@param`** `timeframe` [nil, Range, Array<Range>] normalized time range(s)
 - **`@param`** `metadata` [Hash, nil] metadata the node must contain
 - **`@param`** `time_axis` [Symbol, String] :event or :recorded

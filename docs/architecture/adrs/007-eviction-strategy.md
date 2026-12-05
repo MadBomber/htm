@@ -1,12 +1,15 @@
 # ADR-007: Working Memory Eviction Strategy
 
-**Status**: Accepted
+**Status**: Accepted (amended: importance replaced by access frequency)
 
 **Date**: 2025-10-25
 
 **Decision Makers**: Dewayne VanHoozer, Claude (Anthropic)
 
 ---
+
+!!! warning "Implementation has moved on (0.1.0, December 2026)"
+    HTM no longer has importance scores. Working memory ranks entries for eviction by **access frequency and recency** (`log(1 + access_count)` plus a recency term that decays by the hour). The never-delete principle stands: evicted nodes stay in long-term memory and are only marked out of the robot's working memory (`robot_nodes.working_memory = false`). The importance-based design below is historical.
 
 ## Quick Summary
 

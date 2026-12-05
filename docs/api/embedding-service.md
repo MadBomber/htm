@@ -9,8 +9,8 @@ Client-side embedding generation service for HTM.
 Embedding providers available through RubyLLM:
 
 - **LM Studio** (`:lms`) - Local OpenAI-compatible server (default)
-- **OpenAI** - OpenAI's embedding models
 - **Gemini** - Google's embedding models
+- **OpenAI** - reachable, but its embedding models have more than 1,000 dimensions and are rejected (see below)
 - **Azure** - Azure OpenAI deployments
 - **Bedrock** - AWS Bedrock models
 - **HuggingFace**, **OpenRouter**, **DeepSeek** - Hosted embedding APIs
@@ -46,17 +46,20 @@ All methods are class methods; there is no instance to construct. The provider a
 HTM.configure do |config|
   config.embedding.provider = :lms                                  # default
   config.embedding.model    = 'text-embedding-nomic-embed-text-v1.5' # default, 768 dimensions
-  config.embedding.dimensions = 768
+  config.embedding.dimensions = 768                                # informational; not sent to the provider
+  config.embedding.max_dimension = 2000                            # default; truncation limit
 end
 ```
 
 Or via environment variables:
 
 ```bash
-export HTM_EMBEDDING__PROVIDER=openai
-export HTM_EMBEDDING__MODEL=text-embedding-3-small
-export HTM_EMBEDDING__DIMENSIONS=1536
+export HTM_EMBEDDING__PROVIDER=gemini
+export HTM_EMBEDDING__MODEL=text-embedding-004
+export HTM_EMBEDDING__DIMENSIONS=768
 ```
+
+The model's own output size decides the dimension; `embedding.dimensions` records it (the MCP config resource shows it) but is not passed to the provider.
 
 ---
 
@@ -89,7 +92,7 @@ HTM::EmbeddingService.generate(text) → Hash
 #### Raises
 
 - `HTM::EmbeddingError` - If the provider call fails, the response is invalid, or it has more than 1,000 non-zero values
-- `HTM::CircuitBreakerOpenError` - If too many recent calls have failed
+- `HTM::CircuitBreakerOpenError` - If the circuit breaker is open (after `circuit_breaker.failure_threshold` failures, default 5; it retries after `reset_timeout`, default 60 seconds)
 
 #### Examples
 
@@ -129,11 +132,11 @@ Formats an embedding as a pgvector sparsevec literal with 1-based positions and 
 
 ### `max_dimension` {: #max_dimension }
 
-Returns `HTM.configuration.max_embedding_dimension` (default 2000), capped at the column's declared dimension (`HTM::SqlBuilder::MAX_EMBEDDING_DIMENSION`).
+Returns `HTM.configuration.max_embedding_dimension` (`embedding.max_dimension`, default 2000), capped at the column's declared dimension (`HTM::SqlBuilder::MAX_EMBEDDING_DIMENSION`).
 
 ### `circuit_breaker` / `reset_circuit_breaker!` {: #circuit_breaker }
 
-Access or reset the shared circuit breaker that guards embedding calls. Thresholds come from the `circuit_breaker` config section.
+Access or reset the circuit breaker that guards embedding calls. Thresholds come from the `circuit_breaker` config section (`failure_threshold: 5`, `reset_timeout: 60`, `half_open_max_calls: 3`).
 
 ---
 
@@ -193,11 +196,16 @@ The server URL defaults to `http://localhost:1234/v1`. Override it with `provide
 
 ---
 
-### OpenAI (Recommended for Production)
+### OpenAI
 
-Uses OpenAI's embedding API.
+OpenAI's embedding models cannot be used for HTM embeddings:
 
-**Configuration:**
+| Model | Dimensions | Result |
+|-------|------------|--------|
+| `text-embedding-3-small` | 1536 | Rejected: more than 1,000 non-zero values |
+| `text-embedding-3-large` | 3072 | Truncated to `max_dimension` (2000), then rejected for the same reason |
+
+`generate` raises `HTM::EmbeddingError` for them, and `GenerateEmbeddingJob` leaves the node without an embedding. HTM does not ask the provider for shortened embeddings. OpenAI chat models still work for tag and proposition extraction:
 
 ```bash
 export OPENAI_API_KEY="sk-..."
@@ -205,27 +213,10 @@ export OPENAI_API_KEY="sk-..."
 
 ```ruby
 HTM.configure do |config|
-  config.embedding.provider = :openai
-  config.embedding.model = 'text-embedding-3-small'
+  config.tag.provider = :openai
+  config.tag.model = 'gpt-4o-mini'
 end
 ```
-
-**Models:**
-
-| Model | Dimensions | Speed | Cost |
-|-------|------------|-------|------|
-| `text-embedding-3-small` | 1536 | Fast | $0.0001/1K tokens |
-| `text-embedding-3-large` | 3072 | Fast | $0.00013/1K tokens |
-
-**Advantages:**
-- High quality embeddings
-- No local installation required
-- Managed service
-
-**Disadvantages:**
-- API costs
-- Requires internet connection
-- Data sent to cloud
 
 ---
 
@@ -241,6 +232,8 @@ HTM.configure do |config|
   config.embedding.model = 'text-embedding-004'
 end
 ```
+
+Use a model with at most 1,000 dimensions with any provider.
 
 **Azure OpenAI:**
 ```bash
@@ -309,7 +302,6 @@ Indicative figures:
 | Provider | Model | Latency (P50) | Latency (P95) | Cost per 1K embeds |
 |----------|-------|---------------|---------------|---------------------|
 | LM Studio | text-embedding-nomic-embed-text-v1.5 | 20ms | 40ms | Free |
-| OpenAI | text-embedding-3-small | 40ms | 80ms | $0.10 |
 | Gemini | text-embedding-004 | 50ms | 90ms | Varies |
 
 **Factors affecting latency:**
@@ -325,11 +317,11 @@ Indicative figures:
 # Local - LM Studio (default, recommended for development)
 HTM.configure { |c| c.embedding.model = 'text-embedding-nomic-embed-text-v1.5' }
 
-# High quality - OpenAI (recommended for production)
+# Hosted - Gemini (768 dimensions)
 HTM.configure do |c|
-  c.embedding.provider = :openai
-  c.embedding.model = 'text-embedding-3-small'
-  c.embedding.dimensions = 1536
+  c.embedding.provider = :gemini
+  c.embedding.model = 'text-embedding-004'
+  c.embedding.dimensions = 768
 end
 ```
 
@@ -371,7 +363,7 @@ results = htm.recall(
 )
 
 # Internally:
-# 1. EmbeddingService.generate("database performance")
+# 1. HTM.embed("database performance") -> EmbeddingService.generate
 # 2. SQL vector search using the embedding
 # 3. Return similar nodes
 ```
@@ -401,11 +393,11 @@ HTM.configure do |config|
   config.embedding.model = 'text-embedding-nomic-embed-text-v1.5'
 end
 
-# Production (OpenAI)
+# Hosted (Gemini)
 HTM.configure do |config|
-  config.embedding.provider = :openai
-  config.embedding.model = 'text-embedding-3-small'
-  config.embedding.dimensions = 1536
+  config.embedding.provider = :gemini
+  config.embedding.model = 'text-embedding-004'
+  config.embedding.dimensions = 768
 end
 
 # Same interface regardless of provider
@@ -429,4 +421,3 @@ end
 - [ADR-003: Default Embedding Provider](../architecture/adrs/003-ollama-embeddings.md) - Original (historical) decision for defaults
 - [RubyLLM Documentation](https://rubyllm.com/) - Multi-provider LLM interface
 - [LM Studio Documentation](https://lmstudio.ai/docs) - Local LLM provider
-- [OpenAI Embeddings](https://platform.openai.com/docs/guides/embeddings) - Cloud embeddings
