@@ -876,6 +876,10 @@
       
         
       
+        
+      
+        
+      
     
     
     
@@ -1046,6 +1050,62 @@
     
   
     Event Time
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../../guides/timeline/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Memory Timelines
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../../guides/epistemic-status/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Epistemic Status
   
 
     
@@ -7435,10 +7495,32 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#event_timestimes" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        event_times!(**times)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#metadatametadata" class="md-nav__link">
     <span class="md-ellipsis">
       
         metadata!(metadata)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#node_idsvalue-name" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        node_ids!(value, name)
       
     </span>
   </a>
@@ -7479,6 +7561,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#spantimes-start-stop" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        span!(times, start, stop)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#tagtag" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -7501,10 +7594,43 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#timevalue-name" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        time!(value, name)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#time_axisaxis" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        time_axis!(axis)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#timeframetimeframe" class="md-nav__link">
     <span class="md-ellipsis">
       
         timeframe!(timeframe)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#transitionvalue" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        transition!(value)
       
     </span>
   </a>
@@ -7584,10 +7710,21 @@ colons</p>
 <li><strong><code>@param</code></strong> <code>max_size</code> [Integer] Largest allowed size</li>
 <li><strong><code>@raise</code></strong> [ValidationError] if array is not an Array or is too large</li>
 </ul>
+<h3 id="event_timestimes"><code>event_times!(**times)</code> <a id="method-c-event_times-21"></a> <a id="event_times!-class_method"></a><a class="headerlink" href="#event_timestimes" title="Permanent link">&para;</a></h3>
+<p>The event-time arguments of HTM#remember, as Times
+- <strong><code>@param</code></strong> <code>times</code> [Hash] occurred_at:, occurred_until:, valid_from:, valid_until:
+- <strong><code>@raise</code></strong> [ValidationError] for a value that is not a time, or a span that ends before it starts
+- <strong><code>@return</code></strong> [Hash] the same keys with Time (or nil) values</p>
 <h3 id="metadatametadata"><code>metadata!(metadata)</code> <a id="method-c-metadata-21"></a> <a id="metadata!-class_method"></a><a class="headerlink" href="#metadatametadata" title="Permanent link">&para;</a></h3>
 <ul>
 <li><strong><code>@param</code></strong> <code>metadata</code> [Object] Metadata that must be a Hash with String or Symbol keys</li>
 <li><strong><code>@raise</code></strong> [ValidationError] if metadata is not a Hash or has another key type</li>
+</ul>
+<h3 id="node_idsvalue-name"><code>node_ids!(value, name)</code> <a id="method-c-node_ids-21"></a> <a id="node_ids!-class_method"></a><a class="headerlink" href="#node_idsvalue-name" title="Permanent link">&para;</a></h3>
+<ul>
+<li><strong><code>@param</code></strong> <code>value</code> [nil, Integer, String, Array] node id(s) HTM#remember(supersedes:) retires</li>
+<li><strong><code>@raise</code></strong> [ValidationError] unless every id is a positive integer</li>
+<li><strong><code>@return</code></strong> [Array<Integer>] the ids, de-duplicated</li>
 </ul>
 <h3 id="positive_integervalue-name"><code>positive_integer!(value, name)</code> <a id="method-c-positive_integer-21"></a> <a id="positive_integer!-class_method"></a><a class="headerlink" href="#positive_integervalue-name" title="Permanent link">&para;</a></h3>
 <ul>
@@ -7605,6 +7742,10 @@ colons</p>
 - <strong><code>@param</code></strong> <code>content</code> [Object] Raw content
 - <strong><code>@raise</code></strong> [ValidationError] if content is nil, blank or too large
 - <strong><code>@return</code></strong> [String] Stripped content</p>
+<h3 id="spantimes-start-stop"><code>span!(times, start, stop)</code> <a id="method-c-span-21"></a> <a id="span!-class_method"></a><a class="headerlink" href="#spantimes-start-stop" title="Permanent link">&para;</a></h3>
+<ul>
+<li><strong><code>@raise</code></strong> [ValidationError] when times[stop] is before times[start]</li>
+</ul>
 <h3 id="tagtag"><code>tag!(tag)</code> <a id="method-c-tag-21"></a> <a id="tag!-class_method"></a><a class="headerlink" href="#tagtag" title="Permanent link">&para;</a></h3>
 <ul>
 <li><strong><code>@param</code></strong> <code>tag</code> [Object] A single manual tag</li>
@@ -7615,10 +7756,30 @@ colons</p>
 <li><strong><code>@param</code></strong> <code>tags</code> [Array<String>] Manual tags passed to HTM#remember</li>
 <li><strong><code>@raise</code></strong> [ValidationError] if tags is not an Array or holds a malformed tag</li>
 </ul>
+<h3 id="timevalue-name"><code>time!(value, name)</code> <a id="method-c-time-21"></a> <a id="time!-class_method"></a><a class="headerlink" href="#timevalue-name" title="Permanent link">&para;</a></h3>
+<ul>
+<li><strong><code>@param</code></strong> <code>value</code> [nil, Time, Date, DateTime, String] a moment; Strings may
+be ISO8601 or natural language ("yesterday", "March 3, 2025")</li>
+<li><strong><code>@param</code></strong> <code>name</code> [String] argument name for the error message</li>
+<li><strong><code>@raise</code></strong> [ValidationError] when the value is not a time</li>
+<li><strong><code>@return</code></strong> [Time, nil]</li>
+</ul>
+<h3 id="time_axisaxis"><code>time_axis!(axis)</code> <a id="method-c-time_axis-21"></a> <a id="time_axis!-class_method"></a><a class="headerlink" href="#time_axisaxis" title="Permanent link">&para;</a></h3>
+<ul>
+<li><strong><code>@param</code></strong> <code>axis</code> [Object] :event, :recorded (or their String forms), or nil</li>
+<li><strong><code>@raise</code></strong> [ValidationError] for any other axis</li>
+<li><strong><code>@return</code></strong> [Symbol] the axis</li>
+</ul>
 <h3 id="timeframetimeframe"><code>timeframe!(timeframe)</code> <a id="method-c-timeframe-21"></a> <a id="timeframe!-class_method"></a><a class="headerlink" href="#timeframetimeframe" title="Permanent link">&para;</a></h3>
 <ul>
 <li><strong><code>@param</code></strong> <code>timeframe</code> [Object] Timeframe passed to HTM#recall</li>
 <li><strong><code>@raise</code></strong> [ValidationError] unless HTM::Timeframe accepts it</li>
+</ul>
+<h3 id="transitionvalue"><code>transition!(value)</code> <a id="method-c-transition-21"></a> <a id="transition!-class_method"></a><a class="headerlink" href="#transitionvalue" title="Permanent link">&para;</a></h3>
+<ul>
+<li><strong><code>@param</code></strong> <code>value</code> [nil, String, Symbol] kind of change: removed, restored or changed</li>
+<li><strong><code>@raise</code></strong> [ValidationError] for anything else</li>
+<li><strong><code>@return</code></strong> [String, nil]</li>
 </ul>
 
 

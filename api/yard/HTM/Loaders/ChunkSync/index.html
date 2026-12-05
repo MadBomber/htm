@@ -876,6 +876,10 @@
       
         
       
+        
+      
+        
+      
     
     
     
@@ -1046,6 +1050,62 @@
     
   
     Event Time
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../../../guides/timeline/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Memory Timelines
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../../../guides/epistemic-status/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Epistemic Status
   
 
     
@@ -7457,10 +7517,10 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#initializehtm-source" class="md-nav__link">
+  <a href="#initializehtm-source-file_time" class="md-nav__link">
     <span class="md-ellipsis">
       
-        initialize(htm, source)
+        initialize(htm, source, file_time: {})
       
     </span>
   </a>
@@ -7547,7 +7607,8 @@ and nodes whose chunk left the file are soft-deleted.</p>
 <h3 id="existing_chunkssource_id"><code>existing_chunks(source_id)</code> <a id="method-c-existing_chunks"></a> <a id="existing_chunks-class_method"></a><a class="headerlink" href="#existing_chunkssource_id" title="Permanent link">&para;</a></h3>
 <p>Nodes already loaded from a source, by content hash
 - <strong><code>@param</code></strong> <code>source_id</code> [Integer, nil] the file source's id (nil when unsaved)
-- <strong><code>@return</code></strong> [Hash{String =&gt; HTM::Models::Node}] including soft-deleted nodes</p>
+- <strong><code>@return</code></strong> [Hash{String =&gt; HTM::Models::Node}] including soft-deleted
+nodes; an active node wins over a deleted one with the same hash</p>
 <h3 id="with_cursormetadata-cursor"><code>with_cursor(metadata, cursor)</code> <a id="method-c-with_cursor"></a> <a id="with_cursor-class_method"></a><a class="headerlink" href="#with_cursormetadata-cursor" title="Permanent link">&para;</a></h3>
 <p>Node metadata with a chunk cursor merged in
 - <strong><code>@param</code></strong> <code>metadata</code> [Hash, nil] current node metadata
@@ -7558,10 +7619,12 @@ and nodes whose chunk left the file are soft-deleted.</p>
 <p>Sync the chunks
 - <strong><code>@param</code></strong> <code>chunks</code> [Array<Hash>] New chunks with :text and :cursor keys
 - <strong><code>@return</code></strong> [Hash] :chunks_created, :chunks_updated and :chunks_deleted counts</p>
-<h3 id="initializehtm-source"><code>initialize(htm, source)</code> <a id="method-i-initialize"></a> <a id="initialize-instance_method"></a><a class="headerlink" href="#initializehtm-source" title="Permanent link">&para;</a></h3>
+<h3 id="initializehtm-source-file_time"><code>initialize(htm, source, file_time: {})</code> <a id="method-i-initialize"></a> <a id="initialize-instance_method"></a><a class="headerlink" href="#initializehtm-source-file_time" title="Permanent link">&para;</a></h3>
 <ul>
 <li><strong><code>@param</code></strong> <code>htm</code> [HTM] memory that stores new chunks</li>
 <li><strong><code>@param</code></strong> <code>source</code> [HTM::Models::FileSource] the file the chunks came from</li>
+<li><strong><code>@param</code></strong> <code>file_time</code> [Hash] occurred_at: and time_source: for new chunks
+that state no time of their own (the frontmatter date or file mtime)</li>
 <li><strong><code>@return</code></strong> [ChunkSync] a new instance of ChunkSync</li>
 </ul>
 

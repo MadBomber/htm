@@ -882,6 +882,10 @@
       
         
       
+        
+      
+        
+      
     
     
     
@@ -1052,6 +1056,62 @@
     
   
     Event Time
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../guides/timeline/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Memory Timelines
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../guides/epistemic-status/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Epistemic Status
   
 
     
@@ -2936,6 +2996,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#transitions" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        TRANSITIONS
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#valid_recall_strategies" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -3168,6 +3239,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#startup_promptrobot_name-nil-user-envfetchuser-nil-channel-api" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        startup_prompt(robot_name: nil, user: ENV.fetch('USER', nil), channel: :api)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#test" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -3207,6 +3289,28 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#confirmnode_id-evidence-reason-nil-confidence-nil" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        confirm(node_id, evidence:, reason: nil, confidence: nil)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#first_mentiontopic-strategy-fulltext-limit-50-timeframe-nil" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        first_mention(topic, strategy: :fulltext, limit: 50, timeframe: nil)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#forgetnode_id-soft-true-confirm-nil" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -3229,10 +3333,10 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#initializeworking_memory_size-128_000-robot_name-nil-db_config-nil-db_pool_size-5-db_query_timeout-30_000-db_cache_size-1000-db_cache_ttl-300" class="md-nav__link">
+  <a href="#initializeworking_memory_size-128_000-robot_name-nil-db_config-nil-db_cache_size-1000-db_cache_ttl-300" class="md-nav__link">
     <span class="md-ellipsis">
       
-        initialize(working_memory_size: 128_000, robot_name: nil, db_config: nil, db_pool_size: 5, db_query_timeout: 30_000, db_cache_size: 1000, db_cache_ttl: 300)
+        initialize(working_memory_size: 128_000, robot_name: nil, db_config: nil, db_cache_size: 1000, db_cache_ttl: 300)
       
     </span>
   </a>
@@ -3284,10 +3388,10 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#recalltopic-timeframe-nil-limit-20-strategy-fulltext-with_relevance-false-query_tags-raw-false-metadata" class="md-nav__link">
+  <a href="#recalltopic-timeframe-nil-limit-20-strategy-fulltext-with_relevance-false-query_tags-raw-false-metadata-time_axis-event-as_of-nil-include_history-false-status-nil-min_confidence-nil" class="md-nav__link">
     <span class="md-ellipsis">
       
-        recall(topic, timeframe: nil, limit: 20, strategy: :fulltext, with_relevance: false, query_tags: [], raw: false, metadata: {})
+        recall(topic, timeframe: nil, limit: 20, strategy: :fulltext, with_relevance: false, query_tags: [], raw: false, metadata: {}, time_axis: :event, as_of: nil, include_history: false, status: nil, min_confidence: nil)
       
     </span>
   </a>
@@ -3295,10 +3399,10 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#remembercontent-tags-metadata" class="md-nav__link">
+  <a href="#remembercontent-tags-metadata-occurred_at-nil-occurred_until-nil-valid_from-nil-valid_until-nil-supersedes-nil-reason-nil-transition-nil-status-asserted-confidence-nil-evidence-nil" class="md-nav__link">
     <span class="md-ellipsis">
       
-        remember(content, tags: [], metadata: {})
+        remember(content, tags: [], metadata: {}, occurred_at: nil, occurred_until: nil, valid_from: nil, valid_until: nil, supersedes: nil, reason: nil, transition: nil, status: :asserted, confidence: nil, evidence: nil)
       
     </span>
   </a>
@@ -3310,6 +3414,17 @@
     <span class="md-ellipsis">
       
         restore(node_id)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#timelinesubject-strategy-fulltext-limit-5-max_depth-htmtimelinemax_depth" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        timeline(subject, strategy: :fulltext, limit: 5, max_depth: HTM::Timeline::MAX_DEPTH)
       
     </span>
   </a>
@@ -7933,6 +8048,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#transitions" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        TRANSITIONS
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#valid_recall_strategies" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -8165,6 +8291,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#startup_promptrobot_name-nil-user-envfetchuser-nil-channel-api" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        startup_prompt(robot_name: nil, user: ENV.fetch('USER', nil), channel: :api)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#test" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -8204,6 +8341,28 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#confirmnode_id-evidence-reason-nil-confidence-nil" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        confirm(node_id, evidence:, reason: nil, confidence: nil)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#first_mentiontopic-strategy-fulltext-limit-50-timeframe-nil" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        first_mention(topic, strategy: :fulltext, limit: 50, timeframe: nil)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#forgetnode_id-soft-true-confirm-nil" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -8226,10 +8385,10 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#initializeworking_memory_size-128_000-robot_name-nil-db_config-nil-db_pool_size-5-db_query_timeout-30_000-db_cache_size-1000-db_cache_ttl-300" class="md-nav__link">
+  <a href="#initializeworking_memory_size-128_000-robot_name-nil-db_config-nil-db_cache_size-1000-db_cache_ttl-300" class="md-nav__link">
     <span class="md-ellipsis">
       
-        initialize(working_memory_size: 128_000, robot_name: nil, db_config: nil, db_pool_size: 5, db_query_timeout: 30_000, db_cache_size: 1000, db_cache_ttl: 300)
+        initialize(working_memory_size: 128_000, robot_name: nil, db_config: nil, db_cache_size: 1000, db_cache_ttl: 300)
       
     </span>
   </a>
@@ -8281,10 +8440,10 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#recalltopic-timeframe-nil-limit-20-strategy-fulltext-with_relevance-false-query_tags-raw-false-metadata" class="md-nav__link">
+  <a href="#recalltopic-timeframe-nil-limit-20-strategy-fulltext-with_relevance-false-query_tags-raw-false-metadata-time_axis-event-as_of-nil-include_history-false-status-nil-min_confidence-nil" class="md-nav__link">
     <span class="md-ellipsis">
       
-        recall(topic, timeframe: nil, limit: 20, strategy: :fulltext, with_relevance: false, query_tags: [], raw: false, metadata: {})
+        recall(topic, timeframe: nil, limit: 20, strategy: :fulltext, with_relevance: false, query_tags: [], raw: false, metadata: {}, time_axis: :event, as_of: nil, include_history: false, status: nil, min_confidence: nil)
       
     </span>
   </a>
@@ -8292,10 +8451,10 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#remembercontent-tags-metadata" class="md-nav__link">
+  <a href="#remembercontent-tags-metadata-occurred_at-nil-occurred_until-nil-valid_from-nil-valid_until-nil-supersedes-nil-reason-nil-transition-nil-status-asserted-confidence-nil-evidence-nil" class="md-nav__link">
     <span class="md-ellipsis">
       
-        remember(content, tags: [], metadata: {})
+        remember(content, tags: [], metadata: {}, occurred_at: nil, occurred_until: nil, valid_from: nil, valid_until: nil, supersedes: nil, reason: nil, transition: nil, status: :asserted, confidence: nil, evidence: nil)
       
     </span>
   </a>
@@ -8307,6 +8466,17 @@
     <span class="md-ellipsis">
       
         restore(node_id)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#timelinesubject-strategy-fulltext-limit-5-max_depth-htmtimelinemax_depth" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        timeline(subject, strategy: :fulltext, limit: 5, max_depth: HTM::Timeline::MAX_DEPTH)
       
     </span>
   </a>
@@ -8430,7 +8600,7 @@
 </tr>
 <tr>
 <td><strong>Defined in</strong></td>
-<td>lib/htm.rb, lib/htm/admin.rb, lib/htm/config.rb, lib/htm/errors.rb, lib/htm/robots.rb, lib/htm/railtie.rb, lib/htm/version.rb, lib/htm/database.rb, lib/htm/tag_tree.rb, lib/htm/mcp/tools.rb, lib/htm/migration.rb, lib/htm/telemetry.rb, lib/htm/timeframe.rb, lib/htm/mcp/server.rb, lib/htm/models/tag.rb, lib/htm/file_memory.rb, lib/htm/job_adapter.rb, lib/htm/models/node.rb, lib/htm/query_cache.rb, lib/htm/robot_group.rb, lib/htm/robots/team.rb, lib/htm/sql_builder.rb, lib/htm/tag_service.rb, lib/htm/models/robot.rb, lib/htm/robots/tools.rb, lib/htm/class_methods.rb, lib/htm/database_docs.rb, lib/htm/mcp/resources.rb, lib/htm/observability.rb, lib/htm/sequel_config.rb, lib/htm/config/builder.rb, lib/htm/config/readers.rb, lib/htm/robots/actions.rb, lib/htm/working_memory.rb, lib/htm/admin/tag_graph.rb, lib/htm/admin/yard_docs.rb, lib/htm/circuit_breaker.rb, lib/htm/config/coercion.rb, lib/htm/config/database.rb, lib/htm/input_validator.rb, lib/htm/mcp/group_tools.rb, lib/htm/models/node_tag.rb, lib/htm/node_enrichment.rb, lib/htm/request_options.rb, lib/htm/config/validator.rb, lib/htm/jobs/node_lookup.rb, lib/htm/long_term_memory.rb, lib/htm/mcp/tool_support.rb, lib/htm/robots/neighbors.rb, lib/htm/embedding_service.rb, lib/htm/models/robot_node.rb, lib/htm/robots/supervisor.rb, lib/htm/admin/tag_commands.rb, lib/htm/loaders/chunk_sync.rb, lib/htm/models/file_source.rb, lib/htm/admin/file_commands.rb, lib/htm/jobs/llm_call_timer.rb, lib/htm/proposition_service.rb, lib/htm/timeframe_extractor.rb, lib/htm/integrations/sinatra.rb, lib/htm/jobs/failure_logging.rb, lib/htm/working_memory/entry.rb, lib/htm/working_memory/store.rb, lib/htm/admin/enrich_commands.rb, lib/htm/jobs/generate_tags_job.rb, lib/htm/robot_group/cache_sync.rb, lib/htm/robot_group/membership.rb, lib/htm/robots/teams/archivist.rb, lib/htm/working_memory_channel.rb, lib/htm/admin/database_commands.rb, lib/htm/loaders/markdown_loader.rb, lib/htm/config/ruby_llm_settings.rb, lib/htm/loaders/markdown_chunker.rb, lib/htm/models/node_relationship.rb, lib/htm/robots/teams/tag_curator.rb, lib/htm/robots/teams/consolidator.rb, lib/htm/jobs/generate_embedding_job.rb, lib/htm/workflows/remember_workflow.rb, lib/htm/jobs/generate_propositions_job.rb, lib/htm/long_term_memory/hybrid_search.rb, lib/htm/long_term_memory/vector_search.rb, lib/htm/jobs/generate_relationships_job.rb, lib/htm/long_term_memory/tag_operations.rb, lib/htm/long_term_memory/fulltext_search.rb, lib/htm/long_term_memory/node_operations.rb, lib/htm/long_term_memory/relevance_scorer.rb, lib/htm/long_term_memory/robot_operations.rb, lib/htm/robot_group/working_memory_ledger.rb, lib/htm/robots/teams/contradiction_detector.rb</td>
+<td>lib/htm.rb, lib/htm/cli.rb, lib/htm/admin.rb, lib/htm/cli/db.rb, lib/htm/config.rb, lib/htm/errors.rb, lib/htm/robots.rb, lib/htm/railtie.rb, lib/htm/version.rb, lib/htm/cli/tags.rb, lib/htm/database.rb, lib/htm/mcp/tool.rb, lib/htm/tag_tree.rb, lib/htm/timeline.rb, lib/htm/cli/files.rb, lib/htm/cli/group.rb, lib/htm/mcp/tools.rb, lib/htm/migration.rb, lib/htm/node_view.rb, lib/htm/telemetry.rb, lib/htm/timeframe.rb, lib/htm/cli/enrich.rb, lib/htm/cli/memory.rb, lib/htm/cli/robots.rb, lib/htm/epistemics.rb, lib/htm/event_time.rb, lib/htm/mcp/server.rb, lib/htm/models/tag.rb, lib/htm/cli/support.rb, lib/htm/file_memory.rb, lib/htm/job_adapter.rb, lib/htm/models/node.rb, lib/htm/query_cache.rb, lib/htm/robot_group.rb, lib/htm/robots/team.rb, lib/htm/sql_builder.rb, lib/htm/tag_service.rb, lib/htm/models/robot.rb, lib/htm/robots/tools.rb, lib/htm/class_methods.rb, lib/htm/database_docs.rb, lib/htm/mcp/resources.rb, lib/htm/mcp/tag_tools.rb, lib/htm/observability.rb, lib/htm/sequel_config.rb, lib/htm/config/builder.rb, lib/htm/config/readers.rb, lib/htm/mcp/file_tools.rb, lib/htm/mcp/node_tools.rb, lib/htm/robots/actions.rb, lib/htm/search_filters.rb, lib/htm/startup_prompt.rb, lib/htm/working_memory.rb, lib/htm/admin/tag_graph.rb, lib/htm/admin/yard_docs.rb, lib/htm/circuit_breaker.rb, lib/htm/cli/config_file.rb, lib/htm/cli/environment.rb, lib/htm/config/coercion.rb, lib/htm/config/database.rb, lib/htm/input_validator.rb, lib/htm/mcp/group_tools.rb, lib/htm/models/node_tag.rb, lib/htm/node_enrichment.rb, lib/htm/request_options.rb, lib/htm/config/validator.rb, lib/htm/jobs/node_lookup.rb, lib/htm/long_term_memory.rb, lib/htm/mcp/tool_support.rb, lib/htm/models/node_link.rb, lib/htm/robots/neighbors.rb, lib/htm/embedding_service.rb, lib/htm/models/robot_node.rb, lib/htm/robots/supervisor.rb, lib/htm/admin/tag_commands.rb, lib/htm/cli/memory_command.rb, lib/htm/cli/working_memory.rb, lib/htm/loaders/chunk_sync.rb, lib/htm/models/file_source.rb, lib/htm/admin/file_commands.rb, lib/htm/jobs/llm_call_timer.rb, lib/htm/proposition_service.rb, lib/htm/timeframe_extractor.rb, lib/htm/cli/error_suggestion.rb, lib/htm/integrations/sinatra.rb, lib/htm/jobs/failure_logging.rb, lib/htm/mcp/robot_team_tools.rb, lib/htm/working_memory/entry.rb, lib/htm/working_memory/store.rb, lib/htm/admin/enrich_commands.rb, lib/htm/admin/memory_commands.rb, lib/htm/jobs/generate_tags_job.rb, lib/htm/robot_group/cache_sync.rb, lib/htm/robot_group/membership.rb, lib/htm/robots/teams/archivist.rb, lib/htm/working_memory_channel.rb, lib/htm/admin/database_commands.rb, lib/htm/loaders/markdown_loader.rb, lib/htm/config/ruby_llm_settings.rb, lib/htm/loaders/markdown_chunker.rb, lib/htm/models/node_relationship.rb, lib/htm/robots/teams/tag_curator.rb, lib/htm/robots/teams/consolidator.rb, lib/htm/admin/memory_commands/edit.rb, lib/htm/jobs/generate_embedding_job.rb, lib/htm/workflows/remember_workflow.rb, lib/htm/admin/memory_commands/search.rb, lib/htm/jobs/generate_propositions_job.rb, lib/htm/long_term_memory/hybrid_search.rb, lib/htm/long_term_memory/vector_search.rb, lib/htm/jobs/generate_relationships_job.rb, lib/htm/long_term_memory/tag_operations.rb, lib/htm/admin/memory_commands/tag_search.rb, lib/htm/long_term_memory/fulltext_search.rb, lib/htm/long_term_memory/node_operations.rb, lib/htm/long_term_memory/relevance_scorer.rb, lib/htm/long_term_memory/robot_operations.rb, lib/htm/robot_group/working_memory_ledger.rb, lib/htm/robots/teams/contradiction_detector.rb, lib/htm/admin/memory_commands/working_memory.rb</td>
 </tr>
 </tbody>
 </table>
@@ -8443,6 +8613,8 @@ lib/htm.rb). This file adds its Sequel connection.</p>
 <p>Validation constants</p>
 <h3 id="max_value_length"><code>MAX_VALUE_LENGTH</code> <a id="constant-MAX_VALUE_LENGTH"></a> <a id="MAX_VALUE_LENGTH-constant"></a><a class="headerlink" href="#max_value_length" title="Permanent link">&para;</a></h3>
 <p>1MB</p>
+<h3 id="transitions"><code>TRANSITIONS</code> <a id="constant-TRANSITIONS"></a> <a id="TRANSITIONS-constant"></a><a class="headerlink" href="#transitions" title="Permanent link">&para;</a></h3>
+<p>Kinds of change remember(supersedes:) and the contradiction detector record</p>
 <h3 id="valid_recall_strategies"><code>VALID_RECALL_STRATEGIES</code> <a id="constant-VALID_RECALL_STRATEGIES"></a> <a id="VALID_RECALL_STRATEGIES-constant"></a><a class="headerlink" href="#valid_recall_strategies" title="Permanent link">&para;</a></h3>
 <p>Not documented.</p>
 <h3 id="version"><code>VERSION</code> <a id="constant-VERSION"></a> <a id="VERSION-constant"></a><a class="headerlink" href="#version" title="Permanent link">&para;</a></h3>
@@ -8507,6 +8679,13 @@ lib/htm.rb). This file adds its Sequel connection.</p>
 - <strong><code>@return</code></strong> [Boolean]</p>
 <h3 id="reset_configuration"><code>reset_configuration!()</code> <a id="method-c-reset_configuration-21"></a> <a id="reset_configuration!-class_method"></a><a class="headerlink" href="#reset_configuration" title="Permanent link">&para;</a></h3>
 <p>Reset configuration to defaults</p>
+<h3 id="startup_promptrobot_name-nil-user-envfetchuser-nil-channel-api"><code>startup_prompt(robot_name: nil, user: ENV.fetch('USER', nil), channel: :api)</code> <a id="method-c-startup_prompt"></a> <a id="startup_prompt-class_method"></a><a class="headerlink" href="#startup_promptrobot_name-nil-user-envfetchuser-nil-channel-api" title="Permanent link">&para;</a></h3>
+<p>System prompt telling a robot how to use HTM as its long-term memory
+- <strong><code>@param</code></strong> <code>robot_name</code> [String, nil] The robot's name
+- <strong><code>@param</code></strong> <code>user</code> [String, nil] The person the robot works with (default: $USER)
+- <strong><code>@param</code></strong> <code>channel</code> [Symbol] :api (Ruby) or :mcp (adds the MCP tool guidance)
+- <strong><code>@return</code></strong> [String]
+- <strong><code>@see</code></strong> <code>HTM::StartupPrompt</code></p>
 <h3 id="test"><code>test?()</code> <a id="method-c-test-3F"></a> <a id="test?-class_method"></a><a class="headerlink" href="#test" title="Permanent link">&para;</a></h3>
 <p>Check if running in test environment
 - <strong><code>@return</code></strong> [Boolean]</p>
@@ -8518,6 +8697,37 @@ in-memory cache. Nodes remain in long-term memory.
 - <strong><code>@return</code></strong> [Integer] Number of nodes cleared from working memory</p>
 <p><strong><code>@example</code></strong>
 <div class="language-ruby highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="n">htm</span><span class="o">.</span><span class="n">clear_working_memory</span><span class="w">  </span><span class="c1"># =&gt; 5</span>
+</span></code></pre></div></p>
+<h3 id="confirmnode_id-evidence-reason-nil-confidence-nil"><code>confirm(node_id, evidence:, reason: nil, confidence: nil)</code> <a id="method-i-confirm"></a> <a id="confirm-instance_method"></a><a class="headerlink" href="#confirmnode_id-evidence-reason-nil-confidence-nil" title="Permanent link">&para;</a></h3>
+<p>Confirm a memory: upgrade it to asserted on the strength of other memories.
+Each evidence node gets a confirms link to it that keeps the status it had
+before.
+- <strong><code>@param</code></strong> <code>node_id</code> [Integer] the active node to confirm
+- <strong><code>@param</code></strong> <code>evidence</code> [Integer, Array<Integer>] nodes that confirm it (at least one)
+- <strong><code>@param</code></strong> <code>reason</code> [String, nil] why the evidence settles it
+- <strong><code>@param</code></strong> <code>confidence</code> [Float, nil] the node's new confidence (unchanged when nil)
+- <strong><code>@raise</code></strong> [ValidationError] without evidence, or for unknown evidence or a bad confidence
+- <strong><code>@raise</code></strong> [NotFoundError] when the node is not active
+- <strong><code>@return</code></strong> [Hash] { node_id:, epistemic_status:, prior_status:, confidence:, evidence: }</p>
+<p><strong><code>@example</code></strong>
+<div class="language-ruby highlight"><pre><span></span><code><span id="__span-3-1"><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="n">htm</span><span class="o">.</span><span class="n">confirm</span><span class="p">(</span><span class="mi">88</span><span class="p">,</span><span class="w"> </span><span class="ss">evidence</span><span class="p">:</span><span class="w"> </span><span class="mi">91</span><span class="p">,</span><span class="w"> </span><span class="ss">reason</span><span class="p">:</span><span class="w"> </span><span class="s2">"Alice said so herself"</span><span class="p">)</span>
+</span></code></pre></div></p>
+<h3 id="first_mentiontopic-strategy-fulltext-limit-50-timeframe-nil"><code>first_mention(topic, strategy: :fulltext, limit: 50, timeframe: nil)</code> <a id="method-i-first_mention"></a> <a id="first_mention-instance_method"></a><a class="headerlink" href="#first_mentiontopic-strategy-fulltext-limit-50-timeframe-nil" title="Permanent link">&para;</a></h3>
+<p>When was something first mentioned, and can memory establish it?</p>
+<p>Searches for <code>topic</code> and judges the matches: direct evidence is asserted or
+extracted with a known event time, everything else is indirect. The first
+mention is established only when no indirect evidence points earlier than the
+earliest direct match.
+- <strong><code>@param</code></strong> <code>topic</code> [String] what to look for
+- <strong><code>@param</code></strong> <code>strategy</code> [Symbol] search strategy (:fulltext, :vector, :hybrid)
+- <strong><code>@param</code></strong> <code>limit</code> [Integer] matches to judge at most
+- <strong><code>@param</code></strong> <code>timeframe</code> [Object, nil] optional time filter (as for recall)
+- <strong><code>@raise</code></strong> [ValidationError] for an empty topic or an invalid option
+- <strong><code>@return</code></strong> [Hash] { topic:, established:, earliest_direct:, earlier_indirect:, earliest_known:, matches: }
+(see HTM::Epistemics.first_mention)</p>
+<p><strong><code>@example</code></strong>
+<div class="language-ruby highlight"><pre><span></span><code><span id="__span-4-1"><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="n">answer</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">htm</span><span class="o">.</span><span class="n">first_mention</span><span class="p">(</span><span class="s2">"Alice moved to Berlin"</span><span class="p">)</span>
+</span><span id="__span-4-2"><a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a><span class="n">answer</span><span class="o">[</span><span class="ss">:established</span><span class="o">]</span><span class="w"> </span><span class="p">?</span><span class="w"> </span><span class="n">answer</span><span class="o">[</span><span class="ss">:earliest_direct</span><span class="o">][</span><span class="ss">:at</span><span class="o">]</span><span class="w"> </span><span class="p">:</span><span class="w"> </span><span class="n">answer</span><span class="o">[</span><span class="ss">:earlier_indirect</span><span class="o">]</span>
 </span></code></pre></div></p>
 <h3 id="forgetnode_id-soft-true-confirm-nil"><code>forget(node_id, soft: true, confirm: nil)</code> <a id="method-i-forget"></a> <a id="forget-instance_method"></a><a class="headerlink" href="#forgetnode_id-soft-true-confirm-nil" title="Permanent link">&para;</a></h3>
 <p>Forget a memory node (soft delete by default, permanent delete requires
@@ -8533,11 +8743,11 @@ confirm: :confirmed for permanent deletion.
 - <strong><code>@raise</code></strong> [HTM::NotFoundError] if node doesn't exist
 - <strong><code>@return</code></strong> [Boolean] true if deleted</p>
 <p><strong><a class="magiclink magiclink-github magiclink-mention" href="https://github.com/example" title="GitHub User: example">@example</a> Soft delete (recoverable)</strong>
-<div class="language-ruby highlight"><pre><span></span><code><span id="__span-3-1"><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="n">htm</span><span class="o">.</span><span class="n">forget</span><span class="p">(</span><span class="n">node_id</span><span class="p">)</span>
-</span><span id="__span-3-2"><a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a><span class="n">htm</span><span class="o">.</span><span class="n">forget</span><span class="p">(</span><span class="n">node_id</span><span class="p">,</span><span class="w"> </span><span class="ss">soft</span><span class="p">:</span><span class="w"> </span><span class="kp">true</span><span class="p">)</span>
+<div class="language-ruby highlight"><pre><span></span><code><span id="__span-5-1"><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a><span class="n">htm</span><span class="o">.</span><span class="n">forget</span><span class="p">(</span><span class="n">node_id</span><span class="p">)</span>
+</span><span id="__span-5-2"><a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a><span class="n">htm</span><span class="o">.</span><span class="n">forget</span><span class="p">(</span><span class="n">node_id</span><span class="p">,</span><span class="w"> </span><span class="ss">soft</span><span class="p">:</span><span class="w"> </span><span class="kp">true</span><span class="p">)</span>
 </span></code></pre></div></p>
 <p><strong><a class="magiclink magiclink-github magiclink-mention" href="https://github.com/example" title="GitHub User: example">@example</a> Permanent delete (requires confirmation)</strong>
-<div class="language-ruby highlight"><pre><span></span><code><span id="__span-4-1"><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="n">htm</span><span class="o">.</span><span class="n">forget</span><span class="p">(</span><span class="n">node_id</span><span class="p">,</span><span class="w"> </span><span class="ss">soft</span><span class="p">:</span><span class="w"> </span><span class="kp">false</span><span class="p">,</span><span class="w"> </span><span class="ss">confirm</span><span class="p">:</span><span class="w"> </span><span class="ss">:confirmed</span><span class="p">)</span>
+<div class="language-ruby highlight"><pre><span></span><code><span id="__span-6-1"><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a><span class="n">htm</span><span class="o">.</span><span class="n">forget</span><span class="p">(</span><span class="n">node_id</span><span class="p">,</span><span class="w"> </span><span class="ss">soft</span><span class="p">:</span><span class="w"> </span><span class="kp">false</span><span class="p">,</span><span class="w"> </span><span class="ss">confirm</span><span class="p">:</span><span class="w"> </span><span class="ss">:confirmed</span><span class="p">)</span>
 </span></code></pre></div></p>
 <h3 id="forget_contentcontent_substring-soft-true-confirm-nil"><code>forget_content(content_substring, soft: true, confirm: nil)</code> <a id="method-i-forget_content"></a> <a id="forget_content-instance_method"></a><a class="headerlink" href="#forget_contentcontent_substring-soft-true-confirm-nil" title="Permanent link">&para;</a></h3>
 <p>Forget all nodes whose content includes the given string</p>
@@ -8550,19 +8760,20 @@ but are excluded from queries. Use case-insensitive LIKE matching.
 - <strong><code>@raise</code></strong> [ArgumentError] if permanent deletion requested without confirmation
 - <strong><code>@return</code></strong> [Array<Integer>] Array of node IDs that were deleted</p>
 <p><strong><a class="magiclink magiclink-github magiclink-mention" href="https://github.com/example" title="GitHub User: example">@example</a> Soft delete all nodes containing "deprecated"</strong>
-<div class="language-ruby highlight"><pre><span></span><code><span id="__span-5-1"><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a><span class="n">htm</span><span class="o">.</span><span class="n">forget_content</span><span class="p">(</span><span class="s2">"deprecated"</span><span class="p">)</span>
-</span><span id="__span-5-2"><a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a><span class="c1"># =&gt; [42, 56, 78]  # IDs of deleted nodes</span>
+<div class="language-ruby highlight"><pre><span></span><code><span id="__span-7-1"><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a><span class="n">htm</span><span class="o">.</span><span class="n">forget_content</span><span class="p">(</span><span class="s2">"deprecated"</span><span class="p">)</span>
+</span><span id="__span-7-2"><a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a><span class="c1"># =&gt; [42, 56, 78]  # IDs of deleted nodes</span>
 </span></code></pre></div></p>
 <p><strong><a class="magiclink magiclink-github magiclink-mention" href="https://github.com/example" title="GitHub User: example">@example</a> Permanent delete all nodes containing "test data"</strong>
-<div class="language-ruby highlight"><pre><span></span><code><span id="__span-6-1"><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a><span class="n">htm</span><span class="o">.</span><span class="n">forget_content</span><span class="p">(</span><span class="s2">"test data"</span><span class="p">,</span><span class="w"> </span><span class="ss">soft</span><span class="p">:</span><span class="w"> </span><span class="kp">false</span><span class="p">,</span><span class="w"> </span><span class="ss">confirm</span><span class="p">:</span><span class="w"> </span><span class="ss">:confirmed</span><span class="p">)</span>
+<div class="language-ruby highlight"><pre><span></span><code><span id="__span-8-1"><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a><span class="n">htm</span><span class="o">.</span><span class="n">forget_content</span><span class="p">(</span><span class="s2">"test data"</span><span class="p">,</span><span class="w"> </span><span class="ss">soft</span><span class="p">:</span><span class="w"> </span><span class="kp">false</span><span class="p">,</span><span class="w"> </span><span class="ss">confirm</span><span class="p">:</span><span class="w"> </span><span class="ss">:confirmed</span><span class="p">)</span>
 </span></code></pre></div></p>
-<h3 id="initializeworking_memory_size-128_000-robot_name-nil-db_config-nil-db_pool_size-5-db_query_timeout-30_000-db_cache_size-1000-db_cache_ttl-300"><code>initialize(working_memory_size: 128_000, robot_name: nil, db_config: nil, db_pool_size: 5, db_query_timeout: 30_000, db_cache_size: 1000, db_cache_ttl: 300)</code> <a id="method-i-initialize"></a> <a id="initialize-instance_method"></a><a class="headerlink" href="#initializeworking_memory_size-128_000-robot_name-nil-db_config-nil-db_pool_size-5-db_query_timeout-30_000-db_cache_size-1000-db_cache_ttl-300" title="Permanent link">&para;</a></h3>
-<p>Initialize a new HTM instance
+<h3 id="initializeworking_memory_size-128_000-robot_name-nil-db_config-nil-db_cache_size-1000-db_cache_ttl-300"><code>initialize(working_memory_size: 128_000, robot_name: nil, db_config: nil, db_cache_size: 1000, db_cache_ttl: 300)</code> <a id="method-i-initialize"></a> <a id="initialize-instance_method"></a><a class="headerlink" href="#initializeworking_memory_size-128_000-robot_name-nil-db_config-nil-db_cache_size-1000-db_cache_ttl-300" title="Permanent link">&para;</a></h3>
+<p>Initialize a new HTM instance</p>
+<p>The connection pool and its session settings are shared by every HTM instance
+in the process; set them with database.pool_size, database.timeout and
+database.statement_timeout (HTM.configure or HTM_DATABASE__* env vars).
 - <strong><code>@param</code></strong> <code>working_memory_size</code> [Integer] Maximum tokens for working memory
 - <strong><code>@param</code></strong> <code>robot_name</code> [String, nil] Human-readable name for this robot (auto-generated if nil)
 - <strong><code>@param</code></strong> <code>db_config</code> [Hash, nil] Database configuration (uses ENV['HTM_DATABASE__URL'] if nil)
-- <strong><code>@param</code></strong> <code>db_pool_size</code> [Integer] Database connection pool size
-- <strong><code>@param</code></strong> <code>db_query_timeout</code> [Integer] Database query timeout in milliseconds
 - <strong><code>@param</code></strong> <code>db_cache_size</code> [Integer] Number of database query results to cache (0 disables)
 - <strong><code>@param</code></strong> <code>db_cache_ttl</code> [Integer] Database cache TTL in seconds
 - <strong><code>@return</code></strong> [HTM] a new instance of HTM</p>
@@ -8573,10 +8784,10 @@ but are excluded from queries. Use case-insensitive LIKE matching.
 - <strong><code>@param</code></strong> <code>force</code> [Boolean] Force re-sync even if unchanged
 - <strong><code>@return</code></strong> [Array<Hash>] Results for each file</p>
 <p><strong><a class="magiclink magiclink-github magiclink-mention" href="https://github.com/example" title="GitHub User: example">@example</a> Load all markdown files recursively</strong>
-<div class="language-ruby highlight"><pre><span></span><code><span id="__span-7-1"><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a><span class="n">results</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">htm</span><span class="o">.</span><span class="n">load_directory</span><span class="p">(</span><span class="s1">'/path/to/docs'</span><span class="p">)</span>
+<div class="language-ruby highlight"><pre><span></span><code><span id="__span-9-1"><a id="__codelineno-9-1" name="__codelineno-9-1" href="#__codelineno-9-1"></a><span class="n">results</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">htm</span><span class="o">.</span><span class="n">load_directory</span><span class="p">(</span><span class="s1">'/path/to/docs'</span><span class="p">)</span>
 </span></code></pre></div></p>
 <p><strong><a class="magiclink magiclink-github magiclink-mention" href="https://github.com/example" title="GitHub User: example">@example</a> Load only top-level markdown files</strong>
-<div class="language-ruby highlight"><pre><span></span><code><span id="__span-8-1"><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a><span class="n">results</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">htm</span><span class="o">.</span><span class="n">load_directory</span><span class="p">(</span><span class="s1">'/path/to/docs'</span><span class="p">,</span><span class="w"> </span><span class="ss">pattern</span><span class="p">:</span><span class="w"> </span><span class="s1">'*.md'</span><span class="p">)</span>
+<div class="language-ruby highlight"><pre><span></span><code><span id="__span-10-1"><a id="__codelineno-10-1" name="__codelineno-10-1" href="#__codelineno-10-1"></a><span class="n">results</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">htm</span><span class="o">.</span><span class="n">load_directory</span><span class="p">(</span><span class="s1">'/path/to/docs'</span><span class="p">,</span><span class="w"> </span><span class="ss">pattern</span><span class="p">:</span><span class="w"> </span><span class="s1">'*.md'</span><span class="p">)</span>
 </span></code></pre></div></p>
 <h3 id="load_filepath-force-false"><code>load_file(path, force: false)</code> <a id="method-i-load_file"></a> <a id="load_file-instance_method"></a><a class="headerlink" href="#load_filepath-force-false" title="Permanent link">&para;</a></h3>
 <p>Load a single file into long-term memory</p>
@@ -8592,19 +8803,19 @@ source (HTM::Models::FileSource#frontmatter), not in chunk text.
 - :chunks_deleted [Integer] Number of chunks soft-deleted
 - :skipped [Boolean] True if file was unchanged and skipped</p>
 <p><strong><a class="magiclink magiclink-github magiclink-mention" href="https://github.com/example" title="GitHub User: example">@example</a> Load a markdown file</strong>
-<div class="language-ruby highlight"><pre><span></span><code><span id="__span-9-1"><a id="__codelineno-9-1" name="__codelineno-9-1" href="#__codelineno-9-1"></a><span class="n">result</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">htm</span><span class="o">.</span><span class="n">load_file</span><span class="p">(</span><span class="s1">'/path/to/doc.md'</span><span class="p">)</span>
-</span><span id="__span-9-2"><a id="__codelineno-9-2" name="__codelineno-9-2" href="#__codelineno-9-2"></a><span class="c1"># =&gt; { file_path: '/path/to/doc.md', chunks_created: 5, ... }</span>
+<div class="language-ruby highlight"><pre><span></span><code><span id="__span-11-1"><a id="__codelineno-11-1" name="__codelineno-11-1" href="#__codelineno-11-1"></a><span class="n">result</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">htm</span><span class="o">.</span><span class="n">load_file</span><span class="p">(</span><span class="s1">'/path/to/doc.md'</span><span class="p">)</span>
+</span><span id="__span-11-2"><a id="__codelineno-11-2" name="__codelineno-11-2" href="#__codelineno-11-2"></a><span class="c1"># =&gt; { file_path: '/path/to/doc.md', chunks_created: 5, ... }</span>
 </span></code></pre></div></p>
 <p><strong><a class="magiclink magiclink-github magiclink-mention" href="https://github.com/example" title="GitHub User: example">@example</a> Force re-sync even if unchanged</strong>
-<div class="language-ruby highlight"><pre><span></span><code><span id="__span-10-1"><a id="__codelineno-10-1" name="__codelineno-10-1" href="#__codelineno-10-1"></a><span class="n">result</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">htm</span><span class="o">.</span><span class="n">load_file</span><span class="p">(</span><span class="s1">'/path/to/doc.md'</span><span class="p">,</span><span class="w"> </span><span class="ss">force</span><span class="p">:</span><span class="w"> </span><span class="kp">true</span><span class="p">)</span>
+<div class="language-ruby highlight"><pre><span></span><code><span id="__span-12-1"><a id="__codelineno-12-1" name="__codelineno-12-1" href="#__codelineno-12-1"></a><span class="n">result</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">htm</span><span class="o">.</span><span class="n">load_file</span><span class="p">(</span><span class="s1">'/path/to/doc.md'</span><span class="p">,</span><span class="w"> </span><span class="ss">force</span><span class="p">:</span><span class="w"> </span><span class="kp">true</span><span class="p">)</span>
 </span></code></pre></div></p>
 <h3 id="nodes_from_filefile_path"><code>nodes_from_file(file_path)</code> <a id="method-i-nodes_from_file"></a> <a id="nodes_from_file-instance_method"></a><a class="headerlink" href="#nodes_from_filefile_path" title="Permanent link">&para;</a></h3>
 <p>Get all nodes loaded from a specific file
 - <strong><code>@param</code></strong> <code>file_path</code> [String] Path to the source file
 - <strong><code>@return</code></strong> [Array<HTM::Models::Node>] Nodes from this file, ordered by chunk_position</p>
 <p><strong><code>@example</code></strong>
-<div class="language-ruby highlight"><pre><span></span><code><span id="__span-11-1"><a id="__codelineno-11-1" name="__codelineno-11-1" href="#__codelineno-11-1"></a><span class="n">nodes</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">htm</span><span class="o">.</span><span class="n">nodes_from_file</span><span class="p">(</span><span class="s1">'/path/to/doc.md'</span><span class="p">)</span>
-</span><span id="__span-11-2"><a id="__codelineno-11-2" name="__codelineno-11-2" href="#__codelineno-11-2"></a><span class="n">nodes</span><span class="o">.</span><span class="n">each</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="o">|</span><span class="n">node</span><span class="o">|</span><span class="w"> </span><span class="nb">puts</span><span class="w"> </span><span class="n">node</span><span class="o">.</span><span class="n">content</span><span class="w"> </span><span class="p">}</span>
+<div class="language-ruby highlight"><pre><span></span><code><span id="__span-13-1"><a id="__codelineno-13-1" name="__codelineno-13-1" href="#__codelineno-13-1"></a><span class="n">nodes</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">htm</span><span class="o">.</span><span class="n">nodes_from_file</span><span class="p">(</span><span class="s1">'/path/to/doc.md'</span><span class="p">)</span>
+</span><span id="__span-13-2"><a id="__codelineno-13-2" name="__codelineno-13-2" href="#__codelineno-13-2"></a><span class="n">nodes</span><span class="o">.</span><span class="n">each</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="o">|</span><span class="n">node</span><span class="o">|</span><span class="w"> </span><span class="nb">puts</span><span class="w"> </span><span class="n">node</span><span class="o">.</span><span class="n">content</span><span class="w"> </span><span class="p">}</span>
 </span></code></pre></div></p>
 <h3 id="purge_deletedolder_than-confirm-nil"><code>purge_deleted(older_than:, confirm: nil)</code> <a id="method-i-purge_deleted"></a> <a id="purge_deleted-instance_method"></a><a class="headerlink" href="#purge_deletedolder_than-confirm-nil" title="Permanent link">&para;</a></h3>
 <p>Permanently delete all soft-deleted nodes older than specified time
@@ -8613,12 +8824,12 @@ source (HTM::Models::FileSource#frontmatter), not in chunk text.
 - <strong><code>@raise</code></strong> [ArgumentError] if confirmation not provided
 - <strong><code>@return</code></strong> [Integer] Number of nodes permanently deleted</p>
 <p><strong><a class="magiclink magiclink-github magiclink-mention" href="https://github.com/example" title="GitHub User: example">@example</a> Purge nodes deleted more than 30 days ago</strong>
-<div class="language-ruby highlight"><pre><span></span><code><span id="__span-12-1"><a id="__codelineno-12-1" name="__codelineno-12-1" href="#__codelineno-12-1"></a><span class="n">htm</span><span class="o">.</span><span class="n">purge_deleted</span><span class="p">(</span><span class="ss">older_than</span><span class="p">:</span><span class="w"> </span><span class="mi">30</span><span class="o">.</span><span class="n">days</span><span class="o">.</span><span class="n">ago</span><span class="p">,</span><span class="w"> </span><span class="ss">confirm</span><span class="p">:</span><span class="w"> </span><span class="ss">:confirmed</span><span class="p">)</span>
+<div class="language-ruby highlight"><pre><span></span><code><span id="__span-14-1"><a id="__codelineno-14-1" name="__codelineno-14-1" href="#__codelineno-14-1"></a><span class="n">htm</span><span class="o">.</span><span class="n">purge_deleted</span><span class="p">(</span><span class="ss">older_than</span><span class="p">:</span><span class="w"> </span><span class="mi">30</span><span class="o">.</span><span class="n">days</span><span class="o">.</span><span class="n">ago</span><span class="p">,</span><span class="w"> </span><span class="ss">confirm</span><span class="p">:</span><span class="w"> </span><span class="ss">:confirmed</span><span class="p">)</span>
 </span></code></pre></div></p>
 <p><strong><a class="magiclink magiclink-github magiclink-mention" href="https://github.com/example" title="GitHub User: example">@example</a> Purge nodes deleted before a specific date</strong>
-<div class="language-ruby highlight"><pre><span></span><code><span id="__span-13-1"><a id="__codelineno-13-1" name="__codelineno-13-1" href="#__codelineno-13-1"></a><span class="n">htm</span><span class="o">.</span><span class="n">purge_deleted</span><span class="p">(</span><span class="ss">older_than</span><span class="p">:</span><span class="w"> </span><span class="no">Time</span><span class="o">.</span><span class="n">new</span><span class="p">(</span><span class="mi">2024</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span><span class="p">),</span><span class="w"> </span><span class="ss">confirm</span><span class="p">:</span><span class="w"> </span><span class="ss">:confirmed</span><span class="p">)</span>
+<div class="language-ruby highlight"><pre><span></span><code><span id="__span-15-1"><a id="__codelineno-15-1" name="__codelineno-15-1" href="#__codelineno-15-1"></a><span class="n">htm</span><span class="o">.</span><span class="n">purge_deleted</span><span class="p">(</span><span class="ss">older_than</span><span class="p">:</span><span class="w"> </span><span class="no">Time</span><span class="o">.</span><span class="n">new</span><span class="p">(</span><span class="mi">2024</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span><span class="p">),</span><span class="w"> </span><span class="ss">confirm</span><span class="p">:</span><span class="w"> </span><span class="ss">:confirmed</span><span class="p">)</span>
 </span></code></pre></div></p>
-<h3 id="recalltopic-timeframe-nil-limit-20-strategy-fulltext-with_relevance-false-query_tags-raw-false-metadata"><code>recall(topic, timeframe: nil, limit: 20, strategy: :fulltext, with_relevance: false, query_tags: [], raw: false, metadata: {})</code> <a id="method-i-recall"></a> <a id="recall-instance_method"></a><a class="headerlink" href="#recalltopic-timeframe-nil-limit-20-strategy-fulltext-with_relevance-false-query_tags-raw-false-metadata" title="Permanent link">&para;</a></h3>
+<h3 id="recalltopic-timeframe-nil-limit-20-strategy-fulltext-with_relevance-false-query_tags-raw-false-metadata-time_axis-event-as_of-nil-include_history-false-status-nil-min_confidence-nil"><code>recall(topic, timeframe: nil, limit: 20, strategy: :fulltext, with_relevance: false, query_tags: [], raw: false, metadata: {}, time_axis: :event, as_of: nil, include_history: false, status: nil, min_confidence: nil)</code> <a id="method-i-recall"></a> <a id="recall-instance_method"></a><a class="headerlink" href="#recalltopic-timeframe-nil-limit-20-strategy-fulltext-with_relevance-false-query_tags-raw-false-metadata-time_axis-event-as_of-nil-include_history-false-status-nil-min_confidence-nil" title="Permanent link">&para;</a></h3>
 <p>Recall memories from a timeframe and topic
 - <strong><code>@param</code></strong> <code>topic</code> [String] Topic to search for (required)
 - <strong><code>@param</code></strong> <code>timeframe</code> [nil, Range, Array<Range>, Date, DateTime, Time, String, Symbol] Time filter
@@ -8635,44 +8846,94 @@ source (HTM::Models::FileSource#frontmatter), not in chunk text.
 - <strong><code>@param</code></strong> <code>query_tags</code> [Array<String>] Tags to boost relevance (default: [])
 - <strong><code>@param</code></strong> <code>raw</code> [Boolean] Return full node hashes (true) or just content strings (false) (default: false)
 - <strong><code>@param</code></strong> <code>metadata</code> [Hash] Filter by metadata fields using JSONB containment (default: {})
+- <strong><code>@param</code></strong> <code>time_axis</code> [Symbol] Which time the timeframe reads: :event (default; when the
+memory happened, matching any overlap with its span) or :recorded (when HTM stored it)
+- <strong><code>@param</code></strong> <code>as_of</code> [Time, Date, String, nil] Only memories whose state was true at that moment
+(valid_from/occurred_at at or before it, valid_until after it or unset)
+- <strong><code>@param</code></strong> <code>include_history</code> [Boolean] Follow each match with the earlier states it replaced
+- <strong><code>@param</code></strong> <code>status</code> [String, Symbol, Array, nil] Only memories with these epistemic statuses
+(e.g. [:asserted, :extracted] for direct evidence only)
+- <strong><code>@param</code></strong> <code>min_confidence</code> [Float, nil] Only memories at least this confident (unrated counts as 1.0)
 - <strong><code>@raise</code></strong> [ValidationError] for an invalid option value
-- <strong><code>@return</code></strong> [Array<String>, Array<Hash>] Content strings (raw: false) or full node hashes (raw: true)</p>
+- <strong><code>@return</code></strong> [Array<String>, Array<Hash>] Content strings (raw: false) or full node hashes (raw: true);
+raw hashes include 'epistemic_status', 'confidence', 'evidence' and 'conflicts'</p>
 <p><strong><a class="magiclink magiclink-github magiclink-mention" href="https://github.com/example" title="GitHub User: example">@example</a> Basic usage - no time filter (returns content strings)</strong>
-<div class="language-ruby highlight"><pre><span></span><code><span id="__span-14-1"><a id="__codelineno-14-1" name="__codelineno-14-1" href="#__codelineno-14-1"></a><span class="n">memories</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">htm</span><span class="o">.</span><span class="n">recall</span><span class="p">(</span><span class="s2">"PostgreSQL"</span><span class="p">)</span>
-</span><span id="__span-14-2"><a id="__codelineno-14-2" name="__codelineno-14-2" href="#__codelineno-14-2"></a><span class="c1"># =&gt; ["PostgreSQL is great for time-series data", "PostgreSQL with TimescaleDB..."]</span>
+<div class="language-ruby highlight"><pre><span></span><code><span id="__span-16-1"><a id="__codelineno-16-1" name="__codelineno-16-1" href="#__codelineno-16-1"></a><span class="n">memories</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">htm</span><span class="o">.</span><span class="n">recall</span><span class="p">(</span><span class="s2">"PostgreSQL"</span><span class="p">)</span>
+</span><span id="__span-16-2"><a id="__codelineno-16-2" name="__codelineno-16-2" href="#__codelineno-16-2"></a><span class="c1"># =&gt; ["PostgreSQL is great for time-series data", "PostgreSQL with TimescaleDB..."]</span>
 </span></code></pre></div></p>
 <p><strong><a class="magiclink magiclink-github magiclink-mention" href="https://github.com/example" title="GitHub User: example">@example</a> With explicit timeframe</strong>
-<div class="language-ruby highlight"><pre><span></span><code><span id="__span-15-1"><a id="__codelineno-15-1" name="__codelineno-15-1" href="#__codelineno-15-1"></a><span class="n">memories</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">htm</span><span class="o">.</span><span class="n">recall</span><span class="p">(</span><span class="s2">"PostgreSQL"</span><span class="p">,</span><span class="w"> </span><span class="ss">timeframe</span><span class="p">:</span><span class="w"> </span><span class="s2">"last week"</span><span class="p">)</span>
-</span><span id="__span-15-2"><a id="__codelineno-15-2" name="__codelineno-15-2" href="#__codelineno-15-2"></a><span class="n">memories</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">htm</span><span class="o">.</span><span class="n">recall</span><span class="p">(</span><span class="s2">"PostgreSQL"</span><span class="p">,</span><span class="w"> </span><span class="ss">timeframe</span><span class="p">:</span><span class="w"> </span><span class="no">Date</span><span class="o">.</span><span class="n">today</span><span class="p">)</span>
-</span><span id="__span-15-3"><a id="__codelineno-15-3" name="__codelineno-15-3" href="#__codelineno-15-3"></a><span class="n">memories</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">htm</span><span class="o">.</span><span class="n">recall</span><span class="p">(</span><span class="s2">"PostgreSQL"</span><span class="p">,</span><span class="w"> </span><span class="ss">timeframe</span><span class="p">:</span><span class="w"> </span><span class="mi">7</span><span class="o">.</span><span class="n">days</span><span class="o">.</span><span class="n">ago</span><span class="o">..</span><span class="no">Time</span><span class="o">.</span><span class="n">now</span><span class="p">)</span>
+<div class="language-ruby highlight"><pre><span></span><code><span id="__span-17-1"><a id="__codelineno-17-1" name="__codelineno-17-1" href="#__codelineno-17-1"></a><span class="n">memories</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">htm</span><span class="o">.</span><span class="n">recall</span><span class="p">(</span><span class="s2">"PostgreSQL"</span><span class="p">,</span><span class="w"> </span><span class="ss">timeframe</span><span class="p">:</span><span class="w"> </span><span class="s2">"last week"</span><span class="p">)</span>
+</span><span id="__span-17-2"><a id="__codelineno-17-2" name="__codelineno-17-2" href="#__codelineno-17-2"></a><span class="n">memories</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">htm</span><span class="o">.</span><span class="n">recall</span><span class="p">(</span><span class="s2">"PostgreSQL"</span><span class="p">,</span><span class="w"> </span><span class="ss">timeframe</span><span class="p">:</span><span class="w"> </span><span class="no">Date</span><span class="o">.</span><span class="n">today</span><span class="p">)</span>
+</span><span id="__span-17-3"><a id="__codelineno-17-3" name="__codelineno-17-3" href="#__codelineno-17-3"></a><span class="n">memories</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">htm</span><span class="o">.</span><span class="n">recall</span><span class="p">(</span><span class="s2">"PostgreSQL"</span><span class="p">,</span><span class="w"> </span><span class="ss">timeframe</span><span class="p">:</span><span class="w"> </span><span class="mi">7</span><span class="o">.</span><span class="n">days</span><span class="o">.</span><span class="n">ago</span><span class="o">..</span><span class="no">Time</span><span class="o">.</span><span class="n">now</span><span class="p">)</span>
 </span></code></pre></div></p>
 <p><strong><a class="magiclink magiclink-github magiclink-mention" href="https://github.com/example" title="GitHub User: example">@example</a> Auto-extract timeframe from query</strong>
-<div class="language-ruby highlight"><pre><span></span><code><span id="__span-16-1"><a id="__codelineno-16-1" name="__codelineno-16-1" href="#__codelineno-16-1"></a><span class="n">memories</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">htm</span><span class="o">.</span><span class="n">recall</span><span class="p">(</span><span class="s2">"what did we discuss last week about PostgreSQL"</span><span class="p">,</span><span class="w"> </span><span class="ss">timeframe</span><span class="p">:</span><span class="w"> </span><span class="ss">:auto</span><span class="p">)</span>
-</span><span id="__span-16-2"><a id="__codelineno-16-2" name="__codelineno-16-2" href="#__codelineno-16-2"></a><span class="c1"># Extracts "last week" as timeframe, searches for "what did we discuss about PostgreSQL"</span>
+<div class="language-ruby highlight"><pre><span></span><code><span id="__span-18-1"><a id="__codelineno-18-1" name="__codelineno-18-1" href="#__codelineno-18-1"></a><span class="n">memories</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">htm</span><span class="o">.</span><span class="n">recall</span><span class="p">(</span><span class="s2">"what did we discuss last week about PostgreSQL"</span><span class="p">,</span><span class="w"> </span><span class="ss">timeframe</span><span class="p">:</span><span class="w"> </span><span class="ss">:auto</span><span class="p">)</span>
+</span><span id="__span-18-2"><a id="__codelineno-18-2" name="__codelineno-18-2" href="#__codelineno-18-2"></a><span class="c1"># Extracts "last week" as timeframe, searches for "what did we discuss about PostgreSQL"</span>
 </span></code></pre></div></p>
 <p><strong><a class="magiclink magiclink-github magiclink-mention" href="https://github.com/example" title="GitHub User: example">@example</a> Multiple time windows</strong>
-<div class="language-ruby highlight"><pre><span></span><code><span id="__span-17-1"><a id="__codelineno-17-1" name="__codelineno-17-1" href="#__codelineno-17-1"></a><span class="n">memories</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">htm</span><span class="o">.</span><span class="n">recall</span><span class="p">(</span><span class="s2">"meetings"</span><span class="p">,</span><span class="w"> </span><span class="ss">timeframe</span><span class="p">:</span><span class="w"> </span><span class="o">[</span><span class="n">last_monday</span><span class="p">,</span><span class="w"> </span><span class="n">last_friday</span><span class="o">]</span><span class="p">)</span>
+<div class="language-ruby highlight"><pre><span></span><code><span id="__span-19-1"><a id="__codelineno-19-1" name="__codelineno-19-1" href="#__codelineno-19-1"></a><span class="n">memories</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">htm</span><span class="o">.</span><span class="n">recall</span><span class="p">(</span><span class="s2">"meetings"</span><span class="p">,</span><span class="w"> </span><span class="ss">timeframe</span><span class="p">:</span><span class="w"> </span><span class="o">[</span><span class="n">last_monday</span><span class="p">,</span><span class="w"> </span><span class="n">last_friday</span><span class="o">]</span><span class="p">)</span>
+</span></code></pre></div></p>
+<p><strong><a class="magiclink magiclink-github magiclink-mention" href="https://github.com/example" title="GitHub User: example">@example</a> What was true at a moment</strong>
+<div class="language-ruby highlight"><pre><span></span><code><span id="__span-20-1"><a id="__codelineno-20-1" name="__codelineno-20-1" href="#__codelineno-20-1"></a><span class="n">htm</span><span class="o">.</span><span class="n">recall</span><span class="p">(</span><span class="s2">"Alice lives in"</span><span class="p">,</span><span class="w"> </span><span class="ss">as_of</span><span class="p">:</span><span class="w"> </span><span class="s2">"2025-01-01"</span><span class="p">)</span>
+</span></code></pre></div></p>
+<p><strong><a class="magiclink magiclink-github magiclink-mention" href="https://github.com/example" title="GitHub User: example">@example</a> When HTM recorded it, not when it happened</strong>
+<div class="language-ruby highlight"><pre><span></span><code><span id="__span-21-1"><a id="__codelineno-21-1" name="__codelineno-21-1" href="#__codelineno-21-1"></a><span class="n">htm</span><span class="o">.</span><span class="n">recall</span><span class="p">(</span><span class="s2">"deploys"</span><span class="p">,</span><span class="w"> </span><span class="ss">timeframe</span><span class="p">:</span><span class="w"> </span><span class="s2">"last week"</span><span class="p">,</span><span class="w"> </span><span class="ss">time_axis</span><span class="p">:</span><span class="w"> </span><span class="ss">:recorded</span><span class="p">)</span>
 </span></code></pre></div></p>
 <p><strong><a class="magiclink magiclink-github magiclink-mention" href="https://github.com/example" title="GitHub User: example">@example</a> Filter by metadata</strong>
-<div class="language-ruby highlight"><pre><span></span><code><span id="__span-18-1"><a id="__codelineno-18-1" name="__codelineno-18-1" href="#__codelineno-18-1"></a><span class="n">memories</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">htm</span><span class="o">.</span><span class="n">recall</span><span class="p">(</span><span class="s2">"preferences"</span><span class="p">,</span><span class="w"> </span><span class="ss">metadata</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="ss">source</span><span class="p">:</span><span class="w"> </span><span class="s2">"user"</span><span class="w"> </span><span class="p">})</span>
-</span><span id="__span-18-2"><a id="__codelineno-18-2" name="__codelineno-18-2" href="#__codelineno-18-2"></a><span class="n">memories</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">htm</span><span class="o">.</span><span class="n">recall</span><span class="p">(</span><span class="s2">"decisions"</span><span class="p">,</span><span class="w"> </span><span class="ss">metadata</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="ss">confidence</span><span class="p">:</span><span class="w"> </span><span class="mi">0</span><span class="o">.</span><span class="mi">9</span><span class="p">,</span><span class="w"> </span><span class="ss">type</span><span class="p">:</span><span class="w"> </span><span class="s2">"architectural"</span><span class="w"> </span><span class="p">})</span>
+<div class="language-ruby highlight"><pre><span></span><code><span id="__span-22-1"><a id="__codelineno-22-1" name="__codelineno-22-1" href="#__codelineno-22-1"></a><span class="n">memories</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">htm</span><span class="o">.</span><span class="n">recall</span><span class="p">(</span><span class="s2">"preferences"</span><span class="p">,</span><span class="w"> </span><span class="ss">metadata</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="ss">source</span><span class="p">:</span><span class="w"> </span><span class="s2">"user"</span><span class="w"> </span><span class="p">})</span>
+</span><span id="__span-22-2"><a id="__codelineno-22-2" name="__codelineno-22-2" href="#__codelineno-22-2"></a><span class="n">memories</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">htm</span><span class="o">.</span><span class="n">recall</span><span class="p">(</span><span class="s2">"decisions"</span><span class="p">,</span><span class="w"> </span><span class="ss">metadata</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="ss">type</span><span class="p">:</span><span class="w"> </span><span class="s2">"architectural"</span><span class="w"> </span><span class="p">})</span>
 </span></code></pre></div></p>
-<h3 id="remembercontent-tags-metadata"><code>remember(content, tags: [], metadata: {})</code> <a id="method-i-remember"></a> <a id="remember-instance_method"></a><a class="headerlink" href="#remembercontent-tags-metadata" title="Permanent link">&para;</a></h3>
+<p><strong><a class="magiclink magiclink-github magiclink-mention" href="https://github.com/example" title="GitHub User: example">@example</a> Direct evidence only</strong>
+<div class="language-ruby highlight"><pre><span></span><code><span id="__span-23-1"><a id="__codelineno-23-1" name="__codelineno-23-1" href="#__codelineno-23-1"></a><span class="n">htm</span><span class="o">.</span><span class="n">recall</span><span class="p">(</span><span class="s2">"Alice"</span><span class="p">,</span><span class="w"> </span><span class="ss">status</span><span class="p">:</span><span class="w"> </span><span class="o">%</span><span class="n">i</span><span class="o">[</span><span class="n">asserted</span><span class="w"> </span><span class="n">extracted</span><span class="o">]</span><span class="p">,</span><span class="w"> </span><span class="ss">min_confidence</span><span class="p">:</span><span class="w"> </span><span class="mi">0</span><span class="o">.</span><span class="mi">8</span><span class="p">)</span>
+</span></code></pre></div></p>
+<h3 id="remembercontent-tags-metadata-occurred_at-nil-occurred_until-nil-valid_from-nil-valid_until-nil-supersedes-nil-reason-nil-transition-nil-status-asserted-confidence-nil-evidence-nil"><code>remember(content, tags: [], metadata: {}, occurred_at: nil, occurred_until: nil, valid_from: nil, valid_until: nil, supersedes: nil, reason: nil, transition: nil, status: :asserted, confidence: nil, evidence: nil)</code> <a id="method-i-remember"></a> <a id="remember-instance_method"></a><a class="headerlink" href="#remembercontent-tags-metadata-occurred_at-nil-occurred_until-nil-valid_from-nil-valid_until-nil-supersedes-nil-reason-nil-transition-nil-status-asserted-confidence-nil-evidence-nil" title="Permanent link">&para;</a></h3>
 <p>Remember new information</p>
 <p>Stores content in long-term memory and adds it to working memory. Embeddings
 and hierarchical tags are automatically extracted by LLM in the background.
 - <strong><code>@param</code></strong> <code>content</code> [String] The information to remember (required, cannot be nil or empty)
 - <strong><code>@param</code></strong> <code>tags</code> [Array<String>] Manual tags to assign (optional, in addition to auto-extracted tags)
-- <strong><code>@raise</code></strong> [ValidationError] If content is nil, empty, or exceeds maximum size
+- <strong><code>@param</code></strong> <code>metadata</code> [Hash] Arbitrary JSONB metadata
+- <strong><code>@param</code></strong> <code>occurred_at</code> [Time, Date, String, nil] When the remembered event happened
+(ISO8601 or natural language). Without it, HTM infers one from the content
+("yesterday", "3 days ago", "March 3, 2025") when event_time.infer is on,
+else uses the recording time.
+- <strong><code>@param</code></strong> <code>occurred_until</code> [Time, Date, String, nil] End of the event, for a span
+- <strong><code>@param</code></strong> <code>valid_from</code> [Time, Date, String, nil] When the stated state became true
+(default: occurred_at)
+- <strong><code>@param</code></strong> <code>valid_until</code> [Time, Date, String, nil] When the stated state stopped being true
+- <strong><code>@param</code></strong> <code>supersedes</code> [Integer, Array<Integer>, nil] Active node(s) this memory replaces. Each
+is retired (soft-deleted, its validity closed) and linked in the timeline, in the same
+transaction as the new node.
+- <strong><code>@param</code></strong> <code>reason</code> [String, nil] Why the superseded memories are wrong now
+- <strong><code>@param</code></strong> <code>transition</code> [String, Symbol, nil] Kind of change: removed, restored or changed
+- <strong><code>@param</code></strong> <code>status</code> [String, Symbol] How the content is known: asserted (default), extracted,
+inferred or hypothesis. Applies to a new node only.
+- <strong><code>@param</code></strong> <code>confidence</code> [Float, nil] Confidence in the content, 0.0 to 1.0. Applies to a new node only.
+- <strong><code>@param</code></strong> <code>evidence</code> [Integer, Array<Integer>, nil] Node(s) the content rests on; each is linked
+derived_from (also when the content was already stored)
+- <strong><code>@raise</code></strong> [ValidationError] If content is nil, empty, or exceeds maximum size, a
+superseded id is not an active node, an evidence id is unknown, or the status
+or confidence is invalid
 - <strong><code>@return</code></strong> [Integer] Database ID of the memory node</p>
 <p><strong><a class="magiclink magiclink-github magiclink-mention" href="https://github.com/example" title="GitHub User: example">@example</a> Remember with source</strong>
-<div class="language-ruby highlight"><pre><span></span><code><span id="__span-19-1"><a id="__codelineno-19-1" name="__codelineno-19-1" href="#__codelineno-19-1"></a><span class="n">node_id</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">htm</span><span class="o">.</span><span class="n">remember</span><span class="p">(</span><span class="s2">"PostgreSQL is great for HTM"</span><span class="p">)</span>
+<div class="language-ruby highlight"><pre><span></span><code><span id="__span-24-1"><a id="__codelineno-24-1" name="__codelineno-24-1" href="#__codelineno-24-1"></a><span class="n">node_id</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">htm</span><span class="o">.</span><span class="n">remember</span><span class="p">(</span><span class="s2">"PostgreSQL is great for HTM"</span><span class="p">)</span>
 </span></code></pre></div></p>
 <p><strong><a class="magiclink magiclink-github magiclink-mention" href="https://github.com/example" title="GitHub User: example">@example</a> Remember with manual tags</strong>
-<div class="language-ruby highlight"><pre><span></span><code><span id="__span-20-1"><a id="__codelineno-20-1" name="__codelineno-20-1" href="#__codelineno-20-1"></a><span class="n">node_id</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">htm</span><span class="o">.</span><span class="n">remember</span><span class="p">(</span><span class="s2">"Time-series data"</span><span class="p">,</span><span class="w"> </span><span class="ss">tags</span><span class="p">:</span><span class="w"> </span><span class="o">[</span><span class="s2">"database:timescaledb"</span><span class="o">]</span><span class="p">)</span>
+<div class="language-ruby highlight"><pre><span></span><code><span id="__span-25-1"><a id="__codelineno-25-1" name="__codelineno-25-1" href="#__codelineno-25-1"></a><span class="n">node_id</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">htm</span><span class="o">.</span><span class="n">remember</span><span class="p">(</span><span class="s2">"Time-series data"</span><span class="p">,</span><span class="w"> </span><span class="ss">tags</span><span class="p">:</span><span class="w"> </span><span class="o">[</span><span class="s2">"database:timescaledb"</span><span class="o">]</span><span class="p">)</span>
 </span></code></pre></div></p>
 <p><strong><a class="magiclink magiclink-github magiclink-mention" href="https://github.com/example" title="GitHub User: example">@example</a> Remember with metadata</strong>
-<div class="language-ruby highlight"><pre><span></span><code><span id="__span-21-1"><a id="__codelineno-21-1" name="__codelineno-21-1" href="#__codelineno-21-1"></a><span class="n">node_id</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">htm</span><span class="o">.</span><span class="n">remember</span><span class="p">(</span><span class="s2">"User prefers dark mode"</span><span class="p">,</span><span class="w"> </span><span class="ss">metadata</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="ss">source</span><span class="p">:</span><span class="w"> </span><span class="s2">"user"</span><span class="p">,</span><span class="w"> </span><span class="ss">confidence</span><span class="p">:</span><span class="w"> </span><span class="mi">0</span><span class="o">.</span><span class="mi">95</span><span class="w"> </span><span class="p">})</span>
+<div class="language-ruby highlight"><pre><span></span><code><span id="__span-26-1"><a id="__codelineno-26-1" name="__codelineno-26-1" href="#__codelineno-26-1"></a><span class="n">node_id</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">htm</span><span class="o">.</span><span class="n">remember</span><span class="p">(</span><span class="s2">"User prefers dark mode"</span><span class="p">,</span><span class="w"> </span><span class="ss">metadata</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="ss">source</span><span class="p">:</span><span class="w"> </span><span class="s2">"user"</span><span class="p">,</span><span class="w"> </span><span class="ss">confidence</span><span class="p">:</span><span class="w"> </span><span class="mi">0</span><span class="o">.</span><span class="mi">95</span><span class="w"> </span><span class="p">})</span>
+</span></code></pre></div></p>
+<p><strong><a class="magiclink magiclink-github magiclink-mention" href="https://github.com/example" title="GitHub User: example">@example</a> Remember something that happened earlier</strong>
+<div class="language-ruby highlight"><pre><span></span><code><span id="__span-27-1"><a id="__codelineno-27-1" name="__codelineno-27-1" href="#__codelineno-27-1"></a><span class="n">htm</span><span class="o">.</span><span class="n">remember</span><span class="p">(</span><span class="s2">"Deployed v2 to production"</span><span class="p">,</span><span class="w"> </span><span class="ss">occurred_at</span><span class="p">:</span><span class="w"> </span><span class="s2">"2026-03-03"</span><span class="p">)</span>
+</span><span id="__span-27-2"><a id="__codelineno-27-2" name="__codelineno-27-2" href="#__codelineno-27-2"></a><span class="n">htm</span><span class="o">.</span><span class="n">remember</span><span class="p">(</span><span class="s2">"Alice moved to Berlin"</span><span class="p">,</span><span class="w"> </span><span class="ss">valid_from</span><span class="p">:</span><span class="w"> </span><span class="s2">"2025-06-01"</span><span class="p">)</span>
+</span></code></pre></div></p>
+<p><strong><a class="magiclink magiclink-github magiclink-mention" href="https://github.com/example" title="GitHub User: example">@example</a> Replace an outdated memory, keeping it in the timeline</strong>
+<div class="language-ruby highlight"><pre><span></span><code><span id="__span-28-1"><a id="__codelineno-28-1" name="__codelineno-28-1" href="#__codelineno-28-1"></a><span class="n">htm</span><span class="o">.</span><span class="n">remember</span><span class="p">(</span><span class="s2">"The API rate limit is 500 req/min"</span><span class="p">,</span><span class="w"> </span><span class="ss">supersedes</span><span class="p">:</span><span class="w"> </span><span class="mi">42</span><span class="p">,</span>
+</span><span id="__span-28-2"><a id="__codelineno-28-2" name="__codelineno-28-2" href="#__codelineno-28-2"></a><span class="w">             </span><span class="ss">reason</span><span class="p">:</span><span class="w"> </span><span class="s2">"limit lowered"</span><span class="p">,</span><span class="w"> </span><span class="ss">transition</span><span class="p">:</span><span class="w"> </span><span class="ss">:changed</span><span class="p">)</span>
+</span></code></pre></div></p>
+<p><strong><a class="magiclink magiclink-github magiclink-mention" href="https://github.com/example" title="GitHub User: example">@example</a> Record a conclusion and what it rests on</strong>
+<div class="language-ruby highlight"><pre><span></span><code><span id="__span-29-1"><a id="__codelineno-29-1" name="__codelineno-29-1" href="#__codelineno-29-1"></a><span class="n">htm</span><span class="o">.</span><span class="n">remember</span><span class="p">(</span><span class="s2">"Alice probably moved to Berlin"</span><span class="p">,</span><span class="w"> </span><span class="ss">status</span><span class="p">:</span><span class="w"> </span><span class="ss">:inferred</span><span class="p">,</span><span class="w"> </span><span class="ss">confidence</span><span class="p">:</span><span class="w"> </span><span class="mi">0</span><span class="o">.</span><span class="mi">6</span><span class="p">,</span><span class="w"> </span><span class="ss">evidence</span><span class="p">:</span><span class="w"> </span><span class="o">[</span><span class="mi">12</span><span class="p">,</span><span class="w"> </span><span class="mi">15</span><span class="o">]</span><span class="p">)</span>
 </span></code></pre></div></p>
 <h3 id="restorenode_id"><code>restore(node_id)</code> <a id="method-i-restore"></a> <a id="restore-instance_method"></a><a class="headerlink" href="#restorenode_id" title="Permanent link">&para;</a></h3>
 <p>Restore a soft-deleted memory node
@@ -8681,8 +8942,25 @@ and hierarchical tags are automatically extracted by LLM in the background.
 - <strong><code>@raise</code></strong> [HTM::NotFoundError] if node doesn't exist or isn't deleted
 - <strong><code>@return</code></strong> [Boolean] true if restored</p>
 <p><strong><code>@example</code></strong>
-<div class="language-ruby highlight"><pre><span></span><code><span id="__span-22-1"><a id="__codelineno-22-1" name="__codelineno-22-1" href="#__codelineno-22-1"></a><span class="n">htm</span><span class="o">.</span><span class="n">forget</span><span class="p">(</span><span class="n">node_id</span><span class="p">)</span><span class="w">        </span><span class="c1"># Soft delete</span>
-</span><span id="__span-22-2"><a id="__codelineno-22-2" name="__codelineno-22-2" href="#__codelineno-22-2"></a><span class="n">htm</span><span class="o">.</span><span class="n">restore</span><span class="p">(</span><span class="n">node_id</span><span class="p">)</span><span class="w">       </span><span class="c1"># Bring it back</span>
+<div class="language-ruby highlight"><pre><span></span><code><span id="__span-30-1"><a id="__codelineno-30-1" name="__codelineno-30-1" href="#__codelineno-30-1"></a><span class="n">htm</span><span class="o">.</span><span class="n">forget</span><span class="p">(</span><span class="n">node_id</span><span class="p">)</span><span class="w">        </span><span class="c1"># Soft delete</span>
+</span><span id="__span-30-2"><a id="__codelineno-30-2" name="__codelineno-30-2" href="#__codelineno-30-2"></a><span class="n">htm</span><span class="o">.</span><span class="n">restore</span><span class="p">(</span><span class="n">node_id</span><span class="p">)</span><span class="w">       </span><span class="c1"># Bring it back</span>
+</span></code></pre></div></p>
+<h3 id="timelinesubject-strategy-fulltext-limit-5-max_depth-htmtimelinemax_depth"><code>timeline(subject, strategy: :fulltext, limit: 5, max_depth: HTM::Timeline::MAX_DEPTH)</code> <a id="method-i-timeline"></a> <a id="timeline-instance_method"></a><a class="headerlink" href="#timelinesubject-strategy-fulltext-limit-5-max_depth-htmtimelinemax_depth" title="Permanent link">&para;</a></h3>
+<p>The history of a memory: the states it went through and the changes
+(supersede, merge, archive) between them, oldest first
+- <strong><code>@param</code></strong> <code>subject</code> [Integer, String] a node id (any node in the history,
+retired or not) or a query whose top matches seed the histories
+- <strong><code>@param</code></strong> <code>strategy</code> [Symbol] search strategy for a query (:fulltext, :vector, :hybrid)
+- <strong><code>@param</code></strong> <code>limit</code> [Integer] matches to seed from for a query
+- <strong><code>@param</code></strong> <code>max_depth</code> [Integer] links to follow at most from each seed
+- <strong><code>@raise</code></strong> [ValidationError] for an empty subject or an invalid option
+- <strong><code>@raise</code></strong> [NotFoundError] for an unknown node id
+- <strong><code>@return</code></strong> [Array<Hash>] one { node_ids:, entries: } per distinct history;
+entries are the states and transitions described in HTM::Timeline</p>
+<p><strong><code>@example</code></strong>
+<div class="language-ruby highlight"><pre><span></span><code><span id="__span-31-1"><a id="__codelineno-31-1" name="__codelineno-31-1" href="#__codelineno-31-1"></a><span class="n">htm</span><span class="o">.</span><span class="n">timeline</span><span class="p">(</span><span class="s2">"where does Alice live"</span><span class="p">)</span><span class="o">.</span><span class="n">first</span><span class="o">[</span><span class="ss">:entries</span><span class="o">].</span><span class="n">each</span><span class="w"> </span><span class="k">do</span><span class="w"> </span><span class="o">|</span><span class="n">entry</span><span class="o">|</span>
+</span><span id="__span-31-2"><a id="__codelineno-31-2" name="__codelineno-31-2" href="#__codelineno-31-2"></a><span class="w">  </span><span class="nb">puts</span><span class="w"> </span><span class="n">entry</span><span class="o">[</span><span class="ss">:type</span><span class="o">]</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="s1">'state'</span><span class="w"> </span><span class="p">?</span><span class="w"> </span><span class="n">entry</span><span class="o">[</span><span class="ss">:content</span><span class="o">]</span><span class="w"> </span><span class="p">:</span><span class="w"> </span><span class="s2">"-- </span><span class="si">#{</span><span class="n">entry</span><span class="o">[</span><span class="ss">:transition</span><span class="o">]</span><span class="si">}</span><span class="s2">: </span><span class="si">#{</span><span class="n">entry</span><span class="o">[</span><span class="ss">:reason</span><span class="o">]</span><span class="si">}</span><span class="s2">"</span>
+</span><span id="__span-31-3"><a id="__codelineno-31-3" name="__codelineno-31-3" href="#__codelineno-31-3"></a><span class="k">end</span>
 </span></code></pre></div></p>
 <h3 id="unload_filefile_path"><code>unload_file(file_path)</code> <a id="method-i-unload_file"></a> <a id="unload_file-instance_method"></a><a class="headerlink" href="#unload_filefile_path" title="Permanent link">&para;</a></h3>
 <p>Unload a file (soft-delete all its chunks and remove source record in one
@@ -8690,8 +8968,8 @@ transaction)
 - <strong><code>@param</code></strong> <code>file_path</code> [String] Path to the source file
 - <strong><code>@return</code></strong> [Integer] Number of nodes soft-deleted</p>
 <p><strong><code>@example</code></strong>
-<div class="language-ruby highlight"><pre><span></span><code><span id="__span-23-1"><a id="__codelineno-23-1" name="__codelineno-23-1" href="#__codelineno-23-1"></a><span class="n">count</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">htm</span><span class="o">.</span><span class="n">unload_file</span><span class="p">(</span><span class="s1">'/path/to/doc.md'</span><span class="p">)</span>
-</span><span id="__span-23-2"><a id="__codelineno-23-2" name="__codelineno-23-2" href="#__codelineno-23-2"></a><span class="nb">puts</span><span class="w"> </span><span class="s2">"Unloaded </span><span class="si">#{</span><span class="n">count</span><span class="si">}</span><span class="s2"> chunks"</span>
+<div class="language-ruby highlight"><pre><span></span><code><span id="__span-32-1"><a id="__codelineno-32-1" name="__codelineno-32-1" href="#__codelineno-32-1"></a><span class="n">count</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">htm</span><span class="o">.</span><span class="n">unload_file</span><span class="p">(</span><span class="s1">'/path/to/doc.md'</span><span class="p">)</span>
+</span><span id="__span-32-2"><a id="__codelineno-32-2" name="__codelineno-32-2" href="#__codelineno-32-2"></a><span class="nb">puts</span><span class="w"> </span><span class="s2">"Unloaded </span><span class="si">#{</span><span class="n">count</span><span class="si">}</span><span class="s2"> chunks"</span>
 </span></code></pre></div></p>
 
 

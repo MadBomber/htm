@@ -882,6 +882,10 @@
       
         
       
+        
+      
+        
+      
     
     
     
@@ -1052,6 +1056,62 @@
     
   
     Event Time
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/timeline/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Memory Timelines
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/epistemic-status/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Epistemic Status
   
 
     
@@ -7725,7 +7785,7 @@
 
 <h1 id="nodes">nodes<a class="headerlink" href="#nodes" title="Permanent link">&para;</a></h1>
 <p>Core memory storage for conversation messages and context</p>
-<p><strong>Kind:</strong> table · <strong>Primary key:</strong> id · <strong>Rows:</strong> ~9,082 (estimate) · <strong>Size:</strong> 174.8 MB</p>
+<p><strong>Kind:</strong> table · <strong>Primary key:</strong> id · <strong>Rows:</strong> ~9,082 (estimate) · <strong>Size:</strong> 175.9 MB</p>
 <h2 id="relations">Relations<a class="headerlink" href="#relations" title="Permanent link">&para;</a></h2>
 <p><strong>References:</strong></p>
 <ul>
@@ -7733,6 +7793,8 @@
 </ul>
 <p><strong>Referenced by:</strong></p>
 <ul>
+<li><a href="../node_links/">node_links</a> via <code>from_node_id</code></li>
+<li><a href="../node_links/">node_links</a> via <code>to_node_id</code></li>
 <li><a href="../node_relationships/">node_relationships</a> via <code>source_id</code></li>
 <li><a href="../node_relationships/">node_relationships</a> via <code>target_id</code></li>
 <li><a href="../node_tags/">node_tags</a> via <code>node_id</code></li>
@@ -7905,6 +7967,22 @@
 <td></td>
 <td>Origin of occurred_at: recorded, stated, inferred, derived, frontmatter, file</td>
 </tr>
+<tr>
+<td>epistemic_status</td>
+<td>text</td>
+<td>NO</td>
+<td>asserted</td>
+<td></td>
+<td>How the content is known: asserted, extracted, inferred or hypothesis</td>
+</tr>
+<tr>
+<td>confidence</td>
+<td>real</td>
+<td>YES</td>
+<td></td>
+<td></td>
+<td>Optional confidence in the content, 0.0 to 1.0 (NULL when unrated)</td>
+</tr>
 </tbody>
 </table>
 <h2 id="indexes">Indexes<a class="headerlink" href="#indexes" title="Permanent link">&para;</a></h2>
@@ -7952,7 +8030,7 @@
 <td>content_hash</td>
 <td>YES</td>
 <td>btree</td>
-<td></td>
+<td><code>(deleted_at IS NULL)</code></td>
 </tr>
 <tr>
 <td>idx_nodes_content_trgm</td>
@@ -7980,6 +8058,13 @@
 <td>embedding</td>
 <td></td>
 <td>hnsw</td>
+<td></td>
+</tr>
+<tr>
+<td>idx_nodes_epistemic_status</td>
+<td>epistemic_status</td>
+<td></td>
+<td>btree</td>
 <td></td>
 </tr>
 <tr>
@@ -8073,6 +8158,18 @@
 </thead>
 <tbody>
 <tr>
+<td><a href="../node_links/">node_links</a></td>
+<td>from_node_id</td>
+<td>cascade</td>
+<td>fk_node_links_from</td>
+</tr>
+<tr>
+<td><a href="../node_links/">node_links</a></td>
+<td>to_node_id</td>
+<td>cascade</td>
+<td>fk_node_links_to</td>
+</tr>
+<tr>
 <td><a href="../node_relationships/">node_relationships</a></td>
 <td>source_id</td>
 <td>cascade</td>
@@ -8123,6 +8220,14 @@
 <td>chk_nodes_occurred_span</td>
 <td><code>occurred_until IS NULL OR occurred_until &gt;= occurred_at</code></td>
 </tr>
+<tr>
+<td>chk_nodes_epistemic_status</td>
+<td><code>epistemic_status = ANY (ARRAY['asserted'::text, 'extracted'::text, 'inferred'::text, 'hypothesis'::text])</code></td>
+</tr>
+<tr>
+<td>chk_nodes_confidence</td>
+<td><code>confidence IS NULL OR confidence &gt;= 0::double precision AND confidence &lt;= 1::double precision</code></td>
+</tr>
 </tbody>
 </table>
 <h2 id="triggers">Triggers<a class="headerlink" href="#triggers" title="Permanent link">&para;</a></h2>
@@ -8171,6 +8276,16 @@
 <td>00012</td>
 <td><a href="../../db/migrate/00012_add_event_time_to_nodes.rb">add_event_time_to_nodes</a></td>
 <td><code>add_index occurred_at</code>, <code>add_index valid_until</code>, <code>ALTER TABLE (SQL)</code></td>
+</tr>
+<tr>
+<td>00013</td>
+<td><a href="../../db/migrate/00013_create_node_links.rb">create_node_links</a></td>
+<td><code>UPDATE (SQL)</code></td>
+</tr>
+<tr>
+<td>00014</td>
+<td><a href="../../db/migrate/00014_add_epistemic_status.rb">add_epistemic_status</a></td>
+<td><code>add_index epistemic_status</code>, <code>UPDATE (SQL)</code></td>
 </tr>
 </tbody>
 </table>

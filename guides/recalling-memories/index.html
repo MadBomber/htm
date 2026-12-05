@@ -882,6 +882,10 @@
       
         
       
+        
+      
+        
+      
     
     
     
@@ -1052,6 +1056,62 @@
     
   
     Event Time
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../timeline/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Memory Timelines
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../epistemic-status/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Epistemic Status
   
 
     
@@ -8607,6 +8667,8 @@
 </span><span id="__span-1-3"><a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a><span class="n">htm</span><span class="o">.</span><span class="n">recall</span><span class="p">(</span><span class="s2">"where does Alice live"</span><span class="p">,</span><span class="w"> </span><span class="ss">as_of</span><span class="p">:</span><span class="w"> </span><span class="s2">"2024-12-31"</span><span class="p">)</span><span class="w">             </span><span class="c1"># true at the end of 2024</span>
 </span></code></pre></div>
 <p>See <a href="../event-time/">Event Time</a>.</p>
+<p>Superseded, merged and archived states are left out of results. Pass <code>include_history: true</code> to follow each result with the earlier states it replaced, each prefixed with a note such as <code>(superseded by #41 on 2026-03-03, changed: moved)</code>, or call <code>htm.timeline(id_or_query)</code> for the full history. See <a href="../timeline/">Memory Timelines</a>.</p>
+<p><code>status:</code> keeps only memories known certain ways (<code>status: [:asserted, :extracted]</code> keeps direct evidence), and <code>min_confidence:</code> drops less confident ones. Raw rows carry <code>epistemic_status</code>, <code>confidence</code>, <code>evidence</code> and <code>conflicts</code>. <code>htm.first_mention(topic)</code> says when something was first mentioned and whether memory can establish it. See <a href="../epistemic-status/">Epistemic Status</a>.</p>
 <h3 id="natural-language-timeframes">Natural Language Timeframes<a class="headerlink" href="#natural-language-timeframes" title="Permanent link">&para;</a></h3>
 <div class="language-ruby highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="c1"># Last 24 hours (default if unparseable)</span>
 </span><span id="__span-2-2"><a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a><span class="n">htm</span><span class="o">.</span><span class="n">recall</span><span class="p">(</span><span class="s2">"..."</span><span class="p">,</span><span class="w"> </span><span class="ss">timeframe</span><span class="p">:</span><span class="w"> </span><span class="s2">"today"</span><span class="p">)</span>

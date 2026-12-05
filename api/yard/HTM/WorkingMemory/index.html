@@ -882,6 +882,10 @@
       
         
       
+        
+      
+        
+      
     
     
     
@@ -1052,6 +1056,62 @@
     
   
     Event Time
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../../guides/timeline/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Memory Timelines
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../../guides/epistemic-status/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Epistemic Status
   
 
     
@@ -3248,6 +3308,39 @@
   
 </li>
         
+          <li class="md-nav__item">
+  <a href="#knowledge_labelskeys" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        knowledge_labels(keys)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#restorable_entriesrobot_id" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        restorable_entries(robot_id)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#retirement_noteskeys" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        retirement_notes(keys)
+      
+    </span>
+  </a>
+  
+</li>
+        
       </ul>
     </nav>
   
@@ -3391,6 +3484,17 @@
     <span class="md-ellipsis">
       
         remove_from_sync(node_id)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#restorerobot_id" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        restore(robot_id)
       
     </span>
   </a>
@@ -7803,6 +7907,39 @@
   
 </li>
         
+          <li class="md-nav__item">
+  <a href="#knowledge_labelskeys" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        knowledge_labels(keys)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#restorable_entriesrobot_id" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        restorable_entries(robot_id)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#retirement_noteskeys" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        retirement_notes(keys)
+      
+    </span>
+  </a>
+  
+</li>
+        
       </ul>
     </nav>
   
@@ -7946,6 +8083,17 @@
     <span class="md-ellipsis">
       
         remove_from_sync(node_id)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#restorerobot_id" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        restore(robot_id)
       
     </span>
   </a>
@@ -8123,6 +8271,21 @@ first entry that would exceed it.
 - <strong><code>@param</code></strong> <code>entries</code> [Array<Entry>] Ordered entries
 - <strong><code>@param</code></strong> <code>budget</code> [Integer] Maximum total tokens
 - <strong><code>@return</code></strong> [Array<String>] Entry values</p>
+<h3 id="knowledge_labelskeys"><code>knowledge_labels(keys)</code> <a id="method-c-knowledge_labels"></a> <a id="knowledge_labels-class_method"></a><a class="headerlink" href="#knowledge_labelskeys" title="Permanent link">&para;</a></h3>
+<p>Epistemic labels for the nodes among <code>keys</code> (node ids); empty when there are
+none or the database cannot be read
+- <strong><code>@param</code></strong> <code>keys</code> [Array] working memory keys
+- <strong><code>@return</code></strong> [Hash{Integer =&gt; String}]</p>
+<h3 id="restorable_entriesrobot_id"><code>restorable_entries(robot_id)</code> <a id="method-c-restorable_entries"></a> <a id="restorable_entries-class_method"></a><a class="headerlink" href="#restorable_entriesrobot_id" title="Permanent link">&para;</a></h3>
+<p>The nodes a robot's working memory held, as add_from_sync arguments, least
+recently remembered first
+- <strong><code>@param</code></strong> <code>robot_id</code> [Integer]
+- <strong><code>@return</code></strong> [Array<Hash>] { id:, content:, token_count:, created_at: }</p>
+<h3 id="retirement_noteskeys"><code>retirement_notes(keys)</code> <a id="method-c-retirement_notes"></a> <a id="retirement_notes-class_method"></a><a class="headerlink" href="#retirement_noteskeys" title="Permanent link">&para;</a></h3>
+<p>Timeline notes for the retired nodes among <code>keys</code> (node ids); empty when there
+are none or the database cannot be read
+- <strong><code>@param</code></strong> <code>keys</code> [Array] working memory keys
+- <strong><code>@return</code></strong> [Hash{Integer =&gt; String}]</p>
 <h2 id="public-instance-methods">Public Instance Methods<a class="headerlink" href="#public-instance-methods" title="Permanent link">&para;</a></h2>
 <h3 id="addkey-value-token_count-access_count-0"><code>add(key, value, token_count:, access_count: 0)</code> <a id="method-i-add"></a> <a id="add-instance_method"></a><a class="headerlink" href="#addkey-value-token_count-access_count-0" title="Permanent link">&para;</a></h3>
 <p>Add a node to working memory
@@ -8153,7 +8316,12 @@ trigger notifications to avoid infinite loops.
 - :frequent - Most frequently accessed (LFU)
 - :balanced - Combines frequency × recency
 - <strong><code>@param</code></strong> <code>max_tokens</code> [Integer] Optional token limit (default: this memory's limit)
-- <strong><code>@return</code></strong> [String] Assembled context</p>
+- <strong><code>@return</code></strong> [String] Assembled context. Each node is prefixed with how it
+is known and when, e.g. "[stated 2026-11-21]" or
+"[inferred from <a class="magiclink magiclink-github magiclink-issue" href="https://github.com/madbomber/htm/issues/88" title="GitHub Issue: madbomber/htm #88">#88</a>, 2026-11-22, confidence 0.60]" (see
+HTM::Epistemics.labels). A node retired since it entered working
+memory (superseded, merged, archived) also gets a note saying so,
+e.g. "(superseded by <a class="magiclink magiclink-github magiclink-issue" href="https://github.com/madbomber/htm/issues/41" title="GitHub Issue: madbomber/htm #41">#41</a> on 2026-03-03: moved)".</p>
 <h3 id="clear"><code>clear()</code> <a id="method-i-clear"></a> <a id="clear-instance_method"></a><a class="headerlink" href="#clear" title="Permanent link">&para;</a></h3>
 <p>Clear all nodes from working memory
 - <strong><code>@return</code></strong> [void]</p>
@@ -8187,6 +8355,13 @@ combining access count and time since last access into one score.
 <p>Called by RobotGroup when another robot evicts from working memory.
 - <strong><code>@param</code></strong> <code>node_id</code> [Integer] Node database ID
 - <strong><code>@return</code></strong> [void]</p>
+<h3 id="restorerobot_id"><code>restore(robot_id)</code> <a id="method-i-restore"></a> <a id="restore-instance_method"></a><a class="headerlink" href="#restorerobot_id" title="Permanent link">&para;</a></h3>
+<p>Refill from the database: the nodes it marks as in <code>robot_id</code>'s working
+memory, oldest first, while they fit the token budget. A new process (the MCP
+server, the command line) calls this to pick up the context a robot built up
+earlier.
+- <strong><code>@param</code></strong> <code>robot_id</code> [Integer]
+- <strong><code>@return</code></strong> [Integer] nodes now in working memory</p>
 <h3 id="token_count"><code>token_count()</code> <a id="method-i-token_count"></a> <a id="token_count-instance_method"></a><a class="headerlink" href="#token_count" title="Permanent link">&para;</a></h3>
 <p>Get current token count
 - <strong><code>@return</code></strong> [Integer] Total tokens in working memory</p>

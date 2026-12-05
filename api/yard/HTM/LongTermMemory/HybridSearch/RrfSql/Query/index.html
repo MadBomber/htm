@@ -876,6 +876,10 @@
       
         
       
+        
+      
+        
+      
     
     
     
@@ -1046,6 +1050,62 @@
     
   
     Event Time
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../../../../../guides/timeline/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Memory Timelines
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../../../../../guides/epistemic-status/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Epistemic Status
   
 
     
@@ -7490,17 +7550,6 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
-  <a href="#candidate_ids_cte" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        candidate_ids_cte()
-      
-    </span>
-  </a>
-  
-</li>
-        
-          <li class="md-nav__item">
   <a href="#ctes" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -7633,10 +7682,10 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#vector_rerank_cte" class="md-nav__link">
+  <a href="#vector_candidates_cte" class="md-nav__link">
     <span class="md-ellipsis">
       
-        vector_rerank_cte()
+        vector_candidates_cte()
       
     </span>
   </a>
@@ -7709,7 +7758,7 @@
 <p>The query, including or leaving out CTEs by the components available:
 *   Always: fulltext (tsvector + trigram) candidates
 *   With tag_literals: tag candidates
-*   With embedding_literal: vector rerank of the candidate IDs</p>
+*   With embedding_literal: vector candidates (nearest neighbours)</p>
 <h2 id="attributes">Attributes<a class="headerlink" href="#attributes" title="Permanent link">&para;</a></h2>
 <h3 id="additional_sql-r"><code>additional_sql</code> [R] <a id="attribute-i-additional_sql"></a> <a id="additional_sql-instance_method"></a><a class="headerlink" href="#additional_sql-r" title="Permanent link">&para;</a></h3>
 <p>Extra WHERE conditions (no table alias)</p>
@@ -7726,10 +7775,6 @@
 <h3 id="tag_literals-r"><code>tag_literals</code> [R] <a id="attribute-i-tag_literals"></a> <a id="tag_literals-instance_method"></a><a class="headerlink" href="#tag_literals-r" title="Permanent link">&para;</a></h3>
 <p>Comma-separated SQL-escaped tag names (nil to skip tags)</p>
 <h2 id="public-instance-methods">Public Instance Methods<a class="headerlink" href="#public-instance-methods" title="Permanent link">&para;</a></h2>
-<h3 id="candidate_ids_cte"><code>candidate_ids_cte()</code> <a id="method-i-candidate_ids_cte"></a> <a id="candidate_ids_cte-instance_method"></a><a class="headerlink" href="#candidate_ids_cte" title="Permanent link">&para;</a></h3>
-<ul>
-<li><strong><code>@return</code></strong> [String] the all_candidate_ids CTE</li>
-</ul>
 <h3 id="ctes"><code>ctes()</code> <a id="method-i-ctes"></a> <a id="ctes-instance_method"></a><a class="headerlink" href="#ctes" title="Permanent link">&para;</a></h3>
 <ul>
 <li><strong><code>@return</code></strong> [Array<String>] the CTEs, in the order the query needs them</li>
@@ -7780,10 +7825,12 @@ else the first id that is not NULL</li>
 <ul>
 <li><strong><code>@return</code></strong> [String] Complete SQL query</li>
 </ul>
-<h3 id="vector_rerank_cte"><code>vector_rerank_cte()</code> <a id="method-i-vector_rerank_cte"></a> <a id="vector_rerank_cte-instance_method"></a><a class="headerlink" href="#vector_rerank_cte" title="Permanent link">&para;</a></h3>
-<ul>
-<li><strong><code>@return</code></strong> [String, nil] the vector_rerank CTE; nil without an embedding</li>
-</ul>
+<h3 id="vector_candidates_cte"><code>vector_candidates_cte()</code> <a id="method-i-vector_candidates_cte"></a> <a id="vector_candidates_cte-instance_method"></a><a class="headerlink" href="#vector_candidates_cte" title="Permanent link">&para;</a></h3>
+<p>The nearest neighbours of the query embedding across all nodes, independent of
+the fulltext and tag candidates. It has the same ORDER BY distance / LIMIT
+shape as the :vector strategy, so on a large table PostgreSQL can answer it
+from the HNSW index.
+- <strong><code>@return</code></strong> [String, nil] the vector_candidates CTE; nil without an embedding</p>
 
 
 

@@ -882,6 +882,10 @@
       
         
       
+        
+      
+        
+      
     
     
     
@@ -1052,6 +1056,62 @@
     
   
     Event Time
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../../guides/timeline/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Memory Timelines
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../../guides/epistemic-status/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Epistemic Status
   
 
     
@@ -6019,6 +6079,28 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
+  <a href="#default_pool_timeout" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        DEFAULT_POOL_TIMEOUT
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#default_statement_timeout" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        DEFAULT_STATEMENT_TIMEOUT
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#model_loading" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -6174,10 +6256,32 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#pool_timeoutconfig" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        pool_timeout(config)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#select_valuesql" class="md-nav__link">
     <span class="md-ellipsis">
       
         select_value(sql)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#session_sqlsconfig" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        session_sqls(config)
       
     </span>
   </a>
@@ -7654,6 +7758,28 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
+  <a href="#default_pool_timeout" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        DEFAULT_POOL_TIMEOUT
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#default_statement_timeout" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        DEFAULT_STATEMENT_TIMEOUT
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#model_loading" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -7809,10 +7935,32 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#pool_timeoutconfig" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        pool_timeout(config)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#select_valuesql" class="md-nav__link">
     <span class="md-ellipsis">
       
         select_value(sql)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#session_sqlsconfig" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        session_sqls(config)
       
     </span>
   </a>
@@ -7954,9 +8102,13 @@
 <p>Uses HTM::Config for database settings. Configuration can come from:
 *   Environment variables (HTM_DATABASE__URL, HTM_DATABASE__HOST, etc.)
 *   Programmatic configuration via HTM.configure</p>
-<p>Sequel is fiber-safe by design, making it ideal for async/fiber-based
-concurrency patterns used in HTM's job processing.</p>
+<p>Each fiber checks out its own pooled connection (the fiber_concurrency
+extension), so the fiber job backend can run jobs concurrently.</p>
 <h2 id="constants">Constants<a class="headerlink" href="#constants" title="Permanent link">&para;</a></h2>
+<h3 id="default_pool_timeout"><code>DEFAULT_POOL_TIMEOUT</code> <a id="constant-DEFAULT_POOL_TIMEOUT"></a> <a id="DEFAULT_POOL_TIMEOUT-constant"></a><a class="headerlink" href="#default_pool_timeout" title="Permanent link">&para;</a></h3>
+<p>Wait (ms) for a free pooled connection when database.timeout is not set</p>
+<h3 id="default_statement_timeout"><code>DEFAULT_STATEMENT_TIMEOUT</code> <a id="constant-DEFAULT_STATEMENT_TIMEOUT"></a> <a id="DEFAULT_STATEMENT_TIMEOUT-constant"></a><a class="headerlink" href="#default_statement_timeout" title="Permanent link">&para;</a></h3>
+<p>Statement timeout (ms) when database.statement_timeout is not set</p>
 <h3 id="model_loading"><code>MODEL_LOADING</code> <a id="constant-MODEL_LOADING"></a> <a id="MODEL_LOADING-constant"></a><a class="headerlink" href="#model_loading" title="Permanent link">&para;</a></h3>
 <p>What establish_connection! does with the models once connected, by its
 load_models: value. false leaves them unloaded (migrations on a fresh
@@ -7999,10 +8151,20 @@ loaded otherwise
 <h3 id="models_loadable"><code>models_loadable?()</code> <a id="method-c-models_loadable-3F"></a> <a id="models_loadable?-class_method"></a><a class="headerlink" href="#models_loadable" title="Permanent link">&para;</a></h3>
 <p>Check if models can be loaded (tables exist)
 - <strong><code>@return</code></strong> [Boolean]</p>
+<h3 id="pool_timeoutconfig"><code>pool_timeout(config)</code> <a id="method-c-pool_timeout"></a> <a id="pool_timeout-class_method"></a><a class="headerlink" href="#pool_timeoutconfig" title="Permanent link">&para;</a></h3>
+<p>Seconds to wait for a free pooled connection
+- <strong><code>@param</code></strong> <code>config</code> [Hash] Database configuration (timeout: in ms)
+- <strong><code>@return</code></strong> [Float]</p>
 <h3 id="select_valuesql"><code>select_value(sql)</code> <a id="method-c-select_value"></a> <a id="select_value-class_method"></a><a class="headerlink" href="#select_valuesql" title="Permanent link">&para;</a></h3>
 <p>Select a single value
 - <strong><code>@param</code></strong> <code>sql</code> [String] SQL query
 - <strong><code>@return</code></strong> [Object] The value</p>
+<h3 id="session_sqlsconfig"><code>session_sqls(config)</code> <a id="method-c-session_sqls"></a> <a id="session_sqls-class_method"></a><a class="headerlink" href="#session_sqlsconfig" title="Permanent link">&para;</a></h3>
+<p>Session settings every pooled connection runs as it opens. Sequel runs
+connect_sqls on each new connection, so the whole pool shares them; a SET
+through Database#run reaches only one connection.
+- <strong><code>@param</code></strong> <code>config</code> [Hash] Database configuration (statement_timeout: in ms)
+- <strong><code>@return</code></strong> [Array<String>] SQL statements</p>
 <h3 id="verify_extensions"><code>verify_extensions!()</code> <a id="method-c-verify_extensions-21"></a> <a id="verify_extensions!-class_method"></a><a class="headerlink" href="#verify_extensions" title="Permanent link">&para;</a></h3>
 <p>Verify required extensions are available
 - <strong><code>@raise</code></strong> [RuntimeError] if required extensions are missing

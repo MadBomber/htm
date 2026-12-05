@@ -876,6 +876,10 @@
       
         
       
+        
+      
+        
+      
     
     
     
@@ -1046,6 +1050,62 @@
     
   
     Event Time
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../../../guides/timeline/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Memory Timelines
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../../../guides/epistemic-status/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Epistemic Status
   
 
     
@@ -7578,17 +7638,6 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#parent_idmetadata" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        parent_id(metadata)
-      
-    </span>
-  </a>
-  
-</li>
-        
-          <li class="md-nav__item">
   <a href="#parent_rowsnodes-max_depth-5" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -7600,10 +7649,10 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#propositionmetadata" class="md-nav__link">
+  <a href="#propositionrow" class="md-nav__link">
     <span class="md-ellipsis">
       
-        proposition?(metadata)
+        proposition?(row)
       
     </span>
   </a>
@@ -7637,6 +7686,17 @@
     <span class="md-ellipsis">
       
         source_info(row)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#source_node_idsids" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        source_node_ids(ids)
       
     </span>
   </a>
@@ -7746,10 +7806,10 @@
 </tr>
 </tbody>
 </table>
-<p><code>htm tags graph</code>: write an interactive force-directed graph of the nodes
-under a tag prefix and the tag co-occurrence links between them
-(node_relationships, written by GenerateRelationshipsJob) as one HTML file.
-The data and d3 are embedded, so the file opens from disk.</p>
+<p><code>htm tags graph</code>: write an interactive force-directed graph of the nodes under
+a tag prefix and the tag co-occurrence links between them (node_relationships,
+written by GenerateRelationshipsJob) as one HTML file. The data and d3 are
+embedded, so the file opens from disk.</p>
 <p>Reading the database (graph_data) is kept apart from shaping the data (build,
 branch_of, source_of, source_info) and writing the page (render), so each can
 be tested on its own.</p>
@@ -7780,7 +7840,7 @@ nil) that most of its tags pass through
 <h3 id="buildrows-prefix-nil"><code>build(rows, prefix: nil)</code> <a id="method-c-build"></a> <a id="build-class_method"></a><a class="headerlink" href="#buildrows-prefix-nil" title="Permanent link">&para;</a></h3>
 <p>Shape the rows graph_data reads into the page's data
 - <strong><code>@param</code></strong> <code>rows</code> [Hash] graph_data's rows:
-- nodes [Array<Hash>] rows with :id, :content, :metadata, :source_id
+- nodes [Array<Hash>] rows with :id, :content, :source_id
 - tags [Hash{Integer =&gt; Array<String>}]
 - edges [Array<Array>] [source_id, target_id, weight]
 - parents [Hash{Integer =&gt; Hash}] see parent_rows
@@ -7804,14 +7864,14 @@ them
 - <strong><code>@return</code></strong> [Hash] { nodes:, tags:, edges:, sources:, parents: } as plain rows</p>
 <h3 id="graph_noderow-rows-source_rows-prefix"><code>graph_node(row, rows, source_rows, prefix)</code> <a id="method-c-graph_node"></a> <a id="graph_node-class_method"></a><a class="headerlink" href="#graph_noderow-rows-source_rows-prefix" title="Permanent link">&para;</a></h3>
 <p>One node as the page draws it
-- <strong><code>@param</code></strong> <code>row</code> [Hash] nodes row with :id, :content, :metadata
+- <strong><code>@param</code></strong> <code>row</code> [Hash] nodes row with :id, :content, :epistemic_status, :source_id
 - <strong><code>@param</code></strong> <code>rows</code> [Hash] graph_data's rows (for :tags and :parents)
 - <strong><code>@param</code></strong> <code>source_rows</code> [Hash{Integer =&gt; Hash}] file_sources rows by id
 - <strong><code>@param</code></strong> <code>prefix</code> [String, nil]
 - <strong><code>@return</code></strong> [Hash] { id:, c: content, p: proposition?, s: source id, b: branch, t: tags }</p>
 <h3 id="lineagerows"><code>lineage(rows)</code> <a id="method-c-lineage"></a> <a id="lineage-class_method"></a><a class="headerlink" href="#lineagerows" title="Permanent link">&para;</a></h3>
 <ul>
-<li><strong><code>@param</code></strong> <code>rows</code> [Array<Hash>] node rows with :id, :metadata, :source_id</li>
+<li><strong><code>@param</code></strong> <code>rows</code> [Array<Hash>] node rows with :id, :source_id</li>
 <li><strong><code>@return</code></strong> [Hash{Integer =&gt; Hash}] id =&gt; { source_id:, parent: } for each row</li>
 </ul>
 <h3 id="missing_parentslinks-known"><code>missing_parents(links, known)</code> <a id="method-c-missing_parents"></a> <a id="missing_parents-class_method"></a><a class="headerlink" href="#missing_parentslinks-known" title="Permanent link">&para;</a></h3>
@@ -7824,20 +7884,16 @@ them
 <ul>
 <li><strong><code>@return</code></strong> [Hash{Integer =&gt; Array<String>}] live tag names per node id</li>
 </ul>
-<h3 id="parent_idmetadata"><code>parent_id(metadata)</code> <a id="method-c-parent_id"></a> <a id="parent_id-class_method"></a><a class="headerlink" href="#parent_idmetadata" title="Permanent link">&para;</a></h3>
-<ul>
-<li><strong><code>@return</code></strong> [Integer, nil] the source_node_id a proposition's metadata names</li>
-</ul>
 <h3 id="parent_rowsnodes-max_depth-5"><code>parent_rows(nodes, max_depth: 5)</code> <a id="method-c-parent_rows"></a> <a id="parent_rows-class_method"></a><a class="headerlink" href="#parent_rowsnodes-max_depth-5" title="Permanent link">&para;</a></h3>
 <p>The source_id and parent of each node a proposition descends from that is not
 itself in the graph, so propositions find their file
-- <strong><code>@param</code></strong> <code>nodes</code> [Array<Hash>] rows with :id, :metadata, :source_id
+- <strong><code>@param</code></strong> <code>nodes</code> [Array<Hash>] rows with :id, :source_id
 - <strong><code>@param</code></strong> <code>max_depth</code> [Integer] generations followed; proposition chains
 are one level deep, so the cap only guards against cycles
 - <strong><code>@return</code></strong> [Hash{Integer =&gt; Hash}] id =&gt; { source_id:, parent: }</p>
-<h3 id="propositionmetadata"><code>proposition?(metadata)</code> <a id="method-c-proposition-3F"></a> <a id="proposition?-class_method"></a><a class="headerlink" href="#propositionmetadata" title="Permanent link">&para;</a></h3>
+<h3 id="propositionrow"><code>proposition?(row)</code> <a id="method-c-proposition-3F"></a> <a id="proposition?-class_method"></a><a class="headerlink" href="#propositionrow" title="Permanent link">&para;</a></h3>
 <ul>
-<li><strong><code>@return</code></strong> [Boolean] whether node metadata marks a proposition</li>
+<li><strong><code>@return</code></strong> [Boolean] whether a nodes row is a proposition (extracted, not a file chunk)</li>
 </ul>
 <h3 id="rankedvalues"><code>ranked(values)</code> <a id="method-c-ranked"></a> <a id="ranked-class_method"></a><a class="headerlink" href="#rankedvalues" title="Permanent link">&para;</a></h3>
 <ul>
@@ -7855,6 +7911,11 @@ are one level deep, so the cap only guards against cycles
 <p>How the page names and links a file source, from its frontmatter
 - <strong><code>@param</code></strong> <code>row</code> [Hash] file_sources row with :id, :file_path, :frontmatter
 - <strong><code>@return</code></strong> [Hash] { id:, title:, url:, detail: }</p>
+<h3 id="source_node_idsids"><code>source_node_ids(ids)</code> <a id="method-c-source_node_ids"></a> <a id="source_node_ids-class_method"></a><a class="headerlink" href="#source_node_idsids" title="Permanent link">&para;</a></h3>
+<ul>
+<li><strong><code>@param</code></strong> <code>ids</code> [Array<Integer>] node ids</li>
+<li><strong><code>@return</code></strong> [Hash{Integer =&gt; Integer}] node id =&gt; the node it was derived from</li>
+</ul>
 <h3 id="source_ofid-parents"><code>source_of(id, parents)</code> <a id="method-c-source_of"></a> <a id="source_of-class_method"></a><a class="headerlink" href="#source_ofid-parents" title="Permanent link">&para;</a></h3>
 <p>The file a node came from: its own source, or the source of the node it was
 extracted from (propositions)

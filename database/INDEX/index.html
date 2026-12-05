@@ -882,6 +882,10 @@
       
         
       
+        
+      
+        
+      
     
     
     
@@ -1052,6 +1056,62 @@
     
   
     Event Time
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/timeline/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Memory Timelines
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/epistemic-status/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Epistemic Status
   
 
     
@@ -7623,8 +7683,8 @@ reading its live database and its ActiveRecord models.</p>
 <td>PostgreSQL</td>
 <td>18.7 (Homebrew)</td>
 <td>htm_development</td>
-<td>12</td>
-<td>8</td>
+<td>14</td>
+<td>9</td>
 <td>0</td>
 <td>0</td>
 </tr>
@@ -7653,6 +7713,14 @@ reading its live database and its ActiveRecord models.</p>
 <td>Source file metadata for loaded documents</td>
 </tr>
 <tr>
+<td><a href="../node_links/">node_links</a></td>
+<td>table</td>
+<td></td>
+<td>~7,223</td>
+<td>2.7 MB</td>
+<td>How nodes replace, absorb and derive from one another: the history behind HTM#timeline</td>
+</tr>
+<tr>
 <td><a href="../node_relationships/">node_relationships</a></td>
 <td>table</td>
 <td></td>
@@ -7673,7 +7741,7 @@ reading its live database and its ActiveRecord models.</p>
 <td>table</td>
 <td></td>
 <td>~9,082</td>
-<td>174.8 MB</td>
+<td>175.9 MB</td>
 <td>Core memory storage for conversation messages and context</td>
 </tr>
 <tr>
@@ -7740,6 +7808,13 @@ Each table name links to that table's page.</p>
 <td>Position within source file (0-indexed)</td>
 </tr>
 <tr>
+<td>confidence</td>
+<td><a href="../nodes/">nodes</a></td>
+<td>real</td>
+<td>YES</td>
+<td>Optional confidence in the content, 0.0 to 1.0 (NULL when unrated)</td>
+</tr>
+<tr>
 <td>content</td>
 <td><a href="../nodes/">nodes</a></td>
 <td>text</td>
@@ -7758,6 +7833,13 @@ Each table name links to that table's page.</p>
 <td><a href="../file_sources/">file_sources</a></td>
 <td>timestamp with time zone</td>
 <td>YES</td>
+<td></td>
+</tr>
+<tr>
+<td>created_at</td>
+<td><a href="../node_links/">node_links</a></td>
+<td>timestamp with time zone</td>
+<td>NO</td>
 <td></td>
 </tr>
 <tr>
@@ -7845,6 +7927,13 @@ Each table name links to that table's page.</p>
 <td>Actual number of dimensions used in the embedding vector (max 2000)</td>
 </tr>
 <tr>
+<td>epistemic_status</td>
+<td><a href="../nodes/">nodes</a></td>
+<td>text</td>
+<td>NO</td>
+<td>How the content is known: asserted, extracted, inferred or hypothesis</td>
+</tr>
+<tr>
 <td>file_hash</td>
 <td><a href="../file_sources/">file_sources</a></td>
 <td>character varying(64)</td>
@@ -7873,6 +7962,13 @@ Each table name links to that table's page.</p>
 <td>When this robot first remembered this content</td>
 </tr>
 <tr>
+<td>from_node_id</td>
+<td><a href="../node_links/">node_links</a></td>
+<td>bigint</td>
+<td>NO</td>
+<td>Node the link starts at (the newer state for supersedes; the retired node for merged_into/archived_into)</td>
+</tr>
+<tr>
 <td>frontmatter</td>
 <td><a href="../file_sources/">file_sources</a></td>
 <td>jsonb</td>
@@ -7882,6 +7978,13 @@ Each table name links to that table's page.</p>
 <tr>
 <td>id</td>
 <td><a href="../file_sources/">file_sources</a></td>
+<td>bigint</td>
+<td>NO</td>
+<td></td>
+</tr>
+<tr>
+<td>id</td>
+<td><a href="../node_links/">node_links</a></td>
 <td>bigint</td>
 <td>NO</td>
 <td></td>
@@ -7927,6 +8030,13 @@ Each table name links to that table's page.</p>
 <td>bigint</td>
 <td>NO</td>
 <td></td>
+</tr>
+<tr>
+<td>kind</td>
+<td><a href="../node_links/">node_links</a></td>
+<td>text</td>
+<td>NO</td>
+<td>supersedes, merged_into, archived_into, derived_from, refers_to, confirms or contradicts</td>
 </tr>
 <tr>
 <td>last_accessed</td>
@@ -8020,6 +8130,27 @@ Each table name links to that table's page.</p>
 <td>How created: tag_cooccurrence, tag_hierarchy, explicit</td>
 </tr>
 <tr>
+<td>prior_status</td>
+<td><a href="../node_links/">node_links</a></td>
+<td>text</td>
+<td>YES</td>
+<td>For confirms: the node's epistemic_status before it was confirmed</td>
+</tr>
+<tr>
+<td>process</td>
+<td><a href="../node_links/">node_links</a></td>
+<td>text</td>
+<td>YES</td>
+<td>What made the link: caller, proposition_job, archivist, consolidator, contradiction_detector</td>
+</tr>
+<tr>
+<td>reason</td>
+<td><a href="../node_links/">node_links</a></td>
+<td>text</td>
+<td>YES</td>
+<td>Why the change was made</td>
+</tr>
+<tr>
 <td>rel_type</td>
 <td><a href="../node_relationships/">node_relationships</a></td>
 <td>text</td>
@@ -8032,6 +8163,13 @@ Each table name links to that table's page.</p>
 <td>integer</td>
 <td>NO</td>
 <td>Number of times this robot has tried to remember this content</td>
+</tr>
+<tr>
+<td>robot_id</td>
+<td><a href="../node_links/">node_links</a></td>
+<td>bigint</td>
+<td>YES</td>
+<td>Robot that recorded the link (NULL when unknown)</td>
 </tr>
 <tr>
 <td>robot_id</td>
@@ -8076,11 +8214,25 @@ Each table name links to that table's page.</p>
 <td>Origin of occurred_at: recorded, stated, inferred, derived, frontmatter, file</td>
 </tr>
 <tr>
+<td>to_node_id</td>
+<td><a href="../node_links/">node_links</a></td>
+<td>bigint</td>
+<td>NO</td>
+<td>Node the link points to</td>
+</tr>
+<tr>
 <td>token_count</td>
 <td><a href="../nodes/">nodes</a></td>
 <td>integer</td>
 <td>YES</td>
 <td>Number of tokens in the content (for context budget management)</td>
+</tr>
+<tr>
+<td>transition</td>
+<td><a href="../node_links/">node_links</a></td>
+<td>text</td>
+<td>YES</td>
+<td>For supersedes: removed, restored or changed (NULL when unknown)</td>
 </tr>
 <tr>
 <td>updated_at</td>

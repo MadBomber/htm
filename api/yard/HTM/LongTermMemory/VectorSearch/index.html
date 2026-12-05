@@ -882,6 +882,10 @@
       
         
       
+        
+      
+        
+      
     
     
     
@@ -1052,6 +1056,62 @@
     
   
     Event Time
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../../../guides/timeline/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Memory Timelines
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../../../guides/epistemic-status/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Epistemic Status
   
 
     
@@ -3469,10 +3529,10 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
-  <a href="#searchtimeframe-query-limit-embedding_service-metadata" class="md-nav__link">
+  <a href="#searchquery-limit-embedding_service-filters-htmsearchfiltersnone" class="md-nav__link">
     <span class="md-ellipsis">
       
-        search(timeframe:, query:, limit:, embedding_service:, metadata: {})
+        search(query:, limit:, embedding_service:, filters: HTM::SearchFilters.none)
       
     </span>
   </a>
@@ -7544,10 +7604,10 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
-  <a href="#searchtimeframe-query-limit-embedding_service-metadata" class="md-nav__link">
+  <a href="#searchquery-limit-embedding_service-filters-htmsearchfiltersnone" class="md-nav__link">
     <span class="md-ellipsis">
       
-        search(timeframe:, query:, limit:, embedding_service:, metadata: {})
+        search(query:, limit:, embedding_service:, filters: HTM::SearchFilters.none)
       
     </span>
   </a>
@@ -7678,20 +7738,20 @@
 <p>Performs semantic search by:
 1.  Generating query embedding client-side
 2.  Using pgvector cosine distance for similarity ranking
-3.  Supporting timeframe and metadata filtering</p>
+3.  Supporting timeframe (event or recorded axis), as_of and metadata
+    filtering</p>
 <p>Results are cached for performance.</p>
 <p>Security: All queries use parameterized placeholders to prevent SQL injection.</p>
 <h2 id="constants">Constants<a class="headerlink" href="#constants" title="Permanent link">&para;</a></h2>
 <h3 id="max_vector_limit"><code>MAX_VECTOR_LIMIT</code> <a id="constant-MAX_VECTOR_LIMIT"></a> <a id="MAX_VECTOR_LIMIT-constant"></a><a class="headerlink" href="#max_vector_limit" title="Permanent link">&para;</a></h3>
 <p>Maximum results to prevent DoS via unbounded queries</p>
 <h2 id="public-instance-methods">Public Instance Methods<a class="headerlink" href="#public-instance-methods" title="Permanent link">&para;</a></h2>
-<h3 id="searchtimeframe-query-limit-embedding_service-metadata"><code>search(timeframe:, query:, limit:, embedding_service:, metadata: {})</code> <a id="method-i-search"></a> <a id="search-instance_method"></a><a class="headerlink" href="#searchtimeframe-query-limit-embedding_service-metadata" title="Permanent link">&para;</a></h3>
+<h3 id="searchquery-limit-embedding_service-filters-htmsearchfiltersnone"><code>search(query:, limit:, embedding_service:, filters: HTM::SearchFilters.none)</code> <a id="method-i-search"></a> <a id="search-instance_method"></a><a class="headerlink" href="#searchquery-limit-embedding_service-filters-htmsearchfiltersnone" title="Permanent link">&para;</a></h3>
 <p>Vector similarity search
-- <strong><code>@param</code></strong> <code>timeframe</code> [nil, Range, Array<Range>] Time range(s) to search (nil = no filter)
 - <strong><code>@param</code></strong> <code>query</code> [String] Search query
 - <strong><code>@param</code></strong> <code>limit</code> [Integer] Maximum results (capped at MAX_VECTOR_LIMIT)
 - <strong><code>@param</code></strong> <code>embedding_service</code> [Object] Service to generate embeddings
-- <strong><code>@param</code></strong> <code>metadata</code> [Hash] Filter by metadata fields (default: {})
+- <strong><code>@param</code></strong> <code>filters</code> [HTM::SearchFilters] timeframe, metadata, time axis and as_of
 - <strong><code>@return</code></strong> [Array<Hash>] Matching nodes</p>
 
 

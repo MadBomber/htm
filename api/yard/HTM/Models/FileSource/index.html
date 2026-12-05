@@ -882,6 +882,10 @@
       
         
       
+        
+      
+        
+      
     
     
     
@@ -1052,6 +1056,62 @@
     
   
     Event Time
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../../../guides/timeline/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Memory Timelines
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../../../guides/epistemic-status/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Epistemic Status
   
 
     
@@ -3851,6 +3911,17 @@
     <span class="md-ellipsis">
       
         chunks_dataset()
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#frontmatter_data" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        frontmatter_data()
       
     </span>
   </a>
@@ -7676,6 +7747,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#frontmatter_data" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        frontmatter_data()
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#frontmatter_tags" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -7893,6 +7975,11 @@ differences between filesystem and database timestamps</p>
 <h3 id="chunks_dataset"><code>chunks_dataset()</code> <a id="method-i-chunks_dataset"></a> <a id="chunks_dataset-instance_method"></a><a class="headerlink" href="#chunks_dataset" title="Permanent link">&para;</a></h3>
 <p>Alias for nodes_dataset - used for consistency with "chunks" terminology
 - <strong><code>@return</code></strong> [Sequel::Dataset] Dataset of nodes from this file</p>
+<h3 id="frontmatter_data"><code>frontmatter_data()</code> <a id="method-i-frontmatter_data"></a> <a id="frontmatter_data-instance_method"></a><a class="headerlink" href="#frontmatter_data" title="Permanent link">&para;</a></h3>
+<p>Frontmatter as a Hash with String keys. Sequel::Postgres::JSONBHash delegates
+to a Hash without inheriting from it, so it is accepted explicitly.
+- <strong><code>@return</code></strong> [Hash{String =&gt; Object}] Frontmatter, or an empty Hash when it
+is not hash-shaped</p>
 <h3 id="frontmatter_tags"><code>frontmatter_tags()</code> <a id="method-i-frontmatter_tags"></a> <a id="frontmatter_tags-instance_method"></a><a class="headerlink" href="#frontmatter_tags" title="Permanent link">&para;</a></h3>
 <p>Extract tags from frontmatter
 - <strong><code>@return</code></strong> [Array<String>] Tag names from frontmatter 'tags' field</p>
@@ -7905,8 +7992,8 @@ differences between filesystem and database timestamps</p>
 - <strong><code>@param</code></strong> <code>current_mtime</code> [Time, nil] Current file modification time
 - <strong><code>@return</code></strong> [Boolean] true if file needs re-sync</p>
 <h3 id="soft_delete_chunks"><code>soft_delete_chunks!()</code> <a id="method-i-soft_delete_chunks-21"></a> <a id="soft_delete_chunks!-instance_method"></a><a class="headerlink" href="#soft_delete_chunks" title="Permanent link">&para;</a></h3>
-<p>Soft delete all chunks from this file, cascading to their robot_nodes and
-node_tags like Node#soft_delete!
+<p>Soft delete all chunks from this file and the propositions extracted from
+them, cascading to their robot_nodes and node_tags
 - <strong><code>@return</code></strong> [Integer] Number of chunks soft-deleted</p>
 <h3 id="title"><code>title()</code> <a id="method-i-title"></a> <a id="title-instance_method"></a><a class="headerlink" href="#title" title="Permanent link">&para;</a></h3>
 <p>Get title from frontmatter

@@ -882,6 +882,10 @@
       
         
       
+        
+      
+        
+      
     
     
     
@@ -1052,6 +1056,62 @@
     
   
     Event Time
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../../guides/timeline/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Memory Timelines
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../../guides/epistemic-status/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Epistemic Status
   
 
     
@@ -3165,49 +3225,10 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#default_query_timeout" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        DEFAULT_QUERY_TIMEOUT
-      
-    </span>
-  </a>
-  
-</li>
-        
-          <li class="md-nav__item">
   <a href="#max_vector_dimension" class="md-nav__link">
     <span class="md-ellipsis">
       
         MAX_VECTOR_DIMENSION
-      
-    </span>
-  </a>
-  
-</li>
-        
-      </ul>
-    </nav>
-  
-</li>
-      
-        <li class="md-nav__item">
-  <a href="#attributes" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        Attributes
-      
-    </span>
-  </a>
-  
-    <nav class="md-nav" aria-label="Attributes">
-      <ul class="md-nav__list">
-        
-          <li class="md-nav__item">
-  <a href="#query_timeout-r" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        query_timeout [R]
       
     </span>
   </a>
@@ -3243,10 +3264,10 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#addcontent-robot_id-token_count-0-embedding-nil-metadata" class="md-nav__link">
+  <a href="#addcontent-robot_id-token_count-0-embedding-nil-metadata-event_time-epistemic_status-asserted-confidence-nil" class="md-nav__link">
     <span class="md-ellipsis">
       
-        add(content:, robot_id:, token_count: 0, embedding: nil, metadata: {})
+        add(content:, robot_id:, token_count: 0, embedding: nil, metadata: {}, event_time: {}, epistemic_status: 'asserted', confidence: nil)
       
     </span>
   </a>
@@ -3320,10 +3341,10 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#fetch_candidates_by_timeframefilters" class="md-nav__link">
+  <a href="#fetch_candidates_by_timeframeoptions" class="md-nav__link">
     <span class="md-ellipsis">
       
-        fetch_candidates_by_timeframe(filters)
+        fetch_candidates_by_timeframe(options)
       
     </span>
   </a>
@@ -3353,10 +3374,10 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#initializeconfig-pool_size-nil-query_timeout-default_query_timeout-cache_size-default_cache_size-cache_ttl-default_cache_ttl" class="md-nav__link">
+  <a href="#initializeconfig-cache_size-default_cache_size-cache_ttl-default_cache_ttl" class="md-nav__link">
     <span class="md-ellipsis">
       
-        initialize(config, pool_size: nil, query_timeout: DEFAULT_QUERY_TIMEOUT, cache_size: DEFAULT_CACHE_SIZE, cache_ttl: DEFAULT_CACHE_TTL)
+        initialize(config, cache_size: DEFAULT_CACHE_SIZE, cache_ttl: DEFAULT_CACHE_TTL)
       
     </span>
   </a>
@@ -3419,17 +3440,6 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#pool_size" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        pool_size()
-      
-    </span>
-  </a>
-  
-</li>
-        
-          <li class="md-nav__item">
   <a href="#popular_tagslimit-20-timeframe-nil" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -3485,10 +3495,10 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#searchtimeframe-query-limit-embedding_service-metadata" class="md-nav__link">
+  <a href="#reusable_nodecontent_hash" class="md-nav__link">
     <span class="md-ellipsis">
       
-        search(timeframe:, query:, limit:, embedding_service:, metadata: {})
+        reusable_node(content_hash)
       
     </span>
   </a>
@@ -3496,10 +3506,10 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#search_by_tagstags-match-any-timeframe-nil-limit-20" class="md-nav__link">
+  <a href="#searchquery-limit-embedding_service-filters-htmsearchfiltersnone" class="md-nav__link">
     <span class="md-ellipsis">
       
-        search_by_tags(tags:, match: :any, timeframe: nil, limit: 20)
+        search(query:, limit:, embedding_service:, filters: HTM::SearchFilters.none)
       
     </span>
   </a>
@@ -3507,10 +3517,10 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#search_fulltexttimeframe-query-limit-metadata" class="md-nav__link">
+  <a href="#search_by_tagstags-match-any-filters-htmsearchfiltersnone-limit-20" class="md-nav__link">
     <span class="md-ellipsis">
       
-        search_fulltext(timeframe:, query:, limit:, metadata: {})
+        search_by_tags(tags:, match: :any, filters: HTM::SearchFilters.none, limit: 20)
       
     </span>
   </a>
@@ -3518,10 +3528,21 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#search_hybridtimeframe-query-limit-embedding_service-prefilter_limit-100-metadata" class="md-nav__link">
+  <a href="#search_fulltextquery-limit-filters-htmsearchfiltersnone" class="md-nav__link">
     <span class="md-ellipsis">
       
-        search_hybrid(timeframe:, query:, limit:, embedding_service:, prefilter_limit: 100, metadata: {})
+        search_fulltext(query:, limit:, filters: HTM::SearchFilters.none)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#search_hybridquery-limit-embedding_service-candidate_limit-100-filters-htmsearchfiltersnone" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        search_hybrid(query:, limit:, embedding_service:, candidate_limit: 100, filters: HTM::SearchFilters.none)
       
     </span>
   </a>
@@ -3540,10 +3561,10 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#search_with_relevancetimeframe-query-nil-query_tags-limit-20-embedding_service-nil-metadata" class="md-nav__link">
+  <a href="#search_with_relevancequery-nil-query_tags-limit-20-embedding_service-nil-filters-htmsearchfiltersnone" class="md-nav__link">
     <span class="md-ellipsis">
       
-        search_with_relevance(timeframe:, query: nil, query_tags: [], limit: 20, embedding_service: nil, metadata: {})
+        search_with_relevance(query: nil, query_tags: [], limit: 20, embedding_service: nil, filters: HTM::SearchFilters.none)
       
     </span>
   </a>
@@ -8017,49 +8038,10 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#default_query_timeout" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        DEFAULT_QUERY_TIMEOUT
-      
-    </span>
-  </a>
-  
-</li>
-        
-          <li class="md-nav__item">
   <a href="#max_vector_dimension" class="md-nav__link">
     <span class="md-ellipsis">
       
         MAX_VECTOR_DIMENSION
-      
-    </span>
-  </a>
-  
-</li>
-        
-      </ul>
-    </nav>
-  
-</li>
-      
-        <li class="md-nav__item">
-  <a href="#attributes" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        Attributes
-      
-    </span>
-  </a>
-  
-    <nav class="md-nav" aria-label="Attributes">
-      <ul class="md-nav__list">
-        
-          <li class="md-nav__item">
-  <a href="#query_timeout-r" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        query_timeout [R]
       
     </span>
   </a>
@@ -8095,10 +8077,10 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#addcontent-robot_id-token_count-0-embedding-nil-metadata" class="md-nav__link">
+  <a href="#addcontent-robot_id-token_count-0-embedding-nil-metadata-event_time-epistemic_status-asserted-confidence-nil" class="md-nav__link">
     <span class="md-ellipsis">
       
-        add(content:, robot_id:, token_count: 0, embedding: nil, metadata: {})
+        add(content:, robot_id:, token_count: 0, embedding: nil, metadata: {}, event_time: {}, epistemic_status: 'asserted', confidence: nil)
       
     </span>
   </a>
@@ -8172,10 +8154,10 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#fetch_candidates_by_timeframefilters" class="md-nav__link">
+  <a href="#fetch_candidates_by_timeframeoptions" class="md-nav__link">
     <span class="md-ellipsis">
       
-        fetch_candidates_by_timeframe(filters)
+        fetch_candidates_by_timeframe(options)
       
     </span>
   </a>
@@ -8205,10 +8187,10 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#initializeconfig-pool_size-nil-query_timeout-default_query_timeout-cache_size-default_cache_size-cache_ttl-default_cache_ttl" class="md-nav__link">
+  <a href="#initializeconfig-cache_size-default_cache_size-cache_ttl-default_cache_ttl" class="md-nav__link">
     <span class="md-ellipsis">
       
-        initialize(config, pool_size: nil, query_timeout: DEFAULT_QUERY_TIMEOUT, cache_size: DEFAULT_CACHE_SIZE, cache_ttl: DEFAULT_CACHE_TTL)
+        initialize(config, cache_size: DEFAULT_CACHE_SIZE, cache_ttl: DEFAULT_CACHE_TTL)
       
     </span>
   </a>
@@ -8271,17 +8253,6 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#pool_size" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        pool_size()
-      
-    </span>
-  </a>
-  
-</li>
-        
-          <li class="md-nav__item">
   <a href="#popular_tagslimit-20-timeframe-nil" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -8337,10 +8308,10 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#searchtimeframe-query-limit-embedding_service-metadata" class="md-nav__link">
+  <a href="#reusable_nodecontent_hash" class="md-nav__link">
     <span class="md-ellipsis">
       
-        search(timeframe:, query:, limit:, embedding_service:, metadata: {})
+        reusable_node(content_hash)
       
     </span>
   </a>
@@ -8348,10 +8319,10 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#search_by_tagstags-match-any-timeframe-nil-limit-20" class="md-nav__link">
+  <a href="#searchquery-limit-embedding_service-filters-htmsearchfiltersnone" class="md-nav__link">
     <span class="md-ellipsis">
       
-        search_by_tags(tags:, match: :any, timeframe: nil, limit: 20)
+        search(query:, limit:, embedding_service:, filters: HTM::SearchFilters.none)
       
     </span>
   </a>
@@ -8359,10 +8330,10 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#search_fulltexttimeframe-query-limit-metadata" class="md-nav__link">
+  <a href="#search_by_tagstags-match-any-filters-htmsearchfiltersnone-limit-20" class="md-nav__link">
     <span class="md-ellipsis">
       
-        search_fulltext(timeframe:, query:, limit:, metadata: {})
+        search_by_tags(tags:, match: :any, filters: HTM::SearchFilters.none, limit: 20)
       
     </span>
   </a>
@@ -8370,10 +8341,21 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#search_hybridtimeframe-query-limit-embedding_service-prefilter_limit-100-metadata" class="md-nav__link">
+  <a href="#search_fulltextquery-limit-filters-htmsearchfiltersnone" class="md-nav__link">
     <span class="md-ellipsis">
       
-        search_hybrid(timeframe:, query:, limit:, embedding_service:, prefilter_limit: 100, metadata: {})
+        search_fulltext(query:, limit:, filters: HTM::SearchFilters.none)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#search_hybridquery-limit-embedding_service-candidate_limit-100-filters-htmsearchfiltersnone" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        search_hybrid(query:, limit:, embedding_service:, candidate_limit: 100, filters: HTM::SearchFilters.none)
       
     </span>
   </a>
@@ -8392,10 +8374,10 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#search_with_relevancetimeframe-query-nil-query_tags-limit-20-embedding_service-nil-metadata" class="md-nav__link">
+  <a href="#search_with_relevancequery-nil-query_tags-limit-20-embedding_service-nil-filters-htmsearchfiltersnone" class="md-nav__link">
     <span class="md-ellipsis">
       
-        search_with_relevance(timeframe:, query: nil, query_tags: [], limit: 20, embedding_service: nil, metadata: {})
+        search_with_relevance(query: nil, query_tags: [], limit: 20, embedding_service: nil, filters: HTM::SearchFilters.none)
       
     </span>
   </a>
@@ -8666,27 +8648,30 @@
 <p>Number of queries to cache</p>
 <h3 id="default_cache_ttl"><code>DEFAULT_CACHE_TTL</code> <a id="constant-DEFAULT_CACHE_TTL"></a> <a id="DEFAULT_CACHE_TTL-constant"></a><a class="headerlink" href="#default_cache_ttl" title="Permanent link">&para;</a></h3>
 <p>Cache lifetime in seconds (5 minutes)</p>
-<h3 id="default_query_timeout"><code>DEFAULT_QUERY_TIMEOUT</code> <a id="constant-DEFAULT_QUERY_TIMEOUT"></a> <a id="DEFAULT_QUERY_TIMEOUT-constant"></a><a class="headerlink" href="#default_query_timeout" title="Permanent link">&para;</a></h3>
-<p>milliseconds (30 seconds)</p>
 <h3 id="max_vector_dimension"><code>MAX_VECTOR_DIMENSION</code> <a id="constant-MAX_VECTOR_DIMENSION"></a> <a id="MAX_VECTOR_DIMENSION-constant"></a><a class="headerlink" href="#max_vector_dimension" title="Permanent link">&para;</a></h3>
 <p>Declared dimension of nodes.embedding (sparsevec)</p>
-<h2 id="attributes">Attributes<a class="headerlink" href="#attributes" title="Permanent link">&para;</a></h2>
-<h3 id="query_timeout-r"><code>query_timeout</code> [R] <a id="attribute-i-query_timeout"></a> <a id="query_timeout-instance_method"></a><a class="headerlink" href="#query_timeout-r" title="Permanent link">&para;</a></h3>
-<p>Returns the value of attribute query_timeout.</p>
 <h2 id="public-instance-methods">Public Instance Methods<a class="headerlink" href="#public-instance-methods" title="Permanent link">&para;</a></h2>
 <h3 id="accessed_rowsrows"><code>accessed_rows(rows)</code> <a id="method-i-accessed_rows"></a> <a id="accessed_rows-instance_method"></a><a class="headerlink" href="#accessed_rowsrows" title="Permanent link">&para;</a></h3>
 <p>Give the rows string keys and record an access for each one
 - <strong><code>@param</code></strong> <code>rows</code> [Array<Hash>] search result rows with an :id or 'id' key
 - <strong><code>@return</code></strong> [Array<Hash>] the rows with string keys</p>
-<h3 id="addcontent-robot_id-token_count-0-embedding-nil-metadata"><code>add(content:, robot_id:, token_count: 0, embedding: nil, metadata: {})</code> <a id="method-i-add"></a> <a id="add-instance_method"></a><a class="headerlink" href="#addcontent-robot_id-token_count-0-embedding-nil-metadata" title="Permanent link">&para;</a></h3>
+<h3 id="addcontent-robot_id-token_count-0-embedding-nil-metadata-event_time-epistemic_status-asserted-confidence-nil"><code>add(content:, robot_id:, token_count: 0, embedding: nil, metadata: {}, event_time: {}, epistemic_status: 'asserted', confidence: nil)</code> <a id="method-i-add"></a> <a id="add-instance_method"></a><a class="headerlink" href="#addcontent-robot_id-token_count-0-embedding-nil-metadata-event_time-epistemic_status-asserted-confidence-nil" title="Permanent link">&para;</a></h3>
 <p>Add a node to long-term memory (with deduplication)</p>
-<p>If content already exists (by content_hash), links the robot to the existing
-node and updates timestamps. Otherwise creates a new node.
+<p>If an active node holds the same content (by content_hash), links the robot to
+it. A forgotten node with the same content is restored and reused, unless a
+supersede, merge or archive retired it: that state is history, so stating it
+again creates a new node (A, not A, A).
 - <strong><code>@param</code></strong> <code>content</code> [String] Conversation message/utterance
 - <strong><code>@param</code></strong> <code>token_count</code> [Integer] Token count
 - <strong><code>@param</code></strong> <code>robot_id</code> [Integer] Robot identifier
 - <strong><code>@param</code></strong> <code>embedding</code> [Array<Float>, nil] Pre-generated embedding vector
 - <strong><code>@param</code></strong> <code>metadata</code> [Hash] Flexible metadata for the node (default: {})
+- <strong><code>@param</code></strong> <code>event_time</code> [Hash] event-time columns for a new node (occurred_at:,
+occurred_until:, valid_from:, valid_until:, time_source:; see
+HTM::EventTime.for_content). Ignored when the content is already stored.
+- <strong><code>@param</code></strong> <code>epistemic_status</code> [String] how the content is known (HTM::Epistemics::STATUSES);
+ignored when the content is already stored
+- <strong><code>@param</code></strong> <code>confidence</code> [Float, nil] confidence from 0 to 1; ignored when already stored
 - <strong><code>@raise</code></strong> [ArgumentError] If metadata is not a Hash
 - <strong><code>@return</code></strong> [Hash] { node_id:, is_new:, robot_node: }</p>
 <h3 id="add_tagnode_id-tag"><code>add_tag(node_id:, tag:)</code> <a id="method-i-add_tag"></a> <a id="add_tag-instance_method"></a><a class="headerlink" href="#add_tagnode_id-tag" title="Permanent link">&para;</a></h3>
@@ -8708,7 +8693,7 @@ also creates and associates the parent tags "database" and
 - <strong><code>@return</code></strong> [Hash&lt;Integer, Array<String>&gt;] Map of node_id to array of tag names</p>
 <h3 id="calculate_relevancenode-query_tags-node_tags-nil"><code>calculate_relevance(node:, query_tags: [], node_tags: nil)</code> <a id="method-i-calculate_relevance"></a> <a id="calculate_relevance-instance_method"></a><a class="headerlink" href="#calculate_relevancenode-query_tags-node_tags-nil" title="Permanent link">&para;</a></h3>
 <p>Calculate dynamic relevance score for a node given query context
-- <strong><code>@param</code></strong> <code>node</code> [Hash] Node data with similarity, tags, created_at, access_count
+- <strong><code>@param</code></strong> <code>node</code> [Hash] Node data with similarity, tags, occurred_at (else created_at), access_count
 - <strong><code>@param</code></strong> <code>query_tags</code> [Array<String>] Tags associated with the query
 - <strong><code>@param</code></strong> <code>node_tags</code> [Array<String>, nil] Pre-loaded tags for this node (avoids N+1 query)
 - <strong><code>@return</code></strong> [Float] Composite relevance score (RELEVANCE_MIN to RELEVANCE_MAX)</p>
@@ -8723,10 +8708,10 @@ also creates and associates the parent tags "database" and
 <p>Check if a node exists
 - <strong><code>@param</code></strong> <code>node_id</code> [Integer] Node database ID
 - <strong><code>@return</code></strong> [Boolean] True if node exists</p>
-<h3 id="fetch_candidates_by_timeframefilters"><code>fetch_candidates_by_timeframe(filters)</code> <a id="method-i-fetch_candidates_by_timeframe"></a> <a id="fetch_candidates_by_timeframe-instance_method"></a><a class="headerlink" href="#fetch_candidates_by_timeframefilters" title="Permanent link">&para;</a></h3>
+<h3 id="fetch_candidates_by_timeframeoptions"><code>fetch_candidates_by_timeframe(options)</code> <a id="method-i-fetch_candidates_by_timeframe"></a> <a id="fetch_candidates_by_timeframe-instance_method"></a><a class="headerlink" href="#fetch_candidates_by_timeframeoptions" title="Permanent link">&para;</a></h3>
 <p>Fetch candidates by timeframe using raw SQL (avoids ORM overhead)
-- <strong><code>@param</code></strong> <code>filters</code> [Hash] timeframe: (nil, Range or Array<Range>), metadata: (Hash), limit: (Integer)
-- <strong><code>@return</code></strong> [Array<Hash>] Candidate nodes as hashes, newest first</p>
+- <strong><code>@param</code></strong> <code>options</code> [Hash] filters: (HTM::SearchFilters), limit: (Integer)
+- <strong><code>@return</code></strong> [Array<Hash>] Candidate nodes as hashes, latest first on the filters' time axis</p>
 <h3 id="find_query_matching_tagsquery"><code>find_query_matching_tags(query)</code> <a id="method-i-find_query_matching_tags"></a> <a id="find_query_matching_tags-instance_method"></a><a class="headerlink" href="#find_query_matching_tagsquery" title="Permanent link">&para;</a></h3>
 <p>Find tags that match terms in the query</p>
 <p>Searches the tags table for tags where any hierarchy level matches query
@@ -8737,11 +8722,11 @@ words. Uses semantic extraction via LLM to find relevant tags.
 <p>Get tags for a specific node
 - <strong><code>@param</code></strong> <code>node_id</code> [Integer] Node database ID
 - <strong><code>@return</code></strong> [Array<String>] Tag names</p>
-<h3 id="initializeconfig-pool_size-nil-query_timeout-default_query_timeout-cache_size-default_cache_size-cache_ttl-default_cache_ttl"><code>initialize(config, pool_size: nil, query_timeout: DEFAULT_QUERY_TIMEOUT, cache_size: DEFAULT_CACHE_SIZE, cache_ttl: DEFAULT_CACHE_TTL)</code> <a id="method-i-initialize"></a> <a id="initialize-instance_method"></a><a class="headerlink" href="#initializeconfig-pool_size-nil-query_timeout-default_query_timeout-cache_size-default_cache_size-cache_ttl-default_cache_ttl" title="Permanent link">&para;</a></h3>
-<p>Initialize long-term memory storage
+<h3 id="initializeconfig-cache_size-default_cache_size-cache_ttl-default_cache_ttl"><code>initialize(config, cache_size: DEFAULT_CACHE_SIZE, cache_ttl: DEFAULT_CACHE_TTL)</code> <a id="method-i-initialize"></a> <a id="initialize-instance_method"></a><a class="headerlink" href="#initializeconfig-cache_size-default_cache_size-cache_ttl-default_cache_ttl" title="Permanent link">&para;</a></h3>
+<p>Initialize long-term memory storage</p>
+<p>The connection pool, its size and the statement timeout are process-wide (see
+HTM::SequelConfig), not per instance.
 - <strong><code>@param</code></strong> <code>config</code> [Hash] Database configuration (host, port, dbname, user, password)
-- <strong><code>@param</code></strong> <code>pool_size</code> [Integer, nil] Connection pool size (uses Sequel default if nil)
-- <strong><code>@param</code></strong> <code>query_timeout</code> [Integer] Query timeout in milliseconds (default: 30000)
 - <strong><code>@param</code></strong> <code>cache_size</code> [Integer] Number of query results to cache (default: 1000, use 0 to disable)
 - <strong><code>@param</code></strong> <code>cache_ttl</code> [Integer] Cache time-to-live in seconds (default: 300)
 - <strong><code>@return</code></strong> [LongTermMemory] a new instance of LongTermMemory</p>
@@ -8788,10 +8773,6 @@ robot and node IDs.
 <h3 id="ontology_structure"><code>ontology_structure()</code> <a id="method-i-ontology_structure"></a> <a id="ontology_structure-instance_method"></a><a class="headerlink" href="#ontology_structure" title="Permanent link">&para;</a></h3>
 <p>Get ontology structure view
 - <strong><code>@return</code></strong> [Array<Hash>] Ontology structure</p>
-<h3 id="pool_size"><code>pool_size()</code> <a id="method-i-pool_size"></a> <a id="pool_size-instance_method"></a><a class="headerlink" href="#pool_size" title="Permanent link">&para;</a></h3>
-<p>Connection pool size: the one requested at construction, else the size of the
-shared Sequel pool
-- <strong><code>@return</code></strong> [Integer]</p>
 <h3 id="popular_tagslimit-20-timeframe-nil"><code>popular_tags(limit: 20, timeframe: nil)</code> <a id="method-i-popular_tags"></a> <a id="popular_tags-instance_method"></a><a class="headerlink" href="#popular_tagslimit-20-timeframe-nil" title="Permanent link">&para;</a></h3>
 <p>Get most popular tags
 - <strong><code>@param</code></strong> <code>limit</code> [Integer] Number of tags to return (capped at MAX_TAG_QUERY_LIMIT)
@@ -8815,36 +8796,39 @@ last_accessed. Uses a single UPDATE query instead of separate increment! and
 touch calls.
 - <strong><code>@param</code></strong> <code>node_id</code> [Integer] Node database ID
 - <strong><code>@return</code></strong> [Hash, nil] Node data or nil</p>
-<h3 id="searchtimeframe-query-limit-embedding_service-metadata"><code>search(timeframe:, query:, limit:, embedding_service:, metadata: {})</code> <a id="method-i-search"></a> <a id="search-instance_method"></a><a class="headerlink" href="#searchtimeframe-query-limit-embedding_service-metadata" title="Permanent link">&para;</a></h3>
+<h3 id="reusable_nodecontent_hash"><code>reusable_node(content_hash)</code> <a id="method-i-reusable_node"></a> <a id="reusable_node-instance_method"></a><a class="headerlink" href="#reusable_nodecontent_hash" title="Permanent link">&para;</a></h3>
+<p>The active node holding this content, else the newest plainly forgotten one
+(not retired by a history link)
+- <strong><code>@param</code></strong> <code>content_hash</code> [String]
+- <strong><code>@return</code></strong> [HTM::Models::Node, nil]</p>
+<h3 id="searchquery-limit-embedding_service-filters-htmsearchfiltersnone"><code>search(query:, limit:, embedding_service:, filters: HTM::SearchFilters.none)</code> <a id="method-i-search"></a> <a id="search-instance_method"></a><a class="headerlink" href="#searchquery-limit-embedding_service-filters-htmsearchfiltersnone" title="Permanent link">&para;</a></h3>
 <p>Vector similarity search
-- <strong><code>@param</code></strong> <code>timeframe</code> [nil, Range, Array<Range>] Time range(s) to search (nil = no filter)
 - <strong><code>@param</code></strong> <code>query</code> [String] Search query
 - <strong><code>@param</code></strong> <code>limit</code> [Integer] Maximum results (capped at MAX_VECTOR_LIMIT)
 - <strong><code>@param</code></strong> <code>embedding_service</code> [Object] Service to generate embeddings
-- <strong><code>@param</code></strong> <code>metadata</code> [Hash] Filter by metadata fields (default: {})
+- <strong><code>@param</code></strong> <code>filters</code> [HTM::SearchFilters] timeframe, metadata, time axis and as_of
 - <strong><code>@return</code></strong> [Array<Hash>] Matching nodes</p>
-<h3 id="search_by_tagstags-match-any-timeframe-nil-limit-20"><code>search_by_tags(tags:, match: :any, timeframe: nil, limit: 20)</code> <a id="method-i-search_by_tags"></a> <a id="search_by_tags-instance_method"></a><a class="headerlink" href="#search_by_tagstags-match-any-timeframe-nil-limit-20" title="Permanent link">&para;</a></h3>
+<h3 id="search_by_tagstags-match-any-filters-htmsearchfiltersnone-limit-20"><code>search_by_tags(tags:, match: :any, filters: HTM::SearchFilters.none, limit: 20)</code> <a id="method-i-search_by_tags"></a> <a id="search_by_tags-instance_method"></a><a class="headerlink" href="#search_by_tagstags-match-any-filters-htmsearchfiltersnone-limit-20" title="Permanent link">&para;</a></h3>
 <p>Search nodes by tags
 - <strong><code>@param</code></strong> <code>tags</code> [Array<String>] Tags to search for
 - <strong><code>@param</code></strong> <code>match</code> [Symbol] :any (a node carries at least one tag) or :all (every tag)
-- <strong><code>@param</code></strong> <code>timeframe</code> [Range, Array<Range>, nil] Optional time range filter
+- <strong><code>@param</code></strong> <code>filters</code> [HTM::SearchFilters] timeframe, metadata, time axis and as_of
 - <strong><code>@param</code></strong> <code>limit</code> [Integer] Maximum results
 - <strong><code>@return</code></strong> [Array<Hash>] Matching nodes with relevance scores</p>
-<h3 id="search_fulltexttimeframe-query-limit-metadata"><code>search_fulltext(timeframe:, query:, limit:, metadata: {})</code> <a id="method-i-search_fulltext"></a> <a id="search_fulltext-instance_method"></a><a class="headerlink" href="#search_fulltexttimeframe-query-limit-metadata" title="Permanent link">&para;</a></h3>
+<h3 id="search_fulltextquery-limit-filters-htmsearchfiltersnone"><code>search_fulltext(query:, limit:, filters: HTM::SearchFilters.none)</code> <a id="method-i-search_fulltext"></a> <a id="search_fulltext-instance_method"></a><a class="headerlink" href="#search_fulltextquery-limit-filters-htmsearchfiltersnone" title="Permanent link">&para;</a></h3>
 <p>Full-text search
-- <strong><code>@param</code></strong> <code>timeframe</code> [Range] Time range to search
 - <strong><code>@param</code></strong> <code>query</code> [String] Search query
 - <strong><code>@param</code></strong> <code>limit</code> [Integer] Maximum results (capped at MAX_FULLTEXT_LIMIT)
-- <strong><code>@param</code></strong> <code>metadata</code> [Hash] Filter by metadata fields (default: {})
+- <strong><code>@param</code></strong> <code>filters</code> [HTM::SearchFilters] timeframe, metadata, time axis and as_of
 - <strong><code>@return</code></strong> [Array<Hash>] Matching nodes</p>
-<h3 id="search_hybridtimeframe-query-limit-embedding_service-prefilter_limit-100-metadata"><code>search_hybrid(timeframe:, query:, limit:, embedding_service:, prefilter_limit: 100, metadata: {})</code> <a id="method-i-search_hybrid"></a> <a id="search_hybrid-instance_method"></a><a class="headerlink" href="#search_hybridtimeframe-query-limit-embedding_service-prefilter_limit-100-metadata" title="Permanent link">&para;</a></h3>
+<h3 id="search_hybridquery-limit-embedding_service-candidate_limit-100-filters-htmsearchfiltersnone"><code>search_hybrid(query:, limit:, embedding_service:, candidate_limit: 100, filters: HTM::SearchFilters.none)</code> <a id="method-i-search_hybrid"></a> <a id="search_hybrid-instance_method"></a><a class="headerlink" href="#search_hybridquery-limit-embedding_service-candidate_limit-100-filters-htmsearchfiltersnone" title="Permanent link">&para;</a></h3>
 <p>Hybrid search using Reciprocal Rank Fusion
-- <strong><code>@param</code></strong> <code>timeframe</code> [Range] Time range to search
 - <strong><code>@param</code></strong> <code>query</code> [String] Search query
 - <strong><code>@param</code></strong> <code>limit</code> [Integer] Maximum results (capped at MAX_HYBRID_LIMIT)
 - <strong><code>@param</code></strong> <code>embedding_service</code> [Object] Service to generate embeddings
-- <strong><code>@param</code></strong> <code>prefilter_limit</code> [Integer] Candidates per search
-- <strong><code>@param</code></strong> <code>metadata</code> [Hash] Filter by metadata fields
+- <strong><code>@param</code></strong> <code>candidate_limit</code> [Integer] Base candidates per search; each search
+(fulltext, tags, vector) takes candidate_limit * CANDIDATE_MULTIPLIER
+- <strong><code>@param</code></strong> <code>filters</code> [HTM::SearchFilters] timeframe, metadata, time axis and as_of
 - <strong><code>@return</code></strong> [Array<Hash>] Matching nodes</p>
 <h3 id="search_tagsquery-limit-20-min_similarity-default_tag_similarity_threshold"><code>search_tags(query, limit: 20, min_similarity: DEFAULT_TAG_SIMILARITY_THRESHOLD)</code> <a id="method-i-search_tags"></a> <a id="search_tags-instance_method"></a><a class="headerlink" href="#search_tagsquery-limit-20-min_similarity-default_tag_similarity_threshold" title="Permanent link">&para;</a></h3>
 <p>Fuzzy search for tags using trigram similarity</p>
@@ -8855,15 +8839,14 @@ string, tolerating typos and partial matches.
 - <strong><code>@param</code></strong> <code>min_similarity</code> [Float] Minimum similarity threshold (0.0-1.0)
 - <strong><code>@return</code></strong> [Array<Hash>] Matching tags with similarity scores
 Each hash contains: { name: String, similarity: Float }</p>
-<h3 id="search_with_relevancetimeframe-query-nil-query_tags-limit-20-embedding_service-nil-metadata"><code>search_with_relevance(timeframe:, query: nil, query_tags: [], limit: 20, embedding_service: nil, metadata: {})</code> <a id="method-i-search_with_relevance"></a> <a id="search_with_relevance-instance_method"></a><a class="headerlink" href="#search_with_relevancetimeframe-query-nil-query_tags-limit-20-embedding_service-nil-metadata" title="Permanent link">&para;</a></h3>
+<h3 id="search_with_relevancequery-nil-query_tags-limit-20-embedding_service-nil-filters-htmsearchfiltersnone"><code>search_with_relevance(query: nil, query_tags: [], limit: 20, embedding_service: nil, filters: HTM::SearchFilters.none)</code> <a id="method-i-search_with_relevance"></a> <a id="search_with_relevance-instance_method"></a><a class="headerlink" href="#search_with_relevancequery-nil-query_tags-limit-20-embedding_service-nil-filters-htmsearchfiltersnone" title="Permanent link">&para;</a></h3>
 <p>Search with dynamic relevance scoring</p>
 <p>Returns nodes with calculated relevance scores based on query context
-- <strong><code>@param</code></strong> <code>timeframe</code> [nil, Range, Array<Range>] Time range(s) to search (nil = no filter)
 - <strong><code>@param</code></strong> <code>limit</code> [Integer] Maximum results
 - <strong><code>@param</code></strong> <code>query</code> [String, nil] Search query
 - <strong><code>@param</code></strong> <code>query_tags</code> [Array<String>] Tags to match
 - <strong><code>@param</code></strong> <code>embedding_service</code> [Object, nil] Service to generate embeddings
-- <strong><code>@param</code></strong> <code>metadata</code> [Hash] Filter by metadata fields
+- <strong><code>@param</code></strong> <code>filters</code> [HTM::SearchFilters] timeframe, metadata, time axis and as_of
 - <strong><code>@return</code></strong> [Array<Hash>] Nodes with relevance scores</p>
 <h3 id="shutdown"><code>shutdown()</code> <a id="method-i-shutdown"></a> <a id="shutdown-instance_method"></a><a class="headerlink" href="#shutdown" title="Permanent link">&para;</a></h3>
 <p>Shutdown - no-op with Sequel (connection pool managed by Sequel)</p>

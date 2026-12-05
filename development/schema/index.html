@@ -882,6 +882,10 @@
       
         
       
+        
+      
+        
+      
     
     
     
@@ -1052,6 +1056,62 @@
     
   
     Event Time
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/timeline/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Memory Timelines
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/epistemic-status/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Epistemic Status
   
 
     
@@ -6927,6 +6987,28 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#epistemic-status" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Epistemic Status
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#node-links-history-and-provenance" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Node Links (History and Provenance)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#content-deduplication" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -8049,6 +8131,28 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#epistemic-status" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Epistemic Status
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#node-links-history-and-provenance" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Node Links (History and Provenance)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#content-deduplication" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -8545,6 +8649,11 @@
 <td>Weighted directed edges between related nodes</td>
 <td>Stores Jaccard-similarity edges in both directions (A→B and B→A) for CTE graph traversal; populated by <code>GenerateRelationshipsJob</code></td>
 </tr>
+<tr>
+<td><a href="../../database/node_links/">node_links</a></td>
+<td>Typed history and provenance links between nodes</td>
+<td><code>supersedes</code>, <code>merged_into</code>, <code>archived_into</code> (a memory's <a href="../../guides/timeline/">timeline</a>) and <code>derived_from</code> (evidence: proposition → source, inference → what it rests on), <code>confirms</code> and <code>contradicts</code> (<a href="../../guides/epistemic-status/">epistemic status</a>), with <code>reason</code>, <code>transition</code>, <code>process</code>, <code>prior_status</code> and the acting <code>robot_id</code></td>
+</tr>
 </tbody>
 </table>
 <h3 id="system-tables">System Tables<a class="headerlink" href="#system-tables" title="Permanent link">&para;</a></h3>
@@ -8568,11 +8677,57 @@
 <h2 id="key-concepts">Key Concepts<a class="headerlink" href="#key-concepts" title="Permanent link">&para;</a></h2>
 <h3 id="event-time">Event Time<a class="headerlink" href="#event-time" title="Permanent link">&para;</a></h3>
 <p><code>nodes</code> is bitemporal. <code>created_at</code> is when HTM stored a node; <code>occurred_at</code> (never null) and <code>occurred_until</code> are when the event it describes happened, and <code>valid_from</code>/<code>valid_until</code> bound when its stated state was true. <code>time_source</code> records where <code>occurred_at</code> came from (<code>recorded</code>, <code>stated</code>, <code>inferred</code>, <code>derived</code>, <code>frontmatter</code>, <code>file</code>). The <code>nodes_event_time</code> trigger fills <code>occurred_at</code> from <code>created_at</code> when none is given; CHECK constraints keep spans from ending before they start. <code>idx_nodes_occurred_at</code> serves event-axis timeframes and <code>idx_nodes_valid_until</code> (partial) serves <code>as_of</code>. See the <a href="../../guides/event-time/">Event Time guide</a>.</p>
+<h3 id="epistemic-status">Epistemic Status<a class="headerlink" href="#epistemic-status" title="Permanent link">&para;</a></h3>
+<p><code>epistemic_status</code> (not null, default <code>asserted</code>) records how a node is known: <code>asserted</code> (stated), <code>extracted</code> (propositions and file chunks), <code>inferred</code> (concluded from other nodes, including merge rewrites and archive digests) or <code>hypothesis</code>. <code>confidence</code> is a nullable real from 0 to 1. CHECK constraints keep both valid, and <code>idx_nodes_epistemic_status</code> serves <code>recall(status:)</code>. A proposition is an <code>extracted</code> node with no <code>source_id</code>. Migration <code>00014</code> added both columns and backfilled them. See the <a href="../../guides/epistemic-status/">Epistemic Status guide</a>.</p>
+<h3 id="node-links-history-and-provenance">Node Links (History and Provenance)<a class="headerlink" href="#node-links-history-and-provenance" title="Permanent link">&para;</a></h3>
+<p><code>node_links</code> records why one node relates to another. Each row has a <code>kind</code>:</p>
+<table>
+<thead>
+<tr>
+<th>Kind</th>
+<th>From → To</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>supersedes</code></td>
+<td>newer → older</td>
+<td>The newer node replaced the older one (<code>remember(supersedes:)</code>, contradiction detector, a merge's content rewrite). <code>transition</code> is <code>removed</code>, <code>restored</code> or <code>changed</code></td>
+</tr>
+<tr>
+<td><code>merged_into</code></td>
+<td>dropped → kept</td>
+<td>A near-duplicate folded into the kept node</td>
+</tr>
+<tr>
+<td><code>archived_into</code></td>
+<td>archived → digest</td>
+<td>A cold memory summarized by a digest</td>
+</tr>
+<tr>
+<td><code>derived_from</code></td>
+<td>node → evidence</td>
+<td>Evidence: a proposition extracted from a node, or an inference, merge rewrite or digest resting on other nodes</td>
+</tr>
+<tr>
+<td><code>confirms</code></td>
+<td>evidence → node</td>
+<td>The evidence upgraded the node to <code>asserted</code>; <code>prior_status</code> keeps what it was</td>
+</tr>
+<tr>
+<td><code>contradicts</code></td>
+<td>node → node</td>
+<td>An unresolved conflict recorded by the contradiction detector; both stay active</td>
+</tr>
+</tbody>
+</table>
+<p>Foreign keys cascade, so a purged node takes its links with it, and a CHECK constraint forbids self-links. The unique <code>(from_node_id, to_node_id, kind)</code> index keeps one row per relationship. <code>process</code> records what wrote a link (<code>caller</code>, <code>proposition_job</code>, <code>consolidator</code>, <code>archivist</code>, <code>contradiction_detector</code>). The first three kinds are the history links that <code>HTM::Timeline</code> walks with a depth-bounded recursive CTE. Migration <code>00013</code> backfilled them from the <code>metadata</code> keys they replace (<code>supersedes</code>, <code>superseded_by</code>, <code>superseded_reason</code>, <code>merged_into</code>, <code>archived_into</code>, <code>digest_of</code>, <code>source_node_id</code>).</p>
 <h3 id="content-deduplication">Content Deduplication<a class="headerlink" href="#content-deduplication" title="Permanent link">&para;</a></h3>
 <p>Content deduplication is enforced via SHA-256 hashing in the <code>nodes</code> table:</p>
 <ol>
 <li>When <code>remember()</code> is called, a SHA-256 hash of the content is computed</li>
-<li>If a node with the same <code>content_hash</code> exists, the existing node is reused</li>
+<li>If an active node with the same <code>content_hash</code> exists, it is reused; otherwise a plainly forgotten one is restored. Nodes retired by a history link stay retired, so <code>idx_nodes_content_hash_unique</code> is unique only among active nodes (<code>WHERE deleted_at IS NULL</code>)</li>
 <li>A new <code>robot_nodes</code> association is created (or updated if it already exists)</li>
 <li>This ensures identical memories are stored once but can be "remembered" by multiple robots</li>
 </ol>

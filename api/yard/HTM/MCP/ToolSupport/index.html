@@ -876,6 +876,10 @@
       
         
       
+        
+      
+        
+      
     
     
     
@@ -1046,6 +1050,62 @@
     
   
     Event Time
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../../../guides/timeline/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Memory Timelines
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../../../guides/epistemic-status/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Epistemic Status
   
 
     
@@ -7377,6 +7437,53 @@
     
   
   
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      On this page
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#constants" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Constants
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Constants">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#confirmation" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        CONFIRMATION
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#tool_errors" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        TOOL_ERRORS
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+    </ul>
+  
 </nav>
                   </div>
                 </div>
@@ -7424,14 +7531,23 @@
 </thead>
 <tbody>
 <tr>
+<td><strong>Includes</strong></td>
+<td><a href="../../NodeView/">HTM::NodeView</a></td>
+</tr>
+<tr>
 <td><strong>Defined in</strong></td>
 <td>lib/htm/mcp/tool_support.rb</td>
 </tr>
 </tbody>
 </table>
 <p>Private helpers shared by the MCP tool and resource classes: session access,
-logging through the session logger, JSON responses, and the node and robot
-shapes the tools return.</p>
+logging through the session logger and JSON responses; the node, recall and
+statistics shapes come from HTM::NodeView.</p>
+<h2 id="constants">Constants<a class="headerlink" href="#constants" title="Permanent link">&para;</a></h2>
+<h3 id="confirmation"><code>CONFIRMATION</code> <a id="constant-CONFIRMATION"></a> <a id="CONFIRMATION-constant"></a><a class="headerlink" href="#confirmation" title="Permanent link">&para;</a></h3>
+<p>The value a caller passes as confirm: to allow a permanent delete</p>
+<h3 id="tool_errors"><code>TOOL_ERRORS</code> <a id="constant-TOOL_ERRORS"></a> <a id="TOOL_ERRORS-constant"></a><a class="headerlink" href="#tool_errors" title="Permanent link">&para;</a></h3>
+<p>Errors a tool reports as a failure response instead of raising</p>
 
 
 

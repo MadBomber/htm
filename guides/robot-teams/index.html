@@ -889,6 +889,10 @@
       
         
       
+        
+      
+        
+      
     
     
     
@@ -1059,6 +1063,62 @@
     
   
     Event Time
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../timeline/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Memory Timelines
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../epistemic-status/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Epistemic Status
   
 
     
@@ -7639,7 +7699,7 @@
 <tr>
 <td><code>contradiction_detector</code></td>
 <td>Memories about the same subject that cannot both be true now</td>
-<td><code>supersede_node</code>: retires the outdated memory and records which one replaced it and why</td>
+<td><code>supersede_node</code>: retires the outdated memory and records which one replaced it and why. <code>record_conflict</code>: marks two memories as contradicting when neither should win</td>
 </tr>
 <tr>
 <td><code>archivist</code></td>
@@ -7656,43 +7716,44 @@
 <li><strong>Ask a fresh robot.</strong> Every remaining case goes to a new robot that has the team's tools and a <code>pass</code> tool. It must decide by calling exactly one of them. No case sees another case's conversation.</li>
 <li><strong>Mark the case reviewed.</strong> The stamp is stored in the node's <code>metadata.robot_review.&lt;team&gt;</code> without touching <code>updated_at</code>. A memory comes back to a team only after it changes. Tag pairs have nowhere to store a stamp, so reviewed pairs are remembered for the life of the process.</li>
 </ol>
-<p>Every removal is a soft delete, so <code>htm.restore(id)</code> undoes any robot decision and <code>purge_deleted</code> clears them out for good. Retired memories record why they were removed:</p>
+<p>Every removal is a soft delete, so <code>htm.restore(id)</code> undoes any robot decision and <code>purge_deleted</code> clears them out for good. Each removal writes a row to <code>node_links</code> recording what replaced the memory, which robot did it, and why. These links make up the memory's <a href="../timeline/">timeline</a>:</p>
 <table>
 <thead>
 <tr>
-<th>Metadata key</th>
-<th>Set on</th>
-<th>Meaning</th>
+<th>Link kind</th>
+<th>From</th>
+<th>To</th>
+<th>Written by</th>
 </tr>
 </thead>
 <tbody>
 <tr>
 <td><code>merged_into</code></td>
 <td>a dropped duplicate</td>
-<td>id of the memory it was merged into</td>
-</tr>
-<tr>
-<td><code>superseded_by</code>, <code>superseded_reason</code></td>
-<td>a contradicted memory</td>
-<td>id of the memory that replaced it, and what changed</td>
+<td>the memory it was merged into</td>
+<td>consolidator</td>
 </tr>
 <tr>
 <td><code>supersedes</code></td>
 <td>the current memory</td>
-<td>ids of the memories it replaced</td>
+<td>the contradicted memory, with a <code>reason</code> and a <code>transition</code> (<code>removed</code>, <code>restored</code>, <code>changed</code>)</td>
+<td>contradiction detector</td>
 </tr>
 <tr>
 <td><code>archived_into</code></td>
 <td>an archived memory</td>
-<td>id of the digest</td>
-</tr>
-<tr>
-<td><code>digest_of</code></td>
-<td>a digest</td>
-<td>ids of the memories it summarizes</td>
+<td>the digest</td>
+<td>archivist</td>
 </tr>
 </tbody>
 </table>
+<p>When a merge rewrites the kept memory's content, the old content is kept as a retired version that the kept memory <code>supersedes</code> (transition <code>changed</code>), so <code>htm timeline ID</code> still shows what it said before.</p>
+<p>The teams respect <a href="../epistemic-status/">epistemic status</a>. Each robot sees how every memory is known ("stated", "inferred, confidence 0.60"):</p>
+<ul>
+<li>The contradiction detector prefers stated memories over inferred ones. Its <code>supersede_node</code> tool refuses to let an inferred memory or hypothesis retire a stated or extracted one. When neither side should win, its <code>record_conflict</code> tool links the two memories <code>contradicts</code> and leaves both active.</li>
+<li>A merge that rewrites content makes the kept memory <code>inferred</code>, with the lowest confidence of the merged memories, resting (<code>derived_from</code>) on the earlier version and the dropped memories.</li>
+<li>A digest is <code>inferred</code> and rests on every memory it archives. <code>archive_nodes</code> takes an optional <code>confidence</code>.</li>
+</ul>
 <p>The teams also keep <a href="../event-time/">event time</a> honest. A merged memory's span widens to cover the memories merged into it, a digest spans the memories it archives, and a superseded memory's <code>valid_until</code> is set to when its replacement became true. Robots judge which memory is newer by when it occurred, not when it was recorded.</p>
 <h2 id="constant-attention">Constant attention<a class="headerlink" href="#constant-attention" title="Permanent link">&para;</a></h2>
 <p>The supervisor gives every team one batch per cycle. When a whole cycle finds nothing to do, it idles for <code>robots.idle_seconds</code> and then looks again. A team that raises an error is logged and benched for one idle period, and the other teams keep working.</p>

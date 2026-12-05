@@ -876,6 +876,10 @@
       
         
       
+        
+      
+        
+      
     
     
     
@@ -1046,6 +1050,62 @@
     
   
     Event Time
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/timeline/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Memory Timelines
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/epistemic-status/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Epistemic Status
   
 
     
@@ -7614,7 +7674,7 @@
 <p>HTM is a Ruby gem that provides durable, shared memory for LLM-powered applications.</p>
 <h2 id="key-capabilities">Key Capabilities<a class="headerlink" href="#key-capabilities" title="Permanent link">&para;</a></h2>
 <h3 id="mcp-server-connect-any-ai-tool">MCP Server — Connect Any AI Tool<a class="headerlink" href="#mcp-server-connect-any-ai-tool" title="Permanent link">&para;</a></h3>
-<p>HTM includes a Model Context Protocol server with 23 tools for memory management. Connect Claude Desktop, Claude Code, AIA, or any MCP-compatible client:</p>
+<p>HTM includes a Model Context Protocol server with 52 tools covering memory, tags, files, robot teams and robot groups. Connect Claude Desktop, Claude Code, AIA, or any MCP-compatible client:</p>
 <div class="language-json highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="p">{</span>
 </span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a><span class="w">  </span><span class="nt">"mcpServers"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
 </span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a><span class="w">    </span><span class="nt">"htm"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
@@ -7625,14 +7685,17 @@
 </span><span id="__span-0-8"><a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a><span class="w">  </span><span class="p">}</span>
 </span><span id="__span-0-9"><a id="__codelineno-0-9" name="__codelineno-0-9" href="#__codelineno-0-9"></a><span class="p">}</span>
 </span></code></pre></div>
-<p>The <code>htm</code> executable also manages memory from the terminal:</p>
-<div class="language-bash highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>htm<span class="w"> </span>mcp<span class="w">         </span><span class="c1"># Start the MCP server</span>
-</span><span id="__span-1-2"><a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a>htm<span class="w"> </span>db<span class="w"> </span>setup<span class="w">    </span><span class="c1"># Initialize database schema</span>
-</span><span id="__span-1-3"><a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a>htm<span class="w"> </span>db<span class="w"> </span>verify<span class="w">   </span><span class="c1"># Check the connection</span>
-</span><span id="__span-1-4"><a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a>htm<span class="w"> </span>db<span class="w"> </span>stats<span class="w">    </span><span class="c1"># Show memory statistics</span>
-</span><span id="__span-1-5"><a id="__codelineno-1-5" name="__codelineno-1-5" href="#__codelineno-1-5"></a>htm<span class="w"> </span>env<span class="w">         </span><span class="c1"># Environment variables</span>
-</span><span id="__span-1-6"><a id="__codelineno-1-6" name="__codelineno-1-6" href="#__codelineno-1-6"></a>htm<span class="w">             </span><span class="c1"># Help</span>
+<p>The <code>htm</code> executable starts the server and manages HTM from the command line:</p>
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>htm<span class="w"> </span>mcp<span class="w">          </span><span class="c1"># Start the MCP server</span>
+</span><span id="__span-1-2"><a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a>htm<span class="w"> </span>db<span class="w"> </span>setup<span class="w">     </span><span class="c1"># Initialize database schema</span>
+</span><span id="__span-1-3"><a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a>htm<span class="w"> </span>db<span class="w"> </span>verify<span class="w">    </span><span class="c1"># Check the connection and pgvector</span>
+</span><span id="__span-1-4"><a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a>htm<span class="w"> </span>db<span class="w"> </span>stats<span class="w">     </span><span class="c1"># Show memory statistics</span>
+</span><span id="__span-1-5"><a id="__codelineno-1-5" name="__codelineno-1-5" href="#__codelineno-1-5"></a>htm<span class="w"> </span>recall<span class="w"> </span><span class="s2">"how do we store embeddings"</span><span class="w">   </span><span class="c1"># Search memory</span>
+</span><span id="__span-1-6"><a id="__codelineno-1-6" name="__codelineno-1-6" href="#__codelineno-1-6"></a>htm<span class="w"> </span>remember<span class="w"> </span><span class="s2">"We chose pgvector"</span><span class="w"> </span>-t<span class="w"> </span>database:postgresql
+</span><span id="__span-1-7"><a id="__codelineno-1-7" name="__codelineno-1-7" href="#__codelineno-1-7"></a>htm<span class="w"> </span>env<span class="w">          </span><span class="c1"># List the configuration environment variables</span>
+</span><span id="__span-1-8"><a id="__codelineno-1-8" name="__codelineno-1-8" href="#__codelineno-1-8"></a>htm<span class="w"> </span><span class="nb">help</span><span class="w">         </span><span class="c1"># Every command (recall, remember, forget, wm, db, tags, ...)</span>
 </span></code></pre></div>
+<p>See the <a href="https://madbomber.github.io/htm/guides/cli/">Command Line reference</a> for every command.</p>
 <p>Now your AI assistant can remember and recall across sessions:
 - Store decisions, preferences, and context
 - Search memories with natural language
@@ -7698,7 +7761,7 @@
 <tbody>
 <tr>
 <td><strong>MCP Server</strong></td>
-<td>23 tools for AI assistant integration</td>
+<td>52 tools for AI assistant integration</td>
 </tr>
 <tr>
 <td><strong>Hive Mind</strong></td>
@@ -7718,7 +7781,15 @@
 </tr>
 <tr>
 <td><strong>Temporal Queries</strong></td>
-<td>"last week", "yesterday", date ranges</td>
+<td>"last week", "yesterday", date ranges, filtered by when events happened (or were recorded), plus <code>as_of</code> validity</td>
+</tr>
+<tr>
+<td><strong>Memory Timelines</strong></td>
+<td><code>remember(supersedes:)</code> retires outdated facts; <code>timeline</code> and <code>recall(include_history:)</code> show how a memory changed</td>
+</tr>
+<tr>
+<td><strong>Epistemic Status</strong></td>
+<td>Each memory is stated, extracted, inferred or a hypothesis, with evidence and confidence; <code>confirm</code> and <code>first_mention</code></td>
 </tr>
 <tr>
 <td><strong>Auto-Tagging</strong></td>

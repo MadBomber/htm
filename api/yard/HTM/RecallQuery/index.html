@@ -876,6 +876,10 @@
       
         
       
+        
+      
+        
+      
     
     
     
@@ -1046,6 +1050,62 @@
     
   
     Event Time
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../../guides/timeline/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Memory Timelines
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../../guides/epistemic-status/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Epistemic Status
   
 
     
@@ -7396,6 +7456,28 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
+  <a href="#as_of-r" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        as_of [R]
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#include_history-r" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        include_history [R]
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#limit-r" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -7411,6 +7493,17 @@
     <span class="md-ellipsis">
       
         metadata [R]
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#min_confidence-r" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        min_confidence [R]
       
     </span>
   </a>
@@ -7440,10 +7533,32 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#status-r" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        status [R]
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#strategy-r" class="md-nav__link">
     <span class="md-ellipsis">
       
         strategy [R]
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#time_axis-r" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        time_axis [R]
       
     </span>
   </a>
@@ -7501,10 +7616,10 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
-  <a href="#buildtopic" class="md-nav__link">
+  <a href="#buildtopic-timeframe-nil-limit-20-strategy-fulltext-with_relevance-false-query_tags-raw-false-metadata-time_axis-event-as_of-nil-include_history-false-status-nil-min_confidence-nil" class="md-nav__link">
     <span class="md-ellipsis">
       
-        build(topic)
+        build(topic, timeframe: nil, limit: 20, strategy: :fulltext, with_relevance: false, query_tags: [], raw: false, metadata: {}, time_axis: :event, as_of: nil, include_history: false, status: nil, min_confidence: nil)
       
     </span>
   </a>
@@ -7527,6 +7642,17 @@
   
     <nav class="md-nav" aria-label="Public Instance Methods">
       <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#annotatenodes" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        annotate(nodes)
+      
+    </span>
+  </a>
+  
+</li>
         
           <li class="md-nav__item">
   <a href="#embedding_service" class="md-nav__link">
@@ -7616,6 +7742,17 @@
   
 </li>
         
+          <li class="md-nav__item">
+  <a href="#with_historynodes" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        with_history(nodes)
+      
+    </span>
+  </a>
+  
+</li>
+        
       </ul>
     </nav>
   
@@ -7682,21 +7819,36 @@
 <p>The topic and keyword arguments HTM#recall was given. Knows which
 LongTermMemory search to run and with what.</p>
 <h2 id="attributes">Attributes<a class="headerlink" href="#attributes" title="Permanent link">&para;</a></h2>
+<h3 id="as_of-r"><code>as_of</code> [R] <a id="attribute-i-as_of"></a> <a id="as_of-instance_method"></a><a class="headerlink" href="#as_of-r" title="Permanent link">&para;</a></h3>
+<p>Returns the value of attribute as_of
+- <strong><code>@return</code></strong> [Object] the current value of as_of</p>
+<h3 id="include_history-r"><code>include_history</code> [R] <a id="attribute-i-include_history"></a> <a id="include_history-instance_method"></a><a class="headerlink" href="#include_history-r" title="Permanent link">&para;</a></h3>
+<p>Returns the value of attribute include_history
+- <strong><code>@return</code></strong> [Object] the current value of include_history</p>
 <h3 id="limit-r"><code>limit</code> [R] <a id="attribute-i-limit"></a> <a id="limit-instance_method"></a><a class="headerlink" href="#limit-r" title="Permanent link">&para;</a></h3>
 <p>Returns the value of attribute limit
 - <strong><code>@return</code></strong> [Object] the current value of limit</p>
 <h3 id="metadata-r"><code>metadata</code> [R] <a id="attribute-i-metadata"></a> <a id="metadata-instance_method"></a><a class="headerlink" href="#metadata-r" title="Permanent link">&para;</a></h3>
 <p>Returns the value of attribute metadata
 - <strong><code>@return</code></strong> [Object] the current value of metadata</p>
+<h3 id="min_confidence-r"><code>min_confidence</code> [R] <a id="attribute-i-min_confidence"></a> <a id="min_confidence-instance_method"></a><a class="headerlink" href="#min_confidence-r" title="Permanent link">&para;</a></h3>
+<p>Returns the value of attribute min_confidence
+- <strong><code>@return</code></strong> [Object] the current value of min_confidence</p>
 <h3 id="query_tags-r"><code>query_tags</code> [R] <a id="attribute-i-query_tags"></a> <a id="query_tags-instance_method"></a><a class="headerlink" href="#query_tags-r" title="Permanent link">&para;</a></h3>
 <p>Returns the value of attribute query_tags
 - <strong><code>@return</code></strong> [Object] the current value of query_tags</p>
 <h3 id="raw-r"><code>raw</code> [R] <a id="attribute-i-raw"></a> <a id="raw-instance_method"></a><a class="headerlink" href="#raw-r" title="Permanent link">&para;</a></h3>
 <p>Returns the value of attribute raw
 - <strong><code>@return</code></strong> [Object] the current value of raw</p>
+<h3 id="status-r"><code>status</code> [R] <a id="attribute-i-status"></a> <a id="status-instance_method"></a><a class="headerlink" href="#status-r" title="Permanent link">&para;</a></h3>
+<p>Returns the value of attribute status
+- <strong><code>@return</code></strong> [Object] the current value of status</p>
 <h3 id="strategy-r"><code>strategy</code> [R] <a id="attribute-i-strategy"></a> <a id="strategy-instance_method"></a><a class="headerlink" href="#strategy-r" title="Permanent link">&para;</a></h3>
 <p>Returns the value of attribute strategy
 - <strong><code>@return</code></strong> [Object] the current value of strategy</p>
+<h3 id="time_axis-r"><code>time_axis</code> [R] <a id="attribute-i-time_axis"></a> <a id="time_axis-instance_method"></a><a class="headerlink" href="#time_axis-r" title="Permanent link">&para;</a></h3>
+<p>Returns the value of attribute time_axis
+- <strong><code>@return</code></strong> [Object] the current value of time_axis</p>
 <h3 id="timeframe-r"><code>timeframe</code> [R] <a id="attribute-i-timeframe"></a> <a id="timeframe-instance_method"></a><a class="headerlink" href="#timeframe-r" title="Permanent link">&para;</a></h3>
 <p>Returns the value of attribute timeframe
 - <strong><code>@return</code></strong> [Object] the current value of timeframe</p>
@@ -7707,7 +7859,7 @@ LongTermMemory search to run and with what.</p>
 <p>Returns the value of attribute with_relevance
 - <strong><code>@return</code></strong> [Object] the current value of with_relevance</p>
 <h2 id="public-class-methods">Public Class Methods<a class="headerlink" href="#public-class-methods" title="Permanent link">&para;</a></h2>
-<h3 id="buildtopic"><code>build(topic)</code> <a id="method-c-build"></a> <a id="build-class_method"></a><a class="headerlink" href="#buildtopic" title="Permanent link">&para;</a></h3>
+<h3 id="buildtopic-timeframe-nil-limit-20-strategy-fulltext-with_relevance-false-query_tags-raw-false-metadata-time_axis-event-as_of-nil-include_history-false-status-nil-min_confidence-nil"><code>build(topic, timeframe: nil, limit: 20, strategy: :fulltext, with_relevance: false, query_tags: [], raw: false, metadata: {}, time_axis: :event, as_of: nil, include_history: false, status: nil, min_confidence: nil)</code> <a id="method-c-build"></a> <a id="build-class_method"></a><a class="headerlink" href="#buildtopic-timeframe-nil-limit-20-strategy-fulltext-with_relevance-false-query_tags-raw-false-metadata-time_axis-event-as_of-nil-include_history-false-status-nil-min_confidence-nil" title="Permanent link">&para;</a></h3>
 <ul>
 <li><strong><code>@param</code></strong> <code>topic</code> [String] Topic to search for</li>
 <li><strong><code>@param</code></strong> <code>options</code> [Hash] Keyword options given to HTM#recall</li>
@@ -7716,14 +7868,21 @@ LongTermMemory search to run and with what.</p>
 <li><strong><code>@return</code></strong> [RecallQuery]</li>
 </ul>
 <h2 id="public-instance-methods">Public Instance Methods<a class="headerlink" href="#public-instance-methods" title="Permanent link">&para;</a></h2>
+<h3 id="annotatenodes"><code>annotate(nodes)</code> <a id="method-i-annotate"></a> <a id="annotate-instance_method"></a><a class="headerlink" href="#annotatenodes" title="Permanent link">&para;</a></h3>
+<ul>
+<li><strong><code>@param</code></strong> <code>nodes</code> [Array<Hash>] Nodes found by {#search}</li>
+<li><strong><code>@return</code></strong> [Array<Hash>] the nodes with epistemic_status, confidence,
+evidence and conflicts (raw results only; see HTM::Epistemics.annotate)</li>
+</ul>
 <h3 id="embedding_service"><code>embedding_service()</code> <a id="method-i-embedding_service"></a> <a id="embedding_service-instance_method"></a><a class="headerlink" href="#embedding_service" title="Permanent link">&para;</a></h3>
 <ul>
 <li><strong><code>@return</code></strong> [Module, nil] HTM for semantic strategies, otherwise nil</li>
 </ul>
 <h3 id="presentnodes"><code>present(nodes)</code> <a id="method-i-present"></a> <a id="present-instance_method"></a><a class="headerlink" href="#presentnodes" title="Permanent link">&para;</a></h3>
 <ul>
-<li><strong><code>@param</code></strong> <code>nodes</code> [Array<Hash>] Nodes found by {#search}</li>
-<li><strong><code>@return</code></strong> [Array<Hash>, Array<String>] The nodes when raw, otherwise their content</li>
+<li><strong><code>@param</code></strong> <code>nodes</code> [Array<Hash>] Nodes found by {#search} (and {#with_history})</li>
+<li><strong><code>@return</code></strong> [Array<Hash>, Array<String>] The nodes when raw, otherwise their
+content, an earlier state prefixed with its history note</li>
 </ul>
 <h3 id="searchlong_term_memory"><code>search(long_term_memory)</code> <a id="method-i-search"></a> <a id="search-instance_method"></a><a class="headerlink" href="#searchlong_term_memory" title="Permanent link">&para;</a></h3>
 <p>Runs the search
@@ -7748,6 +7907,12 @@ timeframe is extracted from the topic and removed from the query.
 <h3 id="validate"><code>validate!()</code> <a id="method-i-validate-21"></a> <a id="validate!-instance_method"></a><a class="headerlink" href="#validate" title="Permanent link">&para;</a></h3>
 <ul>
 <li><strong><code>@raise</code></strong> [ValidationError] for an invalid option value</li>
+</ul>
+<h3 id="with_historynodes"><code>with_history(nodes)</code> <a id="method-i-with_history"></a> <a id="with_history-instance_method"></a><a class="headerlink" href="#with_historynodes" title="Permanent link">&para;</a></h3>
+<ul>
+<li><strong><code>@param</code></strong> <code>nodes</code> [Array<Hash>] Nodes found by {#search}</li>
+<li><strong><code>@return</code></strong> [Array<Hash>] the nodes, each followed by the states it
+replaced when include_history is set (see HTM::Timeline.with_history)</li>
 </ul>
 
 

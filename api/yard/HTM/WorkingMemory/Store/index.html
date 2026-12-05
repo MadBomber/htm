@@ -876,6 +876,10 @@
       
         
       
+        
+      
+        
+      
     
     
     
@@ -1046,6 +1050,62 @@
     
   
     Event Time
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../../../guides/timeline/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Memory Timelines
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../../../guides/epistemic-status/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Epistemic Status
   
 
     
@@ -7462,6 +7522,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#ordered_pairsstrategy-now-timenow" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        ordered_pairs(strategy, now = Time.now)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#putkey-entry" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -7587,6 +7658,8 @@ WorkingMemory wraps every call in its mutex.</p>
 - <strong><code>@param</code></strong> <code>now</code> [Time] Reference time for recency
 - <strong><code>@raise</code></strong> [ArgumentError] for an unknown strategy
 - <strong><code>@return</code></strong> [Array<Entry>]</p>
+<h3 id="ordered_pairsstrategy-now-timenow"><code>ordered_pairs(strategy, now = Time.now)</code> <a id="method-i-ordered_pairs"></a> <a id="ordered_pairs-instance_method"></a><a class="headerlink" href="#ordered_pairsstrategy-now-timenow" title="Permanent link">&para;</a></h3>
+<p>Like #ordered, with each entry's key: [[key, entry], ...]</p>
 <h3 id="putkey-entry"><code>put(key, entry)</code> <a id="method-i-put"></a> <a id="put-instance_method"></a><a class="headerlink" href="#putkey-entry" title="Permanent link">&para;</a></h3>
 <p>Stores an entry and marks it most recently accessed
 - <strong><code>@param</code></strong> <code>key</code> [Object] Node identifier

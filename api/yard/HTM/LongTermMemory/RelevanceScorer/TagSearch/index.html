@@ -876,6 +876,10 @@
       
         
       
+        
+      
+        
+      
     
     
     
@@ -1046,6 +1050,62 @@
     
   
     Event Time
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../../../../guides/timeline/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Memory Timelines
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../../../../guides/epistemic-status/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Epistemic Status
   
 
     
@@ -7435,10 +7495,10 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
-  <a href="#querytags-match-timeframe" class="md-nav__link">
+  <a href="#querytags-match-filters" class="md-nav__link">
     <span class="md-ellipsis">
       
-        query(tags, match, timeframe)
+        query(tags, match, filters)
       
     </span>
   </a>
@@ -7522,11 +7582,11 @@
 <h3 id="matches"><code>MATCHES</code> <a id="constant-MATCHES"></a> <a id="MATCHES-constant"></a><a class="headerlink" href="#matches" title="Permanent link">&para;</a></h3>
 <p>How a match mode narrows the nodes carrying any of the tags</p>
 <h2 id="public-class-methods">Public Class Methods<a class="headerlink" href="#public-class-methods" title="Permanent link">&para;</a></h2>
-<h3 id="querytags-match-timeframe"><code>query(tags, match, timeframe)</code> <a id="method-c-query"></a> <a id="query-class_method"></a><a class="headerlink" href="#querytags-match-timeframe" title="Permanent link">&para;</a></h3>
-<p>Distinct nodes carrying <code>tags</code>, created within <code>timeframe</code>
+<h3 id="querytags-match-filters"><code>query(tags, match, filters)</code> <a id="method-c-query"></a> <a id="query-class_method"></a><a class="headerlink" href="#querytags-match-filters" title="Permanent link">&para;</a></h3>
+<p>Distinct nodes carrying <code>tags</code> that pass <code>filters</code>
 - <strong><code>@param</code></strong> <code>tags</code> [Array<String>] Tag names
 - <strong><code>@param</code></strong> <code>match</code> [Symbol] :any (at least one of the tags) or :all (every tag)
-- <strong><code>@param</code></strong> <code>timeframe</code> [Range, Array<Range>, nil] Time range(s); nil for no filter
+- <strong><code>@param</code></strong> <code>filters</code> [HTM::SearchFilters, nil] timeframe, metadata, axis, as_of; nil for none
 - <strong><code>@raise</code></strong> [KeyError] For a match mode other than :any or :all
 - <strong><code>@return</code></strong> [Sequel::Dataset]</p>
 <h3 id="rowsdataset"><code>rows(dataset)</code> <a id="method-c-rows"></a> <a id="rows-class_method"></a><a class="headerlink" href="#rowsdataset" title="Permanent link">&para;</a></h3>

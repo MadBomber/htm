@@ -882,6 +882,10 @@
       
         
       
+        
+      
+        
+      
     
     
     
@@ -1052,6 +1056,62 @@
     
   
     Event Time
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../timeline/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Memory Timelines
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../epistemic-status/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Epistemic Status
   
 
     
@@ -8430,9 +8490,45 @@
 <td><code>nil</code></td>
 <td>When the stated state stopped being true</td>
 </tr>
+<tr>
+<td><code>supersedes</code></td>
+<td>Integer, Array\&lt;Integer&gt;</td>
+<td><code>[]</code></td>
+<td>Active memories this one replaces; they are retired in the same transaction</td>
+</tr>
+<tr>
+<td><code>status</code></td>
+<td>Symbol</td>
+<td><code>:asserted</code></td>
+<td>How it is known: <code>:asserted</code>, <code>:extracted</code>, <code>:inferred</code> or <code>:hypothesis</code></td>
+</tr>
+<tr>
+<td><code>confidence</code></td>
+<td>Float</td>
+<td><code>nil</code></td>
+<td>Confidence in it, 0 to 1</td>
+</tr>
+<tr>
+<td><code>evidence</code></td>
+<td>Array\&lt;Integer&gt;</td>
+<td><code>[]</code></td>
+<td>Memories it rests on (linked <code>derived_from</code>)</td>
+</tr>
+<tr>
+<td><code>reason</code></td>
+<td>String</td>
+<td><code>nil</code></td>
+<td>Why the superseded memories are wrong now</td>
+</tr>
+<tr>
+<td><code>transition</code></td>
+<td>String, Symbol</td>
+<td><code>nil</code></td>
+<td><code>removed</code>, <code>restored</code> or <code>changed</code></td>
+</tr>
 </tbody>
 </table>
-<p>The method returns the database ID of the created node. Times are ISO8601 or natural language; see <a href="../event-time/">Event Time</a>.</p>
+<p>The method returns the database ID of the created node. Times are ISO8601 or natural language; see <a href="../event-time/">Event Time</a>. To update a fact, remember the new statement with <code>supersedes:</code>. The old one stays in its <a href="../timeline/">timeline</a>. To record an inference or a guess, pass <code>status:</code>, <code>confidence:</code> and <code>evidence:</code>; see <a href="../epistemic-status/">Epistemic Status</a>.</p>
 <h2 id="how-remember-works">How Remember Works<a class="headerlink" href="#how-remember-works" title="Permanent link">&para;</a></h2>
 <p>When you call <code>remember()</code>:</p>
 <ol>

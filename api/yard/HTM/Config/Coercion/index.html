@@ -876,6 +876,10 @@
       
         
       
+        
+      
+        
+      
     
     
     
@@ -1046,6 +1050,62 @@
     
   
     Event Time
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../../../guides/timeline/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Memory Timelines
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../../../guides/epistemic-status/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Epistemic Status
   
 
     
@@ -7396,6 +7456,17 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
+  <a href="#boolean_settings" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        BOOLEAN_SETTINGS
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#boolean_strings" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -7507,6 +7578,17 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
+  <a href="#coerce_booleans" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        coerce_booleans()
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#coerce_database_integers" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -7522,17 +7604,6 @@
     <span class="md-ellipsis">
       
         coerce_nested_types()
-      
-    </span>
-  </a>
-  
-</li>
-        
-          <li class="md-nav__item">
-  <a href="#coerce_proposition_enabled" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        coerce_proposition_enabled()
       
     </span>
   </a>
@@ -7613,6 +7684,8 @@
 arrive as Strings or Hashes and are turned into the types the rest of HTM
 reads</p>
 <h2 id="constants">Constants<a class="headerlink" href="#constants" title="Permanent link">&para;</a></h2>
+<h3 id="boolean_settings"><code>BOOLEAN_SETTINGS</code> <a id="constant-BOOLEAN_SETTINGS"></a> <a id="BOOLEAN_SETTINGS-constant"></a><a class="headerlink" href="#boolean_settings" title="Permanent link">&para;</a></h3>
+<p>Nested boolean settings, as section =&gt; key</p>
 <h3 id="boolean_strings"><code>BOOLEAN_STRINGS</code> <a id="constant-BOOLEAN_STRINGS"></a> <a id="BOOLEAN_STRINGS-constant"></a><a class="headerlink" href="#boolean_strings" title="Permanent link">&para;</a></h3>
 <p>String spellings accepted for nested boolean env vars</p>
 <h3 id="database_integers"><code>DATABASE_INTEGERS</code> <a id="constant-DATABASE_INTEGERS"></a> <a id="DATABASE_INTEGERS-constant"></a><a class="headerlink" href="#database_integers" title="Permanent link">&para;</a></h3>
@@ -7643,13 +7716,13 @@ providers.openai.api_key works for every source
 - <strong><code>@param</code></strong> <code>sections</code> [MywayConfig::ConfigSection, Object] the providers section
 - <strong><code>@return</code></strong> [void]</p>
 <h2 id="public-instance-methods">Public Instance Methods<a class="headerlink" href="#public-instance-methods" title="Permanent link">&para;</a></h2>
+<h3 id="coerce_booleans"><code>coerce_booleans()</code> <a id="method-i-coerce_booleans"></a> <a id="coerce_booleans-instance_method"></a><a class="headerlink" href="#coerce_booleans" title="Permanent link">&para;</a></h3>
+<p>Nested env vars (HTM_PROPOSITION__ENABLED=false) arrive as strings; "false" is
+truthy, so map the common spellings to real booleans.</p>
 <h3 id="coerce_database_integers"><code>coerce_database_integers()</code> <a id="method-i-coerce_database_integers"></a> <a id="coerce_database_integers-instance_method"></a><a class="headerlink" href="#coerce_database_integers" title="Permanent link">&para;</a></h3>
 <p>Not documented.</p>
 <h3 id="coerce_nested_types"><code>coerce_nested_types()</code> <a id="method-i-coerce_nested_types"></a> <a id="coerce_nested_types-instance_method"></a><a class="headerlink" href="#coerce_nested_types" title="Permanent link">&para;</a></h3>
 <p>Not documented.</p>
-<h3 id="coerce_proposition_enabled"><code>coerce_proposition_enabled()</code> <a id="method-i-coerce_proposition_enabled"></a> <a id="coerce_proposition_enabled-instance_method"></a><a class="headerlink" href="#coerce_proposition_enabled" title="Permanent link">&para;</a></h3>
-<p>Nested env vars (HTM_PROPOSITION__ENABLED=false) arrive as strings; "false" is
-truthy, so map the common spellings to real booleans.</p>
 <h3 id="coerce_provider_sections"><code>coerce_provider_sections()</code> <a id="method-i-coerce_provider_sections"></a> <a id="coerce_provider_sections-instance_method"></a><a class="headerlink" href="#coerce_provider_sections" title="Permanent link">&para;</a></h3>
 <p>Not documented.</p>
 

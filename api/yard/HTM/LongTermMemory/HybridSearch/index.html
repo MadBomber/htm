@@ -882,6 +882,10 @@
       
         
       
+        
+      
+        
+      
     
     
     
@@ -1052,6 +1056,62 @@
     
   
     Event Time
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../../../guides/timeline/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Memory Timelines
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../../../guides/epistemic-status/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Epistemic Status
   
 
     
@@ -3519,10 +3579,10 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
-  <a href="#search_hybridtimeframe-query-limit-embedding_service-prefilter_limit-100-metadata" class="md-nav__link">
+  <a href="#search_hybridquery-limit-embedding_service-candidate_limit-100-filters-htmsearchfiltersnone" class="md-nav__link">
     <span class="md-ellipsis">
       
-        search_hybrid(timeframe:, query:, limit:, embedding_service:, prefilter_limit: 100, metadata: {})
+        search_hybrid(query:, limit:, embedding_service:, candidate_limit: 100, filters: HTM::SearchFilters.none)
       
     </span>
   </a>
@@ -7588,10 +7648,10 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
-  <a href="#search_hybridtimeframe-query-limit-embedding_service-prefilter_limit-100-metadata" class="md-nav__link">
+  <a href="#search_hybridquery-limit-embedding_service-candidate_limit-100-filters-htmsearchfiltersnone" class="md-nav__link">
     <span class="md-ellipsis">
       
-        search_hybrid(timeframe:, query:, limit:, embedding_service:, prefilter_limit: 100, metadata: {})
+        search_hybrid(query:, limit:, embedding_service:, candidate_limit: 100, filters: HTM::SearchFilters.none)
       
     </span>
   </a>
@@ -7719,10 +7779,14 @@
 </tbody>
 </table>
 <p>Hybrid search using Reciprocal Rank Fusion (RRF)</p>
-<p>Performs three independent searches and merges results:
-1.  Vector similarity search for semantic matching
+<p>Performs up to three independent searches over the whole corpus and merges the
+results:
+1.  Vector similarity search for semantic matching (nearest neighbours of the
+    query embedding)
 2.  Full-text search for keyword matching
 3.  Tag-based search for hierarchical category matching</p>
+<p>No search filters another: a node that is semantically close to the query but
+shares no keyword or tag with it is still found.</p>
 <p>Results are merged using RRF scoring. Nodes appearing in multiple searches
 receive boosted scores, making them rank higher.</p>
 <p>Tag scoring uses hierarchical depth matching - the more levels of a tag
@@ -7740,14 +7804,14 @@ requested to ensure good fusion</p>
 <p>RRF constant - higher values reduce the impact of rank differences 60 is the
 standard value from the original RRF paper</p>
 <h2 id="public-instance-methods">Public Instance Methods<a class="headerlink" href="#public-instance-methods" title="Permanent link">&para;</a></h2>
-<h3 id="search_hybridtimeframe-query-limit-embedding_service-prefilter_limit-100-metadata"><code>search_hybrid(timeframe:, query:, limit:, embedding_service:, prefilter_limit: 100, metadata: {})</code> <a id="method-i-search_hybrid"></a> <a id="search_hybrid-instance_method"></a><a class="headerlink" href="#search_hybridtimeframe-query-limit-embedding_service-prefilter_limit-100-metadata" title="Permanent link">&para;</a></h3>
+<h3 id="search_hybridquery-limit-embedding_service-candidate_limit-100-filters-htmsearchfiltersnone"><code>search_hybrid(query:, limit:, embedding_service:, candidate_limit: 100, filters: HTM::SearchFilters.none)</code> <a id="method-i-search_hybrid"></a> <a id="search_hybrid-instance_method"></a><a class="headerlink" href="#search_hybridquery-limit-embedding_service-candidate_limit-100-filters-htmsearchfiltersnone" title="Permanent link">&para;</a></h3>
 <p>Hybrid search using Reciprocal Rank Fusion
-- <strong><code>@param</code></strong> <code>timeframe</code> [Range] Time range to search
 - <strong><code>@param</code></strong> <code>query</code> [String] Search query
 - <strong><code>@param</code></strong> <code>limit</code> [Integer] Maximum results (capped at MAX_HYBRID_LIMIT)
 - <strong><code>@param</code></strong> <code>embedding_service</code> [Object] Service to generate embeddings
-- <strong><code>@param</code></strong> <code>prefilter_limit</code> [Integer] Candidates per search
-- <strong><code>@param</code></strong> <code>metadata</code> [Hash] Filter by metadata fields
+- <strong><code>@param</code></strong> <code>candidate_limit</code> [Integer] Base candidates per search; each search
+(fulltext, tags, vector) takes candidate_limit * CANDIDATE_MULTIPLIER
+- <strong><code>@param</code></strong> <code>filters</code> [HTM::SearchFilters] timeframe, metadata, time axis and as_of
 - <strong><code>@return</code></strong> [Array<Hash>] Matching nodes</p>
 
 

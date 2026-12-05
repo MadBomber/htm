@@ -882,6 +882,10 @@
       
         
       
+        
+      
+        
+      
     
     
     
@@ -1052,6 +1056,62 @@
     
   
     Event Time
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../../../guides/timeline/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Memory Timelines
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../../../guides/epistemic-status/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Epistemic Status
   
 
     
@@ -3683,6 +3743,17 @@
     <span class="md-ellipsis">
       
         purge_deleted(older_than:)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#soft_delete_chunksids" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        soft_delete_chunks(ids)
       
     </span>
   </a>
@@ -7802,6 +7873,17 @@
   
 </li>
         
+          <li class="md-nav__item">
+  <a href="#soft_delete_chunksids" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        soft_delete_chunks(ids)
+      
+    </span>
+  </a>
+  
+</li>
+        
       </ul>
     </nav>
   
@@ -8153,6 +8235,12 @@ multiple robots through the robot_nodes join table.</p>
 <p>Permanently delete all soft-deleted nodes older than the specified time
 - <strong><code>@param</code></strong> <code>older_than</code> [Time] Delete nodes soft-deleted before this time
 - <strong><code>@return</code></strong> [Integer] Number of nodes permanently deleted</p>
+<h3 id="soft_delete_chunksids"><code>soft_delete_chunks(ids)</code> <a id="method-c-soft_delete_chunks"></a> <a id="soft_delete_chunks-class_method"></a><a class="headerlink" href="#soft_delete_chunksids" title="Permanent link">&para;</a></h3>
+<p>Soft delete file chunk nodes and the propositions extracted from them, with
+their robot_nodes and node_tags. Everything gets the same deleted_at, so
+Node#restore! on a chunk revives its propositions
+- <strong><code>@param</code></strong> <code>ids</code> [Array<Integer>] Chunk node ids
+- <strong><code>@return</code></strong> [Integer] Number of chunks soft-deleted</p>
 <h2 id="public-instance-methods">Public Instance Methods<a class="headerlink" href="#public-instance-methods" title="Permanent link">&para;</a></h2>
 <h3 id="add_tagstag_names"><code>add_tags(tag_names)</code> <a id="method-i-add_tags"></a> <a id="add_tags-instance_method"></a><a class="headerlink" href="#add_tagstag_names" title="Permanent link">&para;</a></h3>
 <p>Add tags to this node (creates tags and all parent tags if they don't exist)
@@ -8184,14 +8272,16 @@ embedding_dimension (or the last non-zero position)</p>
 <p>Accessor for neighbor_distance, the column both nearest_neighbors methods add
 to the SELECT</p>
 <h3 id="proposition"><code>proposition?()</code> <a id="method-i-proposition-3F"></a> <a id="proposition?-instance_method"></a><a class="headerlink" href="#proposition" title="Permanent link">&para;</a></h3>
-<p>Check if node is a proposition (extracted atomic fact)
-- <strong><code>@return</code></strong> [Boolean] true if metadata['is_proposition'] is true</p>
+<p>Check if node is a proposition (an atomic fact extracted from another node)
+- <strong><code>@return</code></strong> [Boolean] true for an extracted node that is not a file chunk</p>
 <h3 id="remove_tagtag_name"><code>remove_tag(tag_name)</code> <a id="method-i-remove_tag"></a> <a id="remove_tag-instance_method"></a><a class="headerlink" href="#remove_tagtag_name" title="Permanent link">&para;</a></h3>
 <p>Remove a tag from this node
 - <strong><code>@param</code></strong> <code>tag_name</code> [String] Tag name to remove
 - <strong><code>@return</code></strong> [void]</p>
 <h3 id="restore"><code>restore!()</code> <a id="method-i-restore-21"></a> <a id="restore!-instance_method"></a><a class="headerlink" href="#restore" title="Permanent link">&para;</a></h3>
-<p>Restore a soft-deleted node
+<p>Restore a soft-deleted node, with its robot_nodes, node_tags and the
+propositions soft-deleted along with it (same deleted_at)
+- <strong><code>@raise</code></strong> [HTM::ValidationError] when an active node already holds the same content
 - <strong><code>@return</code></strong> [Boolean] true if restored successfully</p>
 <h3 id="similarity_toother"><code>similarity_to(other)</code> <a id="method-i-similarity_to"></a> <a id="similarity_to-instance_method"></a><a class="headerlink" href="#similarity_toother" title="Permanent link">&para;</a></h3>
 <p>Calculate cosine similarity to another embedding or node

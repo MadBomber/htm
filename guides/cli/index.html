@@ -1196,6 +1196,10 @@
       
         
       
+        
+      
+        
+      
     
     
     
@@ -1366,6 +1370,62 @@
     
   
     Event Time
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../timeline/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Memory Timelines
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../epistemic-status/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Epistemic Status
   
 
     
@@ -8091,11 +8151,23 @@
 </tr>
 <tr>
 <td><code>remember [TEXT...] [-t TAG...] [-m KEY:VALUE...]</code></td>
-<td>Store a memory. TEXT is the arguments, or stdin when omitted or <code>-</code>. Its embedding and tags are generated before the command returns. <code>--occurred-at</code>, <code>--occurred-until</code>, <code>--valid-from</code> and <code>--valid-until</code> set its <a href="../event-time/">event time</a></td>
+<td>Store a memory. TEXT is the arguments, or stdin when omitted or <code>-</code>. Its embedding and tags are generated before the command returns. <code>--occurred-at</code>, <code>--occurred-until</code>, <code>--valid-from</code> and <code>--valid-until</code> set its <a href="../event-time/">event time</a>. <code>--supersedes ID... [--reason TEXT] [--transition removed\|restored\|changed]</code> retires the memories it replaces (see <a href="../timeline/">Memory Timelines</a>). <code>--status asserted\|extracted\|inferred\|hypothesis</code>, <code>--confidence N</code> and <code>--evidence ID...</code> say how it is known (see <a href="../epistemic-status/">Epistemic Status</a>)</td>
 </tr>
 <tr>
 <td><code>show ID</code></td>
-<td>One memory in full: content, tags, metadata, timestamps, access count, embedding dimension, source file</td>
+<td>One memory in full: content, tags, metadata, timestamps, access count, embedding dimension, source file, status (<code>current</code>, <code>superseded</code>, <code>merged</code>, <code>archived</code>, <code>deleted</code>), how it is known (status and confidence), its evidence and conflicts, and history links</td>
+</tr>
+<tr>
+<td><code>confirm ID -e ID... [--reason TEXT] [--confidence N]</code></td>
+<td>Mark an inferred memory or hypothesis asserted on the strength of the evidence memories</td>
+</tr>
+<tr>
+<td><code>first_mention QUERY... [-s STRATEGY] [-l N] [-t TIMEFRAME]</code></td>
+<td>When something was first mentioned, and whether memory can establish it: the earliest direct match, and any indirect matches that point earlier</td>
+</tr>
+<tr>
+<td><code>timeline QUERY...\|ID [-l N] [-s STRATEGY] [--depth N]</code></td>
+<td>How a memory changed: every state and each change between them, oldest first. An ID shows its history; a query (default <code>fulltext</code>, 5 matches) shows the history of each match</td>
 </tr>
 <tr>
 <td><code>related ID [-l N] [--min-weight W]</code></td>
@@ -8201,6 +8273,18 @@
 <td>Only memories whose state was true at TIME</td>
 </tr>
 <tr>
+<td><code>--history</code></td>
+<td>Follow each result with the earlier states it replaced, each noted <code>(superseded by #N on DATE, changed: reason)</code></td>
+</tr>
+<tr>
+<td><code>--status STATUS...</code></td>
+<td>Only memories known these ways: <code>asserted</code>, <code>extracted</code>, <code>inferred</code>, <code>hypothesis</code></td>
+</tr>
+<tr>
+<td><code>--min-confidence N</code></td>
+<td>Only memories at least N confident (0 to 1; unrated counts as 1)</td>
+</tr>
+<tr>
 <td><code>--relevance</code></td>
 <td>Rank by composite relevance (semantic, tag, recency, access) and show the score</td>
 </tr>
@@ -8220,16 +8304,18 @@
 </span><span id="__span-1-4"><a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a>htm<span class="w"> </span>recall<span class="w"> </span><span class="s2">"what did we decide last month about caching"</span><span class="w"> </span>-t<span class="w"> </span>auto
 </span><span id="__span-1-5"><a id="__codelineno-1-5" name="__codelineno-1-5" href="#__codelineno-1-5"></a>htm<span class="w"> </span>recall<span class="w"> </span>postgres<span class="w"> </span>--json<span class="w"> </span><span class="p">|</span><span class="w"> </span>jq<span class="w"> </span><span class="s1">'.results[].id'</span>
 </span><span id="__span-1-6"><a id="__codelineno-1-6" name="__codelineno-1-6" href="#__codelineno-1-6"></a>htm<span class="w"> </span>recall<span class="w"> </span><span class="s2">"Alice lives"</span><span class="w"> </span>--as-of<span class="w"> </span><span class="m">2024</span>-12-31
-</span><span id="__span-1-7"><a id="__codelineno-1-7" name="__codelineno-1-7" href="#__codelineno-1-7"></a>htm<span class="w"> </span>show<span class="w"> </span><span class="m">42</span>
+</span><span id="__span-1-7"><a id="__codelineno-1-7" name="__codelineno-1-7" href="#__codelineno-1-7"></a>htm<span class="w"> </span>recall<span class="w"> </span><span class="s2">"Alice lives"</span><span class="w"> </span>--history
+</span><span id="__span-1-8"><a id="__codelineno-1-8" name="__codelineno-1-8" href="#__codelineno-1-8"></a>htm<span class="w"> </span>recall<span class="w"> </span>Alice<span class="w"> </span>--status<span class="w"> </span>asserted<span class="w"> </span>extracted<span class="w"> </span>--min-confidence<span class="w"> </span><span class="m">0</span>.8
+</span><span id="__span-1-9"><a id="__codelineno-1-9" name="__codelineno-1-9" href="#__codelineno-1-9"></a>htm<span class="w"> </span>show<span class="w"> </span><span class="m">42</span>
 </span></code></pre></div>
 <div class="language-bash highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>$<span class="w"> </span>htm<span class="w"> </span>recall<span class="w"> </span>pgvector<span class="w"> </span>-s<span class="w"> </span>fulltext<span class="w"> </span>-l<span class="w"> </span><span class="m">2</span>
 </span><span id="__span-2-2"><a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a><span class="m">2</span><span class="w"> </span>memories<span class="w"> </span><span class="k">for</span><span class="w"> </span><span class="s2">"pgvector"</span><span class="w"> </span><span class="o">(</span>fulltext<span class="o">)</span>
 </span><span id="__span-2-3"><a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a>
-</span><span id="__span-2-4"><a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a><span class="o">[</span><span class="m">7724</span><span class="o">]</span><span class="w">  </span><span class="m">2026</span>-12-04<span class="w"> </span><span class="m">14</span>:56<span class="w">  </span>score<span class="w"> </span><span class="m">1</span>.0853
+</span><span id="__span-2-4"><a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a><span class="o">[</span><span class="m">7724</span><span class="o">]</span><span class="w">  </span><span class="m">2026</span>-12-04<span class="w"> </span><span class="m">14</span>:56<span class="w">  </span>stated<span class="w">  </span>score<span class="w"> </span><span class="m">1</span>.0853
 </span><span id="__span-2-5"><a id="__codelineno-2-5" name="__codelineno-2-5" href="#__codelineno-2-5"></a><span class="w">    </span>tags:<span class="w"> </span>database,<span class="w"> </span>database:relational:postgresql:pgvector
 </span><span id="__span-2-6"><a id="__codelineno-2-6" name="__codelineno-2-6" href="#__codelineno-2-6"></a><span class="w">    </span>PostgreSQL<span class="w"> </span>stores<span class="w"> </span>embeddings<span class="w"> </span>with<span class="w"> </span>pgvector
 </span><span id="__span-2-7"><a id="__codelineno-2-7" name="__codelineno-2-7" href="#__codelineno-2-7"></a>
-</span><span id="__span-2-8"><a id="__codelineno-2-8" name="__codelineno-2-8" href="#__codelineno-2-8"></a><span class="o">[</span><span class="m">129</span><span class="o">]</span><span class="w">  </span><span class="m">2026</span>-01-23<span class="w"> </span><span class="m">00</span>:59<span class="w">  </span>score<span class="w"> </span><span class="m">0</span>.2647
+</span><span id="__span-2-8"><a id="__codelineno-2-8" name="__codelineno-2-8" href="#__codelineno-2-8"></a><span class="o">[</span><span class="m">129</span><span class="o">]</span><span class="w">  </span><span class="m">2026</span>-01-23<span class="w"> </span><span class="m">00</span>:59<span class="w">  </span>stated<span class="w">  </span>score<span class="w"> </span><span class="m">0</span>.2647
 </span><span id="__span-2-9"><a id="__codelineno-2-9" name="__codelineno-2-9" href="#__codelineno-2-9"></a><span class="w">    </span>tags:<span class="w"> </span>database:postgresql:extensions:pgvector
 </span><span id="__span-2-10"><a id="__codelineno-2-10" name="__codelineno-2-10" href="#__codelineno-2-10"></a><span class="w">    </span>pgvector<span class="w"> </span>debug<span class="w"> </span><span class="nb">test</span><span class="w"> </span>content
 </span></code></pre></div>
@@ -8240,11 +8326,17 @@
 </span><span id="__span-3-3"><a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a>git<span class="w"> </span>log<span class="w"> </span>-1<span class="w"> </span>--format<span class="o">=</span>%B<span class="w"> </span><span class="p">|</span><span class="w"> </span>htm<span class="w"> </span>remember<span class="w"> </span>-t<span class="w"> </span>project:htm
 </span><span id="__span-3-4"><a id="__codelineno-3-4" name="__codelineno-3-4" href="#__codelineno-3-4"></a>htm<span class="w"> </span>remember<span class="w"> </span><span class="s2">"Deployed v2 to production"</span><span class="w"> </span>--occurred-at<span class="w"> </span><span class="m">2026</span>-03-03
 </span><span id="__span-3-5"><a id="__codelineno-3-5" name="__codelineno-3-5" href="#__codelineno-3-5"></a>htm<span class="w"> </span>remember<span class="w"> </span><span class="s2">"Alice lives in Berlin"</span><span class="w"> </span>--valid-from<span class="w"> </span><span class="m">2025</span>-06-01
-</span><span id="__span-3-6"><a id="__codelineno-3-6" name="__codelineno-3-6" href="#__codelineno-3-6"></a>htm<span class="w"> </span>tag<span class="w"> </span><span class="m">42</span><span class="w"> </span>decision:database
-</span><span id="__span-3-7"><a id="__codelineno-3-7" name="__codelineno-3-7" href="#__codelineno-3-7"></a>htm<span class="w"> </span>forget<span class="w"> </span><span class="m">42</span><span class="w"> </span><span class="m">43</span><span class="w">              </span><span class="c1"># soft delete</span>
-</span><span id="__span-3-8"><a id="__codelineno-3-8" name="__codelineno-3-8" href="#__codelineno-3-8"></a>htm<span class="w"> </span>restore<span class="w"> </span><span class="m">42</span><span class="w"> </span><span class="m">43</span>
-</span><span id="__span-3-9"><a id="__codelineno-3-9" name="__codelineno-3-9" href="#__codelineno-3-9"></a>htm<span class="w"> </span>forget<span class="w"> </span>--matching<span class="w"> </span><span class="s2">"scratch note"</span><span class="w"> </span>--permanent<span class="w"> </span>--yes
-</span><span id="__span-3-10"><a id="__codelineno-3-10" name="__codelineno-3-10" href="#__codelineno-3-10"></a>htm<span class="w"> </span>purge<span class="w"> </span>--days<span class="w"> </span><span class="m">90</span>
+</span><span id="__span-3-6"><a id="__codelineno-3-6" name="__codelineno-3-6" href="#__codelineno-3-6"></a>htm<span class="w"> </span>remember<span class="w"> </span><span class="s2">"Alice lives in Munich"</span><span class="w"> </span>--supersedes<span class="w"> </span><span class="m">41</span><span class="w"> </span>--reason<span class="w"> </span><span class="s2">"moved again"</span><span class="w"> </span>--transition<span class="w"> </span>changed
+</span><span id="__span-3-7"><a id="__codelineno-3-7" name="__codelineno-3-7" href="#__codelineno-3-7"></a>htm<span class="w"> </span>timeline<span class="w"> </span><span class="m">41</span>
+</span><span id="__span-3-8"><a id="__codelineno-3-8" name="__codelineno-3-8" href="#__codelineno-3-8"></a>htm<span class="w"> </span>timeline<span class="w"> </span>where<span class="w"> </span>does<span class="w"> </span>Alice<span class="w"> </span>live
+</span><span id="__span-3-9"><a id="__codelineno-3-9" name="__codelineno-3-9" href="#__codelineno-3-9"></a>htm<span class="w"> </span>remember<span class="w"> </span><span class="s2">"Alice probably works remotely"</span><span class="w"> </span>--status<span class="w"> </span>inferred<span class="w"> </span>--confidence<span class="w"> </span><span class="m">0</span>.6<span class="w"> </span>--evidence<span class="w"> </span><span class="m">41</span><span class="w"> </span><span class="m">42</span>
+</span><span id="__span-3-10"><a id="__codelineno-3-10" name="__codelineno-3-10" href="#__codelineno-3-10"></a>htm<span class="w"> </span>confirm<span class="w"> </span><span class="m">43</span><span class="w"> </span>--evidence<span class="w"> </span><span class="m">44</span><span class="w"> </span>--reason<span class="w"> </span><span class="s2">"Alice said so"</span>
+</span><span id="__span-3-11"><a id="__codelineno-3-11" name="__codelineno-3-11" href="#__codelineno-3-11"></a>htm<span class="w"> </span>first_mention<span class="w"> </span>Alice<span class="w"> </span>moved<span class="w"> </span>to<span class="w"> </span>Munich
+</span><span id="__span-3-12"><a id="__codelineno-3-12" name="__codelineno-3-12" href="#__codelineno-3-12"></a>htm<span class="w"> </span>tag<span class="w"> </span><span class="m">42</span><span class="w"> </span>decision:database
+</span><span id="__span-3-13"><a id="__codelineno-3-13" name="__codelineno-3-13" href="#__codelineno-3-13"></a>htm<span class="w"> </span>forget<span class="w"> </span><span class="m">42</span><span class="w"> </span><span class="m">43</span><span class="w">              </span><span class="c1"># soft delete</span>
+</span><span id="__span-3-14"><a id="__codelineno-3-14" name="__codelineno-3-14" href="#__codelineno-3-14"></a>htm<span class="w"> </span>restore<span class="w"> </span><span class="m">42</span><span class="w"> </span><span class="m">43</span>
+</span><span id="__span-3-15"><a id="__codelineno-3-15" name="__codelineno-3-15" href="#__codelineno-3-15"></a>htm<span class="w"> </span>forget<span class="w"> </span>--matching<span class="w"> </span><span class="s2">"scratch note"</span><span class="w"> </span>--permanent<span class="w"> </span>--yes
+</span><span id="__span-3-16"><a id="__codelineno-3-16" name="__codelineno-3-16" href="#__codelineno-3-16"></a>htm<span class="w"> </span>purge<span class="w"> </span>--days<span class="w"> </span><span class="m">90</span>
 </span></code></pre></div>
 <hr />
 <h2 id="working-memory-htm-wm">Working Memory (<code>htm wm</code>)<a class="headerlink" href="#working-memory-htm-wm" title="Permanent link">&para;</a></h2>

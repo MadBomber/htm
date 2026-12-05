@@ -876,6 +876,10 @@
       
         
       
+        
+      
+        
+      
     
     
     
@@ -1046,6 +1050,62 @@
     
   
     Event Time
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../../../../guides/timeline/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Memory Timelines
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../../../../guides/epistemic-status/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Epistemic Status
   
 
     
@@ -7493,7 +7553,9 @@
 <p>Check if node is soft-deleted
 - <strong><code>@return</code></strong> [Boolean] true if deleted_at is set</p>
 <h3 id="restore"><code>restore!()</code> <a id="method-i-restore-21"></a> <a id="restore!-instance_method"></a><a class="headerlink" href="#restore" title="Permanent link">&para;</a></h3>
-<p>Restore a soft-deleted node
+<p>Restore a soft-deleted node, with its robot_nodes, node_tags and the
+propositions soft-deleted along with it (same deleted_at)
+- <strong><code>@raise</code></strong> [HTM::ValidationError] when an active node already holds the same content
 - <strong><code>@return</code></strong> [Boolean] true if restored successfully</p>
 <h3 id="soft_delete"><code>soft_delete!()</code> <a id="method-i-soft_delete-21"></a> <a id="soft_delete!-instance_method"></a><a class="headerlink" href="#soft_delete" title="Permanent link">&para;</a></h3>
 <p>Soft delete - mark node as deleted without removing from database

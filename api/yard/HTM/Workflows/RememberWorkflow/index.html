@@ -882,6 +882,10 @@
       
         
       
+        
+      
+        
+      
     
     
     
@@ -1052,6 +1056,62 @@
     
   
     Event Time
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../../../guides/timeline/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Memory Timelines
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../../../guides/epistemic-status/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Epistemic Status
   
 
     
@@ -4497,10 +4557,10 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
-  <a href="#callcontent-tags-metadata" class="md-nav__link">
+  <a href="#callcontent-tags-metadata-status-asserted" class="md-nav__link">
     <span class="md-ellipsis">
       
-        call(content:, tags: [], metadata: {})
+        call(content:, tags: [], metadata: {}, status: 'asserted')
       
     </span>
   </a>
@@ -7721,10 +7781,10 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
-  <a href="#callcontent-tags-metadata" class="md-nav__link">
+  <a href="#callcontent-tags-metadata-status-asserted" class="md-nav__link">
     <span class="md-ellipsis">
       
-        call(content:, tags: [], metadata: {})
+        call(content:, tags: [], metadata: {}, status: 'asserted')
       
     </span>
   </a>
@@ -7928,11 +7988,12 @@ a Hash of context key =&gt; value
 <li><strong><code>@return</code></strong> [SimpleFlow::Result] result with every value added to its context</li>
 </ul>
 <h2 id="public-instance-methods">Public Instance Methods<a class="headerlink" href="#public-instance-methods" title="Permanent link">&para;</a></h2>
-<h3 id="callcontent-tags-metadata"><code>call(content:, tags: [], metadata: {})</code> <a id="method-i-call"></a> <a id="call-instance_method"></a><a class="headerlink" href="#callcontent-tags-metadata" title="Permanent link">&para;</a></h3>
+<h3 id="callcontent-tags-metadata-status-asserted"><code>call(content:, tags: [], metadata: {}, status: 'asserted')</code> <a id="method-i-call"></a> <a id="call-instance_method"></a><a class="headerlink" href="#callcontent-tags-metadata-status-asserted" title="Permanent link">&para;</a></h3>
 <p>Execute the remember workflow
 - <strong><code>@param</code></strong> <code>content</code> [String] Content to remember
 - <strong><code>@param</code></strong> <code>tags</code> [Array<String>] Manual tags to assign
 - <strong><code>@param</code></strong> <code>metadata</code> [Hash] Metadata for the node
+- <strong><code>@param</code></strong> <code>status</code> [String, Symbol] epistemic status of a new node (HTM::Epistemics::STATUSES)
 - <strong><code>@raise</code></strong> [HTM::Error]
 - <strong><code>@return</code></strong> [Integer] Node ID of the created memory</p>
 <h3 id="execution_plan"><code>execution_plan()</code> <a id="method-i-execution_plan"></a> <a id="execution_plan-instance_method"></a><a class="headerlink" href="#execution_plan" title="Permanent link">&para;</a></h3>

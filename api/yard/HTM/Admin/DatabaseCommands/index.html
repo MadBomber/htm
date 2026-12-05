@@ -876,6 +876,10 @@
       
         
       
+        
+      
+        
+      
     
     
     
@@ -1046,6 +1050,62 @@
     
   
     Event Time
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../../../guides/timeline/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Memory Timelines
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../../../guides/epistemic-status/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Epistemic Status
   
 
     
@@ -7534,10 +7594,10 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#missing_proposition_source_ids" class="md-nav__link">
+  <a href="#orphaned_linksmodel" class="md-nav__link">
     <span class="md-ellipsis">
       
-        missing_proposition_source_ids()
+        orphaned_links(model)
       
     </span>
   </a>
@@ -7545,10 +7605,10 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#orphaned_linksmodel" class="md-nav__link">
+  <a href="#orphaned_propositions" class="md-nav__link">
     <span class="md-ellipsis">
       
-        orphaned_links(model)
+        orphaned_propositions()
       
     </span>
   </a>
@@ -7644,21 +7704,10 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#propositions_fromsource_ids" class="md-nav__link">
+  <a href="#purge" class="md-nav__link">
     <span class="md-ellipsis">
       
-        propositions_from(source_ids)
-      
-    </span>
-  </a>
-  
-</li>
-        
-          <li class="md-nav__item">
-  <a href="#purgemissing_source_ids-missing_proposition_source_ids" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        purge!(missing_source_ids = missing_proposition_source_ids)
+        purge!()
       
     </span>
   </a>
@@ -7677,10 +7726,10 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#purge_countsmissing_source_ids-missing_proposition_source_ids" class="md-nav__link">
+  <a href="#purge_counts" class="md-nav__link">
     <span class="md-ellipsis">
       
-        purge_counts(missing_source_ids = missing_proposition_source_ids)
+        purge_counts()
       
     </span>
   </a>
@@ -7882,14 +7931,14 @@
 <h3 id="extract_all_propositionssources-robot-out"><code>extract_all_propositions(sources, robot, out)</code> <a id="method-c-extract_all_propositions"></a> <a id="extract_all_propositions-class_method"></a><a class="headerlink" href="#extract_all_propositionssources-robot-out" title="Permanent link">&para;</a></h3>
 <p>Extract propositions for every node of <code>sources</code> under a progress bar
 - <strong><code>@return</code></strong> [Hash] { ok:, failed:, created: }</p>
-<h3 id="missing_proposition_source_ids"><code>missing_proposition_source_ids()</code> <a id="method-c-missing_proposition_source_ids"></a> <a id="missing_proposition_source_ids-class_method"></a><a class="headerlink" href="#missing_proposition_source_ids" title="Permanent link">&para;</a></h3>
-<p>Proposition source ids whose source node no longer exists, not even
-soft-deleted
-- <strong><code>@return</code></strong> [Array<Integer>]</p>
 <h3 id="orphaned_linksmodel"><code>orphaned_links(model)</code> <a id="method-c-orphaned_links"></a> <a id="orphaned_links-class_method"></a><a class="headerlink" href="#orphaned_linksmodel" title="Permanent link">&para;</a></h3>
 <ul>
 <li><strong><code>@return</code></strong> [Sequel::Dataset] rows of +model+ (node_tags, robot_nodes) pointing to missing nodes</li>
 </ul>
+<h3 id="orphaned_propositions"><code>orphaned_propositions()</code> <a id="method-c-orphaned_propositions"></a> <a id="orphaned_propositions-class_method"></a><a class="headerlink" href="#orphaned_propositions" title="Permanent link">&para;</a></h3>
+<p>Proposition nodes (active or soft-deleted) with no derived_from link: their
+source node was purged, which cascades away the link
+- <strong><code>@return</code></strong> [Sequel::Dataset]</p>
 <h3 id="orphaned_robots"><code>orphaned_robots()</code> <a id="method-c-orphaned_robots"></a> <a id="orphaned_robots-class_method"></a><a class="headerlink" href="#orphaned_robots" title="Permanent link">&para;</a></h3>
 <ul>
 <li><strong><code>@return</code></strong> [Sequel::Dataset] robots with no memory nodes</li>
@@ -7913,16 +7962,12 @@ soft-deleted
 <p>Not documented.</p>
 <h3 id="print_table_countsrows-out"><code>print_table_counts(rows, out)</code> <a id="method-c-print_table_counts"></a> <a id="print_table_counts-class_method"></a><a class="headerlink" href="#print_table_countsrows-out" title="Permanent link">&para;</a></h3>
 <p>Not documented.</p>
-<h3 id="propositions_fromsource_ids"><code>propositions_from(source_ids)</code> <a id="method-c-propositions_from"></a> <a id="propositions_from-class_method"></a><a class="headerlink" href="#propositions_fromsource_ids" title="Permanent link">&para;</a></h3>
-<ul>
-<li><strong><code>@return</code></strong> [Sequel::Dataset] proposition nodes whose source is in +source_ids+</li>
-</ul>
-<h3 id="purgemissing_source_ids-missing_proposition_source_ids"><code>purge!(missing_source_ids = missing_proposition_source_ids)</code> <a id="method-c-purge-21"></a> <a id="purge!-class_method"></a><a class="headerlink" href="#purgemissing_source_ids-missing_proposition_source_ids" title="Permanent link">&para;</a></h3>
+<h3 id="purge"><code>purge!()</code> <a id="method-c-purge-21"></a> <a id="purge!-class_method"></a><a class="headerlink" href="#purge" title="Permanent link">&para;</a></h3>
 <p>Permanently delete soft-deleted and orphaned records, children first
 - <strong><code>@return</code></strong> [Hash{Symbol =&gt; Integer}] rows deleted per kind</p>
 <h3 id="purge_all"><code>purge_all()</code> <a id="method-c-purge_all"></a> <a id="purge_all-class_method"></a><a class="headerlink" href="#purge_all" title="Permanent link">&para;</a></h3>
 <p>Report what would be purged, ask, then purge (see Console#purge_all)</p>
-<h3 id="purge_countsmissing_source_ids-missing_proposition_source_ids"><code>purge_counts(missing_source_ids = missing_proposition_source_ids)</code> <a id="method-c-purge_counts"></a> <a id="purge_counts-class_method"></a><a class="headerlink" href="#purge_countsmissing_source_ids-missing_proposition_source_ids" title="Permanent link">&para;</a></h3>
+<h3 id="purge_counts"><code>purge_counts()</code> <a id="method-c-purge_counts"></a> <a id="purge_counts-class_method"></a><a class="headerlink" href="#purge_counts" title="Permanent link">&para;</a></h3>
 <p>What purge_all would delete
 - <strong><code>@return</code></strong> [Hash{Symbol =&gt; Integer}]</p>
 <h3 id="rebuild_embeddings"><code>rebuild_embeddings()</code> <a id="method-c-rebuild_embeddings"></a> <a id="rebuild_embeddings-class_method"></a><a class="headerlink" href="#rebuild_embeddings" title="Permanent link">&para;</a></h3>

@@ -882,6 +882,10 @@
       
         
       
+        
+      
+        
+      
     
     
     
@@ -1052,6 +1056,62 @@
     
   
     Event Time
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../../../guides/timeline/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Memory Timelines
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../../../guides/epistemic-status/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Epistemic Status
   
 
     
@@ -5219,6 +5279,17 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
+  <a href="#check_database_config" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        check_database_config!()
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#configure_htm" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -5278,6 +5349,17 @@
     <span class="md-ellipsis">
       
         start()
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#startup_errorlines" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        startup_error(*lines)
       
     </span>
   </a>
@@ -7554,6 +7636,17 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
+  <a href="#check_database_config" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        check_database_config!()
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#configure_htm" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -7613,6 +7706,17 @@
     <span class="md-ellipsis">
       
         start()
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#startup_errorlines" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        startup_error(*lines)
       
     </span>
   </a>
@@ -7752,6 +7856,9 @@
 </table>
 <p>MCP Server setup and lifecycle management</p>
 <h2 id="public-class-methods">Public Class Methods<a class="headerlink" href="#public-class-methods" title="Permanent link">&para;</a></h2>
+<h3 id="check_database_config"><code>check_database_config!()</code> <a id="method-c-check_database_config-21"></a> <a id="check_database_config!-class_method"></a><a class="headerlink" href="#check_database_config" title="Permanent link">&para;</a></h3>
+<p>Exit with how to configure the database when none is configured (env, --config
+file, ~/.config/htm/htm.yml or defaults)</p>
 <h3 id="configure_htm"><code>configure_htm!()</code> <a id="method-c-configure_htm-21"></a> <a id="configure_htm!-class_method"></a><a class="headerlink" href="#configure_htm" title="Permanent link">&para;</a></h3>
 <p>Not documented.</p>
 <h3 id="configure_logging"><code>configure_logging!()</code> <a id="method-c-configure_logging-21"></a> <a id="configure_logging!-class_method"></a><a class="headerlink" href="#configure_logging" title="Permanent link">&para;</a></h3>
@@ -7764,6 +7871,9 @@
 <p>Not documented.</p>
 <h3 id="start"><code>start()</code> <a id="method-c-start"></a> <a id="start-class_method"></a><a class="headerlink" href="#start" title="Permanent link">&para;</a></h3>
 <p>Not documented.</p>
+<h3 id="startup_errorlines"><code>startup_error(*lines)</code> <a id="method-c-startup_error"></a> <a id="startup_error-class_method"></a><a class="headerlink" href="#startup_errorlines" title="Permanent link">&para;</a></h3>
+<p>Print <code>lines</code> to stderr, then exit 1. Not warn: it is silent once HTM sets
+$VERBOSE to nil, and stdout belongs to the MCP protocol</p>
 <h3 id="verify_database_connection"><code>verify_database_connection!()</code> <a id="method-c-verify_database_connection-21"></a> <a id="verify_database_connection!-class_method"></a><a class="headerlink" href="#verify_database_connection" title="Permanent link">&para;</a></h3>
 <p>Not documented.</p>
 

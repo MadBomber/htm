@@ -876,6 +876,10 @@
       
         
       
+        
+      
+        
+      
     
     
     
@@ -1046,6 +1050,62 @@
     
   
     Event Time
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../../../../guides/timeline/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Memory Timelines
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../../../../guides/epistemic-status/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Epistemic Status
   
 
     
@@ -7418,6 +7478,28 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#chronological" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        chronological()
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#current_attime" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        current_at(time)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#deleted" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -7444,6 +7526,17 @@
     <span class="md-ellipsis">
       
         from_source(source_id)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#from_sourcesids" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        from_sources(ids)
       
     </span>
   </a>
@@ -7517,6 +7610,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#unretired" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        unretired()
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#with_deleted" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -7532,6 +7636,17 @@
     <span class="md-ellipsis">
       
         with_embeddings()
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#with_statusstatuses" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        with_status(*statuses)
       
     </span>
   </a>
@@ -7614,14 +7729,22 @@
 <p>Not documented.</p>
 <h3 id="by_robotrobot_id"><code>by_robot(robot_id)</code> <a id="method-i-by_robot"></a> <a id="by_robot-instance_method"></a><a class="headerlink" href="#by_robotrobot_id" title="Permanent link">&para;</a></h3>
 <p>Not documented.</p>
+<h3 id="chronological"><code>chronological()</code> <a id="method-i-chronological"></a> <a id="chronological-instance_method"></a><a class="headerlink" href="#chronological" title="Permanent link">&para;</a></h3>
+<p>Oldest event first</p>
+<h3 id="current_attime"><code>current_at(time)</code> <a id="method-i-current_at"></a> <a id="current_at-instance_method"></a><a class="headerlink" href="#current_attime" title="Permanent link">&para;</a></h3>
+<p>Nodes whose state was true at <code>time</code>: valid from (or occurred) at or before
+it, and not invalidated by then</p>
 <h3 id="deleted"><code>deleted()</code> <a id="method-i-deleted"></a> <a id="deleted-instance_method"></a><a class="headerlink" href="#deleted" title="Permanent link">&para;</a></h3>
 <p>Soft delete scopes</p>
 <h3 id="deleted_beforetime"><code>deleted_before(time)</code> <a id="method-i-deleted_before"></a> <a id="deleted_before-instance_method"></a><a class="headerlink" href="#deleted_beforetime" title="Permanent link">&para;</a></h3>
 <p>Not documented.</p>
 <h3 id="from_sourcesource_id"><code>from_source(source_id)</code> <a id="method-i-from_source"></a> <a id="from_source-instance_method"></a><a class="headerlink" href="#from_sourcesource_id" title="Permanent link">&para;</a></h3>
 <p>Not documented.</p>
+<h3 id="from_sourcesids"><code>from_sources(ids)</code> <a id="method-i-from_sources"></a> <a id="from_sources-instance_method"></a><a class="headerlink" href="#from_sourcesids" title="Permanent link">&para;</a></h3>
+<p>Nodes extracted from any of the given source nodes (derived_from links)
+- <strong><code>@param</code></strong> <code>ids</code> [Array<Integer>] Source node ids</p>
 <h3 id="in_timeframestart_time-end_time"><code>in_timeframe(start_time, end_time)</code> <a id="method-i-in_timeframe"></a> <a id="in_timeframe-instance_method"></a><a class="headerlink" href="#in_timeframestart_time-end_time" title="Permanent link">&para;</a></h3>
-<p>Not documented.</p>
+<p>Nodes whose event span [occurred_at, occurred_until] overlaps the range</p>
 <h3 id="nearest_neighborscolumn-query_embedding-distance-cosine"><code>nearest_neighbors(column, query_embedding, distance: "cosine")</code> <a id="method-i-nearest_neighbors"></a> <a id="nearest_neighbors-instance_method"></a><a class="headerlink" href="#nearest_neighborscolumn-query_embedding-distance-cosine" title="Permanent link">&para;</a></h3>
 <p>Find nearest neighbors by vector similarity
 - <strong><code>@param</code></strong> <code>column</code> [Symbol] Column containing the embedding (typically :embedding)
@@ -7632,15 +7755,21 @@
 <p>Not documented.</p>
 <h3 id="proposition_source_ids"><code>proposition_source_ids()</code> <a id="method-i-proposition_source_ids"></a> <a id="proposition_source_ids-instance_method"></a><a class="headerlink" href="#proposition_source_ids" title="Permanent link">&para;</a></h3>
 <p>Ids of the nodes the propositions in this dataset were extracted from
-- <strong><code>@return</code></strong> [Array<Integer>] distinct metadata.source_node_id values</p>
+- <strong><code>@return</code></strong> [Array<Integer>] distinct derived_from targets</p>
 <h3 id="propositions"><code>propositions()</code> <a id="method-i-propositions"></a> <a id="propositions-instance_method"></a><a class="headerlink" href="#propositions" title="Permanent link">&para;</a></h3>
-<p>Proposition scopes</p>
+<p>Proposition scopes: a proposition is an extracted node that is not a file
+chunk</p>
 <h3 id="recent"><code>recent()</code> <a id="method-i-recent"></a> <a id="recent-instance_method"></a><a class="headerlink" href="#recent" title="Permanent link">&para;</a></h3>
 <p>Not documented.</p>
+<h3 id="unretired"><code>unretired()</code> <a id="method-i-unretired"></a> <a id="unretired-instance_method"></a><a class="headerlink" href="#unretired" title="Permanent link">&para;</a></h3>
+<p>Nodes with no history link retiring them (a plain forget, not a supersede,
+merge or archive)</p>
 <h3 id="with_deleted"><code>with_deleted()</code> <a id="method-i-with_deleted"></a> <a id="with_deleted-instance_method"></a><a class="headerlink" href="#with_deleted" title="Permanent link">&para;</a></h3>
 <p>Not documented.</p>
 <h3 id="with_embeddings"><code>with_embeddings()</code> <a id="method-i-with_embeddings"></a> <a id="with_embeddings-instance_method"></a><a class="headerlink" href="#with_embeddings" title="Permanent link">&para;</a></h3>
 <p>Not documented.</p>
+<h3 id="with_statusstatuses"><code>with_status(*statuses)</code> <a id="method-i-with_status"></a> <a id="with_status-instance_method"></a><a class="headerlink" href="#with_statusstatuses" title="Permanent link">&para;</a></h3>
+<p>Nodes with any of the given epistemic statuses (see HTM::Epistemics::STATUSES)</p>
 <h3 id="with_tags"><code>with_tags()</code> <a id="method-i-with_tags"></a> <a id="with_tags-instance_method"></a><a class="headerlink" href="#with_tags" title="Permanent link">&para;</a></h3>
 <p>Nodes with at least one active (not soft-deleted) tag link</p>
 
