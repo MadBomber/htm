@@ -117,12 +117,8 @@ class HTM
         )
       end
 
-      def node_lines(ids)
-        HTM::Models::Node.where(id: ids).order(:id).all.map do |node|
-          "- id #{node.id} (created #{node.created_at&.strftime('%Y-%m-%d')}, used #{node.access_count}x, " \
-            "tags: #{node.tag_names.sort.join(', ')})\n  #{node.content.to_s.strip.gsub(/\s+/, ' ')[0, 800]}"
-        end.join("\n")
-      end
+      # The nodes with +ids+ as the robot reads them (see NodeBrief)
+      def node_lines(ids) = NodeBrief.lines(ids)
     end
   end
 end

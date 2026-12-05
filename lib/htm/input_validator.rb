@@ -66,11 +66,84 @@ class HTM
                              "Expected nil, Range, Array<Range>, Date, DateTime, Time, String, or :auto"
     end
 
+    # @param axis [Object] :event, :recorded (or their String forms), or nil
+    # @return [Symbol] the axis
+    # @raise [ValidationError] for any other axis
+    def self.time_axis!(axis)
+      HTM::EventTime.axis!(axis)
+    rescue ArgumentError, NoMethodError
+      raise ValidationError, "time_axis must be one of: #{HTM::EventTime::AXES.join(', ')}"
+    end
+
+    # @param value [nil, Time, Date, DateTime, String] a moment; Strings may
+    #   be ISO8601 or natural language ("yesterday", "March 3, 2025")
+    # @param name [String] argument name for the error message
+    # @return [Time, nil]
+    # @raise [ValidationError] when the value is not a time
+    def self.time!(value, name)
+      HTM::EventTime.coerce(value, name)
+    rescue ArgumentError => e
+      raise ValidationError, e.message
+    end
+
+    # The event-time arguments of HTM#remember, as Times
+    #
+    # @param times [Hash] occurred_at:, occurred_until:, valid_from:, valid_until:
+    # @return [Hash] the same keys with Time (or nil) values
+    # @raise [ValidationError] for a value that is not a time, or a span that ends before it starts
+    def self.event_times!(**times)
+      times = times.to_h { |name, value| [name, time!(value, name.to_s)] }
+      span!(times, :occurred_at, :occurred_until)
+      span!(times, :valid_from, :valid_until)
+      times
+    end
+
+    # @raise [ValidationError] when times[stop] is before times[start]
+    def self.span!(times, start, stop)
+      first, last = times.values_at(start, stop)
+      return unless first && last && last < first
+
+      raise ValidationError, "#{stop} must not be before #{start}"
+    end
+
     # @param value [Object] Value that must be a positive Integer
     # @param name [String] Argument name for the error message
     # @raise [ValidationError] unless value is a positive Integer
     def self.positive_integer!(value, name)
       raise ValidationError, "#{name} must be a positive Integer" unless value.is_a?(Integer) && value.positive?
+    end
+
+    # @param value [nil, Integer, String, Array] node id(s) HTM#remember(supersedes:) retires
+    # @return [Array<Integer>] the ids, de-duplicated
+    # @raise [ValidationError] unless every id is a positive integer
+    def self.node_ids!(value, name)
+      ids = Array(value).map { it.is_a?(String) && it.strip.match?(/\A\d+\z/) ? it.to_i : it }
+      array!(ids, name)
+      ids.each { positive_integer!(it, name) }
+      ids.uniq
+    end
+
+    # @param ids [Array<Integer>] node ids
+    # @param scope [Sequel::Dataset] the nodes they must be among
+    # @param message [String] error message, followed by the missing ids
+    # @return [Array<Integer>] the ids
+    # @raise [ValidationError] when any id has no node in +scope+
+    def self.known_nodes!(ids, scope, message)
+      missing = scope.missing_ids(ids)
+      return ids if missing.empty?
+
+      raise ValidationError, "#{message} #{missing.join(', ')}"
+    end
+
+    # @param value [nil, String, Symbol] kind of change: removed, restored or changed
+    # @return [String, nil]
+    # @raise [ValidationError] for anything else
+    def self.transition!(value)
+      transition = value.to_s.strip.downcase
+      return nil if transition.empty?
+      return transition if HTM::TRANSITIONS.include?(transition)
+
+      raise ValidationError, "transition must be one of: #{HTM::TRANSITIONS.join(', ')}"
     end
 
     # @param metadata [Object] Metadata that must be a Hash with String or Symbol keys

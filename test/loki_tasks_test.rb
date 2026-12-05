@@ -63,7 +63,9 @@ class LokiTasksTest < Minitest::Test
     command = nil
     capture_io { command = Tasks.new.send(:htm_test_command, ['test/a_test.rb', '-n', '/x y/']) }
 
-    assert_match(%r{\AHTM_ENV=test HTM_DATABASE__URL=postgresql://\S+@localhost:5432/htm_test }, command)
+    # Under parallel_tests the worker's own service (htm3 -> htm3_test)
+    service = ENV.fetch('HTM_SERVICE__NAME', 'htm')
+    assert_match(%r{\AHTM_ENV=test HTM_DATABASE__URL=postgresql://\S+@localhost:5432/#{service}_test }, command)
     assert_includes command, "bundle exec ruby -Ilib:test -e "
     assert command.end_with?("-- test/a_test.rb -n /x\\ y/")
   end
@@ -73,6 +75,18 @@ class LokiTasksTest < Minitest::Test
 
     assert command.start_with?("bundle exec ruby")
     assert command.end_with?("--")
+  end
+
+  def test_worker_env_names_the_workers_own_service_and_database
+    env  = { 'USER' => 'robot', 'HTM_DATABASE__URL' => 'postgresql://robot@localhost:5432/htm_test' }
+    vars = Tasks.new.send(:worker_env, 'htm', 3, env)
+
+    assert_equal({ 'HTM_ENV' => 'test', 'HTM_DATABASE__URL' => 'postgresql://robot@localhost:5432/htm3_test',
+                   'HTM_SERVICE__NAME' => 'htm3' }, vars)
+  end
+
+  def test_migration_version_is_nil_for_a_missing_database
+    assert_nil Tasks.new.send(:migration_version, 'htm_no_such_database_test')
   end
 
   def test_env_prefix_escapes_values

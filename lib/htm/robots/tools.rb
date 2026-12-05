@@ -59,7 +59,8 @@ class HTM
 
       # The consolidator's tool: folds duplicate memories into one kept memory
       class MergeNodes < Base
-        description 'Merge duplicate memories into one. KEEP_ID survives; DROP_IDS are folded into it and retired.'
+        description 'Merge duplicate memories into one. KEEP_ID survives; DROP_IDS are folded into it and retired. ' \
+                    'A rewritten memory keeps its old wording in its history.'
         parameter :keep_id, type: 'integer', description: 'Id of the memory to keep'
         parameter :drop_ids, type: 'string', description: 'Comma-separated ids of the memories to fold into it'
         parameter :content, type: 'string', required: false,
@@ -67,19 +68,43 @@ class HTM
                                          'something; omit to keep its content'
 
         def execute(keep_id:, drop_ids:, content: nil)
-          decide(:merge_nodes) { Actions.merge_nodes(keep_id: keep_id, drop_ids: Tools.ids(drop_ids), content: content) }
+          decide(:merge_nodes) do
+            Actions.merge_nodes(keep_id:, drop_ids: Tools.ids(drop_ids), content:, robot_id: team.htm.robot_id)
+          end
         end
       end
 
       # The contradiction detector's tool: retires a memory a newer one contradicts
       class SupersedeNode < Base
-        description 'Retire a memory whose statement a newer memory contradicts.'
+        description 'Retire a memory whose statement a newer memory contradicts. The change is kept in the ' \
+                    "memory's timeline."
         parameter :stale_id, type: 'integer', description: 'Id of the outdated memory'
         parameter :current_id, type: 'integer', description: 'Id of the memory that is correct now'
         parameter :reason, type: 'string', description: 'What changed'
+        parameter :transition, type: 'string', required: false,
+                               description: 'removed (something stopped being true), restored (something true ' \
+                                            'before is true again) or changed (a value was replaced)'
 
-        def execute(stale_id:, current_id:, reason:)
-          decide(:supersede_node) { Actions.supersede_node(stale_id: stale_id, current_id: current_id, reason: reason) }
+        def execute(stale_id:, current_id:, reason:, transition: nil)
+          transition = transition.to_s.strip.downcase
+          transition = nil unless HTM::Models::NodeLink::TRANSITIONS.include?(transition)
+          decide(:supersede_node) do
+            Actions.strict_supersede_node(stale_id:, current_id:, reason:, transition:, robot_id: team.htm.robot_id)
+          end
+        end
+      end
+
+      # The contradiction detector's tool for a conflict it cannot settle
+      class RecordConflict < Base
+        description 'Record that two memories conflict when neither can retire the other: both are stated ' \
+                    'directly and neither is clearly newer, or the newer one is only inferred. Both are kept.'
+        parameter :node_ids, type: 'string', description: 'Comma-separated ids of the two conflicting memories'
+        parameter :reason, type: 'string', description: 'What they disagree about'
+
+        def execute(node_ids:, reason:)
+          decide(:record_conflict) do
+            Actions.record_conflict(node_ids: Tools.ids(node_ids), reason:, robot_id: team.htm.robot_id)
+          end
         end
       end
 
@@ -88,9 +113,13 @@ class HTM
         description 'Replace old, rarely used memories with one digest that keeps every fact worth keeping.'
         parameter :node_ids, type: 'string', description: 'Comma-separated ids of the memories the digest replaces'
         parameter :summary, type: 'string', description: 'The digest: every durable fact from those memories, stated plainly'
+        parameter :confidence, type: 'number', required: false,
+                               description: 'How sure you are the digest is faithful to the memories, 0 to 1'
 
-        def execute(node_ids:, summary:)
-          decide(:archive_nodes) { Actions.archive_nodes(htm: team.htm, node_ids: Tools.ids(node_ids), summary: summary) }
+        def execute(node_ids:, summary:, confidence: nil)
+          decide(:archive_nodes) do
+            Actions.archive_nodes(htm: team.htm, node_ids: Tools.ids(node_ids), summary:, confidence:)
+          end
         end
       end
     end

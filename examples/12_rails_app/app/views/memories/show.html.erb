@@ -79,6 +79,19 @@
           <dd class="mt-1 text-gray-300"><%= @memory.created_at.strftime('%Y-%m-%d %H:%M') %></dd>
         </div>
         <div>
+          <dt class="text-gray-500">Occurred</dt>
+          <dd class="mt-1 text-gray-300">
+            <%= @memory.occurred_at&.strftime('%Y-%m-%d %H:%M') %><%= " – #{@memory.occurred_until.strftime('%Y-%m-%d %H:%M')}" if @memory.occurred_until %>
+            <span class="text-xs text-gray-500">(<%= @memory.time_source %>)</span>
+          </dd>
+        </div>
+        <% if @memory.valid_from || @memory.valid_until %>
+          <div>
+            <dt class="text-gray-500">Valid</dt>
+            <dd class="mt-1 text-gray-300"><%= @memory.valid_from&.strftime('%Y-%m-%d') || '…' %> – <%= @memory.valid_until&.strftime('%Y-%m-%d') || 'now' %></dd>
+          </div>
+        <% end %>
+        <div>
           <dt class="text-gray-500">Embedding</dt>
           <dd class="mt-1">
             <% if @memory.embedding.present? %>

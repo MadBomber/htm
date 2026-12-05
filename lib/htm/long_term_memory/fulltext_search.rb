@@ -27,19 +27,18 @@ class HTM
 
       # Full-text search
       #
-      # @param timeframe [Range] Time range to search
       # @param query [String] Search query
       # @param limit [Integer] Maximum results (capped at MAX_FULLTEXT_LIMIT)
-      # @param metadata [Hash] Filter by metadata fields (default: {})
+      # @param filters [HTM::SearchFilters] timeframe, metadata, time axis and as_of
       # @return [Array<Hash>] Matching nodes
       #
-      def search_fulltext(timeframe:, query:, limit:, metadata: {})
+      def search_fulltext(query:, limit:, filters: HTM::SearchFilters.none)
         # Enforce limit to prevent DoS
         safe_limit = limit.to_i.clamp(1, MAX_FULLTEXT_LIMIT)
 
         HTM::Telemetry.measure(HTM::Telemetry.search_latency, 'strategy' => 'fulltext') do
-          @cache.fetch(:fulltext, timeframe, query, safe_limit, metadata) do
-            search_fulltext_uncached(timeframe:, query:, limit: safe_limit, metadata:)
+          @cache.fetch(:fulltext, query, safe_limit, *filters.cache_key) do
+            search_fulltext_uncached(query:, limit: safe_limit, filters:)
           end
         end
       end
@@ -54,14 +53,13 @@ class HTM
       #
       # Deduplicates by taking highest score per node.
       #
-      # @param timeframe [nil, Range, Array<Range>] Time range(s) to search (nil = no filter)
       # @param query [String] Search query
       # @param limit [Integer] Maximum results
-      # @param metadata [Hash] Filter by metadata fields (default: {})
+      # @param filters [HTM::SearchFilters] Search filters
       # @return [Array<Hash>] Matching nodes
       #
-      def search_fulltext_uncached(timeframe:, query:, limit:, metadata: {})
-        additional_sql = HTM::SqlBuilder.and_filter_conditions(timeframe, metadata)
+      def search_fulltext_uncached(query:, limit:, filters: HTM::SearchFilters.none)
+        additional_sql = filters.and_sql
 
         # Combined tsvector + trigram search
         # tsvector matches get boosted score, trigram provides fuzzy fallback
@@ -69,7 +67,7 @@ class HTM
         sql = <<~SQL
           WITH tsvector_matches AS (
             -- Primary: tsvector full-text search (stemmed word matching)
-            SELECT id, content, access_count, created_at, token_count,
+            SELECT id, content, access_count, created_at, occurred_at, token_count,
                    (? + ts_rank(to_tsvector('english', content), plainto_tsquery('english', ?))) as score,
                    'tsvector' as match_type
             FROM nodes
@@ -79,7 +77,7 @@ class HTM
           ),
           trigram_matches AS (
             -- Fallback: trigram fuzzy matching (typos, partial words)
-            SELECT id, content, access_count, created_at, token_count,
+            SELECT id, content, access_count, created_at, occurred_at, token_count,
                    similarity(content, ?) as score,
                    'trigram' as match_type
             FROM nodes
@@ -93,10 +91,10 @@ class HTM
             UNION ALL
             SELECT * FROM trigram_matches
           )
-          SELECT id, content, access_count, created_at, token_count,
+          SELECT id, content, access_count, created_at, occurred_at, token_count,
                  MAX(score) as rank, match_type
           FROM combined
-          GROUP BY id, content, access_count, created_at, token_count, match_type
+          GROUP BY id, content, access_count, created_at, occurred_at, token_count, match_type
           ORDER BY rank DESC
           LIMIT ?
         SQL

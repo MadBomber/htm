@@ -48,7 +48,7 @@ class HTM
 
       # Calculate dynamic relevance score for a node given query context
       #
-      # @param node [Hash] Node data with similarity, tags, created_at, access_count
+      # @param node [Hash] Node data with similarity, tags, occurred_at (else created_at), access_count
       # @param query_tags [Array<String>] Tags associated with the query
       # @param node_tags [Array<String>, nil] Pre-loaded tags for this node (avoids N+1 query)
       # @return [Float] Composite relevance score (RELEVANCE_MIN to RELEVANCE_MAX)
@@ -60,7 +60,7 @@ class HTM
         relevance = (
           (semantic_score(node) * weight_semantic) +
           (tag_score(query_tags, node_tags) * weight_tag) +
-          (recency_score(node['created_at']) * weight_recency) +
+          (recency_score(node['occurred_at'] || node['created_at']) * weight_recency) +
           (access_score(node['access_count']) * weight_access)
         ) * RELEVANCE_SCALE
 
@@ -71,16 +71,15 @@ class HTM
       #
       # Returns nodes with calculated relevance scores based on query context
       #
-      # @param timeframe [nil, Range, Array<Range>] Time range(s) to search (nil = no filter)
       # @param limit [Integer] Maximum results
       # @param query [String, nil] Search query
       # @param query_tags [Array<String>] Tags to match
       # @param embedding_service [Object, nil] Service to generate embeddings
-      # @param metadata [Hash] Filter by metadata fields
+      # @param filters [HTM::SearchFilters] timeframe, metadata, time axis and as_of
       # @return [Array<Hash>] Nodes with relevance scores
       #
-      def search_with_relevance(timeframe:, query: nil, query_tags: [], limit: 20, embedding_service: nil, metadata: {})
-        candidates = relevance_candidates(query, embedding_service, { timeframe:, metadata:, limit: limit * 2 })
+      def search_with_relevance(query: nil, query_tags: [], limit: 20, embedding_service: nil, filters: HTM::SearchFilters.none)
+        candidates = relevance_candidates(query, embedding_service, { filters:, limit: limit * 2 })
 
         # Normalize similarity and text_rank to [0,1] across all candidates
         # before scoring so weighted sum is unbiased (ts_rank is unbounded,
@@ -92,35 +91,36 @@ class HTM
 
       # Fetch candidates by timeframe using raw SQL (avoids ORM overhead)
       #
-      # @param filters [Hash] timeframe: (nil, Range or Array<Range>), metadata: (Hash), limit: (Integer)
-      # @return [Array<Hash>] Candidate nodes as hashes, newest first
+      # @param options [Hash] filters: (HTM::SearchFilters), limit: (Integer)
+      # @return [Array<Hash>] Candidate nodes as hashes, latest first on the filters' time axis
       #
-      def fetch_candidates_by_timeframe(filters)
-        conditions = ['deleted_at IS NULL', *HTM::SqlBuilder.filter_conditions(*filters.values_at(:timeframe, :metadata))]
+      def fetch_candidates_by_timeframe(options)
+        filters = options.fetch(:filters)
+        conditions = ['deleted_at IS NULL', *filters.conditions]
 
         sql = <<~SQL
-          SELECT id, content, access_count, created_at, token_count
+          SELECT id, content, access_count, created_at, occurred_at, token_count
           FROM nodes
           WHERE #{conditions.join(' AND ')}
-          ORDER BY created_at DESC
+          ORDER BY #{filters.time_column} DESC
           LIMIT ?
         SQL
 
-        HTM.db.fetch(sql, filters.fetch(:limit)).all.map { |row| row.transform_keys(&:to_s) }
+        HTM.db.fetch(sql, options.fetch(:limit)).all.map { |row| row.transform_keys(&:to_s) }
       end
 
       # Search nodes by tags
       #
       # @param tags [Array<String>] Tags to search for
       # @param match [Symbol] :any (a node carries at least one tag) or :all (every tag)
-      # @param timeframe [Range, Array<Range>, nil] Optional time range filter
+      # @param filters [HTM::SearchFilters] timeframe, metadata, time axis and as_of
       # @param limit [Integer] Maximum results
       # @return [Array<Hash>] Matching nodes with relevance scores
       #
-      def search_by_tags(tags:, match: :any, timeframe: nil, limit: 20)
+      def search_by_tags(tags:, match: :any, filters: HTM::SearchFilters.none, limit: 20)
         return [] if tags.empty?
 
-        nodes = TagSearch.rows(TagSearch.query(tags, match, timeframe).limit(limit))
+        nodes = TagSearch.rows(TagSearch.query(tags, match, filters).limit(limit))
         enrich_nodes_with_relevance(nodes, query_tags: tags)
       end
 
@@ -132,7 +132,7 @@ class HTM
       #
       # @param query [String, nil] Search query
       # @param embedding_service [Object, nil] Service to generate embeddings
-      # @param filters [Hash] timeframe:, metadata:, limit:
+      # @param filters [Hash] filters: (HTM::SearchFilters), limit:
       # @return [Array<Hash>] Candidate nodes with string keys
       #
       def relevance_candidates(query, embedding_service, filters)
@@ -248,7 +248,7 @@ class HTM
       # The dataset behind RelevanceScorer#search_by_tags
       module TagSearch
         # Columns a tag search returns for each node
-        COLUMNS = %i[id content access_count created_at token_count].freeze
+        COLUMNS = %i[id content access_count created_at occurred_at token_count].freeze
 
         # How a match mode narrows the nodes carrying any of the tags
         MATCHES = {
@@ -260,15 +260,15 @@ class HTM
         }.freeze
 
         class << self
-          # Distinct nodes carrying +tags+, created within +timeframe+
+          # Distinct nodes carrying +tags+ that pass +filters+
           #
           # @param tags [Array<String>] Tag names
           # @param match [Symbol] :any (at least one of the tags) or :all (every tag)
-          # @param timeframe [Range, Array<Range>, nil] Time range(s); nil for no filter
+          # @param filters [HTM::SearchFilters] timeframe, metadata, axis, as_of (SearchFilters.none for none)
           # @return [Sequel::Dataset]
           # @raise [KeyError] For a match mode other than :any or :all
           #
-          def query(tags, match, timeframe)
+          def query(tags, match, filters)
             nodes = Sequel[:nodes]
             tagged = HTM::Models::Node
                      .select(*COLUMNS.map { nodes[it] })
@@ -276,8 +276,9 @@ class HTM
                      .join(:tags, id: Sequel[:node_tags][:tag_id])
                      .where(Sequel[:tags][:name] => tags)
                      .distinct
-            HTM::SqlBuilder.apply_timeframe(MATCHES.fetch(match).call(tagged, tags.size), timeframe,
-                                            column: nodes[:created_at])
+            filters.conditions(table_alias: 'nodes').reduce(MATCHES.fetch(match).call(tagged, tags.size)) do |query, condition|
+              query.where(Sequel.lit(condition))
+            end
           end
 
           # @param dataset [Sequel::Dataset] Node rows selected by #query

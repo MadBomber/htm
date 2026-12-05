@@ -46,12 +46,6 @@ class TagGraphTest < Minitest::Test
     assert_nil Graph.source_of(1, parents)
   end
 
-  def test_parent_id_reads_string_or_symbol_keys
-    assert_equal 5, Graph.parent_id({ 'source_node_id' => '5' })
-    assert_equal 6, Graph.parent_id({ source_node_id: 6 })
-    assert_nil Graph.parent_id(nil)
-  end
-
   def test_source_info_from_frontmatter
     row = { id: 4, file_path: '/x/pmid_1.md',
             frontmatter: { 'title' => 'A study.', 'url' => 'https://example.org/1', 'journal' => 'Nature', 'year' => '2025' } }
@@ -66,8 +60,8 @@ class TagGraphTest < Minitest::Test
   end
 
   def test_lineage_and_missing_parents
-    rows = [{ id: 3, metadata: { 'source_node_id' => 2 }, source_id: nil }, { id: 5, metadata: {}, source_id: 9 }]
-    known = Graph.lineage(rows)
+    rows = [{ id: 3, source_id: nil }, { id: 5, source_id: 9 }]
+    known = Graph.stub(:source_node_ids, { 3 => 2 }) { Graph.lineage(rows) }
 
     assert_equal({ 3 => { source_id: nil, parent: 2 }, 5 => { source_id: 9, parent: nil } }, known)
     assert_equal [2], Graph.missing_parents(known.values, known)
@@ -136,10 +130,10 @@ class TagGraphTest < Minitest::Test
   def sample_rows
     {
       nodes: [
-        { id: 1, content: 'x' * 900, metadata: {}, source_id: nil },
-        { id: 2, content: 'chunk', metadata: {}, source_id: 7 },
-        { id: 3, content: 'fact', metadata: { 'is_proposition' => true, 'source_node_id' => 2 }, source_id: nil },
-        { id: 4, content: 'bare', metadata: {}, source_id: nil }
+        { id: 1, content: 'x' * 900, epistemic_status: 'asserted', source_id: nil },
+        { id: 2, content: 'chunk', epistemic_status: 'extracted', source_id: 7 },
+        { id: 3, content: 'fact', epistemic_status: 'extracted', source_id: nil },
+        { id: 4, content: 'bare', epistemic_status: 'asserted', source_id: nil }
       ],
       tags: {
         1 => %w[med med:cardiology], 2 => %w[med med:genetics], 3 => %w[med med:genetics:gata1], 4 => %w[med]

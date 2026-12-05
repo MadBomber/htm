@@ -32,6 +32,14 @@ class MarkdownLoaderTest < Minitest::Test
       fs.destroy
     end
     FileUtils.rm_rf(@temp_dir)
+    return unless @propositions
+
+    HTM::Models::RobotNode.dataset.unfiltered.where(node_id: @propositions).delete
+    HTM::Models::Node.dataset.unfiltered.where(id: @propositions).delete
+    return unless @propositions
+
+    HTM::Models::RobotNode.dataset.unfiltered.where(node_id: @propositions).delete
+    HTM::Models::Node.dataset.unfiltered.where(id: @propositions).delete
   end
 
   # Helper to create a test markdown file
@@ -94,6 +102,18 @@ class MarkdownLoaderTest < Minitest::Test
     assert_equal 'My Document', source.frontmatter['title']
     assert_equal 'Test Author', source.frontmatter['author']
     assert_equal %w[ruby testing], source.frontmatter['tags']
+  end
+
+  def test_chunks_take_the_frontmatter_date_else_the_file_mtime
+    dated   = create_test_file('dated.md', "---\ndate: 2024-02-29\n---\n\nDated #{SecureRandom.hex(4)} content.\n")
+    undated = create_test_file('undated.md', "Undated #{SecureRandom.hex(4)} content.\n")
+    File.utime(Time.utc(2023, 5, 6), Time.utc(2023, 5, 6), undated)
+
+    [dated, undated].each { @htm.load_file(it, force: true) }
+
+    dated_node, undated_node = [dated, undated].map { @htm.nodes_from_file(it).first }
+    assert_equal [2024, 2, 29, 'frontmatter'], [*dated_node.occurred_at.then { [it.year, it.month, it.day] }, dated_node.time_source]
+    assert_equal [Time.utc(2023, 5, 6), 'file'], [dated_node && undated_node.occurred_at.utc, undated_node.time_source]
   end
 
   def test_load_file_keeps_frontmatter_out_of_chunk_text
@@ -338,7 +358,48 @@ class MarkdownLoaderTest < Minitest::Test
     end
   end
 
+  def test_resync_removes_and_restores_a_chunks_propositions
+    path = create_test_file('propositions.md', "Alpha paragraph #{SecureRandom.hex(4)}.")
+    original = File.read(path)
+    chunk_id = load_chunk_ids(path).first
+    proposition = make_proposition(chunk_id)
+
+    File.write(path, "Beta paragraph.")
+    load_chunk_ids(path)
+    assert HTM::Models::Node.with_deleted[proposition.id].deleted?, "a removed chunk takes its propositions with it"
+
+    File.write(path, original)
+    assert_equal [chunk_id], load_chunk_ids(path)
+    refute HTM::Models::Node.with_deleted[proposition.id].deleted?, "a returning chunk brings its propositions back"
+    refute_empty HTM::Models::RobotNode.where(node_id: proposition.id).all
+  end
+
+  def test_unload_and_reload_cascade_to_propositions
+    path = create_test_file('unload_propositions.md', "Gamma paragraph #{SecureRandom.hex(4)}.")
+    proposition = make_proposition(load_chunk_ids(path).first)
+
+    @htm.unload_file(path)
+    assert HTM::Models::Node.with_deleted[proposition.id].deleted?
+
+    @htm.load_file(path, force: true)
+    refute HTM::Models::Node.with_deleted[proposition.id].deleted?
+  end
+
   private
+
+  def load_chunk_ids(path)
+    source_id = @htm.load_file(path, force: true)[:file_source_id]
+    HTM::Models::FileSource[source_id].chunks_dataset.where(deleted_at: nil).select_map(:id)
+  end
+
+  def make_proposition(source_node_id)
+    node = HTM::Models::Node.create(content: "Proposition #{SecureRandom.hex(8)}.", token_count: 3,
+                                    epistemic_status: 'extracted')
+    HTM::Models::NodeLink.link(from: node.id, to: source_node_id, kind: 'derived_from')
+    HTM::Models::RobotNode.create(robot_id: @htm.robot_id, node_id: node.id)
+    (@propositions ||= []) << node.id
+    node
+  end
 
   def path_for(name)
     File.join(@temp_dir, name)

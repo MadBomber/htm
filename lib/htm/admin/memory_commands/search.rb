@@ -12,6 +12,14 @@ class HTM
       class Search < Base
         STRATEGIES = %w[vector fulltext hybrid].freeze
 
+        # @return [Symbol] +strategy+ as a Symbol
+        # @raise [ArgumentError] unless it is one of STRATEGIES
+        def self.strategy!(strategy)
+          raise ArgumentError, "strategy must be one of: #{STRATEGIES.join(', ')}" unless STRATEGIES.include?(strategy.to_s)
+
+          strategy.to_sym
+        end
+
         # One line of the robots table
         ROBOT_ROW = '%<id>6s  %<nodes>7s  %<active>-16s  %<name>s'
 
@@ -19,13 +27,15 @@ class HTM
         #
         # @param query [String]
         # @param strategy [String] vector, fulltext or hybrid
-        # @param filters [Hash] limit:, timeframe:, metadata:, query_tags:, with_relevance:
+        # @param filters [Hash] limit:, timeframe:, metadata:, query_tags:, with_relevance:,
+        #   time_axis: (event or recorded), as_of: (a moment the memories were true at),
+        #   include_history: (follow each result with the states it replaced),
+        #   status: (epistemic statuses to keep), min_confidence:
         # @return [Hash] { query:, strategy:, robot_name:, count:, results: }
         # @raise [ArgumentError] for an unknown strategy or a bad timeframe
         #
         def recall(query, strategy: 'hybrid', limit: 10, **filters)
-          raise ArgumentError, "strategy must be one of: #{STRATEGIES.join(', ')}" unless STRATEGIES.include?(strategy)
-
+          Search.strategy!(strategy)
           rows    = memory.recall(query, **NodeView.recall_options(limit:, strategy:, **filters))
           results = NodeView.recall_entries(rows)
           count   = results.length
@@ -33,6 +43,41 @@ class HTM
             out.puts "#{count} #{count == 1 ? 'memory' : 'memories'} for #{query.inspect} (#{strategy})"
             print_entries(results, '')
           end
+        end
+
+        # The history of a memory: its states and the changes between them
+        #
+        # @param subject [String] a node id, or a query whose top matches seed the histories
+        # @param strategy [String] vector, fulltext or hybrid (for a query)
+        # @param limit [Integer] matches to seed from
+        # @param depth [Integer] links to follow at most
+        # @return [Hash] { subject:, count:, histories: } (see HTM#timeline)
+        # @raise [ArgumentError] for an unknown strategy
+        # @raise [HTM::NotFoundError] for an unknown node id
+        #
+        def timeline(subject, strategy: 'fulltext', limit: 5, depth: HTM::Timeline::MAX_DEPTH)
+          histories = NodeView.timeline_view(memory.timeline(subject, strategy: Search.strategy!(strategy), limit:, max_depth: depth))
+          count     = histories.length
+          report({ subject:, count:, histories: }) do
+            out.puts "No memories for #{subject.inspect}" if count.zero?
+            histories.each_with_index { |history, idx| print_history(history, idx + 1) }
+          end
+        end
+
+        # When was +query+ first mentioned, and can memory establish it?
+        #
+        # @param query [String]
+        # @param strategy [String] vector, fulltext or hybrid
+        # @param limit [Integer] matches to judge
+        # @param timeframe [String, nil] as for recall
+        # @return [Hash] see HTM#first_mention, times as ISO8601
+        # @raise [ArgumentError] for an unknown strategy
+        #
+        def first_mention(query, strategy: 'fulltext', limit: 50, timeframe: nil)
+          answer = NodeView.first_mention_view(
+            memory.first_mention(query, strategy: Search.strategy!(strategy), limit:, timeframe: NodeView.timeframe_input(timeframe))
+          )
+          report(answer) { out.puts Text.first_mention_lines(answer) }
         end
 
         # Print one node in full, soft-deleted or not
@@ -46,7 +91,10 @@ class HTM
           source_id = node.source_id
           source    = source_id && HTM::Models::FileSource[source_id]
           detail    = { **NodeView.node_detail(node), source_file: source&.file_path }
-          report(detail) { print_detail(detail) }
+          report(detail) do
+            print_pairs("Node #{detail[:id]}", Text.detail_pairs(detail))
+            out.puts '', detail[:content]
+          end
         end
 
         # Nodes linked to +node_id+ in the relationship graph, strongest first
@@ -75,7 +123,7 @@ class HTM
         #
         def remember_propositions(text)
           found = HTM.extract_propositions(text)
-          report_propositions(found, found.map { memory.remember(it, metadata: { is_proposition: true }) })
+          report_propositions(found, found.map { memory.remember(it, status: :extracted) })
         end
 
         # Counts across all of memory (NodeView.memory_statistics)
@@ -107,11 +155,9 @@ class HTM
 
         def report_propositions(found, node_ids)
           report({ count: found.length, propositions: found, node_ids: }) do
-            found.each_with_index { |proposition, idx| out.puts "#{bullet(node_ids[idx])}#{proposition}" }
+            found.each_with_index { |proposition, idx| out.puts Text.proposition_line(proposition, node_ids[idx]) }
           end
         end
-
-        def bullet(node_id) = node_id ? "[#{node_id}] " : '- '
 
         # Statistic names as labels: "with_tags" => "with tags"
         def labelled(counts) = counts.to_h { |key, value| [key.to_s.tr('_', ' '), value] }
@@ -121,22 +167,10 @@ class HTM
                             active: MemoryCommands.short_time(robot[:last_active]), name: robot[:name])
         end
 
-        def print_detail(detail)
-          print_pairs("Node #{detail[:id]}", detail_pairs(detail))
-          out.puts '', detail[:content]
-        end
-
-        def detail_pairs(detail)
-          dimension, file = detail.values_at(:embedding_dimension, :source_file)
-          {
-            'Created' => detail[:created_at], 'Updated' => detail[:updated_at],
-            'Last accessed' => detail[:last_accessed], 'Access count' => detail[:access_count],
-            'Tokens' => detail[:token_count], 'Embedding' => dimension ? "#{dimension} dimensions" : 'none',
-            'Proposition' => detail[:proposition] ? 'yes' : 'no',
-            'Source' => file && "#{file} (chunk #{detail[:chunk_position]})",
-            'Deleted' => detail[:deleted_at], 'Tags' => detail[:tags].join(', '),
-            'Metadata' => detail[:metadata].to_json
-          }.compact
+        def print_history(history, number)
+          out.puts '' if number > 1
+          out.puts "History #{number} (#{MemoryCommands.plural(history[:node_ids].size, 'state')})"
+          history[:entries].each { out.puts "  #{Text.timeline_line(it)}" }
         end
       end
     end

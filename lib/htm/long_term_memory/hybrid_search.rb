@@ -238,7 +238,7 @@ class HTM
 
           # @return [Array<String>] the columns of the final SELECT
           def select_fields
-            ["rrf.id", "n.content", "n.access_count", "n.created_at", "n.token_count",
+            ["rrf.id", "n.content", "n.access_count", "n.created_at", "n.occurred_at", "n.token_count",
              "rrf.rrf_score", *sources.flat_map(&:select_fields)]
           end
         end
@@ -246,24 +246,23 @@ class HTM
 
       # Hybrid search using Reciprocal Rank Fusion
       #
-      # @param timeframe [Range] Time range to search
       # @param query [String] Search query
       # @param limit [Integer] Maximum results (capped at MAX_HYBRID_LIMIT)
       # @param embedding_service [Object] Service to generate embeddings
       # @param candidate_limit [Integer] Base candidates per search; each search
       #   (fulltext, tags, vector) takes candidate_limit * CANDIDATE_MULTIPLIER
-      # @param metadata [Hash] Filter by metadata fields
+      # @param filters [HTM::SearchFilters] timeframe, metadata, time axis and as_of
       # @return [Array<Hash>] Matching nodes
       #
-      def search_hybrid(timeframe:, query:, limit:, embedding_service:, candidate_limit: 100, metadata: {})
+      def search_hybrid(query:, limit:, embedding_service:, candidate_limit: 100, filters: HTM::SearchFilters.none)
         # Enforce limits to prevent DoS
         safe_limit = limit.to_i.clamp(1, MAX_HYBRID_LIMIT)
         safe_candidates = [candidate_limit.to_i, 1].max
 
         HTM::Telemetry.measure(HTM::Telemetry.search_latency, 'strategy' => 'hybrid') do
-          @cache.fetch(:hybrid, timeframe, query, safe_limit, safe_candidates, metadata) do
+          @cache.fetch(:hybrid, query, safe_limit, safe_candidates, *filters.cache_key) do
             search_hybrid_rrf(query, embedding_service,
-                              filter_sql: build_rrf_filter_sql(timeframe, metadata),
+                              filter_sql: build_rrf_filter_sql(filters),
                               limits: { candidate_limit: safe_candidates * CANDIDATE_MULTIPLIER, limit: safe_limit })
           end
         end
@@ -329,15 +328,14 @@ class HTM
       #
       def sql_literal(value) = HTM.db.literal(value)
 
-      # @param timeframe [nil, Range, Array<Range>] Time range(s)
-      # @param metadata [Hash] Metadata filter
+      # @param filters [HTM::SearchFilters] Search filters
       # @return [Hash] additional_sql: and additional_sql_n: ("AND ..." suffixes
       #   without and with the 'n.' alias)
       #
-      def build_rrf_filter_sql(timeframe, metadata)
+      def build_rrf_filter_sql(filters)
         {
-          additional_sql:   HTM::SqlBuilder.and_filter_conditions(timeframe, metadata),
-          additional_sql_n: HTM::SqlBuilder.and_filter_conditions(timeframe, metadata, table_alias: 'n')
+          additional_sql:   filters.and_sql,
+          additional_sql_n: filters.and_sql(table_alias: 'n')
         }
       end
 
@@ -569,7 +567,7 @@ class HTM
         # @return [Hash] an entry with the node's fields and no score yet
         #
         def blank_entry(result)
-          %w[id content access_count created_at token_count].to_h { [it, result[it]] }.merge(
+          %w[id content access_count created_at occurred_at token_count].to_h { [it, result[it]] }.merge(
             'similarity' => 0.0, 'text_rank' => 0.0, 'tag_depth_score' => 0.0, 'matched_tags' => [],
             'rrf_score' => 0.0, 'vector_rank' => nil, 'fulltext_rank' => nil, 'tag_rank' => nil, 'sources' => []
           )

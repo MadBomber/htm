@@ -10,22 +10,43 @@ class HTM
       #   HTM::Admin::MemoryCommands::Edit.new.remember("We use pgvector", tags: ["database:postgresql"])
       #
       class Edit < Base
-        # The verb and closing hint of a forget report, by whether it was permanent
-        FORGOT = { true => ['Permanently deleted', ''], false => ['Forgot', ' (restore with: htm restore ID)'] }.freeze
-
         # Store +content+ as a memory; its embedding and tags (and
         # propositions, when enabled) are generated before this returns
         #
-        # @return [Hash] { node_id:, robot_name:, tags:, created_at:, content: }
+        # @param event_time [Hash] occurred_at:, occurred_until:, valid_from:,
+        #   valid_until: (ISO8601 or natural language; see HTM#remember)
+        # @param supersedes [Array<Integer>] nodes this memory replaces (kept in its timeline)
+        # @param reason [String, nil] why they are wrong now
+        # @param transition [String, nil] removed, restored or changed
+        # @param status [String] asserted, extracted, inferred or hypothesis
+        # @param confidence [Float, String, nil] 0 to 1
+        # @param evidence [Array<Integer>] nodes the memory rests on
+        # @return [Hash] { node_id:, robot_name:, superseded:, epistemic_status:, confidence:, evidence:,
+        #   tags:, occurred_at:, created_at:, content: }
         #
-        def remember(content, tags: [], metadata: {})
-          node_id = memory.remember(content, tags:, metadata:)
+        def remember(content, tags: [], metadata: {}, supersedes: [], reason: nil, transition: nil, status: 'asserted',
+                     confidence: nil, evidence: [], **event_time)
+          node_id = memory.remember(content, tags:, metadata:, supersedes:, reason:, transition:, status:, confidence:,
+                                             evidence:, **event_time.compact)
           node    = NodeView.find_node!(node_id)
-          entry   = { node_id:, robot_name: memory.robot_name, **NodeView.node_summary(node).except(:id) }
-          tags    = entry[:tags]
-          report(entry) do
-            out.puts "Remembered node #{node_id}"
-            out.puts "  tags: #{tags.join(', ')}" if tags.any?
+          entry   = { node_id:, robot_name: memory.robot_name, superseded: supersedes,
+                      **NodeView.knowledge(node).except(:conflicts), **NodeView.node_summary(node).except(:id) }
+          report(entry) { out.puts "Remembered node #{node_id}", Text.remembered_lines(entry) }
+        end
+
+        # Confirm a memory: upgrade it to asserted on the strength of +evidence+
+        #
+        # @param node_id [Integer]
+        # @param evidence [Array<Integer>] nodes that confirm it
+        # @param reason [String, nil]
+        # @param confidence [Float, String, nil] its new confidence
+        # @return [Hash] { node_id:, epistemic_status:, prior_status:, confidence:, evidence: }
+        #
+        def confirm(node_id, evidence:, reason: nil, confidence: nil)
+          result = memory.confirm(node_id, evidence:, reason:, confidence:)
+          report(result) do
+            out.puts "Confirmed node #{node_id} (was #{HTM::Epistemics::WORDS.fetch(result[:prior_status])}) " \
+                     "by #{MemoryCommands.id_list(result[:evidence])}"
           end
         end
 
@@ -118,15 +139,7 @@ class HTM
 
         def plural(...) = MemoryCommands.plural(...)
 
-        def forgot(result) = report(result) { out.puts forgot_message(result) }
-
-        def forgot_message(result)
-          node_ids   = result[:node_ids]
-          verb, hint = FORGOT.fetch(result[:permanent])
-          return "#{verb} 0 nodes." if node_ids.empty?
-
-          "#{verb} #{MemoryCommands.plural(node_ids.size, 'node')}: #{node_ids.join(', ')}#{hint}"
-        end
+        def forgot(result) = report(result) { out.puts Text.forgot(result) }
 
         def node_for_tagging(node_id)
           memory

@@ -6,7 +6,7 @@ HTM ships four background teams of [robot_lab](https://github.com/MadBomber/robo
 | --- | --- | --- |
 | `tag_curator` | Tags that name the same concept: plurals, spelling variants, abbreviations, one term filed under two parents | `merge_tags`: retags every memory under the survivor and retires the duplicate subtree |
 | `consolidator` | Memories that say the same thing | `merge_nodes`: keeps one memory, which takes the others' tags, robot links and access counts. It can rewrite the content to cover both and then re-embeds and re-tags it |
-| `contradiction_detector` | Memories about the same subject that cannot both be true now | `supersede_node`: retires the outdated memory and records which one replaced it and why |
+| `contradiction_detector` | Memories about the same subject that cannot both be true now | `supersede_node`: retires the outdated memory and records which one replaced it and why. `record_conflict`: marks two memories as contradicting when neither should win |
 | `archivist` | Old, rarely used memories that share a tag | `archive_nodes`: writes one digest memory that keeps the durable facts and retires the originals |
 
 Every team can also `pass`, which leaves memory unchanged.
@@ -18,15 +18,23 @@ Every team can also `pass`, which leaves memory unchanged.
 3. **Ask a fresh robot.** Every remaining case goes to a new robot that has the team's tools and a `pass` tool. It must decide by calling exactly one of them. No case sees another case's conversation.
 4. **Mark the case reviewed.** The stamp is stored in the node's `metadata.robot_review.<team>` without touching `updated_at`. A memory comes back to a team only after it changes. Tag pairs have nowhere to store a stamp, so reviewed pairs are remembered for the life of the process.
 
-Every removal is a soft delete, so `htm.restore(id)` undoes any robot decision and `purge_deleted` clears them out for good. Retired memories record why they were removed:
+Every removal is a soft delete, so `htm.restore(id)` undoes any robot decision and `purge_deleted` clears them out for good. Each removal writes a row to `node_links` recording what replaced the memory, which robot did it, and why. These links make up the memory's [timeline](timeline.md):
 
-| Metadata key | Set on | Meaning |
-| --- | --- | --- |
-| `merged_into` | a dropped duplicate | id of the memory it was merged into |
-| `superseded_by`, `superseded_reason` | a contradicted memory | id of the memory that replaced it, and what changed |
-| `supersedes` | the current memory | ids of the memories it replaced |
-| `archived_into` | an archived memory | id of the digest |
-| `digest_of` | a digest | ids of the memories it summarizes |
+| Link kind | From | To | Written by |
+| --- | --- | --- | --- |
+| `merged_into` | a dropped duplicate | the memory it was merged into | consolidator |
+| `supersedes` | the current memory | the contradicted memory, with a `reason` and a `transition` (`removed`, `restored`, `changed`) | contradiction detector |
+| `archived_into` | an archived memory | the digest | archivist |
+
+When a merge rewrites the kept memory's content, the old content is kept as a retired version that the kept memory `supersedes` (transition `changed`), so `htm timeline ID` still shows what it said before.
+
+The teams respect [epistemic status](epistemic-status.md). Each robot sees how every memory is known ("stated", "inferred, confidence 0.60"):
+
+- The contradiction detector prefers stated memories over inferred ones. Its `supersede_node` tool refuses to let an inferred memory or hypothesis retire a stated or extracted one. When neither side should win, its `record_conflict` tool links the two memories `contradicts` and leaves both active.
+- A merge that rewrites content makes the kept memory `inferred`, with the lowest confidence of the merged memories, resting (`derived_from`) on the earlier version and the dropped memories.
+- A digest is `inferred` and rests on every memory it archives. `archive_nodes` takes an optional `confidence`.
+
+The teams also keep [event time](event-time.md) honest. A merged memory's span widens to cover the memories merged into it, a digest spans the memories it archives, and a superseded memory's `valid_until` is set to when its replacement became true. Robots judge which memory is newer by when it occurred, not when it was recorded.
 
 ## Constant attention
 

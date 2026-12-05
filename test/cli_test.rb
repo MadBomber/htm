@@ -46,7 +46,7 @@ class CLITest < Minitest::Test
   end
 
   def test_memory_commands_are_at_the_root
-    assert_empty %w[recall remember show forget restore deleted purge tag untag related propositions stats] -
+    assert_empty %w[recall remember show forget restore deleted purge tag untag related timeline first_mention confirm propositions stats] -
                  HTM::CLI.commands.keys
   end
 
@@ -54,7 +54,67 @@ class CLITest < Minitest::Test
     received = run_memory_command(%w[search vector storage -s fulltext -l 3 -m version:2 -t today], :Search, :recall)
 
     assert_equal [["vector storage"], { strategy: "fulltext", limit: 3, timeframe: "today", metadata: { "version" => 2 },
-                                        query_tags: nil, with_relevance: nil }], received
+                                        query_tags: nil, with_relevance: nil,
+                                        time_axis: "event", as_of: nil, include_history: false,
+                                        status: nil, min_confidence: nil }], received
+  end
+
+  def test_recall_knowledge_filters
+    received = run_memory_command(%w[recall alice --status asserted extracted --min-confidence 0.7], :Search, :recall)
+
+    assert_equal [%w[asserted extracted], 0.7], received.last.values_at(:status, :min_confidence)
+  end
+
+  def test_remember_knowledge_options
+    received = run_memory_command(%w[remember Alice moved --status inferred --confidence 0.6 --evidence 12 15],
+                                  :Edit, :remember)
+
+    assert_equal ['inferred', 0.6, [12, 15]], received.last.values_at(:status, :confidence, :evidence)
+  end
+
+  def test_confirm_passes_evidence_reason_and_confidence
+    received = run_memory_command(%w[confirm 88 -e 91 92 --reason checked --confidence 0.9], :Edit, :confirm)
+
+    assert_equal [[88], { evidence: [91, 92], reason: 'checked', confidence: 0.9 }], received
+  end
+
+  def test_first_mention_runs_with_its_options
+    received = run_memory_command(%w[first_mention alice moved -s hybrid -l 9 -t today], :Search, :first_mention)
+
+    assert_equal [['alice moved'], { strategy: 'hybrid', limit: 9, timeframe: 'today' }], received
+  end
+
+  def test_recall_history_flag
+    received = run_memory_command(%w[recall alice --history], :Search, :recall)
+
+    assert received.last[:include_history]
+  end
+
+  def test_timeline_runs_with_its_options
+    received = run_memory_command(%w[timeline where alice lives -s hybrid -l 2 --depth 4], :Search, :timeline)
+
+    assert_equal [["where alice lives"], { strategy: "hybrid", limit: 2, depth: 4 }], received
+  end
+
+  def test_remember_passes_supersedes
+    received = run_memory_command(%w[remember alice lives in berlin --supersedes 4 5 --reason moved --transition changed],
+                                  :Edit, :remember)
+
+    assert_equal({ supersedes: [4, 5], reason: "moved", transition: "changed" },
+                 received.last.slice(:supersedes, :reason, :transition))
+  end
+
+  def test_remember_passes_event_time_options
+    received = run_memory_command(%w[remember shipped v2 --occurred-at 2026-03-03 --valid-until 2026-04-01], :Edit, :remember)
+
+    assert_equal ["shipped v2"], received.first
+    assert_equal({ occurred_at: "2026-03-03", valid_until: "2026-04-01" }, received.last.slice(:occurred_at, :valid_until))
+  end
+
+  def test_recall_passes_time_axis_and_as_of
+    received = run_memory_command(%w[recall deploys --time-axis recorded --as-of 2026-01-01], :Search, :recall)
+
+    assert_equal({ time_axis: "recorded", as_of: "2026-01-01" }, received.last.slice(:time_axis, :as_of))
   end
 
   def test_forget_turns_ids_into_integers

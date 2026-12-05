@@ -32,15 +32,8 @@ class ExampleApp
       c.logger = Logger.new($stdout)
       c.logger.level = Logger::INFO
 
-      # Configure embedding generation (using LM Studio)
-      c.embedding.provider = :lms
-      c.embedding.model = 'text-embedding-nomic-embed-text-v1.5'
-      c.embedding.dimensions = 768
+      # Providers and models come from the configuration files and HTM_* variables
       c.providers.lms.url = ENV['HTM_PROVIDERS__LMS__URL'] || 'http://localhost:1234/v1'
-
-      # Configure tag extraction (using LM Studio - small, fast model)
-      c.tag.provider = :lms
-      c.tag.model = 'google/gemma-3-4b'
 
       # Apply default implementations
       c.reset_to_defaults
@@ -72,7 +65,6 @@ class ExampleApp
 
     # Remember some conversation (simulating a conversation)
     puts "\nRemembering example conversation..."
-    puts "(Tags will be auto-extracted by LLM in background)"
 
     node_1 = htm.remember(
       "HTM provides intelligent memory management for LLM-based applications"
@@ -87,13 +79,8 @@ class ExampleApp
     )
 
     puts "✓ Remembered 3 conversation messages (nodes #{node_1}, #{node_2}, #{node_3})"
-    puts "  Embeddings and tags are being generated asynchronously..."
-
-    # Wait for background jobs to complete
-    # Note: Tag generation with LLM can take 10-15 seconds depending on model size
-    puts "\nWaiting for background jobs to complete (15 seconds)..."
-    puts "(Embeddings are fast, but tag generation requires LLM inference)"
-    sleep 15
+    # examples_helper.rb runs jobs inline, so embeddings and tags are done;
+    # with the :fiber or :active_job backend they arrive a moment later
 
     # Check what was generated
     puts "\n--- Generated Tags ---"
@@ -127,7 +114,6 @@ class ExampleApp
     puts "\n1. Full-text Search for 'memory':"
     fulltext_memories = htm.recall(
       "memory",
-      timeframe: (Time.now - 3600)..Time.now,
       strategy: :fulltext,
       limit: 3
     )
@@ -141,7 +127,6 @@ class ExampleApp
     begin
       vector_memories = htm.recall(
         "intelligent memory system",
-        timeframe: (Time.now - 3600)..Time.now,
         strategy: :vector,
         limit: 3
       )
@@ -159,7 +144,6 @@ class ExampleApp
     begin
       hybrid_memories = htm.recall(
         "working memory architecture",
-        timeframe: (Time.now - 3600)..Time.now,
         strategy: :hybrid,
         limit: 3
       )
@@ -181,15 +165,17 @@ class ExampleApp
     puts "     - Stores information in long-term memory"
     puts "     - Adds to working memory for immediate use"
     puts "     - Generates embeddings and tags in background"
+    puts "     - occurred_at:/valid_from: record when it happened and held true"
     puts ""
     puts "  2. htm.recall(topic, timeframe:, strategy:, limit:)"
     puts "     - Retrieves relevant memories"
     puts "     - Strategies: :fulltext, :vector, :hybrid"
+    puts "     - timeframe: filters on when it happened; as_of: on what was true then"
     puts "     - Results added to working memory"
     puts ""
-    puts "  3. htm.forget(node_id, confirm: :confirmed)"
-    puts "     - Permanently deletes a memory node"
-    puts "     - Requires explicit confirmation"
+    puts "  3. htm.forget(node_id)"
+    puts "     - Soft deletes a memory node (htm.restore(node_id) brings it back)"
+    puts "     - htm.forget(node_id, soft: false, confirm: :confirmed) deletes it for good"
     puts ""
     puts "Background Features:"
     puts "  - Automatic embedding generation (#{HTM.configuration.embedding_model})"

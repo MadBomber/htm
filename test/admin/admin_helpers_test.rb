@@ -67,9 +67,7 @@ class DatabaseCommandsPurgeReportTest < Minitest::Test
     commands = HTM::Admin::DatabaseCommands
 
     result = HTM::Admin.stub(:connect!, nil) do
-      commands.stub(:missing_proposition_source_ids, []) do
-        commands.stub(:purge_counts, zero) { commands::Console.new(out:, input: StringIO.new).purge_all }
-      end
+      commands.stub(:purge_counts, zero) { commands::Console.new(out:, input: StringIO.new).purge_all }
     end
 
     assert_nil result

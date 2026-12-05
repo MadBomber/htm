@@ -97,19 +97,13 @@ class HTM
       #
       def frontmatter_value(key) = frontmatter_data[key.to_s]
 
-      # Soft delete all chunks from this file, cascading to their
-      # robot_nodes and node_tags like Node#soft_delete!
+      # Soft delete all chunks from this file and the propositions extracted
+      # from them, cascading to their robot_nodes and node_tags
       #
       # @return [Integer] Number of chunks soft-deleted
       #
       def soft_delete_chunks!
-        db.transaction do
-          now = Time.now
-          chunk_ids = nodes_dataset.select_map(:id)
-          HTM::Models::RobotNode.where(node_id: chunk_ids).update(deleted_at: now)
-          HTM::Models::NodeTag.where(node_id: chunk_ids).update(deleted_at: now)
-          HTM::Models::Node.where(id: chunk_ids).update(deleted_at: now)
-        end
+        HTM::Models::Node.soft_delete_chunks(nodes_dataset.select_map(:id))
       end
 
       # Soft delete all chunks and delete this source record in one

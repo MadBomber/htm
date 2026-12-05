@@ -305,8 +305,9 @@ class WorkingMemoryTest < Minitest::Test
   end
 
   def test_add_from_sync_shares_key_with_local_add
-    @wm.add_from_sync(id: 42, content: "shared fact", token_count: 5, created_at: Time.now)
-    @wm.add(42, "shared fact", token_count: 5)
+    id = 987_654_321_042 # no such node, so the context carries no knowledge label
+    @wm.add_from_sync(id:, content: "shared fact", token_count: 5, created_at: Time.now)
+    @wm.add(id, "shared fact", token_count: 5)
 
     assert_equal 1, @wm.node_count
     assert_equal 5, @wm.token_count

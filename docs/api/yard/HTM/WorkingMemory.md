@@ -37,6 +37,24 @@ first entry that would exceed it.
 - **`@param`** `budget` [Integer] Maximum total tokens
 - **`@return`** [Array<String>] Entry values
 
+### `knowledge_labels(keys)` <a id="method-c-knowledge_labels"></a> <a id="knowledge_labels-class_method"></a>
+Epistemic labels for the nodes among `keys` (node ids); empty when there are
+none or the database cannot be read
+- **`@param`** `keys` [Array] working memory keys
+- **`@return`** [Hash{Integer => String}]
+
+### `restorable_entries(robot_id)` <a id="method-c-restorable_entries"></a> <a id="restorable_entries-class_method"></a>
+The nodes a robot's working memory held, as add_from_sync arguments, least
+recently remembered first
+- **`@param`** `robot_id` [Integer]
+- **`@return`** [Array<Hash>] { id:, content:, token_count:, created_at: }
+
+### `retirement_notes(keys)` <a id="method-c-retirement_notes"></a> <a id="retirement_notes-class_method"></a>
+Timeline notes for the retired nodes among `keys` (node ids); empty when there
+are none or the database cannot be read
+- **`@param`** `keys` [Array] working memory keys
+- **`@return`** [Hash{Integer => String}]
+
 ## Public Instance Methods
 ### `add(key, value, token_count:, access_count: 0)` <a id="method-i-add"></a> <a id="add-instance_method"></a>
 Add a node to working memory
@@ -71,7 +89,12 @@ Assemble context string for LLM
 - :frequent - Most frequently accessed (LFU)
 - :balanced - Combines frequency × recency
 - **`@param`** `max_tokens` [Integer] Optional token limit (default: this memory's limit)
-- **`@return`** [String] Assembled context
+- **`@return`** [String] Assembled context. Each node is prefixed with how it
+is known and when, e.g. "[stated 2026-11-21]" or
+"[inferred from #88, 2026-11-22, confidence 0.60]" (see
+HTM::Epistemics.labels). A node retired since it entered working
+memory (superseded, merged, archived) also gets a note saying so,
+e.g. "(superseded by #41 on 2026-03-03: moved)".
 
 ### `clear()` <a id="method-i-clear"></a> <a id="clear-instance_method"></a>
 Clear all nodes from working memory
@@ -116,6 +139,14 @@ Remove a node from sync notification
 Called by RobotGroup when another robot evicts from working memory.
 - **`@param`** `node_id` [Integer] Node database ID
 - **`@return`** [void]
+
+### `restore(robot_id)` <a id="method-i-restore"></a> <a id="restore-instance_method"></a>
+Refill from the database: the nodes it marks as in `robot_id`'s working
+memory, oldest first, while they fit the token budget. A new process (the MCP
+server, the command line) calls this to pick up the context a robot built up
+earlier.
+- **`@param`** `robot_id` [Integer]
+- **`@return`** [Integer] nodes now in working memory
 
 ### `token_count()` <a id="method-i-token_count"></a> <a id="token_count-instance_method"></a>
 Get current token count

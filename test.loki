@@ -8,8 +8,17 @@
 #
 #   asgard test                                  # the whole suite
 #   asgard test test/tag_service_test.rb -n /parent/
-#   asgard test_check                            # as a quality gate
+#   asgard test_check                            # as a quality gate, in parallel
+#   asgard test_dbs                              # create/migrate the worker databases
+#
+# test_check runs the suite with parallel_tests, one process per worker
+# (PARALLEL_TEST_PROCESSORS, else the CPU count capped at 8). Worker 1 uses
+# htm_test; worker N uses htmN_test (test/test_helper.rb sets its service
+# name to htmN, so the {service}_{environment} naming rule holds). Before
+# each run, test_check creates a missing worker database and migrates one
+# whose schema is behind htm_test's.
 
+require "open3"
 require "shellwords"
 
 class Tasks
@@ -31,10 +40,19 @@ class Tasks
     sh htm_test_command(["-v", *args])
   end
 
-  desc "Run the test suite against htm_test (quality gate)"
+  desc "Run the test suite in parallel against htm_test and its worker databases (quality gate)"
   def test_check
-    run_gate(:test, "Tests", htm_test_command([], env: false), summary: /\d+ runs,/,
-                                                         env: project_ruby_env.merge(htm_env_for("test")))
+    processes = parallel_test_processes(test_files.size)
+    prepare_worker_databases(processes)
+    run_gate(:test, "Tests", "bundle exec parallel_test -n #{processes} test", summary: /\d+ runs,/,
+                                                                              env: project_ruby_env.merge(htm_env_for("test")))
+  end
+
+  desc "test_dbs [COUNT]", "Create or migrate the parallel test databases htm2_test .. htmCOUNT_test " \
+                           "(default: test_check's process count)"
+  def test_dbs(count = parallel_test_processes(test_files.size))
+    prepared = prepare_worker_databases(Integer(count))
+    puts prepared.empty? ? "Worker databases are up to date." : prepared.map { |name, action| "#{action}: #{name}" }
   end
 
   desc "Show library and test line counts"
@@ -83,6 +101,48 @@ class Tasks
   def htm_test_command(args, env: true)
     prefix = env ? env_prefix(htm_env_for("test")) : ""
     "#{prefix}bundle exec ruby -Ilib:test -e #{Shellwords.escape(HTM_TEST_LOADER)} -- #{args.shelljoin}".strip
+  end
+
+  def test_files = Dir.glob("test/**/*_test.rb")
+
+  # Brings the databases of workers 2..+processes+ in line with htm_test:
+  # creates and sets up one that is missing, migrates one whose newest
+  # migration is older. Prints nothing (a gate's board may be drawing).
+  #
+  # @return [Array<Array(String, String)>] [database, "created" or "migrated"] for each one changed
+  # @raise [RuntimeError] when an htm db command fails
+  def prepare_worker_databases(processes)
+    service = ENV["HTM_SERVICE__NAME"] || "htm"
+    current = migration_version("#{service}_test")
+    (2..processes).filter_map do |worker|
+      name    = "#{service}#{worker}_test"
+      version = migration_version(name)
+      next if version && version == current
+
+      steps = version ? %w[migrate] : %w[create setup]
+      steps.each { htm_db!(it, worker_env(service, worker)) }
+      [name, version ? "migrated" : "created"]
+    end
+  end
+
+  # The newest applied migration in database +name+; nil when it does not exist
+  def migration_version(name)
+    output, status = Open3.capture2e("psql", "-X", "-Atq", "-d", name, "-c", "SELECT max(version) FROM schema_migrations")
+    status.success? ? output.strip : nil
+  end
+
+  # The environment of worker +worker+'s database, htmN_test
+  def worker_env(service, worker, env = ENV)
+    worker_service = "#{service}#{worker}"
+    htm_env_for("test", env.to_h.merge("HTM_SERVICE__NAME" => worker_service))
+      .merge("HTM_SERVICE__NAME" => worker_service)
+  end
+
+  # Runs `htm db COMMAND` in +env+
+  # @raise [RuntimeError] with its output when it fails
+  def htm_db!(command, env)
+    output, status = Open3.capture2e(project_ruby_env.merge(env), "bundle", "exec", "bin/htm", "db", command)
+    raise "htm db #{command} failed for #{env['HTM_DATABASE__URL']}:\n#{output}" unless status.success?
   end
 
   # { files:, lines: } over +files+

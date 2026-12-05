@@ -6,10 +6,15 @@
 
 Hybrid search using Reciprocal Rank Fusion (RRF)
 
-Performs three independent searches and merges results:
-1.  Vector similarity search for semantic matching
+Performs up to three independent searches over the whole corpus and merges the
+results:
+1.  Vector similarity search for semantic matching (nearest neighbours of the
+    query embedding)
 2.  Full-text search for keyword matching
 3.  Tag-based search for hierarchical category matching
+
+No search filters another: a node that is semantically close to the query but
+shares no keyword or tag with it is still found.
 
 Results are merged using RRF scoring. Nodes appearing in multiple searches
 receive boosted scores, making them rank higher.
@@ -36,12 +41,12 @@ RRF constant - higher values reduce the impact of rank differences 60 is the
 standard value from the original RRF paper
 
 ## Public Instance Methods
-### `search_hybrid(timeframe:, query:, limit:, embedding_service:, prefilter_limit: 100, metadata: {})` <a id="method-i-search_hybrid"></a> <a id="search_hybrid-instance_method"></a>
+### `search_hybrid(query:, limit:, embedding_service:, candidate_limit: 100, filters: HTM::SearchFilters.none)` <a id="method-i-search_hybrid"></a> <a id="search_hybrid-instance_method"></a>
 Hybrid search using Reciprocal Rank Fusion
-- **`@param`** `timeframe` [Range] Time range to search
 - **`@param`** `query` [String] Search query
 - **`@param`** `limit` [Integer] Maximum results (capped at MAX_HYBRID_LIMIT)
 - **`@param`** `embedding_service` [Object] Service to generate embeddings
-- **`@param`** `prefilter_limit` [Integer] Candidates per search
-- **`@param`** `metadata` [Hash] Filter by metadata fields
+- **`@param`** `candidate_limit` [Integer] Base candidates per search; each search
+(fulltext, tags, vector) takes candidate_limit * CANDIDATE_MULTIPLIER
+- **`@param`** `filters` [HTM::SearchFilters] timeframe, metadata, time axis and as_of
 - **`@return`** [Array<Hash>] Matching nodes

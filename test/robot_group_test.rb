@@ -59,6 +59,19 @@ class RobotGroupTest < Minitest::Test
     assert_includes @group.passive_robot_names, "standby-2"
   end
 
+  def test_member_returns_the_members_htm_instance
+    @group = HTM::RobotGroup.new(name: @group_name, active: ["agent-1"], passive: ["standby-1"])
+
+    assert_instance_of HTM, @group.member("agent-1")
+    assert_equal "standby-1", @group.member("standby-1").robot_name
+  end
+
+  def test_member_raises_for_a_non_member
+    @group = HTM::RobotGroup.new(name: @group_name)
+
+    assert_raises(ArgumentError) { @group.member("nobody") }
+  end
+
   def test_initialization_with_mixed_robots
     @group = HTM::RobotGroup.new(
       name: @group_name,
@@ -363,6 +376,41 @@ class RobotGroupTest < Minitest::Test
     assert_equal 1, contents.count
   end
 
+  def test_new_member_cache_holds_the_shared_memory
+    @group = HTM::RobotGroup.new(name: @group_name, active: ["agent-1"])
+    @group.remember("First shared memory")
+    @group.remember("Second shared memory")
+
+    @group.add_active("agent-2")
+
+    assert_equal 2, @group.member("agent-2").working_memory.node_count
+  end
+
+  def test_sync_robot_refills_the_members_cache
+    @group = HTM::RobotGroup.new(name: @group_name, active: ["agent-1"], passive: ["standby-1"])
+    @group.remember("Shared memory")
+    wait_for_notifications(1)
+    standby = @group.member("standby-1").working_memory
+    standby.clear_from_sync
+
+    @group.sync_robot("standby-1")
+
+    assert_equal 1, standby.node_count
+  end
+
+  def test_transfer_moves_the_cached_nodes
+    @group = HTM::RobotGroup.new(name: @group_name, active: %w[agent-1 agent-2])
+    @group.remember("Memory to move")
+    wait_for_notifications(1)
+    target = @group.member("agent-2").working_memory
+    target.clear_from_sync
+
+    @group.transfer_working_memory("agent-1", "agent-2")
+
+    assert_equal 1, target.node_count
+    assert_equal 0, @group.member("agent-1").working_memory.node_count
+  end
+
   def test_sync_robot_raises_for_non_member
     @group = HTM::RobotGroup.new(name: @group_name, active: ["agent-1"])
 
@@ -540,6 +588,13 @@ class RobotGroupTest < Minitest::Test
   end
 
   private
+
+  # Waits (up to 2 seconds) until the group's listener has received +count+
+  # notifications, so a late NOTIFY cannot refill a cache a test just cleared
+  def wait_for_notifications(count)
+    deadline = Time.now + 2
+    sleep 0.02 until @group.channel.notifications_received >= count || Time.now > deadline
+  end
 
   def cleanup_test_data
     return unless database_available?

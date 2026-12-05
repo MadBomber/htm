@@ -39,8 +39,11 @@ These commands search, store and change memories as a robot, the same operations
 | Command | What it does |
 |---------|--------------|
 | `recall QUERY...` (alias `search`) | Search memory; see [Searching](#searching) |
-| `remember [TEXT...] [-t TAG...] [-m KEY:VALUE...]` | Store a memory. TEXT is the arguments, or stdin when omitted or `-`. Its embedding and tags are generated before the command returns |
-| `show ID` | One memory in full: content, tags, metadata, timestamps, access count, embedding dimension, source file |
+| `remember [TEXT...] [-t TAG...] [-m KEY:VALUE...]` | Store a memory. TEXT is the arguments, or stdin when omitted or `-`. Its embedding and tags are generated before the command returns. `--occurred-at`, `--occurred-until`, `--valid-from` and `--valid-until` set its [event time](event-time.md). `--supersedes ID... [--reason TEXT] [--transition removed\|restored\|changed]` retires the memories it replaces (see [Memory Timelines](timeline.md)). `--status asserted\|extracted\|inferred\|hypothesis`, `--confidence N` and `--evidence ID...` say how it is known (see [Epistemic Status](epistemic-status.md)) |
+| `show ID` | One memory in full: content, tags, metadata, timestamps, access count, embedding dimension, source file, status (`current`, `superseded`, `merged`, `archived`, `deleted`), how it is known (status and confidence), its evidence and conflicts, and history links |
+| `confirm ID -e ID... [--reason TEXT] [--confidence N]` | Mark an inferred memory or hypothesis asserted on the strength of the evidence memories |
+| `first_mention QUERY... [-s STRATEGY] [-l N] [-t TIMEFRAME]` | When something was first mentioned, and whether memory can establish it: the earliest direct match, and any indirect matches that point earlier |
+| `timeline QUERY...\|ID [-l N] [-s STRATEGY] [--depth N]` | How a memory changed: every state and each change between them, oldest first. An ID shows its history; a query (default `fulltext`, 5 matches) shows the history of each match |
 | `related ID [-l N] [--min-weight W]` | Memories linked through shared tags, strongest link first |
 | `forget ID... [--permanent] [-y]` | Soft delete memories (`htm restore` brings them back); `--permanent` deletes them for good (asks first unless `--yes`) |
 | `forget --matching TEXT [--permanent] [-y]` | Forget every memory whose content contains TEXT (case-insensitive) |
@@ -71,6 +74,11 @@ Every memory command also takes:
 | `-l`, `--limit N` | Maximum results (default 10) |
 | `-t`, `--timeframe` | `today`, `yesterday`, `last week`, `few days ago`, `last month`, ...; an ISO8601 date (since then); an ISO8601 range `START..END`; or `auto` to take it from the query |
 | `-m`, `--metadata KEY:VALUE...` | Only memories whose metadata contains every pair; values that read as JSON (`2`, `true`) match that type |
+| `--time-axis` | What `--timeframe` reads: `event` (default: when the memory happened) or `recorded` (when it was stored) |
+| `--as-of TIME` | Only memories whose state was true at TIME |
+| `--history` | Follow each result with the earlier states it replaced, each noted `(superseded by #N on DATE, changed: reason)` |
+| `--status STATUS...` | Only memories known these ways: `asserted`, `extracted`, `inferred`, `hypothesis` |
+| `--min-confidence N` | Only memories at least N confident (0 to 1; unrated counts as 1) |
 | `--relevance` | Rank by composite relevance (semantic, tag, recency, access) and show the score |
 | `--boost TAG...` | Tags that raise relevance (with `--relevance`) |
 | `--full` | Whole contents instead of previews |
@@ -81,6 +89,9 @@ htm search "how are embeddings stored" -s vector -l 5 --full
 htm recall deployment -t "last week" -m environment:production
 htm recall "what did we decide last month about caching" -t auto
 htm recall postgres --json | jq '.results[].id'
+htm recall "Alice lives" --as-of 2024-12-31
+htm recall "Alice lives" --history
+htm recall Alice --status asserted extracted --min-confidence 0.8
 htm show 42
 ```
 
@@ -88,11 +99,11 @@ htm show 42
 $ htm recall pgvector -s fulltext -l 2
 2 memories for "pgvector" (fulltext)
 
-[7724]  2026-12-04 14:56  score 1.0853
+[7724]  2026-12-04 14:56  stated  score 1.0853
     tags: database, database:relational:postgresql:pgvector
     PostgreSQL stores embeddings with pgvector
 
-[129]  2026-01-23 00:59  score 0.2647
+[129]  2026-01-23 00:59  stated  score 0.2647
     tags: database:postgresql:extensions:pgvector
     pgvector debug test content
 ```
@@ -105,6 +116,14 @@ To find memories by tag instead, see `htm tags nodes` and `htm tags topic` under
 htm remember "The API rate limit is 1000 requests a minute" -t api:rate-limiting
 htm remember "User prefers dark mode" -m category:preference priority:high
 git log -1 --format=%B | htm remember -t project:htm
+htm remember "Deployed v2 to production" --occurred-at 2026-03-03
+htm remember "Alice lives in Berlin" --valid-from 2025-06-01
+htm remember "Alice lives in Munich" --supersedes 41 --reason "moved again" --transition changed
+htm timeline 41
+htm timeline where does Alice live
+htm remember "Alice probably works remotely" --status inferred --confidence 0.6 --evidence 41 42
+htm confirm 43 --evidence 44 --reason "Alice said so"
+htm first_mention Alice moved to Munich
 htm tag 42 decision:database
 htm forget 42 43              # soft delete
 htm restore 42 43

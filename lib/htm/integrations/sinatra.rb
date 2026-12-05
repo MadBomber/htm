@@ -71,11 +71,11 @@ class HTM
       # Remember information (convenience method)
       #
       # @param content [String] Content to remember
-      # @param tags [Array<String>] Optional tags to assign
+      # @param options [Hash] HTM#remember options (tags, metadata, occurred_at, valid_from, ...)
       # @return [Integer] Node ID
       #
-      def remember(content, tags: [])
-        htm.remember(content, tags: tags)
+      def remember(content, **)
+        htm.remember(content, **)
       end
 
       # Recall memories (convenience method)

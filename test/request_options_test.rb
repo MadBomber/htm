@@ -107,7 +107,10 @@ class RequestOptionsTest < Minitest::Test
   def test_recall_query_fulltext_kwargs_have_no_embedding_service
     kwargs = recall_query("pg", limit: 3, metadata: { a: 1 }).search_kwargs
 
-    assert_equal({ timeframe: nil, query: "pg", limit: 3, metadata: { a: 1 } }, kwargs)
+    assert_equal %i[query limit filters], kwargs.keys
+    assert_equal ["pg", 3], kwargs.values_at(:query, :limit)
+    assert_equal({ a: 1 }, kwargs[:filters].metadata)
+    assert_equal :event, kwargs[:filters].time_axis
   end
 
   def test_recall_query_semantic_kwargs_use_htm_embedding_service
@@ -128,7 +131,7 @@ class RequestOptionsTest < Minitest::Test
 
   def test_recall_query_search_calls_the_chosen_method
     memory = Minitest::Mock.new
-    memory.expect(:search_fulltext, [{ 'content' => "x" }], timeframe: nil, query: "pg", limit: 20, metadata: {})
+    memory.expect(:search_fulltext, [{ 'content' => "x" }], query: "pg", limit: 20, filters: HTM::SearchFilters.none)
 
     assert_equal [{ 'content' => "x" }], recall_query("pg").search(memory)
     memory.verify

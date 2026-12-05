@@ -9,6 +9,14 @@ The topic and keyword arguments HTM#recall was given. Knows which
 LongTermMemory search to run and with what.
 
 ## Attributes
+### `as_of` [R] <a id="attribute-i-as_of"></a> <a id="as_of-instance_method"></a>
+Returns the value of attribute as_of
+- **`@return`** [Object] the current value of as_of
+
+### `include_history` [R] <a id="attribute-i-include_history"></a> <a id="include_history-instance_method"></a>
+Returns the value of attribute include_history
+- **`@return`** [Object] the current value of include_history
+
 ### `limit` [R] <a id="attribute-i-limit"></a> <a id="limit-instance_method"></a>
 Returns the value of attribute limit
 - **`@return`** [Object] the current value of limit
@@ -16,6 +24,10 @@ Returns the value of attribute limit
 ### `metadata` [R] <a id="attribute-i-metadata"></a> <a id="metadata-instance_method"></a>
 Returns the value of attribute metadata
 - **`@return`** [Object] the current value of metadata
+
+### `min_confidence` [R] <a id="attribute-i-min_confidence"></a> <a id="min_confidence-instance_method"></a>
+Returns the value of attribute min_confidence
+- **`@return`** [Object] the current value of min_confidence
 
 ### `query_tags` [R] <a id="attribute-i-query_tags"></a> <a id="query_tags-instance_method"></a>
 Returns the value of attribute query_tags
@@ -25,9 +37,17 @@ Returns the value of attribute query_tags
 Returns the value of attribute raw
 - **`@return`** [Object] the current value of raw
 
+### `status` [R] <a id="attribute-i-status"></a> <a id="status-instance_method"></a>
+Returns the value of attribute status
+- **`@return`** [Object] the current value of status
+
 ### `strategy` [R] <a id="attribute-i-strategy"></a> <a id="strategy-instance_method"></a>
 Returns the value of attribute strategy
 - **`@return`** [Object] the current value of strategy
+
+### `time_axis` [R] <a id="attribute-i-time_axis"></a> <a id="time_axis-instance_method"></a>
+Returns the value of attribute time_axis
+- **`@return`** [Object] the current value of time_axis
 
 ### `timeframe` [R] <a id="attribute-i-timeframe"></a> <a id="timeframe-instance_method"></a>
 Returns the value of attribute timeframe
@@ -42,7 +62,7 @@ Returns the value of attribute with_relevance
 - **`@return`** [Object] the current value of with_relevance
 
 ## Public Class Methods
-### `build(topic)` <a id="method-c-build"></a> <a id="build-class_method"></a>
+### `build(topic, timeframe: nil, limit: 20, strategy: :fulltext, with_relevance: false, query_tags: [], raw: false, metadata: {}, time_axis: :event, as_of: nil, include_history: false, status: nil, min_confidence: nil)` <a id="method-c-build"></a> <a id="build-class_method"></a>
 - **`@param`** `topic` [String] Topic to search for
 - **`@param`** `options` [Hash] Keyword options given to HTM#recall
 - **`@raise`** [ValidationError] for an invalid option value
@@ -50,12 +70,18 @@ Returns the value of attribute with_relevance
 - **`@return`** [RecallQuery]
 
 ## Public Instance Methods
+### `annotate(nodes)` <a id="method-i-annotate"></a> <a id="annotate-instance_method"></a>
+- **`@param`** `nodes` [Array<Hash>] Nodes found by {#search}
+- **`@return`** [Array<Hash>] the nodes with epistemic_status, confidence,
+evidence and conflicts (raw results only; see HTM::Epistemics.annotate)
+
 ### `embedding_service()` <a id="method-i-embedding_service"></a> <a id="embedding_service-instance_method"></a>
 - **`@return`** [Module, nil] HTM for semantic strategies, otherwise nil
 
 ### `present(nodes)` <a id="method-i-present"></a> <a id="present-instance_method"></a>
-- **`@param`** `nodes` [Array<Hash>] Nodes found by {#search}
-- **`@return`** [Array<Hash>, Array<String>] The nodes when raw, otherwise their content
+- **`@param`** `nodes` [Array<Hash>] Nodes found by {#search} (and {#with_history})
+- **`@return`** [Array<Hash>, Array<String>] The nodes when raw, otherwise their
+content, an earlier state prefixed with its history note
 
 ### `search(long_term_memory)` <a id="method-i-search"></a> <a id="search-instance_method"></a>
 Runs the search
@@ -78,3 +104,8 @@ timeframe is extracted from the topic and removed from the query.
 
 ### `validate!()` <a id="method-i-validate-21"></a> <a id="validate!-instance_method"></a>
 - **`@raise`** [ValidationError] for an invalid option value
+
+### `with_history(nodes)` <a id="method-i-with_history"></a> <a id="with_history-instance_method"></a>
+- **`@param`** `nodes` [Array<Hash>] Nodes found by {#search}
+- **`@return`** [Array<Hash>] the nodes, each followed by the states it
+replaced when include_history is set (see HTM::Timeline.with_history)

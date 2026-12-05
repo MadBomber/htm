@@ -4,6 +4,15 @@
 # The htm command line: `htm mcp` starts the MCP server, `htm help` lists
 # the rest.
 
+# Run from a checkout (the gem does not ship the Gemfile), use its bundle so
+# gems resolve as Gemfile.lock pins them. Without it RubyGems activates the
+# newest version of each gem, which can conflict (fast-mcp needs json ~> 2.0).
+gemfile = File.expand_path("../Gemfile", __dir__)
+if File.exist?(gemfile) && !defined?(Bundler)
+  ENV["BUNDLE_GEMFILE"] ||= gemfile
+  require "bundler/setup"
+end
+
 require_relative "../lib/htm/cli"
 
 HTM::CLI.start(ARGV)

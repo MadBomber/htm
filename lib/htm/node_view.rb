@@ -31,14 +31,25 @@ class HTM
       HTM::Models::Node.with_deleted.eager(:tags).first(id:) or raise HTM::NotFoundError, "Node #{id} not found"
     end
 
-    # A node as id/content/tags/created_at; content_limit truncates content
+    # A node as id/content/tags/occurred_at/created_at; content_limit truncates content
     def node_summary(node, content_limit: nil)
       content = node.content
       {
-        id:         node.id,
-        content:    content_limit ? content[0..content_limit] : content,
-        tags:       node.tags.map(&:name),
-        created_at: node.created_at.iso8601
+        id:          node.id,
+        content:     content_limit ? content[0..content_limit] : content,
+        tags:        node.tags.map(&:name),
+        occurred_at: node.occurred_at&.iso8601,
+        created_at:  node.created_at.iso8601
+      }
+    end
+
+    # When a node's event happened and how long its state held
+    def event_time(node)
+      {
+        occurred_until: node.occurred_until&.iso8601,
+        valid_from:     node.valid_from&.iso8601,
+        valid_until:    node.valid_until&.iso8601,
+        time_source:    node.time_source
       }
     end
 
@@ -46,17 +57,71 @@ class HTM
     def node_detail(node)
       {
         **node_summary(node),
+        **event_time(node),
         metadata:            metadata_of(node),
         token_count:         node.token_count,
         access_count:        node.access_count,
         updated_at:          node.updated_at&.iso8601,
         last_accessed:       node.last_accessed&.iso8601,
         deleted_at:          node.deleted_at&.iso8601,
+        status:              node_status(node),
+        **knowledge(node),
         **embedding_state(node.embedding_dimension),
         proposition:         node.proposition?,
         source_id:           node.source_id,
-        chunk_position:      node.chunk_position
+        chunk_position:      node.chunk_position,
+        links:               link_entries(node.id)
       }
+    end
+
+    # How a node is known: its epistemic status, confidence, the nodes it
+    # rests on (evidence) and the nodes it conflicts with
+    def knowledge(node)
+      id = node.id
+      { epistemic_status: node.epistemic_status, confidence: node.confidence,
+        evidence: HTM::Epistemics.evidence([id]).fetch(id, []), conflicts: HTM::Epistemics.conflicts([id]).fetch(id, []) }
+    end
+
+    # current, superseded, merged, archived or deleted (see HTM::Timeline)
+    def node_status(node)
+      id   = node.id
+      link = node.deleted? ? HTM::Timeline.retirements([id])[id]&.first : nil
+      HTM::Timeline.status(node, link)
+    end
+
+    # The node_links rows touching node +id+, oldest first
+    def link_entries(id)
+      HTM::Models::NodeLink.touching([id]).order(:id).all.map do |link|
+        { kind: link.kind, from: link.from_node_id, to: link.to_node_id, transition: link.transition,
+          reason: link.reason, process: link.process, prior_status: link.prior_status, robot_id: link.robot_id,
+          created_at: link.created_at&.iso8601 }.compact
+      end
+    end
+
+    # HTM#first_mention's answer with times as ISO8601 strings
+    def first_mention_view(answer)
+      answer.merge(earliest_direct: iso_values(answer[:earliest_direct]),
+                   earlier_indirect: answer[:earlier_indirect].map { iso_values(it) },
+                   earliest_known: answer[:earliest_known]&.iso8601)
+    end
+
+    # HTM#timeline's histories with times as ISO8601 strings
+    def timeline_view(histories)
+      histories.map { history_view(it) }
+    end
+
+    # One history with its entries' times as ISO8601 strings
+    def history_view(history) = { node_ids: history[:node_ids], entries: history[:entries].map { iso_values(it) } }
+
+    # +entry+ (a Hash, or nil) with its Time and Date values as ISO8601 strings
+    def iso_values(entry) = entry&.transform_values { iso_time(it) }
+
+    # @return [String, Object] a Time or Date as ISO8601, any other value as it is
+    def iso_time(value)
+      case value
+      when Time, Date then value.iso8601
+      else value
+      end
     end
 
     def embedding_state(dimension) = { embedding_dimension: dimension, has_embedding: !dimension.nil? }
@@ -102,31 +167,51 @@ class HTM
     end
 
     # Keyword options for HTM#recall (raw rows); +filters+ are the optional
-    # timeframe:, metadata:, query_tags: and with_relevance:
+    # timeframe:, metadata:, query_tags:, with_relevance:, time_axis: (event
+    # or recorded), as_of: (ISO8601 or natural language), include_history:,
+    # status: (epistemic statuses) and min_confidence:
     def recall_options(limit:, strategy:, **filters)
       {
         limit:, strategy: strategy.to_s.to_sym, raw: true,
         timeframe: timeframe_input(filters[:timeframe]), metadata: filters.fetch(:metadata, nil) || {},
-        query_tags: filters.fetch(:query_tags, nil) || [], with_relevance: filters[:with_relevance] == true
+        query_tags: filters.fetch(:query_tags, nil) || [], with_relevance: filters[:with_relevance] == true,
+        time_axis: filters.fetch(:time_axis, nil) || :event, as_of: filters[:as_of],
+        include_history: filters[:include_history] == true, status: filters[:status],
+        min_confidence: filters[:min_confidence]
       }
     end
 
-    # Raw recall rows as result entries with tags and metadata; rows whose
-    # node is gone are dropped
+    # Raw recall rows as result entries with tags, metadata and how each is
+    # known (epistemic_status, confidence, evidence); rows whose node is gone
+    # are dropped. Earlier states from include_history keep their status and
+    # history note.
     def recall_entries(rows)
-      nodes = HTM::Models::Node.where(id: rows.map { it['id'] }).eager(:tags).all.to_h { [it.id, it] }
+      nodes = HTM::Models::Node.with_deleted.where(id: rows.map { it['id'] }).eager(:tags).all.to_h { [it.id, it] }
       rows.filter_map do |row|
-        node = nodes[row['id']] or next
-        {
-          id:         node.id,
-          content:    row['content'],
-          tags:       tag_names(node),
-          metadata:   metadata_of(node),
-          created_at: node.created_at.iso8601,
-          score:      recall_score(row),
-          relevance:  row['relevance']&.to_f&.round(4)
-        }.compact
+        node = nodes[row['id']]
+        recall_entry(row, node) if node
       end
+    end
+
+    # One recall result: +node+'s columns with +row+'s content, scores and history note
+    def recall_entry(row, node)
+      {
+        id:               node.id,
+        content:          row['content'],
+        tags:             tag_names(node),
+        metadata:         metadata_of(node),
+        occurred_at:      node.occurred_at&.iso8601,
+        occurred_until:   node.occurred_until&.iso8601,
+        created_at:       node.created_at.iso8601,
+        score:            recall_score(row),
+        relevance:        row['relevance']&.to_f&.round(4),
+        status:           row['status'],
+        history_note:     row['history_note'],
+        epistemic_status: node.epistemic_status,
+        confidence:       node.confidence,
+        evidence:         row['evidence'] || [],
+        conflicts:        row['conflicts'] || []
+      }.compact
     end
 
     def recall_score(row) = row.values_at(*SCORE_KEYS).compact.first&.to_f&.round(4)

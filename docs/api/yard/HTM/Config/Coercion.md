@@ -9,6 +9,9 @@ arrive as Strings or Hashes and are turned into the types the rest of HTM
 reads
 
 ## Constants
+### `BOOLEAN_SETTINGS` <a id="constant-BOOLEAN_SETTINGS"></a> <a id="BOOLEAN_SETTINGS-constant"></a>
+Nested boolean settings, as section => key
+
 ### `BOOLEAN_STRINGS` <a id="constant-BOOLEAN_STRINGS"></a> <a id="BOOLEAN_STRINGS-constant"></a>
 String spellings accepted for nested boolean env vars
 
@@ -42,15 +45,15 @@ providers.openai.api_key works for every source
 - **`@return`** [void]
 
 ## Public Instance Methods
+### `coerce_booleans()` <a id="method-i-coerce_booleans"></a> <a id="coerce_booleans-instance_method"></a>
+Nested env vars (HTM_PROPOSITION__ENABLED=false) arrive as strings; "false" is
+truthy, so map the common spellings to real booleans.
+
 ### `coerce_database_integers()` <a id="method-i-coerce_database_integers"></a> <a id="coerce_database_integers-instance_method"></a>
 Not documented.
 
 ### `coerce_nested_types()` <a id="method-i-coerce_nested_types"></a> <a id="coerce_nested_types-instance_method"></a>
 Not documented.
-
-### `coerce_proposition_enabled()` <a id="method-i-coerce_proposition_enabled"></a> <a id="coerce_proposition_enabled-instance_method"></a>
-Nested env vars (HTM_PROPOSITION__ENABLED=false) arrive as strings; "false" is
-truthy, so map the common spellings to real booleans.
 
 ### `coerce_provider_sections()` <a id="method-i-coerce_provider_sections"></a> <a id="coerce_provider_sections-instance_method"></a>
 Not documented.

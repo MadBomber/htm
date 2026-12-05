@@ -84,7 +84,7 @@ class HTM
         db = HTM.db
         node_ids = db[:node_tags].where(deleted_at: nil, tag_id: tag_scope(prefix).select(:id)).select(:node_id)
         nodes = db[:nodes].where(id: node_ids, deleted_at: nil).order(:id)
-                          .select(:id, :content, :metadata, :source_id).all
+                          .select(:id, :content, :epistemic_status, :source_id).all
         ids = nodes.map { it[:id] }
 
         {
@@ -120,7 +120,7 @@ class HTM
       # The source_id and parent of each node a proposition descends from
       # that is not itself in the graph, so propositions find their file
       #
-      # @param nodes [Array<Hash>] rows with :id, :metadata, :source_id
+      # @param nodes [Array<Hash>] rows with :id, :source_id
       # @param max_depth [Integer] generations followed; proposition chains
       #   are one level deep, so the cap only guards against cycles
       # @return [Hash{Integer => Hash}] id => { source_id:, parent: }
@@ -132,32 +132,38 @@ class HTM
         max_depth.times do
           break if wanted.empty?
 
-          found = lineage(HTM.db[:nodes].where(id: wanted).select(:id, :metadata, :source_id).all)
+          found = lineage(HTM.db[:nodes].where(id: wanted).select(:id, :source_id).all)
           known.merge!(found)
           wanted = missing_parents(found.values, known)
         end
         known
       end
 
-      # @param rows [Array<Hash>] node rows with :id, :metadata, :source_id
+      # @param rows [Array<Hash>] node rows with :id, :source_id
       # @return [Hash{Integer => Hash}] id => { source_id:, parent: } for each row
-      def lineage(rows) = rows.to_h { [it[:id], { source_id: it[:source_id], parent: parent_id(it[:metadata]) }] }
+      def lineage(rows)
+        parents = source_node_ids(rows.map { it[:id] })
+        rows.to_h do |row|
+          id = row[:id]
+          [id, { source_id: row[:source_id], parent: parents[id] }]
+        end
+      end
 
       # @param links [Array<Hash>] { source_id:, parent: } values of lineage
       # @param known [Hash{Integer => Hash}] the lineage read so far
       # @return [Array<Integer>] the parents +links+ name that +known+ lacks
       def missing_parents(links, known) = links.filter_map { it[:parent] }.uniq - known.keys
 
-      # @return [Integer, nil] the source_node_id a proposition's metadata names
-      def parent_id(metadata)
-        value = metadata && (metadata['source_node_id'] || metadata[:source_node_id])
-        value&.to_i
+      # @param ids [Array<Integer>] node ids
+      # @return [Hash{Integer => Integer}] node id => the node it was derived from
+      def source_node_ids(ids)
+        HTM::Models::NodeLink.of_kind(:derived_from).where(from_node_id: ids).select_hash(:from_node_id, :to_node_id)
       end
 
       # Shape the rows graph_data reads into the page's data
       #
       # @param rows [Hash] graph_data's rows:
-      #   - nodes [Array<Hash>] rows with :id, :content, :metadata, :source_id
+      #   - nodes [Array<Hash>] rows with :id, :content, :source_id
       #   - tags [Hash{Integer => Array<String>}]
       #   - edges [Array<Array>] [source_id, target_id, weight]
       #   - parents [Hash{Integer => Hash}] see parent_rows
@@ -180,7 +186,7 @@ class HTM
 
       # One node as the page draws it
       #
-      # @param row [Hash] nodes row with :id, :content, :metadata
+      # @param row [Hash] nodes row with :id, :content, :epistemic_status, :source_id
       # @param rows [Hash] graph_data's rows (for :tags and :parents)
       # @param source_rows [Hash{Integer => Hash}] file_sources rows by id
       # @param prefix [String, nil]
@@ -191,7 +197,7 @@ class HTM
         tags = rows[:tags].fetch(id, [])
         source = source_of(id, rows[:parents])
         {
-          id:, c: row[:content].to_s[0, CONTENT_CHARS], p: proposition?(row[:metadata]),
+          id:, c: row[:content].to_s[0, CONTENT_CHARS], p: proposition?(row),
           s: source_rows.key?(source) ? source.to_s : nil, b: branch_of(tags, prefix), t: tags
         }
       end
@@ -199,11 +205,8 @@ class HTM
       # @return [Array<String>] the distinct values, most frequent first (ties by name)
       def ranked(values) = values.tally.sort_by { |value, count| [-count, value] }.map(&:first)
 
-      # @return [Boolean] whether node metadata marks a proposition
-      def proposition?(metadata)
-        value = metadata && (metadata['is_proposition'] || metadata[:is_proposition])
-        [true, 'true'].include?(value)
-      end
+      # @return [Boolean] whether a nodes row is a proposition (extracted, not a file chunk)
+      def proposition?(row) = row[:epistemic_status] == 'extracted' && row[:source_id].nil?
 
       # The branch a node sits in: the level just below +prefix+ (the root
       # level when nil) that most of its tags pass through

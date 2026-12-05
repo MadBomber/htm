@@ -1,6 +1,12 @@
 # frozen_string_literal: true
 
 class HTM
+  # RecallQuery's fields: HTM#recall's topic and options (the class is below)
+  RecallQuery = Data.define(
+    :topic, :timeframe, :limit, :strategy, :with_relevance, :query_tags, :raw, :metadata, :time_axis, :as_of,
+    :include_history, :status, :min_confidence
+  )
+
   # A caller's confirmation of a destructive operation. Only the Symbol
   # :confirmed confirms; anything else (nil, false, true, "confirmed") does not.
   Confirmation = Data.define(:value) do
@@ -52,15 +58,29 @@ class HTM
 
   # The topic and keyword arguments HTM#recall was given. Knows which
   # LongTermMemory search to run and with what.
-  RecallQuery = Data.define(
-    :topic, :timeframe, :limit, :strategy, :with_relevance, :query_tags, :raw, :metadata
-  ) do
+  class RecallQuery
+    # HTM#recall's options and their defaults
+    DEFAULTS = {
+      timeframe: nil, limit: 20, strategy: :fulltext, with_relevance: false, query_tags: [].freeze, raw: false,
+      metadata: {}.freeze, time_axis: :event, as_of: nil, include_history: false, status: nil, min_confidence: nil
+    }.freeze
+
     # @param topic [String] Topic to search for
-    # @param options [Hash] Keyword options given to HTM#recall
+    # @param options [Hash] Keyword options given to HTM#recall (see DEFAULTS)
     # @return [RecallQuery]
     # @raise [ValidationError] for an invalid option value
     # @raise [ArgumentError] for an unknown option
-    def self.build(topic, **) = new(topic:, **).tap(&:validate!)
+    def self.build(topic, **options)
+      unknown = options.keys - DEFAULTS.keys
+      raise ArgumentError, "unknown recall option(s): #{unknown.join(', ')}" if unknown.any?
+
+      given = DEFAULTS.merge(options)
+      new(topic:, **given.merge(
+        time_axis: InputValidator.time_axis!(given[:time_axis]), as_of: InputValidator.time!(given[:as_of], 'as_of'),
+        include_history: given[:include_history] == true, status: HTM::Epistemics.statuses!(given[:status]),
+        min_confidence: HTM::Epistemics.confidence!(given[:min_confidence], 'min_confidence')
+      )).tap(&:validate!)
+    end
 
     # @raise [ValidationError] for an invalid option value
     def validate!
@@ -98,7 +118,8 @@ class HTM
     # @return [Hash] Keyword arguments for {#search_method}
     def search_kwargs
       normalized_timeframe, query = search_scope
-      base = { timeframe: normalized_timeframe, query:, limit:, metadata: }
+      filters = SearchFilters.build(timeframe: normalized_timeframe, metadata:, time_axis:, as_of:, statuses: status, min_confidence:)
+      base = { query:, limit:, filters: }
       return base.merge(query_tags:, embedding_service:) if with_relevance
 
       semantic? ? base.merge(embedding_service:) : base
@@ -111,7 +132,18 @@ class HTM
     def search(long_term_memory) = long_term_memory.public_send(search_method, **search_kwargs)
 
     # @param nodes [Array<Hash>] Nodes found by {#search}
-    # @return [Array<Hash>, Array<String>] The nodes when raw, otherwise their content
-    def present(nodes) = raw ? nodes : nodes.map { it['content'] }
+    # @return [Array<Hash>] the nodes with epistemic_status, confidence,
+    #   evidence and conflicts (raw results only; see HTM::Epistemics.annotate)
+    def annotate(nodes) = raw ? HTM::Epistemics.annotate(nodes) : nodes
+
+    # @param nodes [Array<Hash>] Nodes found by {#search}
+    # @return [Array<Hash>] the nodes, each followed by the states it
+    #   replaced when include_history is set (see HTM::Timeline.with_history)
+    def with_history(nodes) = include_history ? HTM::Timeline.with_history(nodes) : nodes
+
+    # @param nodes [Array<Hash>] Nodes found by {#search} (and {#with_history})
+    # @return [Array<Hash>, Array<String>] The nodes when raw, otherwise their
+    #   content, an earlier state prefixed with its history note
+    def present(nodes) = raw ? nodes : nodes.map { [it['history_note'], it['content']].compact.join(' ') }
   end
 end

@@ -65,7 +65,7 @@ class HTM
           raise ArgumentError, "match must be one of: #{MATCHES.join(', ')}" unless MATCHES.include?(match)
 
           rows = long_term_memory.search_by_tags(tags:, match: match.to_sym, limit:,
-                                                 timeframe: NodeView.normalized_timeframe(timeframe))
+                                                 filters: SearchFilters.build(timeframe: NodeView.normalized_timeframe(timeframe)))
           results = NodeView.recall_entries(rows)
           report({ tags:, match:, count: results.length, results: }) { print_entries(results, 'No memories carry those tags.') }
         end

@@ -2,12 +2,13 @@
 
 Registry of all LLM robots using the HTM system
 
-**Kind:** table · **Primary key:** id · **Rows:** ~318 (estimate) · **Size:** 136.0 KB
+**Kind:** table · **Primary key:** id · **Rows:** ~322 (estimate) · **Size:** 136.0 KB
 
 ## Relations
 
 **Referenced by:**
 
+- [node_links](node_links.md) via `robot_id`
 - [robot_nodes](robot_nodes.md) via `robot_id`
 
 ![robots entity relationship diagram](robots.svg)
@@ -27,6 +28,7 @@ Solid edges are database foreign keys; dashed edges are polymorphic associations
 
 | Table                         | Column   | On Delete | Name                |
 | ----------------------------- | -------- | --------- | ------------------- |
+| [node_links](node_links.md)   | robot_id | nullify   | fk_node_links_robot |
 | [robot_nodes](robot_nodes.md) | robot_id | cascade   | fk_rails_9b003078a8 |
 
 ## Migrations

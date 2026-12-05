@@ -12,25 +12,62 @@ class SearchFiltersTest < Minitest::Test
     public :fetch_vector_rows
   end
 
-  # SqlBuilder.filter_conditions / and_filter_conditions
+  # HTM::SearchFilters
 
   def test_no_filters_give_no_conditions
-    assert_equal [], HTM::SqlBuilder.filter_conditions(nil, {})
-    assert_equal [], HTM::SqlBuilder.filter_conditions(nil, nil)
-    assert_equal "", HTM::SqlBuilder.and_filter_conditions(nil, {})
+    filters = HTM::SearchFilters.none
+
+    assert_equal [], filters.conditions
+    assert_equal "", filters.and_sql
+    assert_equal "occurred_at", filters.time_column
   end
 
-  def test_timeframe_and_metadata_conditions_in_order
+  def test_event_axis_matches_spans_that_overlap_the_timeframe
     skip_without_database
     range = Time.utc(2026, 1, 1)..Time.utc(2026, 2, 1)
 
-    conditions = HTM::SqlBuilder.filter_conditions(range, { 'a' => 1 }, table_alias: 'n')
+    conditions = HTM::SearchFilters.build(timeframe: range, metadata: { 'a' => 1 }).conditions(table_alias: 'n')
 
     assert_equal 2, conditions.size
-    assert_match(/\An\.created_at BETWEEN|\A\(n\.created_at BETWEEN/, conditions.first)
+    assert_includes conditions.first, "n.occurred_at <= '2026-02-01T00:00:00Z'"
+    assert_includes conditions.first, "COALESCE(n.occurred_until, n.occurred_at) >= '2026-01-01T00:00:00Z'"
     assert_match(/n\.metadata @>/, conditions.last)
-    assert_equal "AND #{conditions.join(' AND ')}",
-                 HTM::SqlBuilder.and_filter_conditions(range, { 'a' => 1 }, table_alias: 'n')
+  end
+
+  def test_recorded_axis_reads_created_at
+    skip_without_database
+    range = Time.utc(2026, 1, 1)..Time.utc(2026, 2, 1)
+    filters = HTM::SearchFilters.build(timeframe: range, time_axis: 'recorded')
+
+    assert_match(/n\.created_at/, filters.conditions(table_alias: 'n').first)
+    refute_match(/occurred_at/, filters.and_sql(table_alias: 'n'))
+    assert_equal "created_at", filters.time_column
+  end
+
+  def test_several_ranges_are_ored
+    skip_without_database
+    ranges = [Time.utc(2026, 1, 1)..Time.utc(2026, 1, 2), Time.utc(2026, 3, 1)..Time.utc(2026, 3, 2)]
+
+    assert_equal 1, HTM::SearchFilters.build(timeframe: ranges).conditions.first.scan(' OR ').size
+  end
+
+  def test_as_of_keeps_states_valid_at_that_moment
+    skip_without_database
+    sql = HTM::SearchFilters.build(as_of: Time.utc(2026, 3, 1)).and_sql(table_alias: 'n')
+
+    assert_includes sql, "COALESCE(n.valid_from, n.occurred_at) <="
+    assert_includes sql, "n.valid_until IS NULL OR n.valid_until >"
+  end
+
+  def test_unknown_time_axis_is_rejected
+    assert_raises(ArgumentError) { HTM::SearchFilters.build(time_axis: :sideways) }
+  end
+
+  def test_cache_key_differs_by_axis_and_as_of
+    keys = [HTM::SearchFilters.none, HTM::SearchFilters.build(time_axis: :recorded),
+            HTM::SearchFilters.build(as_of: Time.utc(2026, 1, 1))].map(&:cache_key)
+
+    assert_equal 3, keys.uniq.size
   end
 
   # SqlBuilder.vector_search_sql / VectorSearch#fetch_vector_rows
@@ -53,7 +90,7 @@ class SearchFiltersTest < Minitest::Test
     def service.embed(_query) = []
 
     rows = VectorSearcher.new.fetch_vector_rows(query: 'q', embedding_service: service,
-                                                timeframe: nil, metadata: {}, limit: 5)
+                                                filters: HTM::SearchFilters.none, limit: 5)
 
     assert_equal [], rows
   end

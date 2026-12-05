@@ -22,6 +22,14 @@ $LOAD_PATH.unshift File.expand_path("../lib", __dir__)
 # This is critical because HTM::Config reads environment at load time
 ENV['HTM_ENV'] = 'test'
 
+# parallel_tests: worker N (TEST_ENV_NUMBER "2", "3", ...; the first is "")
+# gets its own database, htmN_test, through its own service name, so the
+# {service}_{environment} naming rule still holds
+if (worker = ENV.fetch('TEST_ENV_NUMBER', '')) && !worker.empty?
+  ENV['HTM_SERVICE__NAME'] = "htm#{worker}"
+  ENV['HTM_DATABASE__URL'] = ENV['HTM_DATABASE__URL']&.sub(%r{/htm_test\b}, "/htm#{worker}_test")
+end
+
 # Safety check: Refuse to run tests against non-test databases
 # Database name must end with _test (e.g., htm_test, myapp_test)
 if ENV['HTM_DATABASE__URL'] && !ENV['HTM_DATABASE__URL'].include?('_test')

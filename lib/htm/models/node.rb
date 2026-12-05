@@ -12,6 +12,8 @@ class HTM
     class Node < Sequel::Model(:nodes)
       # pgvector distance operators by metric name; anything else is cosine (<=>)
       DISTANCE_OPERATORS = { "euclidean" => "<->", "l2" => "<->", "inner_product" => "<#>" }.freeze
+      # nodes.id, qualified so it stays unambiguous in joins
+      ID = Sequel[:nodes][:id]
 
       # Dataset methods (scopes), also available as Node class methods
       module Scopes
@@ -27,8 +29,21 @@ class HTM
           order(Sequel.desc(:created_at))
         end
 
+        # Nodes whose event span [occurred_at, occurred_until] overlaps the range
         def in_timeframe(start_time, end_time)
-          where(created_at: start_time..end_time)
+          HTM::SearchFilters.build(timeframe: start_time..end_time).conditions(table_alias: 'nodes')
+                            .reduce(self) { |scope, condition| scope.where(Sequel.lit(condition)) }
+        end
+
+        # Nodes whose state was true at +time+: valid from (or occurred) at or
+        # before it, and not invalidated by then
+        def current_at(time)
+          where(Sequel.lit(HTM::SearchFilters.build(as_of: time).conditions(table_alias: 'nodes').first))
+        end
+
+        # Oldest event first
+        def chronological
+          order(:occurred_at, :id)
         end
 
         def with_embeddings
@@ -37,31 +52,67 @@ class HTM
 
         # Nodes with at least one active (not soft-deleted) tag link
         def with_tags
-          where(HTM::Models::NodeTag.where(Sequel[:node_tags][:node_id] => Sequel[:nodes][:id]).select(1).exists)
+          where(HTM::Models::NodeTag.where(Sequel[:node_tags][:node_id] => ID).select(1).exists)
+        end
+
+        # Nodes with any of the given ids
+        def with_ids(ids)
+          where(ID => ids)
+        end
+
+        # The given ids with no node in this dataset
+        def missing_ids(ids)
+          ids - with_ids(ids).select_map(ID)
         end
 
         def from_source(source_id)
           where(source_id: source_id).order(:chunk_position)
         end
 
-        # Proposition scopes
+        # Proposition scopes: a proposition is an extracted node that is not a file chunk
         def propositions
-          where(Sequel.lit("metadata->>'is_proposition' = 'true'"))
+          where(epistemic_status: 'extracted', source_id: nil)
         end
 
         def non_propositions
-          where(Sequel.lit("metadata IS NULL OR metadata->>'is_proposition' IS NULL OR metadata->>'is_proposition' != 'true'"))
+          exclude(epistemic_status: 'extracted', source_id: nil)
+        end
+
+        # Nodes with any of the given epistemic statuses (see HTM::Epistemics::STATUSES)
+        def with_status(*statuses)
+          where(epistemic_status: statuses.flatten.map(&:to_s))
+        end
+
+        # Nodes extracted from any of the given source nodes (derived_from links)
+        #
+        # @param ids [Array<Integer>] Source node ids
+        #
+        def from_sources(ids)
+          derived = HTM::Models::NodeLink.of_kind(:derived_from).where(to_node_id: ids).select(:from_node_id)
+          with_ids(derived)
         end
 
         # Ids of the nodes the propositions in this dataset were extracted from
         #
-        # @return [Array<Integer>] distinct metadata.source_node_id values
+        # @return [Array<Integer>] distinct derived_from targets
         #
         def proposition_source_ids
-          propositions
-            .exclude(Sequel.lit("metadata->>'source_node_id' IS NULL"))
-            .distinct
-            .select_map(Sequel.lit("(metadata->>'source_node_id')::integer"))
+          HTM::Models::NodeLink.of_kind(:derived_from)
+                               .where(from_node_id: propositions.select(ID))
+                               .distinct
+                               .select_map(:to_node_id)
+        end
+
+        # Nodes with no history link retiring them (a plain forget, not a
+        # supersede, merge or archive)
+        def unretired
+          retired = HTM::Models::NodeLink.where(
+            Sequel.|(
+              Sequel.&({ kind: 'supersedes' }, { to_node_id: ID }),
+              Sequel.&({ kind: %w[merged_into archived_into] }, { from_node_id: ID })
+            )
+          )
+          exclude(retired.select(1).exists)
         end
 
         # Soft delete scopes
@@ -180,22 +231,20 @@ class HTM
           true
         end
 
-        # Restore a soft-deleted node
+        # Restore a soft-deleted node, with its robot_nodes, node_tags and
+        # the propositions soft-deleted along with it (same deleted_at)
         #
         # @return [Boolean] true if restored successfully
+        # @raise [HTM::ValidationError] when an active node already holds the same content
         #
         def restore!
+          restorable!
           db.transaction do
-            # Use unfiltered dataset to bypass the default scope that excludes deleted records
-            self.class.dataset.unfiltered.where(id: id).update(deleted_at: nil)
-
-            # Cascade restoration to associated robot_nodes
-            HTM::Models::RobotNode.dataset.unfiltered.where(node_id: id).update(deleted_at: nil)
-
-            # Cascade restoration to associated node_tags
-            HTM::Models::NodeTag.dataset.unfiltered.where(node_id: id).update(deleted_at: nil)
-
-            # Refresh this instance to reflect the change
+            ids = [id] + deleted_with_propositions
+            all = self.class.dataset.unfiltered
+            all.where(id: ids).update(deleted_at: nil)
+            HTM::Models::RobotNode.dataset.unfiltered.where(node_id: ids).update(deleted_at: nil)
+            HTM::Models::NodeTag.dataset.unfiltered.where(node_id: ids).update(deleted_at: nil)
             self.deleted_at = nil
           end
           true
@@ -207,6 +256,20 @@ class HTM
         #
         def deleted?
           !deleted_at.nil?
+        end
+
+        private
+
+        # @raise [HTM::ValidationError] when an active node already holds this content
+        def restorable!
+          clash = self.class.where(content_hash:).exclude(ID => id).get(ID)
+          raise HTM::ValidationError, "Node #{clash} already holds this content; it cannot be restored alongside it" if clash
+        end
+
+        # Ids of the propositions soft-deleted along with this node (same deleted_at)
+        def deleted_with_propositions
+          all = self.class.dataset.unfiltered
+          all.propositions.from_sources([id]).where(deleted_at: all.where(id:).select(:deleted_at)).select_map(:id)
         end
       end
 
@@ -239,7 +302,8 @@ class HTM
       def validate
         super
         validates_presence %i[content content_hash]
-        validates_unique :content_hash
+        # content_hash is unique among active nodes only (the default dataset)
+        validates_unique :content_hash if deleted_at.nil?
       end
 
       dataset_module Scopes
@@ -277,6 +341,46 @@ class HTM
       #
       def self.purge_deleted(older_than:)
         dataset.unfiltered.where { deleted_at < older_than }.delete
+      end
+
+      # Soft delete file chunk nodes and the propositions extracted from
+      # them, with their robot_nodes and node_tags. Everything gets the same
+      # deleted_at, so Node#restore! on a chunk revives its propositions
+      #
+      # @param ids [Array<Integer>] Chunk node ids
+      # @return [Integer] Number of chunks soft-deleted
+      #
+      def self.soft_delete_chunks(ids)
+        return 0 if ids.empty?
+
+        db.transaction do
+          now = Time.now
+          proposition_ids = propositions.from_sources(ids).select_map(:id)
+          all_ids = ids + proposition_ids
+          HTM::Models::RobotNode.where(node_id: all_ids).update(deleted_at: now)
+          HTM::Models::NodeTag.where(node_id: all_ids).update(deleted_at: now)
+          where(id: proposition_ids).update(deleted_at: now)
+          where(id: ids).update(deleted_at: now)
+        end
+      end
+
+      # Stores +text+ as a proposition extracted from +source+: an extracted
+      # node that takes the source's event time (unless the text states its
+      # own), rests derived_from on the source and is linked to robot +robot_id+.
+      # Embedding and tags are left to the caller.
+      #
+      # @param text [String] the proposition
+      # @param source [Node] the node it was extracted from
+      # @param robot_id [Integer] the robot it is linked to
+      # @return [Node] the new proposition node
+      #
+      def self.create_proposition(text, source:, robot_id:)
+        node = create(content: text, token_count: HTM.count_tokens(text), epistemic_status: 'extracted',
+                      **HTM::EventTime.for_derived_text(text, source))
+        node_id = node.id
+        HTM::Models::NodeLink.link(from: node_id, to: source.id, kind: :derived_from, process: :proposition_job)
+        HTM::Models::RobotNode.find_or_create(robot_id:, node_id:)
+        node
       end
 
       # Find a node by content hash, or return nil
@@ -330,12 +434,12 @@ class HTM
         node_tags_dataset.where(tag_id: tag.id).delete
       end
 
-      # Check if node is a proposition (extracted atomic fact)
+      # Check if node is a proposition (an atomic fact extracted from another node)
       #
-      # @return [Boolean] true if metadata['is_proposition'] is true
+      # @return [Boolean] true for an extracted node that is not a file chunk
       #
       def proposition?
-        metadata&.dig('is_proposition') == true
+        epistemic_status == 'extracted' && source_id.nil?
       end
 
       # Convert to hash (for compatibility with existing code)

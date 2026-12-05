@@ -20,14 +20,6 @@ Returns the value of attribute db_cache_ttl
 Returns the value of attribute db_config
 - **`@return`** [Object] the current value of db_config
 
-### `db_pool_size` [R] <a id="attribute-i-db_pool_size"></a> <a id="db_pool_size-instance_method"></a>
-Returns the value of attribute db_pool_size
-- **`@return`** [Object] the current value of db_pool_size
-
-### `db_query_timeout` [R] <a id="attribute-i-db_query_timeout"></a> <a id="db_query_timeout-instance_method"></a>
-Returns the value of attribute db_query_timeout
-- **`@return`** [Object] the current value of db_query_timeout
-
 ### `robot_name` [R] <a id="attribute-i-robot_name"></a> <a id="robot_name-instance_method"></a>
 Returns the value of attribute robot_name
 - **`@return`** [Object] the current value of robot_name

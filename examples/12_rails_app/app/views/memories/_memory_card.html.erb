@@ -17,7 +17,7 @@
 
       <div class="mt-3 flex items-center gap-4 text-xs text-gray-500">
         <span class="font-mono text-gray-600">#<%= memory.id %></span>
-        <span><%= time_ago_in_words(memory.created_at) %> ago</span>
+        <span title="when it happened (<%= memory.time_source %>)">happened <%= time_ago_in_words(memory.occurred_at || memory.created_at) %> ago</span>
         <% if memory.embedding.present? %>
           <span class="inline-flex items-center gap-1 text-green-500">
             <svg class="h-3 w-3" fill="currentColor" viewBox="0 0 8 8"><circle cx="4" cy="4" r="3"/></svg>

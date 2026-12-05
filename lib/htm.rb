@@ -3,6 +3,9 @@
 require_relative "htm/version"
 require_relative "htm/errors"
 require_relative "htm/config"
+require_relative "htm/event_time"
+require_relative "htm/epistemics"
+require_relative "htm/search_filters"
 require_relative "htm/circuit_breaker"
 require_relative "htm/sequel_config"
 require_relative "htm/database"
@@ -30,9 +33,11 @@ require_relative "htm/input_validator"
 require_relative "htm/request_options"
 require_relative "htm/node_enrichment"
 require_relative "htm/file_memory"
+require_relative "htm/knowledge_memory"
 require_relative "htm/class_methods"
 require_relative "htm/startup_prompt"
 require_relative "htm/tag_tree"
+require_relative "htm/timeline"
 
 require "pg"
 require "securerandom"
@@ -68,6 +73,7 @@ require_relative "htm/railtie" if defined?(Rails::Railtie)
 #
 class HTM
   include FileMemory
+  include KnowledgeMemory
 
   attr_reader :robot_id, :robot_name, :working_memory, :long_term_memory
 
@@ -77,6 +83,9 @@ class HTM
   MAX_ARRAY_SIZE = 1000
 
   VALID_RECALL_STRATEGIES = %i[vector fulltext hybrid].freeze
+
+  # Kinds of change remember(supersedes:) and the contradiction detector record
+  TRANSITIONS = %w[removed restored changed].freeze
 
   # Initialize a new HTM instance
   #
@@ -113,8 +122,29 @@ class HTM
   #
   # @param content [String] The information to remember (required, cannot be nil or empty)
   # @param tags [Array<String>] Manual tags to assign (optional, in addition to auto-extracted tags)
+  # @param metadata [Hash] Arbitrary JSONB metadata
+  # @param occurred_at [Time, Date, String, nil] When the remembered event happened
+  #   (ISO8601 or natural language). Without it, HTM infers one from the content
+  #   ("yesterday", "3 days ago", "March 3, 2025") when event_time.infer is on,
+  #   else uses the recording time.
+  # @param occurred_until [Time, Date, String, nil] End of the event, for a span
+  # @param valid_from [Time, Date, String, nil] When the stated state became true
+  #   (default: occurred_at)
+  # @param valid_until [Time, Date, String, nil] When the stated state stopped being true
+  # @param supersedes [Integer, Array<Integer>, nil] Active node(s) this memory replaces. Each
+  #   is retired (soft-deleted, its validity closed) and linked in the timeline, in the same
+  #   transaction as the new node.
+  # @param reason [String, nil] Why the superseded memories are wrong now
+  # @param transition [String, Symbol, nil] Kind of change: removed, restored or changed
+  # @param status [String, Symbol] How the content is known: asserted (default), extracted,
+  #   inferred or hypothesis. Applies to a new node only.
+  # @param confidence [Float, nil] Confidence in the content, 0.0 to 1.0. Applies to a new node only.
+  # @param evidence [Integer, Array<Integer>, nil] Node(s) the content rests on; each is linked
+  #   derived_from (also when the content was already stored)
   # @return [Integer] Database ID of the memory node
-  # @raise [ValidationError] If content is nil, empty, or exceeds maximum size
+  # @raise [ValidationError] If content is nil, empty, or exceeds maximum size, a
+  #   superseded id is not an active node, an evidence id is unknown, or the status
+  #   or confidence is invalid
   #
   # @example Remember with source
   #   node_id = htm.remember("PostgreSQL is great for HTM")
@@ -125,22 +155,30 @@ class HTM
   # @example Remember with metadata
   #   node_id = htm.remember("User prefers dark mode", metadata: { source: "user", confidence: 0.95 })
   #
-  def remember(content, tags: [], metadata: {})
+  # @example Remember something that happened earlier
+  #   htm.remember("Deployed v2 to production", occurred_at: "2026-03-03")
+  #   htm.remember("Alice moved to Berlin", valid_from: "2025-06-01")
+  #
+  # @example Replace an outdated memory, keeping it in the timeline
+  #   htm.remember("The API rate limit is 500 req/min", supersedes: 42,
+  #                reason: "limit lowered", transition: :changed)
+  #
+  # @example Record a conclusion and what it rests on
+  #   htm.remember("Alice probably moved to Berlin", status: :inferred, confidence: 0.6, evidence: [12, 15])
+  #
+  def remember(content, tags: [], metadata: {}, occurred_at: nil, occurred_until: nil, valid_from: nil, valid_until: nil,
+               supersedes: nil, reason: nil, transition: nil, status: :asserted, confidence: nil, evidence: nil)
     content = InputValidator.remember_content!(content)
     InputValidator.tags!(tags)
     InputValidator.metadata!(metadata)
-
-    token_count = HTM.count_tokens(content)
-    result = @long_term_memory.add(
-      content: content, token_count: token_count, robot_id: @robot_id,
-      embedding: nil, metadata: metadata
-    )
-    enrich(result, tags:, metadata:, token_count:)
-
-    node_id = result[:node_id]
-    store_in_working_memory(node_id, content, token_count: token_count, robot_node: result[:robot_node])
+    times = InputValidator.event_times!(occurred_at:, occurred_until:, valid_from:, valid_until:)
+    knowledge = knowledge(status, confidence, evidence)
+    result = store_node(content, metadata:, event_time: HTM::EventTime.for_content(content, **times), knowledge:,
+                                 change: supersede_change(supersedes, reason:, transition:))
+    enrich(result, tags:, status: knowledge[:status], token_count: result[:token_count])
+    store_in_working_memory(content, **result.slice(:node_id, :token_count, :robot_node))
     update_robot_activity
-    node_id
+    result[:node_id]
   end
 
   # Recall memories from a timeframe and topic
@@ -160,7 +198,16 @@ class HTM
   # @param query_tags [Array<String>] Tags to boost relevance (default: [])
   # @param raw [Boolean] Return full node hashes (true) or just content strings (false) (default: false)
   # @param metadata [Hash] Filter by metadata fields using JSONB containment (default: {})
-  # @return [Array<String>, Array<Hash>] Content strings (raw: false) or full node hashes (raw: true)
+  # @param time_axis [Symbol] Which time the timeframe reads: :event (default; when the
+  #   memory happened, matching any overlap with its span) or :recorded (when HTM stored it)
+  # @param as_of [Time, Date, String, nil] Only memories whose state was true at that moment
+  #   (valid_from/occurred_at at or before it, valid_until after it or unset)
+  # @param include_history [Boolean] Follow each match with the earlier states it replaced
+  # @param status [String, Symbol, Array, nil] Only memories with these epistemic statuses
+  #   (e.g. [:asserted, :extracted] for direct evidence only)
+  # @param min_confidence [Float, nil] Only memories at least this confident (unrated counts as 1.0)
+  # @return [Array<String>, Array<Hash>] Content strings (raw: false) or full node hashes (raw: true);
+  #   raw hashes include 'epistemic_status', 'confidence', 'evidence' and 'conflicts'
   # @raise [ValidationError] for an invalid option value
   #
   # @example Basic usage - no time filter (returns content strings)
@@ -179,21 +226,32 @@ class HTM
   # @example Multiple time windows
   #   memories = htm.recall("meetings", timeframe: [last_monday, last_friday])
   #
+  # @example What was true at a moment
+  #   htm.recall("Alice lives in", as_of: "2025-01-01")
+  #
+  # @example When HTM recorded it, not when it happened
+  #   htm.recall("deploys", timeframe: "last week", time_axis: :recorded)
+  #
   # @example Filter by metadata
   #   memories = htm.recall("preferences", metadata: { source: "user" })
-  #   memories = htm.recall("decisions", metadata: { confidence: 0.9, type: "architectural" })
+  #   memories = htm.recall("decisions", metadata: { type: "architectural" })
+  #
+  # @example Direct evidence only
+  #   htm.recall("Alice", status: %i[asserted extracted], min_confidence: 0.8)
   #
   def recall(topic, timeframe: nil, limit: 20, strategy: :fulltext, with_relevance: false,
-             query_tags: [], raw: false, metadata: {})
+             query_tags: [], raw: false, metadata: {}, time_axis: :event, as_of: nil, include_history: false,
+             status: nil, min_confidence: nil)
     query = HTM::RecallQuery.build(topic, timeframe:, limit:, strategy:, with_relevance:,
-                                          query_tags:, raw:, metadata:)
+                                          query_tags:, raw:, metadata:, time_axis:, as_of:, include_history:,
+                                          status:, min_confidence:)
     nodes = query.search(@long_term_memory)
 
-    # Add to working memory (evict if needed)
+    # Add to working memory (evict if needed); earlier states never go there
     nodes.each { add_to_working_memory(it) }
 
     update_robot_activity
-    query.present(nodes)
+    query.present(query.annotate(query.with_history(nodes)))
   end
 
   # Forget a memory node (soft delete by default, permanent delete requires confirmation)
@@ -348,13 +406,13 @@ class HTM
 
   # Logs the outcome of LongTermMemory#add and starts enrichment: background
   # jobs for a new node, manual tags only for one that already existed
-  def enrich(result, tags:, metadata:, token_count:)
+  def enrich(result, tags:, status:, token_count:)
     node_id    = result[:node_id]
     enrichment = HTM::NodeEnrichment.new(node_id, robot_id: @robot_id)
 
     if result[:is_new]
       HTM.logger.info "Node #{node_id} created for robot #{@robot_name} (#{token_count} tokens)"
-      enrichment.enrich_new(tags:, metadata:)
+      enrichment.enrich_new(tags:, status:)
     else
       remember_count = result[:robot_node].remember_count
       HTM.logger.info "Node #{node_id} already exists, linked to robot #{@robot_name} (remember_count: #{remember_count})"
@@ -362,7 +420,7 @@ class HTM
     end
   end
 
-  def store_in_working_memory(node_id, content, token_count:, robot_node:)
+  def store_in_working_memory(content, node_id:, token_count:, robot_node:)
     make_room_for(token_count)
     @working_memory.add(node_id, content, token_count: token_count, access_count: 0)
     robot_node.update(working_memory: true)

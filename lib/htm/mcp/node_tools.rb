@@ -7,7 +7,8 @@ class HTM
     # Tool: Get one memory node in full
     class GetNodeTool < Tool
       read_only!
-      description "Get a memory node by ID: content, tags, metadata, timestamps, access count, " \
+      description "Get a memory node by ID: content, tags, metadata, event time (occurred_at, validity), status " \
+                  "(current, superseded, merged, archived, deleted), links to other nodes, timestamps, access count, " \
                   "embedding status, proposition flag and source file. Finds soft-deleted nodes too."
 
       arguments do
@@ -209,6 +210,79 @@ class HTM
       end
     end
 
+    # Tool: How a memory changed over time
+    class TimelineTool < Tool
+      read_only!
+      description "Show the history of a memory: every state it went through (including superseded, merged and " \
+                  "archived ones that recall leaves out) and each change between them (removed, restored, changed) " \
+                  "with its reason, oldest first. Give a node_id, or a query whose top matches seed the histories."
+
+      arguments do
+        optional(:query).filled(:string).description("What the memory is about (searched with strategy)")
+        optional(:node_id).filled(:integer).description("Any node in the history, retired or not")
+        optional(:strategy).filled(:string).description("Search strategy for query: 'vector', 'fulltext' (default) or 'hybrid'")
+        optional(:limit).filled(:integer).description("Matches to seed histories from (default: 5)")
+        optional(:max_depth).filled(:integer).description("Links to follow at most (default: 25)")
+      end
+
+      def call(query: nil, node_id: nil, strategy: 'fulltext', limit: 5, max_depth: HTM::Timeline::MAX_DEPTH)
+        log_info "TimelineTool called: query=#{query.inspect}, node_id=#{node_id.inspect}"
+        return failure("Give a query or a node_id") unless query || node_id
+
+        guarded do
+          subject   = node_id || query
+          histories = timeline_view(session_htm.timeline(subject, strategy: strategy.to_sym, limit:, max_depth:))
+
+          success(subject:, count: histories.length, histories:)
+        end
+      end
+    end
+
+    # Tool: Confirm a memory
+    class ConfirmTool < Tool
+      description "Confirm a memory: upgrade an inferred memory or hypothesis (or an extracted fact) to asserted " \
+                  "on the strength of evidence memories. Each is linked as confirming it, keeping its prior status."
+
+      arguments do
+        required(:node_id).filled(:integer).description("The memory to confirm")
+        required(:evidence).array(:integer).description("IDs of the memories that confirm it (at least one)")
+        optional(:reason).filled(:string).description("Why the evidence settles it")
+        optional(:confidence).filled(:float).description("Its new confidence, 0.0-1.0")
+      end
+
+      def call(node_id:, evidence:, reason: nil, confidence: nil)
+        log_info "ConfirmTool called: node_id=#{node_id}, evidence=#{evidence.inspect}"
+
+        guarded { success(**session_htm.confirm(node_id, evidence:, reason:, confidence:)) }
+      end
+    end
+
+    # Tool: When was something first mentioned?
+    class FirstMentionTool < Tool
+      read_only!
+      description "Find when something was first mentioned and whether memory can establish it. Direct evidence " \
+                  "is a memory stated or extracted from a source with a known event time; inferred memories, " \
+                  "hypotheses and dates read from text are indirect. established is false when indirect evidence " \
+                  "points earlier than the earliest direct match; those matches are listed in earlier_indirect."
+
+      arguments do
+        required(:query).filled(:string).description("What was mentioned")
+        optional(:strategy).filled(:string).description("Search strategy: 'vector', 'fulltext' (default) or 'hybrid'")
+        optional(:limit).filled(:integer).description("Matches to judge (default: 50)")
+        optional(:timeframe).filled(:string).description("Only memories from this time (as for recall)")
+      end
+
+      def call(query:, strategy: 'fulltext', limit: 50, timeframe: nil)
+        log_info "FirstMentionTool called: query=#{query.inspect}, strategy=#{strategy}"
+
+        guarded do
+          answer = session_htm.first_mention(query, strategy: strategy.to_sym, limit:,
+                                                    timeframe: timeframe_input(timeframe))
+          success(**first_mention_view(answer))
+        end
+      end
+    end
+
     # Tool: Extract atomic propositions from text
     class ExtractPropositionsTool < Tool
       description "Break text into atomic, self-contained factual propositions using the configured LLM. " \
@@ -232,7 +306,7 @@ class HTM
 
       private
 
-      def store(proposition) = session_htm.remember(proposition, metadata: { is_proposition: true })
+      def store(proposition) = session_htm.remember(proposition, status: :extracted)
     end
 
     # Tool: List the robots sharing memory
@@ -266,6 +340,9 @@ class HTM
       TagNodeTool,
       UntagNodeTool,
       RelatedNodesTool,
+      TimelineTool,
+      ConfirmTool,
+      FirstMentionTool,
       ExtractPropositionsTool,
       ListRobotsTool
     ].freeze

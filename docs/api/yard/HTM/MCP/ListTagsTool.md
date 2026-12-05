@@ -2,8 +2,7 @@
 
 |  |  |
 | --- | --- |
-| **Inherits** | FastMcp::Tool |
-| **Includes** | [HTM::MCP::ToolSupport](ToolSupport.md) |
+| **Inherits** | [HTM::MCP::Tool](Tool.md) |
 | **Defined in** | lib/htm/mcp/tools.rb |
 
 Tool: List tags

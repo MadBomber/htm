@@ -4,7 +4,7 @@ class MessagesController < ApplicationController
   def create
     @chat = Chat.find(params[:chat_id])
     user_content = params[:content]
-    provider = @chat.model&.provider || 'lms'
+    provider = @chat.provider || 'lms'
 
     # Configure provider once at request start (clean slate)
     configure_provider_cleanly(provider)
@@ -17,13 +17,12 @@ class MessagesController < ApplicationController
     # Build system prompt with HTM context
     system_prompt = build_system_prompt(context_text)
 
-    # Ensure chat has a valid Model record
-    ensure_model_record(@chat)
-
-    # Use acts_as_chat - the chat object handles its own LLM configuration
-    @chat.assume_model_exists = true
-    # RubyLLM 2.x: with_instructions replaces any existing system prompt by default
-    @chat.with_instructions(system_prompt)
+    # assume_model_exists is not persisted: reapply it for local models
+    # that RubyLLM's registry does not list
+    @chat.with_model(@chat.model_id, provider:, assume_model_exists: true)
+    # The knowledge base context changes with every question, so it is sent
+    # with this request only and not saved into the transcript
+    @chat.with_instructions(system_prompt, persist: false)
 
     begin
       @chat.ask(user_content)
@@ -57,8 +56,8 @@ class MessagesController < ApplicationController
       recall_options[:limit] = settings[:limit].to_i
     end
 
-    # Add tag filter if specified
-    recall_options[:tags] = settings[:tag_filter] if settings[:tag_filter].present?
+    # Boost memories carrying these tags
+    recall_options[:query_tags] = settings[:tag_filter].split(',').map(&:strip) if settings[:tag_filter].present?
 
     # Add metadata filter for propositions if enabled
     if settings[:propositions]
@@ -126,30 +125,11 @@ class MessagesController < ApplicationController
     end
   end
 
-  def ensure_model_record(chat)
-    stored_value = chat[:model_id]
-
-    # Already a valid Model record ID
-    if stored_value.to_s =~ /^\d+$/
-      return if Model.exists?(id: stored_value)
-    end
-
-    # Create Model record from string name
-    model_name = stored_value.presence || ENV.fetch('CHAT_MODEL', 'google/gemma-3-4b')
-    model = Model.find_or_create_by!(model_id: model_name, provider: 'lms') do |m|
-      m.name = model_name
-    end
-
-    chat.update_column(:model_id, model.id)
-    chat.reload
-  end
-
   def handle_llm_error(chat, user_content, error)
-    chat.messages.create!(role: 'user', content: user_content)
-    chat.messages.create!(
-      role: 'assistant',
-      content: "**Error from #{chat.model&.provider || 'provider'}:** #{error.message}"
-    )
+    # ask saves the question before it calls the provider; save it only if it did not
+    last_user = chat.messages.where(role: 'user').order(:created_at).last
+    chat.messages.create!(role: 'user', content: user_content) unless last_user&.content == user_content
+    chat.messages.create!(role: 'assistant', content: "**Error from #{chat.provider || 'provider'}:** #{error.message}")
     Rails.logger.error "LLM Error: #{error.class}: #{error.message}"
     Rails.logger.error error.backtrace.first(5).join("\n")
   end

@@ -39,15 +39,10 @@ ExamplesHelper.require_database!
 
 begin
   # Configure HTM
+  # Providers and models come from the configuration files and HTM_* variables
   puts "\n1. Configuring HTM..."
-  HTM.configure do |config|
-    config.embedding.provider = :lms
-    config.embedding.model = 'text-embedding-nomic-embed-text-v1.5'
-    config.embedding.dimensions = 768
-    config.tag.provider = :lms
-    config.tag.model = 'google/gemma-3-4b'
-  end
-  puts '✓ HTM configured'
+  puts "✓ Embeddings: #{HTM.config.embedding.provider} (#{HTM.config.embedding.model})"
+  puts "✓ Tags:       #{HTM.config.tag.provider} (#{HTM.config.tag.model})"
 
   # ---------------------------------------------------------------------------
   # Scenario 1: Create a high-availability robot group
@@ -118,6 +113,10 @@ begin
   promoted = group.failover!
   puts "  ⚡ Failover: #{promoted} promoted to active"
 
+  # failover! only promotes; take the failed robot out of the group
+  group.remove('support-primary')
+  puts "  ✗ support-primary removed from the group"
+
   status = group.status
   puts "  Active robots now: #{status[:active].join(', ')}"
   puts "  Passive robots now: #{status[:passive].empty? ? '(none)' : status[:passive].join(', ')}"
@@ -138,7 +137,7 @@ begin
   # ---------------------------------------------------------------------------
   # Scenario 6: Add a new active robot (scaling up)
   # ---------------------------------------------------------------------------
-  puts "\n7. Adding a second active robot (scaling up)..."
+  puts "\n7. Adding a second active robot (scaling back up)..."
 
   group.add_active('support-secondary')
   group.sync_robot('support-secondary')
@@ -170,8 +169,9 @@ begin
 
   # Check initial in-memory state of each robot
   puts '  Initial in-memory working memory state:'
-  puts "    support-standby: #{group.instance_variable_get(:@active_robots)['support-standby']&.working_memory&.node_count || 0} nodes"
-  puts "    support-secondary: #{group.instance_variable_get(:@active_robots)['support-secondary']&.working_memory&.node_count || 0} nodes"
+  group.active_robot_names.each do |name|
+    puts "    #{name}: #{group.member(name).working_memory.node_count} nodes"
+  end
 
   # Add a memory from secondary robot
   puts "\n  Adding memory from support-secondary..."
@@ -193,8 +193,8 @@ begin
 
   # Verify both robots have the memory in their in-memory cache
   puts "\n  In-memory working memory after sync:"
-  group.instance_variable_get(:@active_robots).each do |name, htm|
-    puts "    #{name}: #{htm.working_memory.node_count} nodes"
+  group.active_robot_names.each do |name|
+    puts "    #{name}: #{group.member(name).working_memory.node_count} nodes"
   end
 
   # ---------------------------------------------------------------------------

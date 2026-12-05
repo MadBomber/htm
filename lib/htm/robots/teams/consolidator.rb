@@ -14,8 +14,10 @@ class HTM
         SYSTEM_PROMPT = <<~TEXT.strip
           You consolidate duplicate memories. Two memories are duplicates when they
           state the same facts, even in different words. Merge duplicates, keeping the
-          clearer or more complete one; if each adds a detail the other lacks, write
-          merged content that keeps every fact and drops nothing that is true.
+          clearer or more complete one, and prefer keeping a stated memory over an
+          inferred one or a hypothesis; if each adds a detail the other lacks, write
+          merged content that keeps every fact and drops nothing that is true
+          (rewritten content is recorded as inferred from the memories it merges).
           Memories that are related but say different things are not duplicates.
         TEXT
 

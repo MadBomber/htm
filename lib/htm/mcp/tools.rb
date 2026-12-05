@@ -124,26 +124,52 @@ class HTM
         required(:content).filled(:string).description("The content to remember")
         optional(:tags).array(:string).description("Optional tags for categorization (e.g., ['database:postgresql', 'config'])")
         optional(:metadata).hash.description("Optional metadata key-value pairs")
+        optional(:occurred_at).filled(:string).description(
+          "When it happened (ISO8601 or natural language like 'yesterday'). Default: a time the content " \
+          "states ('3 days ago', 'March 3, 2025'), else now"
+        )
+        optional(:occurred_until).filled(:string).description("When it stopped happening, for an event span")
+        optional(:valid_from).filled(:string).description("When the stated state became true (default: occurred_at)")
+        optional(:valid_until).filled(:string).description("When the stated state stopped being true")
+        optional(:supersedes).array(:integer).description(
+          "IDs of memories this one replaces. They are retired (soft-deleted, validity ended) in the same " \
+          "transaction and stay in this memory's timeline"
+        )
+        optional(:reason).filled(:string).description("Why the superseded memories are wrong now")
+        optional(:transition).filled(:string).description("Kind of change: 'removed', 'restored' or 'changed'")
+        optional(:status).filled(:string).description(
+          "How it is known: 'asserted' (default; stated directly), 'extracted' (copied from a source), " \
+          "'inferred' (concluded from other memories) or 'hypothesis' (unconfirmed)"
+        )
+        optional(:confidence).filled(:float).description("Confidence in it, 0.0-1.0 (default: unrated)")
+        optional(:evidence).array(:integer).description(
+          "IDs of memories it rests on (give them for inferred memories and hypotheses)"
+        )
       end
 
-      def call(content:, tags: [], metadata: {})
+      def call(content:, tags: [], metadata: {}, supersedes: [], status: 'asserted', confidence: nil, evidence: [],
+               **event_time)
         log_info "RememberTool called: content=#{content[0..50].inspect}..."
 
         guarded do
           htm     = session_htm
-          node_id = htm.remember(content, tags:, metadata:)
+          node_id = htm.remember(content, tags:, metadata:, supersedes:, status:, confidence:, evidence:, **event_time)
           node    = HTM::Models::Node.eager(:tags).first!(id: node_id)
           names   = tag_names(node)
 
           log_info "Memory stored: node_id=#{node_id}, robot=#{htm.robot_name}, tags=#{names}"
 
           {
-            success:    true,
+            success:     true,
             node_id:,
             **robot_identity(htm),
-            content:    node.content,
-            tags:       names,
-            created_at: node.created_at.iso8601
+            content:     node.content,
+            superseded:  supersedes,
+            **knowledge(node).except(:conflicts),
+            tags:        names,
+            occurred_at: node.occurred_at&.iso8601,
+            time_source: node.time_source,
+            created_at:  node.created_at.iso8601
           }.to_json
         end
       end
@@ -151,6 +177,10 @@ class HTM
 
     # Tool: Recall memories
     class RecallTool < Tool
+      STATUS_FILTER = "Only memories known these ways: any of 'asserted', 'extracted', 'inferred', 'hypothesis' " \
+                      "(['asserted', 'extracted'] keeps direct evidence only). Each result carries its " \
+                      'epistemic_status, confidence, evidence and conflicts'
+
       read_only!
       description "Search and retrieve memories from HTM using semantic (vector), full-text, or hybrid search, " \
                   "optionally filtered by time and metadata. Found memories join the robot's working memory."
@@ -164,10 +194,23 @@ class HTM
           "'auto' to extract it from the query, an ISO8601 range 'start..end', or an ISO8601 date (since then)"
         )
         optional(:metadata).hash.description("Only memories whose metadata contains these key-value pairs")
+        optional(:time_axis).filled(:string).description(
+          "What timeframe filters on: 'event' (default; when the memory happened, any overlap with its span) " \
+          "or 'recorded' (when HTM stored it)"
+        )
+        optional(:as_of).filled(:string).description(
+          "Only memories whose state was true at this moment (ISO8601 or natural language)"
+        )
         optional(:query_tags).array(:string).description("Tags that boost relevance (used with with_relevance)")
         optional(:with_relevance).filled(:bool).description(
           "Rank by a composite relevance score (semantic, tag, recency, access) and return it (default: false)"
         )
+        optional(:include_history).filled(:bool).description(
+          "Follow each result with the earlier states it replaced (superseded, merged or archived), each with " \
+          "a status and a history_note saying what changed and when (default: false)"
+        )
+        optional(:status).array(:string).description(STATUS_FILTER)
+        optional(:min_confidence).filled(:float).description("Only memories at least this confident, 0.0-1.0 (unrated = 1.0)")
       end
 
       def call(query:, limit: 10, strategy: 'hybrid', **)

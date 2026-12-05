@@ -152,6 +152,9 @@ class HTMCli
     else
       puts "    Tags: None"
     end
+
+    # Event time: stated, inferred from the text ("yesterday"), or when stored
+    puts "    Occurred: #{node.occurred_at} (#{node.time_source})"
   end
 
   def handle_recall(topic)
@@ -187,8 +190,11 @@ class HTMCli
     end
 
     start_time = Time.now
+    # :auto takes a time expression out of the topic ("billing last week")
+    # and filters on when the memories happened
     memories = @htm.recall(
       topic,
+      timeframe: :auto,
       limit: 10,
       strategy: :hybrid,
       raw: true
@@ -205,7 +211,8 @@ class HTMCli
     memories.each_with_index do |memory, index|
       puts
       puts "#{index + 1}. Node #{memory['id']}"
-      puts "   Created: #{memory['created_at']}"
+      puts "   Occurred: #{memory['occurred_at']}"
+      puts "   Created:  #{memory['created_at']}"
       puts "   Content: #{memory['content']}"
 
       # Show scores from hybrid search
@@ -350,6 +357,7 @@ class HTMCli
     puts "    Shows matching tags, scores (similarity, tag_boost, combined)"
     puts "    Example: recall PostgreSQL"
     puts "    Example: recall database optimization"
+    puts "    Example: recall billing last week   (filters on when it happened)"
     puts
     puts "  tags [prefix]"
     puts "    List all tags with their linked node content"

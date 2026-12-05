@@ -273,6 +273,10 @@ class HTMMcpClient
     puts '  "Show me the memory statistics"'
     puts '  "List all tags"'
     puts '  "Forget node 123"'
+    puts '  "Remember that we deployed v2 of billing last Tuesday"'
+    puts '  "What happened with billing last week?"'
+    puts '  "Where did Alice live a year ago?"  (as_of)'
+    puts '  "Show the timeline of node 42"'
     puts
     puts 'Commands:'
     puts '  /tools     - List available MCP tools'

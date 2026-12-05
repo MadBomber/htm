@@ -31,6 +31,13 @@ Permanently delete all soft-deleted nodes older than the specified time
 - **`@param`** `older_than` [Time] Delete nodes soft-deleted before this time
 - **`@return`** [Integer] Number of nodes permanently deleted
 
+### `soft_delete_chunks(ids)` <a id="method-c-soft_delete_chunks"></a> <a id="soft_delete_chunks-class_method"></a>
+Soft delete file chunk nodes and the propositions extracted from them, with
+their robot_nodes and node_tags. Everything gets the same deleted_at, so
+Node#restore! on a chunk revives its propositions
+- **`@param`** `ids` [Array<Integer>] Chunk node ids
+- **`@return`** [Integer] Number of chunks soft-deleted
+
 ## Public Instance Methods
 ### `add_tags(tag_names)` <a id="method-i-add_tags"></a> <a id="add_tags-instance_method"></a>
 Add tags to this node (creates tags and all parent tags if they don't exist)
@@ -71,8 +78,8 @@ Accessor for neighbor_distance, the column both nearest_neighbors methods add
 to the SELECT
 
 ### `proposition?()` <a id="method-i-proposition-3F"></a> <a id="proposition?-instance_method"></a>
-Check if node is a proposition (extracted atomic fact)
-- **`@return`** [Boolean] true if metadata['is_proposition'] is true
+Check if node is a proposition (an atomic fact extracted from another node)
+- **`@return`** [Boolean] true for an extracted node that is not a file chunk
 
 ### `remove_tag(tag_name)` <a id="method-i-remove_tag"></a> <a id="remove_tag-instance_method"></a>
 Remove a tag from this node
@@ -80,7 +87,9 @@ Remove a tag from this node
 - **`@return`** [void]
 
 ### `restore!()` <a id="method-i-restore-21"></a> <a id="restore!-instance_method"></a>
-Restore a soft-deleted node
+Restore a soft-deleted node, with its robot_nodes, node_tags and the
+propositions soft-deleted along with it (same deleted_at)
+- **`@raise`** [HTM::ValidationError] when an active node already holds the same content
 - **`@return`** [Boolean] true if restored successfully
 
 ### `similarity_to(other)` <a id="method-i-similarity_to"></a> <a id="similarity_to-instance_method"></a>

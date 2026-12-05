@@ -17,11 +17,21 @@ class HTM
           You find contradictions in a memory store. A contradiction is two memories
           that cannot both be true now: a changed preference, a corrected fact, an
           updated setting or decision. When you find one, retire the outdated memory
-          (usually the older one, unless its content shows it is the correction).
+          (usually the one that occurred earlier, unless its content shows it is the
+          correction). Judge age by when a memory occurred, not when it was recorded.
+          Each memory says how it is known: stated (asserted) and extracted memories
+          are direct evidence; inferred memories and hypotheses are not. Prefer a
+          stated memory over an inferred one regardless of age: an inferred memory
+          or hypothesis never retires a stated one. When two directly known
+          memories conflict and neither is clearly newer, or the newer one is only
+          inferred, record the conflict and keep both.
           Memories that are merely different, or both true, are not contradictions.
+          Say what kind of change it was: removed (something stopped being true),
+          restored (something true before is true again) or changed (a value was
+          replaced).
         TEXT
 
-        def tool_classes = [Tools::SupersedeNode]
+        def tool_classes = [Tools::SupersedeNode, Tools::RecordConflict]
 
         def pending(limit)
           rows = Robots::Neighbors.unreviewed_with_nearest(unreviewed_sql, limit: limit, neighbors: NEIGHBORS)
@@ -33,7 +43,7 @@ class HTM
         def brief(group)
           node_id, others = group.values_at(:node_id, :others)
           <<~TEXT
-            Does memory #{node_id} contradict any of the others? Dates show which is newer.
+            Does memory #{node_id} contradict any of the others? Occurred dates show which is newer.
 
             #{node_lines([node_id, *others])}
           TEXT

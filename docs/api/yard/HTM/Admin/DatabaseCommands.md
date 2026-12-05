@@ -47,13 +47,13 @@ Enable the extensions HTM needs in the configured database
 Extract propositions for every node of `sources` under a progress bar
 - **`@return`** [Hash] { ok:, failed:, created: }
 
-### `missing_proposition_source_ids()` <a id="method-c-missing_proposition_source_ids"></a> <a id="missing_proposition_source_ids-class_method"></a>
-Proposition source ids whose source node no longer exists, not even
-soft-deleted
-- **`@return`** [Array<Integer>]
-
 ### `orphaned_links(model)` <a id="method-c-orphaned_links"></a> <a id="orphaned_links-class_method"></a>
 - **`@return`** [Sequel::Dataset] rows of +model+ (node_tags, robot_nodes) pointing to missing nodes
+
+### `orphaned_propositions()` <a id="method-c-orphaned_propositions"></a> <a id="orphaned_propositions-class_method"></a>
+Proposition nodes (active or soft-deleted) with no derived_from link: their
+source node was purged, which cascades away the link
+- **`@return`** [Sequel::Dataset]
 
 ### `orphaned_robots()` <a id="method-c-orphaned_robots"></a> <a id="orphaned_robots-class_method"></a>
 - **`@return`** [Sequel::Dataset] robots with no memory nodes
@@ -82,17 +82,14 @@ Not documented.
 ### `print_table_counts(rows, out)` <a id="method-c-print_table_counts"></a> <a id="print_table_counts-class_method"></a>
 Not documented.
 
-### `propositions_from(source_ids)` <a id="method-c-propositions_from"></a> <a id="propositions_from-class_method"></a>
-- **`@return`** [Sequel::Dataset] proposition nodes whose source is in +source_ids+
-
-### `purge!(missing_source_ids = missing_proposition_source_ids)` <a id="method-c-purge-21"></a> <a id="purge!-class_method"></a>
+### `purge!()` <a id="method-c-purge-21"></a> <a id="purge!-class_method"></a>
 Permanently delete soft-deleted and orphaned records, children first
 - **`@return`** [Hash{Symbol => Integer}] rows deleted per kind
 
 ### `purge_all()` <a id="method-c-purge_all"></a> <a id="purge_all-class_method"></a>
 Report what would be purged, ask, then purge (see Console#purge_all)
 
-### `purge_counts(missing_source_ids = missing_proposition_source_ids)` <a id="method-c-purge_counts"></a> <a id="purge_counts-class_method"></a>
+### `purge_counts()` <a id="method-c-purge_counts"></a> <a id="purge_counts-class_method"></a>
 What purge_all would delete
 - **`@return`** [Hash{Symbol => Integer}]
 

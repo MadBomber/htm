@@ -13,6 +13,13 @@ Not documented.
 ### `by_robot(robot_id)` <a id="method-i-by_robot"></a> <a id="by_robot-instance_method"></a>
 Not documented.
 
+### `chronological()` <a id="method-i-chronological"></a> <a id="chronological-instance_method"></a>
+Oldest event first
+
+### `current_at(time)` <a id="method-i-current_at"></a> <a id="current_at-instance_method"></a>
+Nodes whose state was true at `time`: valid from (or occurred) at or before
+it, and not invalidated by then
+
 ### `deleted()` <a id="method-i-deleted"></a> <a id="deleted-instance_method"></a>
 Soft delete scopes
 
@@ -22,8 +29,12 @@ Not documented.
 ### `from_source(source_id)` <a id="method-i-from_source"></a> <a id="from_source-instance_method"></a>
 Not documented.
 
+### `from_sources(ids)` <a id="method-i-from_sources"></a> <a id="from_sources-instance_method"></a>
+Nodes extracted from any of the given source nodes (derived_from links)
+- **`@param`** `ids` [Array<Integer>] Source node ids
+
 ### `in_timeframe(start_time, end_time)` <a id="method-i-in_timeframe"></a> <a id="in_timeframe-instance_method"></a>
-Not documented.
+Nodes whose event span [occurred_at, occurred_until] overlaps the range
 
 ### `nearest_neighbors(column, query_embedding, distance: "cosine")` <a id="method-i-nearest_neighbors"></a> <a id="nearest_neighbors-instance_method"></a>
 Find nearest neighbors by vector similarity
@@ -37,19 +48,27 @@ Not documented.
 
 ### `proposition_source_ids()` <a id="method-i-proposition_source_ids"></a> <a id="proposition_source_ids-instance_method"></a>
 Ids of the nodes the propositions in this dataset were extracted from
-- **`@return`** [Array<Integer>] distinct metadata.source_node_id values
+- **`@return`** [Array<Integer>] distinct derived_from targets
 
 ### `propositions()` <a id="method-i-propositions"></a> <a id="propositions-instance_method"></a>
-Proposition scopes
+Proposition scopes: a proposition is an extracted node that is not a file
+chunk
 
 ### `recent()` <a id="method-i-recent"></a> <a id="recent-instance_method"></a>
 Not documented.
+
+### `unretired()` <a id="method-i-unretired"></a> <a id="unretired-instance_method"></a>
+Nodes with no history link retiring them (a plain forget, not a supersede,
+merge or archive)
 
 ### `with_deleted()` <a id="method-i-with_deleted"></a> <a id="with_deleted-instance_method"></a>
 Not documented.
 
 ### `with_embeddings()` <a id="method-i-with_embeddings"></a> <a id="with_embeddings-instance_method"></a>
 Not documented.
+
+### `with_status(*statuses)` <a id="method-i-with_status"></a> <a id="with_status-instance_method"></a>
+Nodes with any of the given epistemic statuses (see HTM::Epistemics::STATUSES)
 
 ### `with_tags()` <a id="method-i-with_tags"></a> <a id="with_tags-instance_method"></a>
 Nodes with at least one active (not soft-deleted) tag link

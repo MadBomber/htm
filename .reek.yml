@@ -11,9 +11,20 @@ detectors:
     max_params: 5
     exclude:
       - "HTM#initialize"
+      - "HTM#remember"
       - "HTM#recall"
       - "HTM::LongTermMemory::HybridSearch#search_hybrid"
       - "HTM::LongTermMemory::RelevanceScorer#search_with_relevance"
+      - "HTM::LongTermMemory::NodeOperations#add"
+      # htm remember: HTM#remember's keywords, one per command-line option
+      - "HTM::Admin::MemoryCommands::Edit#remember"
+      # An MCP tool's call keywords are its JSON input schema
+      - "/HTM::MCP::\\w+Tool#call/"
+
+  # Every search command takes the command line's --strategy and --limit.
+  DataClump:
+    exclude:
+      - "HTM::Admin::MemoryCommands::Search"
 
   # Public API flags with a documented default (recall raw:/with_relevance:,
   # forget soft:, load_file force:, ...). Internal code splits methods instead.

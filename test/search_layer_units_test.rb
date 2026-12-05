@@ -123,10 +123,11 @@ class SearchLayerUnitsTest < Minitest::Test
     skip_without_database
     tag_search = HTM::LongTermMemory::RelevanceScorer::TagSearch
 
-    refute_includes tag_search.query(%w[a b], :any, nil).sql, 'HAVING'
-    assert_match(/HAVING \(count\(DISTINCT "tags"\."name"\) = 2\)/, tag_search.query(%w[a b], :all, nil).sql)
-    assert_includes tag_search.query(%w[a], :any, Time.at(0)..Time.at(1)).sql, '"nodes"."created_at" >='
-    assert_raises(KeyError) { tag_search.query(%w[a], :some, nil) }
+    refute_includes tag_search.query(%w[a b], :any, HTM::SearchFilters.none).sql, 'HAVING'
+    assert_match(/HAVING \(count\(DISTINCT "tags"\."name"\) = 2\)/, tag_search.query(%w[a b], :all, HTM::SearchFilters.none).sql)
+    assert_includes tag_search.query(%w[a], :any, HTM::SearchFilters.build(timeframe: Time.at(0)..Time.at(1))).sql,
+                    'nodes.occurred_at <='
+    assert_raises(KeyError) { tag_search.query(%w[a], :some, HTM::SearchFilters.none) }
   end
 
   # TagOperations::ExpiringValue

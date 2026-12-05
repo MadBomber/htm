@@ -8,8 +8,8 @@
 Database setup and configuration for HTM Handles schema creation and database
 initialization using Sequel
 
-The class methods are the entry points (htm db tasks, the MCP CLI); the
-work is done by the modules nested here: Connection (connection configs),
+The class methods are the entry points (the htm command line, the MCP server);
+the work is done by the modules nested here: Connection (connection configs),
 Migrations, SchemaFile (db/schema.sql), Report (db info) and Teardown
 (dropping the schema).
 

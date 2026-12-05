@@ -99,19 +99,9 @@ sequenceDiagram
 
 ### Proposition Nodes
 
-Proposition nodes are stored with special metadata:
+Proposition nodes have the [epistemic status](epistemic-status.md) `extracted`: they restate their source rather than adding anything to it. (A file chunk is also `extracted`; a proposition is an extracted node with no `source_id`.) Each one also gets a `derived_from` row in `node_links`, with `process: 'proposition_job'`, that points at the node it was extracted from. Permanently deleting the source removes the link, and `htm db purge` then cleans up the propositions it leaves behind.
 
-```ruby
-{
-  "is_proposition" => true,
-  "source_node_id" => 123  # ID of the original node
-}
-```
-
-This metadata allows you to:
-- Identify proposition nodes
-- Trace propositions back to source
-- Filter propositions in queries
+A proposition takes its source's [event time](event-time.md) (`time_source: 'derived'`), unless it states its own ("... in March 2025"), which is read relative to when the source was recorded.
 
 ## Usage
 
@@ -154,15 +144,10 @@ propositions.each { |p| htm.remember(p) }
 
 ```ruby
 # Find all proposition nodes
-propositions = HTM::Models::Node.where(
-  Sequel.lit("metadata->>'is_proposition' = ?", 'true')
-)
+propositions = HTM::Models::Node.propositions
 
-# Find propositions from a specific source
-source_node_id = 123
-related = HTM::Models::Node.where(
-  Sequel.lit("metadata->>'source_node_id' = ?", source_node_id.to_s)
-)
+# Find propositions from a specific source (derived_from links)
+related = HTM::Models::Node.from_sources([123])
 
 # Include propositions in recall (default behavior)
 results = htm.recall("PostgreSQL features", strategy: :hybrid)
@@ -177,7 +162,7 @@ Proposition nodes do **not** trigger further proposition extraction. This preven
 htm.remember("Complex statement about many things.")
 
 # Proposition nodes → do NOT trigger extraction
-# (metadata.is_proposition = true prevents this)
+# (epistemic_status 'extracted' prevents this)
 ```
 
 ## Performance Considerations

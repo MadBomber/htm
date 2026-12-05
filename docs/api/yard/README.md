@@ -41,7 +41,7 @@ HTM is a Ruby gem that provides durable, shared memory for LLM-powered applicati
 
 ### MCP Server — Connect Any AI Tool
 
-HTM includes a Model Context Protocol server with 23 tools for memory management. Connect Claude Desktop, Claude Code, AIA, or any MCP-compatible client:
+HTM includes a Model Context Protocol server with 52 tools covering memory, tags, files, robot teams and robot groups. Connect Claude Desktop, Claude Code, AIA, or any MCP-compatible client:
 
 ```json
 {
@@ -55,16 +55,20 @@ HTM includes a Model Context Protocol server with 23 tools for memory management
 }
 ```
 
-The `htm` executable also manages memory from the terminal:
+The `htm` executable starts the server and manages HTM from the command line:
 
 ```bash
-htm mcp         # Start the MCP server
-htm db setup    # Initialize database schema
-htm db verify   # Check the connection
-htm db stats    # Show memory statistics
-htm env         # Environment variables
-htm             # Help
+htm mcp          # Start the MCP server
+htm db setup     # Initialize database schema
+htm db verify    # Check the connection and pgvector
+htm db stats     # Show memory statistics
+htm recall "how do we store embeddings"   # Search memory
+htm remember "We chose pgvector" -t database:postgresql
+htm env          # List the configuration environment variables
+htm help         # Every command (recall, remember, forget, wm, db, tags, ...)
 ```
+
+See the [Command Line reference](https://madbomber.github.io/htm/guides/cli/) for every command.
 
 Now your AI assistant can remember and recall across sessions:
 - Store decisions, preferences, and context
@@ -145,12 +149,14 @@ For MCP integration, database setup, and configuration options, see the [full do
 
 | Feature | Description |
 |---------|-------------|
-| **MCP Server** | 23 tools for AI assistant integration |
+| **MCP Server** | 52 tools for AI assistant integration |
 | **Hive Mind** | Shared memory across all robots |
 | **Vector Search** | Semantic retrieval with pgvector |
 | **Hybrid Search** | Combines vector + full-text matching |
 | **Graph Traversal** | CTE-based relationship traversal via Jaccard-weighted edges |
-| **Temporal Queries** | "last week", "yesterday", date ranges |
+| **Temporal Queries** | "last week", "yesterday", date ranges, filtered by when events happened (or were recorded), plus `as_of` validity |
+| **Memory Timelines** | `remember(supersedes:)` retires outdated facts; `timeline` and `recall(include_history:)` show how a memory changed |
+| **Epistemic Status** | Each memory is stated, extracted, inferred or a hypothesis, with evidence and confidence; `confirm` and `first_mention` |
 | **Auto-Tagging** | LLM extracts hierarchical tags automatically |
 | **Auto-Relationships** | Tag co-occurrence edges computed after tagging |
 | **Robot Groups** | High-availability with failover |

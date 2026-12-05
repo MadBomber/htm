@@ -12,7 +12,9 @@ Check if node is soft-deleted
 - **`@return`** [Boolean] true if deleted_at is set
 
 ### `restore!()` <a id="method-i-restore-21"></a> <a id="restore!-instance_method"></a>
-Restore a soft-deleted node
+Restore a soft-deleted node, with its robot_nodes, node_tags and the
+propositions soft-deleted along with it (same deleted_at)
+- **`@raise`** [HTM::ValidationError] when an active node already holds the same content
 - **`@return`** [Boolean] true if restored successfully
 
 ### `soft_delete!()` <a id="method-i-soft_delete-21"></a> <a id="soft_delete!-instance_method"></a>

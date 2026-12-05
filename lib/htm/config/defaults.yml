@@ -173,6 +173,15 @@ defaults:
     chunk_overlap: 64
 
   # ---------------------------------------------------------------------------
+  # Event Time (when a memory happened, as opposed to when it was stored)
+  # Access: HTM.config.event_time.infer (or HTM.config.infer_event_time)
+  # infer: read "yesterday", "3 days ago", "March 3, 2025" in remembered text
+  #        as the node's occurred_at (deterministic, no LLM call)
+  # ---------------------------------------------------------------------------
+  event_time:
+    infer: true
+
+  # ---------------------------------------------------------------------------
   # Circuit Breaker Configuration
   # Access: HTM.config.circuit_breaker.failure_threshold, etc.
   # ---------------------------------------------------------------------------

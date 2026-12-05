@@ -248,6 +248,17 @@ HTM_JOB__BACKEND=sidekiq
 | `sidekiq` | Sidekiq workers | Production |
 | `active_job` | Rails ActiveJob | Rails apps |
 
+### Event Time Configuration
+
+Access: `HTM.config.infer_event_time`
+
+```yaml
+event_time:
+  infer: true   # read times the content states ("yesterday", "March 3, 2025") into occurred_at
+```
+
+See [Event Time](event-time.md).
+
 ### Circuit Breaker Configuration
 
 Access: `HTM.config.circuit_breaker.failure_threshold`, etc.
@@ -399,6 +410,12 @@ service:
 | Variable | Description | Default |
 |----------|-------------|---------|
 | `HTM_JOB__BACKEND` | Job backend | `fiber` |
+
+### Event Time
+
+| Variable | Default | Description |
+|----------|---------|-------------|
+| `HTM_EVENT_TIME__INFER` | `true` | Infer `occurred_at` from times the content states |
 
 ### Circuit Breaker
 

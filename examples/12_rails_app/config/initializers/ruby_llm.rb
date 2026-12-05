@@ -14,6 +14,9 @@ RubyLLM.configure do |config|
   # Default chat model
   config.default_model = ENV.fetch('CHAT_MODEL', 'google/gemma-3-4b')
 
+  # Share of the context window a tool result or a whole request may use
+  config.context_budget = { per_result: 0.25, per_request: 0.7 }
+
   # Cloud provider API keys
   config.openai_api_key = ENV['OPENAI_API_KEY']
   config.anthropic_api_key = ENV['ANTHROPIC_API_KEY']
@@ -24,8 +27,3 @@ RubyLLM.configure do |config|
   config.lms_api_base = HTM::Config.openai_api_base(HTM.config.lms_url)
 end
 
-# Include ActiveRecord support directly since railtie hook doesn't always fire correctly
-Rails.application.config.to_prepare do
-  require 'ruby_llm/active_record/acts_as'
-  ActiveRecord::Base.include RubyLLM::ActiveRecord::ActsAs unless ActiveRecord::Base.respond_to?(:acts_as_chat)
-end

@@ -40,6 +40,10 @@ Returns the value of attribute robot_id
 Returns the value of attribute robot_node
 - **`@return`** [Object] the current value of robot_node
 
+### `status` [R] <a id="attribute-i-status"></a> <a id="status-instance_method"></a>
+Returns the value of attribute status
+- **`@return`** [Object] the current value of status
+
 ### `tags` [R] <a id="attribute-i-tags"></a> <a id="tags-instance_method"></a>
 Returns the value of attribute tags
 - **`@return`** [Object] the current value of tags
@@ -62,7 +66,7 @@ Generate the embedding of a new node
 
 ### `generate_propositions()` <a id="method-i-generate_propositions"></a> <a id="generate_propositions-instance_method"></a>
 Extract propositions from a new node, when enabled and the node is not itself
-a proposition
+extracted (a proposition or file chunk)
 
 ### `generate_tags()` <a id="method-i-generate_tags"></a> <a id="generate_tags-instance_method"></a>
 Link the manual tags, then extract tags for a new node; an existing node only

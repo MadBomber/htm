@@ -12,8 +12,8 @@ This railtie automatically configures HTM when Rails boots:
 *   Sets job backend to :active_job
 *   Configures test environment for synchronous jobs
 
-HTM's maintenance tasks are asgard tasks, not Rake tasks: see
-docs/using_asgard_tasks_in_your_app.md.
+HTM's maintenance commands come from the htm executable, not Rake tasks: run
+`htm help`.
 
 **@example Rails application**
 ```ruby

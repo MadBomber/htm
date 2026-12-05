@@ -58,7 +58,8 @@ class RobotProcess
     @stdin.flush
 
     # Read response, skipping non-JSON lines
-    Timeout.timeout(10) do
+    # Inline enrichment calls the LLM, so a remember can take a while
+    Timeout.timeout(120) do
       loop do
         line = @stdout.gets
         return nil unless line
@@ -198,7 +199,7 @@ def run_demo
       result = robot.send_command('recall', query: 'refund', limit: 3)
       next unless result&.dig(:status) == 'ok'
 
-      puts "    #{robot.name}: found #{result[:count]} memories"
+      puts "    #{robot.name}: #{result[:count] ? "found #{result[:count]} memories" : "error: #{result[:message]}"}"
     end
     puts
 

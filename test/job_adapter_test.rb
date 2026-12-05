@@ -336,4 +336,20 @@ class JobAdapterTest < Minitest::Test
 
     assert_includes output.string, 'Inline job BrokenJob failed: ArgumentError - boom'
   end
+
+  # Fiber jobs run concurrently in one thread; each needs its own connection
+  def test_parallel_fiber_jobs_query_the_database_independently
+    skip_without_database
+    HTM.configuration.job.backend = :fiber
+    values = (1..8).to_a
+    seen = {}
+    job_class = Class.new do
+      define_singleton_method(:perform) { |value:| seen[value] = HTM.db.fetch("SELECT ?::int AS v, pg_sleep(0.05)", value).first[:v] }
+      define_singleton_method(:name) { "QueryJob" }
+    end
+
+    Timeout.timeout(10) { HTM::JobAdapter.enqueue_parallel(values.map { [job_class, { value: it }] }) }
+
+    assert_equal values.to_h { [it, it] }, seen
+  end
 end

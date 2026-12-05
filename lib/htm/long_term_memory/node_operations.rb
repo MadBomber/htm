@@ -13,31 +13,50 @@ class HTM
     module NodeOperations
       # Add a node to long-term memory (with deduplication)
       #
-      # If content already exists (by content_hash), links the robot to the existing
-      # node and updates timestamps. Otherwise creates a new node.
+      # If an active node holds the same content (by content_hash), links the
+      # robot to it. A forgotten node with the same content is restored and
+      # reused, unless a supersede, merge or archive retired it: that state is
+      # history, so stating it again creates a new node (A, not A, A).
       #
       # @param content [String] Conversation message/utterance
       # @param token_count [Integer] Token count
       # @param robot_id [Integer] Robot identifier
       # @param embedding [Array<Float>, nil] Pre-generated embedding vector
       # @param metadata [Hash] Flexible metadata for the node (default: {})
+      # @param event_time [Hash] event-time columns for a new node (occurred_at:,
+      #   occurred_until:, valid_from:, valid_until:, time_source:; see
+      #   HTM::EventTime.for_content). Ignored when the content is already stored.
+      # @param epistemic_status [String] how the content is known (HTM::Epistemics::STATUSES);
+      #   ignored when the content is already stored
+      # @param confidence [Float, nil] confidence from 0 to 1; ignored when already stored
       # @return [Hash] { node_id:, is_new:, robot_node: }
       # @raise [ArgumentError] If metadata is not a Hash
       #
-      def add(content:, robot_id:, token_count: 0, embedding: nil, metadata: {})
+      def add(content:, robot_id:, token_count: 0, embedding: nil, metadata: {}, event_time: {},
+              epistemic_status: 'asserted', confidence: nil)
         raise ArgumentError, "metadata must be a Hash, got #{metadata.class}" unless metadata.is_a?(Hash)
 
         content_hash = HTM::Models::Node.generate_content_hash(content)
 
         # Wrap in transaction to ensure data consistency
         HTM.db.transaction do
-          # Check for existing node with same content (including soft-deleted)
-          # This avoids unique constraint violations on content_hash
-          existing_node = HTM::Models::Node.with_deleted.first(content_hash:)
-          node = existing_node ? reuse_node(existing_node) : store_new_node({ content:, content_hash:, token_count:, metadata: }, embedding)
+          existing_node = reusable_node(content_hash)
+          attributes = { content:, content_hash:, token_count:, metadata:, epistemic_status:, confidence:, **event_time }
+          node = existing_node ? reuse_node(existing_node) : store_new_node(attributes, embedding)
 
           { node_id: node.id, is_new: existing_node.nil?, robot_node: link_robot_to_node(robot_id:, node:) }
         end
+      end
+
+      # The active node holding this content, else the newest plainly
+      # forgotten one (not retired by a history link)
+      #
+      # @param content_hash [String]
+      # @return [HTM::Models::Node, nil]
+      #
+      def reusable_node(content_hash)
+        HTM::Models::Node.first(content_hash:) ||
+          HTM::Models::Node.deleted.unretired.where(content_hash:).order(Sequel.desc(:deleted_at)).first
       end
 
       # Link a robot to a node (create or update robot_node record)
@@ -194,7 +213,7 @@ class HTM
 
       # Add for new content: create the node
       #
-      # @param attributes [Hash] content:, content_hash:, token_count:, metadata:
+      # @param attributes [Hash] content:, content_hash:, token_count:, metadata:, and event-time columns
       # @param embedding [Array<Float>, nil] Pre-generated embedding vector
       # @return [HTM::Models::Node] the new node
       #

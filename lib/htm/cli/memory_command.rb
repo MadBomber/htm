@@ -38,7 +38,7 @@ class HTM
           commands.log_to_stderr!(options[:verbose] ? Logger::DEBUG : Logger::WARN)
           yield commands.const_get(name).new(robot: options[:robot], json: options[:json],
                                              full: options[:full], assume_yes: options[:yes])
-        rescue ArgumentError => e
+        rescue ArgumentError, HTM::ValidationError => e
           raise admin::Error, e.message
         end
       end
@@ -63,6 +63,9 @@ class HTM
       def text_from(words) = HTM::Admin::MemoryCommands.read_text(words)
 
       def metadata_option = HTM::Admin::MemoryCommands.parse_metadata(options[:metadata])
+
+      # The node ids an array option (--supersedes, --evidence) names; none when it is absent
+      def node_ids_option(name) = Array(options[name]).map { node_id(it) }
     end
   end
 end

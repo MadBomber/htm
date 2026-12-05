@@ -42,6 +42,18 @@
       </div>
 
       <div>
+        <label for="occurred_at" class="block text-sm font-medium text-gray-300 mb-2">When did it happen? (optional)</label>
+        <input
+          type="text"
+          name="occurred_at"
+          id="occurred_at"
+          placeholder="yesterday, last Tuesday, 2026-03-03"
+          class="w-full rounded-md bg-gray-700 border-gray-600 text-white placeholder-gray-400 focus:ring-indigo-500 focus:border-indigo-500"
+        />
+        <p class="mt-1 text-xs text-gray-500">Left blank, HTM reads a time the content states ("yesterday we..."), else uses now. Timeframe searches filter on this time.</p>
+      </div>
+
+      <div>
         <label for="metadata" class="block text-sm font-medium text-gray-300 mb-2">Metadata (optional)</label>
         <textarea
           name="metadata"

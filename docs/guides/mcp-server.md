@@ -186,6 +186,15 @@ Store information in HTM long-term memory with optional tags.
 - `content` (String, required): The content to remember
 - `tags` (Array<String>, optional): Tags for categorization (e.g., `["database:postgresql", "config"]`)
 - `metadata` (Hash, optional): Key-value metadata pairs
+- `occurred_at` (String, optional): When it happened (ISO8601 or natural language). Default: a time the content states, else now
+- `occurred_until` (String, optional): When it stopped happening, for a span
+- `valid_from`, `valid_until` (String, optional): When the stated state was true
+- `supersedes` (Array<Integer>, optional): Memories this one replaces. They are retired in the same transaction (soft-deleted, `valid_until` ended) and stay in its [timeline](timeline.md)
+- `reason` (String, optional): Why the superseded memories are wrong now
+- `transition` (String, optional): The kind of change: `"removed"`, `"restored"` or `"changed"`
+- `status` (String, optional): How it is known (its [epistemic status](epistemic-status.md)): `"asserted"` (default; stated directly), `"extracted"` (copied from a source), `"inferred"` (concluded from other memories) or `"hypothesis"`
+- `confidence` (Float, optional): Confidence in it, 0.0 to 1.0 (default: unrated)
+- `evidence` (Array<Integer>, optional): Memories it rests on; each is linked `derived_from`
 
 **Returns:**
 ```json
@@ -195,7 +204,13 @@ Store information in HTM long-term memory with optional tags.
   "robot_id": 5,
   "robot_name": "my-assistant",
   "content": "PostgreSQL uses pgvector for similarity search",
+  "superseded": [],
+  "epistemic_status": "asserted",
+  "confidence": null,
+  "evidence": [],
   "tags": ["database:postgresql", "vector-search"],
+  "occurred_at": "2024-01-15T14:30:00Z",
+  "time_source": "recorded",
   "created_at": "2024-01-15T14:30:00Z"
 }
 ```
@@ -217,8 +232,15 @@ Search and retrieve memories from HTM using semantic, full-text, or hybrid searc
 - `strategy` (String, optional): Search strategy - `"vector"`, `"fulltext"`, or `"hybrid"` (default: `"hybrid"`)
 - `timeframe` (String, optional): Time filter. `"auto"` extracts it from the query ("what did we decide last week"); natural language (`"today"`, `"yesterday"`, `"last week"`, `"this month"`, `"since monday"`) is parsed by `HTM::Timeframe`; `"2024-01-01T00:00:00Z..2024-02-01T00:00:00Z"` is an ISO8601 range; a lone ISO8601 date means "since then"
 - `metadata` (Hash, optional): Only memories whose metadata contains these pairs (JSONB `@>`)
+- `time_axis` (String, optional): What `timeframe` reads: `"event"` (default: when the memory happened) or `"recorded"` (when it was stored)
+- `as_of` (String, optional): Only memories whose state was true at this time
 - `query_tags` (Array<String>, optional): Tags that boost relevance (with `with_relevance`)
 - `with_relevance` (Boolean, optional): Rank by HTM's composite relevance score (semantic, tag, recency and access) (default: false)
+- `include_history` (Boolean, optional): Follow each result with the earlier states it replaced. Every result gets a `status` (`current`, `superseded`, `merged`, `archived`), and each earlier state gets a `history_note` such as `"(superseded by #41 on 2026-03-03, changed: moved)"` (default: false)
+- `status` (Array<String>, optional): Only memories with these epistemic statuses (`["asserted", "extracted"]` keeps direct evidence only)
+- `min_confidence` (Float, optional): Only memories at least this confident (an unrated memory counts as 1.0)
+
+Every result carries `epistemic_status`, `confidence`, `evidence` (ids it rests on) and `conflicts` (ids it was found to contradict).
 
 **Returns:**
 ```json
@@ -233,7 +255,13 @@ Search and retrieve memories from HTM using semantic, full-text, or hybrid searc
       "id": 123,
       "content": "Decided to use PostgreSQL for vector search",
       "tags": ["database:postgresql", "decision"],
+      "occurred_at": "2024-01-08T00:00:00Z",
+      "occurred_until": null,
       "created_at": "2024-01-10T08:00:00Z",
+      "epistemic_status": "asserted",
+      "confidence": null,
+      "evidence": [],
+      "conflicts": [],
       "score": 0.89
     }
   ]
@@ -399,10 +427,82 @@ Get statistics about HTM memory usage.
 
 ### get_node
 
-Get one memory in full: content, tags, metadata, token and access counts, timestamps, embedding status (not the vector), proposition flag and source file. Finds soft-deleted nodes too.
+Get one memory in full: content, tags, metadata, token and access counts, timestamps, embedding status (not the vector), proposition flag and source file. Finds soft-deleted nodes too. It also returns `status` (`current`, `superseded`, `merged`, `archived` or `deleted`) and `links`, the node's `node_links` rows (`kind`, `from`, `to`, `transition`, `reason`, `process`, `prior_status`, `robot_id`, `created_at`), plus `epistemic_status`, `confidence`, `evidence` and `conflicts` (see [Epistemic Status](epistemic-status.md)).
 
 **Parameters:**
 - `node_id` (Integer, required)
+
+---
+
+### timeline
+
+Show how a memory changed over time: every state it went through, including the superseded, merged and archived states that `recall` leaves out, plus each change between them, oldest first. See [Memory Timelines](timeline.md).
+
+**Parameters:**
+- `query` (String) or `node_id` (Integer): what to show. A `node_id` may be any state in the history. A `query` is searched, and the histories of its top matches are returned (one per distinct history)
+- `strategy` (String, optional): Search strategy for `query`: `"fulltext"` (default), `"vector"` or `"hybrid"`
+- `limit` (Integer, optional): Matches to seed histories from (default: 5)
+- `max_depth` (Integer, optional): Links to follow at most (default: 25)
+
+**Returns:**
+```json
+{
+  "success": true,
+  "subject": "where does Alice live",
+  "count": 1,
+  "histories": [
+    {
+      "node_ids": [40, 41],
+      "entries": [
+        { "type": "state", "node_id": 40, "status": "superseded", "content": "Alice lives in Paris", "at": "2025-01-01T00:00:00Z", "...": "..." },
+        { "type": "transition", "kind": "supersedes", "transition": "changed", "node_id": 41, "replaces": 40,
+          "reason": "moved", "at": "2026-03-03T00:00:00Z", "robot_id": 5 },
+        { "type": "state", "node_id": 41, "status": "current", "content": "Alice lives in Berlin", "at": "2026-03-03T00:00:00Z", "...": "..." }
+      ]
+    }
+  ]
+}
+```
+
+---
+
+### confirm
+
+Confirm a memory: upgrade an inferred memory or hypothesis (or an extracted fact) to `asserted` on the strength of other memories. Each evidence memory gets a `confirms` link to it that keeps the prior status. See [Epistemic Status](epistemic-status.md#confirming-a-memory).
+
+**Parameters:**
+- `node_id` (Integer, required): The memory to confirm
+- `evidence` (Array<Integer>, required): Memories that confirm it (at least one)
+- `reason` (String, optional): Why the evidence settles it
+- `confidence` (Float, optional): Its new confidence, 0.0 to 1.0
+
+**Returns:** `{ "success": true, "node_id": 88, "epistemic_status": "asserted", "prior_status": "inferred", "confidence": 0.95, "evidence": [91] }`
+
+---
+
+### first_mention
+
+Find when something was first mentioned and whether memory can establish it. Direct evidence is a memory stated or extracted from a source, with a known event time. Inferred memories, hypotheses and dates read from text are indirect. See [Epistemic Status](epistemic-status.md#first-mention).
+
+**Parameters:**
+- `query` (String, required): What was mentioned
+- `strategy` (String, optional): `"fulltext"` (default), `"vector"` or `"hybrid"`
+- `limit` (Integer, optional): Matches to judge (default: 50)
+- `timeframe` (String, optional): Only memories from this time (as for `recall`)
+
+**Returns:**
+```json
+{
+  "success": true,
+  "topic": "Alice moved to Berlin",
+  "established": false,
+  "earliest_direct": { "node_id": 90, "content": "...", "epistemic_status": "asserted", "confidence": null,
+                       "at": "2026-03-01T00:00:00Z", "time_source": "stated", "evidence": [] },
+  "earlier_indirect": [{ "node_id": 88, "epistemic_status": "inferred", "at": "2026-02-02T00:00:00Z", "evidence": [87], "...": "..." }],
+  "earliest_known": "2026-02-02T00:00:00Z",
+  "matches": 3
+}
+```
 
 ---
 

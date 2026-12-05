@@ -19,6 +19,14 @@
 #   2. Set up schema: HTM_ENV=examples bundle exec bin/htm db setup
 #   3. Run example: ruby examples/01_basic_usage.rb
 
+# Run directly (./01_basic_usage.rb), an example uses the repo's bundle so
+# gems resolve as Gemfile.lock pins them, as `bundle exec` would. The apps
+# with their own Gemfile (08, 12) already run under their bundle.
+unless defined?(Bundler)
+  ENV["BUNDLE_GEMFILE"] ||= File.expand_path("../Gemfile", __dir__)
+  require "bundler/setup"
+end
+
 $LOAD_PATH.unshift File.expand_path("../lib", __dir__)
 
 # Set examples environment BEFORE loading HTM
