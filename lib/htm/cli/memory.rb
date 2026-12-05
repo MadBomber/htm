@@ -150,8 +150,8 @@ class HTM
     option :confidence, type: :numeric, banner: "N", desc: "Confidence in it, 0 to 1"
     option :evidence, type: :array, banner: "ID ...", desc: "Memories it rests on"
     def remember(*words)
-      supersedes = Array(options[:supersedes]).map { node_id(it) }
-      evidence = Array(options[:evidence]).map { node_id(it) }
+      supersedes = node_ids_option(:supersedes)
+      evidence = node_ids_option(:evidence)
       memory_console(:Edit) do |console|
         console.remember(text_from(words), tags: options[:tags], metadata: metadata_option,
                                            supersedes:, reason: options[:reason], transition: options[:transition],

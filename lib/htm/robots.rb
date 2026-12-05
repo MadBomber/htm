@@ -116,6 +116,7 @@ end
 require_relative 'robots/actions'
 require_relative 'robots/neighbors'
 require_relative 'robots/tools'
+require_relative 'robots/node_brief'
 require_relative 'robots/team'
 require_relative 'robots/teams/tag_curator'
 require_relative 'robots/teams/consolidator'

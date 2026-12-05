@@ -12,6 +12,14 @@ class HTM
       class Search < Base
         STRATEGIES = %w[vector fulltext hybrid].freeze
 
+        # @return [Symbol] +strategy+ as a Symbol
+        # @raise [ArgumentError] unless it is one of STRATEGIES
+        def self.strategy!(strategy)
+          raise ArgumentError, "strategy must be one of: #{STRATEGIES.join(', ')}" unless STRATEGIES.include?(strategy.to_s)
+
+          strategy.to_sym
+        end
+
         # One line of the robots table
         ROBOT_ROW = '%<id>6s  %<nodes>7s  %<active>-16s  %<name>s'
 
@@ -27,8 +35,7 @@ class HTM
         # @raise [ArgumentError] for an unknown strategy or a bad timeframe
         #
         def recall(query, strategy: 'hybrid', limit: 10, **filters)
-          raise ArgumentError, "strategy must be one of: #{STRATEGIES.join(', ')}" unless STRATEGIES.include?(strategy)
-
+          Search.strategy!(strategy)
           rows    = memory.recall(query, **NodeView.recall_options(limit:, strategy:, **filters))
           results = NodeView.recall_entries(rows)
           count   = results.length
@@ -49,9 +56,7 @@ class HTM
         # @raise [HTM::NotFoundError] for an unknown node id
         #
         def timeline(subject, strategy: 'fulltext', limit: 5, depth: HTM::Timeline::MAX_DEPTH)
-          raise ArgumentError, "strategy must be one of: #{STRATEGIES.join(', ')}" unless STRATEGIES.include?(strategy)
-
-          histories = NodeView.timeline_view(memory.timeline(subject, strategy: strategy.to_sym, limit:, max_depth: depth))
+          histories = NodeView.timeline_view(memory.timeline(subject, strategy: Search.strategy!(strategy), limit:, max_depth: depth))
           count     = histories.length
           report({ subject:, count:, histories: }) do
             out.puts "No memories for #{subject.inspect}" if count.zero?
@@ -69,12 +74,10 @@ class HTM
         # @raise [ArgumentError] for an unknown strategy
         #
         def first_mention(query, strategy: 'fulltext', limit: 50, timeframe: nil)
-          raise ArgumentError, "strategy must be one of: #{STRATEGIES.join(', ')}" unless STRATEGIES.include?(strategy)
-
           answer = NodeView.first_mention_view(
-            memory.first_mention(query, strategy: strategy.to_sym, limit:, timeframe: NodeView.timeframe_input(timeframe))
+            memory.first_mention(query, strategy: Search.strategy!(strategy), limit:, timeframe: NodeView.timeframe_input(timeframe))
           )
-          report(answer) { print_first_mention(answer) }
+          report(answer) { out.puts Text.first_mention_lines(answer) }
         end
 
         # Print one node in full, soft-deleted or not
@@ -88,7 +91,10 @@ class HTM
           source_id = node.source_id
           source    = source_id && HTM::Models::FileSource[source_id]
           detail    = { **NodeView.node_detail(node), source_file: source&.file_path }
-          report(detail) { print_detail(detail) }
+          report(detail) do
+            print_pairs("Node #{detail[:id]}", Text.detail_pairs(detail))
+            out.puts '', detail[:content]
+          end
         end
 
         # Nodes linked to +node_id+ in the relationship graph, strongest first
@@ -149,11 +155,9 @@ class HTM
 
         def report_propositions(found, node_ids)
           report({ count: found.length, propositions: found, node_ids: }) do
-            found.each_with_index { |proposition, idx| out.puts "#{bullet(node_ids[idx])}#{proposition}" }
+            found.each_with_index { |proposition, idx| out.puts Text.proposition_line(proposition, node_ids[idx]) }
           end
         end
-
-        def bullet(node_id) = node_id ? "[#{node_id}] " : '- '
 
         # Statistic names as labels: "with_tags" => "with tags"
         def labelled(counts) = counts.to_h { |key, value| [key.to_s.tr('_', ' '), value] }
@@ -163,92 +167,10 @@ class HTM
                             active: MemoryCommands.short_time(robot[:last_active]), name: robot[:name])
         end
 
-        def print_detail(detail)
-          print_pairs("Node #{detail[:id]}", detail_pairs(detail))
-          out.puts '', detail[:content]
-        end
-
-        def print_first_mention(answer)
-          direct, earlier = answer.values_at(:earliest_direct, :earlier_indirect)
-          out.puts "#{answer[:matches]} #{answer[:matches] == 1 ? 'memory' : 'memories'} for #{answer[:topic].inspect}"
-          return out.puts('Nothing in memory mentions it.') if answer[:matches].zero?
-
-          out.puts(answer[:established] ? 'First mention established:' : 'First mention NOT established.')
-          out.puts direct ? "  earliest direct:  #{mention_line(direct)}" : '  no direct evidence'
-          earlier.each { out.puts "  earlier indirect: #{mention_line(it)}" }
-          out.puts "  earliest known:   #{MemoryCommands.short_time(answer[:earliest_known])}" unless answer[:established]
-        end
-
-        # "2026-03-01 09:00  [12] stated  content"
-        def mention_line(entry)
-          at = MemoryCommands.short_time(entry[:at])
-          at = "~#{at}" if entry[:time_source] == 'inferred'
-          from = entry[:evidence].any? ? " (from #{MemoryCommands.id_list(entry[:evidence])})" : ''
-          "#{at}  [#{entry[:node_id]}] #{MemoryCommands.knowledge(entry[:epistemic_status], entry[:confidence])}" \
-            "#{from}  #{MemoryCommands.preview(entry[:content])}"
-        end
-
         def print_history(history, number)
           out.puts '' if number > 1
           out.puts "History #{number} (#{MemoryCommands.plural(history[:node_ids].size, 'state')})"
-          history[:entries].each { out.puts "  #{timeline_line(it)}" }
-        end
-
-        # "2026-03-01 09:00  [10] superseded  content" or
-        # "2026-06-01 09:00  -> #12 supersedes #10 (changed): reason"
-        def timeline_line(entry)
-          at = MemoryCommands.short_time(entry[:at])
-          if entry[:type] == 'state'
-            known = MemoryCommands.knowledge(entry[:epistemic_status], entry[:confidence])
-            return "#{at}  [#{entry[:node_id]}] #{entry[:status].ljust(10)}  #{known}  #{MemoryCommands.preview(entry[:content])}"
-          end
-
-          change = entry[:transition] ? " (#{entry[:transition]})" : ''
-          reason = entry[:reason] ? ": #{entry[:reason]}" : ''
-          "#{at}  -> #{link_phrase(entry)}#{change}#{reason}"
-        end
-
-        def link_phrase(entry)
-          newer, older = entry.values_at(:node_id, :replaces)
-          case entry[:kind]
-          when 'supersedes' then "##{newer} supersedes ##{older}"
-          when 'merged_into' then "##{older} merged into ##{newer}"
-          else "##{older} archived into digest ##{newer}"
-          end
-        end
-
-        def link_lines(links)
-          links.map do |link|
-            extra = [link[:transition], link[:reason]].compact.join(': ')
-            "##{link[:from]} #{link[:kind]} ##{link[:to]}#{" (#{extra})" unless extra.empty?}"
-          end.join('; ')
-        end
-
-        def detail_pairs(detail)
-          dimension, file = detail.values_at(:embedding_dimension, :source_file)
-          {
-            'Occurred' => span(detail[:occurred_at], detail[:occurred_until]),
-            'Valid' => validity(detail), 'Time source' => detail[:time_source],
-            'Created' => detail[:created_at], 'Updated' => detail[:updated_at],
-            'Last accessed' => detail[:last_accessed], 'Access count' => detail[:access_count],
-            'Tokens' => detail[:token_count], 'Embedding' => dimension ? "#{dimension} dimensions" : 'none',
-            'Proposition' => detail[:proposition] ? 'yes' : 'no',
-            'Source' => file && "#{file} (chunk #{detail[:chunk_position]})",
-            'Deleted' => detail[:deleted_at], 'Status' => detail[:status],
-            'Known' => MemoryCommands.knowledge(detail[:epistemic_status], detail[:confidence]),
-            'Evidence' => (MemoryCommands.id_list(detail[:evidence]) if detail[:evidence]&.any?),
-            'Conflicts' => (MemoryCommands.id_list(detail[:conflicts]) if detail[:conflicts]&.any?),
-            'Links' => (link_lines(detail[:links]) if detail[:links]&.any?), 'Tags' => detail[:tags].join(', '),
-            'Metadata' => detail[:metadata].to_json
-          }.compact
-        end
-
-        def span(from, to) = to ? "#{from} .. #{to}" : from
-
-        # "from .. until" when the node states a validity window, else nil
-        def validity(detail)
-          from, to = detail.values_at(:valid_from, :valid_until)
-          "#{from || 'occurred_at'} .. #{to || 'now'}" if from || to
+          history[:entries].each { out.puts "  #{Text.timeline_line(it)}" }
         end
       end
     end

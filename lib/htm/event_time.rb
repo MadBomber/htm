@@ -21,11 +21,7 @@ class HTM
     # Where a node's occurred_at came from
     SOURCES = %w[recorded stated inferred derived frontmatter file].freeze
 
-    MONTH = '(?:jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?|' \
-            'sep(?:t(?:ember)?)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)'
-    WEEKDAY = '(?:monday|tuesday|wednesday|thursday|friday|saturday|sunday)'
     COUNT = '(?:\d+|one|two|three|four|five|six|seven|eight|nine|ten|a\s+few|few|several|a\s+couple\s+of)'
-    UNIT = '(?:minutes?|hours?|days?|weeks?|months?|years?)'
 
     # Written counts as numbers, for "two weeks ago"
     WORD_COUNTS = {
@@ -34,16 +30,22 @@ class HTM
     }.freeze
 
     # Time expressions a statement can carry, most specific first
-    PATTERNS = [
-      /\b\d{4}-\d{2}-\d{2}(?:[T ]\d{2}:\d{2}(?::\d{2})?(?:Z|[+-]\d{2}:?\d{2})?)?\b/,
-      /\b#{MONTH}\.?\s+\d{1,2}(?:st|nd|rd|th)?,?\s+\d{4}\b/i,
-      /\b#{MONTH}\s+\d{4}\b/i,
-      /\b(?:in|during|since)\s+(?:1[5-9]|20)\d{2}\b/i,
-      /\b#{COUNT}\s+#{UNIT}\s+ago\b/i,
-      /\b(?:yesterday|last\s+night)\b/i,
-      /\blast\s+(?:week|month|year|#{WEEKDAY})\b/i,
-      /\bon\s+#{WEEKDAY}\b/i
-    ].freeze
+    PATTERNS = begin
+      month = '(?:jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?|' \
+              'sep(?:t(?:ember)?)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)'
+      weekday = '(?:monday|tuesday|wednesday|thursday|friday|saturday|sunday)'
+      unit = '(?:minutes?|hours?|days?|weeks?|months?|years?)'
+      [
+        /\b\d{4}-\d{2}-\d{2}(?:[T ]\d{2}:\d{2}(?::\d{2})?(?:Z|[+-]\d{2}:?\d{2})?)?\b/,
+        /\b#{month}\.?\s+\d{1,2}(?:st|nd|rd|th)?,?\s+\d{4}\b/i,
+        /\b#{month}\s+\d{4}\b/i,
+        /\b(?:in|during|since)\s+(?:1[5-9]|20)\d{2}\b/i,
+        /\b#{COUNT}\s+#{unit}\s+ago\b/i,
+        /\b(?:yesterday|last\s+night)\b/i,
+        /\blast\s+(?:week|month|year|#{weekday})\b/i,
+        /\bon\s+#{weekday}\b/i
+      ].freeze
+    end
 
     module_function
 
@@ -61,8 +63,9 @@ class HTM
     # @param now [Time] when the content is being recorded
     # @return [Hash] node columns: time_source:, plus the given times and
     #   any inferred occurred_at
-    def for_content(content, occurred_at: nil, occurred_until: nil, valid_from: nil, valid_until: nil, now: Time.now)
-      stated = { occurred_until:, valid_from:, valid_until: }.compact
+    def for_content(content, now: Time.now, **times)
+      occurred_at, occurred_until = times.values_at(:occurred_at, :occurred_until)
+      stated = times.slice(:occurred_until, :valid_from, :valid_until).compact
       return stated.merge(occurred_at:, time_source: 'stated') if occurred_at
 
       inferred = infer(content, reference: now) if HTM.config.infer_event_time
@@ -81,18 +84,23 @@ class HTM
     #   (from a single source only), time_source: 'derived'
     def derived_from(*sources)
       sources = sources.flatten.compact
-      starts = sources.filter_map { value(it, :occurred_at) }
-      return {} if starts.empty?
+      spans = sources.map { span_of(it) }
+      start = spans.filter_map(&:first).min
+      return {} unless start
 
-      start = starts.min
-      stop  = sources.filter_map { value(it, :occurred_until) || value(it, :occurred_at) }.max
-      columns = { occurred_at: start, occurred_until: (stop if stop && stop > start), time_source: 'derived' }
-      if sources.one?
-        columns[:valid_from] = value(sources.first, :valid_from)
-        columns[:valid_until] = value(sources.first, :valid_until)
-      end
-      columns
+      stop = spans.filter_map(&:last).max
+      validity = sources.one? ? validity_of(sources.first) : {}
+      { occurred_at: start, occurred_until: (stop if stop > start), time_source: 'derived', **validity }
     end
+
+    # @return [Array(Time, Time)] when +source+ started and ended (its start when it has no end)
+    def span_of(source)
+      start = value(source, :occurred_at)
+      [start, value(source, :occurred_until) || start]
+    end
+
+    # @return [Hash] +source+'s valid_from: and valid_until:
+    def validity_of(source) = { valid_from: value(source, :valid_from), valid_until: value(source, :valid_until) }
 
     # Event-time columns for text derived from +source+ (a proposition): a
     # time the text states, read relative to when the source was recorded,
@@ -110,16 +118,15 @@ class HTM
 
     # @return [Object, nil] the field of a model or a row Hash
     def value(source, field)
-      return source[field] || source[field.to_s] if source.is_a?(Hash)
-
-      source.public_send(field) if source.respond_to?(field)
+      source.is_a?(Hash) ? source[field] || source[field.to_s] : source.public_send(field)
     end
 
     # @param axis [Symbol, String, nil] :event (default when nil) or :recorded
     # @return [Symbol]
     # @raise [ArgumentError] for any other axis
     def axis!(axis)
-      value = (axis || :event).to_sym
+      name  = axis.to_s
+      value = name.empty? ? :event : name.to_sym
       raise ArgumentError, "time_axis must be one of: #{AXES.join(', ')}" unless AXES.include?(value)
 
       value

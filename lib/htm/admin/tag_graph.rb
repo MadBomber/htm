@@ -143,7 +143,10 @@ class HTM
       # @return [Hash{Integer => Hash}] id => { source_id:, parent: } for each row
       def lineage(rows)
         parents = source_node_ids(rows.map { it[:id] })
-        rows.to_h { [it[:id], { source_id: it[:source_id], parent: parents[it[:id]] }] }
+        rows.to_h do |row|
+          id = row[:id]
+          [id, { source_id: row[:source_id], parent: parents[id] }]
+        end
       end
 
       # @param links [Array<Hash>] { source_id:, parent: } values of lineage

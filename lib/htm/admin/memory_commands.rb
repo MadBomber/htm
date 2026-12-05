@@ -89,7 +89,8 @@ class HTM
       def knowledge(status, confidence)
         return unless status
 
-        word = HTM::Epistemics::WORDS.fetch(status.to_s, status.to_s)
+        name = status.to_s
+        word = HTM::Epistemics::WORDS.fetch(name, name)
         confidence ? Kernel.format('%<word>s %<confidence>.2f', word:, confidence:) : word
       end
 
@@ -145,18 +146,12 @@ class HTM
         # One node or result: a heading line, its tags and its content
         def print_entry(entry)
           out.puts
-          out.puts entry_heading(entry)
-          tags = entry[:tags]
-          out.puts "    tags: #{tags.join(', ')}" if tags&.any?
-          out.puts "    #{entry[:history_note]}" if entry[:history_note]
-          out.puts "    from: #{MemoryCommands.id_list(entry[:evidence])}" if entry[:evidence]&.any?
-          out.puts "    conflicts with: #{MemoryCommands.id_list(entry[:conflicts])}" if entry[:conflicts]&.any?
-          out.puts content_lines(entry[:content])
+          out.puts entry_heading(entry), Text.entry_lines(entry), content_lines(entry[:content])
         end
 
         def entry_heading(entry)
           scores = entry.slice(:score, :relevance, :weight, :remember_count).compact.map { |key, value| "#{key} #{value}" }
-          knowledge = MemoryCommands.knowledge(entry[:epistemic_status], entry[:confidence])
+          knowledge = Text.knowledge(entry)
           ["[#{entry[:id]}]", MemoryCommands.short_time(entry[:occurred_at] || entry[:created_at]), knowledge, *scores]
             .compact.join('  ')
         end
@@ -177,6 +172,7 @@ class HTM
   end
 end
 
+require_relative 'memory_commands/text'
 require_relative 'memory_commands/search'
 require_relative 'memory_commands/edit'
 require_relative 'memory_commands/working_memory'

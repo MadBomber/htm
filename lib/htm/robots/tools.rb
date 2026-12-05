@@ -89,8 +89,7 @@ class HTM
           transition = transition.to_s.strip.downcase
           transition = nil unless HTM::Models::NodeLink::TRANSITIONS.include?(transition)
           decide(:supersede_node) do
-            Actions.supersede_node(stale_id:, current_id:, reason:, transition:, robot_id: team.htm.robot_id,
-                                   allow_weaker: false)
+            Actions.strict_supersede_node(stale_id:, current_id:, reason:, transition:, robot_id: team.htm.robot_id)
           end
         end
       end

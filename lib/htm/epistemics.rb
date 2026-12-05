@@ -60,8 +60,8 @@ class HTM
       raise HTM::ValidationError, "#{name} must be a number from 0 to 1 (got #{value.inspect})"
     end
 
-    # @return [Boolean] true when status +a+ is weaker than +b+ (inferred is weaker than asserted)
-    def weaker?(a, b) = STRENGTH.fetch(a.to_s) > STRENGTH.fetch(b.to_s)
+    # @return [Boolean] true when +status+ is weaker than +other+ (inferred is weaker than asserted)
+    def weaker?(status, other) = STRENGTH.fetch(status.to_s) > STRENGTH.fetch(other.to_s)
 
     # @param node [#epistemic_status, #time_source]
     # @return [Boolean] true when the node is direct evidence: asserted or
@@ -112,17 +112,21 @@ class HTM
       ids = rows.map { it['id'].to_i }
       return rows if ids.empty?
 
-      known = HTM::Models::Node.with_deleted.where(Sequel[:nodes][:id] => ids)
-                               .select_map([Sequel[:nodes][:id], :epistemic_status, :confidence])
-                               .to_h { |id, status, confidence| [id, [status, confidence]] }
+      known     = known_as(ids)
       evidence  = evidence(ids)
       conflicts = conflicts(ids)
-      rows.map do |row|
-        id = row['id'].to_i
+      rows.zip(ids).map do |row, id|
         status, confidence = known[id]
         row.merge('epistemic_status' => status, 'confidence' => confidence,
                   'evidence' => evidence.fetch(id, []), 'conflicts' => conflicts.fetch(id, []))
       end
+    end
+
+    # @return [Hash{Integer => Array}] [epistemic_status, confidence] of each of +ids+
+    def known_as(ids)
+      HTM::Models::Node.with_deleted.with_ids(ids)
+                       .select_map([HTM::Models::Node::ID, :epistemic_status, :confidence])
+                       .to_h { |id, status, confidence| [id, [status, confidence]] }
     end
 
     # Context labels for +ids+, e.g. "[stated 2026-11-21]" or
@@ -135,10 +139,13 @@ class HTM
       ids = Array(ids).map(&:to_i)
       return {} if ids.empty?
 
-      nodes    = HTM::Models::Node.with_deleted.where(Sequel[:nodes][:id] => ids).all
+      nodes    = HTM::Models::Node.with_deleted.with_ids(ids).all
       evidence = evidence(ids)
       files    = HTM::Models::FileSource.where(id: nodes.filter_map(&:source_id)).select_map(%i[id file_path]).to_h
-      nodes.to_h { [it.id, label(it, evidence.fetch(it.id, []), files[it.source_id])] }
+      nodes.to_h do |node|
+        id = node.id
+        [id, label(node, evidence.fetch(id, []), files[node.source_id])]
+      end
     end
 
     # @param node [HTM::Models::Node]
@@ -150,11 +157,16 @@ class HTM
                elsif file_path then "from #{File.basename(file_path)}"
                end
       head = [WORDS.fetch(node.epistemic_status), source].compact.join(' ')
-      date = node.occurred_at&.strftime('%Y-%m-%d')
-      date = "~#{date}" if date && node.time_source == 'inferred'
-      text = [head, date].compact.join(source ? ', ' : ' ')
-      text += format(', confidence %.2f', node.confidence) if node.confidence
+      text = [head, label_date(node)].compact.join(source ? ', ' : ' ')
+      confidence = node.confidence
+      text += format(', confidence %.2f', confidence) if confidence
       "[#{text}]"
+    end
+
+    # A node's event date, with a tilde when it was read from the content
+    def label_date(node)
+      date = node.occurred_at&.strftime('%Y-%m-%d')
+      date && node.time_source == 'inferred' ? "~#{date}" : date
     end
 
     # Upgrades a node to asserted on the strength of +evidence+, recording
@@ -170,20 +182,19 @@ class HTM
     # @raise [NotFoundError] when the node is not active
     def confirm(node_id, evidence:, reason: nil, confidence: nil, robot_id: nil)
       node = HTM::Models::Node.first(id: node_id.to_i) or raise HTM::NotFoundError, "No active node #{node_id}"
-      evidence_ids = confirmation_evidence!(node.id, evidence)
+      id = node.id
+      evidence_ids = confirmation_evidence!(id, evidence)
       prior = node.epistemic_status
+      confidence = node.confidence if confidence.nil?
 
       HTM.db.transaction do
         evidence_ids.each do |evidence_id|
-          HTM::Models::NodeLink.link(from: evidence_id, to: node.id, kind: :confirms, reason:, prior_status: prior,
+          HTM::Models::NodeLink.link(from: evidence_id, to: id, kind: :confirms, reason:, prior_status: prior,
                                      process: :caller, robot_id:)
         end
-        changes = { epistemic_status: 'asserted' }
-        changes[:confidence] = confidence unless confidence.nil?
-        HTM.db[:nodes].where(id: node.id).update(changes)
+        node.this.update(epistemic_status: 'asserted', confidence:)
       end
-      { node_id: node.id, epistemic_status: 'asserted', prior_status: prior,
-        confidence: confidence.nil? ? node.confidence : confidence, evidence: evidence_ids }
+      { node_id: id, epistemic_status: 'asserted', prior_status: prior, confidence:, evidence: evidence_ids }
     end
 
     # What memory can establish about when something was first mentioned.
@@ -200,7 +211,7 @@ class HTM
       evidence = evidence(nodes.map(&:id))
       direct, indirect = nodes.sort_by { [it.occurred_at, it.id] }.partition { direct?(it) }
       first = direct.first
-      earlier = first ? indirect.select { it.occurred_at < first.occurred_at } : indirect
+      earlier = earlier_than(indirect, first&.occurred_at)
       {
         established: !first.nil? && earlier.empty?,
         earliest_direct: first && mention_entry(first, evidence),
@@ -210,10 +221,14 @@ class HTM
       }
     end
 
+    # @return [Array] the +nodes+ that happened before +time+ (all of them when time is nil)
+    def earlier_than(nodes, time) = time ? nodes.select { it.occurred_at < time } : nodes
+
     # @return [Hash] a node as a first-mention entry
     def mention_entry(node, evidence)
-      { node_id: node.id, content: node.content, epistemic_status: node.epistemic_status, confidence: node.confidence,
-        at: node.occurred_at, time_source: node.time_source, evidence: evidence.fetch(node.id, []) }
+      id = node.id
+      { node_id: id, content: node.content, epistemic_status: node.epistemic_status, confidence: node.confidence,
+        at: node.occurred_at, time_source: node.time_source, evidence: evidence.fetch(id, []) }
     end
 
     # @return [Hash{Integer => Array<Integer>}] targets of +kind+ links from each of +ids+
@@ -233,10 +248,7 @@ class HTM
       raise HTM::ValidationError, 'confirm needs at least one evidence node id' if ids.empty?
       raise HTM::ValidationError, 'a node cannot be its own evidence' if ids.include?(node_id)
 
-      missing = ids - HTM::Models::Node.with_deleted.where(Sequel[:nodes][:id] => ids).select_map(Sequel[:nodes][:id])
-      raise HTM::ValidationError, "evidence: no node #{missing.join(', ')}" if missing.any?
-
-      ids
+      HTM::InputValidator.known_nodes!(ids, HTM::Models::Node.with_deleted, 'evidence: no node')
     end
   end
 end

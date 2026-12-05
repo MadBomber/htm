@@ -26,7 +26,6 @@ class HTM
         @file_time = file_time
         @source = source
         @existing_by_hash = self.class.existing_chunks(source.id)
-        @matched_hashes = Set.new
       end
 
       # Nodes already loaded from a source, by content hash
@@ -47,6 +46,14 @@ class HTM
       # @return [Hash]
       #
       def self.with_cursor(metadata, cursor) = metadata.to_h.merge('cursor' => cursor)
+
+      # A new chunk node's metadata: its cursor only (the file path is on the
+      # source, not duplicated here)
+      #
+      # @param cursor [Integer, nil] character offset in the original file
+      # @return [Hash]
+      #
+      def self.chunk_metadata(cursor) = cursor ? { 'cursor' => cursor } : {}
 
       # Column changes that bring a stored chunk node up to date
       #
@@ -71,21 +78,23 @@ class HTM
       # @return [Hash] :chunks_created, :chunks_updated and :chunks_deleted counts
       #
       def call(chunks)
-        counts = { chunks_created: 0, chunks_updated: 0 }
+        counts  = { chunks_created: 0, chunks_updated: 0 }
+        matched = Set.new
         chunks.each_with_index do |chunk_data, position|
-          outcome = sync_chunk(chunk_data, position)
+          outcome = sync_chunk(chunk_data, position, matched)
           counts[outcome] += 1 if outcome
         end
-        counts.merge(chunks_deleted: soft_delete_removed)
+        counts.merge(chunks_deleted: soft_delete_removed(matched))
       end
 
       private
 
       # Sync one chunk: refresh the node that already holds it, or create one
       #
+      # @param matched [Set<String>] content hashes of the stored chunks still in the file (added to)
       # @return [Symbol, nil] :chunks_created, :chunks_updated, or nil when nothing changed
       #
-      def sync_chunk(chunk_data, position)
+      def sync_chunk(chunk_data, position, matched)
         content = chunk_data[:text].strip
         return if content.empty?
 
@@ -93,7 +102,7 @@ class HTM
         chunk_hash = HTM::Models::Node.generate_content_hash(content)
         existing = @existing_by_hash[chunk_hash]
         if existing
-          @matched_hashes << chunk_hash
+          matched << chunk_hash
           :chunks_updated if refresh(existing, chunk).any?
         elsif create_node(chunk)
           :chunks_created
@@ -113,10 +122,11 @@ class HTM
 
       # Soft-delete stored chunks no longer in the file, with their propositions
       #
+      # @param matched [Set<String>] content hashes of the stored chunks still in the file
       # @return [Integer] number of chunks soft-deleted
       #
-      def soft_delete_removed
-        removed = @existing_by_hash.values.reject { @matched_hashes.include?(it.content_hash) || it.deleted_at }
+      def soft_delete_removed(matched)
+        removed = @existing_by_hash.values.reject { matched.include?(it.content_hash) || it.deleted_at }
         HTM::Models::Node.soft_delete_chunks(removed.map(&:id))
       end
 
@@ -125,19 +135,23 @@ class HTM
       # @return [HTM::Models::Node, nil] The created node, or the stored duplicate
       #
       def create_node(chunk)
-        content = chunk.content
-        cursor = chunk.cursor
-        # Cursor position only: the file path is on the source, not duplicated here
-        chunk_metadata = cursor ? { 'cursor' => cursor } : {}
-
         # Use remember to get proper embedding/tag processing
-        node = HTM::Models::Node[@htm.remember(content, metadata: chunk_metadata, status: :extracted)]
+        node = HTM::Models::Node[@htm.remember(chunk.content, metadata: self.class.chunk_metadata(chunk.cursor),
+                                                              status: :extracted)]
         node.update(source_id: @source.id, chunk_position: chunk.position,
                     **(node.time_source == 'recorded' ? @file_time : {}))
         node
       rescue Sequel::UniqueConstraintViolation
-        # Duplicate content exists (different source or no source): link it to this source
-        existing = HTM::Models::Node.find_by_content(content)
+        adopt_duplicate(chunk)
+      end
+
+      # The node already holding a chunk's content (another source's, or no
+      # source's); one with no source is linked to this one
+      #
+      # @return [HTM::Models::Node, nil]
+      #
+      def adopt_duplicate(chunk)
+        existing = HTM::Models::Node.find_by_content(chunk.content)
         link_unsourced(existing, chunk) if existing && !existing.source_id
         existing
       end

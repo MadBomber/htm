@@ -264,7 +264,7 @@ class HTM
           #
           # @param tags [Array<String>] Tag names
           # @param match [Symbol] :any (at least one of the tags) or :all (every tag)
-          # @param filters [HTM::SearchFilters, nil] timeframe, metadata, axis, as_of; nil for none
+          # @param filters [HTM::SearchFilters] timeframe, metadata, axis, as_of (SearchFilters.none for none)
           # @return [Sequel::Dataset]
           # @raise [KeyError] For a match mode other than :any or :all
           #
@@ -276,7 +276,7 @@ class HTM
                      .join(:tags, id: Sequel[:node_tags][:tag_id])
                      .where(Sequel[:tags][:name] => tags)
                      .distinct
-            (filters&.conditions(table_alias: 'nodes') || []).reduce(MATCHES.fetch(match).call(tagged, tags.size)) do |query, condition|
+            filters.conditions(table_alias: 'nodes').reduce(MATCHES.fetch(match).call(tagged, tags.size)) do |query, condition|
               query.where(Sequel.lit(condition))
             end
           end

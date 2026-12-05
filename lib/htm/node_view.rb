@@ -84,7 +84,8 @@ class HTM
 
     # current, superseded, merged, archived or deleted (see HTM::Timeline)
     def node_status(node)
-      link = node.deleted? ? HTM::Timeline.retirements([node.id])[node.id]&.first : nil
+      id   = node.id
+      link = node.deleted? ? HTM::Timeline.retirements([id])[id]&.first : nil
       HTM::Timeline.status(node, link)
     end
 
@@ -99,17 +100,27 @@ class HTM
 
     # HTM#first_mention's answer with times as ISO8601 strings
     def first_mention_view(answer)
-      iso = ->(entry) { entry&.transform_values { it.respond_to?(:iso8601) ? it.iso8601 : it } }
-      answer.merge(earliest_direct: iso.call(answer[:earliest_direct]),
-                   earlier_indirect: answer[:earlier_indirect].map(&iso),
+      answer.merge(earliest_direct: iso_values(answer[:earliest_direct]),
+                   earlier_indirect: answer[:earlier_indirect].map { iso_values(it) },
                    earliest_known: answer[:earliest_known]&.iso8601)
     end
 
     # HTM#timeline's histories with times as ISO8601 strings
     def timeline_view(histories)
-      histories.map do |history|
-        { node_ids: history[:node_ids],
-          entries: history[:entries].map { |entry| entry.transform_values { it.respond_to?(:iso8601) ? it.iso8601 : it } } }
+      histories.map { history_view(it) }
+    end
+
+    # One history with its entries' times as ISO8601 strings
+    def history_view(history) = { node_ids: history[:node_ids], entries: history[:entries].map { iso_values(it) } }
+
+    # +entry+ (a Hash, or nil) with its Time and Date values as ISO8601 strings
+    def iso_values(entry) = entry&.transform_values { iso_time(it) }
+
+    # @return [String, Object] a Time or Date as ISO8601, any other value as it is
+    def iso_time(value)
+      case value
+      when Time, Date then value.iso8601
+      else value
       end
     end
 
@@ -177,25 +188,30 @@ class HTM
     def recall_entries(rows)
       nodes = HTM::Models::Node.with_deleted.where(id: rows.map { it['id'] }).eager(:tags).all.to_h { [it.id, it] }
       rows.filter_map do |row|
-        node = nodes[row['id']] or next
-        {
-          id:         node.id,
-          content:    row['content'],
-          tags:       tag_names(node),
-          metadata:       metadata_of(node),
-          occurred_at:    node.occurred_at&.iso8601,
-          occurred_until: node.occurred_until&.iso8601,
-          created_at:     node.created_at.iso8601,
-          score:          recall_score(row),
-          relevance:      row['relevance']&.to_f&.round(4),
-          status:         row['status'],
-          history_note:   row['history_note'],
-          epistemic_status: node.epistemic_status,
-          confidence:     node.confidence,
-          evidence:       row['evidence'] || [],
-          conflicts:      row['conflicts'] || []
-        }.compact
+        node = nodes[row['id']]
+        recall_entry(row, node) if node
       end
+    end
+
+    # One recall result: +node+'s columns with +row+'s content, scores and history note
+    def recall_entry(row, node)
+      {
+        id:               node.id,
+        content:          row['content'],
+        tags:             tag_names(node),
+        metadata:         metadata_of(node),
+        occurred_at:      node.occurred_at&.iso8601,
+        occurred_until:   node.occurred_until&.iso8601,
+        created_at:       node.created_at.iso8601,
+        score:            recall_score(row),
+        relevance:        row['relevance']&.to_f&.round(4),
+        status:           row['status'],
+        history_note:     row['history_note'],
+        epistemic_status: node.epistemic_status,
+        confidence:       node.confidence,
+        evidence:         row['evidence'] || [],
+        conflicts:        row['conflicts'] || []
+      }.compact
     end
 
     def recall_score(row) = row.values_at(*SCORE_KEYS).compact.first&.to_f&.round(4)

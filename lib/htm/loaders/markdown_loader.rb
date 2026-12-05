@@ -134,10 +134,15 @@ class HTM
       #
       # @return [Hash] occurred_at:, time_source:
       def file_time(frontmatter, document)
-        dated = HTM::EventTime.coerce(frontmatter['date'], 'date') if frontmatter['date']
+        dated = frontmatter_date(frontmatter['date'])
         dated ? { occurred_at: dated, time_source: 'frontmatter' } : { occurred_at: document.mtime, time_source: 'file' }
+      end
+
+      # @return [Time, nil] a frontmatter date: as a Time; nil when absent or unreadable
+      def frontmatter_date(date)
+        date && HTM::EventTime.coerce(date, 'date')
       rescue ArgumentError
-        { occurred_at: document.mtime, time_source: 'file' }
+        nil
       end
 
       def skipped_result(path)

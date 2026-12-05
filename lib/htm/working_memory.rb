@@ -120,14 +120,21 @@ class HTM
     #
     def assemble_context(strategy:, max_tokens: @max_tokens)
       pairs = @mutex.synchronize { @store.ordered_pairs(strategy) }
-      keys = pairs.map(&:first)
-      prefixes = [self.class.knowledge_labels(keys), self.class.retirement_notes(keys)]
+      klass = self.class
+      prefixes = klass.context_prefixes(pairs.map(&:first))
       entries = pairs.map do |key, entry|
         prefix = prefixes.filter_map { it[key] }
         prefix.empty? ? entry : entry.with(value: [*prefix, entry.value].join(' '))
       end
-      self.class.fit_to_budget(entries, max_tokens).join("\n\n")
+      klass.fit_to_budget(entries, max_tokens).join("\n\n")
     end
+
+    # The notes assemble_context puts before each node's text
+    #
+    # @param keys [Array] working-memory keys (node ids)
+    # @return [Array<Hash>] knowledge_labels and retirement_notes for +keys+
+    #
+    def self.context_prefixes(keys) = [knowledge_labels(keys), retirement_notes(keys)]
 
     # Epistemic labels for the nodes among +keys+ (node ids); empty when
     # there are none or the database cannot be read

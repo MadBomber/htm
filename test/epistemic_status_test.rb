@@ -116,10 +116,10 @@ class EpistemicStatusTest < Minitest::Test
     guess  = remember('Gina works at Initech', status: :inferred)
 
     error = assert_raises(ArgumentError) do
-      Actions.supersede_node(stale_id: stated, current_id: guess, reason: 'newer', allow_weaker: false)
+      Actions.strict_supersede_node(stale_id: stated, current_id: guess, reason: 'newer')
     end
     assert_match(/cannot retire/, error.message)
-    Actions.supersede_node(stale_id: guess, current_id: stated, reason: 'stated wins', allow_weaker: false)
+    Actions.strict_supersede_node(stale_id: guess, current_id: stated, reason: 'stated wins')
     assert HTM::Models::Node.with_deleted[guess].deleted?
   end
 

@@ -228,19 +228,11 @@ class HTM
     #
     def extract_propositions!(node, robot, warn: ->(_message) {})
       HTM::PropositionService.extract(node.content).each do |text|
-        proposition = HTM::Models::Node.create(
-          content: text,
-          token_count: HTM.count_tokens(text),
-          epistemic_status: 'extracted',
-          **HTM::EventTime.for_derived_text(text, node)
-        )
-        proposition_id = proposition.id
-        HTM::Models::NodeLink.link(from: proposition_id, to: node.id, kind: :derived_from, process: :proposition_job)
-        HTM::Models::RobotNode.find_or_create(robot_id: robot.id, node_id: proposition_id)
+        proposition = HTM::Models::Node.create_proposition(text, source: node, robot_id: robot.id)
         begin
           embed!(proposition)
         rescue StandardError => e
-          warn.call("  Warning: Embedding failed for proposition #{proposition_id}: #{e.message}")
+          warn.call("  Warning: Embedding failed for proposition #{proposition.id}: #{e.message}")
         end
       end.size
     end

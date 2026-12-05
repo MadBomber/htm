@@ -12,6 +12,8 @@ class HTM
     class Node < Sequel::Model(:nodes)
       # pgvector distance operators by metric name; anything else is cosine (<=>)
       DISTANCE_OPERATORS = { "euclidean" => "<->", "l2" => "<->", "inner_product" => "<#>" }.freeze
+      # nodes.id, qualified so it stays unambiguous in joins
+      ID = Sequel[:nodes][:id]
 
       # Dataset methods (scopes), also available as Node class methods
       module Scopes
@@ -50,7 +52,17 @@ class HTM
 
         # Nodes with at least one active (not soft-deleted) tag link
         def with_tags
-          where(HTM::Models::NodeTag.where(Sequel[:node_tags][:node_id] => Sequel[:nodes][:id]).select(1).exists)
+          where(HTM::Models::NodeTag.where(Sequel[:node_tags][:node_id] => ID).select(1).exists)
+        end
+
+        # Nodes with any of the given ids
+        def with_ids(ids)
+          where(ID => ids)
+        end
+
+        # The given ids with no node in this dataset
+        def missing_ids(ids)
+          ids - with_ids(ids).select_map(ID)
         end
 
         def from_source(source_id)
@@ -77,7 +89,7 @@ class HTM
         #
         def from_sources(ids)
           derived = HTM::Models::NodeLink.of_kind(:derived_from).where(to_node_id: ids).select(:from_node_id)
-          where(Sequel[:nodes][:id] => derived)
+          with_ids(derived)
         end
 
         # Ids of the nodes the propositions in this dataset were extracted from
@@ -86,7 +98,7 @@ class HTM
         #
         def proposition_source_ids
           HTM::Models::NodeLink.of_kind(:derived_from)
-                               .where(from_node_id: propositions.select(Sequel[:nodes][:id]))
+                               .where(from_node_id: propositions.select(ID))
                                .distinct
                                .select_map(:to_node_id)
         end
@@ -96,8 +108,8 @@ class HTM
         def unretired
           retired = HTM::Models::NodeLink.where(
             Sequel.|(
-              Sequel.&({ kind: 'supersedes' }, { to_node_id: Sequel[:nodes][:id] }),
-              Sequel.&({ kind: %w[merged_into archived_into] }, { from_node_id: Sequel[:nodes][:id] })
+              Sequel.&({ kind: 'supersedes' }, { to_node_id: ID }),
+              Sequel.&({ kind: %w[merged_into archived_into] }, { from_node_id: ID })
             )
           )
           exclude(retired.select(1).exists)
@@ -226,23 +238,13 @@ class HTM
         # @raise [HTM::ValidationError] when an active node already holds the same content
         #
         def restore!
-          clash = self.class.where(content_hash: content_hash).exclude(Sequel[:nodes][:id] => id).get(Sequel[:nodes][:id])
-          raise HTM::ValidationError, "Node #{clash} already holds this content; it cannot be restored alongside it" if clash
-
+          restorable!
           db.transaction do
-            # Use unfiltered dataset to bypass the default scope that excludes deleted records
+            ids = [id] + deleted_with_propositions
             all = self.class.dataset.unfiltered
-            stamp = all.where(id: id).select(:deleted_at)
-            ids = [id] + all.propositions.from_sources([id]).where(deleted_at: stamp).select_map(:id)
             all.where(id: ids).update(deleted_at: nil)
-
-            # Cascade restoration to associated robot_nodes
             HTM::Models::RobotNode.dataset.unfiltered.where(node_id: ids).update(deleted_at: nil)
-
-            # Cascade restoration to associated node_tags
             HTM::Models::NodeTag.dataset.unfiltered.where(node_id: ids).update(deleted_at: nil)
-
-            # Refresh this instance to reflect the change
             self.deleted_at = nil
           end
           true
@@ -254,6 +256,20 @@ class HTM
         #
         def deleted?
           !deleted_at.nil?
+        end
+
+        private
+
+        # @raise [HTM::ValidationError] when an active node already holds this content
+        def restorable!
+          clash = self.class.where(content_hash:).exclude(ID => id).get(ID)
+          raise HTM::ValidationError, "Node #{clash} already holds this content; it cannot be restored alongside it" if clash
+        end
+
+        # Ids of the propositions soft-deleted along with this node (same deleted_at)
+        def deleted_with_propositions
+          all = self.class.dataset.unfiltered
+          all.propositions.from_sources([id]).where(deleted_at: all.where(id:).select(:deleted_at)).select_map(:id)
         end
       end
 
@@ -346,6 +362,25 @@ class HTM
           where(id: proposition_ids).update(deleted_at: now)
           where(id: ids).update(deleted_at: now)
         end
+      end
+
+      # Stores +text+ as a proposition extracted from +source+: an extracted
+      # node that takes the source's event time (unless the text states its
+      # own), rests derived_from on the source and is linked to robot +robot_id+.
+      # Embedding and tags are left to the caller.
+      #
+      # @param text [String] the proposition
+      # @param source [Node] the node it was extracted from
+      # @param robot_id [Integer] the robot it is linked to
+      # @return [Node] the new proposition node
+      #
+      def self.create_proposition(text, source:, robot_id:)
+        node = create(content: text, token_count: HTM.count_tokens(text), epistemic_status: 'extracted',
+                      **HTM::EventTime.for_derived_text(text, source))
+        node_id = node.id
+        HTM::Models::NodeLink.link(from: node_id, to: source.id, kind: :derived_from, process: :proposition_job)
+        HTM::Models::RobotNode.find_or_create(robot_id:, node_id:)
+        node
       end
 
       # Find a node by content hash, or return nil

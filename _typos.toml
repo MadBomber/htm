@@ -13,3 +13,5 @@ aas = "aas"
 unparseable = "unparseable"
 # Thor truncates long help lines ("rebuil...") in the quoted CLI output
 rebuil = "rebuil"
+# Ordinal suffix ("2nd") in the date patterns of lib/htm/event_time.rb
+nd = "nd"

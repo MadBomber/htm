@@ -61,15 +61,7 @@ class HTM
             existing = stored_proposition(text)
             next revived?(existing, source_node_id) if existing
 
-            prop_node_id = HTM::Models::Node.create(
-              content: text,
-              token_count: HTM.count_tokens(text),
-              epistemic_status: 'extracted',
-              **HTM::EventTime.for_derived_text(text, source)
-            ).id
-            HTM::Models::NodeLink.link(from: prop_node_id, to: source_node_id, kind: :derived_from,
-                                       process: :proposition_job)
-            HTM::Models::RobotNode.find_or_create(robot_id:, node_id: prop_node_id)
+            prop_node_id = HTM::Models::Node.create_proposition(text, source:, robot_id:).id
             HTM::JobAdapter.enqueue(HTM::Jobs::GenerateEmbeddingJob, node_id: prop_node_id)
             HTM::JobAdapter.enqueue(HTM::Jobs::GenerateTagsJob, node_id: prop_node_id)
             true
@@ -91,8 +83,9 @@ class HTM
           return false unless node.deleted? && node.proposition?
 
           node.restore!
-          HTM::Models::NodeLink.of_kind(:derived_from).where(from_node_id: node.id).delete
-          HTM::Models::NodeLink.link(from: node.id, to: source_node_id, kind: :derived_from, process: :proposition_job)
+          node_id = node.id
+          HTM::Models::NodeLink.of_kind(:derived_from).where(from_node_id: node_id).delete
+          HTM::Models::NodeLink.link(from: node_id, to: source_node_id, kind: :derived_from, process: :proposition_job)
           true
         end
       end

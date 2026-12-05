@@ -1,6 +1,9 @@
 # frozen_string_literal: true
 
 class HTM
+  # SearchFilters' fields (the class is below)
+  SearchFilters = Data.define(:timeframe, :metadata, :time_axis, :as_of, :statuses, :min_confidence)
+
   # The filters every search applies, beyond its query: a timeframe, a
   # metadata containment, which time axis the timeframe reads, and a point
   # in time the memories must have been valid at.
@@ -22,10 +25,15 @@ class HTM
   #   filters = HTM::SearchFilters.build(timeframe: range, as_of: Time.utc(2026, 3, 1))
   #   filters.conditions(table_alias: 'n') # => ["(...)", "(...)"]
   #
-  SearchFilters = Data.define(:timeframe, :metadata, :time_axis, :as_of, :statuses, :min_confidence) do
+  class SearchFilters
     # @return [SearchFilters] filters that keep every active node
     def self.none = build
 
+    # build's options and their defaults
+    DEFAULTS = { timeframe: nil, metadata: {}.freeze, time_axis: :event, as_of: nil, statuses: nil,
+                 min_confidence: nil }.freeze
+
+    # @param options [Hash] any of:
     # @param timeframe [nil, Range, Array<Range>] normalized time range(s)
     # @param metadata [Hash, nil] metadata the node must contain
     # @param time_axis [Symbol, String] :event or :recorded
@@ -34,9 +42,10 @@ class HTM
     # @param min_confidence [Float, nil] lowest confidence to keep
     # @return [SearchFilters]
     # @raise [ArgumentError] for an unknown time axis
-    def self.build(timeframe: nil, metadata: {}, time_axis: :event, as_of: nil, statuses: nil, min_confidence: nil)
-      new(timeframe:, metadata: metadata || {}, time_axis: HTM::EventTime.axis!(time_axis), as_of:,
-          statuses: statuses&.map(&:to_s), min_confidence:)
+    def self.build(**options)
+      given = DEFAULTS.merge(options)
+      new(**given, metadata: given[:metadata] || {}, time_axis: HTM::EventTime.axis!(given[:time_axis]),
+                   statuses: given[:statuses]&.map(&:to_s))
     end
 
     # SQL conditions to AND into a WHERE clause
@@ -54,10 +63,7 @@ class HTM
     end
 
     # @return [String] the conditions as an "AND ..." suffix; "" without any
-    def and_sql(table_alias: nil)
-      found = conditions(table_alias:)
-      found.empty? ? '' : "AND #{found.join(' AND ')}"
-    end
+    def and_sql(table_alias: nil) = conditions(table_alias:).map { "AND #{it}" }.join(' ')
 
     # @return [String] the column results are ordered and aged by
     def time_column = time_axis == :recorded ? 'created_at' : 'occurred_at'

@@ -117,28 +117,8 @@ class HTM
         )
       end
 
-      def node_lines(ids)
-        HTM::Models::Node.where(id: ids).order(:id).all.map do |node|
-          "- id #{node.id} (#{knowledge_label(node)}, #{time_label(node)}, used #{node.access_count}x, " \
-            "tags: #{node.tag_names.sort.join(', ')})\n  #{node.content.to_s.strip.gsub(/\s+/, ' ')[0, 800]}"
-        end.join("\n")
-      end
-
-      # How the node is known: "stated", "inferred, confidence 0.60", ...
-      def knowledge_label(node)
-        word = HTM::Epistemics::WORDS.fetch(node.epistemic_status)
-        node.confidence ? format('%<word>s, confidence %<confidence>.2f', word:, confidence: node.confidence) : word
-      end
-
-      # When the node's event happened and, when different, when it was recorded
-      def time_label(node)
-        day       = ->(time) { time&.strftime('%Y-%m-%d') }
-        occurred  = day.call(node.occurred_at)
-        recorded  = day.call(node.created_at)
-        until_day = day.call(node.occurred_until)
-        occurred = "#{occurred}..#{until_day}" if until_day && until_day != occurred
-        occurred == recorded ? "occurred #{occurred}" : "occurred #{occurred}, recorded #{recorded}"
-      end
+      # The nodes with +ids+ as the robot reads them (see NodeBrief)
+      def node_lines(ids) = NodeBrief.lines(ids)
     end
   end
 end

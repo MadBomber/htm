@@ -10,9 +10,6 @@ class HTM
       #   HTM::Admin::MemoryCommands::Edit.new.remember("We use pgvector", tags: ["database:postgresql"])
       #
       class Edit < Base
-        # The verb and closing hint of a forget report, by whether it was permanent
-        FORGOT = { true => ['Permanently deleted', ''], false => ['Forgot', ' (restore with: htm restore ID)'] }.freeze
-
         # Store +content+ as a memory; its embedding and tags (and
         # propositions, when enabled) are generated before this returns
         #
@@ -34,7 +31,7 @@ class HTM
           node    = NodeView.find_node!(node_id)
           entry   = { node_id:, robot_name: memory.robot_name, superseded: supersedes,
                       **NodeView.knowledge(node).except(:conflicts), **NodeView.node_summary(node).except(:id) }
-          report(entry) { print_remembered(entry) }
+          report(entry) { out.puts "Remembered node #{node_id}", Text.remembered_lines(entry) }
         end
 
         # Confirm a memory: upgrade it to asserted on the strength of +evidence+
@@ -138,30 +135,11 @@ class HTM
 
         private
 
-        def print_remembered(entry)
-          out.puts "Remembered node #{entry[:node_id]}"
-          out.puts "  supersedes: #{MemoryCommands.id_list(entry[:superseded])}" if entry[:superseded].any?
-          if entry[:epistemic_status] != 'asserted' || entry[:confidence]
-            out.puts "  known: #{MemoryCommands.knowledge(entry[:epistemic_status], entry[:confidence])}"
-          end
-          out.puts "  from: #{MemoryCommands.id_list(entry[:evidence])}" if entry[:evidence].any?
-          out.puts "  occurred: #{MemoryCommands.short_time(entry[:occurred_at])}" if entry[:occurred_at] != entry[:created_at]
-          out.puts "  tags: #{entry[:tags].join(', ')}" if entry[:tags].any?
-        end
-
         def proceed_with?(question) = confirmed?("#{question} Type 'yes' to confirm: ")
 
         def plural(...) = MemoryCommands.plural(...)
 
-        def forgot(result) = report(result) { out.puts forgot_message(result) }
-
-        def forgot_message(result)
-          node_ids   = result[:node_ids]
-          verb, hint = FORGOT.fetch(result[:permanent])
-          return "#{verb} 0 nodes." if node_ids.empty?
-
-          "#{verb} #{MemoryCommands.plural(node_ids.size, 'node')}: #{node_ids.join(', ')}#{hint}"
-        end
+        def forgot(result) = report(result) { out.puts Text.forgot(result) }
 
         def node_for_tagging(node_id)
           memory

@@ -56,23 +56,34 @@ class HTM
       # @param from [Integer] node id the link starts at
       # @param to [Integer] node id it points to
       # @param kind [String, Symbol] one of KINDS
-      # @param reason [String, nil] why the change was made
+      # @param details [Hash] reason:, transition:, robot_id:, process:, prior_status: (see .link_values)
+      # @return [NodeLink]
+      # @raise [ArgumentError] for an unknown kind, transition, process or detail, or a self-link
+      #
+      def self.link(from:, to:, kind:, **details)
+        values = link_values(**details)
+        ends   = { from_node_id: from.to_i, to_node_id: to.to_i, kind: kind.to_s }
+        link   = first(ends)
+        return link.update(values.compact) if link
+
+        create(**ends, **values)
+      rescue Sequel::ValidationFailed => e
+        raise ArgumentError, e.message
+      end
+
+      # The column values .link records besides the link's ends
+      #
+      # @param reason [String, nil] why the change was made (blank becomes nil)
       # @param transition [String, Symbol, nil] removed, restored or changed (supersedes only)
       # @param robot_id [Integer, nil] robot recording the link
       # @param process [String, Symbol, nil] what made the link (one of PROCESSES)
       # @param prior_status [String, nil] for confirms: the node's status before
-      # @return [NodeLink]
-      # @raise [ArgumentError] for an unknown kind, transition or process, or a self-link
+      # @return [Hash] { reason:, transition:, robot_id:, process:, prior_status: }
+      # @raise [ArgumentError] for an unknown keyword
       #
-      def self.link(from:, to:, kind:, reason: nil, transition: nil, robot_id: nil, process: nil, prior_status: nil)
-        values = { reason: reason.to_s.strip.then { it.empty? ? nil : it }, transition: transition&.to_s, robot_id:,
-                   process: process&.to_s, prior_status: }
-        link = first(from_node_id: from.to_i, to_node_id: to.to_i, kind: kind.to_s)
-        return link.update(values.compact) if link
-
-        create(from_node_id: from.to_i, to_node_id: to.to_i, kind: kind.to_s, **values)
-      rescue Sequel::ValidationFailed => e
-        raise ArgumentError, e.message
+      def self.link_values(reason: nil, transition: nil, robot_id: nil, process: nil, prior_status: nil)
+        { reason: reason.to_s.strip.then { it.empty? ? nil : it }, transition: transition&.to_s, robot_id:,
+          process: process&.to_s, prior_status: }
       end
 
       # The node that holds the newer state: from for supersedes, to for

@@ -28,6 +28,7 @@ end
 
 # Testing tools
 group :test do
+  gem "parallel_tests", require: false
   gem "simplecov", require: false
   gem "webmock"
 end

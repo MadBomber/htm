@@ -100,7 +100,8 @@ class HTM
 
     # @raise [ValidationError] when times[stop] is before times[start]
     def self.span!(times, start, stop)
-      return unless times[start] && times[stop] && times[stop] < times[start]
+      first, last = times.values_at(start, stop)
+      return unless first && last && last < first
 
       raise ValidationError, "#{stop} must not be before #{start}"
     end
@@ -122,13 +123,24 @@ class HTM
       ids.uniq
     end
 
+    # @param ids [Array<Integer>] node ids
+    # @param scope [Sequel::Dataset] the nodes they must be among
+    # @param message [String] error message, followed by the missing ids
+    # @return [Array<Integer>] the ids
+    # @raise [ValidationError] when any id has no node in +scope+
+    def self.known_nodes!(ids, scope, message)
+      missing = scope.missing_ids(ids)
+      return ids if missing.empty?
+
+      raise ValidationError, "#{message} #{missing.join(', ')}"
+    end
+
     # @param value [nil, String, Symbol] kind of change: removed, restored or changed
     # @return [String, nil]
     # @raise [ValidationError] for anything else
     def self.transition!(value)
-      return nil if value.nil? || value.to_s.strip.empty?
-
       transition = value.to_s.strip.downcase
+      return nil if transition.empty?
       return transition if HTM::TRANSITIONS.include?(transition)
 
       raise ValidationError, "transition must be one of: #{HTM::TRANSITIONS.join(', ')}"
