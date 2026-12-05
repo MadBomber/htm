@@ -10086,7 +10086,7 @@
 - <code>query</code> (String, required): Search query (natural language or keywords)
 - <code>limit</code> (Integer, optional): Maximum results (default: 10)
 - <code>strategy</code> (String, optional): Search strategy - <code>"vector"</code>, <code>"fulltext"</code>, or <code>"hybrid"</code> (default: <code>"hybrid"</code>)
-- <code>timeframe</code> (String, optional): Time filter. <code>"auto"</code> extracts it from the query ("what did we decide last week"); natural language (<code>"today"</code>, <code>"yesterday"</code>, <code>"last week"</code>, <code>"this month"</code>, <code>"since monday"</code>) is parsed by <code>HTM::Timeframe</code>; <code>"2024-01-01T00:00:00Z..2024-02-01T00:00:00Z"</code> is an ISO8601 range; a lone ISO8601 date means "since then"
+- <code>timeframe</code> (String, optional): Time filter. <code>"auto"</code> extracts it from the query ("what did we decide last week"); natural language (<code>"today"</code>, <code>"yesterday"</code>, <code>"last week"</code>, <code>"this month"</code>, <code>"since monday"</code>) is parsed by <code>HTM::Timeframe</code>; <code>"2024-01-01..2024-01-31"</code> is an ISO8601 range through the whole end day; a lone ISO8601 date is that whole day (the same as <code>HTM#recall</code>)
 - <code>metadata</code> (Hash, optional): Only memories whose metadata contains these pairs (JSONB <code>@&gt;</code>)
 - <code>time_axis</code> (String, optional): What <code>timeframe</code> reads: <code>"event"</code> (default: when the memory happened) or <code>"recorded"</code> (when it was stored)
 - <code>as_of</code> (String, optional): Only memories whose state was true at this time
