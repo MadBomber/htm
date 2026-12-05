@@ -192,6 +192,9 @@ Store information in HTM long-term memory with optional tags.
 - `supersedes` (Array<Integer>, optional): Memories this one replaces. They are retired in the same transaction (soft-deleted, `valid_until` ended) and stay in its [timeline](timeline.md)
 - `reason` (String, optional): Why the superseded memories are wrong now
 - `transition` (String, optional): The kind of change: `"removed"`, `"restored"` or `"changed"`
+- `status` (String, optional): How it is known (its [epistemic status](epistemic-status.md)): `"asserted"` (default; stated directly), `"extracted"` (copied from a source), `"inferred"` (concluded from other memories) or `"hypothesis"`
+- `confidence` (Float, optional): Confidence in it, 0.0 to 1.0 (default: unrated)
+- `evidence` (Array<Integer>, optional): Memories it rests on; each is linked `derived_from`
 
 **Returns:**
 ```json
@@ -202,6 +205,9 @@ Store information in HTM long-term memory with optional tags.
   "robot_name": "my-assistant",
   "content": "PostgreSQL uses pgvector for similarity search",
   "superseded": [],
+  "epistemic_status": "asserted",
+  "confidence": null,
+  "evidence": [],
   "tags": ["database:postgresql", "vector-search"],
   "occurred_at": "2024-01-15T14:30:00Z",
   "time_source": "recorded",
@@ -231,6 +237,10 @@ Search and retrieve memories from HTM using semantic, full-text, or hybrid searc
 - `query_tags` (Array<String>, optional): Tags that boost relevance (with `with_relevance`)
 - `with_relevance` (Boolean, optional): Rank by HTM's composite relevance score (semantic, tag, recency and access) (default: false)
 - `include_history` (Boolean, optional): Follow each result with the earlier states it replaced. Every result gets a `status` (`current`, `superseded`, `merged`, `archived`), and each earlier state gets a `history_note` such as `"(superseded by #41 on 2026-03-03, changed: moved)"` (default: false)
+- `status` (Array<String>, optional): Only memories with these epistemic statuses (`["asserted", "extracted"]` keeps direct evidence only)
+- `min_confidence` (Float, optional): Only memories at least this confident (an unrated memory counts as 1.0)
+
+Every result carries `epistemic_status`, `confidence`, `evidence` (ids it rests on) and `conflicts` (ids it was found to contradict).
 
 **Returns:**
 ```json
@@ -248,6 +258,10 @@ Search and retrieve memories from HTM using semantic, full-text, or hybrid searc
       "occurred_at": "2024-01-08T00:00:00Z",
       "occurred_until": null,
       "created_at": "2024-01-10T08:00:00Z",
+      "epistemic_status": "asserted",
+      "confidence": null,
+      "evidence": [],
+      "conflicts": [],
       "score": 0.89
     }
   ]
@@ -413,7 +427,7 @@ Get statistics about HTM memory usage.
 
 ### get_node
 
-Get one memory in full: content, tags, metadata, token and access counts, timestamps, embedding status (not the vector), proposition flag and source file. Finds soft-deleted nodes too. It also returns `status` (`current`, `superseded`, `merged`, `archived` or `deleted`) and `links`, the node's `node_links` rows (`kind`, `from`, `to`, `transition`, `reason`, `robot_id`, `created_at`).
+Get one memory in full: content, tags, metadata, token and access counts, timestamps, embedding status (not the vector), proposition flag and source file. Finds soft-deleted nodes too. It also returns `status` (`current`, `superseded`, `merged`, `archived` or `deleted`) and `links`, the node's `node_links` rows (`kind`, `from`, `to`, `transition`, `reason`, `process`, `prior_status`, `robot_id`, `created_at`), plus `epistemic_status`, `confidence`, `evidence` and `conflicts` (see [Epistemic Status](epistemic-status.md)).
 
 **Parameters:**
 - `node_id` (Integer, required)
@@ -447,6 +461,46 @@ Show how a memory changed over time: every state it went through, including the 
       ]
     }
   ]
+}
+```
+
+---
+
+### confirm
+
+Confirm a memory: upgrade an inferred memory or hypothesis (or an extracted fact) to `asserted` on the strength of other memories. Each evidence memory gets a `confirms` link to it that keeps the prior status. See [Epistemic Status](epistemic-status.md#confirming-a-memory).
+
+**Parameters:**
+- `node_id` (Integer, required): The memory to confirm
+- `evidence` (Array<Integer>, required): Memories that confirm it (at least one)
+- `reason` (String, optional): Why the evidence settles it
+- `confidence` (Float, optional): Its new confidence, 0.0 to 1.0
+
+**Returns:** `{ "success": true, "node_id": 88, "epistemic_status": "asserted", "prior_status": "inferred", "confidence": 0.95, "evidence": [91] }`
+
+---
+
+### first_mention
+
+Find when something was first mentioned and whether memory can establish it. Direct evidence is a memory stated or extracted from a source, with a known event time. Inferred memories, hypotheses and dates read from text are indirect. See [Epistemic Status](epistemic-status.md#first-mention).
+
+**Parameters:**
+- `query` (String, required): What was mentioned
+- `strategy` (String, optional): `"fulltext"` (default), `"vector"` or `"hybrid"`
+- `limit` (Integer, optional): Matches to judge (default: 50)
+- `timeframe` (String, optional): Only memories from this time (as for `recall`)
+
+**Returns:**
+```json
+{
+  "success": true,
+  "topic": "Alice moved to Berlin",
+  "established": false,
+  "earliest_direct": { "node_id": 90, "content": "...", "epistemic_status": "asserted", "confidence": null,
+                       "at": "2026-03-01T00:00:00Z", "time_source": "stated", "evidence": [] },
+  "earlier_indirect": [{ "node_id": 88, "epistemic_status": "inferred", "at": "2026-02-02T00:00:00Z", "evidence": [87], "...": "..." }],
+  "earliest_known": "2026-02-02T00:00:00Z",
+  "matches": 3
 }
 ```
 

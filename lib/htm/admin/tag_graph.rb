@@ -84,7 +84,7 @@ class HTM
         db = HTM.db
         node_ids = db[:node_tags].where(deleted_at: nil, tag_id: tag_scope(prefix).select(:id)).select(:node_id)
         nodes = db[:nodes].where(id: node_ids, deleted_at: nil).order(:id)
-                          .select(:id, :content, :metadata, :source_id).all
+                          .select(:id, :content, :epistemic_status, :source_id).all
         ids = nodes.map { it[:id] }
 
         {
@@ -120,7 +120,7 @@ class HTM
       # The source_id and parent of each node a proposition descends from
       # that is not itself in the graph, so propositions find their file
       #
-      # @param nodes [Array<Hash>] rows with :id, :metadata, :source_id
+      # @param nodes [Array<Hash>] rows with :id, :source_id
       # @param max_depth [Integer] generations followed; proposition chains
       #   are one level deep, so the cap only guards against cycles
       # @return [Hash{Integer => Hash}] id => { source_id:, parent: }
@@ -183,7 +183,7 @@ class HTM
 
       # One node as the page draws it
       #
-      # @param row [Hash] nodes row with :id, :content, :metadata
+      # @param row [Hash] nodes row with :id, :content, :epistemic_status, :source_id
       # @param rows [Hash] graph_data's rows (for :tags and :parents)
       # @param source_rows [Hash{Integer => Hash}] file_sources rows by id
       # @param prefix [String, nil]
@@ -194,7 +194,7 @@ class HTM
         tags = rows[:tags].fetch(id, [])
         source = source_of(id, rows[:parents])
         {
-          id:, c: row[:content].to_s[0, CONTENT_CHARS], p: proposition?(row[:metadata]),
+          id:, c: row[:content].to_s[0, CONTENT_CHARS], p: proposition?(row),
           s: source_rows.key?(source) ? source.to_s : nil, b: branch_of(tags, prefix), t: tags
         }
       end
@@ -202,11 +202,8 @@ class HTM
       # @return [Array<String>] the distinct values, most frequent first (ties by name)
       def ranked(values) = values.tally.sort_by { |value, count| [-count, value] }.map(&:first)
 
-      # @return [Boolean] whether node metadata marks a proposition
-      def proposition?(metadata)
-        value = metadata && (metadata['is_proposition'] || metadata[:is_proposition])
-        [true, 'true'].include?(value)
-      end
+      # @return [Boolean] whether a nodes row is a proposition (extracted, not a file chunk)
+      def proposition?(row) = row[:epistemic_status] == 'extracted' && row[:source_id].nil?
 
       # The branch a node sits in: the level just below +prefix+ (the root
       # level when nil) that most of its tags pass through

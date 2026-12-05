@@ -21,19 +21,35 @@ class HTM
         # @param supersedes [Array<Integer>] nodes this memory replaces (kept in its timeline)
         # @param reason [String, nil] why they are wrong now
         # @param transition [String, nil] removed, restored or changed
-        # @return [Hash] { node_id:, robot_name:, superseded:, tags:, occurred_at:, created_at:, content: }
+        # @param status [String] asserted, extracted, inferred or hypothesis
+        # @param confidence [Float, String, nil] 0 to 1
+        # @param evidence [Array<Integer>] nodes the memory rests on
+        # @return [Hash] { node_id:, robot_name:, superseded:, epistemic_status:, confidence:, evidence:,
+        #   tags:, occurred_at:, created_at:, content: }
         #
-        def remember(content, tags: [], metadata: {}, supersedes: [], reason: nil, transition: nil, **event_time)
-          node_id = memory.remember(content, tags:, metadata:, supersedes:, reason:, transition:, **event_time.compact)
+        def remember(content, tags: [], metadata: {}, supersedes: [], reason: nil, transition: nil, status: 'asserted',
+                     confidence: nil, evidence: [], **event_time)
+          node_id = memory.remember(content, tags:, metadata:, supersedes:, reason:, transition:, status:, confidence:,
+                                             evidence:, **event_time.compact)
           node    = NodeView.find_node!(node_id)
           entry   = { node_id:, robot_name: memory.robot_name, superseded: supersedes,
-                      **NodeView.node_summary(node).except(:id) }
-          tags    = entry[:tags]
-          report(entry) do
-            out.puts "Remembered node #{node_id}"
-            out.puts "  supersedes: #{supersedes.map { "##{it}" }.join(', ')}" if supersedes.any?
-            out.puts "  occurred: #{MemoryCommands.short_time(entry[:occurred_at])}" if entry[:occurred_at] != entry[:created_at]
-            out.puts "  tags: #{tags.join(', ')}" if tags.any?
+                      **NodeView.knowledge(node).except(:conflicts), **NodeView.node_summary(node).except(:id) }
+          report(entry) { print_remembered(entry) }
+        end
+
+        # Confirm a memory: upgrade it to asserted on the strength of +evidence+
+        #
+        # @param node_id [Integer]
+        # @param evidence [Array<Integer>] nodes that confirm it
+        # @param reason [String, nil]
+        # @param confidence [Float, String, nil] its new confidence
+        # @return [Hash] { node_id:, epistemic_status:, prior_status:, confidence:, evidence: }
+        #
+        def confirm(node_id, evidence:, reason: nil, confidence: nil)
+          result = memory.confirm(node_id, evidence:, reason:, confidence:)
+          report(result) do
+            out.puts "Confirmed node #{node_id} (was #{HTM::Epistemics::WORDS.fetch(result[:prior_status])}) " \
+                     "by #{MemoryCommands.id_list(result[:evidence])}"
           end
         end
 
@@ -121,6 +137,17 @@ class HTM
         end
 
         private
+
+        def print_remembered(entry)
+          out.puts "Remembered node #{entry[:node_id]}"
+          out.puts "  supersedes: #{MemoryCommands.id_list(entry[:superseded])}" if entry[:superseded].any?
+          if entry[:epistemic_status] != 'asserted' || entry[:confidence]
+            out.puts "  known: #{MemoryCommands.knowledge(entry[:epistemic_status], entry[:confidence])}"
+          end
+          out.puts "  from: #{MemoryCommands.id_list(entry[:evidence])}" if entry[:evidence].any?
+          out.puts "  occurred: #{MemoryCommands.short_time(entry[:occurred_at])}" if entry[:occurred_at] != entry[:created_at]
+          out.puts "  tags: #{entry[:tags].join(', ')}" if entry[:tags].any?
+        end
 
         def proceed_with?(question) = confirmed?("#{question} Type 'yes' to confirm: ")
 

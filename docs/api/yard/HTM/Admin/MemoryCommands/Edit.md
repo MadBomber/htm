@@ -18,6 +18,14 @@ HTM::Admin::MemoryCommands::Edit.new.remember("We use pgvector", tags: ["databas
 The verb and closing hint of a forget report, by whether it was permanent
 
 ## Public Instance Methods
+### `confirm(node_id, evidence:, reason: nil, confidence: nil)` <a id="method-i-confirm"></a> <a id="confirm-instance_method"></a>
+Confirm a memory: upgrade it to asserted on the strength of `evidence`
+- **`@param`** `node_id` [Integer]
+- **`@param`** `evidence` [Array<Integer>] nodes that confirm it
+- **`@param`** `reason` [String, nil]
+- **`@param`** `confidence` [Float, String, nil] its new confidence
+- **`@return`** [Hash] { node_id:, epistemic_status:, prior_status:, confidence:, evidence: }
+
 ### `deleted(limit: 20)` <a id="method-i-deleted"></a> <a id="deleted-instance_method"></a>
 Soft-deleted nodes, newest deletions first
 - **`@return`** [Hash] { count:, nodes: }
@@ -37,7 +45,7 @@ Permanently delete the nodes soft-deleted before `cutoff`, after confirmation
 - **`@param`** `cutoff` [Time]
 - **`@return`** [Hash, nil] { older_than:, purged: }, nil when cancelled
 
-### `remember(content, tags: [], metadata: {}, supersedes: [], reason: nil, transition: nil, **event_time)` <a id="method-i-remember"></a> <a id="remember-instance_method"></a>
+### `remember(content, tags: [], metadata: {}, supersedes: [], reason: nil, transition: nil, status: 'asserted', confidence: nil, evidence: [], **event_time)` <a id="method-i-remember"></a> <a id="remember-instance_method"></a>
 Store `content` as a memory; its embedding and tags (and propositions, when
 enabled) are generated before this returns
 - **`@param`** `event_time` [Hash] occurred_at:, occurred_until:, valid_from:,
@@ -45,7 +53,11 @@ valid_until: (ISO8601 or natural language; see HTM#remember)
 - **`@param`** `supersedes` [Array<Integer>] nodes this memory replaces (kept in its timeline)
 - **`@param`** `reason` [String, nil] why they are wrong now
 - **`@param`** `transition` [String, nil] removed, restored or changed
-- **`@return`** [Hash] { node_id:, robot_name:, superseded:, tags:, occurred_at:, created_at:, content: }
+- **`@param`** `status` [String] asserted, extracted, inferred or hypothesis
+- **`@param`** `confidence` [Float, String, nil] 0 to 1
+- **`@param`** `evidence` [Array<Integer>] nodes the memory rests on
+- **`@return`** [Hash] { node_id:, robot_name:, superseded:, epistemic_status:, confidence:, evidence:,
+tags:, occurred_at:, created_at:, content: }
 
 ### `restore(node_ids)` <a id="method-i-restore"></a> <a id="restore-instance_method"></a>
 Restore soft-deleted nodes

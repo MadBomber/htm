@@ -54,7 +54,7 @@ class HTM
   # LongTermMemory search to run and with what.
   RecallQuery = Data.define(
     :topic, :timeframe, :limit, :strategy, :with_relevance, :query_tags, :raw, :metadata, :time_axis, :as_of,
-    :include_history
+    :include_history, :status, :min_confidence
   ) do
     # @param topic [String] Topic to search for
     # @param options [Hash] Keyword options given to HTM#recall
@@ -62,10 +62,12 @@ class HTM
     # @raise [ValidationError] for an invalid option value
     # @raise [ArgumentError] for an unknown option
     def self.build(topic, timeframe: nil, limit: 20, strategy: :fulltext, with_relevance: false, query_tags: [],
-                   raw: false, metadata: {}, time_axis: :event, as_of: nil, include_history: false)
+                   raw: false, metadata: {}, time_axis: :event, as_of: nil, include_history: false, status: nil,
+                   min_confidence: nil)
       new(topic:, timeframe:, limit:, strategy:, with_relevance:, query_tags:, raw:, metadata:,
           time_axis: InputValidator.time_axis!(time_axis), as_of: InputValidator.time!(as_of, 'as_of'),
-          include_history: include_history ? true : false).tap(&:validate!)
+          include_history: include_history ? true : false, status: HTM::Epistemics.statuses!(status),
+          min_confidence: HTM::Epistemics.confidence!(min_confidence, 'min_confidence')).tap(&:validate!)
     end
 
     # @raise [ValidationError] for an invalid option value
@@ -104,7 +106,8 @@ class HTM
     # @return [Hash] Keyword arguments for {#search_method}
     def search_kwargs
       normalized_timeframe, query = search_scope
-      base = { query:, limit:, filters: SearchFilters.build(timeframe: normalized_timeframe, metadata:, time_axis:, as_of:) }
+      filters = SearchFilters.build(timeframe: normalized_timeframe, metadata:, time_axis:, as_of:, statuses: status, min_confidence:)
+      base = { query:, limit:, filters: }
       return base.merge(query_tags:, embedding_service:) if with_relevance
 
       semantic? ? base.merge(embedding_service:) : base
@@ -115,6 +118,11 @@ class HTM
     # @param long_term_memory [HTM::LongTermMemory]
     # @return [Array<Hash>] Matching nodes
     def search(long_term_memory) = long_term_memory.public_send(search_method, **search_kwargs)
+
+    # @param nodes [Array<Hash>] Nodes found by {#search}
+    # @return [Array<Hash>] the nodes with epistemic_status, confidence,
+    #   evidence and conflicts (raw results only; see HTM::Epistemics.annotate)
+    def annotate(nodes) = raw ? HTM::Epistemics.annotate(nodes) : nodes
 
     # @param nodes [Array<Hash>] Nodes found by {#search}
     # @return [Array<Hash>] the nodes, each followed by the states it

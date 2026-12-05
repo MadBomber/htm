@@ -9,14 +9,20 @@ class HTM
     # - supersedes:    from is the newer state, to the state it replaced
     # - merged_into:   from is a duplicate folded into to
     # - archived_into: from is a cold node the digest to replaced
-    # - derived_from:  from is a proposition extracted from to
+    # - derived_from:  from rests on to (its evidence): a proposition on its
+    #                  source, a digest on what it archives
     # - refers_to:     from mentions to
+    # - confirms:      from is evidence that upgraded to to asserted
+    #                  (prior_status keeps what to was before)
+    # - contradicts:   from and to conflict and both were kept
     #
     # The first three are a node's history (HTM#timeline walks them through
-    # soft-deleted nodes); derived_from and refers_to are not.
+    # soft-deleted nodes); the others are not. process names what made the
+    # link (see PROCESSES).
     class NodeLink < Sequel::Model(:node_links)
-      KINDS         = %w[supersedes merged_into archived_into derived_from refers_to].freeze
+      KINDS         = %w[supersedes merged_into archived_into derived_from refers_to confirms contradicts].freeze
       HISTORY_KINDS = %w[supersedes merged_into archived_into].freeze
+      PROCESSES     = %w[caller proposition_job archivist consolidator contradiction_detector].freeze
       TRANSITIONS   = HTM::TRANSITIONS
 
       many_to_one :from_node, class: 'HTM::Models::Node', key: :from_node_id
@@ -30,6 +36,8 @@ class HTM
         validates_presence %i[from_node_id to_node_id kind]
         validates_includes KINDS, :kind
         validates_includes TRANSITIONS, :transition, allow_nil: true
+        validates_includes PROCESSES, :process, allow_nil: true
+        validates_includes HTM::Epistemics::STATUSES, :prior_status, allow_nil: true
         errors.add(:to_node_id, 'cannot link a node to itself') if from_node_id && from_node_id == to_node_id
       end
 
@@ -42,8 +50,8 @@ class HTM
         def touching(ids) = where(Sequel.|({ from_node_id: ids }, { to_node_id: ids }))
       end
 
-      # Records a link, or updates the reason, transition and robot of the
-      # one already there
+      # Records a link, or updates the reason, transition, robot, process
+      # and prior status of the one already there
       #
       # @param from [Integer] node id the link starts at
       # @param to [Integer] node id it points to
@@ -51,11 +59,14 @@ class HTM
       # @param reason [String, nil] why the change was made
       # @param transition [String, Symbol, nil] removed, restored or changed (supersedes only)
       # @param robot_id [Integer, nil] robot recording the link
+      # @param process [String, Symbol, nil] what made the link (one of PROCESSES)
+      # @param prior_status [String, nil] for confirms: the node's status before
       # @return [NodeLink]
-      # @raise [ArgumentError] for an unknown kind or transition, or a self-link
+      # @raise [ArgumentError] for an unknown kind, transition or process, or a self-link
       #
-      def self.link(from:, to:, kind:, reason: nil, transition: nil, robot_id: nil)
-        values = { reason: reason.to_s.strip.then { it.empty? ? nil : it }, transition: transition&.to_s, robot_id: }
+      def self.link(from:, to:, kind:, reason: nil, transition: nil, robot_id: nil, process: nil, prior_status: nil)
+        values = { reason: reason.to_s.strip.then { it.empty? ? nil : it }, transition: transition&.to_s, robot_id:,
+                   process: process&.to_s, prior_status: }
         link = first(from_node_id: from.to_i, to_node_id: to.to_i, kind: kind.to_s)
         return link.update(values.compact) if link
 

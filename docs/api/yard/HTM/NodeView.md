@@ -29,8 +29,15 @@ When a node's event happened and how long its state held
 The Node with the given id, soft-deleted or not
 - **`@raise`** [HTM::NotFoundError] when there is no such node
 
+### `first_mention_view(answer)` <a id="method-c-first_mention_view"></a> <a id="first_mention_view-class_method"></a>
+HTM#first_mention's answer with times as ISO8601 strings
+
 ### `iso_range(text)` <a id="method-c-iso_range"></a> <a id="iso_range-class_method"></a>
 Not documented.
+
+### `knowledge(node)` <a id="method-c-knowledge"></a> <a id="knowledge-class_method"></a>
+How a node is known: its epistemic status, confidence, the nodes it rests on
+(evidence) and the nodes it conflicts with
 
 ### `link_entries(id)` <a id="method-c-link_entries"></a> <a id="link_entries-class_method"></a>
 The node_links rows touching node `id`, oldest first
@@ -61,14 +68,15 @@ or an Array of Ranges
 - **`@raise`** [ArgumentError] for 'auto', which needs a query
 
 ### `recall_entries(rows)` <a id="method-c-recall_entries"></a> <a id="recall_entries-class_method"></a>
-Raw recall rows as result entries with tags and metadata; rows whose node is
-gone are dropped. Earlier states from include_history keep their status and
-history note.
+Raw recall rows as result entries with tags, metadata and how each is known
+(epistemic_status, confidence, evidence); rows whose node is gone are dropped.
+Earlier states from include_history keep their status and history note.
 
 ### `recall_options(limit:, strategy:, **filters)` <a id="method-c-recall_options"></a> <a id="recall_options-class_method"></a>
 Keyword options for HTM#recall (raw rows); `filters` are the optional
 timeframe:, metadata:, query_tags:, with_relevance:, time_axis: (event or
-recorded), as_of: (ISO8601 or natural language) and include_history:
+recorded), as_of: (ISO8601 or natural language), include_history:, status:
+(epistemic statuses) and min_confidence:
 
 ### `recall_score(row)` <a id="method-c-recall_score"></a> <a id="recall_score-class_method"></a>
 Not documented.

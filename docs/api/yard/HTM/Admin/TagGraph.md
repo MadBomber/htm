@@ -75,7 +75,7 @@ them
 
 ### `graph_node(row, rows, source_rows, prefix)` <a id="method-c-graph_node"></a> <a id="graph_node-class_method"></a>
 One node as the page draws it
-- **`@param`** `row` [Hash] nodes row with :id, :content, :metadata
+- **`@param`** `row` [Hash] nodes row with :id, :content, :epistemic_status, :source_id
 - **`@param`** `rows` [Hash] graph_data's rows (for :tags and :parents)
 - **`@param`** `source_rows` [Hash{Integer => Hash}] file_sources rows by id
 - **`@param`** `prefix` [String, nil]
@@ -96,13 +96,13 @@ One node as the page draws it
 ### `parent_rows(nodes, max_depth: 5)` <a id="method-c-parent_rows"></a> <a id="parent_rows-class_method"></a>
 The source_id and parent of each node a proposition descends from that is not
 itself in the graph, so propositions find their file
-- **`@param`** `nodes` [Array<Hash>] rows with :id, :metadata, :source_id
+- **`@param`** `nodes` [Array<Hash>] rows with :id, :source_id
 - **`@param`** `max_depth` [Integer] generations followed; proposition chains
 are one level deep, so the cap only guards against cycles
 - **`@return`** [Hash{Integer => Hash}] id => { source_id:, parent: }
 
-### `proposition?(metadata)` <a id="method-c-proposition-3F"></a> <a id="proposition?-class_method"></a>
-- **`@return`** [Boolean] whether node metadata marks a proposition
+### `proposition?(row)` <a id="method-c-proposition-3F"></a> <a id="proposition?-class_method"></a>
+- **`@return`** [Boolean] whether a nodes row is a proposition (extracted, not a file chunk)
 
 ### `ranked(values)` <a id="method-c-ranked"></a> <a id="ranked-class_method"></a>
 - **`@return`** [Array<String>] the distinct values, most frequent first (ties by name)

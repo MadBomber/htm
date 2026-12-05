@@ -46,7 +46,7 @@ For detailed table definitions, columns, indexes, and constraints, see the auto-
 | [robot_nodes](../database/robot_nodes.md) | Links robots to nodes (many-to-many) | Enables "hive mind" shared memory; includes `working_memory` boolean for per-robot working memory state |
 | [node_tags](../database/node_tags.md) | Links nodes to tags (many-to-many) | Flexible multi-tag categorization |
 | [node_relationships](../database/node_relationships.md) | Weighted directed edges between related nodes | Stores Jaccard-similarity edges in both directions (A→B and B→A) for CTE graph traversal; populated by `GenerateRelationshipsJob` |
-| [node_links](../database/node_links.md) | Typed history and provenance links between nodes | `supersedes`, `merged_into`, `archived_into` (a memory's [timeline](../guides/timeline.md)) and `derived_from` (proposition → source), with `reason`, `transition` and the acting `robot_id` |
+| [node_links](../database/node_links.md) | Typed history and provenance links between nodes | `supersedes`, `merged_into`, `archived_into` (a memory's [timeline](../guides/timeline.md)) and `derived_from` (evidence: proposition → source, inference → what it rests on), `confirms` and `contradicts` ([epistemic status](../guides/epistemic-status.md)), with `reason`, `transition`, `process`, `prior_status` and the acting `robot_id` |
 
 ### System Tables
 
@@ -62,6 +62,10 @@ For the complete as-built schema (every table, column, index, foreign key and tr
 
 `nodes` is bitemporal. `created_at` is when HTM stored a node; `occurred_at` (never null) and `occurred_until` are when the event it describes happened, and `valid_from`/`valid_until` bound when its stated state was true. `time_source` records where `occurred_at` came from (`recorded`, `stated`, `inferred`, `derived`, `frontmatter`, `file`). The `nodes_event_time` trigger fills `occurred_at` from `created_at` when none is given; CHECK constraints keep spans from ending before they start. `idx_nodes_occurred_at` serves event-axis timeframes and `idx_nodes_valid_until` (partial) serves `as_of`. See the [Event Time guide](../guides/event-time.md).
 
+### Epistemic Status
+
+`epistemic_status` (not null, default `asserted`) records how a node is known: `asserted` (stated), `extracted` (propositions and file chunks), `inferred` (concluded from other nodes, including merge rewrites and archive digests) or `hypothesis`. `confidence` is a nullable real from 0 to 1. CHECK constraints keep both valid, and `idx_nodes_epistemic_status` serves `recall(status:)`. A proposition is an `extracted` node with no `source_id`. Migration `00014` added both columns and backfilled them. See the [Epistemic Status guide](../guides/epistemic-status.md).
+
 
 ### Node Links (History and Provenance)
 
@@ -72,9 +76,11 @@ For the complete as-built schema (every table, column, index, foreign key and tr
 | `supersedes` | newer → older | The newer node replaced the older one (`remember(supersedes:)`, contradiction detector, a merge's content rewrite). `transition` is `removed`, `restored` or `changed` |
 | `merged_into` | dropped → kept | A near-duplicate folded into the kept node |
 | `archived_into` | archived → digest | A cold memory summarized by a digest |
-| `derived_from` | proposition → source | A proposition extracted from a node |
+| `derived_from` | node → evidence | Evidence: a proposition extracted from a node, or an inference, merge rewrite or digest resting on other nodes |
+| `confirms` | evidence → node | The evidence upgraded the node to `asserted`; `prior_status` keeps what it was |
+| `contradicts` | node → node | An unresolved conflict recorded by the contradiction detector; both stay active |
 
-Foreign keys cascade, so a purged node takes its links with it, and a CHECK constraint forbids self-links. The unique `(from_node_id, to_node_id, kind)` index keeps one row per relationship. The first three kinds are the history links that `HTM::Timeline` walks with a depth-bounded recursive CTE. Migration `00013` backfilled them from the `metadata` keys they replace (`supersedes`, `superseded_by`, `superseded_reason`, `merged_into`, `archived_into`, `digest_of`, `source_node_id`).
+Foreign keys cascade, so a purged node takes its links with it, and a CHECK constraint forbids self-links. The unique `(from_node_id, to_node_id, kind)` index keeps one row per relationship. `process` records what wrote a link (`caller`, `proposition_job`, `consolidator`, `archivist`, `contradiction_detector`). The first three kinds are the history links that `HTM::Timeline` walks with a depth-bounded recursive CTE. Migration `00013` backfilled them from the `metadata` keys they replace (`supersedes`, `superseded_by`, `superseded_reason`, `merged_into`, `archived_into`, `digest_of`, `source_node_id`).
 
 ### Content Deduplication
 

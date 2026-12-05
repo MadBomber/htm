@@ -146,7 +146,8 @@ Remember new information by storing it in long-term memory.
 ```ruby
 remember(content, tags: [], metadata: {},
          occurred_at: nil, occurred_until: nil, valid_from: nil, valid_until: nil,
-         supersedes: [], reason: nil, transition: nil)
+         supersedes: [], reason: nil, transition: nil,
+         status: :asserted, confidence: nil, evidence: [])
 ```
 
 #### Parameters
@@ -163,6 +164,9 @@ remember(content, tags: [], metadata: {},
 | `supersedes` | Integer, Array\<Integer\> | `[]` | Active nodes this memory replaces. They are retired in the same transaction: soft-deleted, `valid_until` ended, and linked from the new node by a `supersedes` link. See [Memory Timelines](../guides/timeline.md) |
 | `reason` | String | `nil` | Why the superseded nodes are wrong now (stored on the link) |
 | `transition` | String, Symbol | `nil` | The kind of change: `removed`, `restored` or `changed` |
+| `status` | Symbol, String | `:asserted` | How it is known: `:asserted`, `:extracted`, `:inferred` or `:hypothesis`. See [Epistemic Status](../guides/epistemic-status.md) |
+| `confidence` | Float | `nil` | Confidence in it, 0 to 1 (unrated when nil) |
+| `evidence` | Integer, Array\<Integer\> | `[]` | Nodes it rests on; each is linked `derived_from` in the same transaction |
 
 #### Returns
 
@@ -170,7 +174,7 @@ remember(content, tags: [], metadata: {},
 
 #### Raises
 
-- `HTM::ValidationError` - a `supersedes` id is not an active node, or `transition` is not a known kind
+- `HTM::ValidationError` - a `supersedes` id is not an active node, `transition` or `status` is not a known kind, `confidence` is outside 0 to 1, or an `evidence` id is unknown
 
 #### Side Effects
 
@@ -250,7 +254,9 @@ recall(
   raw: false,
   time_axis: :event,
   as_of: nil,
-  include_history: false
+  include_history: false,
+  status: nil,
+  min_confidence: nil
 )
 ```
 
@@ -269,6 +275,8 @@ recall(
 | `time_axis` | Symbol | `:event` | What `timeframe` reads: `:event` (when it happened; spans overlapping the range match) or `:recorded` (`created_at`) |
 | `as_of` | Time, String | `nil` | Only memories whose state was true at this moment (`valid_from`/`valid_until`) |
 | `include_history` | Boolean | `false` | Follow each result with the earlier states it replaced. Raw rows gain `status` and `history_note`; strings are prefixed with the note, e.g. `"(superseded by #41 on 2026-03-03: moved) Alice lives in Paris"`. Earlier states do not join working memory, and the result can be longer than `limit` |
+| `status` | Symbol, String, Array | `nil` | Only memories with these epistemic statuses (an array or a comma-separated string). Raw rows always carry `epistemic_status`, `confidence`, `evidence` and `conflicts` |
+| `min_confidence` | Float | `nil` | Only memories at least this confident; an unrated memory counts as 1.0 |
 
 #### Timeframe Formats
 
@@ -442,6 +450,58 @@ berlin = htm.remember("Alice lives in Berlin", supersedes: paris, reason: "moved
 
 htm.timeline(berlin).first[:entries].map { it[:type] == 'state' ? it[:status] : it[:transition] }
 # => ["superseded", "changed", "current"]
+```
+
+---
+
+### `confirm(node_id, evidence:, reason:, confidence:)` {: #confirm }
+
+Upgrade a memory to `asserted` on the strength of other memories.
+
+```ruby
+confirm(node_id, evidence:, reason: nil, confidence: nil)
+```
+
+#### Parameters
+
+| Parameter | Type | Default | Description |
+|-----------|------|---------|-------------|
+| `node_id` | Integer | *required* | The active node to confirm |
+| `evidence` | Integer, Array\<Integer\> | *required* | Nodes that confirm it (at least one, not itself) |
+| `reason` | String | `nil` | Why the evidence settles it (stored on each link) |
+| `confidence` | Float | `nil` | Its new confidence (unchanged when nil) |
+
+#### Returns
+
+`Hash`: `{ node_id:, epistemic_status: 'asserted', prior_status:, confidence:, evidence: }`. Each evidence node gets a `confirms` link to the node that keeps `prior_status`.
+
+#### Raises
+
+- `HTM::ValidationError` - no evidence, the node as its own evidence, an unknown evidence id, or a bad confidence
+- `HTM::NotFoundError` - the node is not active
+
+---
+
+### `first_mention(topic, strategy:, limit:, timeframe:)` {: #first_mention }
+
+When was something first mentioned, and can memory establish it?
+
+```ruby
+first_mention(topic, strategy: :fulltext, limit: 50, timeframe: nil)
+```
+
+#### Returns
+
+`Hash`: `{ topic:, established:, earliest_direct:, earlier_indirect:, earliest_known:, matches: }`. Direct evidence is an `asserted` or `extracted` match with a known event time (`time_source` is not `inferred`); everything else is indirect. `established` is true only when there is direct evidence and no indirect match is earlier. Each entry is `{ node_id:, content:, epistemic_status:, confidence:, at:, time_source:, evidence: }`.
+
+#### Example
+
+```ruby
+seen  = htm.remember("Alice moved to Berlin", occurred_at: "2026-03-01")
+guess = htm.remember("Alice was in Berlin by then", status: :inferred, evidence: [seen], occurred_at: "2026-01-01")
+
+htm.first_mention("Berlin").values_at(:established, :earliest_known)
+# => [false, 2026-01-01 00:00:00]
 ```
 
 ---

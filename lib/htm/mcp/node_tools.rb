@@ -238,6 +238,51 @@ class HTM
       end
     end
 
+    # Tool: Confirm a memory
+    class ConfirmTool < Tool
+      description "Confirm a memory: upgrade an inferred memory or hypothesis (or an extracted fact) to asserted " \
+                  "on the strength of evidence memories. Each is linked as confirming it, keeping its prior status."
+
+      arguments do
+        required(:node_id).filled(:integer).description("The memory to confirm")
+        required(:evidence).array(:integer).description("IDs of the memories that confirm it (at least one)")
+        optional(:reason).filled(:string).description("Why the evidence settles it")
+        optional(:confidence).filled(:float).description("Its new confidence, 0.0-1.0")
+      end
+
+      def call(node_id:, evidence:, reason: nil, confidence: nil)
+        log_info "ConfirmTool called: node_id=#{node_id}, evidence=#{evidence.inspect}"
+
+        guarded { success(**session_htm.confirm(node_id, evidence:, reason:, confidence:)) }
+      end
+    end
+
+    # Tool: When was something first mentioned?
+    class FirstMentionTool < Tool
+      read_only!
+      description "Find when something was first mentioned and whether memory can establish it. Direct evidence " \
+                  "is a memory stated or extracted from a source with a known event time; inferred memories, " \
+                  "hypotheses and dates read from text are indirect. established is false when indirect evidence " \
+                  "points earlier than the earliest direct match; those matches are listed in earlier_indirect."
+
+      arguments do
+        required(:query).filled(:string).description("What was mentioned")
+        optional(:strategy).filled(:string).description("Search strategy: 'vector', 'fulltext' (default) or 'hybrid'")
+        optional(:limit).filled(:integer).description("Matches to judge (default: 50)")
+        optional(:timeframe).filled(:string).description("Only memories from this time (as for recall)")
+      end
+
+      def call(query:, strategy: 'fulltext', limit: 50, timeframe: nil)
+        log_info "FirstMentionTool called: query=#{query.inspect}, strategy=#{strategy}"
+
+        guarded do
+          answer = session_htm.first_mention(query, strategy: strategy.to_sym, limit:,
+                                                    timeframe: timeframe_input(timeframe))
+          success(**first_mention_view(answer))
+        end
+      end
+    end
+
     # Tool: Extract atomic propositions from text
     class ExtractPropositionsTool < Tool
       description "Break text into atomic, self-contained factual propositions using the configured LLM. " \
@@ -261,7 +306,7 @@ class HTM
 
       private
 
-      def store(proposition) = session_htm.remember(proposition, metadata: { is_proposition: true })
+      def store(proposition) = session_htm.remember(proposition, status: :extracted)
     end
 
     # Tool: List the robots sharing memory
@@ -296,6 +341,8 @@ class HTM
       UntagNodeTool,
       RelatedNodesTool,
       TimelineTool,
+      ConfirmTool,
+      FirstMentionTool,
       ExtractPropositionsTool,
       ListRobotsTool
     ].freeze

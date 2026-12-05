@@ -2,7 +2,7 @@
 
 Core memory storage for conversation messages and context
 
-**Kind:** table · **Primary key:** id · **Rows:** ~9,082 (estimate) · **Size:** 174.5 MB
+**Kind:** table · **Primary key:** id · **Rows:** ~9,082 (estimate) · **Size:** 175.9 MB
 
 ## Relations
 
@@ -46,6 +46,8 @@ Solid edges are database foreign keys; dashed edges are polymorphic associations
 | valid_from          | timestamp with time zone | YES  |                                   |                   | When the state became true; NULL means from occurred_at                                                |
 | valid_until         | timestamp with time zone | YES  |                                   |                   | When the state stopped being true (superseded); NULL means still true                                  |
 | time_source         | text                     | NO   | recorded                          |                   | Origin of occurred_at: recorded, stated, inferred, derived, frontmatter, file                          |
+| epistemic_status    | text                     | NO   | asserted                          |                   | How the content is known: asserted, extracted, inferred or hypothesis                                  |
+| confidence          | real                     | YES  |                                   |                   | Optional confidence in the content, 0.0 to 1.0 (NULL when unrated)                                     |
 
 ## Indexes
 
@@ -60,6 +62,7 @@ Solid edges are database foreign keys; dashed edges are polymorphic associations
 | idx_nodes_created_at             | created_at                                 |        | btree |                                                      |
 | idx_nodes_deleted_at             | deleted_at                                 |        | btree |                                                      |
 | idx_nodes_embedding              | embedding                                  |        | hnsw  |                                                      |
+| idx_nodes_epistemic_status       | epistemic_status                           |        | btree |                                                      |
 | idx_nodes_last_accessed          | last_accessed                              |        | btree |                                                      |
 | idx_nodes_metadata               | metadata                                   |        | gin   |                                                      |
 | idx_nodes_not_deleted_created_at | created_at                                 |        | btree | `(deleted_at IS NULL)`                               |
@@ -88,12 +91,14 @@ Solid edges are database foreign keys; dashed edges are polymorphic associations
 
 ## Check Constraints
 
-| Name                      | Expression                                                                                                                          |
-| ------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
-| check_embedding_dimension | `embedding_dimension IS NULL OR embedding_dimension > 0 AND embedding_dimension <= 2000`                                            |
-| chk_nodes_time_source     | `time_source = ANY (ARRAY['recorded'::text, 'stated'::text, 'inferred'::text, 'derived'::text, 'frontmatter'::text, 'file'::text])` |
-| chk_nodes_valid_span      | `valid_until IS NULL OR valid_until >= COALESCE(valid_from, occurred_at)`                                                           |
-| chk_nodes_occurred_span   | `occurred_until IS NULL OR occurred_until >= occurred_at`                                                                           |
+| Name                       | Expression                                                                                                                          |
+| -------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
+| check_embedding_dimension  | `embedding_dimension IS NULL OR embedding_dimension > 0 AND embedding_dimension <= 2000`                                            |
+| chk_nodes_time_source      | `time_source = ANY (ARRAY['recorded'::text, 'stated'::text, 'inferred'::text, 'derived'::text, 'frontmatter'::text, 'file'::text])` |
+| chk_nodes_valid_span       | `valid_until IS NULL OR valid_until >= COALESCE(valid_from, occurred_at)`                                                           |
+| chk_nodes_occurred_span    | `occurred_until IS NULL OR occurred_until >= occurred_at`                                                                           |
+| chk_nodes_epistemic_status | `epistemic_status = ANY (ARRAY['asserted'::text, 'extracted'::text, 'inferred'::text, 'hypothesis'::text])`                         |
+| chk_nodes_confidence       | `confidence IS NULL OR confidence >= 0::double precision AND confidence <= 1::double precision`                                     |
 
 ## Triggers
 
@@ -110,5 +115,6 @@ Solid edges are database foreign keys; dashed edges are polymorphic associations
 | 00011   | [strip_frontmatter_from_chunks](../../db/migrate/00011_strip_frontmatter_from_chunks.rb)   | `UPDATE (SQL)`                                                                                                                                                                                                                                                                   |
 | 00012   | [add_event_time_to_nodes](../../db/migrate/00012_add_event_time_to_nodes.rb)               | `add_index occurred_at`, `add_index valid_until`, `ALTER TABLE (SQL)`                                                                                                                                                                                                            |
 | 00013   | [create_node_links](../../db/migrate/00013_create_node_links.rb)                           | `UPDATE (SQL)`                                                                                                                                                                                                                                                                   |
+| 00014   | [add_epistemic_status](../../db/migrate/00014_add_epistemic_status.rb)                     | `add_index epistemic_status`, `UPDATE (SQL)`                                                                                                                                                                                                                                     |
 
 [Back to the index](INDEX.md)

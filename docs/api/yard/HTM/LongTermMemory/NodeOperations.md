@@ -18,7 +18,7 @@ Give the rows string keys and record an access for each one
 - **`@param`** `rows` [Array<Hash>] search result rows with an :id or 'id' key
 - **`@return`** [Array<Hash>] the rows with string keys
 
-### `add(content:, robot_id:, token_count: 0, embedding: nil, metadata: {}, event_time: {})` <a id="method-i-add"></a> <a id="add-instance_method"></a>
+### `add(content:, robot_id:, token_count: 0, embedding: nil, metadata: {}, event_time: {}, epistemic_status: 'asserted', confidence: nil)` <a id="method-i-add"></a> <a id="add-instance_method"></a>
 Add a node to long-term memory (with deduplication)
 
 If an active node holds the same content (by content_hash), links the robot to
@@ -33,6 +33,9 @@ again creates a new node (A, not A, A).
 - **`@param`** `event_time` [Hash] event-time columns for a new node (occurred_at:,
 occurred_until:, valid_from:, valid_until:, time_source:; see
 HTM::EventTime.for_content). Ignored when the content is already stored.
+- **`@param`** `epistemic_status` [String] how the content is known (HTM::Epistemics::STATUSES);
+ignored when the content is already stored
+- **`@param`** `confidence` [Float, nil] confidence from 0 to 1; ignored when already stored
 - **`@raise`** [ArgumentError] If metadata is not a Hash
 - **`@return`** [Hash] { node_id:, is_new:, robot_node: }
 

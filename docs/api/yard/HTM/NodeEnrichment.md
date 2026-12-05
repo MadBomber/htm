@@ -16,10 +16,11 @@ Links manual tags to a node that already existed
 - **`@param`** `tags` [Array<String>] Manual tags
 - **`@return`** [void]
 
-### `enrich_new(tags:, metadata:)` <a id="method-i-enrich_new"></a> <a id="enrich_new-instance_method"></a>
+### `enrich_new(tags:, status: 'asserted')` <a id="method-i-enrich_new"></a> <a id="enrich_new-instance_method"></a>
 Enrichment for a newly created node
 - **`@param`** `tags` [Array<String>] Manual tags to link now
-- **`@param`** `metadata` [Hash] Node metadata; proposition nodes get no proposition job
+- **`@param`** `status` [String] the node's epistemic status; extracted nodes
+(propositions, file chunks) get no proposition job
 - **`@return`** [void]
 
 ### `initialize(node_id, robot_id:)` <a id="method-i-initialize"></a> <a id="initialize-instance_method"></a>

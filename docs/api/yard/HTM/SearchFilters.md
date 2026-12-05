@@ -18,6 +18,9 @@ Time axes:
 as_of keeps only nodes whose state was true at that moment:
 COALESCE(valid_from, occurred_at) <= as_of, and valid_until NULL or later.
 
+statuses keeps only nodes with one of those epistemic statuses; min_confidence
+keeps nodes rated at least that confident (an unrated node counts as 1.0).
+
 **`@example`**
 ```ruby
 filters = HTM::SearchFilters.build(timeframe: range, as_of: Time.utc(2026, 3, 1))
@@ -33,6 +36,14 @@ Returns the value of attribute as_of
 Returns the value of attribute metadata
 - **`@return`** [Object] the current value of metadata
 
+### `min_confidence` [R] <a id="attribute-i-min_confidence"></a> <a id="min_confidence-instance_method"></a>
+Returns the value of attribute min_confidence
+- **`@return`** [Object] the current value of min_confidence
+
+### `statuses` [R] <a id="attribute-i-statuses"></a> <a id="statuses-instance_method"></a>
+Returns the value of attribute statuses
+- **`@return`** [Object] the current value of statuses
+
 ### `time_axis` [R] <a id="attribute-i-time_axis"></a> <a id="time_axis-instance_method"></a>
 Returns the value of attribute time_axis
 - **`@return`** [Object] the current value of time_axis
@@ -42,11 +53,13 @@ Returns the value of attribute timeframe
 - **`@return`** [Object] the current value of timeframe
 
 ## Public Class Methods
-### `build(timeframe: nil, metadata: {}, time_axis: :event, as_of: nil)` <a id="method-c-build"></a> <a id="build-class_method"></a>
+### `build(timeframe: nil, metadata: {}, time_axis: :event, as_of: nil, statuses: nil, min_confidence: nil)` <a id="method-c-build"></a> <a id="build-class_method"></a>
 - **`@param`** `timeframe` [nil, Range, Array<Range>] normalized time range(s)
 - **`@param`** `metadata` [Hash, nil] metadata the node must contain
 - **`@param`** `time_axis` [Symbol, String] :event or :recorded
 - **`@param`** `as_of` [Time, nil] moment the node's state must have been valid
+- **`@param`** `statuses` [Array<String>, nil] epistemic statuses to keep (nil keeps all)
+- **`@param`** `min_confidence` [Float, nil] lowest confidence to keep
 - **`@raise`** [ArgumentError] for an unknown time axis
 - **`@return`** [SearchFilters]
 

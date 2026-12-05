@@ -56,11 +56,12 @@ a Hash of context key => value
 - **`@return`** [SimpleFlow::Result] result with every value added to its context
 
 ## Public Instance Methods
-### `call(content:, tags: [], metadata: {})` <a id="method-i-call"></a> <a id="call-instance_method"></a>
+### `call(content:, tags: [], metadata: {}, status: 'asserted')` <a id="method-i-call"></a> <a id="call-instance_method"></a>
 Execute the remember workflow
 - **`@param`** `content` [String] Content to remember
 - **`@param`** `tags` [Array<String>] Manual tags to assign
 - **`@param`** `metadata` [Hash] Metadata for the node
+- **`@param`** `status` [String, Symbol] epistemic status of a new node (HTM::Epistemics::STATUSES)
 - **`@raise`** [HTM::Error]
 - **`@return`** [Integer] Node ID of the created memory
 

@@ -89,7 +89,22 @@ class HTM
           transition = transition.to_s.strip.downcase
           transition = nil unless HTM::Models::NodeLink::TRANSITIONS.include?(transition)
           decide(:supersede_node) do
-            Actions.supersede_node(stale_id:, current_id:, reason:, transition:, robot_id: team.htm.robot_id)
+            Actions.supersede_node(stale_id:, current_id:, reason:, transition:, robot_id: team.htm.robot_id,
+                                   allow_weaker: false)
+          end
+        end
+      end
+
+      # The contradiction detector's tool for a conflict it cannot settle
+      class RecordConflict < Base
+        description 'Record that two memories conflict when neither can retire the other: both are stated ' \
+                    'directly and neither is clearly newer, or the newer one is only inferred. Both are kept.'
+        parameter :node_ids, type: 'string', description: 'Comma-separated ids of the two conflicting memories'
+        parameter :reason, type: 'string', description: 'What they disagree about'
+
+        def execute(node_ids:, reason:)
+          decide(:record_conflict) do
+            Actions.record_conflict(node_ids: Tools.ids(node_ids), reason:, robot_id: team.htm.robot_id)
           end
         end
       end
@@ -99,9 +114,13 @@ class HTM
         description 'Replace old, rarely used memories with one digest that keeps every fact worth keeping.'
         parameter :node_ids, type: 'string', description: 'Comma-separated ids of the memories the digest replaces'
         parameter :summary, type: 'string', description: 'The digest: every durable fact from those memories, stated plainly'
+        parameter :confidence, type: 'number', required: false,
+                               description: 'How sure you are the digest is faithful to the memories, 0 to 1'
 
-        def execute(node_ids:, summary:)
-          decide(:archive_nodes) { Actions.archive_nodes(htm: team.htm, node_ids: Tools.ids(node_ids), summary: summary) }
+        def execute(node_ids:, summary:, confidence: nil)
+          decide(:archive_nodes) do
+            Actions.archive_nodes(htm: team.htm, node_ids: Tools.ids(node_ids), summary:, confidence:)
+          end
         end
       end
     end

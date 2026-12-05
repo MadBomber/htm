@@ -82,6 +82,17 @@ class HTM
       # @return [String] an ISO8601 time as "YYYY-MM-DD HH:MM", or "-"
       def short_time(iso) = iso ? iso.to_s[0, 16].tr('T', ' ') : '-'
 
+      # "#12, #15"
+      def id_list(ids) = Array(ids).map { "##{it}" }.join(', ')
+
+      # How a memory is known, as printed: "stated", "inferred 0.60"; nil without a status
+      def knowledge(status, confidence)
+        return unless status
+
+        word = HTM::Epistemics::WORDS.fetch(status.to_s, status.to_s)
+        confidence ? Kernel.format('%<word>s %<confidence>.2f', word:, confidence:) : word
+      end
+
       # The memory commands' shared terminal: the robot's HTM, JSON or text
       # output, and how a node or result is printed
       class Base < Admin::Console
@@ -138,12 +149,16 @@ class HTM
           tags = entry[:tags]
           out.puts "    tags: #{tags.join(', ')}" if tags&.any?
           out.puts "    #{entry[:history_note]}" if entry[:history_note]
+          out.puts "    from: #{MemoryCommands.id_list(entry[:evidence])}" if entry[:evidence]&.any?
+          out.puts "    conflicts with: #{MemoryCommands.id_list(entry[:conflicts])}" if entry[:conflicts]&.any?
           out.puts content_lines(entry[:content])
         end
 
         def entry_heading(entry)
           scores = entry.slice(:score, :relevance, :weight, :remember_count).compact.map { |key, value| "#{key} #{value}" }
-          ["[#{entry[:id]}]", MemoryCommands.short_time(entry[:occurred_at] || entry[:created_at]), *scores].join('  ')
+          knowledge = MemoryCommands.knowledge(entry[:epistemic_status], entry[:confidence])
+          ["[#{entry[:id]}]", MemoryCommands.short_time(entry[:occurred_at] || entry[:created_at]), knowledge, *scores]
+            .compact.join('  ')
         end
 
         def content_lines(content)

@@ -185,6 +185,7 @@ nav:
           - File Loading: guides/file-loading.md
           - Event Time: guides/event-time.md
           - Memory Timelines: guides/timeline.md
+          - Epistemic Status: guides/epistemic-status.md
           - Telemetry: guides/telemetry.md
           - Search Strategies: guides/search-strategies.md
           - Robot Teams: guides/robot-teams.md

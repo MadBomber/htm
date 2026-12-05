@@ -25,8 +25,15 @@ Characters of content a result shows unless --full
 - **`@raise`** [ArgumentError] for an unparseable +before+
 - **`@return`** [Time] the purge cutoff: +before+ (ISO8601) when given, else +days+ ago
 
+### `id_list(ids)` <a id="method-c-id_list"></a> <a id="id_list-class_method"></a>
+"#12, #15"
+
 ### `json_value(text)` <a id="method-c-json_value"></a> <a id="json_value-class_method"></a>
 Not documented.
+
+### `knowledge(status, confidence)` <a id="method-c-knowledge"></a> <a id="knowledge-class_method"></a>
+How a memory is known, as printed: "stated", "inferred 0.60"; nil without a
+status
 
 ### `log_to_stderr!(level = Logger::WARN)` <a id="method-c-log_to_stderr-21"></a> <a id="log_to_stderr!-class_method"></a>
 Send HTM's and RubyLLM's logging to $stderr so it never mixes with a command's

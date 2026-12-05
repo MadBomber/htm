@@ -183,6 +183,7 @@ class HTM
     def state_entry(node, retired_by)
       {
         type: 'state', node_id: node.id, content: node.content, status: status(node, retired_by),
+        epistemic_status: node.epistemic_status, confidence: node.confidence,
         at: node.valid_from || node.occurred_at, valid_from: node.valid_from, valid_until: node.valid_until,
         occurred_at: node.occurred_at, recorded_at: node.created_at, deleted_at: node.deleted_at
       }

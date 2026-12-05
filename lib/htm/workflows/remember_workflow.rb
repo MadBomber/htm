@@ -23,7 +23,7 @@ class HTM
     class RememberWorkflow
       # What the steps after save_node know about the node being remembered
       NodeState = Data.define(:htm, :node_id, :is_new, :token_count, :robot_node,
-                              :content, :tags, :metadata, :robot_id)
+                              :content, :tags, :metadata, :status, :robot_id)
 
       # A remembered node and the enrichment steps it goes through
       class NodeState
@@ -36,7 +36,7 @@ class HTM
           node_id, is_new, token_count, robot_node = result.context.values_at(*CONTEXT_KEYS)
           new(htm: value[:htm], node_id:, is_new:, token_count:, robot_node:,
               content: value[:content], tags: value[:tags] || [], metadata: value[:metadata] || {},
-              robot_id: value[:robot_id])
+              status: value[:status] || 'asserted', robot_id: value[:robot_id])
         end
 
         # Generate the embedding of a new node
@@ -54,9 +54,9 @@ class HTM
         end
 
         # Extract propositions from a new node, when enabled and the node is
-        # not itself a proposition
+        # not itself extracted (a proposition or file chunk)
         def generate_propositions
-          return unless is_new && HTM.config.extract_propositions && !metadata[:is_proposition]
+          return unless is_new && HTM.config.extract_propositions && status.to_s != 'extracted'
 
           perform(HTM::Jobs::GeneratePropositionsJob, 'Proposition extraction', node_id:, robot_id:)
         end
@@ -161,10 +161,12 @@ class HTM
       # @param content [String] Content to remember
       # @param tags [Array<String>] Manual tags to assign
       # @param metadata [Hash] Metadata for the node
+      # @param status [String, Symbol] epistemic status of a new node (HTM::Epistemics::STATUSES)
       # @return [Integer] Node ID of the created memory
       #
-      def call(content:, tags: [], metadata: {})
-        initial_data = { content:, tags:, metadata:, robot_id: @htm.robot_id, htm: @htm }
+      def call(content:, tags: [], metadata: {}, status: 'asserted')
+        initial_data = { content:, tags:, metadata:, status: HTM::Epistemics.status!(status), robot_id: @htm.robot_id,
+                         htm: @htm }
 
         result = @pipeline.call_parallel(SimpleFlow::Result.new(initial_data))
         return result.context[:node_id] if result.continue?
@@ -204,9 +206,10 @@ class HTM
       #
       # @return [Hash] context for later steps: :node_id, :is_new, :token_count, :robot_node
       #
-      def store(content:, robot_id:, metadata:, **)
+      def store(content:, robot_id:, metadata:, status:, **)
         token_count = HTM.count_tokens(content)
-        saved = @htm.long_term_memory.add(content:, token_count:, robot_id:, embedding: nil, metadata:)
+        saved = @htm.long_term_memory.add(content:, token_count:, robot_id:, embedding: nil, metadata:,
+                                          epistemic_status: status)
         node_id, is_new, robot_node = saved.values_at(:node_id, :is_new, :robot_node)
         HTM.logger.info "RememberWorkflow: Node #{node_id} saved (new: #{is_new})"
         { node_id:, is_new:, token_count:, robot_node: }

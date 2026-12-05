@@ -13,7 +13,7 @@ reading its live database and its ActiveRecord models.
 
 | Database | Adapter    | Server Version  | Location        | Schema Version | Tables | Views | Models |
 | -------- | ---------- | --------------- | --------------- | -------------- | ------ | ----- | ------ |
-| primary  | PostgreSQL | 18.7 (Homebrew) | htm_development | 13             | 9      | 0     | 0      |
+| primary  | PostgreSQL | 18.7 (Homebrew) | htm_development | 14             | 9      | 0     | 0      |
 
 ## Database Tables
 
@@ -22,10 +22,10 @@ reading its live database and its ActiveRecord models.
 | Table                                       | Kind  | Models | Rows     | Size     | Description                                                                            |
 | ------------------------------------------- | ----- | ------ | -------- | -------- | -------------------------------------------------------------------------------------- |
 | [file_sources](file_sources.md)             | table |        | ~1       | 120.0 KB | Source file metadata for loaded documents                                              |
-| [node_links](node_links.md)                 | table |        | ~7,223   | 1.3 MB   | How nodes replace, absorb and derive from one another: the history behind HTM#timeline |
+| [node_links](node_links.md)                 | table |        | ~7,223   | 2.7 MB   | How nodes replace, absorb and derive from one another: the history behind HTM#timeline |
 | [node_relationships](node_relationships.md) | table |        | ~369,982 | 93.2 MB  | Weighted directed edges between nodes for graph traversal                              |
 | [node_tags](node_tags.md)                   | table |        | ~25,866  | 6.3 MB   | Join table connecting nodes to tags (many-to-many)                                     |
-| [nodes](nodes.md)                           | table |        | ~9,082   | 174.5 MB | Core memory storage for conversation messages and context                              |
+| [nodes](nodes.md)                           | table |        | ~9,082   | 175.9 MB | Core memory storage for conversation messages and context                              |
 | [robot_nodes](robot_nodes.md)               | table |        | ~8,937   | 2.8 MB   | Join table connecting robots to nodes (many-to-many)                                   |
 | [robots](robots.md)                         | table |        | ~322     | 136.0 KB | Registry of all LLM robots using the HTM system                                        |
 | [schema_migrations](schema_migrations.md)   | table |        |          | 32.0 KB  |                                                                                        |
@@ -41,6 +41,7 @@ Each table name links to that table's page.
 | ------------------- | ------------------------------------------- | ------------------------ | ---- | -------------------------------------------------------------------------------------------------------- |
 | access_count        | [nodes](nodes.md)                           | integer                  | NO   | Number of times this node has been accessed/retrieved                                                    |
 | chunk_position      | [nodes](nodes.md)                           | integer                  | YES  | Position within source file (0-indexed)                                                                  |
+| confidence          | [nodes](nodes.md)                           | real                     | YES  | Optional confidence in the content, 0.0 to 1.0 (NULL when unrated)                                       |
 | content             | [nodes](nodes.md)                           | text                     | NO   | The conversation message/utterance content                                                               |
 | content_hash        | [nodes](nodes.md)                           | character varying(64)    | YES  | SHA-256 hash of content for deduplication                                                                |
 | created_at          | [file_sources](file_sources.md)             | timestamp with time zone | YES  |                                                                                                          |
@@ -57,6 +58,7 @@ Each table name links to that table's page.
 | deleted_at          | [tags](tags.md)                             | timestamp with time zone | YES  | Soft delete timestamp                                                                                    |
 | embedding           | [nodes](nodes.md)                           | sparsevec(2000)          | YES  | Sparse vector embedding (sparsevec, 2000 dimensions, at most 1000 non-zero values) for semantic search   |
 | embedding_dimension | [nodes](nodes.md)                           | integer                  | YES  | Actual number of dimensions used in the embedding vector (max 2000)                                      |
+| epistemic_status    | [nodes](nodes.md)                           | text                     | NO   | How the content is known: asserted, extracted, inferred or hypothesis                                    |
 | file_hash           | [file_sources](file_sources.md)             | character varying(64)    | YES  | SHA-256 hash of file content                                                                             |
 | file_path           | [file_sources](file_sources.md)             | text                     | NO   | Absolute path to source file                                                                             |
 | file_size           | [file_sources](file_sources.md)             | integer                  | YES  | File size in bytes                                                                                       |
@@ -71,7 +73,7 @@ Each table name links to that table's page.
 | id                  | [robot_nodes](robot_nodes.md)               | bigint                   | NO   |                                                                                                          |
 | id                  | [robots](robots.md)                         | bigint                   | NO   |                                                                                                          |
 | id                  | [tags](tags.md)                             | bigint                   | NO   |                                                                                                          |
-| kind                | [node_links](node_links.md)                 | text                     | NO   | supersedes, merged_into, archived_into, derived_from or refers_to                                        |
+| kind                | [node_links](node_links.md)                 | text                     | NO   | supersedes, merged_into, archived_into, derived_from, refers_to, confirms or contradicts                 |
 | last_accessed       | [nodes](nodes.md)                           | timestamp with time zone | YES  | When this memory was last accessed                                                                       |
 | last_active         | [robots](robots.md)                         | timestamp with time zone | YES  | Last time the robot accessed the system                                                                  |
 | last_remembered_at  | [robot_nodes](robot_nodes.md)               | timestamp with time zone | YES  | When this robot last tried to remember this content                                                      |
@@ -85,6 +87,8 @@ Each table name links to that table's page.
 | occurred_at         | [nodes](nodes.md)                           | timestamp with time zone | NO   | Event time: when it happened (start of the span for digests and merges); defaults to created_at          |
 | occurred_until      | [nodes](nodes.md)                           | timestamp with time zone | YES  | End of the event span (digests, merged nodes); NULL for a single moment                                  |
 | origin              | [node_relationships](node_relationships.md) | text                     | NO   | How created: tag_cooccurrence, tag_hierarchy, explicit                                                   |
+| prior_status        | [node_links](node_links.md)                 | text                     | YES  | For confirms: the node's epistemic_status before it was confirmed                                        |
+| process             | [node_links](node_links.md)                 | text                     | YES  | What made the link: caller, proposition_job, archivist, consolidator, contradiction_detector             |
 | reason              | [node_links](node_links.md)                 | text                     | YES  | Why the change was made                                                                                  |
 | rel_type            | [node_relationships](node_relationships.md) | text                     | NO   | Semantic label: related_to, supports, contradicts, derived_from                                          |
 | remember_count      | [robot_nodes](robot_nodes.md)               | integer                  | NO   | Number of times this robot has tried to remember this content                                            |

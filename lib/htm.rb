@@ -4,6 +4,7 @@ require_relative "htm/version"
 require_relative "htm/errors"
 require_relative "htm/config"
 require_relative "htm/event_time"
+require_relative "htm/epistemics"
 require_relative "htm/search_filters"
 require_relative "htm/circuit_breaker"
 require_relative "htm/sequel_config"
@@ -133,9 +134,15 @@ class HTM
   #   transaction as the new node.
   # @param reason [String, nil] Why the superseded memories are wrong now
   # @param transition [String, Symbol, nil] Kind of change: removed, restored or changed
+  # @param status [String, Symbol] How the content is known: asserted (default), extracted,
+  #   inferred or hypothesis. Applies to a new node only.
+  # @param confidence [Float, nil] Confidence in the content, 0.0 to 1.0. Applies to a new node only.
+  # @param evidence [Integer, Array<Integer>, nil] Node(s) the content rests on; each is linked
+  #   derived_from (also when the content was already stored)
   # @return [Integer] Database ID of the memory node
-  # @raise [ValidationError] If content is nil, empty, or exceeds maximum size, or a
-  #   superseded id is not an active node
+  # @raise [ValidationError] If content is nil, empty, or exceeds maximum size, a
+  #   superseded id is not an active node, an evidence id is unknown, or the status
+  #   or confidence is invalid
   #
   # @example Remember with source
   #   node_id = htm.remember("PostgreSQL is great for HTM")
@@ -154,8 +161,11 @@ class HTM
   #   htm.remember("The API rate limit is 500 req/min", supersedes: 42,
   #                reason: "limit lowered", transition: :changed)
   #
+  # @example Record a conclusion and what it rests on
+  #   htm.remember("Alice probably moved to Berlin", status: :inferred, confidence: 0.6, evidence: [12, 15])
+  #
   def remember(content, tags: [], metadata: {}, occurred_at: nil, occurred_until: nil, valid_from: nil, valid_until: nil,
-               supersedes: nil, reason: nil, transition: nil)
+               supersedes: nil, reason: nil, transition: nil, status: :asserted, confidence: nil, evidence: nil)
     content = InputValidator.remember_content!(content)
     InputValidator.tags!(tags)
     InputValidator.metadata!(metadata)
@@ -163,15 +173,20 @@ class HTM
       content, **InputValidator.event_times!(occurred_at:, occurred_until:, valid_from:, valid_until:)
     )
     change = supersede_change(supersedes, reason:, transition:)
+    knowledge = knowledge(status, confidence, evidence)
 
     token_count = HTM.count_tokens(content)
     result = HTM.db.transaction do
       @long_term_memory.add(
         content: content, token_count: token_count, robot_id: @robot_id,
-        embedding: nil, metadata: metadata, event_time:
-      ).tap { supersede_all(it[:node_id], change) }
+        embedding: nil, metadata: metadata, event_time:,
+        epistemic_status: knowledge[:status], confidence: knowledge[:confidence]
+      ).tap do |row|
+        supersede_all(row[:node_id], change)
+        HTM::Epistemics.record_evidence(row[:node_id], knowledge[:evidence], process: :caller, robot_id: @robot_id)
+      end
     end
-    enrich(result, tags:, metadata:, token_count:)
+    enrich(result, tags:, status: knowledge[:status], token_count:)
 
     node_id = result[:node_id]
     store_in_working_memory(node_id, content, token_count: token_count, robot_node: result[:robot_node])
@@ -200,7 +215,12 @@ class HTM
   #   memory happened, matching any overlap with its span) or :recorded (when HTM stored it)
   # @param as_of [Time, Date, String, nil] Only memories whose state was true at that moment
   #   (valid_from/occurred_at at or before it, valid_until after it or unset)
-  # @return [Array<String>, Array<Hash>] Content strings (raw: false) or full node hashes (raw: true)
+  # @param include_history [Boolean] Follow each match with the earlier states it replaced
+  # @param status [String, Symbol, Array, nil] Only memories with these epistemic statuses
+  #   (e.g. [:asserted, :extracted] for direct evidence only)
+  # @param min_confidence [Float, nil] Only memories at least this confident (unrated counts as 1.0)
+  # @return [Array<String>, Array<Hash>] Content strings (raw: false) or full node hashes (raw: true);
+  #   raw hashes include 'epistemic_status', 'confidence', 'evidence' and 'conflicts'
   # @raise [ValidationError] for an invalid option value
   #
   # @example Basic usage - no time filter (returns content strings)
@@ -227,19 +247,76 @@ class HTM
   #
   # @example Filter by metadata
   #   memories = htm.recall("preferences", metadata: { source: "user" })
-  #   memories = htm.recall("decisions", metadata: { confidence: 0.9, type: "architectural" })
+  #   memories = htm.recall("decisions", metadata: { type: "architectural" })
+  #
+  # @example Direct evidence only
+  #   htm.recall("Alice", status: %i[asserted extracted], min_confidence: 0.8)
   #
   def recall(topic, timeframe: nil, limit: 20, strategy: :fulltext, with_relevance: false,
-             query_tags: [], raw: false, metadata: {}, time_axis: :event, as_of: nil, include_history: false)
+             query_tags: [], raw: false, metadata: {}, time_axis: :event, as_of: nil, include_history: false,
+             status: nil, min_confidence: nil)
     query = HTM::RecallQuery.build(topic, timeframe:, limit:, strategy:, with_relevance:,
-                                          query_tags:, raw:, metadata:, time_axis:, as_of:, include_history:)
+                                          query_tags:, raw:, metadata:, time_axis:, as_of:, include_history:,
+                                          status:, min_confidence:)
     nodes = query.search(@long_term_memory)
 
     # Add to working memory (evict if needed); earlier states never go there
     nodes.each { add_to_working_memory(it) }
 
     update_robot_activity
-    query.present(query.with_history(nodes))
+    query.present(query.annotate(query.with_history(nodes)))
+  end
+
+  # Confirm a memory: upgrade it to asserted on the strength of other
+  # memories. Each evidence node gets a confirms link to it that keeps the
+  # status it had before.
+  #
+  # @param node_id [Integer] the active node to confirm
+  # @param evidence [Integer, Array<Integer>] nodes that confirm it (at least one)
+  # @param reason [String, nil] why the evidence settles it
+  # @param confidence [Float, nil] the node's new confidence (unchanged when nil)
+  # @return [Hash] { node_id:, epistemic_status:, prior_status:, confidence:, evidence: }
+  # @raise [ValidationError] without evidence, or for unknown evidence or a bad confidence
+  # @raise [NotFoundError] when the node is not active
+  #
+  # @example
+  #   htm.confirm(88, evidence: 91, reason: "Alice said so herself")
+  #
+  def confirm(node_id, evidence:, reason: nil, confidence: nil)
+    result = HTM::Epistemics.confirm(node_id, evidence:, reason:, confidence: HTM::Epistemics.confidence!(confidence),
+                                              robot_id: @robot_id)
+    @long_term_memory.clear_cache!
+    update_robot_activity
+    result
+  end
+
+  # When was something first mentioned, and can memory establish it?
+  #
+  # Searches for +topic+ and judges the matches: direct evidence is asserted
+  # or extracted with a known event time, everything else is indirect. The
+  # first mention is established only when no indirect evidence points
+  # earlier than the earliest direct match.
+  #
+  # @param topic [String] what to look for
+  # @param strategy [Symbol] search strategy (:fulltext, :vector, :hybrid)
+  # @param limit [Integer] matches to judge at most
+  # @param timeframe [Object, nil] optional time filter (as for recall)
+  # @return [Hash] { topic:, established:, earliest_direct:, earlier_indirect:, earliest_known:, matches: }
+  #   (see HTM::Epistemics.first_mention)
+  # @raise [ValidationError] for an empty topic or an invalid option
+  #
+  # @example
+  #   answer = htm.first_mention("Alice moved to Berlin")
+  #   answer[:established] ? answer[:earliest_direct][:at] : answer[:earlier_indirect]
+  #
+  def first_mention(topic, strategy: :fulltext, limit: 50, timeframe: nil)
+    text = topic.to_s.strip
+    raise ValidationError, "first_mention topic cannot be empty" if text.empty?
+
+    ids = HTM::RecallQuery.build(text, strategy:, limit:, timeframe:, raw: true)
+                          .search(@long_term_memory).map { it['id'].to_i }
+    update_robot_activity
+    { topic: text, **HTM::Epistemics.first_mention(HTM::Models::Node.where(Sequel[:nodes][:id] => ids).all) }
   end
 
   # The history of a memory: the states it went through and the changes
@@ -419,18 +496,30 @@ class HTM
 
   # Logs the outcome of LongTermMemory#add and starts enrichment: background
   # jobs for a new node, manual tags only for one that already existed
-  def enrich(result, tags:, metadata:, token_count:)
+  def enrich(result, tags:, status:, token_count:)
     node_id    = result[:node_id]
     enrichment = HTM::NodeEnrichment.new(node_id, robot_id: @robot_id)
 
     if result[:is_new]
       HTM.logger.info "Node #{node_id} created for robot #{@robot_name} (#{token_count} tokens)"
-      enrichment.enrich_new(tags:, metadata:)
+      enrichment.enrich_new(tags:, status:)
     else
       remember_count = result[:robot_node].remember_count
       HTM.logger.info "Node #{node_id} already exists, linked to robot #{@robot_name} (remember_count: #{remember_count})"
       enrichment.add_manual_tags(tags)
     end
+  end
+
+  # How remember's content is known
+  #
+  # @return [Hash] { status:, confidence:, evidence: }
+  # @raise [ValidationError] for an unknown status or evidence id, or a bad confidence
+  def knowledge(status, confidence, evidence)
+    ids = InputValidator.node_ids!(evidence, "evidence")
+    missing = ids - HTM::Models::Node.with_deleted.where(Sequel[:nodes][:id] => ids).select_map(Sequel[:nodes][:id])
+    raise ValidationError, "evidence: no node #{missing.join(', ')}" if missing.any?
+
+    { status: HTM::Epistemics.status!(status), confidence: HTM::Epistemics.confidence!(confidence), evidence: ids }
   end
 
   # What remember(supersedes:) retires and why

@@ -65,12 +65,21 @@ class HTM
         last_accessed:       node.last_accessed&.iso8601,
         deleted_at:          node.deleted_at&.iso8601,
         status:              node_status(node),
+        **knowledge(node),
         **embedding_state(node.embedding_dimension),
         proposition:         node.proposition?,
         source_id:           node.source_id,
         chunk_position:      node.chunk_position,
         links:               link_entries(node.id)
       }
+    end
+
+    # How a node is known: its epistemic status, confidence, the nodes it
+    # rests on (evidence) and the nodes it conflicts with
+    def knowledge(node)
+      id = node.id
+      { epistemic_status: node.epistemic_status, confidence: node.confidence,
+        evidence: HTM::Epistemics.evidence([id]).fetch(id, []), conflicts: HTM::Epistemics.conflicts([id]).fetch(id, []) }
     end
 
     # current, superseded, merged, archived or deleted (see HTM::Timeline)
@@ -83,8 +92,17 @@ class HTM
     def link_entries(id)
       HTM::Models::NodeLink.touching([id]).order(:id).all.map do |link|
         { kind: link.kind, from: link.from_node_id, to: link.to_node_id, transition: link.transition,
-          reason: link.reason, robot_id: link.robot_id, created_at: link.created_at&.iso8601 }.compact
+          reason: link.reason, process: link.process, prior_status: link.prior_status, robot_id: link.robot_id,
+          created_at: link.created_at&.iso8601 }.compact
       end
+    end
+
+    # HTM#first_mention's answer with times as ISO8601 strings
+    def first_mention_view(answer)
+      iso = ->(entry) { entry&.transform_values { it.respond_to?(:iso8601) ? it.iso8601 : it } }
+      answer.merge(earliest_direct: iso.call(answer[:earliest_direct]),
+                   earlier_indirect: answer[:earlier_indirect].map(&iso),
+                   earliest_known: answer[:earliest_known]&.iso8601)
     end
 
     # HTM#timeline's histories with times as ISO8601 strings
@@ -139,20 +157,23 @@ class HTM
 
     # Keyword options for HTM#recall (raw rows); +filters+ are the optional
     # timeframe:, metadata:, query_tags:, with_relevance:, time_axis: (event
-    # or recorded), as_of: (ISO8601 or natural language) and include_history:
+    # or recorded), as_of: (ISO8601 or natural language), include_history:,
+    # status: (epistemic statuses) and min_confidence:
     def recall_options(limit:, strategy:, **filters)
       {
         limit:, strategy: strategy.to_s.to_sym, raw: true,
         timeframe: timeframe_input(filters[:timeframe]), metadata: filters.fetch(:metadata, nil) || {},
         query_tags: filters.fetch(:query_tags, nil) || [], with_relevance: filters[:with_relevance] == true,
         time_axis: filters.fetch(:time_axis, nil) || :event, as_of: filters[:as_of],
-        include_history: filters[:include_history] == true
+        include_history: filters[:include_history] == true, status: filters[:status],
+        min_confidence: filters[:min_confidence]
       }
     end
 
-    # Raw recall rows as result entries with tags and metadata; rows whose
-    # node is gone are dropped. Earlier states from include_history keep
-    # their status and history note.
+    # Raw recall rows as result entries with tags, metadata and how each is
+    # known (epistemic_status, confidence, evidence); rows whose node is gone
+    # are dropped. Earlier states from include_history keep their status and
+    # history note.
     def recall_entries(rows)
       nodes = HTM::Models::Node.with_deleted.where(id: rows.map { it['id'] }).eager(:tags).all.to_h { [it.id, it] }
       rows.filter_map do |row|
@@ -168,7 +189,11 @@ class HTM
           score:          recall_score(row),
           relevance:      row['relevance']&.to_f&.round(4),
           status:         row['status'],
-          history_note:   row['history_note']
+          history_note:   row['history_note'],
+          epistemic_status: node.epistemic_status,
+          confidence:     node.confidence,
+          evidence:       row['evidence'] || [],
+          conflicts:      row['conflicts'] || []
         }.compact
       end
     end

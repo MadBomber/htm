@@ -4,7 +4,7 @@
 | --- | --- |
 | **Inherits** | Object |
 | **Includes** | [HTM::FileMemory](HTM/FileMemory.md) |
-| **Defined in** | lib/htm.rb, lib/htm/cli.rb, lib/htm/admin.rb, lib/htm/cli/db.rb, lib/htm/config.rb, lib/htm/errors.rb, lib/htm/robots.rb, lib/htm/railtie.rb, lib/htm/version.rb, lib/htm/cli/tags.rb, lib/htm/database.rb, lib/htm/mcp/tool.rb, lib/htm/tag_tree.rb, lib/htm/timeline.rb, lib/htm/cli/files.rb, lib/htm/cli/group.rb, lib/htm/mcp/tools.rb, lib/htm/migration.rb, lib/htm/node_view.rb, lib/htm/telemetry.rb, lib/htm/timeframe.rb, lib/htm/cli/enrich.rb, lib/htm/cli/memory.rb, lib/htm/cli/robots.rb, lib/htm/event_time.rb, lib/htm/mcp/server.rb, lib/htm/models/tag.rb, lib/htm/cli/support.rb, lib/htm/file_memory.rb, lib/htm/job_adapter.rb, lib/htm/models/node.rb, lib/htm/query_cache.rb, lib/htm/robot_group.rb, lib/htm/robots/team.rb, lib/htm/sql_builder.rb, lib/htm/tag_service.rb, lib/htm/models/robot.rb, lib/htm/robots/tools.rb, lib/htm/class_methods.rb, lib/htm/database_docs.rb, lib/htm/mcp/resources.rb, lib/htm/mcp/tag_tools.rb, lib/htm/observability.rb, lib/htm/sequel_config.rb, lib/htm/config/builder.rb, lib/htm/config/readers.rb, lib/htm/mcp/file_tools.rb, lib/htm/mcp/node_tools.rb, lib/htm/robots/actions.rb, lib/htm/search_filters.rb, lib/htm/startup_prompt.rb, lib/htm/working_memory.rb, lib/htm/admin/tag_graph.rb, lib/htm/admin/yard_docs.rb, lib/htm/circuit_breaker.rb, lib/htm/cli/config_file.rb, lib/htm/cli/environment.rb, lib/htm/config/coercion.rb, lib/htm/config/database.rb, lib/htm/input_validator.rb, lib/htm/mcp/group_tools.rb, lib/htm/models/node_tag.rb, lib/htm/node_enrichment.rb, lib/htm/request_options.rb, lib/htm/config/validator.rb, lib/htm/jobs/node_lookup.rb, lib/htm/long_term_memory.rb, lib/htm/mcp/tool_support.rb, lib/htm/models/node_link.rb, lib/htm/robots/neighbors.rb, lib/htm/embedding_service.rb, lib/htm/models/robot_node.rb, lib/htm/robots/supervisor.rb, lib/htm/admin/tag_commands.rb, lib/htm/cli/memory_command.rb, lib/htm/cli/working_memory.rb, lib/htm/loaders/chunk_sync.rb, lib/htm/models/file_source.rb, lib/htm/admin/file_commands.rb, lib/htm/jobs/llm_call_timer.rb, lib/htm/proposition_service.rb, lib/htm/timeframe_extractor.rb, lib/htm/cli/error_suggestion.rb, lib/htm/integrations/sinatra.rb, lib/htm/jobs/failure_logging.rb, lib/htm/mcp/robot_team_tools.rb, lib/htm/working_memory/entry.rb, lib/htm/working_memory/store.rb, lib/htm/admin/enrich_commands.rb, lib/htm/admin/memory_commands.rb, lib/htm/jobs/generate_tags_job.rb, lib/htm/robot_group/cache_sync.rb, lib/htm/robot_group/membership.rb, lib/htm/robots/teams/archivist.rb, lib/htm/working_memory_channel.rb, lib/htm/admin/database_commands.rb, lib/htm/loaders/markdown_loader.rb, lib/htm/config/ruby_llm_settings.rb, lib/htm/loaders/markdown_chunker.rb, lib/htm/models/node_relationship.rb, lib/htm/robots/teams/tag_curator.rb, lib/htm/robots/teams/consolidator.rb, lib/htm/admin/memory_commands/edit.rb, lib/htm/jobs/generate_embedding_job.rb, lib/htm/workflows/remember_workflow.rb, lib/htm/admin/memory_commands/search.rb, lib/htm/jobs/generate_propositions_job.rb, lib/htm/long_term_memory/hybrid_search.rb, lib/htm/long_term_memory/vector_search.rb, lib/htm/jobs/generate_relationships_job.rb, lib/htm/long_term_memory/tag_operations.rb, lib/htm/admin/memory_commands/tag_search.rb, lib/htm/long_term_memory/fulltext_search.rb, lib/htm/long_term_memory/node_operations.rb, lib/htm/long_term_memory/relevance_scorer.rb, lib/htm/long_term_memory/robot_operations.rb, lib/htm/robot_group/working_memory_ledger.rb, lib/htm/robots/teams/contradiction_detector.rb, lib/htm/admin/memory_commands/working_memory.rb |
+| **Defined in** | lib/htm.rb, lib/htm/cli.rb, lib/htm/admin.rb, lib/htm/cli/db.rb, lib/htm/config.rb, lib/htm/errors.rb, lib/htm/robots.rb, lib/htm/railtie.rb, lib/htm/version.rb, lib/htm/cli/tags.rb, lib/htm/database.rb, lib/htm/mcp/tool.rb, lib/htm/tag_tree.rb, lib/htm/timeline.rb, lib/htm/cli/files.rb, lib/htm/cli/group.rb, lib/htm/mcp/tools.rb, lib/htm/migration.rb, lib/htm/node_view.rb, lib/htm/telemetry.rb, lib/htm/timeframe.rb, lib/htm/cli/enrich.rb, lib/htm/cli/memory.rb, lib/htm/cli/robots.rb, lib/htm/epistemics.rb, lib/htm/event_time.rb, lib/htm/mcp/server.rb, lib/htm/models/tag.rb, lib/htm/cli/support.rb, lib/htm/file_memory.rb, lib/htm/job_adapter.rb, lib/htm/models/node.rb, lib/htm/query_cache.rb, lib/htm/robot_group.rb, lib/htm/robots/team.rb, lib/htm/sql_builder.rb, lib/htm/tag_service.rb, lib/htm/models/robot.rb, lib/htm/robots/tools.rb, lib/htm/class_methods.rb, lib/htm/database_docs.rb, lib/htm/mcp/resources.rb, lib/htm/mcp/tag_tools.rb, lib/htm/observability.rb, lib/htm/sequel_config.rb, lib/htm/config/builder.rb, lib/htm/config/readers.rb, lib/htm/mcp/file_tools.rb, lib/htm/mcp/node_tools.rb, lib/htm/robots/actions.rb, lib/htm/search_filters.rb, lib/htm/startup_prompt.rb, lib/htm/working_memory.rb, lib/htm/admin/tag_graph.rb, lib/htm/admin/yard_docs.rb, lib/htm/circuit_breaker.rb, lib/htm/cli/config_file.rb, lib/htm/cli/environment.rb, lib/htm/config/coercion.rb, lib/htm/config/database.rb, lib/htm/input_validator.rb, lib/htm/mcp/group_tools.rb, lib/htm/models/node_tag.rb, lib/htm/node_enrichment.rb, lib/htm/request_options.rb, lib/htm/config/validator.rb, lib/htm/jobs/node_lookup.rb, lib/htm/long_term_memory.rb, lib/htm/mcp/tool_support.rb, lib/htm/models/node_link.rb, lib/htm/robots/neighbors.rb, lib/htm/embedding_service.rb, lib/htm/models/robot_node.rb, lib/htm/robots/supervisor.rb, lib/htm/admin/tag_commands.rb, lib/htm/cli/memory_command.rb, lib/htm/cli/working_memory.rb, lib/htm/loaders/chunk_sync.rb, lib/htm/models/file_source.rb, lib/htm/admin/file_commands.rb, lib/htm/jobs/llm_call_timer.rb, lib/htm/proposition_service.rb, lib/htm/timeframe_extractor.rb, lib/htm/cli/error_suggestion.rb, lib/htm/integrations/sinatra.rb, lib/htm/jobs/failure_logging.rb, lib/htm/mcp/robot_team_tools.rb, lib/htm/working_memory/entry.rb, lib/htm/working_memory/store.rb, lib/htm/admin/enrich_commands.rb, lib/htm/admin/memory_commands.rb, lib/htm/jobs/generate_tags_job.rb, lib/htm/robot_group/cache_sync.rb, lib/htm/robot_group/membership.rb, lib/htm/robots/teams/archivist.rb, lib/htm/working_memory_channel.rb, lib/htm/admin/database_commands.rb, lib/htm/loaders/markdown_loader.rb, lib/htm/config/ruby_llm_settings.rb, lib/htm/loaders/markdown_chunker.rb, lib/htm/models/node_relationship.rb, lib/htm/robots/teams/tag_curator.rb, lib/htm/robots/teams/consolidator.rb, lib/htm/admin/memory_commands/edit.rb, lib/htm/jobs/generate_embedding_job.rb, lib/htm/workflows/remember_workflow.rb, lib/htm/admin/memory_commands/search.rb, lib/htm/jobs/generate_propositions_job.rb, lib/htm/long_term_memory/hybrid_search.rb, lib/htm/long_term_memory/vector_search.rb, lib/htm/jobs/generate_relationships_job.rb, lib/htm/long_term_memory/tag_operations.rb, lib/htm/admin/memory_commands/tag_search.rb, lib/htm/long_term_memory/fulltext_search.rb, lib/htm/long_term_memory/node_operations.rb, lib/htm/long_term_memory/relevance_scorer.rb, lib/htm/long_term_memory/robot_operations.rb, lib/htm/robot_group/working_memory_ledger.rb, lib/htm/robots/teams/contradiction_detector.rb, lib/htm/admin/memory_commands/working_memory.rb |
 
 HTM (Hierarchical Temporal Memory): memory management for LLM robots (see
 lib/htm.rb). This file adds its Sequel connection.
@@ -131,6 +131,44 @@ in-memory cache. Nodes remain in long-term memory.
 **`@example`**
 ```ruby
 htm.clear_working_memory  # => 5
+```
+
+### `confirm(node_id, evidence:, reason: nil, confidence: nil)` <a id="method-i-confirm"></a> <a id="confirm-instance_method"></a>
+Confirm a memory: upgrade it to asserted on the strength of other memories.
+Each evidence node gets a confirms link to it that keeps the status it had
+before.
+- **`@param`** `node_id` [Integer] the active node to confirm
+- **`@param`** `evidence` [Integer, Array<Integer>] nodes that confirm it (at least one)
+- **`@param`** `reason` [String, nil] why the evidence settles it
+- **`@param`** `confidence` [Float, nil] the node's new confidence (unchanged when nil)
+- **`@raise`** [ValidationError] without evidence, or for unknown evidence or a bad confidence
+- **`@raise`** [NotFoundError] when the node is not active
+- **`@return`** [Hash] { node_id:, epistemic_status:, prior_status:, confidence:, evidence: }
+
+**`@example`**
+```ruby
+htm.confirm(88, evidence: 91, reason: "Alice said so herself")
+```
+
+### `first_mention(topic, strategy: :fulltext, limit: 50, timeframe: nil)` <a id="method-i-first_mention"></a> <a id="first_mention-instance_method"></a>
+When was something first mentioned, and can memory establish it?
+
+Searches for `topic` and judges the matches: direct evidence is asserted or
+extracted with a known event time, everything else is indirect. The first
+mention is established only when no indirect evidence points earlier than the
+earliest direct match.
+- **`@param`** `topic` [String] what to look for
+- **`@param`** `strategy` [Symbol] search strategy (:fulltext, :vector, :hybrid)
+- **`@param`** `limit` [Integer] matches to judge at most
+- **`@param`** `timeframe` [Object, nil] optional time filter (as for recall)
+- **`@raise`** [ValidationError] for an empty topic or an invalid option
+- **`@return`** [Hash] { topic:, established:, earliest_direct:, earlier_indirect:, earliest_known:, matches: }
+(see HTM::Epistemics.first_mention)
+
+**`@example`**
+```ruby
+answer = htm.first_mention("Alice moved to Berlin")
+answer[:established] ? answer[:earliest_direct][:at] : answer[:earlier_indirect]
 ```
 
 ### `forget(node_id, soft: true, confirm: nil)` <a id="method-i-forget"></a> <a id="forget-instance_method"></a>
@@ -266,7 +304,7 @@ htm.purge_deleted(older_than: 30.days.ago, confirm: :confirmed)
 htm.purge_deleted(older_than: Time.new(2024, 1, 1), confirm: :confirmed)
 ```
 
-### `recall(topic, timeframe: nil, limit: 20, strategy: :fulltext, with_relevance: false, query_tags: [], raw: false, metadata: {}, time_axis: :event, as_of: nil, include_history: false)` <a id="method-i-recall"></a> <a id="recall-instance_method"></a>
+### `recall(topic, timeframe: nil, limit: 20, strategy: :fulltext, with_relevance: false, query_tags: [], raw: false, metadata: {}, time_axis: :event, as_of: nil, include_history: false, status: nil, min_confidence: nil)` <a id="method-i-recall"></a> <a id="recall-instance_method"></a>
 Recall memories from a timeframe and topic
 - **`@param`** `topic` [String] Topic to search for (required)
 - **`@param`** `timeframe` [nil, Range, Array<Range>, Date, DateTime, Time, String, Symbol] Time filter
@@ -287,8 +325,13 @@ Recall memories from a timeframe and topic
 memory happened, matching any overlap with its span) or :recorded (when HTM stored it)
 - **`@param`** `as_of` [Time, Date, String, nil] Only memories whose state was true at that moment
 (valid_from/occurred_at at or before it, valid_until after it or unset)
+- **`@param`** `include_history` [Boolean] Follow each match with the earlier states it replaced
+- **`@param`** `status` [String, Symbol, Array, nil] Only memories with these epistemic statuses
+(e.g. [:asserted, :extracted] for direct evidence only)
+- **`@param`** `min_confidence` [Float, nil] Only memories at least this confident (unrated counts as 1.0)
 - **`@raise`** [ValidationError] for an invalid option value
-- **`@return`** [Array<String>, Array<Hash>] Content strings (raw: false) or full node hashes (raw: true)
+- **`@return`** [Array<String>, Array<Hash>] Content strings (raw: false) or full node hashes (raw: true);
+raw hashes include 'epistemic_status', 'confidence', 'evidence' and 'conflicts'
 
 **@example Basic usage - no time filter (returns content strings)**
 ```ruby
@@ -327,10 +370,15 @@ htm.recall("deploys", timeframe: "last week", time_axis: :recorded)
 **@example Filter by metadata**
 ```ruby
 memories = htm.recall("preferences", metadata: { source: "user" })
-memories = htm.recall("decisions", metadata: { confidence: 0.9, type: "architectural" })
+memories = htm.recall("decisions", metadata: { type: "architectural" })
 ```
 
-### `remember(content, tags: [], metadata: {}, occurred_at: nil, occurred_until: nil, valid_from: nil, valid_until: nil, supersedes: nil, reason: nil, transition: nil)` <a id="method-i-remember"></a> <a id="remember-instance_method"></a>
+**@example Direct evidence only**
+```ruby
+htm.recall("Alice", status: %i[asserted extracted], min_confidence: 0.8)
+```
+
+### `remember(content, tags: [], metadata: {}, occurred_at: nil, occurred_until: nil, valid_from: nil, valid_until: nil, supersedes: nil, reason: nil, transition: nil, status: :asserted, confidence: nil, evidence: nil)` <a id="method-i-remember"></a> <a id="remember-instance_method"></a>
 Remember new information
 
 Stores content in long-term memory and adds it to working memory. Embeddings
@@ -351,8 +399,14 @@ is retired (soft-deleted, its validity closed) and linked in the timeline, in th
 transaction as the new node.
 - **`@param`** `reason` [String, nil] Why the superseded memories are wrong now
 - **`@param`** `transition` [String, Symbol, nil] Kind of change: removed, restored or changed
-- **`@raise`** [ValidationError] If content is nil, empty, or exceeds maximum size, or a
-superseded id is not an active node
+- **`@param`** `status` [String, Symbol] How the content is known: asserted (default), extracted,
+inferred or hypothesis. Applies to a new node only.
+- **`@param`** `confidence` [Float, nil] Confidence in the content, 0.0 to 1.0. Applies to a new node only.
+- **`@param`** `evidence` [Integer, Array<Integer>, nil] Node(s) the content rests on; each is linked
+derived_from (also when the content was already stored)
+- **`@raise`** [ValidationError] If content is nil, empty, or exceeds maximum size, a
+superseded id is not an active node, an evidence id is unknown, or the status
+or confidence is invalid
 - **`@return`** [Integer] Database ID of the memory node
 
 **@example Remember with source**
@@ -380,6 +434,11 @@ htm.remember("Alice moved to Berlin", valid_from: "2025-06-01")
 ```ruby
 htm.remember("The API rate limit is 500 req/min", supersedes: 42,
              reason: "limit lowered", transition: :changed)
+```
+
+**@example Record a conclusion and what it rests on**
+```ruby
+htm.remember("Alice probably moved to Berlin", status: :inferred, confidence: 0.6, evidence: [12, 15])
 ```
 
 ### `restore(node_id)` <a id="method-i-restore"></a> <a id="restore-instance_method"></a>
