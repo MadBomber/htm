@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- `examples/00_lms_setup.rb`: starts the LM Studio server, downloads the models HTM is configured to use and loads them all, so concurrent background jobs no longer unload each other's model. The setup docs no longer call `lms load` optional.
+
 ### Removed
 - **`LongTermMemory#ontology_structure`**, which queried an `ontology_structure` view no migration creates and so always raised. `htm db drop` no longer drops that view, `topic_relationships` view or `extract_ontology_topics()`, none of which exist. Use `htm tags tree` (`HTM::Models::Tag.tree_string`) for the hierarchy.
 

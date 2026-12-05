@@ -35,12 +35,20 @@ asgard examples status
 2. **LM Studio** (default local LLM provider, `:lms`):
    ```bash
    # Install LM Studio from https://lmstudio.ai (it ships the `lms` CLI)
-   lms server start                      # serves http://localhost:1234/v1
-   lms get nomic-embed-text-v1.5         # For embeddings
-   lms get google/gemma-3-4b             # For tag extraction
+   ruby examples/00_lms_setup.rb         # start the server, download and load HTM's models
    ```
 
-   LM Studio loads models on the first request, so `lms load` is optional.
+   The script reads the models from HTM's configuration (embedding, tag,
+   proposition, robots), downloads any that are missing (it asks first;
+   `--yes` skips the question) and loads them all with `lms load`.
+
+   Loading them up front matters. Any job backend but `:inline` runs the
+   embedding, tag and proposition jobs at the same time, and LM Studio's
+   "Only Keep Last JIT Loaded Model" setting (Developer > Server Settings,
+   on by default) keeps one on-demand model at a time, so the jobs unload
+   each other's model and fail with "Model is unloaded". Models loaded with
+   `lms load` are never evicted. If you rely on on-demand loading instead,
+   turn that setting off.
 
 3. **Ruby Dependencies**:
    ```bash
@@ -73,6 +81,17 @@ Creates and configures the `htm_examples` database. Run this first before other 
 
 ```bash
 ruby examples/00_create_examples_db.rb
+```
+
+### 00_lms_setup.rb
+
+**LM Studio setup for examples.**
+
+Starts the LM Studio server, downloads the models HTM is configured to use and loads them all, so concurrent background jobs never unload each other's model. Run it again any time; it only does what is missing.
+
+```bash
+ruby examples/00_lms_setup.rb          # asks before downloading
+ruby examples/00_lms_setup.rb --yes    # downloads without asking
 ```
 
 ---
@@ -463,6 +482,7 @@ examples/
 ├── README.md                           # This file
 ├── examples_helper.rb                  # Shared setup for all examples
 ├── 00_create_examples_db.rb            # Database setup
+├── 00_lms_setup.rb                     # LM Studio server and models
 ├── 01_basic_usage.rb                   # Core API demonstration
 ├── 02_config_file_example/
 │   ├── show_config.rb                  # Config source tracing demo
@@ -508,6 +528,7 @@ examples/
 | Use Case | Example |
 |----------|---------|
 | Database setup | `00_create_examples_db.rb` |
+| LM Studio models | `00_lms_setup.rb` |
 | Learning HTM basics | `01_basic_usage.rb` |
 | Configuration management | `02_config_file_example/` |
 | Custom LLM integration | `03_custom_llm_configuration.rb` |

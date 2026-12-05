@@ -285,7 +285,7 @@ lms get google/gemma-3-4b
 lms ls
 ```
 
-HTM's defaults refer to these as `text-embedding-nomic-embed-text-v1.5` and `google/gemma-3-4b`. LM Studio loads a model on its first request, so `lms load` is optional.
+HTM's defaults refer to these as `text-embedding-nomic-embed-text-v1.5` and `google/gemma-3-4b`. Load the models before running HTM with a concurrent job backend (`ruby examples/00_lms_setup.rb` does it, or `lms load <model>`): LM Studio's "Only Keep Last JIT Loaded Model" setting (Developer > Server Settings, on by default) keeps one on-demand model at a time, so the embedding and tag jobs unload each other's model ("Model is unloaded"). Models loaded with `lms load` stay loaded.
 
 #### Configure Custom URL (Optional)
 
