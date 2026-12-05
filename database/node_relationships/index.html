@@ -880,6 +880,8 @@
       
         
       
+        
+      
     
     
     
@@ -1022,6 +1024,34 @@
     
   
     File Loading
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/event-time/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Event Time
   
 
     
@@ -7651,7 +7681,7 @@
 
 <h1 id="node_relationships">node_relationships<a class="headerlink" href="#node_relationships" title="Permanent link">&para;</a></h1>
 <p>Weighted directed edges between nodes for graph traversal</p>
-<p><strong>Kind:</strong> table · <strong>Primary key:</strong> id · <strong>Rows:</strong> ~0 (estimate) · <strong>Size:</strong> 168.0 KB</p>
+<p><strong>Kind:</strong> table · <strong>Primary key:</strong> id · <strong>Rows:</strong> ~369,982 (estimate) · <strong>Size:</strong> 93.2 MB</p>
 <h2 id="relations">Relations<a class="headerlink" href="#relations" title="Permanent link">&para;</a></h2>
 <p><strong>References:</strong></p>
 <ul>
@@ -7849,6 +7879,11 @@
 <td>00008</td>
 <td><a href="../../db/migrate/00008_create_node_relationships.rb">create_node_relationships</a></td>
 <td><code>create_table</code>, <code>add_index [source_id, target_id, rel_type]</code>, <code>add_index source_id</code>, <code>add_index target_id</code>, <code>add_index weight</code>, <code>add_index origin</code>, <code>ALTER TABLE (SQL)</code></td>
+</tr>
+<tr>
+<td>00011</td>
+<td><a href="../../db/migrate/00011_strip_frontmatter_from_chunks.rb">strip_frontmatter_from_chunks</a></td>
+<td><code>DELETE FROM (SQL)</code></td>
 </tr>
 </tbody>
 </table>

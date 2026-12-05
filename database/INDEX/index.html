@@ -880,6 +880,8 @@
       
         
       
+        
+      
     
     
     
@@ -1022,6 +1024,34 @@
     
   
     File Loading
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/event-time/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Event Time
   
 
     
@@ -7564,13 +7594,13 @@
 
 
 <h1 id="htm-database-documentation">HTM Database Documentation<a class="headerlink" href="#htm-database-documentation" title="Permanent link">&para;</a></h1>
-<p>This report was generated on 2026-12-02 by booting the application and
+<p>This report was generated on 2026-12-04 by booting the application and
 reading its live database and its ActiveRecord models.</p>
 <ul>
 <li><strong>Application:</strong> HTM (<code>htm</code>)</li>
 <li><strong>Environment:</strong> development</li>
 <li><strong>Rails:</strong> n/a (Sequel)</li>
-<li><strong>Ruby:</strong> 4.0.9</li>
+<li><strong>Ruby:</strong> 4.1.0</li>
 <li><strong>Models:</strong> 0</li>
 </ul>
 <h2 id="databases">Databases<a class="headerlink" href="#databases" title="Permanent link">&para;</a></h2>
@@ -7593,7 +7623,7 @@ reading its live database and its ActiveRecord models.</p>
 <td>PostgreSQL</td>
 <td>18.7 (Homebrew)</td>
 <td>htm_development</td>
-<td>10</td>
+<td>12</td>
 <td>8</td>
 <td>0</td>
 <td>0</td>
@@ -7619,46 +7649,46 @@ reading its live database and its ActiveRecord models.</p>
 <td>table</td>
 <td></td>
 <td>~1</td>
-<td>112.0 KB</td>
+<td>120.0 KB</td>
 <td>Source file metadata for loaded documents</td>
 </tr>
 <tr>
 <td><a href="../node_relationships/">node_relationships</a></td>
 <td>table</td>
 <td></td>
-<td>~0</td>
-<td>168.0 KB</td>
+<td>~369,982</td>
+<td>93.2 MB</td>
 <td>Weighted directed edges between nodes for graph traversal</td>
 </tr>
 <tr>
 <td><a href="../node_tags/">node_tags</a></td>
 <td>table</td>
 <td></td>
-<td>~10,691</td>
-<td>2.2 MB</td>
+<td>~25,866</td>
+<td>6.3 MB</td>
 <td>Join table connecting nodes to tags (many-to-many)</td>
 </tr>
 <tr>
 <td><a href="../nodes/">nodes</a></td>
 <td>table</td>
 <td></td>
-<td>~2,002</td>
-<td>36.5 MB</td>
+<td>~9,082</td>
+<td>174.8 MB</td>
 <td>Core memory storage for conversation messages and context</td>
 </tr>
 <tr>
 <td><a href="../robot_nodes/">robot_nodes</a></td>
 <td>table</td>
 <td></td>
-<td>~2,074</td>
-<td>808.0 KB</td>
+<td>~8,937</td>
+<td>2.8 MB</td>
 <td>Join table connecting robots to nodes (many-to-many)</td>
 </tr>
 <tr>
 <td><a href="../robots/">robots</a></td>
 <td>table</td>
 <td></td>
-<td>~318</td>
+<td>~322</td>
 <td>136.0 KB</td>
 <td>Registry of all LLM robots using the HTM system</td>
 </tr>
@@ -7674,8 +7704,8 @@ reading its live database and its ActiveRecord models.</p>
 <td><a href="../tags/">tags</a></td>
 <td>table</td>
 <td></td>
-<td>~2,441</td>
-<td>1.7 MB</td>
+<td>~3,429</td>
+<td>2.1 MB</td>
 <td>Unique tag names for categorization</td>
 </tr>
 </tbody>
@@ -7969,6 +7999,20 @@ Each table name links to that table's page.</p>
 <td>ID of the node being remembered</td>
 </tr>
 <tr>
+<td>occurred_at</td>
+<td><a href="../nodes/">nodes</a></td>
+<td>timestamp with time zone</td>
+<td>NO</td>
+<td>Event time: when it happened (start of the span for digests and merges); defaults to created_at</td>
+</tr>
+<tr>
+<td>occurred_until</td>
+<td><a href="../nodes/">nodes</a></td>
+<td>timestamp with time zone</td>
+<td>YES</td>
+<td>End of the event span (digests, merged nodes); NULL for a single moment</td>
+</tr>
+<tr>
 <td>origin</td>
 <td><a href="../node_relationships/">node_relationships</a></td>
 <td>text</td>
@@ -8025,6 +8069,13 @@ Each table name links to that table's page.</p>
 <td>Ending node of the relationship</td>
 </tr>
 <tr>
+<td>time_source</td>
+<td><a href="../nodes/">nodes</a></td>
+<td>text</td>
+<td>NO</td>
+<td>Origin of occurred_at: recorded, stated, inferred, derived, frontmatter, file</td>
+</tr>
+<tr>
 <td>token_count</td>
 <td><a href="../nodes/">nodes</a></td>
 <td>integer</td>
@@ -8058,6 +8109,20 @@ Each table name links to that table's page.</p>
 <td>timestamp with time zone</td>
 <td>YES</td>
 <td></td>
+</tr>
+<tr>
+<td>valid_from</td>
+<td><a href="../nodes/">nodes</a></td>
+<td>timestamp with time zone</td>
+<td>YES</td>
+<td>When the state became true; NULL means from occurred_at</td>
+</tr>
+<tr>
+<td>valid_until</td>
+<td><a href="../nodes/">nodes</a></td>
+<td>timestamp with time zone</td>
+<td>YES</td>
+<td>When the state stopped being true (superseded); NULL means still true</td>
 </tr>
 <tr>
 <td>version</td>

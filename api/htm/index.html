@@ -880,6 +880,8 @@
       
         
       
+        
+      
     
     
     
@@ -1022,6 +1024,34 @@
     
   
     File Loading
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/event-time/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Event Time
   
 
     
@@ -2776,12 +2806,12 @@
   <a href="#remember" class="md-nav__link">
     <span class="md-ellipsis">
       
-        remember(content, tags:, metadata:)
+        remember(content, tags:, metadata:, occurred_at:, ...)
       
     </span>
   </a>
   
-    <nav class="md-nav" aria-label="remember(content, tags:, metadata:)">
+    <nav class="md-nav" aria-label="remember(content, tags:, metadata:, occurred_at:, ...)">
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
@@ -8372,12 +8402,12 @@
   <a href="#remember" class="md-nav__link">
     <span class="md-ellipsis">
       
-        remember(content, tags:, metadata:)
+        remember(content, tags:, metadata:, occurred_at:, ...)
       
     </span>
   </a>
   
-    <nav class="md-nav" aria-label="remember(content, tags:, metadata:)">
+    <nav class="md-nav" aria-label="remember(content, tags:, metadata:, occurred_at:, ...)">
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
@@ -9181,9 +9211,10 @@
 </span></code></pre></div>
 <hr />
 <h2 id="public-methods">Public Methods<a class="headerlink" href="#public-methods" title="Permanent link">&para;</a></h2>
-<h3 id="remember"><code>remember(content, tags:, metadata:)</code><a class="headerlink" href="#remember" title="Permanent link">&para;</a></h3>
+<h3 id="remember"><code>remember(content, tags:, metadata:, occurred_at:, ...)</code><a class="headerlink" href="#remember" title="Permanent link">&para;</a></h3>
 <p>Remember new information by storing it in long-term memory.</p>
-<div class="language-ruby highlight"><pre><span></span><code><span id="__span-7-1"><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a><span class="n">remember</span><span class="p">(</span><span class="n">content</span><span class="p">,</span><span class="w"> </span><span class="ss">tags</span><span class="p">:</span><span class="w"> </span><span class="o">[]</span><span class="p">,</span><span class="w"> </span><span class="ss">metadata</span><span class="p">:</span><span class="w"> </span><span class="p">{})</span>
+<div class="language-ruby highlight"><pre><span></span><code><span id="__span-7-1"><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a><span class="n">remember</span><span class="p">(</span><span class="n">content</span><span class="p">,</span><span class="w"> </span><span class="ss">tags</span><span class="p">:</span><span class="w"> </span><span class="o">[]</span><span class="p">,</span><span class="w"> </span><span class="ss">metadata</span><span class="p">:</span><span class="w"> </span><span class="p">{},</span>
+</span><span id="__span-7-2"><a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a><span class="w">         </span><span class="ss">occurred_at</span><span class="p">:</span><span class="w"> </span><span class="kp">nil</span><span class="p">,</span><span class="w"> </span><span class="ss">occurred_until</span><span class="p">:</span><span class="w"> </span><span class="kp">nil</span><span class="p">,</span><span class="w"> </span><span class="ss">valid_from</span><span class="p">:</span><span class="w"> </span><span class="kp">nil</span><span class="p">,</span><span class="w"> </span><span class="ss">valid_until</span><span class="p">:</span><span class="w"> </span><span class="kp">nil</span><span class="p">)</span>
 </span></code></pre></div>
 <h4 id="parameters_1">Parameters<a class="headerlink" href="#parameters_1" title="Permanent link">&para;</a></h4>
 <table>
@@ -9213,6 +9244,30 @@
 <td>Hash</td>
 <td><code>{}</code></td>
 <td>Arbitrary key-value metadata stored as JSONB. Keys must be strings or symbols.</td>
+</tr>
+<tr>
+<td><code>occurred_at</code></td>
+<td>Time, Date, String</td>
+<td><code>nil</code></td>
+<td>When it happened (ISO8601 or natural language). Default: a time the content states, else now. See <a href="../../guides/event-time/">Event Time</a></td>
+</tr>
+<tr>
+<td><code>occurred_until</code></td>
+<td>Time, Date, String</td>
+<td><code>nil</code></td>
+<td>When it stopped happening, for a span</td>
+</tr>
+<tr>
+<td><code>valid_from</code></td>
+<td>Time, Date, String</td>
+<td><code>nil</code></td>
+<td>When the stated state became true</td>
+</tr>
+<tr>
+<td><code>valid_until</code></td>
+<td>Time, Date, String</td>
+<td><code>nil</code></td>
+<td>When the stated state stopped being true</td>
 </tr>
 </tbody>
 </table>
@@ -9287,8 +9342,10 @@
 </span><span id="__span-9-6"><a id="__codelineno-9-6" name="__codelineno-9-6" href="#__codelineno-9-6"></a><span class="w">  </span><span class="ss">with_relevance</span><span class="p">:</span><span class="w"> </span><span class="kp">false</span><span class="p">,</span>
 </span><span id="__span-9-7"><a id="__codelineno-9-7" name="__codelineno-9-7" href="#__codelineno-9-7"></a><span class="w">  </span><span class="ss">query_tags</span><span class="p">:</span><span class="w"> </span><span class="o">[]</span><span class="p">,</span>
 </span><span id="__span-9-8"><a id="__codelineno-9-8" name="__codelineno-9-8" href="#__codelineno-9-8"></a><span class="w">  </span><span class="ss">metadata</span><span class="p">:</span><span class="w"> </span><span class="p">{},</span>
-</span><span id="__span-9-9"><a id="__codelineno-9-9" name="__codelineno-9-9" href="#__codelineno-9-9"></a><span class="w">  </span><span class="ss">raw</span><span class="p">:</span><span class="w"> </span><span class="kp">false</span>
-</span><span id="__span-9-10"><a id="__codelineno-9-10" name="__codelineno-9-10" href="#__codelineno-9-10"></a><span class="p">)</span>
+</span><span id="__span-9-9"><a id="__codelineno-9-9" name="__codelineno-9-9" href="#__codelineno-9-9"></a><span class="w">  </span><span class="ss">raw</span><span class="p">:</span><span class="w"> </span><span class="kp">false</span><span class="p">,</span>
+</span><span id="__span-9-10"><a id="__codelineno-9-10" name="__codelineno-9-10" href="#__codelineno-9-10"></a><span class="w">  </span><span class="ss">time_axis</span><span class="p">:</span><span class="w"> </span><span class="ss">:event</span><span class="p">,</span>
+</span><span id="__span-9-11"><a id="__codelineno-9-11" name="__codelineno-9-11" href="#__codelineno-9-11"></a><span class="w">  </span><span class="ss">as_of</span><span class="p">:</span><span class="w"> </span><span class="kp">nil</span>
+</span><span id="__span-9-12"><a id="__codelineno-9-12" name="__codelineno-9-12" href="#__codelineno-9-12"></a><span class="p">)</span>
 </span></code></pre></div>
 <h4 id="parameters_2">Parameters<a class="headerlink" href="#parameters_2" title="Permanent link">&para;</a></h4>
 <table>
@@ -9348,6 +9405,18 @@
 <td>Boolean</td>
 <td><code>false</code></td>
 <td>Return full node hashes instead of content strings</td>
+</tr>
+<tr>
+<td><code>time_axis</code></td>
+<td>Symbol</td>
+<td><code>:event</code></td>
+<td>What <code>timeframe</code> reads: <code>:event</code> (when it happened; spans overlapping the range match) or <code>:recorded</code> (<code>created_at</code>)</td>
+</tr>
+<tr>
+<td><code>as_of</code></td>
+<td>Time, String</td>
+<td><code>nil</code></td>
+<td>Only memories whose state was true at this moment (<code>valid_from</code>/<code>valid_until</code>)</td>
 </tr>
 </tbody>
 </table>

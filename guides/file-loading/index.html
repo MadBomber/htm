@@ -18,7 +18,7 @@
         <link rel="prev" href="../propositions/">
       
       
-        <link rel="next" href="../telemetry/">
+        <link rel="next" href="../event-time/">
       
       
         
@@ -887,6 +887,8 @@
       
         
       
+        
+      
     
     
     
@@ -1335,6 +1337,34 @@
   
 </nav>
       
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../event-time/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Event Time
+  
+
+    
+  </span>
+  
+  
+
+      </a>
     </li>
   
 
@@ -8002,6 +8032,7 @@
 <ul>
 <li><strong>Automatic chunking</strong>: Large files are split into semantically-aware chunks</li>
 <li><strong>YAML frontmatter extraction</strong>: Metadata from file headers is preserved</li>
+<li><strong>Event time</strong>: Chunks occurred at the frontmatter <code>date:</code>, else the file's modification time (unless a chunk states its own time); see <a href="../event-time/">Event Time</a></li>
 <li><strong>Source tracking</strong>: Files are tracked for re-sync when content changes</li>
 <li><strong>Duplicate detection</strong>: Content hashing prevents duplicate chunks</li>
 <li><strong>Soft delete</strong>: Unloading files uses soft delete for recovery</li>
@@ -8403,13 +8434,13 @@
         
         
           
-          <a href="../telemetry/" class="md-footer__link md-footer__link--next" aria-label="Next: Telemetry">
+          <a href="../event-time/" class="md-footer__link md-footer__link--next" aria-label="Next: Event Time">
             <div class="md-footer__title">
               <span class="md-footer__direction">
                 Next
               </span>
               <div class="md-ellipsis">
-                Telemetry
+                Event Time
               </div>
             </div>
             <div class="md-footer__button md-icon">

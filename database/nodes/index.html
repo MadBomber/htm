@@ -880,6 +880,8 @@
       
         
       
+        
+      
     
     
     
@@ -1022,6 +1024,34 @@
     
   
     File Loading
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/event-time/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Event Time
   
 
     
@@ -7072,6 +7102,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#triggers" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Triggers
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#migrations" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -7561,6 +7602,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#triggers" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Triggers
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#migrations" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -7673,7 +7725,7 @@
 
 <h1 id="nodes">nodes<a class="headerlink" href="#nodes" title="Permanent link">&para;</a></h1>
 <p>Core memory storage for conversation messages and context</p>
-<p><strong>Kind:</strong> table · <strong>Primary key:</strong> id · <strong>Rows:</strong> ~2,002 (estimate) · <strong>Size:</strong> 36.5 MB</p>
+<p><strong>Kind:</strong> table · <strong>Primary key:</strong> id · <strong>Rows:</strong> ~9,082 (estimate) · <strong>Size:</strong> 174.8 MB</p>
 <h2 id="relations">Relations<a class="headerlink" href="#relations" title="Permanent link">&para;</a></h2>
 <p><strong>References:</strong></p>
 <ul>
@@ -7813,6 +7865,46 @@
 <td></td>
 <td>Flexible metadata storage (memory_type, importance, source, etc.)</td>
 </tr>
+<tr>
+<td>occurred_at</td>
+<td>timestamp with time zone</td>
+<td>NO</td>
+<td></td>
+<td></td>
+<td>Event time: when it happened (start of the span for digests and merges); defaults to created_at</td>
+</tr>
+<tr>
+<td>occurred_until</td>
+<td>timestamp with time zone</td>
+<td>YES</td>
+<td></td>
+<td></td>
+<td>End of the event span (digests, merged nodes); NULL for a single moment</td>
+</tr>
+<tr>
+<td>valid_from</td>
+<td>timestamp with time zone</td>
+<td>YES</td>
+<td></td>
+<td></td>
+<td>When the state became true; NULL means from occurred_at</td>
+</tr>
+<tr>
+<td>valid_until</td>
+<td>timestamp with time zone</td>
+<td>YES</td>
+<td></td>
+<td></td>
+<td>When the state stopped being true (superseded); NULL means still true</td>
+</tr>
+<tr>
+<td>time_source</td>
+<td>text</td>
+<td>NO</td>
+<td>recorded</td>
+<td></td>
+<td>Origin of occurred_at: recorded, stated, inferred, derived, frontmatter, file</td>
+</tr>
 </tbody>
 </table>
 <h2 id="indexes">Indexes<a class="headerlink" href="#indexes" title="Permanent link">&para;</a></h2>
@@ -7912,6 +8004,13 @@
 <td><code>(deleted_at IS NULL)</code></td>
 </tr>
 <tr>
+<td>idx_nodes_occurred_at</td>
+<td>occurred_at</td>
+<td></td>
+<td>btree</td>
+<td></td>
+</tr>
+<tr>
 <td>idx_nodes_source_chunk_position</td>
 <td>source_id, chunk_position</td>
 <td></td>
@@ -7931,6 +8030,13 @@
 <td></td>
 <td>btree</td>
 <td></td>
+</tr>
+<tr>
+<td>idx_nodes_valid_until</td>
+<td>valid_until</td>
+<td></td>
+<td>btree</td>
+<td><code>(valid_until IS NOT NULL)</code></td>
 </tr>
 </tbody>
 </table>
@@ -8005,6 +8111,35 @@
 <td>check_embedding_dimension</td>
 <td><code>embedding_dimension IS NULL OR embedding_dimension &gt; 0 AND embedding_dimension &lt;= 2000</code></td>
 </tr>
+<tr>
+<td>chk_nodes_time_source</td>
+<td><code>time_source = ANY (ARRAY['recorded'::text, 'stated'::text, 'inferred'::text, 'derived'::text, 'frontmatter'::text, 'file'::text])</code></td>
+</tr>
+<tr>
+<td>chk_nodes_valid_span</td>
+<td><code>valid_until IS NULL OR valid_until &gt;= COALESCE(valid_from, occurred_at)</code></td>
+</tr>
+<tr>
+<td>chk_nodes_occurred_span</td>
+<td><code>occurred_until IS NULL OR occurred_until &gt;= occurred_at</code></td>
+</tr>
+</tbody>
+</table>
+<h2 id="triggers">Triggers<a class="headerlink" href="#triggers" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>Name</th>
+<th>When</th>
+<th>Action</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>nodes_event_time</td>
+<td>BEFORE INSERT OR UPDATE</td>
+<td><code>EXECUTE FUNCTION nodes_event_time()</code></td>
+</tr>
 </tbody>
 </table>
 <h2 id="migrations">Migrations<a class="headerlink" href="#migrations" title="Permanent link">&para;</a></h2>
@@ -8026,6 +8161,16 @@
 <td>00010</td>
 <td><a href="../../db/migrate/00010_convert_embedding_to_sparsevec.rb">convert_embedding_to_sparsevec</a></td>
 <td><code>UPDATE (SQL)</code>, <code>CREATE INDEX (SQL)</code></td>
+</tr>
+<tr>
+<td>00011</td>
+<td><a href="../../db/migrate/00011_strip_frontmatter_from_chunks.rb">strip_frontmatter_from_chunks</a></td>
+<td><code>UPDATE (SQL)</code></td>
+</tr>
+<tr>
+<td>00012</td>
+<td><a href="../../db/migrate/00012_add_event_time_to_nodes.rb">add_event_time_to_nodes</a></td>
+<td><code>add_index occurred_at</code>, <code>add_index valid_until</code>, <code>ALTER TABLE (SQL)</code></td>
 </tr>
 </tbody>
 </table>

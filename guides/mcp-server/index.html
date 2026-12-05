@@ -2043,6 +2043,8 @@
       
         
       
+        
+      
     
     
     
@@ -2185,6 +2187,34 @@
     
   
     File Loading
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../event-time/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Event Time
   
 
     
@@ -9892,7 +9922,10 @@
 <p><strong>Parameters:</strong>
 - <code>content</code> (String, required): The content to remember
 - <code>tags</code> (Array<String>, optional): Tags for categorization (e.g., <code>["database:postgresql", "config"]</code>)
-- <code>metadata</code> (Hash, optional): Key-value metadata pairs</p>
+- <code>metadata</code> (Hash, optional): Key-value metadata pairs
+- <code>occurred_at</code> (String, optional): When it happened (ISO8601 or natural language). Default: a time the content states, else now
+- <code>occurred_until</code> (String, optional): When it stopped happening, for a span
+- <code>valid_from</code>, <code>valid_until</code> (String, optional): When the stated state was true</p>
 <p><strong>Returns:</strong>
 <div class="language-json highlight"><pre><span></span><code><span id="__span-10-1"><a id="__codelineno-10-1" name="__codelineno-10-1" href="#__codelineno-10-1"></a><span class="p">{</span>
 </span><span id="__span-10-2"><a id="__codelineno-10-2" name="__codelineno-10-2" href="#__codelineno-10-2"></a><span class="w">  </span><span class="nt">"success"</span><span class="p">:</span><span class="w"> </span><span class="kc">true</span><span class="p">,</span>
@@ -9901,8 +9934,10 @@
 </span><span id="__span-10-5"><a id="__codelineno-10-5" name="__codelineno-10-5" href="#__codelineno-10-5"></a><span class="w">  </span><span class="nt">"robot_name"</span><span class="p">:</span><span class="w"> </span><span class="s2">"my-assistant"</span><span class="p">,</span>
 </span><span id="__span-10-6"><a id="__codelineno-10-6" name="__codelineno-10-6" href="#__codelineno-10-6"></a><span class="w">  </span><span class="nt">"content"</span><span class="p">:</span><span class="w"> </span><span class="s2">"PostgreSQL uses pgvector for similarity search"</span><span class="p">,</span>
 </span><span id="__span-10-7"><a id="__codelineno-10-7" name="__codelineno-10-7" href="#__codelineno-10-7"></a><span class="w">  </span><span class="nt">"tags"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="s2">"database:postgresql"</span><span class="p">,</span><span class="w"> </span><span class="s2">"vector-search"</span><span class="p">],</span>
-</span><span id="__span-10-8"><a id="__codelineno-10-8" name="__codelineno-10-8" href="#__codelineno-10-8"></a><span class="w">  </span><span class="nt">"created_at"</span><span class="p">:</span><span class="w"> </span><span class="s2">"2024-01-15T14:30:00Z"</span>
-</span><span id="__span-10-9"><a id="__codelineno-10-9" name="__codelineno-10-9" href="#__codelineno-10-9"></a><span class="p">}</span>
+</span><span id="__span-10-8"><a id="__codelineno-10-8" name="__codelineno-10-8" href="#__codelineno-10-8"></a><span class="w">  </span><span class="nt">"occurred_at"</span><span class="p">:</span><span class="w"> </span><span class="s2">"2024-01-15T14:30:00Z"</span><span class="p">,</span>
+</span><span id="__span-10-9"><a id="__codelineno-10-9" name="__codelineno-10-9" href="#__codelineno-10-9"></a><span class="w">  </span><span class="nt">"time_source"</span><span class="p">:</span><span class="w"> </span><span class="s2">"recorded"</span><span class="p">,</span>
+</span><span id="__span-10-10"><a id="__codelineno-10-10" name="__codelineno-10-10" href="#__codelineno-10-10"></a><span class="w">  </span><span class="nt">"created_at"</span><span class="p">:</span><span class="w"> </span><span class="s2">"2024-01-15T14:30:00Z"</span>
+</span><span id="__span-10-11"><a id="__codelineno-10-11" name="__codelineno-10-11" href="#__codelineno-10-11"></a><span class="p">}</span>
 </span></code></pre></div></p>
 <p><strong>Example usage:</strong>
 <div class="language-text highlight"><pre><span></span><code><span id="__span-11-1"><a id="__codelineno-11-1" name="__codelineno-11-1" href="#__codelineno-11-1"></a>Remember that the user prefers Ruby over Python for scripting tasks
@@ -9916,6 +9951,8 @@
 - <code>strategy</code> (String, optional): Search strategy - <code>"vector"</code>, <code>"fulltext"</code>, or <code>"hybrid"</code> (default: <code>"hybrid"</code>)
 - <code>timeframe</code> (String, optional): Time filter. <code>"auto"</code> extracts it from the query ("what did we decide last week"); natural language (<code>"today"</code>, <code>"yesterday"</code>, <code>"last week"</code>, <code>"this month"</code>, <code>"since monday"</code>) is parsed by <code>HTM::Timeframe</code>; <code>"2024-01-01T00:00:00Z..2024-02-01T00:00:00Z"</code> is an ISO8601 range; a lone ISO8601 date means "since then"
 - <code>metadata</code> (Hash, optional): Only memories whose metadata contains these pairs (JSONB <code>@&gt;</code>)
+- <code>time_axis</code> (String, optional): What <code>timeframe</code> reads: <code>"event"</code> (default: when the memory happened) or <code>"recorded"</code> (when it was stored)
+- <code>as_of</code> (String, optional): Only memories whose state was true at this time
 - <code>query_tags</code> (Array<String>, optional): Tags that boost relevance (with <code>with_relevance</code>)
 - <code>with_relevance</code> (Boolean, optional): Rank by HTM's composite relevance score (semantic, tag, recency and access) (default: false)</p>
 <p><strong>Returns:</strong>
@@ -9930,11 +9967,13 @@
 </span><span id="__span-12-9"><a id="__codelineno-12-9" name="__codelineno-12-9" href="#__codelineno-12-9"></a><span class="w">      </span><span class="nt">"id"</span><span class="p">:</span><span class="w"> </span><span class="mi">123</span><span class="p">,</span>
 </span><span id="__span-12-10"><a id="__codelineno-12-10" name="__codelineno-12-10" href="#__codelineno-12-10"></a><span class="w">      </span><span class="nt">"content"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Decided to use PostgreSQL for vector search"</span><span class="p">,</span>
 </span><span id="__span-12-11"><a id="__codelineno-12-11" name="__codelineno-12-11" href="#__codelineno-12-11"></a><span class="w">      </span><span class="nt">"tags"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="s2">"database:postgresql"</span><span class="p">,</span><span class="w"> </span><span class="s2">"decision"</span><span class="p">],</span>
-</span><span id="__span-12-12"><a id="__codelineno-12-12" name="__codelineno-12-12" href="#__codelineno-12-12"></a><span class="w">      </span><span class="nt">"created_at"</span><span class="p">:</span><span class="w"> </span><span class="s2">"2024-01-10T08:00:00Z"</span><span class="p">,</span>
-</span><span id="__span-12-13"><a id="__codelineno-12-13" name="__codelineno-12-13" href="#__codelineno-12-13"></a><span class="w">      </span><span class="nt">"score"</span><span class="p">:</span><span class="w"> </span><span class="mf">0.89</span>
-</span><span id="__span-12-14"><a id="__codelineno-12-14" name="__codelineno-12-14" href="#__codelineno-12-14"></a><span class="w">    </span><span class="p">}</span>
-</span><span id="__span-12-15"><a id="__codelineno-12-15" name="__codelineno-12-15" href="#__codelineno-12-15"></a><span class="w">  </span><span class="p">]</span>
-</span><span id="__span-12-16"><a id="__codelineno-12-16" name="__codelineno-12-16" href="#__codelineno-12-16"></a><span class="p">}</span>
+</span><span id="__span-12-12"><a id="__codelineno-12-12" name="__codelineno-12-12" href="#__codelineno-12-12"></a><span class="w">      </span><span class="nt">"occurred_at"</span><span class="p">:</span><span class="w"> </span><span class="s2">"2024-01-08T00:00:00Z"</span><span class="p">,</span>
+</span><span id="__span-12-13"><a id="__codelineno-12-13" name="__codelineno-12-13" href="#__codelineno-12-13"></a><span class="w">      </span><span class="nt">"occurred_until"</span><span class="p">:</span><span class="w"> </span><span class="kc">null</span><span class="p">,</span>
+</span><span id="__span-12-14"><a id="__codelineno-12-14" name="__codelineno-12-14" href="#__codelineno-12-14"></a><span class="w">      </span><span class="nt">"created_at"</span><span class="p">:</span><span class="w"> </span><span class="s2">"2024-01-10T08:00:00Z"</span><span class="p">,</span>
+</span><span id="__span-12-15"><a id="__codelineno-12-15" name="__codelineno-12-15" href="#__codelineno-12-15"></a><span class="w">      </span><span class="nt">"score"</span><span class="p">:</span><span class="w"> </span><span class="mf">0.89</span>
+</span><span id="__span-12-16"><a id="__codelineno-12-16" name="__codelineno-12-16" href="#__codelineno-12-16"></a><span class="w">    </span><span class="p">}</span>
+</span><span id="__span-12-17"><a id="__codelineno-12-17" name="__codelineno-12-17" href="#__codelineno-12-17"></a><span class="w">  </span><span class="p">]</span>
+</span><span id="__span-12-18"><a id="__codelineno-12-18" name="__codelineno-12-18" href="#__codelineno-12-18"></a><span class="p">}</span>
 </span></code></pre></div></p>
 <p><strong>Example usage:</strong>
 <div class="language-text highlight"><pre><span></span><code><span id="__span-13-1"><a id="__codelineno-13-1" name="__codelineno-13-1" href="#__codelineno-13-1"></a>Recall what we discussed about database architecture last week

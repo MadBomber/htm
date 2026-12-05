@@ -887,6 +887,8 @@
       
         
       
+        
+      
     
     
     
@@ -1029,6 +1031,34 @@
     
   
     File Loading
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../event-time/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Event Time
   
 
     
@@ -7663,6 +7693,7 @@
 </tr>
 </tbody>
 </table>
+<p>The teams also keep <a href="../event-time/">event time</a> honest. A merged memory's span widens to cover the memories merged into it, a digest spans the memories it archives, and a superseded memory's <code>valid_until</code> is set to when its replacement became true. Robots judge which memory is newer by when it occurred, not when it was recorded.</p>
 <h2 id="constant-attention">Constant attention<a class="headerlink" href="#constant-attention" title="Permanent link">&para;</a></h2>
 <p>The supervisor gives every team one batch per cycle. When a whole cycle finds nothing to do, it idles for <code>robots.idle_seconds</code> and then looks again. A team that raises an error is logged and benched for one idle period, and the other teams keep working.</p>
 <div class="language-bash highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>htm<span class="w"> </span>robots<span class="w"> </span>work<span class="w">                       </span><span class="c1"># every configured team, until Ctrl-C</span>

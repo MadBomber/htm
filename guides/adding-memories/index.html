@@ -880,6 +880,8 @@
       
         
       
+        
+      
     
     
     
@@ -1022,6 +1024,34 @@
     
   
     File Loading
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../event-time/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Event Time
   
 
     
@@ -8344,7 +8374,8 @@
 <p>This guide covers everything you need to know about storing information in HTM effectively.</p>
 <h2 id="basic-usage">Basic Usage<a class="headerlink" href="#basic-usage" title="Permanent link">&para;</a></h2>
 <p>The primary method for adding memories is <code>remember</code>:</p>
-<div class="language-ruby highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="n">node_id</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">htm</span><span class="o">.</span><span class="n">remember</span><span class="p">(</span><span class="n">content</span><span class="p">,</span><span class="w"> </span><span class="ss">tags</span><span class="p">:</span><span class="w"> </span><span class="o">[]</span><span class="p">,</span><span class="w"> </span><span class="ss">metadata</span><span class="p">:</span><span class="w"> </span><span class="p">{})</span>
+<div class="language-ruby highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="n">node_id</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">htm</span><span class="o">.</span><span class="n">remember</span><span class="p">(</span><span class="n">content</span><span class="p">,</span><span class="w"> </span><span class="ss">tags</span><span class="p">:</span><span class="w"> </span><span class="o">[]</span><span class="p">,</span><span class="w"> </span><span class="ss">metadata</span><span class="p">:</span><span class="w"> </span><span class="p">{},</span>
+</span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a><span class="w">                       </span><span class="ss">occurred_at</span><span class="p">:</span><span class="w"> </span><span class="kp">nil</span><span class="p">,</span><span class="w"> </span><span class="ss">occurred_until</span><span class="p">:</span><span class="w"> </span><span class="kp">nil</span><span class="p">,</span><span class="w"> </span><span class="ss">valid_from</span><span class="p">:</span><span class="w"> </span><span class="kp">nil</span><span class="p">,</span><span class="w"> </span><span class="ss">valid_until</span><span class="p">:</span><span class="w"> </span><span class="kp">nil</span><span class="p">)</span>
 </span></code></pre></div>
 <p><strong>Parameters:</strong></p>
 <table>
@@ -8375,9 +8406,33 @@
 <td><code>{}</code></td>
 <td>Arbitrary key-value metadata stored as JSONB</td>
 </tr>
+<tr>
+<td><code>occurred_at</code></td>
+<td>Time, Date, String</td>
+<td><code>nil</code></td>
+<td>When it happened. Default: a time the content states ("yesterday", "March 3, 2025"), else now</td>
+</tr>
+<tr>
+<td><code>occurred_until</code></td>
+<td>Time, Date, String</td>
+<td><code>nil</code></td>
+<td>When it stopped, for an event span</td>
+</tr>
+<tr>
+<td><code>valid_from</code></td>
+<td>Time, Date, String</td>
+<td><code>nil</code></td>
+<td>When the stated state became true</td>
+</tr>
+<tr>
+<td><code>valid_until</code></td>
+<td>Time, Date, String</td>
+<td><code>nil</code></td>
+<td>When the stated state stopped being true</td>
+</tr>
 </tbody>
 </table>
-<p>The method returns the database ID of the created node.</p>
+<p>The method returns the database ID of the created node. Times are ISO8601 or natural language; see <a href="../event-time/">Event Time</a>.</p>
 <h2 id="how-remember-works">How Remember Works<a class="headerlink" href="#how-remember-works" title="Permanent link">&para;</a></h2>
 <p>When you call <code>remember()</code>:</p>
 <ol>

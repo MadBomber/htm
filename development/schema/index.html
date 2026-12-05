@@ -880,6 +880,8 @@
       
         
       
+        
+      
     
     
     
@@ -1022,6 +1024,34 @@
     
   
     File Loading
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/event-time/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Event Time
   
 
     
@@ -6886,6 +6916,17 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
+  <a href="#event-time" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Event Time
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#content-deduplication" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -7997,6 +8038,17 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
+  <a href="#event-time" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Event Time
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#content-deduplication" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -8514,6 +8566,8 @@
 </table>
 <p>For the complete as-built schema (every table, column, index, foreign key and trigger, plus a data element index of every column), see the <a href="../../database/INDEX/">Database Tables Overview</a>.</p>
 <h2 id="key-concepts">Key Concepts<a class="headerlink" href="#key-concepts" title="Permanent link">&para;</a></h2>
+<h3 id="event-time">Event Time<a class="headerlink" href="#event-time" title="Permanent link">&para;</a></h3>
+<p><code>nodes</code> is bitemporal. <code>created_at</code> is when HTM stored a node; <code>occurred_at</code> (never null) and <code>occurred_until</code> are when the event it describes happened, and <code>valid_from</code>/<code>valid_until</code> bound when its stated state was true. <code>time_source</code> records where <code>occurred_at</code> came from (<code>recorded</code>, <code>stated</code>, <code>inferred</code>, <code>derived</code>, <code>frontmatter</code>, <code>file</code>). The <code>nodes_event_time</code> trigger fills <code>occurred_at</code> from <code>created_at</code> when none is given; CHECK constraints keep spans from ending before they start. <code>idx_nodes_occurred_at</code> serves event-axis timeframes and <code>idx_nodes_valid_until</code> (partial) serves <code>as_of</code>. See the <a href="../../guides/event-time/">Event Time guide</a>.</p>
 <h3 id="content-deduplication">Content Deduplication<a class="headerlink" href="#content-deduplication" title="Permanent link">&para;</a></h3>
 <p>Content deduplication is enforced via SHA-256 hashing in the <code>nodes</code> table:</p>
 <ol>
