@@ -35,6 +35,7 @@ require_relative "htm/file_memory"
 require_relative "htm/class_methods"
 require_relative "htm/startup_prompt"
 require_relative "htm/tag_tree"
+require_relative "htm/timeline"
 
 require "pg"
 require "securerandom"
@@ -80,6 +81,9 @@ class HTM
 
   VALID_RECALL_STRATEGIES = %i[vector fulltext hybrid].freeze
 
+  # Kinds of change remember(supersedes:) and the contradiction detector record
+  TRANSITIONS = %w[removed restored changed].freeze
+
   # Initialize a new HTM instance
   #
   # @param working_memory_size [Integer] Maximum tokens for working memory
@@ -124,8 +128,14 @@ class HTM
   # @param valid_from [Time, Date, String, nil] When the stated state became true
   #   (default: occurred_at)
   # @param valid_until [Time, Date, String, nil] When the stated state stopped being true
+  # @param supersedes [Integer, Array<Integer>, nil] Active node(s) this memory replaces. Each
+  #   is retired (soft-deleted, its validity closed) and linked in the timeline, in the same
+  #   transaction as the new node.
+  # @param reason [String, nil] Why the superseded memories are wrong now
+  # @param transition [String, Symbol, nil] Kind of change: removed, restored or changed
   # @return [Integer] Database ID of the memory node
-  # @raise [ValidationError] If content is nil, empty, or exceeds maximum size
+  # @raise [ValidationError] If content is nil, empty, or exceeds maximum size, or a
+  #   superseded id is not an active node
   #
   # @example Remember with source
   #   node_id = htm.remember("PostgreSQL is great for HTM")
@@ -140,19 +150,27 @@ class HTM
   #   htm.remember("Deployed v2 to production", occurred_at: "2026-03-03")
   #   htm.remember("Alice moved to Berlin", valid_from: "2025-06-01")
   #
-  def remember(content, tags: [], metadata: {}, occurred_at: nil, occurred_until: nil, valid_from: nil, valid_until: nil)
+  # @example Replace an outdated memory, keeping it in the timeline
+  #   htm.remember("The API rate limit is 500 req/min", supersedes: 42,
+  #                reason: "limit lowered", transition: :changed)
+  #
+  def remember(content, tags: [], metadata: {}, occurred_at: nil, occurred_until: nil, valid_from: nil, valid_until: nil,
+               supersedes: nil, reason: nil, transition: nil)
     content = InputValidator.remember_content!(content)
     InputValidator.tags!(tags)
     InputValidator.metadata!(metadata)
     event_time = HTM::EventTime.for_content(
       content, **InputValidator.event_times!(occurred_at:, occurred_until:, valid_from:, valid_until:)
     )
+    change = supersede_change(supersedes, reason:, transition:)
 
     token_count = HTM.count_tokens(content)
-    result = @long_term_memory.add(
-      content: content, token_count: token_count, robot_id: @robot_id,
-      embedding: nil, metadata: metadata, event_time:
-    )
+    result = HTM.db.transaction do
+      @long_term_memory.add(
+        content: content, token_count: token_count, robot_id: @robot_id,
+        embedding: nil, metadata: metadata, event_time:
+      ).tap { supersede_all(it[:node_id], change) }
+    end
     enrich(result, tags:, metadata:, token_count:)
 
     node_id = result[:node_id]
@@ -212,16 +230,41 @@ class HTM
   #   memories = htm.recall("decisions", metadata: { confidence: 0.9, type: "architectural" })
   #
   def recall(topic, timeframe: nil, limit: 20, strategy: :fulltext, with_relevance: false,
-             query_tags: [], raw: false, metadata: {}, time_axis: :event, as_of: nil)
+             query_tags: [], raw: false, metadata: {}, time_axis: :event, as_of: nil, include_history: false)
     query = HTM::RecallQuery.build(topic, timeframe:, limit:, strategy:, with_relevance:,
-                                          query_tags:, raw:, metadata:, time_axis:, as_of:)
+                                          query_tags:, raw:, metadata:, time_axis:, as_of:, include_history:)
     nodes = query.search(@long_term_memory)
 
-    # Add to working memory (evict if needed)
+    # Add to working memory (evict if needed); earlier states never go there
     nodes.each { add_to_working_memory(it) }
 
     update_robot_activity
-    query.present(nodes)
+    query.present(query.with_history(nodes))
+  end
+
+  # The history of a memory: the states it went through and the changes
+  # (supersede, merge, archive) between them, oldest first
+  #
+  # @param subject [Integer, String] a node id (any node in the history,
+  #   retired or not) or a query whose top matches seed the histories
+  # @param strategy [Symbol] search strategy for a query (:fulltext, :vector, :hybrid)
+  # @param limit [Integer] matches to seed from for a query
+  # @param max_depth [Integer] links to follow at most from each seed
+  # @return [Array<Hash>] one { node_ids:, entries: } per distinct history;
+  #   entries are the states and transitions described in HTM::Timeline
+  # @raise [ValidationError] for an empty subject or an invalid option
+  # @raise [NotFoundError] for an unknown node id
+  #
+  # @example
+  #   htm.timeline("where does Alice live").first[:entries].each do |entry|
+  #     puts entry[:type] == 'state' ? entry[:content] : "-- #{entry[:transition]}: #{entry[:reason]}"
+  #   end
+  #
+  def timeline(subject, strategy: :fulltext, limit: 5, max_depth: HTM::Timeline::MAX_DEPTH)
+    InputValidator.positive_integer!(max_depth, "max_depth")
+    seeds = timeline_seeds(subject, strategy:, limit:)
+    update_robot_activity
+    HTM::Timeline.histories(seeds, max_depth:)
   end
 
   # Forget a memory node (soft delete by default, permanent delete requires confirmation)
@@ -388,6 +431,42 @@ class HTM
       HTM.logger.info "Node #{node_id} already exists, linked to robot #{@robot_name} (remember_count: #{remember_count})"
       enrichment.add_manual_tags(tags)
     end
+  end
+
+  # What remember(supersedes:) retires and why
+  #
+  # @return [Hash] { ids:, reason:, transition: }
+  # @raise [ValidationError] for an invalid or inactive id, or an unknown transition
+  def supersede_change(supersedes, reason:, transition:)
+    ids = InputValidator.node_ids!(supersedes, "supersedes")
+    missing = ids - HTM::Models::Node.where(Sequel[:nodes][:id] => ids).select_map(Sequel[:nodes][:id])
+    raise ValidationError, "supersedes: no active node #{missing.join(', ')}" if missing.any?
+
+    { ids:, reason: reason&.to_s, transition: InputValidator.transition!(transition) }
+  end
+
+  # Retires each of change[:ids] in favor of node +node_id+
+  def supersede_all(node_id, change)
+    ids = change[:ids]
+    return if ids.empty?
+    raise ValidationError, "a memory cannot supersede itself (node #{node_id})" if ids.include?(node_id)
+
+    ids.each do |stale_id|
+      HTM::Robots::Actions.supersede_node(stale_id:, current_id: node_id, reason: change[:reason],
+                                          transition: change[:transition], robot_id: @robot_id)
+      @working_memory.remove(stale_id)
+    end
+    @long_term_memory.clear_cache!
+  end
+
+  # Node ids a timeline starts from: the node a numeric subject names, or
+  # the top matches of a query
+  def timeline_seeds(subject, strategy:, limit:)
+    text = subject.to_s.strip
+    raise ValidationError, "Timeline subject cannot be empty" if text.empty?
+    return [find_node!(text.to_i).id] if subject.is_a?(Integer) || text.match?(/\A\d+\z/)
+
+    HTM::RecallQuery.build(text, limit:, strategy:, raw: true).search(@long_term_memory).map { it['id'].to_i }
   end
 
   def store_in_working_memory(node_id, content, token_count:, robot_node:)

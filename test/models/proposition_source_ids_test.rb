@@ -3,7 +3,7 @@
 require_relative '../test_helper'
 require 'securerandom'
 
-# Node.proposition_source_ids, used by the enrich and purge commands
+# Node.proposition_source_ids (derived_from links), used by the enrich and purge commands
 class PropositionSourceIdsTest < Minitest::Test
   def setup
     skip_without_database
@@ -19,39 +19,56 @@ class PropositionSourceIdsTest < Minitest::Test
 
   def test_lists_each_source_once
     source = node('source')
-    node('fact one', 'is_proposition' => true, 'source_node_id' => source.id)
-    node('fact two', 'is_proposition' => true, 'source_node_id' => source.id)
+    proposition('fact one', source)
+    proposition('fact two', source)
 
     assert_equal 1, HTM::Models::Node.proposition_source_ids.count(source.id)
   end
 
   def test_returns_integers
     source = node('source')
-    node('fact', 'is_proposition' => true, 'source_node_id' => source.id)
+    proposition('fact', source)
 
     assert_includes HTM::Models::Node.proposition_source_ids, source.id
   end
 
-  def test_ignores_propositions_without_a_source_and_plain_nodes_with_one
-    plain = node('plain', 'source_node_id' => 999_999_001)
-    node('orphan fact', 'is_proposition' => true)
+  def test_ignores_links_from_plain_nodes
+    source = node('source')
+    plain = node('plain')
+    HTM::Models::NodeLink.link(from: plain.id, to: source.id, kind: 'derived_from')
 
-    ids = HTM::Models::Node.proposition_source_ids
-
-    refute_includes ids, 999_999_001
-    refute_includes ids, plain.id
+    refute_includes HTM::Models::Node.proposition_source_ids, source.id
   end
 
   def test_admin_commands_share_it
     source = node('source')
-    node('fact', 'is_proposition' => true, 'source_node_id' => source.id)
+    linked = proposition('fact', source)
+    orphan = node('orphan fact', 'is_proposition' => true)
     require 'htm/admin'
 
     assert_includes HTM::Admin::EnrichCommands.proposition_source_ids, source.id
-    refute_includes HTM::Admin::DatabaseCommands.missing_proposition_source_ids, source.id
+    orphans = HTM::Admin::DatabaseCommands.orphaned_propositions.select_map(:id)
+
+    assert_includes orphans, orphan.id
+    refute_includes orphans, linked.id
+  end
+
+  def test_purging_the_source_orphans_its_propositions
+    source = node('source')
+    fact = proposition('fact', source)
+    require 'htm/admin'
+    HTM::Models::Node.dataset.unfiltered.where(id: source.id).delete
+
+    assert_includes HTM::Admin::DatabaseCommands.orphaned_propositions.select_map(:id), fact.id
   end
 
   private
+
+  def proposition(content, source)
+    node(content, 'is_proposition' => true).tap do |fact|
+      HTM::Models::NodeLink.link(from: fact.id, to: source.id, kind: 'derived_from')
+    end
+  end
 
   def node(content, metadata = {})
     HTM::Models::Node.create(content: "#{content} #{SecureRandom.hex(8)}", token_count: 2, metadata:).tap { @nodes << it }

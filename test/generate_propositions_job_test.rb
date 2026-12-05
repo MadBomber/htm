@@ -35,14 +35,16 @@ class GeneratePropositionsJobTest < Minitest::Test
     fresh.each do |text|
       nodes = HTM::Models::Node.where(content: text).all
       assert_equal 1, nodes.size, "expected one node for #{text}"
-      assert_equal @source.id, nodes.first.metadata['source_node_id']
+      assert_equal [@source.id], derived_from(nodes.first)
     end
     assert_equal 1, HTM::Models::Node.where(content: stored).count
   end
 
   def test_revives_a_proposition_deleted_with_its_old_chunk
     text = "#{@prefix} revived."
-    old = HTM::Models::Node.create(content: text, token_count: 3, metadata: { is_proposition: true, source_node_id: 0 })
+    old_source = HTM::Models::Node.create(content: "#{@prefix} old chunk", token_count: 3)
+    old = HTM::Models::Node.create(content: text, token_count: 3, metadata: { is_proposition: true })
+    HTM::Models::NodeLink.link(from: old.id, to: old_source.id, kind: 'derived_from')
     old.soft_delete!
 
     HTM::PropositionService.stub(:extract, [text]) do
@@ -51,6 +53,12 @@ class GeneratePropositionsJobTest < Minitest::Test
 
     old = HTM::Models::Node[old.id]
     refute_nil old, "the proposition should be active again"
-    assert_equal @source.id, old.metadata['source_node_id']
+    assert_equal [@source.id], derived_from(old), "relinked to the new source only"
+  end
+
+  private
+
+  def derived_from(node)
+    HTM::Models::NodeLink.of_kind(:derived_from).where(from_node_id: node.id).select_map(:to_node_id)
   end
 end

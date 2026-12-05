@@ -22,8 +22,11 @@ node_id = htm.remember(content, tags: [], metadata: {},
 | `occurred_until` | Time, Date, String | `nil` | When it stopped, for an event span |
 | `valid_from` | Time, Date, String | `nil` | When the stated state became true |
 | `valid_until` | Time, Date, String | `nil` | When the stated state stopped being true |
+| `supersedes` | Integer, Array\<Integer\> | `[]` | Active memories this one replaces; they are retired in the same transaction |
+| `reason` | String | `nil` | Why the superseded memories are wrong now |
+| `transition` | String, Symbol | `nil` | `removed`, `restored` or `changed` |
 
-The method returns the database ID of the created node. Times are ISO8601 or natural language; see [Event Time](event-time.md).
+The method returns the database ID of the created node. Times are ISO8601 or natural language; see [Event Time](event-time.md). To update a fact, remember the new statement with `supersedes:`. The old one stays in its [timeline](timeline.md).
 
 ## How Remember Works
 

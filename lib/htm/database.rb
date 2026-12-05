@@ -15,7 +15,7 @@ class HTM
   class Database
     # Every table created by db/migrate; keep in sync with db/schema.sql
     TABLES = %w[
-      nodes node_tags node_relationships tags robots robot_nodes
+      nodes node_tags node_relationships node_links tags robots robot_nodes
       file_sources schema_migrations
     ].freeze
 

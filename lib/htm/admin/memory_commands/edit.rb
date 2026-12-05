@@ -18,15 +18,20 @@ class HTM
         #
         # @param event_time [Hash] occurred_at:, occurred_until:, valid_from:,
         #   valid_until: (ISO8601 or natural language; see HTM#remember)
-        # @return [Hash] { node_id:, robot_name:, tags:, occurred_at:, created_at:, content: }
+        # @param supersedes [Array<Integer>] nodes this memory replaces (kept in its timeline)
+        # @param reason [String, nil] why they are wrong now
+        # @param transition [String, nil] removed, restored or changed
+        # @return [Hash] { node_id:, robot_name:, superseded:, tags:, occurred_at:, created_at:, content: }
         #
-        def remember(content, tags: [], metadata: {}, **event_time)
-          node_id = memory.remember(content, tags:, metadata:, **event_time.compact)
+        def remember(content, tags: [], metadata: {}, supersedes: [], reason: nil, transition: nil, **event_time)
+          node_id = memory.remember(content, tags:, metadata:, supersedes:, reason:, transition:, **event_time.compact)
           node    = NodeView.find_node!(node_id)
-          entry   = { node_id:, robot_name: memory.robot_name, **NodeView.node_summary(node).except(:id) }
+          entry   = { node_id:, robot_name: memory.robot_name, superseded: supersedes,
+                      **NodeView.node_summary(node).except(:id) }
           tags    = entry[:tags]
           report(entry) do
             out.puts "Remembered node #{node_id}"
+            out.puts "  supersedes: #{supersedes.map { "##{it}" }.join(', ')}" if supersedes.any?
             out.puts "  occurred: #{MemoryCommands.short_time(entry[:occurred_at])}" if entry[:occurred_at] != entry[:created_at]
             out.puts "  tags: #{tags.join(', ')}" if tags.any?
           end

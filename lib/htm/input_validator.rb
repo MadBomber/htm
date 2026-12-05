@@ -112,6 +112,28 @@ class HTM
       raise ValidationError, "#{name} must be a positive Integer" unless value.is_a?(Integer) && value.positive?
     end
 
+    # @param value [nil, Integer, String, Array] node id(s) HTM#remember(supersedes:) retires
+    # @return [Array<Integer>] the ids, de-duplicated
+    # @raise [ValidationError] unless every id is a positive integer
+    def self.node_ids!(value, name)
+      ids = Array(value).map { it.is_a?(String) && it.strip.match?(/\A\d+\z/) ? it.to_i : it }
+      array!(ids, name)
+      ids.each { positive_integer!(it, name) }
+      ids.uniq
+    end
+
+    # @param value [nil, String, Symbol] kind of change: removed, restored or changed
+    # @return [String, nil]
+    # @raise [ValidationError] for anything else
+    def self.transition!(value)
+      return nil if value.nil? || value.to_s.strip.empty?
+
+      transition = value.to_s.strip.downcase
+      return transition if HTM::TRANSITIONS.include?(transition)
+
+      raise ValidationError, "transition must be one of: #{HTM::TRANSITIONS.join(', ')}"
+    end
+
     # @param metadata [Object] Metadata that must be a Hash with String or Symbol keys
     # @raise [ValidationError] if metadata is not a Hash or has another key type
     def self.metadata!(metadata)

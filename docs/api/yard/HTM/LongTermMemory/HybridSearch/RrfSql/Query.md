@@ -8,7 +8,7 @@
 The query, including or leaving out CTEs by the components available:
 *   Always: fulltext (tsvector + trigram) candidates
 *   With tag_literals: tag candidates
-*   With embedding_literal: vector rerank of the candidate IDs
+*   With embedding_literal: vector candidates (nearest neighbours)
 
 ## Attributes
 ### `additional_sql` [R] <a id="attribute-i-additional_sql"></a> <a id="additional_sql-instance_method"></a>
@@ -33,9 +33,6 @@ SQL-escaped query string
 Comma-separated SQL-escaped tag names (nil to skip tags)
 
 ## Public Instance Methods
-### `candidate_ids_cte()` <a id="method-i-candidate_ids_cte"></a> <a id="candidate_ids_cte-instance_method"></a>
-- **`@return`** [String] the all_candidate_ids CTE
-
 ### `ctes()` <a id="method-i-ctes"></a> <a id="ctes-instance_method"></a>
 - **`@return`** [Array<String>] the CTEs, in the order the query needs them
 
@@ -74,5 +71,9 @@ else the first id that is not NULL
 ### `to_sql()` <a id="method-i-to_sql"></a> <a id="to_sql-instance_method"></a>
 - **`@return`** [String] Complete SQL query
 
-### `vector_rerank_cte()` <a id="method-i-vector_rerank_cte"></a> <a id="vector_rerank_cte-instance_method"></a>
-- **`@return`** [String, nil] the vector_rerank CTE; nil without an embedding
+### `vector_candidates_cte()` <a id="method-i-vector_candidates_cte"></a> <a id="vector_candidates_cte-instance_method"></a>
+The nearest neighbours of the query embedding across all nodes, independent of
+the fulltext and tag candidates. It has the same ORDER BY distance / LIMIT
+shape as the :vector strategy, so on a large table PostgreSQL can answer it
+from the HNSW index.
+- **`@return`** [String, nil] the vector_candidates CTE; nil without an embedding

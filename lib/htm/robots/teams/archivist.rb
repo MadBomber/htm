@@ -74,7 +74,7 @@ class HTM
               AND n.last_accessed < ?
               AND n.access_count <= ?
               AND n.source_id IS NULL
-              AND n.metadata->>'digest_of' IS NULL
+              AND NOT EXISTS (SELECT 1 FROM node_links l WHERE l.kind = 'archived_into' AND l.to_node_id = n.id)
               AND COALESCE(n.metadata->>'is_proposition', 'false') <> 'true'
               AND #{db.literal(unreviewed_sql)}
           SQL

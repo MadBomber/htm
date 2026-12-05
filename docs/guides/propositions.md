@@ -99,19 +99,7 @@ sequenceDiagram
 
 ### Proposition Nodes
 
-Proposition nodes are stored with special metadata:
-
-```ruby
-{
-  "is_proposition" => true,
-  "source_node_id" => 123  # ID of the original node
-}
-```
-
-This metadata allows you to:
-- Identify proposition nodes
-- Trace propositions back to source
-- Filter propositions in queries
+Proposition nodes carry `metadata: { "is_proposition" => true }`. Each one also gets a `derived_from` row in `node_links` that points at the node it was extracted from. Permanently deleting the source removes the link, and `htm db purge` then cleans up the propositions it leaves behind.
 
 A proposition takes its source's [event time](event-time.md) (`time_source: 'derived'`), unless it states its own ("... in March 2025"), which is read relative to when the source was recorded.
 
@@ -160,11 +148,8 @@ propositions = HTM::Models::Node.where(
   Sequel.lit("metadata->>'is_proposition' = ?", 'true')
 )
 
-# Find propositions from a specific source
-source_node_id = 123
-related = HTM::Models::Node.where(
-  Sequel.lit("metadata->>'source_node_id' = ?", source_node_id.to_s)
-)
+# Find propositions from a specific source (derived_from links)
+related = HTM::Models::Node.from_sources([123])
 
 # Include propositions in recall (default behavior)
 results = htm.recall("PostgreSQL features", strategy: :hybrid)

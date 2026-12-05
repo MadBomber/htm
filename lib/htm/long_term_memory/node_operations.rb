@@ -13,8 +13,10 @@ class HTM
     module NodeOperations
       # Add a node to long-term memory (with deduplication)
       #
-      # If content already exists (by content_hash), links the robot to the existing
-      # node and updates timestamps. Otherwise creates a new node.
+      # If an active node holds the same content (by content_hash), links the
+      # robot to it. A forgotten node with the same content is restored and
+      # reused, unless a supersede, merge or archive retired it: that state is
+      # history, so stating it again creates a new node (A, not A, A).
       #
       # @param content [String] Conversation message/utterance
       # @param token_count [Integer] Token count
@@ -34,14 +36,23 @@ class HTM
 
         # Wrap in transaction to ensure data consistency
         HTM.db.transaction do
-          # Check for existing node with same content (including soft-deleted)
-          # This avoids unique constraint violations on content_hash
-          existing_node = HTM::Models::Node.with_deleted.first(content_hash:)
+          existing_node = reusable_node(content_hash)
           attributes = { content:, content_hash:, token_count:, metadata:, **event_time }
           node = existing_node ? reuse_node(existing_node) : store_new_node(attributes, embedding)
 
           { node_id: node.id, is_new: existing_node.nil?, robot_node: link_robot_to_node(robot_id:, node:) }
         end
+      end
+
+      # The active node holding this content, else the newest plainly
+      # forgotten one (not retired by a history link)
+      #
+      # @param content_hash [String]
+      # @return [HTM::Models::Node, nil]
+      #
+      def reusable_node(content_hash)
+        HTM::Models::Node.first(content_hash:) ||
+          HTM::Models::Node.deleted.unretired.where(content_hash:).order(Sequel.desc(:deleted_at)).first
       end
 
       # Link a robot to a node (create or update robot_node record)

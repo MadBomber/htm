@@ -20,7 +20,8 @@ class HTM
         # @param query [String]
         # @param strategy [String] vector, fulltext or hybrid
         # @param filters [Hash] limit:, timeframe:, metadata:, query_tags:, with_relevance:,
-        #   time_axis: (event or recorded), as_of: (a moment the memories were true at)
+        #   time_axis: (event or recorded), as_of: (a moment the memories were true at),
+        #   include_history: (follow each result with the states it replaced)
         # @return [Hash] { query:, strategy:, robot_name:, count:, results: }
         # @raise [ArgumentError] for an unknown strategy or a bad timeframe
         #
@@ -33,6 +34,27 @@ class HTM
           report({ query:, strategy:, robot_name: memory.robot_name, count:, results: }) do
             out.puts "#{count} #{count == 1 ? 'memory' : 'memories'} for #{query.inspect} (#{strategy})"
             print_entries(results, '')
+          end
+        end
+
+        # The history of a memory: its states and the changes between them
+        #
+        # @param subject [String] a node id, or a query whose top matches seed the histories
+        # @param strategy [String] vector, fulltext or hybrid (for a query)
+        # @param limit [Integer] matches to seed from
+        # @param depth [Integer] links to follow at most
+        # @return [Hash] { subject:, count:, histories: } (see HTM#timeline)
+        # @raise [ArgumentError] for an unknown strategy
+        # @raise [HTM::NotFoundError] for an unknown node id
+        #
+        def timeline(subject, strategy: 'fulltext', limit: 5, depth: HTM::Timeline::MAX_DEPTH)
+          raise ArgumentError, "strategy must be one of: #{STRATEGIES.join(', ')}" unless STRATEGIES.include?(strategy)
+
+          histories = NodeView.timeline_view(memory.timeline(subject, strategy: strategy.to_sym, limit:, max_depth: depth))
+          count     = histories.length
+          report({ subject:, count:, histories: }) do
+            out.puts "No memories for #{subject.inspect}" if count.zero?
+            histories.each_with_index { |history, idx| print_history(history, idx + 1) }
           end
         end
 
@@ -127,6 +149,41 @@ class HTM
           out.puts '', detail[:content]
         end
 
+        def print_history(history, number)
+          out.puts '' if number > 1
+          out.puts "History #{number} (#{MemoryCommands.plural(history[:node_ids].size, 'state')})"
+          history[:entries].each { out.puts "  #{timeline_line(it)}" }
+        end
+
+        # "2026-03-01 09:00  [10] superseded  content" or
+        # "2026-06-01 09:00  -> #12 supersedes #10 (changed): reason"
+        def timeline_line(entry)
+          at = MemoryCommands.short_time(entry[:at])
+          if entry[:type] == 'state'
+            return "#{at}  [#{entry[:node_id]}] #{entry[:status].ljust(10)}  #{MemoryCommands.preview(entry[:content])}"
+          end
+
+          change = entry[:transition] ? " (#{entry[:transition]})" : ''
+          reason = entry[:reason] ? ": #{entry[:reason]}" : ''
+          "#{at}  -> #{link_phrase(entry)}#{change}#{reason}"
+        end
+
+        def link_phrase(entry)
+          newer, older = entry.values_at(:node_id, :replaces)
+          case entry[:kind]
+          when 'supersedes' then "##{newer} supersedes ##{older}"
+          when 'merged_into' then "##{older} merged into ##{newer}"
+          else "##{older} archived into digest ##{newer}"
+          end
+        end
+
+        def link_lines(links)
+          links.map do |link|
+            extra = [link[:transition], link[:reason]].compact.join(': ')
+            "##{link[:from]} #{link[:kind]} ##{link[:to]}#{" (#{extra})" unless extra.empty?}"
+          end.join('; ')
+        end
+
         def detail_pairs(detail)
           dimension, file = detail.values_at(:embedding_dimension, :source_file)
           {
@@ -137,7 +194,8 @@ class HTM
             'Tokens' => detail[:token_count], 'Embedding' => dimension ? "#{dimension} dimensions" : 'none',
             'Proposition' => detail[:proposition] ? 'yes' : 'no',
             'Source' => file && "#{file} (chunk #{detail[:chunk_position]})",
-            'Deleted' => detail[:deleted_at], 'Tags' => detail[:tags].join(', '),
+            'Deleted' => detail[:deleted_at], 'Status' => detail[:status],
+            'Links' => (link_lines(detail[:links]) if detail[:links]&.any?), 'Tags' => detail[:tags].join(', '),
             'Metadata' => detail[:metadata].to_json
           }.compact
         end

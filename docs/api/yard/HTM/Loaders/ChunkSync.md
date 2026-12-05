@@ -27,7 +27,8 @@ Column changes that bring a stored chunk node up to date
 ### `existing_chunks(source_id)` <a id="method-c-existing_chunks"></a> <a id="existing_chunks-class_method"></a>
 Nodes already loaded from a source, by content hash
 - **`@param`** `source_id` [Integer, nil] the file source's id (nil when unsaved)
-- **`@return`** [Hash{String => HTM::Models::Node}] including soft-deleted nodes
+- **`@return`** [Hash{String => HTM::Models::Node}] including soft-deleted
+nodes; an active node wins over a deleted one with the same hash
 
 ### `with_cursor(metadata, cursor)` <a id="method-c-with_cursor"></a> <a id="with_cursor-class_method"></a>
 Node metadata with a chunk cursor merged in
@@ -41,7 +42,9 @@ Sync the chunks
 - **`@param`** `chunks` [Array<Hash>] New chunks with :text and :cursor keys
 - **`@return`** [Hash] :chunks_created, :chunks_updated and :chunks_deleted counts
 
-### `initialize(htm, source)` <a id="method-i-initialize"></a> <a id="initialize-instance_method"></a>
+### `initialize(htm, source, file_time: {})` <a id="method-i-initialize"></a> <a id="initialize-instance_method"></a>
 - **`@param`** `htm` [HTM] memory that stores new chunks
 - **`@param`** `source` [HTM::Models::FileSource] the file the chunks came from
+- **`@param`** `file_time` [Hash] occurred_at: and time_source: for new chunks
+that state no time of their own (the frontmatter date or file mtime)
 - **`@return`** [ChunkSync] a new instance of ChunkSync

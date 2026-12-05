@@ -28,6 +28,12 @@ Get ordered chunks from this file
 Alias for nodes_dataset - used for consistency with "chunks" terminology
 - **`@return`** [Sequel::Dataset] Dataset of nodes from this file
 
+### `frontmatter_data()` <a id="method-i-frontmatter_data"></a> <a id="frontmatter_data-instance_method"></a>
+Frontmatter as a Hash with String keys. Sequel::Postgres::JSONBHash delegates
+to a Hash without inheriting from it, so it is accepted explicitly.
+- **`@return`** [Hash{String => Object}] Frontmatter, or an empty Hash when it
+is not hash-shaped
+
 ### `frontmatter_tags()` <a id="method-i-frontmatter_tags"></a> <a id="frontmatter_tags-instance_method"></a>
 Extract tags from frontmatter
 - **`@return`** [Array<String>] Tag names from frontmatter 'tags' field
@@ -43,8 +49,8 @@ Check if file needs re-sync based on mtime
 - **`@return`** [Boolean] true if file needs re-sync
 
 ### `soft_delete_chunks!()` <a id="method-i-soft_delete_chunks-21"></a> <a id="soft_delete_chunks!-instance_method"></a>
-Soft delete all chunks from this file, cascading to their robot_nodes and
-node_tags like Node#soft_delete!
+Soft delete all chunks from this file and the propositions extracted from
+them, cascading to their robot_nodes and node_tags
 - **`@return`** [Integer] Number of chunks soft-deleted
 
 ### `title()` <a id="method-i-title"></a> <a id="title-instance_method"></a>

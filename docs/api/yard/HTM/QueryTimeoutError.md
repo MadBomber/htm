@@ -7,8 +7,8 @@
 
 Raised when a database query exceeds the configured timeout
 
-Default timeout is 30 seconds. Configure via db_query_timeout parameter when
-initializing HTM.
+Default timeout is 30 seconds. Configure with database.statement_timeout
+(HTM.configure or HTM_DATABASE__STATEMENT_TIMEOUT).
 
 **@example Handling timeout**
 ```ruby

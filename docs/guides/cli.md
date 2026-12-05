@@ -39,8 +39,9 @@ These commands search, store and change memories as a robot, the same operations
 | Command | What it does |
 |---------|--------------|
 | `recall QUERY...` (alias `search`) | Search memory; see [Searching](#searching) |
-| `remember [TEXT...] [-t TAG...] [-m KEY:VALUE...]` | Store a memory. TEXT is the arguments, or stdin when omitted or `-`. Its embedding and tags are generated before the command returns. `--occurred-at`, `--occurred-until`, `--valid-from` and `--valid-until` set its [event time](event-time.md) |
-| `show ID` | One memory in full: content, tags, metadata, timestamps, access count, embedding dimension, source file |
+| `remember [TEXT...] [-t TAG...] [-m KEY:VALUE...]` | Store a memory. TEXT is the arguments, or stdin when omitted or `-`. Its embedding and tags are generated before the command returns. `--occurred-at`, `--occurred-until`, `--valid-from` and `--valid-until` set its [event time](event-time.md). `--supersedes ID... [--reason TEXT] [--transition removed\|restored\|changed]` retires the memories it replaces (see [Memory Timelines](timeline.md)) |
+| `show ID` | One memory in full: content, tags, metadata, timestamps, access count, embedding dimension, source file, status (`current`, `superseded`, `merged`, `archived`, `deleted`) and history links |
+| `timeline QUERY...\|ID [-l N] [-s STRATEGY] [--depth N]` | How a memory changed: every state and each change between them, oldest first. An ID shows its history; a query (default `fulltext`, 5 matches) shows the history of each match |
 | `related ID [-l N] [--min-weight W]` | Memories linked through shared tags, strongest link first |
 | `forget ID... [--permanent] [-y]` | Soft delete memories (`htm restore` brings them back); `--permanent` deletes them for good (asks first unless `--yes`) |
 | `forget --matching TEXT [--permanent] [-y]` | Forget every memory whose content contains TEXT (case-insensitive) |
@@ -73,6 +74,7 @@ Every memory command also takes:
 | `-m`, `--metadata KEY:VALUE...` | Only memories whose metadata contains every pair; values that read as JSON (`2`, `true`) match that type |
 | `--time-axis` | What `--timeframe` reads: `event` (default: when the memory happened) or `recorded` (when it was stored) |
 | `--as-of TIME` | Only memories whose state was true at TIME |
+| `--history` | Follow each result with the earlier states it replaced, each noted `(superseded by #N on DATE, changed: reason)` |
 | `--relevance` | Rank by composite relevance (semantic, tag, recency, access) and show the score |
 | `--boost TAG...` | Tags that raise relevance (with `--relevance`) |
 | `--full` | Whole contents instead of previews |
@@ -84,6 +86,7 @@ htm recall deployment -t "last week" -m environment:production
 htm recall "what did we decide last month about caching" -t auto
 htm recall postgres --json | jq '.results[].id'
 htm recall "Alice lives" --as-of 2024-12-31
+htm recall "Alice lives" --history
 htm show 42
 ```
 
@@ -110,6 +113,9 @@ htm remember "User prefers dark mode" -m category:preference priority:high
 git log -1 --format=%B | htm remember -t project:htm
 htm remember "Deployed v2 to production" --occurred-at 2026-03-03
 htm remember "Alice lives in Berlin" --valid-from 2025-06-01
+htm remember "Alice lives in Munich" --supersedes 41 --reason "moved again" --transition changed
+htm timeline 41
+htm timeline where does Alice live
 htm tag 42 decision:database
 htm forget 42 43              # soft delete
 htm restore 42 43

@@ -20,6 +20,9 @@ class HTM
           (usually the one that occurred earlier, unless its content shows it is the
           correction). Judge age by when a memory occurred, not when it was recorded.
           Memories that are merely different, or both true, are not contradictions.
+          Say what kind of change it was: removed (something stopped being true),
+          restored (something true before is true again) or changed (a value was
+          replaced).
         TEXT
 
         def tool_classes = [Tools::SupersedeNode]

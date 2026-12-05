@@ -69,11 +69,14 @@ class HTM
       # @return [Array<Entry>]
       # @raise [ArgumentError] for an unknown strategy
       #
-      def ordered(strategy, now = Time.now)
+      def ordered(strategy, now = Time.now) = ordered_pairs(strategy, now).map(&:last)
+
+      # Like #ordered, with each entry's key: [[key, entry], ...]
+      def ordered_pairs(strategy, now = Time.now)
         case strategy
-        when :recent   then @access_order.reverse.filter_map { @entries[it] }
-        when :frequent then sorted_entries { -it.frequency }
-        when :balanced then sorted_entries { it.balanced_rank(now) }
+        when :recent   then @access_order.reverse.filter_map { [it, @entries[it]] if @entries.key?(it) }
+        when :frequent then sorted_pairs { -it.frequency }
+        when :balanced then sorted_pairs { it.balanced_rank(now) }
         else
           raise ArgumentError, "Unknown strategy: #{strategy}. Use :recent, :frequent, or :balanced"
         end
@@ -81,7 +84,7 @@ class HTM
 
       private
 
-      def sorted_entries(&) = @entries.values.sort_by(&)
+      def sorted_pairs = @entries.sort_by { |_key, entry| yield entry }
 
       # Keys in eviction order, up to the first one that frees needed_tokens
       def eviction_keys(needed_tokens, now)

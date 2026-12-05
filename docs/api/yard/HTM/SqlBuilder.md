@@ -49,10 +49,6 @@ Declared dimension of the nodes.embedding sparsevec column
 pgvector's HNSW index on sparsevec accepts at most this many non-zero elements
 
 ## Public Class Methods
-### `and_filter_conditions()` <a id="method-c-and_filter_conditions"></a> <a id="and_filter_conditions-class_method"></a>
-Filter conditions as an "AND ..." suffix for a WHERE clause
-- **`@return`** [String] "" when there is nothing to filter
-
 ### `apply_metadata(scope, metadata, column: "metadata")` <a id="method-c-apply_metadata"></a> <a id="apply_metadata-class_method"></a>
 Apply metadata filter to Sequel dataset
 - **`@param`** `scope` [Sequel::Dataset] Base dataset
@@ -71,13 +67,6 @@ Apply timeframe filter to Sequel dataset
 - **`@param`** `column` [String] Column name
 - **`@param`** `range` [Range<Time>] Time range
 - **`@return`** [String] "(column BETWEEN 'begin' AND 'end')" with quoted ISO 8601 times
-
-### `filter_conditions(timeframe, metadata, table_alias: nil)` <a id="method-c-filter_conditions"></a> <a id="filter_conditions-class_method"></a>
-Timeframe and metadata filter conditions, for the searches to AND together
-- **`@param`** `timeframe` [nil, Range, Array<Range>] Time range(s)
-- **`@param`** `metadata` [Hash, nil] Metadata the node must contain
-- **`@param`** `table_alias` [String, nil] Table alias (default: none)
-- **`@return`** [Array<String>] zero, one or two SQL conditions
 
 ### `metadata_condition(metadata, table_alias: nil, column: "metadata")` <a id="method-c-metadata_condition"></a> <a id="metadata_condition-class_method"></a>
 Build SQL condition for metadata filtering (JSONB containment)

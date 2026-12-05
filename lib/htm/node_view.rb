@@ -64,11 +64,35 @@ class HTM
         updated_at:          node.updated_at&.iso8601,
         last_accessed:       node.last_accessed&.iso8601,
         deleted_at:          node.deleted_at&.iso8601,
+        status:              node_status(node),
         **embedding_state(node.embedding_dimension),
         proposition:         node.proposition?,
         source_id:           node.source_id,
-        chunk_position:      node.chunk_position
+        chunk_position:      node.chunk_position,
+        links:               link_entries(node.id)
       }
+    end
+
+    # current, superseded, merged, archived or deleted (see HTM::Timeline)
+    def node_status(node)
+      link = node.deleted? ? HTM::Timeline.retirements([node.id])[node.id]&.first : nil
+      HTM::Timeline.status(node, link)
+    end
+
+    # The node_links rows touching node +id+, oldest first
+    def link_entries(id)
+      HTM::Models::NodeLink.touching([id]).order(:id).all.map do |link|
+        { kind: link.kind, from: link.from_node_id, to: link.to_node_id, transition: link.transition,
+          reason: link.reason, robot_id: link.robot_id, created_at: link.created_at&.iso8601 }.compact
+      end
+    end
+
+    # HTM#timeline's histories with times as ISO8601 strings
+    def timeline_view(histories)
+      histories.map do |history|
+        { node_ids: history[:node_ids],
+          entries: history[:entries].map { |entry| entry.transform_values { it.respond_to?(:iso8601) ? it.iso8601 : it } } }
+      end
     end
 
     def embedding_state(dimension) = { embedding_dimension: dimension, has_embedding: !dimension.nil? }
@@ -115,20 +139,22 @@ class HTM
 
     # Keyword options for HTM#recall (raw rows); +filters+ are the optional
     # timeframe:, metadata:, query_tags:, with_relevance:, time_axis: (event
-    # or recorded) and as_of: (ISO8601 or natural language)
+    # or recorded), as_of: (ISO8601 or natural language) and include_history:
     def recall_options(limit:, strategy:, **filters)
       {
         limit:, strategy: strategy.to_s.to_sym, raw: true,
         timeframe: timeframe_input(filters[:timeframe]), metadata: filters.fetch(:metadata, nil) || {},
         query_tags: filters.fetch(:query_tags, nil) || [], with_relevance: filters[:with_relevance] == true,
-        time_axis: filters.fetch(:time_axis, nil) || :event, as_of: filters[:as_of]
+        time_axis: filters.fetch(:time_axis, nil) || :event, as_of: filters[:as_of],
+        include_history: filters[:include_history] == true
       }
     end
 
     # Raw recall rows as result entries with tags and metadata; rows whose
-    # node is gone are dropped
+    # node is gone are dropped. Earlier states from include_history keep
+    # their status and history note.
     def recall_entries(rows)
-      nodes = HTM::Models::Node.where(id: rows.map { it['id'] }).eager(:tags).all.to_h { [it.id, it] }
+      nodes = HTM::Models::Node.with_deleted.where(id: rows.map { it['id'] }).eager(:tags).all.to_h { [it.id, it] }
       rows.filter_map do |row|
         node = nodes[row['id']] or next
         {
@@ -140,7 +166,9 @@ class HTM
           occurred_until: node.occurred_until&.iso8601,
           created_at:     node.created_at.iso8601,
           score:          recall_score(row),
-          relevance:      row['relevance']&.to_f&.round(4)
+          relevance:      row['relevance']&.to_f&.round(4),
+          status:         row['status'],
+          history_note:   row['history_note']
         }.compact
       end
     end

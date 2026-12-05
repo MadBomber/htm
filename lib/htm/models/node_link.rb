@@ -1,0 +1,75 @@
+# frozen_string_literal: true
+
+class HTM
+  module Models
+    # NodeLink: how one node replaced, absorbed or derives from another.
+    #
+    # Read a row as "from KIND to":
+    #
+    # - supersedes:    from is the newer state, to the state it replaced
+    # - merged_into:   from is a duplicate folded into to
+    # - archived_into: from is a cold node the digest to replaced
+    # - derived_from:  from is a proposition extracted from to
+    # - refers_to:     from mentions to
+    #
+    # The first three are a node's history (HTM#timeline walks them through
+    # soft-deleted nodes); derived_from and refers_to are not.
+    class NodeLink < Sequel::Model(:node_links)
+      KINDS         = %w[supersedes merged_into archived_into derived_from refers_to].freeze
+      HISTORY_KINDS = %w[supersedes merged_into archived_into].freeze
+      TRANSITIONS   = HTM::TRANSITIONS
+
+      many_to_one :from_node, class: 'HTM::Models::Node', key: :from_node_id
+      many_to_one :to_node, class: 'HTM::Models::Node', key: :to_node_id
+      many_to_one :robot, class: 'HTM::Models::Robot', key: :robot_id
+
+      plugin :validation_helpers
+
+      def validate
+        super
+        validates_presence %i[from_node_id to_node_id kind]
+        validates_includes KINDS, :kind
+        validates_includes TRANSITIONS, :transition, allow_nil: true
+        errors.add(:to_node_id, 'cannot link a node to itself') if from_node_id && from_node_id == to_node_id
+      end
+
+      dataset_module do
+        def history = where(kind: HISTORY_KINDS)
+
+        def of_kind(kind) = where(kind: kind.to_s)
+
+        # Links touching any of +ids+ at either end
+        def touching(ids) = where(Sequel.|({ from_node_id: ids }, { to_node_id: ids }))
+      end
+
+      # Records a link, or updates the reason, transition and robot of the
+      # one already there
+      #
+      # @param from [Integer] node id the link starts at
+      # @param to [Integer] node id it points to
+      # @param kind [String, Symbol] one of KINDS
+      # @param reason [String, nil] why the change was made
+      # @param transition [String, Symbol, nil] removed, restored or changed (supersedes only)
+      # @param robot_id [Integer, nil] robot recording the link
+      # @return [NodeLink]
+      # @raise [ArgumentError] for an unknown kind or transition, or a self-link
+      #
+      def self.link(from:, to:, kind:, reason: nil, transition: nil, robot_id: nil)
+        values = { reason: reason.to_s.strip.then { it.empty? ? nil : it }, transition: transition&.to_s, robot_id: }
+        link = first(from_node_id: from.to_i, to_node_id: to.to_i, kind: kind.to_s)
+        return link.update(values.compact) if link
+
+        create(from_node_id: from.to_i, to_node_id: to.to_i, kind: kind.to_s, **values)
+      rescue Sequel::ValidationFailed => e
+        raise ArgumentError, e.message
+      end
+
+      # The node that holds the newer state: from for supersedes, to for
+      # merged_into and archived_into
+      def newer_id = kind == 'supersedes' ? from_node_id : to_node_id
+
+      # The node the change retired
+      def older_id = kind == 'supersedes' ? to_node_id : from_node_id
+    end
+  end
+end

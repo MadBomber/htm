@@ -199,19 +199,14 @@ class HTM
         rows.each { |name, count| out.puts "    #{name}: #{count}" }
       end
 
-      # Proposition source ids whose source node no longer exists, not even soft-deleted
+      # Proposition nodes (active or soft-deleted) with no derived_from link:
+      # their source node was purged, which cascades away the link
       #
-      # @return [Array<Integer>]
+      # @return [Sequel::Dataset]
       #
-      def missing_proposition_source_ids
-        ids = HTM::Models::Node.proposition_source_ids
-        ids - HTM::Models::Node.with_deleted.where(id: ids).select_map(:id)
-      end
-
-      # @return [Sequel::Dataset] proposition nodes whose source is in +source_ids+
-      def propositions_from(source_ids)
-        HTM::Models::Node.propositions
-                         .where(Sequel.lit("(metadata->>'source_node_id')::integer") => source_ids)
+      def orphaned_propositions
+        linked = HTM::Models::NodeLink.of_kind(:derived_from).where(from_node_id: Sequel[:nodes][:id]).select(1)
+        HTM::Models::Node.with_deleted.propositions.exclude(linked.exists)
       end
 
       # @return [Sequel::Dataset] rows of +model+ (node_tags, robot_nodes) pointing to missing nodes
@@ -231,12 +226,12 @@ class HTM
       #
       # @return [Hash{Symbol => Integer}]
       #
-      def purge_counts(missing_source_ids = missing_proposition_source_ids)
+      def purge_counts
         {
           deleted_nodes: HTM::Models::Node.deleted.count,
           deleted_node_tags: HTM::Models::NodeTag.deleted.count,
           deleted_robot_nodes: HTM::Models::RobotNode.deleted.count,
-          orphaned_propositions: missing_source_ids.empty? ? 0 : propositions_from(missing_source_ids).count,
+          orphaned_propositions: orphaned_propositions.count,
           orphaned_node_tags: orphaned_links(HTM::Models::NodeTag).count,
           orphaned_robot_nodes: orphaned_links(HTM::Models::RobotNode).count,
           orphaned_robots: orphaned_robots.count
@@ -247,10 +242,10 @@ class HTM
       #
       # @return [Hash{Symbol => Integer}] rows deleted per kind
       #
-      def purge!(missing_source_ids = missing_proposition_source_ids)
+      def purge!
         purged = {}
         # Orphaned propositions first: deleting them orphans their join rows
-        purged[:orphaned_propositions] = missing_source_ids.empty? ? 0 : propositions_from(missing_source_ids).delete
+        purged[:orphaned_propositions] = orphaned_propositions.delete
         purged[:orphaned_node_tags]    = orphaned_links(HTM::Models::NodeTag).delete
         purged[:deleted_node_tags]     = HTM::Models::NodeTag.deleted.delete
         purged[:orphaned_robot_nodes]  = orphaned_links(HTM::Models::RobotNode).delete
@@ -346,15 +341,14 @@ class HTM
         def purge_all
           Admin.connect!
           heading("HTM Purge All Soft-Deleted Records", 60)
-          missing = DatabaseCommands.missing_proposition_source_ids
-          counts = DatabaseCommands.purge_counts(missing)
+          counts = DatabaseCommands.purge_counts
           DatabaseCommands.print_purge_counts(counts, out)
           return say("\nNo records to purge.") if counts.values.sum.zero?
 
           out.puts "\nWARNING: This permanently deletes records and cannot be undone!"
           return cancelled unless confirmed?("Type 'yes' to continue with hard delete: ")
 
-          purge(missing)
+          purge
         end
 
         # Clear every embedding and regenerate them all, after confirmation
@@ -392,9 +386,9 @@ class HTM
 
         private
 
-        def purge(missing)
+        def purge
           out.puts "\nPurging records..."
-          purged = DatabaseCommands.purge!(missing)
+          purged = DatabaseCommands.purge!
           DatabaseCommands.print_purged(purged, out)
           purged
         end

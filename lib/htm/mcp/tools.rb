@@ -131,14 +131,20 @@ class HTM
         optional(:occurred_until).filled(:string).description("When it stopped happening, for an event span")
         optional(:valid_from).filled(:string).description("When the stated state became true (default: occurred_at)")
         optional(:valid_until).filled(:string).description("When the stated state stopped being true")
+        optional(:supersedes).array(:integer).description(
+          "IDs of memories this one replaces. They are retired (soft-deleted, validity ended) in the same " \
+          "transaction and stay in this memory's timeline"
+        )
+        optional(:reason).filled(:string).description("Why the superseded memories are wrong now")
+        optional(:transition).filled(:string).description("Kind of change: 'removed', 'restored' or 'changed'")
       end
 
-      def call(content:, tags: [], metadata: {}, **event_time)
+      def call(content:, tags: [], metadata: {}, supersedes: [], **event_time)
         log_info "RememberTool called: content=#{content[0..50].inspect}..."
 
         guarded do
           htm     = session_htm
-          node_id = htm.remember(content, tags:, metadata:, **event_time)
+          node_id = htm.remember(content, tags:, metadata:, supersedes:, **event_time)
           node    = HTM::Models::Node.eager(:tags).first!(id: node_id)
           names   = tag_names(node)
 
@@ -149,6 +155,7 @@ class HTM
             node_id:,
             **robot_identity(htm),
             content:     node.content,
+            superseded:  supersedes,
             tags:        names,
             occurred_at: node.occurred_at&.iso8601,
             time_source: node.time_source,
@@ -183,6 +190,10 @@ class HTM
         optional(:query_tags).array(:string).description("Tags that boost relevance (used with with_relevance)")
         optional(:with_relevance).filled(:bool).description(
           "Rank by a composite relevance score (semantic, tag, recency, access) and return it (default: false)"
+        )
+        optional(:include_history).filled(:bool).description(
+          "Follow each result with the earlier states it replaced (superseded, merged or archived), each with " \
+          "a status and a history_note saying what changed and when (default: false)"
         )
       end
 

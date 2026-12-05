@@ -32,11 +32,12 @@ class HTM
       # Nodes already loaded from a source, by content hash
       #
       # @param source_id [Integer, nil] the file source's id (nil when unsaved)
-      # @return [Hash{String => HTM::Models::Node}] including soft-deleted nodes
+      # @return [Hash{String => HTM::Models::Node}] including soft-deleted
+      #   nodes; an active node wins over a deleted one with the same hash
       #
       def self.existing_chunks(source_id)
         nodes = source_id ? HTM::Models::Node.with_deleted.where(source_id:).all : []
-        nodes.to_h { [it.content_hash, it] }
+        nodes.sort_by { it.deleted_at ? 0 : 1 }.to_h { [it.content_hash, it] }
       end
 
       # Node metadata with a chunk cursor merged in
