@@ -28,17 +28,11 @@ ExamplesHelper.reset_if_requested!
 ExamplesHelper.require_database!
 
 begin
-  # Configure HTM globally (uses LM Studio by default)
-  puts "\n1. Configuring HTM with LM Studio provider..."
-  HTM.configure do |config|
-    config.embedding.provider = :lms
-    config.embedding.model = 'text-embedding-nomic-embed-text-v1.5'
-    config.embedding.dimensions = 768
-    config.tag.provider = :lms
-    config.tag.model = 'google/gemma-3-4b'
-    config.reset_to_defaults
-  end
-  puts "   Configured with LM Studio provider"
+  # Providers and models come from the configuration files and HTM_* variables
+  puts "\n1. Configuring HTM..."
+  HTM.configure(&:reset_to_defaults)
+  puts "   Embeddings: #{HTM.config.embedding.provider} (#{HTM.config.embedding.model})"
+  puts "   Tags:       #{HTM.config.tag.provider} (#{HTM.config.tag.model})"
 
   # Initialize HTM
   puts "\n2. Initializing HTM..."

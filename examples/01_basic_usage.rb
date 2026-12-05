@@ -22,21 +22,17 @@ ExamplesHelper.reset_if_requested!
 ExamplesHelper.require_database!
 
 begin
-  # Configure HTM globally (uses LM Studio by default from defaults.yml)
-  puts "\n1. Configuring HTM with LM Studio provider..."
+  # Providers and models come from the configuration files (defaults.yml,
+  # ~/.config/htm/htm.yml, ./config/htm.yml) and HTM_* environment variables
+  puts "\n1. Configuring HTM..."
   HTM.configure do |config|
-    config.embedding.provider = :lms
-    config.embedding.model = 'text-embedding-nomic-embed-text-v1.5'
-    config.embedding.dimensions = 768
-    config.tag.provider = :lms
-    config.tag.model = 'google/gemma-3-4b'
     # Use inline job backend for synchronous execution in examples
     # (In production, use :thread or :sidekiq for async processing)
     config.job.backend = :inline
     # Quiet the logs for cleaner output
     config.log_level = :warn
   end
-  puts "✓ HTM configured with LM Studio provider (inline job backend)"
+  puts "✓ HTM configured (inline job backend)"
 
   # Initialize HTM for 'Code Helper' robot
   puts "\n2. Initializing HTM for 'Code Helper' robot..."
@@ -76,7 +72,6 @@ begin
   puts "\n4. Recalling memories about 'PostgreSQL'..."
   memories = htm.recall(
     "PostgreSQL",  # This word appears in the stored content
-    timeframe: (Time.now - 3600)..Time.now,  # Last hour
     limit: 5,
     strategy: :fulltext,  # Keyword matching (words must appear in content)
     raw: true  # Return full node data (id, content, etc.)
@@ -88,12 +83,19 @@ begin
     puts "  - Node #{node_id}: #{content[0..60]}..."
   end
 
-  puts "\n" + "=" * 60
-  puts "✓ Example completed successfully!"
-  puts "\nThe HTM API provides 3 core methods:"
-  puts "  - htm.remember(content, tags: []) - Store information"
-  puts "  - htm.recall(topic, timeframe:, ...) - Retrieve memories"
-  puts "  - htm.forget(node_id, confirm:) - Delete a memory"
+  puts <<~SUMMARY
+
+    #{'=' * 60}
+    ✓ Example completed successfully!
+
+    The HTM API provides 3 core methods:
+      - htm.remember(content, tags: [], occurred_at: ...) - Store information
+      - htm.recall(topic, timeframe:, strategy:, ...)     - Retrieve memories
+      - htm.forget(node_id)                               - Soft delete (htm.restore undoes it)
+
+    Remembering the same content again reuses its node, so a rerun reports
+    the same node ids. See 05_timeframe_demo.rb for time-based recall.
+  SUMMARY
 
 rescue => e
   puts "\n✗ Error: #{e.message}"

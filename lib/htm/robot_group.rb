@@ -92,6 +92,13 @@ class HTM
     def_delegator :ledger, :contents, :working_memory_contents
     def_delegator :ledger, :in_sync?
 
+    # @!method member(robot_name)
+    #   A member's HTM instance, for its in-memory working memory.
+    #   @param robot_name [String]
+    #   @return [HTM]
+    #   @raise [ArgumentError] if robot_name is not a member
+    def_delegator :@members, :fetch!, :member
+
     # @!method sync_stats
     #   @return [Hash] Copy of { nodes_synced:, evictions_synced: }
     def_delegator :@sync, :stats, :sync_stats
@@ -227,15 +234,26 @@ class HTM
     # Synchronizes a specific robot to match the group's shared working memory.
     #
     # Copies working memory flags from other members to the specified robot,
-    # ensuring it has access to all shared context.
+    # then loads those nodes into its in-memory working memory, ensuring it
+    # has access to all shared context.
     #
     # @param robot_name [String] Name of the robot to synchronize
-    # @return [Integer] Number of nodes synchronized
+    # @return [Integer] Number of nodes newly flagged in the database
     # @raise [ArgumentError] if robot_name is not a member
     #
     def sync_robot(robot_name)
-      ledger.sync_robot(@members.fetch!(robot_name).robot_id)
+      htm   = @members.fetch!(robot_name)
+      count = ledger.sync_robot(htm.robot_id)
+      self.class.refill(htm)
+      count
     end
+
+    # Loads the nodes the database marks as in a member's working memory
+    # into its in-memory working memory (within its token budget)
+    #
+    # @param htm [HTM] A member's HTM instance
+    # @return [Integer] Nodes now in its working memory
+    def self.refill(htm) = htm.working_memory.restore(htm.robot_id)
 
     # Synchronizes all members to a consistent state.
     #
@@ -264,10 +282,13 @@ class HTM
     #
     def transfer_working_memory(from_robot, to_robot, clear_source: true)
       options = TransferOptions.new(clear_source:)
-      from_id = @members.fetch!(from_robot).robot_id
-      to_id   = @members.fetch!(to_robot).robot_id
+      from = @members.fetch!(from_robot)
+      to   = @members.fetch!(to_robot)
 
-      ledger.transfer(from_id, to_id, options)
+      count = ledger.transfer(from.robot_id, to.robot_id, options)
+      self.class.refill(to)
+      from.working_memory.clear if clear_source
+      count
     end
 
     # Returns comprehensive status information about the group.
@@ -305,10 +326,14 @@ class HTM
 
     def ledger = WorkingMemoryLedger.new(@members)
 
-    # Brings a new member up to date with the group and returns its robot id
+    # Brings a new member up to date with the group, in the database and in
+    # its in-memory working memory, and returns its robot id
     def enrolled(htm)
       robot_id = htm.robot_id
-      ledger.sync_robot(robot_id) if member_ids.length > 1
+      if member_ids.length > 1
+        ledger.sync_robot(robot_id)
+        self.class.refill(htm)
+      end
       robot_id
     end
   end

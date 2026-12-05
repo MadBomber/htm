@@ -88,10 +88,10 @@ ruby examples/01_basic_usage.rb
 ```
 
 **Features:**
-- HTM configuration with LM Studio provider
+- HTM configuration (providers and models from the config files)
 - Robot initialization
 - Storing memories with `remember()`
-- Retrieving memories with `recall()` using timeframes
+- Retrieving memories with `recall()` (fulltext search)
 - Understanding async embedding/tag generation
 
 ---
@@ -178,7 +178,7 @@ ruby examples/04_file_loader_usage.rb
 
 **Flexible time-based filtering for recall.**
 
-Comprehensive demonstration of all timeframe options supported by `recall()`, including natural language parsing.
+Part 1 shows every timeframe input `recall()` accepts and what it normalizes to. Part 2 stores memories with event times and recalls them, showing that a timeframe filters on when a memory happened (`occurred_at`), not when HTM stored it.
 
 ```bash
 ruby examples/05_timeframe_demo.rb
@@ -192,6 +192,12 @@ ruby examples/05_timeframe_demo.rb
 - Weekend expressions ("last weekend", "2 weekends ago")
 - Automatic extraction (`:auto`) from query text
 - Multiple time windows (array of ranges)
+- Event time: `remember(..., occurred_at:, occurred_until:)` (`stated`), times read from the text (`inferred`), or neither (`recorded`)
+- Span overlap: an event spanning several days is found by a search for any day in it
+- `time_axis: :recorded` to filter on when HTM stored the memory
+- `as_of:` with `valid_from`/`valid_until` to recall what was true at a moment
+
+Its memories carry `metadata: { demo: "05_timeframe_demo" }`; each run deletes the previous run's. Enrichment runs inline, so LM Studio must be serving.
 
 ---
 
@@ -225,8 +231,8 @@ ruby examples/07_cli_app/htm_cli.rb
 ```
 
 **Commands:**
-- `remember <text>` - Store information (waits for embedding/tags)
-- `recall <topic>` - Hybrid search with LLM-powered response generation
+- `remember <text>` - Store information (waits for embedding/tags); shows when it happened and the time source
+- `recall <topic>` - Hybrid search with LLM-powered response generation; a time in the topic ("billing last week") filters on when memories happened
 - `tags [prefix]` - List all tags with linked node content
 - `stats` - Memory statistics
 - `help` - Show help
@@ -260,8 +266,8 @@ bundle exec ruby app.rb
 - Sidekiq integration for background jobs
 - Session-based robot identification
 - RESTful API endpoints:
-  - `POST /api/remember` - Store information
-  - `GET /api/recall` - Search memories with timeframe filtering
+  - `POST /api/remember` - Store information, with an optional `occurred_at` ("yesterday", "2026-03-03")
+  - `GET /api/recall` - Search memories; `timeframe` (natural language or `auto`), `time_axis` (`event` or `recorded`), `as_of`
   - `GET /api/stats` - Memory statistics
   - `GET /api/tags` - Tag tree structure
   - `GET /api/health` - Health check
@@ -466,7 +472,7 @@ examples/
 │       └── htm.local.yml               # Auto-loaded local overrides
 ├── 03_custom_llm_configuration.rb      # LLM integration patterns
 ├── 04_file_loader_usage.rb             # Document loading
-├── 05_timeframe_demo.rb                # Time-based filtering
+├── 05_timeframe_demo.rb                # Time-based recall, event time, as_of
 ├── 06_example_app/
 │   ├── app.rb                          # Full-featured demo app
 │   └── .loki                           # asgard tasks (start, bootstrap)

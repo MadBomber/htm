@@ -78,7 +78,7 @@ class MyAppLLMService
     puts "  → MyAppLLMService.embed called"
     # Your application's embedding logic here
     # Could integrate with LangChain, LlamaIndex, or custom infrastructure
-    Array.new(1024) { rand }  # 1024-dimensional embeddings
+    Array.new(768) { rand }  # 768-dimensional (sparsevec allows at most 1,000 non-zero values)
   end
 
   def self.extract_tags(text, ontology)

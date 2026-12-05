@@ -52,11 +52,17 @@ class MemoriesController < ApplicationController
     tag_array = tags.present? ? tags.split(',').map(&:strip) : []
     metadata_hash = metadata.present? ? JSON.parse(metadata) : {}
 
-    node_id = htm.remember(content, tags: tag_array, metadata: metadata_hash)
+    # Optional: when it happened ("yesterday", "2026-03-03"). Left blank, HTM
+    # reads a time from the content, else uses now.
+    node_id = htm.remember(content, tags: tag_array, metadata: metadata_hash,
+                                    occurred_at: params[:occurred_at].presence)
     flash[:notice] = 'Memory stored successfully'
     redirect_to memory_path(node_id)
   rescue JSON::ParserError
     flash[:alert] = 'Invalid metadata JSON format'
+    redirect_to new_memory_path
+  rescue HTM::ValidationError, ArgumentError => e
+    flash[:alert] = e.message
     redirect_to new_memory_path
   end
 

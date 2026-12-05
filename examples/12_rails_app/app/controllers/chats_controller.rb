@@ -11,26 +11,21 @@ class ChatsController < ApplicationController
 
   def show
     @chat = Chat.find(params[:id])
-    @messages = @chat.messages.order(:created_at)
+    @messages = @chat.messages.where(role: %w[user assistant]).order(:created_at)
     @available_providers = detect_available_providers
-    current_provider = @chat.model&.provider || 'lms'
-    @available_models = fetch_models_for_provider(current_provider)
+    @available_models = fetch_models_for_provider(@chat.provider || 'lms')
     @htm_settings = htm_settings
     session[:chat_id] = @chat.id
   end
 
   def create
-    @chat = Chat.new
-    @chat.assume_model_exists = true
-
     # Use remembered model for default provider, or fall back to env default
     default_provider = 'lms'
     remembered_model = provider_model_memory[default_provider]
     default_model = remembered_model || ENV.fetch('CHAT_MODEL', 'google/gemma-3-4b')
 
-    @chat.model = default_model
-    @chat.provider = default_provider
-    @chat.save!
+    # Local models are not in RubyLLM's registry, so skip its check
+    @chat = Chat.create!(model: default_model, provider: default_provider, assume_model_exists: true)
 
     # Remember this model for the provider
     remember_model_for_provider(default_provider, default_model)
@@ -55,21 +50,15 @@ class ChatsController < ApplicationController
                          models.first || "#{new_provider}-default"
                        end
 
-      model = Model.find_or_create_by!(model_id: selected_model, provider: new_provider) do |m|
-        m.name = selected_model
-      end
-      @chat.update_column(:model_id, model.id)
+      @chat.with_model(selected_model, provider: new_provider, assume_model_exists: true)
 
       # Remember this model for the provider
       remember_model_for_provider(new_provider, selected_model)
 
     # Handle model change
     elsif params[:model_id].present?
-      current_provider = @chat.model&.provider || 'lms'
-      model = Model.find_or_create_by!(model_id: params[:model_id], provider: current_provider) do |m|
-        m.name = params[:model_id]
-      end
-      @chat.update_column(:model_id, model.id)
+      current_provider = @chat.provider || 'lms'
+      @chat.with_model(params[:model_id], provider: current_provider, assume_model_exists: true)
 
       # Remember this model for the provider
       remember_model_for_provider(current_provider, params[:model_id])

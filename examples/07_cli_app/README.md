@@ -131,6 +131,7 @@ Processing...
 [✓] Stored as node 1 (1243.56ms)
     Embedding: 768 dimensions
     Tags: database:postgresql, search:semantic, ai:vector-search
+    Occurred: 2026-12-05 09:14:02 -0600 (recorded)
 
 htm> remember TimescaleDB is built on PostgreSQL for time-series
 
@@ -271,9 +272,8 @@ If your server is not on the default port, set `HTM_PROVIDERS__LMS__URL` (defaul
 ### Slow Performance
 
 ```bash
-# Use faster models
-export EMBEDDING_MODEL=all-minilm
-export TAG_MODEL=gemma2:2b
+# Use a smaller tag model (any chat model LM Studio has downloaded)
+export HTM_TAG__MODEL=google/gemma-3-4b
 
 # Or disable features
 # (modify htm_cli.rb to skip tag generation)

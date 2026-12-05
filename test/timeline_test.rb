@@ -10,7 +10,10 @@ class TimelineTest < Minitest::Test
   def setup
     skip_without_database
     configure_htm_with_mocks
-    @marker = "timeline#{SecureRandom.hex(6)}"
+    # Random letters with no shared prefix: fulltext search fuzzy-matches by
+    # trigram, so a common prefix ("timeline...") would find nodes another
+    # run left behind
+    @marker = SecureRandom.alphanumeric(16).downcase
     @htm = HTM.new(robot_name: "timeline-#{@marker}")
   end
 

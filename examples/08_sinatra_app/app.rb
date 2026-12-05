@@ -74,13 +74,20 @@ class HTMApp < Sinatra::Base
       halt 400, json(error: 'Content is required')
     end
 
-    node_id = remember(content)
+    # occurred_at is optional: "yesterday", "2026-03-03", "last Tuesday".
+    # Without it HTM reads a time from the content, else uses now.
+    node_id = remember(content, **time_options(occurred_at: params[:occurred_at]))
+    node = HTM::Models::Node[node_id]
 
     json(
       status: 'ok',
       node_id: node_id,
+      occurred_at: node.occurred_at&.iso8601,
+      time_source: node.time_source,
       message: 'Memory stored. Embedding and tags are being generated in background.'
     )
+  rescue HTM::ValidationError, ArgumentError => e
+    halt 400, json(error: e.message)
   end
 
   # API: Recall memories
@@ -88,7 +95,7 @@ class HTMApp < Sinatra::Base
     topic = params[:topic]
     limit = (params[:limit] || 10).to_i
     strategy = (params[:strategy] || 'hybrid').to_sym
-    timeframe_param = params[:timeframe]
+    time_axis = params[:time_axis].to_s.empty? ? :event : params[:time_axis].to_sym
 
     unless topic && !topic.empty?
       halt 400, json(error: 'Topic is required')
@@ -98,18 +105,23 @@ class HTMApp < Sinatra::Base
       halt 400, json(error: 'Invalid strategy. Use: vector, fulltext, or hybrid')
     end
 
-    # Parse timeframe parameter (in seconds)
-    # Valid values: "5", "10", "15", "20", "25", "30", "30+", "all", or nil
-    timeframe = parse_timeframe_param(timeframe_param)
-
-    memories = recall(topic, limit: limit, strategy: strategy, timeframe: timeframe, raw: true)
+    # timeframe: natural language ("last week", "yesterday"), "auto" to take
+    # it from the topic, or blank for all time. It reads event time (when a
+    # memory happened) unless time_axis is "recorded" (when it was stored).
+    # as_of keeps only memories that were true at that moment.
+    memories = recall(topic, limit:, strategy:, time_axis:, raw: true,
+                             **time_options(timeframe: timeframe_param(params[:timeframe]), as_of: params[:as_of]))
 
     json(
       status: 'ok',
       count: memories.length,
-      timeframe: timeframe_param || 'all',
+      timeframe: params[:timeframe].to_s.empty? ? 'all time' : params[:timeframe],
+      time_axis: time_axis,
+      as_of: params[:as_of].to_s.empty? ? nil : params[:as_of],
       memories: memories.map { |m| format_memory(m) }
     )
+  rescue HTM::ValidationError, ArgumentError => e
+    halt 400, json(error: e.message)
   end
 
   # API: Get memory statistics
@@ -152,27 +164,25 @@ class HTMApp < Sinatra::Base
     json(
       status: 'ok',
       count: HTM::Models::Tag.count,
-      tree: HTM::Models::Tag.tree_string
+      tree: HTM::Models::Tag.tree
     )
   end
 
   private
 
-  # Parse timeframe parameter from query string
-  # Returns a string like "last N seconds" or nil for "all"
-  def parse_timeframe_param(param)
-    return nil if param.nil? || param.empty? || param == 'all'
+  # @param param [String, nil] the timeframe field
+  # @return [String, Symbol, nil] :auto for "auto", nil for blank
+  def timeframe_param(param)
+    text = param.to_s.strip
+    return if text.empty?
 
-    case param
-    when '5', '10', '15', '20', '25', '30'
-      "last #{param} seconds"
-    when '30+'
-      # 30+ means older than 30 seconds (from beginning of time to 30 seconds ago)
-      thirty_seconds_ago = Time.now - 30
-      Time.at(0)..thirty_seconds_ago
-    else
-      nil  # Default to all time
-    end
+    text.casecmp?('auto') ? :auto : text
+  end
+
+  # @param options [Hash] time arguments as given
+  # @return [Hash] only the ones with a value
+  def time_options(**options)
+    options.reject { |_, value| value.nil? || value.to_s.strip.empty? }
   end
 
   def format_memory(memory)
@@ -180,6 +190,7 @@ class HTMApp < Sinatra::Base
       id: memory['id'],
       content: memory['content'],
       created_at: memory['created_at'],
+      occurred_at: memory['occurred_at'],
       token_count: memory['token_count']
     }
 
@@ -263,7 +274,7 @@ __END__
       gap: 10px;
       margin: 10px 0;
     }
-    .filter-row select {
+    .filter-row select, .filter-row input {
       flex: 1;
       padding: 10px;
       border: 1px solid #ddd;
@@ -287,6 +298,7 @@ __END__
   <div class="section">
     <h2>Remember Information</h2>
     <textarea id="rememberContent" rows="4" placeholder="Enter information to remember..."></textarea>
+    <input type="text" id="rememberOccurred" placeholder="When did it happen? (optional: yesterday, 2026-03-03, last Tuesday)">
     <button onclick="remember()">Remember</button>
     <div id="rememberResult"></div>
   </div>
@@ -301,16 +313,14 @@ __END__
         <option value="vector">Vector Only</option>
         <option value="fulltext">Fulltext Only</option>
       </select>
-      <select id="recallTimeframe">
-        <option value="all">All Time</option>
-        <option value="5">Last 5 seconds</option>
-        <option value="10">Last 10 seconds</option>
-        <option value="15">Last 15 seconds</option>
-        <option value="20">Last 20 seconds</option>
-        <option value="25">Last 25 seconds</option>
-        <option value="30">Last 30 seconds</option>
-        <option value="30+">Older than 30 seconds</option>
+      <select id="recallAxis">
+        <option value="event">When it happened</option>
+        <option value="recorded">When it was stored</option>
       </select>
+    </div>
+    <div class="filter-row">
+      <input type="text" id="recallTimeframe" placeholder="Timeframe: last week, yesterday, auto (blank = all time)">
+      <input type="text" id="recallAsOf" placeholder="True as of (optional): 2025-01-01, 1 year ago">
     </div>
     <button onclick="recall()">Recall</button>
     <div id="recallResult"></div>
@@ -342,7 +352,7 @@ __END__
         const response = await fetch('/api/remember', {
           method: 'POST',
           headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-          body: `content=${encodeURIComponent(content)}`
+          body: new URLSearchParams({ content, occurred_at: document.getElementById('rememberOccurred').value })
         });
 
         const data = await response.json();
@@ -350,9 +360,11 @@ __END__
         if (response.ok) {
           resultDiv.innerHTML = `<div class="result">
             ✓ ${data.message}<br>
-            Node ID: ${data.node_id}
+            Node ID: ${data.node_id}<br>
+            Occurred: ${new Date(data.occurred_at).toLocaleString()} (${data.time_source})
           </div>`;
           document.getElementById('rememberContent').value = '';
+          document.getElementById('rememberOccurred').value = '';
         } else {
           resultDiv.innerHTML = `<div class="result error">✗ ${data.error}</div>`;
         }
@@ -365,6 +377,8 @@ __END__
       const topic = document.getElementById('recallTopic').value;
       const strategy = document.getElementById('recallStrategy').value;
       const timeframe = document.getElementById('recallTimeframe').value;
+      const timeAxis = document.getElementById('recallAxis').value;
+      const asOf = document.getElementById('recallAsOf').value;
       const resultDiv = document.getElementById('recallResult');
 
       if (!topic) {
@@ -373,28 +387,30 @@ __END__
       }
 
       try {
-        const response = await fetch(`/api/recall?topic=${encodeURIComponent(topic)}&strategy=${strategy}&timeframe=${timeframe}&limit=10`);
+        const query = new URLSearchParams({ topic, strategy, timeframe, time_axis: timeAxis, as_of: asOf, limit: 10 });
+        const response = await fetch(`/api/recall?${query}`);
         const data = await response.json();
 
         if (response.ok) {
           if (data.count === 0) {
             resultDiv.innerHTML = '<div class="result">No memories found</div>';
           } else {
-            // Format timeframe for display
-            const timeframeDisplay = formatTimeframe(data.timeframe);
+            const axisDisplay = data.time_axis === 'recorded' ? 'when stored' : 'when it happened';
+            const asOfDisplay = data.as_of ? `, true as of ${data.as_of}` : '';
+            const timeframeDisplay = `${data.timeframe} by ${axisDisplay}${asOfDisplay}`;
             const memoriesHtml = data.memories.map(m => {
               // Build scoring info if available (hybrid search with RRF)
               let scoreInfo = '';
               if (m.rrf_score !== undefined) {
                 scoreInfo = `<br><small class="scores">RRF Score: ${m.rrf_score.toFixed(3)} (similarity: ${m.similarity.toFixed(3)}, tag depth: ${m.tag_depth_score.toFixed(3)})</small>`;
               }
-              // Calculate age of memory
-              const age = formatAge(m.created_at);
+              // How long ago it happened
+              const age = formatAge(m.occurred_at || m.created_at);
               return `
                 <div class="result">
                   <strong>Node ${m.id}</strong> <span class="timeframe-badge">${age}</span><br>
                   ${m.content}<br>
-                  <small>${new Date(m.created_at).toLocaleString()} • ${m.token_count} tokens</small>
+                  <small>Occurred ${new Date(m.occurred_at || m.created_at).toLocaleString()} • Stored ${new Date(m.created_at).toLocaleString()} • ${m.token_count} tokens</small>
                   ${scoreInfo}
                 </div>
               `;
@@ -409,23 +425,9 @@ __END__
       }
     }
 
-    function formatTimeframe(tf) {
-      switch(tf) {
-        case 'all': return 'all time';
-        case '5': return 'last 5 seconds';
-        case '10': return 'last 10 seconds';
-        case '15': return 'last 15 seconds';
-        case '20': return 'last 20 seconds';
-        case '25': return 'last 25 seconds';
-        case '30': return 'last 30 seconds';
-        case '30+': return 'older than 30 seconds';
-        default: return tf;
-      }
-    }
-
-    function formatAge(createdAt) {
+    function formatAge(time) {
       const now = new Date();
-      const created = new Date(createdAt);
+      const created = new Date(time);
       const diffSeconds = Math.floor((now - created) / 1000);
 
       if (diffSeconds < 60) {

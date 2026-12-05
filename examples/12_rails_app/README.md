@@ -61,15 +61,15 @@ direnv allow
 # Install Ruby dependencies
 bundle install
 
-# Create the Rails app database (required for Rails to boot)
-createdb htm_rails_example_dev
+# Create the Rails app database and the RubyLLM chat tables (chats, messages, ruby_llm_*)
+bin/rails db:prepare
 
 # Create and setup the HTM examples database
 createdb htm_examples
 psql htm_examples -c "CREATE EXTENSION IF NOT EXISTS vector; CREATE EXTENSION IF NOT EXISTS pg_trgm;"
 
 # Initialize HTM schema
-bundle exec htm db setup
+HTM_ENV=examples bundle exec htm db setup
 
 # Ensure LM Studio models are available
 lms server start
@@ -78,8 +78,8 @@ lms get google/gemma-3-4b
 ```
 
 **Note:** This app uses two databases:
-- `htm_rails_example_dev` - Rails application database (minimal, required for Rails)
-- `htm_examples` - HTM memory database (configured via direnv)
+- `chatbot_development` - Rails application database: the chat transcripts, persisted by RubyLLM 2.x `acts_as_chat` / `acts_as_message`
+- `htm_examples` - HTM memory database (`config/initializers/htm.rb`; override with `HTM_CHATBOT_DATABASE_URL`)
 
 ## Running
 
@@ -113,8 +113,9 @@ The app features a dark theme with:
 3. The `ApplicationController` provides a `htm` helper method that creates an HTM instance scoped to the current robot (session-based)
 
 4. All HTM features are exposed through the UI:
-   - `htm.remember()` - Add memories (Memories > New)
-   - `htm.recall()` - Search memories (Search page)
+   - `htm.remember()` - Add memories (Memories > New), with an optional "when did it happen" (`occurred_at:`)
+   - `htm.recall()` - Search memories (Search page): timeframe, which time it reads (`time_axis:` when it happened or when it was stored), and `as_of:`
+   - Memory pages show when each memory happened, its time source and validity, beside when it was stored
    - `htm.forget()` / `htm.restore()` - Soft delete/restore
    - `htm.load_file()` - Load markdown files (Files page)
    - Tag hierarchy visualization via `HTM::Models::Tag.tree_svg`
