@@ -142,7 +142,7 @@ class HTM
 
         def entry_heading(entry)
           scores = entry.slice(:score, :relevance, :weight, :remember_count).compact.map { |key, value| "#{key} #{value}" }
-          ["[#{entry[:id]}]", MemoryCommands.short_time(entry[:created_at]), *scores].join('  ')
+          ["[#{entry[:id]}]", MemoryCommands.short_time(entry[:occurred_at] || entry[:created_at]), *scores].join('  ')
         end
 
         def content_lines(content)

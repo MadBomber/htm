@@ -3,6 +3,8 @@
 require_relative "htm/version"
 require_relative "htm/errors"
 require_relative "htm/config"
+require_relative "htm/event_time"
+require_relative "htm/search_filters"
 require_relative "htm/circuit_breaker"
 require_relative "htm/sequel_config"
 require_relative "htm/database"
@@ -113,6 +115,15 @@ class HTM
   #
   # @param content [String] The information to remember (required, cannot be nil or empty)
   # @param tags [Array<String>] Manual tags to assign (optional, in addition to auto-extracted tags)
+  # @param metadata [Hash] Arbitrary JSONB metadata
+  # @param occurred_at [Time, Date, String, nil] When the remembered event happened
+  #   (ISO8601 or natural language). Without it, HTM infers one from the content
+  #   ("yesterday", "3 days ago", "March 3, 2025") when event_time.infer is on,
+  #   else uses the recording time.
+  # @param occurred_until [Time, Date, String, nil] End of the event, for a span
+  # @param valid_from [Time, Date, String, nil] When the stated state became true
+  #   (default: occurred_at)
+  # @param valid_until [Time, Date, String, nil] When the stated state stopped being true
   # @return [Integer] Database ID of the memory node
   # @raise [ValidationError] If content is nil, empty, or exceeds maximum size
   #
@@ -125,15 +136,22 @@ class HTM
   # @example Remember with metadata
   #   node_id = htm.remember("User prefers dark mode", metadata: { source: "user", confidence: 0.95 })
   #
-  def remember(content, tags: [], metadata: {})
+  # @example Remember something that happened earlier
+  #   htm.remember("Deployed v2 to production", occurred_at: "2026-03-03")
+  #   htm.remember("Alice moved to Berlin", valid_from: "2025-06-01")
+  #
+  def remember(content, tags: [], metadata: {}, occurred_at: nil, occurred_until: nil, valid_from: nil, valid_until: nil)
     content = InputValidator.remember_content!(content)
     InputValidator.tags!(tags)
     InputValidator.metadata!(metadata)
+    event_time = HTM::EventTime.for_content(
+      content, **InputValidator.event_times!(occurred_at:, occurred_until:, valid_from:, valid_until:)
+    )
 
     token_count = HTM.count_tokens(content)
     result = @long_term_memory.add(
       content: content, token_count: token_count, robot_id: @robot_id,
-      embedding: nil, metadata: metadata
+      embedding: nil, metadata: metadata, event_time:
     )
     enrich(result, tags:, metadata:, token_count:)
 
@@ -160,6 +178,10 @@ class HTM
   # @param query_tags [Array<String>] Tags to boost relevance (default: [])
   # @param raw [Boolean] Return full node hashes (true) or just content strings (false) (default: false)
   # @param metadata [Hash] Filter by metadata fields using JSONB containment (default: {})
+  # @param time_axis [Symbol] Which time the timeframe reads: :event (default; when the
+  #   memory happened, matching any overlap with its span) or :recorded (when HTM stored it)
+  # @param as_of [Time, Date, String, nil] Only memories whose state was true at that moment
+  #   (valid_from/occurred_at at or before it, valid_until after it or unset)
   # @return [Array<String>, Array<Hash>] Content strings (raw: false) or full node hashes (raw: true)
   # @raise [ValidationError] for an invalid option value
   #
@@ -179,14 +201,20 @@ class HTM
   # @example Multiple time windows
   #   memories = htm.recall("meetings", timeframe: [last_monday, last_friday])
   #
+  # @example What was true at a moment
+  #   htm.recall("Alice lives in", as_of: "2025-01-01")
+  #
+  # @example When HTM recorded it, not when it happened
+  #   htm.recall("deploys", timeframe: "last week", time_axis: :recorded)
+  #
   # @example Filter by metadata
   #   memories = htm.recall("preferences", metadata: { source: "user" })
   #   memories = htm.recall("decisions", metadata: { confidence: 0.9, type: "architectural" })
   #
   def recall(topic, timeframe: nil, limit: 20, strategy: :fulltext, with_relevance: false,
-             query_tags: [], raw: false, metadata: {})
+             query_tags: [], raw: false, metadata: {}, time_axis: :event, as_of: nil)
     query = HTM::RecallQuery.build(topic, timeframe:, limit:, strategy:, with_relevance:,
-                                          query_tags:, raw:, metadata:)
+                                          query_tags:, raw:, metadata:, time_axis:, as_of:)
     nodes = query.search(@long_term_memory)
 
     # Add to working memory (evict if needed)

@@ -27,8 +27,21 @@ class HTM
           order(Sequel.desc(:created_at))
         end
 
+        # Nodes whose event span [occurred_at, occurred_until] overlaps the range
         def in_timeframe(start_time, end_time)
-          where(created_at: start_time..end_time)
+          HTM::SearchFilters.build(timeframe: start_time..end_time).conditions(table_alias: 'nodes')
+                            .reduce(self) { |scope, condition| scope.where(Sequel.lit(condition)) }
+        end
+
+        # Nodes whose state was true at +time+: valid from (or occurred) at or
+        # before it, and not invalidated by then
+        def current_at(time)
+          where(Sequel.lit(HTM::SearchFilters.build(as_of: time).conditions(table_alias: 'nodes').first))
+        end
+
+        # Oldest event first
+        def chronological
+          order(:occurred_at, :id)
         end
 
         def with_embeddings

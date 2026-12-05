@@ -154,7 +154,7 @@ For MCP integration, database setup, and configuration options, see the [full do
 | **Vector Search** | Semantic retrieval with pgvector |
 | **Hybrid Search** | Combines vector + full-text matching |
 | **Graph Traversal** | CTE-based relationship traversal via Jaccard-weighted edges |
-| **Temporal Queries** | "last week", "yesterday", date ranges |
+| **Temporal Queries** | "last week", "yesterday", date ranges, filtered by when events happened (or were recorded), plus `as_of` validity |
 | **Auto-Tagging** | LLM extracts hierarchical tags automatically |
 | **Auto-Relationships** | Tag co-occurrence edges computed after tagging |
 | **Robot Groups** | High-availability with failover |

@@ -38,7 +38,7 @@ class HTM
           commands.log_to_stderr!(options[:verbose] ? Logger::DEBUG : Logger::WARN)
           yield commands.const_get(name).new(robot: options[:robot], json: options[:json],
                                              full: options[:full], assume_yes: options[:yes])
-        rescue ArgumentError => e
+        rescue ArgumentError, HTM::ValidationError => e
           raise admin::Error, e.message
         end
       end

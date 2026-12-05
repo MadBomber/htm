@@ -40,6 +40,26 @@ CREATE EXTENSION IF NOT EXISTS vector WITH SCHEMA public;
 --
 
 --
+-- Name: nodes_event_time(); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.nodes_event_time() RETURNS trigger
+    LANGUAGE plpgsql
+    AS $$
+BEGIN
+  IF TG_OP = 'INSERT' THEN
+    NEW.created_at := COALESCE(NEW.created_at, now());
+    NEW.occurred_at := COALESCE(NEW.occurred_at, NEW.created_at);
+  ELSIF NEW.time_source = 'recorded'
+        AND NEW.created_at IS DISTINCT FROM OLD.created_at
+        AND NEW.occurred_at IS NOT DISTINCT FROM OLD.occurred_at THEN
+    NEW.occurred_at := NEW.created_at;
+  END IF;
+  RETURN NEW;
+END;
+$$;
+
+--
 -- Name: file_sources; Type: TABLE; Schema: public; Owner: -
 --
 
@@ -265,7 +285,15 @@ CREATE TABLE public.nodes (
     source_id bigint,
     chunk_position integer,
     metadata jsonb DEFAULT '{}'::jsonb NOT NULL,
-    CONSTRAINT check_embedding_dimension CHECK (((embedding_dimension IS NULL) OR ((embedding_dimension > 0) AND (embedding_dimension <= 2000))))
+    occurred_at timestamp with time zone NOT NULL,
+    occurred_until timestamp with time zone,
+    valid_from timestamp with time zone,
+    valid_until timestamp with time zone,
+    time_source text DEFAULT 'recorded'::text NOT NULL,
+    CONSTRAINT check_embedding_dimension CHECK (((embedding_dimension IS NULL) OR ((embedding_dimension > 0) AND (embedding_dimension <= 2000)))),
+    CONSTRAINT chk_nodes_occurred_span CHECK (((occurred_until IS NULL) OR (occurred_until >= occurred_at))),
+    CONSTRAINT chk_nodes_time_source CHECK ((time_source = ANY (ARRAY['recorded'::text, 'stated'::text, 'inferred'::text, 'derived'::text, 'frontmatter'::text, 'file'::text]))),
+    CONSTRAINT chk_nodes_valid_span CHECK (((valid_until IS NULL) OR (valid_until >= COALESCE(valid_from, occurred_at))))
 );
 ALTER TABLE ONLY public.nodes ALTER COLUMN content SET COMPRESSION lz4;
 ALTER TABLE ONLY public.nodes ALTER COLUMN metadata SET COMPRESSION lz4;
@@ -353,6 +381,36 @@ COMMENT ON COLUMN public.nodes.chunk_position IS 'Position within source file (0
 --
 
 COMMENT ON COLUMN public.nodes.metadata IS 'Flexible metadata storage (memory_type, importance, source, etc.)';
+
+--
+-- Name: COLUMN nodes.occurred_at; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.nodes.occurred_at IS 'Event time: when it happened (start of the span for digests and merges); defaults to created_at';
+
+--
+-- Name: COLUMN nodes.occurred_until; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.nodes.occurred_until IS 'End of the event span (digests, merged nodes); NULL for a single moment';
+
+--
+-- Name: COLUMN nodes.valid_from; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.nodes.valid_from IS 'When the state became true; NULL means from occurred_at';
+
+--
+-- Name: COLUMN nodes.valid_until; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.nodes.valid_until IS 'When the state stopped being true (superseded); NULL means still true';
+
+--
+-- Name: COLUMN nodes.time_source; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.nodes.time_source IS 'Origin of occurred_at: recorded, stated, inferred, derived, frontmatter, file';
 
 --
 -- Name: nodes_id_seq; Type: SEQUENCE; Schema: public; Owner: -
@@ -802,6 +860,12 @@ CREATE INDEX idx_nodes_metadata ON public.nodes USING gin (metadata);
 CREATE INDEX idx_nodes_not_deleted_created_at ON public.nodes USING btree (created_at) WHERE (deleted_at IS NULL);
 
 --
+-- Name: idx_nodes_occurred_at; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX idx_nodes_occurred_at ON public.nodes USING btree (occurred_at);
+
+--
 -- Name: idx_nodes_source_chunk_position; Type: INDEX; Schema: public; Owner: -
 --
 
@@ -818,6 +882,12 @@ CREATE INDEX idx_nodes_source_id ON public.nodes USING btree (source_id);
 --
 
 CREATE INDEX idx_nodes_updated_at ON public.nodes USING btree (updated_at);
+
+--
+-- Name: idx_nodes_valid_until; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX idx_nodes_valid_until ON public.nodes USING btree (valid_until) WHERE (valid_until IS NOT NULL);
 
 --
 -- Name: idx_robot_nodes_deleted_at; Type: INDEX; Schema: public; Owner: -
@@ -880,6 +950,12 @@ CREATE INDEX idx_tags_name_trgm ON public.tags USING gin (name public.gin_trgm_o
 CREATE UNIQUE INDEX idx_tags_name_unique ON public.tags USING btree (name);
 
 --
+-- Name: nodes nodes_event_time; Type: TRIGGER; Schema: public; Owner: -
+--
+
+CREATE TRIGGER nodes_event_time BEFORE INSERT OR UPDATE OF created_at ON public.nodes FOR EACH ROW EXECUTE FUNCTION public.nodes_event_time();
+
+--
 -- Name: node_relationships fk_node_relationships_source; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -932,4 +1008,4 @@ ALTER TABLE ONLY public.robot_nodes
 -- PostgreSQL database dump complete
 --
 
-\unrestrict r5HVxKizRFgLe6GIzMSgfBsbNFwhx5tQNnapiYumLc0fRS1kd6bKviejpcFJVgn
+\unrestrict 8m7ou9NNd94Uwak0fOun6yTxaAXZkftHy0tty5jNdFYR70P11WJik7JBpWoQH3v

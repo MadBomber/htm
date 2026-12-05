@@ -16,15 +16,18 @@ class HTM
         # Store +content+ as a memory; its embedding and tags (and
         # propositions, when enabled) are generated before this returns
         #
-        # @return [Hash] { node_id:, robot_name:, tags:, created_at:, content: }
+        # @param event_time [Hash] occurred_at:, occurred_until:, valid_from:,
+        #   valid_until: (ISO8601 or natural language; see HTM#remember)
+        # @return [Hash] { node_id:, robot_name:, tags:, occurred_at:, created_at:, content: }
         #
-        def remember(content, tags: [], metadata: {})
-          node_id = memory.remember(content, tags:, metadata:)
+        def remember(content, tags: [], metadata: {}, **event_time)
+          node_id = memory.remember(content, tags:, metadata:, **event_time.compact)
           node    = NodeView.find_node!(node_id)
           entry   = { node_id:, robot_name: memory.robot_name, **NodeView.node_summary(node).except(:id) }
           tags    = entry[:tags]
           report(entry) do
             out.puts "Remembered node #{node_id}"
+            out.puts "  occurred: #{MemoryCommands.short_time(entry[:occurred_at])}" if entry[:occurred_at] != entry[:created_at]
             out.puts "  tags: #{tags.join(', ')}" if tags.any?
           end
         end

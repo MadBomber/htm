@@ -2,7 +2,7 @@
 
 Core memory storage for conversation messages and context
 
-**Kind:** table · **Primary key:** id · **Rows:** ~2,002 (estimate) · **Size:** 36.5 MB
+**Kind:** table · **Primary key:** id · **Rows:** ~9,082 (estimate) · **Size:** 174.8 MB
 
 ## Relations
 
@@ -39,6 +39,11 @@ Solid edges are database foreign keys; dashed edges are polymorphic associations
 | source_id           | bigint                   | YES  |                                   | FK → file_sources | Reference to source file (for file-loaded nodes)                                                       |
 | chunk_position      | integer                  | YES  |                                   |                   | Position within source file (0-indexed)                                                                |
 | metadata            | jsonb                    | NO   | {}                                |                   | Flexible metadata storage (memory_type, importance, source, etc.)                                      |
+| occurred_at         | timestamp with time zone | NO   |                                   |                   | Event time: when it happened (start of the span for digests and merges); defaults to created_at        |
+| occurred_until      | timestamp with time zone | YES  |                                   |                   | End of the event span (digests, merged nodes); NULL for a single moment                                |
+| valid_from          | timestamp with time zone | YES  |                                   |                   | When the state became true; NULL means from occurred_at                                                |
+| valid_until         | timestamp with time zone | YES  |                                   |                   | When the state stopped being true (superseded); NULL means still true                                  |
+| time_source         | text                     | NO   | recorded                          |                   | Origin of occurred_at: recorded, stated, inferred, derived, frontmatter, file                          |
 
 ## Indexes
 
@@ -56,9 +61,11 @@ Solid edges are database foreign keys; dashed edges are polymorphic associations
 | idx_nodes_last_accessed          | last_accessed                              |        | btree |                                                      |
 | idx_nodes_metadata               | metadata                                   |        | gin   |                                                      |
 | idx_nodes_not_deleted_created_at | created_at                                 |        | btree | `(deleted_at IS NULL)`                               |
+| idx_nodes_occurred_at            | occurred_at                                |        | btree |                                                      |
 | idx_nodes_source_chunk_position  | source_id, chunk_position                  |        | btree |                                                      |
 | idx_nodes_source_id              | source_id                                  |        | btree |                                                      |
 | idx_nodes_updated_at             | updated_at                                 |        | btree |                                                      |
+| idx_nodes_valid_until            | valid_until                                |        | btree | `(valid_until IS NOT NULL)`                          |
 
 ## Foreign Keys
 
@@ -77,9 +84,18 @@ Solid edges are database foreign keys; dashed edges are polymorphic associations
 
 ## Check Constraints
 
-| Name                      | Expression                                                                               |
-| ------------------------- | ---------------------------------------------------------------------------------------- |
-| check_embedding_dimension | `embedding_dimension IS NULL OR embedding_dimension > 0 AND embedding_dimension <= 2000` |
+| Name                      | Expression                                                                                                                          |
+| ------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
+| check_embedding_dimension | `embedding_dimension IS NULL OR embedding_dimension > 0 AND embedding_dimension <= 2000`                                            |
+| chk_nodes_time_source     | `time_source = ANY (ARRAY['recorded'::text, 'stated'::text, 'inferred'::text, 'derived'::text, 'frontmatter'::text, 'file'::text])` |
+| chk_nodes_valid_span      | `valid_until IS NULL OR valid_until >= COALESCE(valid_from, occurred_at)`                                                           |
+| chk_nodes_occurred_span   | `occurred_until IS NULL OR occurred_until >= occurred_at`                                                                           |
+
+## Triggers
+
+| Name             | When                    | Action                                |
+| ---------------- | ----------------------- | ------------------------------------- |
+| nodes_event_time | BEFORE INSERT OR UPDATE | `EXECUTE FUNCTION nodes_event_time()` |
 
 ## Migrations
 
@@ -87,5 +103,7 @@ Solid edges are database foreign keys; dashed edges are polymorphic associations
 | ------- | ------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | 00004   | [create_nodes](../../db/migrate/00004_create_nodes.rb)                                     | `create_table`, `add_index created_at`, `add_index updated_at`, `add_index last_accessed`, `add_index access_count`, `add_index content_hash`, `add_index deleted_at`, `add_index source_id`, `add_index [source_id, chunk_position]`, `CREATE INDEX (SQL)`, `ALTER TABLE (SQL)` |
 | 00010   | [convert_embedding_to_sparsevec](../../db/migrate/00010_convert_embedding_to_sparsevec.rb) | `UPDATE (SQL)`, `CREATE INDEX (SQL)`                                                                                                                                                                                                                                             |
+| 00011   | [strip_frontmatter_from_chunks](../../db/migrate/00011_strip_frontmatter_from_chunks.rb)   | `UPDATE (SQL)`                                                                                                                                                                                                                                                                   |
+| 00012   | [add_event_time_to_nodes](../../db/migrate/00012_add_event_time_to_nodes.rb)               | `add_index occurred_at`, `add_index valid_until`, `ALTER TABLE (SQL)`                                                                                                                                                                                                            |
 
 [Back to the index](INDEX.md)

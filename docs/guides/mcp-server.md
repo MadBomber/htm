@@ -186,6 +186,9 @@ Store information in HTM long-term memory with optional tags.
 - `content` (String, required): The content to remember
 - `tags` (Array<String>, optional): Tags for categorization (e.g., `["database:postgresql", "config"]`)
 - `metadata` (Hash, optional): Key-value metadata pairs
+- `occurred_at` (String, optional): When it happened (ISO8601 or natural language). Default: a time the content states, else now
+- `occurred_until` (String, optional): When it stopped happening, for a span
+- `valid_from`, `valid_until` (String, optional): When the stated state was true
 
 **Returns:**
 ```json
@@ -196,6 +199,8 @@ Store information in HTM long-term memory with optional tags.
   "robot_name": "my-assistant",
   "content": "PostgreSQL uses pgvector for similarity search",
   "tags": ["database:postgresql", "vector-search"],
+  "occurred_at": "2024-01-15T14:30:00Z",
+  "time_source": "recorded",
   "created_at": "2024-01-15T14:30:00Z"
 }
 ```
@@ -217,6 +222,8 @@ Search and retrieve memories from HTM using semantic, full-text, or hybrid searc
 - `strategy` (String, optional): Search strategy - `"vector"`, `"fulltext"`, or `"hybrid"` (default: `"hybrid"`)
 - `timeframe` (String, optional): Time filter. `"auto"` extracts it from the query ("what did we decide last week"); natural language (`"today"`, `"yesterday"`, `"last week"`, `"this month"`, `"since monday"`) is parsed by `HTM::Timeframe`; `"2024-01-01T00:00:00Z..2024-02-01T00:00:00Z"` is an ISO8601 range; a lone ISO8601 date means "since then"
 - `metadata` (Hash, optional): Only memories whose metadata contains these pairs (JSONB `@>`)
+- `time_axis` (String, optional): What `timeframe` reads: `"event"` (default: when the memory happened) or `"recorded"` (when it was stored)
+- `as_of` (String, optional): Only memories whose state was true at this time
 - `query_tags` (Array<String>, optional): Tags that boost relevance (with `with_relevance`)
 - `with_relevance` (Boolean, optional): Rank by HTM's composite relevance score (semantic, tag, recency and access) (default: false)
 
@@ -233,6 +240,8 @@ Search and retrieve memories from HTM using semantic, full-text, or hybrid searc
       "id": 123,
       "content": "Decided to use PostgreSQL for vector search",
       "tags": ["database:postgresql", "decision"],
+      "occurred_at": "2024-01-08T00:00:00Z",
+      "occurred_until": null,
       "created_at": "2024-01-10T08:00:00Z",
       "score": 0.89
     }

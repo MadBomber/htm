@@ -327,6 +327,17 @@ class ConfigurationTest < Minitest::Test
     saved ? ENV['HTM_PROPOSITION__ENABLED'] = saved : ENV.delete('HTM_PROPOSITION__ENABLED')
   end
 
+  def test_event_time_infer_env_var_is_coerced_to_boolean
+    saved = ENV.fetch('HTM_EVENT_TIME__INFER', nil)
+
+    { 'false' => false, 'off' => false, 'true' => true }.each do |raw, expected|
+      ENV['HTM_EVENT_TIME__INFER'] = raw
+      assert_equal expected, HTM::Config.new.infer_event_time, "HTM_EVENT_TIME__INFER=#{raw}"
+    end
+  ensure
+    saved ? ENV['HTM_EVENT_TIME__INFER'] = saved : ENV.delete('HTM_EVENT_TIME__INFER')
+  end
+
   def test_database_url_takes_precedence
     config = HTM::Config.new
     config.database.url = 'postgresql://override@host:5432/override_db'

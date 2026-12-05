@@ -123,12 +123,22 @@ class HTM
 
         path = document.path
         source ||= HTM::Models::FileSource.create(file_path: path)
-        result = ChunkSync.new(@htm, source).call(chunks)
+        result = ChunkSync.new(@htm, source, file_time: file_time(frontmatter, document)).call(chunks)
         source.update(**document.source_attributes, frontmatter:, last_synced_at: Time.now)
         result.merge(file_path: path, file_source_id: source.id, skipped: false)
       end
 
       def find_source(document) = HTM::Models::FileSource.first(file_path: document.path)
+
+      # When a file's content happened: its frontmatter date, else its mtime
+      #
+      # @return [Hash] occurred_at:, time_source:
+      def file_time(frontmatter, document)
+        dated = HTM::EventTime.coerce(frontmatter['date'], 'date') if frontmatter['date']
+        dated ? { occurred_at: dated, time_source: 'frontmatter' } : { occurred_at: document.mtime, time_source: 'file' }
+      rescue ArgumentError
+        { occurred_at: document.mtime, time_source: 'file' }
+      end
 
       def skipped_result(path)
         { file_path: path, chunks_created: 0, chunks_updated: 0, chunks_deleted: 0, skipped: true }

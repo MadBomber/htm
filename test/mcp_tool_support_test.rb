@@ -15,11 +15,12 @@ class MCPToolSupportTest < Minitest::Test
 
   FakeHTM  = Struct.new(:robot_id, :robot_name)
   FakeTag  = Struct.new(:name)
-  FakeNode = Struct.new(:id, :content, :tags, :created_at)
+  FakeNode = Struct.new(:id, :content, :tags, :created_at, :occurred_at)
 
   def setup
     @host = Host.new
-    @node = FakeNode.new(7, "x" * 300, [FakeTag.new("a:b"), FakeTag.new("c")], Time.utc(2026, 1, 2, 3, 4, 5))
+    @node = FakeNode.new(7, "x" * 300, [FakeTag.new("a:b"), FakeTag.new("c")], Time.utc(2026, 1, 2, 3, 4, 5),
+                         Time.utc(2025, 6, 1))
   end
 
   def teardown
@@ -44,6 +45,7 @@ class MCPToolSupportTest < Minitest::Test
     assert_equal 300, summary[:content].length
     assert_equal %w[a:b c], summary[:tags]
     assert_equal "2026-01-02T03:04:05Z", summary[:created_at]
+    assert_equal "2025-06-01T00:00:00Z", summary[:occurred_at]
   end
 
   def test_node_summary_truncates_content

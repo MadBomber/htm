@@ -8,6 +8,7 @@ The file loading system provides:
 
 - **Automatic chunking**: Large files are split into semantically-aware chunks
 - **YAML frontmatter extraction**: Metadata from file headers is preserved
+- **Event time**: Chunks occurred at the frontmatter `date:`, else the file's modification time (unless a chunk states its own time); see [Event Time](event-time.md)
 - **Source tracking**: Files are tracked for re-sync when content changes
 - **Duplicate detection**: Content hashing prevents duplicate chunks
 - **Soft delete**: Unloading files uses soft delete for recovery

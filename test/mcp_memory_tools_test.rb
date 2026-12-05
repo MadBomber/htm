@@ -38,6 +38,23 @@ class MCPMemoryToolsTest < Minitest::Test
     assert_equal(["keep"], result["results"].map { it["metadata"]["kind"] })
   end
 
+  def test_remember_and_recall_by_event_time
+    stored = call(HTM::MCP::RememberTool, content: "launch #{@marker}", occurred_at: "2021-04-05T00:00:00Z",
+                                          valid_until: "2022-01-01")
+
+    assert_equal [Time.utc(2021, 4, 5), "stated"], [Time.parse(stored["occurred_at"]), stored["time_source"]]
+    found = call(HTM::MCP::RecallTool, query: @marker, strategy: "fulltext", timeframe: "2021-04-01..2021-04-30")
+    assert_equal([Time.utc(2021, 4, 5)], found["results"].map { Time.parse(it["occurred_at"]) })
+    assert_empty call(HTM::MCP::RecallTool, query: @marker, strategy: "fulltext", as_of: "2023-01-01")["results"]
+    assert_equal "stated", call(HTM::MCP::GetNodeTool, node_id: stored["node_id"])["node"]["time_source"]
+  end
+
+  def test_remember_rejects_a_backwards_span
+    result = call(HTM::MCP::RememberTool, content: "bad #{@marker}", occurred_at: "2021-04-05", occurred_until: "2021-01-01")
+
+    refute result["success"]
+  end
+
   def test_permanent_forget_needs_confirmation
     node_id = remember("doomed #{@marker}")
 

@@ -124,26 +124,35 @@ class HTM
         required(:content).filled(:string).description("The content to remember")
         optional(:tags).array(:string).description("Optional tags for categorization (e.g., ['database:postgresql', 'config'])")
         optional(:metadata).hash.description("Optional metadata key-value pairs")
+        optional(:occurred_at).filled(:string).description(
+          "When it happened (ISO8601 or natural language like 'yesterday'). Default: a time the content " \
+          "states ('3 days ago', 'March 3, 2025'), else now"
+        )
+        optional(:occurred_until).filled(:string).description("When it stopped happening, for an event span")
+        optional(:valid_from).filled(:string).description("When the stated state became true (default: occurred_at)")
+        optional(:valid_until).filled(:string).description("When the stated state stopped being true")
       end
 
-      def call(content:, tags: [], metadata: {})
+      def call(content:, tags: [], metadata: {}, **event_time)
         log_info "RememberTool called: content=#{content[0..50].inspect}..."
 
         guarded do
           htm     = session_htm
-          node_id = htm.remember(content, tags:, metadata:)
+          node_id = htm.remember(content, tags:, metadata:, **event_time)
           node    = HTM::Models::Node.eager(:tags).first!(id: node_id)
           names   = tag_names(node)
 
           log_info "Memory stored: node_id=#{node_id}, robot=#{htm.robot_name}, tags=#{names}"
 
           {
-            success:    true,
+            success:     true,
             node_id:,
             **robot_identity(htm),
-            content:    node.content,
-            tags:       names,
-            created_at: node.created_at.iso8601
+            content:     node.content,
+            tags:        names,
+            occurred_at: node.occurred_at&.iso8601,
+            time_source: node.time_source,
+            created_at:  node.created_at.iso8601
           }.to_json
         end
       end
@@ -164,6 +173,13 @@ class HTM
           "'auto' to extract it from the query, an ISO8601 range 'start..end', or an ISO8601 date (since then)"
         )
         optional(:metadata).hash.description("Only memories whose metadata contains these key-value pairs")
+        optional(:time_axis).filled(:string).description(
+          "What timeframe filters on: 'event' (default; when the memory happened, any overlap with its span) " \
+          "or 'recorded' (when HTM stored it)"
+        )
+        optional(:as_of).filled(:string).description(
+          "Only memories whose state was true at this moment (ISO8601 or natural language)"
+        )
         optional(:query_tags).array(:string).description("Tags that boost relevance (used with with_relevance)")
         optional(:with_relevance).filled(:bool).description(
           "Rank by a composite relevance score (semantic, tag, recency, access) and return it (default: false)"

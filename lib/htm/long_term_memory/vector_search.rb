@@ -7,7 +7,7 @@ class HTM
     # Performs semantic search by:
     # 1. Generating query embedding client-side
     # 2. Using pgvector cosine distance for similarity ranking
-    # 3. Supporting timeframe and metadata filtering
+    # 3. Supporting timeframe (event or recorded axis), as_of and metadata filtering
     #
     # Results are cached for performance.
     #
@@ -19,20 +19,19 @@ class HTM
 
       # Vector similarity search
       #
-      # @param timeframe [nil, Range, Array<Range>] Time range(s) to search (nil = no filter)
       # @param query [String] Search query
       # @param limit [Integer] Maximum results (capped at MAX_VECTOR_LIMIT)
       # @param embedding_service [Object] Service to generate embeddings
-      # @param metadata [Hash] Filter by metadata fields (default: {})
+      # @param filters [HTM::SearchFilters] timeframe, metadata, time axis and as_of
       # @return [Array<Hash>] Matching nodes
       #
-      def search(timeframe:, query:, limit:, embedding_service:, metadata: {})
+      def search(query:, limit:, embedding_service:, filters: HTM::SearchFilters.none)
         # Enforce limit to prevent DoS
         safe_limit = limit.to_i.clamp(1, MAX_VECTOR_LIMIT)
 
         HTM::Telemetry.measure(HTM::Telemetry.search_latency, 'strategy' => 'vector') do
-          @cache.fetch(:search, timeframe, query, safe_limit, metadata) do
-            search_uncached(timeframe:, query:, limit: safe_limit, embedding_service:, metadata:)
+          @cache.fetch(:search, query, safe_limit, *filters.cache_key) do
+            search_uncached(query:, limit: safe_limit, embedding_service:, filters:)
           end
         end
       end
@@ -53,13 +52,12 @@ class HTM
       #
       # @param query [String] Search query
       # @param embedding_service [Object] Service to generate the query embedding
-      # @param timeframe [nil, Range, Array<Range>] Time filter
-      # @param metadata [Hash] Metadata filter
+      # @param filters [HTM::SearchFilters] Search filters
       # @param limit [Integer] Maximum rows
       # @return [Array<Hash>] rows with string keys, including 'similarity';
       #   [] when the embedding service returns no embedding
       #
-      def fetch_vector_rows(query:, embedding_service:, timeframe:, metadata:, limit:)
+      def fetch_vector_rows(query:, embedding_service:, filters:, limit:)
         query_embedding = embedding_service.embed(query)
         unless usable_embedding?(query_embedding)
           HTM.logger.error("Invalid embedding returned from embedding service")
@@ -68,7 +66,7 @@ class HTM
 
         # Validates that every value is numeric before it reaches SQL
         embedding_str = HTM::SqlBuilder.sanitize_embedding(query_embedding)
-        sql = HTM::SqlBuilder.vector_search_sql(HTM::SqlBuilder.filter_conditions(timeframe, metadata))
+        sql = HTM::SqlBuilder.vector_search_sql(filters.conditions)
 
         HTM.db.fetch(sql, embedding_str, embedding_str, limit).all.map { it.transform_keys(&:to_s) }
       end

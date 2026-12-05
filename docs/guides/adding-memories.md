@@ -7,7 +7,8 @@ This guide covers everything you need to know about storing information in HTM e
 The primary method for adding memories is `remember`:
 
 ```ruby
-node_id = htm.remember(content, tags: [], metadata: {})
+node_id = htm.remember(content, tags: [], metadata: {},
+                       occurred_at: nil, occurred_until: nil, valid_from: nil, valid_until: nil)
 ```
 
 **Parameters:**
@@ -17,8 +18,12 @@ node_id = htm.remember(content, tags: [], metadata: {})
 | `content` | String | *required* | The information to remember |
 | `tags` | Array\<String\> | `[]` | Manual tags to assign (in addition to auto-extracted tags) |
 | `metadata` | Hash | `{}` | Arbitrary key-value metadata stored as JSONB |
+| `occurred_at` | Time, Date, String | `nil` | When it happened. Default: a time the content states ("yesterday", "March 3, 2025"), else now |
+| `occurred_until` | Time, Date, String | `nil` | When it stopped, for an event span |
+| `valid_from` | Time, Date, String | `nil` | When the stated state became true |
+| `valid_until` | Time, Date, String | `nil` | When the stated state stopped being true |
 
-The method returns the database ID of the created node.
+The method returns the database ID of the created node. Times are ISO8601 or natural language; see [Event Time](event-time.md).
 
 ## How Remember Works
 

@@ -183,6 +183,7 @@ nav:
           - Hierarchical Tags: guides/tags.md
           - Propositions: guides/propositions.md
           - File Loading: guides/file-loading.md
+          - Event Time: guides/event-time.md
           - Telemetry: guides/telemetry.md
           - Search Strategies: guides/search-strategies.md
           - Robot Teams: guides/robot-teams.md

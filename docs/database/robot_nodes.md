@@ -2,7 +2,7 @@
 
 Join table connecting robots to nodes (many-to-many)
 
-**Kind:** table · **Primary key:** id · **Rows:** ~2,074 (estimate) · **Size:** 808.0 KB
+**Kind:** table · **Primary key:** id · **Rows:** ~8,937 (estimate) · **Size:** 2.8 MB
 
 ## Relations
 

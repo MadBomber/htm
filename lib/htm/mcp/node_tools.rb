@@ -7,7 +7,7 @@ class HTM
     # Tool: Get one memory node in full
     class GetNodeTool < Tool
       read_only!
-      description "Get a memory node by ID: content, tags, metadata, timestamps, access count, " \
+      description "Get a memory node by ID: content, tags, metadata, event time (occurred_at, validity), timestamps, access count, " \
                   "embedding status, proposition flag and source file. Finds soft-deleted nodes too."
 
       arguments do

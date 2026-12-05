@@ -28,6 +28,8 @@ Every removal is a soft delete, so `htm.restore(id)` undoes any robot decision a
 | `archived_into` | an archived memory | id of the digest |
 | `digest_of` | a digest | ids of the memories it summarizes |
 
+The teams also keep [event time](event-time.md) honest. A merged memory's span widens to cover the memories merged into it, a digest spans the memories it archives, and a superseded memory's `valid_until` is set to when its replacement became true. Robots judge which memory is newer by when it occurred, not when it was recorded.
+
 ## Constant attention
 
 The supervisor gives every team one batch per cycle. When a whole cycle finds nothing to do, it idles for `robots.idle_seconds` and then looks again. A team that raises an error is logged and benched for one idle period, and the other teams keep working.

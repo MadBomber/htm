@@ -61,7 +61,8 @@ class HTM
       # Merges duplicate nodes into one
       #
       # The kept node takes the dropped nodes' tags, robot links and access
-      # counts; with +content+ it is rewritten and re-embedded and re-tagged.
+      # counts, and its event span widens to cover theirs; with +content+ it
+      # is rewritten and re-embedded and re-tagged.
       # Dropped nodes are soft-deleted with metadata merged_into.
       #
       # @param keep_id [Integer] Node that survives
@@ -75,13 +76,19 @@ class HTM
 
         HTM.db.transaction do
           keep = active_node!(keep_id)
-          drop_ids.map { active_node!(it) }.each { fold_node(keep, it) }
+          drops = drop_ids.map { active_node!(it) }
+          drops.each { fold_node(keep, it) }
+          widen_span(keep, drops)
           rewrite_content(keep, content, ignore_ids: drop_ids) if content && content.strip != keep.content
           { kept: keep.id, dropped: drop_ids }
         end
       end
 
       # Retires a node whose facts a newer node contradicts
+      #
+      # The stale node's state stops being valid when the current one starts
+      # (its valid_until is set), so recall(as_of:) before that moment still
+      # finds it once restored, and the history keeps the boundary.
       #
       # @param stale_id [Integer] Node holding the outdated statement
       # @param current_id [Integer] Node holding the current statement
@@ -97,12 +104,16 @@ class HTM
           by_id   = current.id
           old_id  = stale.id
           merge_metadata(by_id, 'supersedes' => (Array(current.metadata&.[]('supersedes')) + [old_id]).uniq)
+          close_validity(stale, current)
           retire_node(stale, 'superseded_by' => by_id, 'superseded_reason' => reason.to_s)
           { superseded: old_id, by: by_id }
         end
       end
 
       # Replaces cold nodes with one digest node that summarizes them
+      #
+      # The digest's event span runs from the earliest archived event to the
+      # latest, so a timeframe search still finds what it summarizes.
       #
       # @param htm [HTM] Instance the digest is remembered through (its robot owns the digest)
       # @param node_ids [Array<Integer>] Nodes to archive
@@ -114,7 +125,10 @@ class HTM
         validate_archive!(nodes, summary)
 
         ids       = nodes.map(&:id)
-        digest_id = htm.remember(summary, tags: shared_tags(nodes), metadata: { 'digest_of' => ids })
+        span      = HTM::EventTime.derived_from(nodes)
+        digest_id = htm.remember(summary, tags: shared_tags(nodes), metadata: { 'digest_of' => ids },
+                                          **span.slice(:occurred_at, :occurred_until))
+        HTM.db[:nodes].where(id: digest_id).update(time_source: 'derived')
         HTM.db.transaction { nodes.each { retire_node(it, 'archived_into' => digest_id) } }
         { digest: digest_id, archived: ids }
       end
@@ -132,6 +146,25 @@ class HTM
       end
 
       # -- helpers -------------------------------------------------------------
+
+      # Stretches +keep+'s event span over +drops+' (earliest start, latest
+      # end), without touching updated_at
+      def widen_span(keep, drops)
+        span = HTM::EventTime.derived_from([keep, *drops])
+        return if span[:occurred_at] == keep.occurred_at && span[:occurred_until] == keep.occurred_until
+
+        HTM.db[:nodes].where(id: keep.id).update(span.slice(:occurred_at, :occurred_until, :time_source))
+      end
+
+      # Ends +stale+'s validity where +current+'s begins, when that is after
+      # +stale+ began and +stale+ has no end yet
+      def close_validity(stale, current)
+        boundary = current.valid_from || current.occurred_at
+        start    = stale.valid_from || stale.occurred_at
+        return if stale.valid_until || boundary.nil? || (start && boundary < start)
+
+        HTM.db[:nodes].where(id: stale.id).update(valid_until: boundary)
+      end
 
       # @raise [ArgumentError] unless there are two nodes and a summary
       def validate_archive!(nodes, summary)

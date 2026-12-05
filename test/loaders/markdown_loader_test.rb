@@ -104,6 +104,18 @@ class MarkdownLoaderTest < Minitest::Test
     assert_equal %w[ruby testing], source.frontmatter['tags']
   end
 
+  def test_chunks_take_the_frontmatter_date_else_the_file_mtime
+    dated   = create_test_file('dated.md', "---\ndate: 2024-02-29\n---\n\nDated #{SecureRandom.hex(4)} content.\n")
+    undated = create_test_file('undated.md', "Undated #{SecureRandom.hex(4)} content.\n")
+    File.utime(Time.utc(2023, 5, 6), Time.utc(2023, 5, 6), undated)
+
+    [dated, undated].each { @htm.load_file(it, force: true) }
+
+    dated_node, undated_node = [dated, undated].map { @htm.nodes_from_file(it).first }
+    assert_equal [2024, 2, 29, 'frontmatter'], [*dated_node.occurred_at.then { [it.year, it.month, it.day] }, dated_node.time_source]
+    assert_equal [Time.utc(2023, 5, 6), 'file'], [dated_node && undated_node.occurred_at.utc, undated_node.time_source]
+  end
+
   def test_load_file_keeps_frontmatter_out_of_chunk_text
     content = <<~MD
       ---
