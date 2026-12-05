@@ -7845,7 +7845,7 @@
 </span><span id="__span-5-10"><a id="__codelineno-5-10" name="__codelineno-5-10" href="#__codelineno-5-10"></a><span class="c1"># Verify the server is up</span>
 </span><span id="__span-5-11"><a id="__codelineno-5-11" name="__codelineno-5-11" href="#__codelineno-5-11"></a>curl<span class="w"> </span>http://localhost:1234/v1/models
 </span></code></pre></div>
-<p>LM Studio loads a model on its first request, so <code>lms load</code> is optional.</p>
+<p>Load the models before running HTM with a concurrent job backend (<code>ruby examples/00_lms_setup.rb</code> does it, or <code>lms load &lt;model&gt;</code>): LM Studio's "Only Keep Last JIT Loaded Model" setting (Developer &gt; Server Settings, on by default) keeps one on-demand model at a time, so the embedding and tag jobs unload each other's model ("Model is unloaded"). Models loaded with <code>lms load</code> stay loaded.</p>
 <h3 id="using-cloud-providers">Using Cloud Providers<a class="headerlink" href="#using-cloud-providers" title="Permanent link">&para;</a></h3>
 <div class="language-bash highlight"><pre><span></span><code><span id="__span-6-1"><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a><span class="c1"># OpenAI</span>
 </span><span id="__span-6-2"><a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a><span class="nb">export</span><span class="w"> </span><span class="nv">HTM_PROVIDERS__OPENAI__API_KEY</span><span class="o">=</span><span class="s2">"your-key"</span>
