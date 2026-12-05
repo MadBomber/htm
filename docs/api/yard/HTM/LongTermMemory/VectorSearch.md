@@ -9,7 +9,8 @@ Vector similarity search using pgvector
 Performs semantic search by:
 1.  Generating query embedding client-side
 2.  Using pgvector cosine distance for similarity ranking
-3.  Supporting timeframe and metadata filtering
+3.  Supporting timeframe (event or recorded axis), as_of and metadata
+    filtering
 
 Results are cached for performance.
 
@@ -20,11 +21,10 @@ Security: All queries use parameterized placeholders to prevent SQL injection.
 Maximum results to prevent DoS via unbounded queries
 
 ## Public Instance Methods
-### `search(timeframe:, query:, limit:, embedding_service:, metadata: {})` <a id="method-i-search"></a> <a id="search-instance_method"></a>
+### `search(query:, limit:, embedding_service:, filters: HTM::SearchFilters.none)` <a id="method-i-search"></a> <a id="search-instance_method"></a>
 Vector similarity search
-- **`@param`** `timeframe` [nil, Range, Array<Range>] Time range(s) to search (nil = no filter)
 - **`@param`** `query` [String] Search query
 - **`@param`** `limit` [Integer] Maximum results (capped at MAX_VECTOR_LIMIT)
 - **`@param`** `embedding_service` [Object] Service to generate embeddings
-- **`@param`** `metadata` [Hash] Filter by metadata fields (default: {})
+- **`@param`** `filters` [HTM::SearchFilters] timeframe, metadata, time axis and as_of
 - **`@return`** [Array<Hash>] Matching nodes

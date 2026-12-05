@@ -62,24 +62,26 @@ class HTM
       #
       # The kept node takes the dropped nodes' tags, robot links and access
       # counts, and its event span widens to cover theirs; with +content+ it
-      # is rewritten and re-embedded and re-tagged.
-      # Dropped nodes are soft-deleted with metadata merged_into.
+      # is rewritten and re-embedded and re-tagged, and its old wording is
+      # kept as a soft-deleted version node it supersedes (transition changed).
+      # Dropped nodes are soft-deleted and linked merged_into the kept node.
       #
       # @param keep_id [Integer] Node that survives
       # @param drop_ids [Array<Integer>] Nodes folded into it
       # @param content [String, nil] Rewritten content for the kept node
+      # @param robot_id [Integer, nil] Robot recording the links
       # @return [Hash] :kept and :dropped node ids
       #
-      def merge_nodes(keep_id:, drop_ids:, content: nil)
+      def merge_nodes(keep_id:, drop_ids:, content: nil, robot_id: nil)
         drop_ids = Array(drop_ids).map(&:to_i) - [keep_id.to_i]
         raise ArgumentError, 'merge_nodes needs at least one node to drop' if drop_ids.empty?
 
         HTM.db.transaction do
           keep = active_node!(keep_id)
           drops = drop_ids.map { active_node!(it) }
-          drops.each { fold_node(keep, it) }
+          drops.each { fold_node(keep, it, robot_id) }
           widen_span(keep, drops)
-          rewrite_content(keep, content, ignore_ids: drop_ids) if content && content.strip != keep.content
+          rewrite_content(keep.refresh, content, robot_id:) if content && content.strip != keep.content
           { kept: keep.id, dropped: drop_ids }
         end
       end
@@ -88,32 +90,34 @@ class HTM
       #
       # The stale node's state stops being valid when the current one starts
       # (its valid_until is set), so recall(as_of:) before that moment still
-      # finds it once restored, and the history keeps the boundary.
+      # finds it once restored, and the history keeps the boundary. The
+      # change is recorded as a node_links row: current supersedes stale.
       #
       # @param stale_id [Integer] Node holding the outdated statement
       # @param current_id [Integer] Node holding the current statement
       # @param reason [String] Why the stale node is wrong now
+      # @param transition [String, Symbol, nil] removed, restored or changed
+      # @param robot_id [Integer, nil] Robot recording the change
       # @return [Hash] :superseded and :by node ids
+      # @raise [ArgumentError] for a self-supersede, an inactive node or an unknown transition
       #
-      def supersede_node(stale_id:, current_id:, reason:)
+      def supersede_node(stale_id:, current_id:, reason:, transition: nil, robot_id: nil)
         raise ArgumentError, 'a node cannot supersede itself' if stale_id.to_i == current_id.to_i
 
         HTM.db.transaction do
           stale   = active_node!(stale_id)
           current = active_node!(current_id)
-          by_id   = current.id
-          old_id  = stale.id
-          merge_metadata(by_id, 'supersedes' => (Array(current.metadata&.[]('supersedes')) + [old_id]).uniq)
           close_validity(stale, current)
-          retire_node(stale, 'superseded_by' => by_id, 'superseded_reason' => reason.to_s)
-          { superseded: old_id, by: by_id }
+          retire_node(stale, from: current.id, to: stale.id, kind: 'supersedes', reason:, transition:, robot_id:)
+          { superseded: stale.id, by: current.id }
         end
       end
 
       # Replaces cold nodes with one digest node that summarizes them
       #
       # The digest's event span runs from the earliest archived event to the
-      # latest, so a timeframe search still finds what it summarizes.
+      # latest, so a timeframe search still finds what it summarizes. Each
+      # archived node is linked archived_into the digest.
       #
       # @param htm [HTM] Instance the digest is remembered through (its robot owns the digest)
       # @param node_ids [Array<Integer>] Nodes to archive
@@ -126,10 +130,11 @@ class HTM
 
         ids       = nodes.map(&:id)
         span      = HTM::EventTime.derived_from(nodes)
-        digest_id = htm.remember(summary, tags: shared_tags(nodes), metadata: { 'digest_of' => ids },
-                                          **span.slice(:occurred_at, :occurred_until))
+        digest_id = htm.remember(summary, tags: shared_tags(nodes), **span.slice(:occurred_at, :occurred_until))
         HTM.db[:nodes].where(id: digest_id).update(time_source: 'derived')
-        HTM.db.transaction { nodes.each { retire_node(it, 'archived_into' => digest_id) } }
+        HTM.db.transaction do
+          nodes.each { retire_node(it, from: it.id, to: digest_id, kind: 'archived_into', robot_id: htm.robot_id) }
+        end
         { digest: digest_id, archived: ids }
       end
 
@@ -201,10 +206,10 @@ class HTM
         HTM::Models::Node.first(id: id.to_i) || raise(ArgumentError, "no active node #{id}")
       end
 
-      # Moves +drop+ into +keep+, then retires it with metadata merged_into
-      def fold_node(keep, drop)
+      # Moves +drop+ into +keep+, then retires it, linked merged_into +keep+
+      def fold_node(keep, drop, robot_id)
         absorb_node(keep, drop)
-        retire_node(drop, 'merged_into' => keep.id)
+        retire_node(drop, from: drop.id, to: keep.id, kind: 'merged_into', robot_id:)
       end
 
       # Moves +drop+'s tags, robot links and access count onto +keep+
@@ -227,14 +232,22 @@ class HTM
         end
       end
 
-      # New content means a new hash, embedding and tag set
-      def rewrite_content(keep, content, ignore_ids:)
+      # Columns a version node copies from the node it records
+      VERSION_COLUMNS = %i[content content_hash token_count embedding embedding_dimension metadata
+                           occurred_at occurred_until valid_from time_source created_at updated_at].freeze
+
+      # New content means a new hash, embedding and tag set; the old wording
+      # survives as a soft-deleted version node +keep+ supersedes
+      def rewrite_content(keep, content, robot_id: nil)
         keep_id      = keep.id
         content_hash = HTM::Models::Node.generate_content_hash(content)
-        clash = HTM::Models::Node.with_deleted.where(content_hash:).exclude(id: [keep_id, *ignore_ids]).first
-        raise ArgumentError, "merged content already exists as node #{clash.id}" if clash
+        clash = HTM::Models::Node.where(content_hash:).exclude(Sequel[:nodes][:id] => keep_id).get(Sequel[:nodes][:id])
+        raise ArgumentError, "merged content already exists as node #{clash}" if clash
 
+        version_id = save_version(keep_id)
         keep.update(content:, content_hash:, embedding: nil, embedding_dimension: nil)
+        HTM::Models::NodeLink.link(from: keep_id, to: version_id, kind: 'supersedes', transition: 'changed',
+                                   reason: 'rewritten by merge', robot_id:)
         # After commit: the jobs may run on another connection
         HTM.db.after_commit do
           HTM::JobAdapter.enqueue(HTM::Jobs::GenerateEmbeddingJob, node_id: keep_id)
@@ -242,8 +255,23 @@ class HTM
         end
       end
 
-      def retire_node(node, metadata)
-        merge_metadata(node.id, metadata)
+      # Copies node +id+ as it stands into a soft-deleted node whose
+      # validity ends now; returns the copy's id
+      def save_version(id)
+        columns = VERSION_COLUMNS.map { Sequel.identifier(it) }
+        now     = Sequel.function(:now)
+        source  = HTM.db[:nodes].where(id:).select(
+          *columns,
+          Sequel.function(:greatest, now, Sequel.function(:coalesce, :valid_from, :occurred_at)),
+          now
+        )
+        HTM.db[:nodes].returning(:id).insert([*VERSION_COLUMNS, :valid_until, :deleted_at], source).first[:id]
+      end
+
+      # Records the history link (see HTM::Models::NodeLink.link) and
+      # soft-deletes the node it retires
+      def retire_node(node, **link)
+        HTM::Models::NodeLink.link(**link)
         node.soft_delete!
       end
     end

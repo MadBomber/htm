@@ -53,16 +53,19 @@ class HTM
   # The topic and keyword arguments HTM#recall was given. Knows which
   # LongTermMemory search to run and with what.
   RecallQuery = Data.define(
-    :topic, :timeframe, :limit, :strategy, :with_relevance, :query_tags, :raw, :metadata, :time_axis, :as_of
+    :topic, :timeframe, :limit, :strategy, :with_relevance, :query_tags, :raw, :metadata, :time_axis, :as_of,
+    :include_history
   ) do
     # @param topic [String] Topic to search for
     # @param options [Hash] Keyword options given to HTM#recall
     # @return [RecallQuery]
     # @raise [ValidationError] for an invalid option value
     # @raise [ArgumentError] for an unknown option
-    def self.build(topic, time_axis: :event, as_of: nil, **)
-      new(topic:, time_axis: InputValidator.time_axis!(time_axis), as_of: InputValidator.time!(as_of, 'as_of'), **)
-        .tap(&:validate!)
+    def self.build(topic, timeframe: nil, limit: 20, strategy: :fulltext, with_relevance: false, query_tags: [],
+                   raw: false, metadata: {}, time_axis: :event, as_of: nil, include_history: false)
+      new(topic:, timeframe:, limit:, strategy:, with_relevance:, query_tags:, raw:, metadata:,
+          time_axis: InputValidator.time_axis!(time_axis), as_of: InputValidator.time!(as_of, 'as_of'),
+          include_history: include_history ? true : false).tap(&:validate!)
     end
 
     # @raise [ValidationError] for an invalid option value
@@ -114,7 +117,13 @@ class HTM
     def search(long_term_memory) = long_term_memory.public_send(search_method, **search_kwargs)
 
     # @param nodes [Array<Hash>] Nodes found by {#search}
-    # @return [Array<Hash>, Array<String>] The nodes when raw, otherwise their content
-    def present(nodes) = raw ? nodes : nodes.map { it['content'] }
+    # @return [Array<Hash>] the nodes, each followed by the states it
+    #   replaced when include_history is set (see HTM::Timeline.with_history)
+    def with_history(nodes) = include_history ? HTM::Timeline.with_history(nodes) : nodes
+
+    # @param nodes [Array<Hash>] Nodes found by {#search} (and {#with_history})
+    # @return [Array<Hash>, Array<String>] The nodes when raw, otherwise their
+    #   content, an earlier state prefixed with its history note
+    def present(nodes) = raw ? nodes : nodes.map { [it['history_note'], it['content']].compact.join(' ') }
   end
 end

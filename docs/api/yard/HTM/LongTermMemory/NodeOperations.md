@@ -18,16 +18,21 @@ Give the rows string keys and record an access for each one
 - **`@param`** `rows` [Array<Hash>] search result rows with an :id or 'id' key
 - **`@return`** [Array<Hash>] the rows with string keys
 
-### `add(content:, robot_id:, token_count: 0, embedding: nil, metadata: {})` <a id="method-i-add"></a> <a id="add-instance_method"></a>
+### `add(content:, robot_id:, token_count: 0, embedding: nil, metadata: {}, event_time: {})` <a id="method-i-add"></a> <a id="add-instance_method"></a>
 Add a node to long-term memory (with deduplication)
 
-If content already exists (by content_hash), links the robot to the existing
-node and updates timestamps. Otherwise creates a new node.
+If an active node holds the same content (by content_hash), links the robot to
+it. A forgotten node with the same content is restored and reused, unless a
+supersede, merge or archive retired it: that state is history, so stating it
+again creates a new node (A, not A, A).
 - **`@param`** `content` [String] Conversation message/utterance
 - **`@param`** `token_count` [Integer] Token count
 - **`@param`** `robot_id` [Integer] Robot identifier
 - **`@param`** `embedding` [Array<Float>, nil] Pre-generated embedding vector
 - **`@param`** `metadata` [Hash] Flexible metadata for the node (default: {})
+- **`@param`** `event_time` [Hash] event-time columns for a new node (occurred_at:,
+occurred_until:, valid_from:, valid_until:, time_source:; see
+HTM::EventTime.for_content). Ignored when the content is already stored.
 - **`@raise`** [ArgumentError] If metadata is not a Hash
 - **`@return`** [Hash] { node_id:, is_new:, robot_node: }
 
@@ -67,6 +72,12 @@ last_accessed. Uses a single UPDATE query instead of separate increment! and
 touch calls.
 - **`@param`** `node_id` [Integer] Node database ID
 - **`@return`** [Hash, nil] Node data or nil
+
+### `reusable_node(content_hash)` <a id="method-i-reusable_node"></a> <a id="reusable_node-instance_method"></a>
+The active node holding this content, else the newest plainly forgotten one
+(not retired by a history link)
+- **`@param`** `content_hash` [String]
+- **`@return`** [HTM::Models::Node, nil]
 
 ### `track_access(node_ids)` <a id="method-i-track_access"></a> <a id="track_access-instance_method"></a>
 Track access for multiple nodes (bulk operation)

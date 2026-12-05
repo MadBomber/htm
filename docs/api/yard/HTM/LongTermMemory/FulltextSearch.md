@@ -28,10 +28,9 @@ Score boost for tsvector matches over trigram matches Ensures exact word
 matches rank above fuzzy matches
 
 ## Public Instance Methods
-### `search_fulltext(timeframe:, query:, limit:, metadata: {})` <a id="method-i-search_fulltext"></a> <a id="search_fulltext-instance_method"></a>
+### `search_fulltext(query:, limit:, filters: HTM::SearchFilters.none)` <a id="method-i-search_fulltext"></a> <a id="search_fulltext-instance_method"></a>
 Full-text search
-- **`@param`** `timeframe` [Range] Time range to search
 - **`@param`** `query` [String] Search query
 - **`@param`** `limit` [Integer] Maximum results (capped at MAX_FULLTEXT_LIMIT)
-- **`@param`** `metadata` [Hash] Filter by metadata fields (default: {})
+- **`@param`** `filters` [HTM::SearchFilters] timeframe, metadata, time axis and as_of
 - **`@return`** [Array<Hash>] Matching nodes

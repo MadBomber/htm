@@ -145,7 +145,8 @@ Remember new information by storing it in long-term memory.
 
 ```ruby
 remember(content, tags: [], metadata: {},
-         occurred_at: nil, occurred_until: nil, valid_from: nil, valid_until: nil)
+         occurred_at: nil, occurred_until: nil, valid_from: nil, valid_until: nil,
+         supersedes: [], reason: nil, transition: nil)
 ```
 
 #### Parameters
@@ -159,10 +160,17 @@ remember(content, tags: [], metadata: {},
 | `occurred_until` | Time, Date, String | `nil` | When it stopped happening, for a span |
 | `valid_from` | Time, Date, String | `nil` | When the stated state became true |
 | `valid_until` | Time, Date, String | `nil` | When the stated state stopped being true |
+| `supersedes` | Integer, Array\<Integer\> | `[]` | Active nodes this memory replaces. They are retired in the same transaction: soft-deleted, `valid_until` ended, and linked from the new node by a `supersedes` link. See [Memory Timelines](../guides/timeline.md) |
+| `reason` | String | `nil` | Why the superseded nodes are wrong now (stored on the link) |
+| `transition` | String, Symbol | `nil` | The kind of change: `removed`, `restored` or `changed` |
 
 #### Returns
 
 - `Integer` - Database ID of the memory node
+
+#### Raises
+
+- `HTM::ValidationError` - a `supersedes` id is not an active node, or `transition` is not a known kind
 
 #### Side Effects
 
@@ -178,7 +186,7 @@ remember(content, tags: [], metadata: {},
 When `remember()` is called:
 
 1. A SHA-256 hash of the content is computed
-2. If a node with the same hash exists, the existing node is reused
+2. If an active node with the same hash exists, it is reused. Otherwise a node that was plainly forgotten is restored. A node retired by a supersede, merge or archive is never revived: identical text after a change becomes a new state in the timeline
 3. A new `robot_nodes` association is created (or `remember_count` is incremented)
 4. This ensures identical memories are stored once but can be "remembered" by multiple robots
 
@@ -241,7 +249,8 @@ recall(
   metadata: {},
   raw: false,
   time_axis: :event,
-  as_of: nil
+  as_of: nil,
+  include_history: false
 )
 ```
 
@@ -259,6 +268,7 @@ recall(
 | `raw` | Boolean | `false` | Return full node hashes instead of content strings |
 | `time_axis` | Symbol | `:event` | What `timeframe` reads: `:event` (when it happened; spans overlapping the range match) or `:recorded` (`created_at`) |
 | `as_of` | Time, String | `nil` | Only memories whose state was true at this moment (`valid_from`/`valid_until`) |
+| `include_history` | Boolean | `false` | Follow each result with the earlier states it replaced. Raw rows gain `status` and `history_note`; strings are prefixed with the note, e.g. `"(superseded by #41 on 2026-03-03: moved) Alice lives in Paris"`. Earlier states do not join working memory, and the result can be longer than `limit` |
 
 #### Timeframe Formats
 
@@ -393,6 +403,46 @@ memories = htm.recall(
 - Vector search: Best for semantic understanding, requires embedding generation
 - Fulltext search: Fastest for exact matches, no embedding overhead
 - Hybrid search: Most accurate, combines vector + fulltext + tags with weighted scoring
+
+---
+
+### `timeline(subject, strategy:, limit:, max_depth:)` {: #timeline }
+
+The history of a memory: every state it went through and each change between them, oldest first.
+
+```ruby
+timeline(subject, strategy: :fulltext, limit: 5, max_depth: 25)
+```
+
+#### Parameters
+
+| Parameter | Type | Default | Description |
+|-----------|------|---------|-------------|
+| `subject` | Integer, String | *required* | A node id (any state in the history, retired or not), or a query whose top matches seed the histories |
+| `strategy` | Symbol | `:fulltext` | Search strategy for a query |
+| `limit` | Integer | `5` | Matches to seed from |
+| `max_depth` | Integer | `25` | Links to follow at most |
+
+#### Returns
+
+`Array<Hash>`: one `{ node_ids:, entries: }` per distinct history. Entries are sorted by time:
+
+- `{ type: 'state', node_id:, content:, status:, at:, valid_from:, valid_until:, occurred_at:, recorded_at:, deleted_at: }`
+- `{ type: 'transition', kind:, transition:, at:, node_id:, replaces:, reason:, robot_id: }`
+
+#### Raises
+
+- `HTM::NotFoundError` - an unknown node id
+
+#### Example
+
+```ruby
+paris  = htm.remember("Alice lives in Paris", valid_from: "2025-01-01")
+berlin = htm.remember("Alice lives in Berlin", supersedes: paris, reason: "moved", transition: :changed)
+
+htm.timeline(berlin).first[:entries].map { it[:type] == 'state' ? it[:status] : it[:transition] }
+# => ["superseded", "changed", "current"]
+```
 
 ---
 

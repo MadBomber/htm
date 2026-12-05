@@ -132,32 +132,35 @@ class HTM
         max_depth.times do
           break if wanted.empty?
 
-          found = lineage(HTM.db[:nodes].where(id: wanted).select(:id, :metadata, :source_id).all)
+          found = lineage(HTM.db[:nodes].where(id: wanted).select(:id, :source_id).all)
           known.merge!(found)
           wanted = missing_parents(found.values, known)
         end
         known
       end
 
-      # @param rows [Array<Hash>] node rows with :id, :metadata, :source_id
+      # @param rows [Array<Hash>] node rows with :id, :source_id
       # @return [Hash{Integer => Hash}] id => { source_id:, parent: } for each row
-      def lineage(rows) = rows.to_h { [it[:id], { source_id: it[:source_id], parent: parent_id(it[:metadata]) }] }
+      def lineage(rows)
+        parents = source_node_ids(rows.map { it[:id] })
+        rows.to_h { [it[:id], { source_id: it[:source_id], parent: parents[it[:id]] }] }
+      end
 
       # @param links [Array<Hash>] { source_id:, parent: } values of lineage
       # @param known [Hash{Integer => Hash}] the lineage read so far
       # @return [Array<Integer>] the parents +links+ name that +known+ lacks
       def missing_parents(links, known) = links.filter_map { it[:parent] }.uniq - known.keys
 
-      # @return [Integer, nil] the source_node_id a proposition's metadata names
-      def parent_id(metadata)
-        value = metadata && (metadata['source_node_id'] || metadata[:source_node_id])
-        value&.to_i
+      # @param ids [Array<Integer>] node ids
+      # @return [Hash{Integer => Integer}] node id => the node it was derived from
+      def source_node_ids(ids)
+        HTM::Models::NodeLink.of_kind(:derived_from).where(from_node_id: ids).select_hash(:from_node_id, :to_node_id)
       end
 
       # Shape the rows graph_data reads into the page's data
       #
       # @param rows [Hash] graph_data's rows:
-      #   - nodes [Array<Hash>] rows with :id, :content, :metadata, :source_id
+      #   - nodes [Array<Hash>] rows with :id, :content, :source_id
       #   - tags [Hash{Integer => Array<String>}]
       #   - edges [Array<Array>] [source_id, target_id, weight]
       #   - parents [Hash{Integer => Hash}] see parent_rows

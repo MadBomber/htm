@@ -49,23 +49,25 @@ class HTM
           HTM.logger.info "GeneratePropositionsJob: Created #{created} proposition nodes from node #{node_id}"
         end
 
-        # Store each new proposition as a node. Text already stored (an
-        # earlier extraction, or repeated in this one) is skipped, except a
-        # proposition soft-deleted with its old chunk, which is revived.
+        # Store each new proposition as a node linked derived_from its
+        # source. Text already stored (an earlier extraction, or repeated in
+        # this one) is skipped, except a proposition soft-deleted with its
+        # old chunk, which is revived and linked to the new source.
         # Each proposition takes the source's event time, unless it states
         # its own (read relative to when the source was recorded)
         def create_proposition_nodes(propositions, source:, robot_id:)
           source_node_id = source.id
           propositions.uniq.count do |text|
-            existing = HTM::Models::Node.with_deleted.first(content_hash: HTM::Models::Node.generate_content_hash(text))
+            existing = stored_proposition(text)
             next revived?(existing, source_node_id) if existing
 
             prop_node_id = HTM::Models::Node.create(
               content: text,
               token_count: HTM.count_tokens(text),
-              metadata: { is_proposition: true, source_node_id: },
+              metadata: { is_proposition: true },
               **HTM::EventTime.for_derived_text(text, source)
             ).id
+            HTM::Models::NodeLink.link(from: prop_node_id, to: source_node_id, kind: :derived_from)
             HTM::Models::RobotNode.find_or_create(robot_id:, node_id: prop_node_id)
             HTM::JobAdapter.enqueue(HTM::Jobs::GenerateEmbeddingJob, node_id: prop_node_id)
             HTM::JobAdapter.enqueue(HTM::Jobs::GenerateTagsJob, node_id: prop_node_id)
@@ -73,16 +75,23 @@ class HTM
           end
         end
 
+        # The active node holding +text+, else the newest soft-deleted one
+        def stored_proposition(text)
+          content_hash = HTM::Models::Node.generate_content_hash(text)
+          HTM::Models::Node.first(content_hash:) ||
+            HTM::Models::Node.deleted.where(content_hash:).order(Sequel.desc(:deleted_at)).first
+        end
+
         # Restore a soft-deleted proposition and credit it to its new source
         #
         # @return [Boolean] true when the node was revived
         #
         def revived?(node, source_node_id)
-          metadata = node.metadata.to_h
-          return false unless node.deleted? && metadata['is_proposition']
+          return false unless node.deleted? && node.metadata.to_h['is_proposition']
 
           node.restore!
-          node.update(metadata: metadata.merge('source_node_id' => source_node_id))
+          HTM::Models::NodeLink.of_kind(:derived_from).where(from_node_id: node.id).delete
+          HTM::Models::NodeLink.link(from: node.id, to: source_node_id, kind: :derived_from)
           true
         end
       end

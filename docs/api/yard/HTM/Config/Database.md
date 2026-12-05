@@ -17,7 +17,7 @@ Component values that are defaults rather than configuration
 ### `connection_config(uri, **settings)` <a id="method-c-connection_config"></a> <a id="connection_config-class_method"></a>
 The connection hash (see #database_config) for a database URL
 - **`@param`** `uri` [URI::Generic] a postgresql:// URL
-- **`@param`** `settings` [Hash] pool:, timeout:, sslmode:
+- **`@param`** `settings` [Hash] pool:, timeout:, statement_timeout:, sslmode:
 - **`@return`** [Hash] nil values left out
 
 ### `decode_credential(value)` <a id="method-c-decode_credential"></a> <a id="decode_credential-class_method"></a>

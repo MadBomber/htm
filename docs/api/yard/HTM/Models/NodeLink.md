@@ -1,0 +1,53 @@
+# Class HTM::Models::NodeLink <a id="class-HTM-Models-NodeLink"></a>
+
+|  |  |
+| --- | --- |
+| **Inherits** | Object |
+| **Defined in** | lib/htm/models/node_link.rb |
+
+NodeLink: how one node replaced, absorbed or derives from another.
+
+Read a row as "from KIND to":
+
+*   supersedes:    from is the newer state, to the state it replaced
+*   merged_into:   from is a duplicate folded into to
+*   archived_into: from is a cold node the digest to replaced
+*   derived_from:  from is a proposition extracted from to
+*   refers_to:     from mentions to
+
+The first three are a node's history (HTM#timeline walks them through
+soft-deleted nodes); derived_from and refers_to are not.
+
+## Constants
+### `HISTORY_KINDS` <a id="constant-HISTORY_KINDS"></a> <a id="HISTORY_KINDS-constant"></a>
+Not documented.
+
+### `KINDS` <a id="constant-KINDS"></a> <a id="KINDS-constant"></a>
+Not documented.
+
+### `TRANSITIONS` <a id="constant-TRANSITIONS"></a> <a id="TRANSITIONS-constant"></a>
+Not documented.
+
+## Public Class Methods
+### `link(from:, to:, kind:, reason: nil, transition: nil, robot_id: nil)` <a id="method-c-link"></a> <a id="link-class_method"></a>
+Records a link, or updates the reason, transition and robot of the one already
+there
+- **`@param`** `from` [Integer] node id the link starts at
+- **`@param`** `to` [Integer] node id it points to
+- **`@param`** `kind` [String, Symbol] one of KINDS
+- **`@param`** `reason` [String, nil] why the change was made
+- **`@param`** `transition` [String, Symbol, nil] removed, restored or changed (supersedes only)
+- **`@param`** `robot_id` [Integer, nil] robot recording the link
+- **`@raise`** [ArgumentError] for an unknown kind or transition, or a self-link
+- **`@return`** [NodeLink]
+
+## Public Instance Methods
+### `newer_id()` <a id="method-i-newer_id"></a> <a id="newer_id-instance_method"></a>
+The node that holds the newer state: from for supersedes, to for merged_into
+and archived_into
+
+### `older_id()` <a id="method-i-older_id"></a> <a id="older_id-instance_method"></a>
+The node the change retired
+
+### `validate()` <a id="method-i-validate"></a> <a id="validate-instance_method"></a>
+Not documented.

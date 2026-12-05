@@ -10,10 +10,16 @@ Uses HTM::Config for database settings. Configuration can come from:
 *   Environment variables (HTM_DATABASE__URL, HTM_DATABASE__HOST, etc.)
 *   Programmatic configuration via HTM.configure
 
-Sequel is fiber-safe by design, making it ideal for async/fiber-based
-concurrency patterns used in HTM's job processing.
+Each fiber checks out its own pooled connection (the fiber_concurrency
+extension), so the fiber job backend can run jobs concurrently.
 
 ## Constants
+### `DEFAULT_POOL_TIMEOUT` <a id="constant-DEFAULT_POOL_TIMEOUT"></a> <a id="DEFAULT_POOL_TIMEOUT-constant"></a>
+Wait (ms) for a free pooled connection when database.timeout is not set
+
+### `DEFAULT_STATEMENT_TIMEOUT` <a id="constant-DEFAULT_STATEMENT_TIMEOUT"></a> <a id="DEFAULT_STATEMENT_TIMEOUT-constant"></a>
+Statement timeout (ms) when database.statement_timeout is not set
+
 ### `MODEL_LOADING` <a id="constant-MODEL_LOADING"></a> <a id="MODEL_LOADING-constant"></a>
 What establish_connection! does with the models once connected, by its
 load_models: value. false leaves them unloaded (migrations on a fresh
@@ -68,10 +74,22 @@ Load database configuration from HTM::Config
 Check if models can be loaded (tables exist)
 - **`@return`** [Boolean]
 
+### `pool_timeout(config)` <a id="method-c-pool_timeout"></a> <a id="pool_timeout-class_method"></a>
+Seconds to wait for a free pooled connection
+- **`@param`** `config` [Hash] Database configuration (timeout: in ms)
+- **`@return`** [Float]
+
 ### `select_value(sql)` <a id="method-c-select_value"></a> <a id="select_value-class_method"></a>
 Select a single value
 - **`@param`** `sql` [String] SQL query
 - **`@return`** [Object] The value
+
+### `session_sqls(config)` <a id="method-c-session_sqls"></a> <a id="session_sqls-class_method"></a>
+Session settings every pooled connection runs as it opens. Sequel runs
+connect_sqls on each new connection, so the whole pool shares them; a SET
+through Database#run reaches only one connection.
+- **`@param`** `config` [Hash] Database configuration (statement_timeout: in ms)
+- **`@return`** [Array<String>] SQL statements
 
 ### `verify_extensions!()` <a id="method-c-verify_extensions-21"></a> <a id="verify_extensions!-class_method"></a>
 Verify required extensions are available

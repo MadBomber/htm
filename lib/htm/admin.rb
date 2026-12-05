@@ -231,9 +231,10 @@ class HTM
         proposition = HTM::Models::Node.create(
           content: text,
           token_count: HTM.count_tokens(text),
-          metadata: { is_proposition: true, source_node_id: node.id }
+          metadata: { is_proposition: true }
         )
         proposition_id = proposition.id
+        HTM::Models::NodeLink.link(from: proposition_id, to: node.id, kind: :derived_from)
         HTM::Models::RobotNode.find_or_create(robot_id: robot.id, node_id: proposition_id)
         begin
           embed!(proposition)

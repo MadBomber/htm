@@ -41,10 +41,17 @@ class HTM
             WHERE m.deleted_at IS NULL
               AND m.embedding IS NOT NULL
               AND m.id <> todo.id
-              AND COALESCE(m.metadata->>'source_node_id', '') <> todo.id::text
-              AND COALESCE(todo.metadata->>'source_node_id', '') <> m.id::text
-              AND (todo.metadata->>'source_node_id' IS NULL
-                   OR COALESCE(m.metadata->>'source_node_id', '') <> todo.metadata->>'source_node_id')
+              AND NOT EXISTS (
+                SELECT 1 FROM node_links d
+                WHERE d.kind = 'derived_from'
+                  AND ((d.from_node_id = m.id AND d.to_node_id = todo.id)
+                       OR (d.from_node_id = todo.id AND d.to_node_id = m.id))
+              )
+              AND NOT EXISTS (
+                SELECT 1 FROM node_links dt
+                JOIN node_links dm ON dm.kind = 'derived_from' AND dm.to_node_id = dt.to_node_id
+                WHERE dt.kind = 'derived_from' AND dt.from_node_id = todo.id AND dm.from_node_id = m.id
+              )
             ORDER BY todo.embedding <=> m.embedding
             LIMIT ?
           ) nb ON true

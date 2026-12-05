@@ -5,6 +5,7 @@
 #   htm recall "how do we store embeddings" --strategy hybrid --timeframe "last week"
 #   htm remember "We chose PostgreSQL" --tags database:postgresql decision
 #   htm show 42
+#   htm timeline "where does Alice live"
 #   htm forget 42 43            # soft delete; htm restore 42 43 brings them back
 
 require_relative "group"
@@ -50,6 +51,10 @@ class HTM
       --relevance ranks by a composite score (semantic, tag, recency, access);
       --boost TAG ... raises memories carrying those tags.
 
+      --history follows each result with the states it replaced (superseded,
+      merged or archived memories), each labelled with what changed and when.
+      Those earlier states do not join working memory.
+
       Examples:
 
         htm recall pgvector
@@ -58,6 +63,7 @@ class HTM
         htm recall "what did we decide last month about caching" -t auto
         htm recall deploys -t "last week" --time-axis recorded
         htm recall "where does Alice live" --as-of 2025-01-01
+        htm recall "where does Alice live" --history
         htm recall postgres --json | jq '.results[].id'
     DESC
     memory_options
@@ -70,12 +76,14 @@ class HTM
     option :as_of, banner: "TIME", desc: "Only memories whose state was true at TIME"
     option :relevance, type: :boolean, desc: "Rank by composite relevance and show the score"
     option :boost, type: :array, banner: "TAG ...", desc: "Tags that raise relevance (with --relevance)"
+    option :history, type: :boolean, desc: "Follow each result with the states it replaced"
     def recall(*words)
       memory_console(:Search) do |console|
         console.recall(text_from(words), strategy: options[:strategy], limit: options[:limit],
                                          timeframe: options[:timeframe], metadata: metadata_option,
                                          query_tags: options[:boost], with_relevance: options[:relevance],
-                                         time_axis: options[:time_axis], as_of: options[:as_of])
+                                         time_axis: options[:time_axis], as_of: options[:as_of],
+                                         include_history: options[:history] == true)
       end
     end
 
@@ -90,6 +98,11 @@ class HTM
       2025"), else now. --occurred-until ends a span. --valid-from and
       --valid-until bound when a stated state was true.
 
+      --supersedes ID ... replaces memories that are no longer true: each is
+      retired (soft-deleted, its validity ended) in the same transaction and
+      stays in the new memory's timeline. --reason says why; --transition
+      says what kind of change it was: removed, restored or changed.
+
       Examples:
 
         htm remember "The API rate limit is 1000 requests a minute" -t api:rate-limiting
@@ -97,6 +110,7 @@ class HTM
         git log -1 --format=%B | htm remember -t project:htm
         htm remember "Deployed v2 to production" --occurred-at 2026-03-03
         htm remember "Alice lives in Berlin" --valid-from 2025-06-01
+        htm remember "Alice lives in Berlin" --supersedes 41 --reason "moved" --transition changed
     DESC
     memory_options
     option :tags, aliases: "-t", type: :array, default: [], banner: "TAG ...", desc: "Tags to add (e.g. database:postgresql)"
@@ -105,16 +119,49 @@ class HTM
     option :occurred_until, banner: "TIME", desc: "When it stopped happening (for a span)"
     option :valid_from, banner: "TIME", desc: "When the stated state became true"
     option :valid_until, banner: "TIME", desc: "When the stated state stopped being true"
+    option :supersedes, type: :array, banner: "ID ...", desc: "Memories this one replaces (kept in its timeline)"
+    option :reason, banner: "TEXT", desc: "Why the superseded memories are wrong now"
+    option :transition, enum: %w[removed restored changed], desc: "Kind of change (with --supersedes)"
     def remember(*words)
+      supersedes = Array(options[:supersedes]).map { node_id(it) }
       memory_console(:Edit) do |console|
         console.remember(text_from(words), tags: options[:tags], metadata: metadata_option,
+                                           supersedes:, reason: options[:reason], transition: options[:transition],
                                            **options.slice(*EVENT_TIME_OPTIONS).transform_keys(&:to_sym))
       end
     end
 
-    desc "show ID", "Show one memory in full: content, tags, metadata, timestamps, embedding, source"
+    desc "show ID", "Show one memory in full: content, tags, metadata, status, links, timestamps, embedding, source"
     memory_options
     def show(id) = memory_console(:Search) { it.show(node_id(id)) }
+
+    desc "timeline QUERY...|ID", "Show how a memory changed over time: its states and what replaced them"
+    long_desc <<~DESC, wrap: false
+      Show the history of a memory: every state it went through (including
+      superseded, merged and archived ones, which recall leaves out) and the
+      change between each pair, with its kind (removed, restored, changed)
+      and reason, oldest first.
+
+      With a node ID (any state in the history, retired or not) shows that
+      history. Otherwise QUERY (every argument joined by spaces, or stdin)
+      is searched with --strategy and the histories of its top --limit
+      matches are shown, one per distinct history.
+
+      Examples:
+
+        htm timeline "where does Alice live"
+        htm timeline 42
+        htm timeline rate limit -s hybrid -l 3 --json
+    DESC
+    memory_options
+    limit_option 5
+    option :strategy, aliases: "-s", default: "fulltext", enum: %w[hybrid vector fulltext], desc: "Search strategy for QUERY"
+    option :depth, type: :numeric, default: 25, desc: "Links to follow at most"
+    def timeline(*words)
+      memory_console(:Search) do |console|
+        console.timeline(text_from(words), strategy: options[:strategy], limit: options[:limit], depth: options[:depth].to_i)
+      end
+    end
 
     desc "forget [ID...]", "Forget memories by ID, or with --matching every memory containing some text"
     long_desc <<~DESC, wrap: false

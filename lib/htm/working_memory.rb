@@ -111,11 +111,31 @@ class HTM
     #   - :frequent - Most frequently accessed (LFU)
     #   - :balanced - Combines frequency × recency
     # @param max_tokens [Integer] Optional token limit (default: this memory's limit)
-    # @return [String] Assembled context
+    # @return [String] Assembled context. A node retired since it entered
+    #   working memory (superseded, merged, archived) is prefixed with a note
+    #   saying so, e.g. "(superseded by #41 on 2026-03-03: moved)".
     #
     def assemble_context(strategy:, max_tokens: @max_tokens)
-      entries = @mutex.synchronize { @store.ordered(strategy) }
+      pairs = @mutex.synchronize { @store.ordered_pairs(strategy) }
+      notes = self.class.retirement_notes(pairs.map(&:first))
+      entries = pairs.map { |key, entry| notes[key] ? entry.with(value: "#{notes[key]} #{entry.value}") : entry }
       self.class.fit_to_budget(entries, max_tokens).join("\n\n")
+    end
+
+    # Timeline notes for the retired nodes among +keys+ (node ids); empty
+    # when there are none or the database cannot be read
+    #
+    # @param keys [Array] working memory keys
+    # @return [Hash{Integer => String}]
+    #
+    def self.retirement_notes(keys)
+      ids = keys.grep(Integer)
+      return {} if ids.empty?
+
+      HTM::Timeline.retirement_notes(ids)
+    rescue StandardError => e
+      HTM.logger.debug "WorkingMemory: no retirement notes (#{e.class}: #{e.message})"
+      {}
     end
 
     # Get current token count

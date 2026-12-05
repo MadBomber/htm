@@ -66,23 +66,36 @@ class HTM
           where(Sequel.lit("metadata IS NULL OR metadata->>'is_proposition' IS NULL OR metadata->>'is_proposition' != 'true'"))
         end
 
-        # Nodes extracted from any of the given source nodes
+        # Nodes extracted from any of the given source nodes (derived_from links)
         #
         # @param ids [Array<Integer>] Source node ids
         #
         def from_sources(ids)
-          where(Sequel.lit("metadata->>'source_node_id'") => ids.map(&:to_s))
+          derived = HTM::Models::NodeLink.of_kind(:derived_from).where(to_node_id: ids).select(:from_node_id)
+          where(Sequel[:nodes][:id] => derived)
         end
 
         # Ids of the nodes the propositions in this dataset were extracted from
         #
-        # @return [Array<Integer>] distinct metadata.source_node_id values
+        # @return [Array<Integer>] distinct derived_from targets
         #
         def proposition_source_ids
-          propositions
-            .exclude(Sequel.lit("metadata->>'source_node_id' IS NULL"))
-            .distinct
-            .select_map(Sequel.lit("(metadata->>'source_node_id')::integer"))
+          HTM::Models::NodeLink.of_kind(:derived_from)
+                               .where(from_node_id: propositions.select(Sequel[:nodes][:id]))
+                               .distinct
+                               .select_map(:to_node_id)
+        end
+
+        # Nodes with no history link retiring them (a plain forget, not a
+        # supersede, merge or archive)
+        def unretired
+          retired = HTM::Models::NodeLink.where(
+            Sequel.|(
+              Sequel.&({ kind: 'supersedes' }, { to_node_id: Sequel[:nodes][:id] }),
+              Sequel.&({ kind: %w[merged_into archived_into] }, { from_node_id: Sequel[:nodes][:id] })
+            )
+          )
+          exclude(retired.select(1).exists)
         end
 
         # Soft delete scopes
@@ -205,8 +218,12 @@ class HTM
         # the propositions soft-deleted along with it (same deleted_at)
         #
         # @return [Boolean] true if restored successfully
+        # @raise [HTM::ValidationError] when an active node already holds the same content
         #
         def restore!
+          clash = self.class.where(content_hash: content_hash).exclude(Sequel[:nodes][:id] => id).get(Sequel[:nodes][:id])
+          raise HTM::ValidationError, "Node #{clash} already holds this content; it cannot be restored alongside it" if clash
+
           db.transaction do
             # Use unfiltered dataset to bypass the default scope that excludes deleted records
             all = self.class.dataset.unfiltered
@@ -264,7 +281,8 @@ class HTM
       def validate
         super
         validates_presence %i[content content_hash]
-        validates_unique :content_hash
+        # content_hash is unique among active nodes only (the default dataset)
+        validates_unique :content_hash if deleted_at.nil?
       end
 
       dataset_module Scopes

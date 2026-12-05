@@ -46,7 +46,7 @@ class CLITest < Minitest::Test
   end
 
   def test_memory_commands_are_at_the_root
-    assert_empty %w[recall remember show forget restore deleted purge tag untag related propositions stats] -
+    assert_empty %w[recall remember show forget restore deleted purge tag untag related timeline propositions stats] -
                  HTM::CLI.commands.keys
   end
 
@@ -55,7 +55,27 @@ class CLITest < Minitest::Test
 
     assert_equal [["vector storage"], { strategy: "fulltext", limit: 3, timeframe: "today", metadata: { "version" => 2 },
                                         query_tags: nil, with_relevance: nil,
-                                        time_axis: "event", as_of: nil }], received
+                                        time_axis: "event", as_of: nil, include_history: false }], received
+  end
+
+  def test_recall_history_flag
+    received = run_memory_command(%w[recall alice --history], :Search, :recall)
+
+    assert received.last[:include_history]
+  end
+
+  def test_timeline_runs_with_its_options
+    received = run_memory_command(%w[timeline where alice lives -s hybrid -l 2 --depth 4], :Search, :timeline)
+
+    assert_equal [["where alice lives"], { strategy: "hybrid", limit: 2, depth: 4 }], received
+  end
+
+  def test_remember_passes_supersedes
+    received = run_memory_command(%w[remember alice lives in berlin --supersedes 4 5 --reason moved --transition changed],
+                                  :Edit, :remember)
+
+    assert_equal({ supersedes: [4, 5], reason: "moved", transition: "changed" },
+                 received.last.slice(:supersedes, :reason, :transition))
   end
 
   def test_remember_passes_event_time_options

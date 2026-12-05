@@ -7,7 +7,8 @@ class HTM
     # Tool: Get one memory node in full
     class GetNodeTool < Tool
       read_only!
-      description "Get a memory node by ID: content, tags, metadata, event time (occurred_at, validity), timestamps, access count, " \
+      description "Get a memory node by ID: content, tags, metadata, event time (occurred_at, validity), status " \
+                  "(current, superseded, merged, archived, deleted), links to other nodes, timestamps, access count, " \
                   "embedding status, proposition flag and source file. Finds soft-deleted nodes too."
 
       arguments do
@@ -209,6 +210,34 @@ class HTM
       end
     end
 
+    # Tool: How a memory changed over time
+    class TimelineTool < Tool
+      read_only!
+      description "Show the history of a memory: every state it went through (including superseded, merged and " \
+                  "archived ones that recall leaves out) and each change between them (removed, restored, changed) " \
+                  "with its reason, oldest first. Give a node_id, or a query whose top matches seed the histories."
+
+      arguments do
+        optional(:query).filled(:string).description("What the memory is about (searched with strategy)")
+        optional(:node_id).filled(:integer).description("Any node in the history, retired or not")
+        optional(:strategy).filled(:string).description("Search strategy for query: 'vector', 'fulltext' (default) or 'hybrid'")
+        optional(:limit).filled(:integer).description("Matches to seed histories from (default: 5)")
+        optional(:max_depth).filled(:integer).description("Links to follow at most (default: 25)")
+      end
+
+      def call(query: nil, node_id: nil, strategy: 'fulltext', limit: 5, max_depth: HTM::Timeline::MAX_DEPTH)
+        log_info "TimelineTool called: query=#{query.inspect}, node_id=#{node_id.inspect}"
+        return failure("Give a query or a node_id") unless query || node_id
+
+        guarded do
+          subject   = node_id || query
+          histories = timeline_view(session_htm.timeline(subject, strategy: strategy.to_sym, limit:, max_depth:))
+
+          success(subject:, count: histories.length, histories:)
+        end
+      end
+    end
+
     # Tool: Extract atomic propositions from text
     class ExtractPropositionsTool < Tool
       description "Break text into atomic, self-contained factual propositions using the configured LLM. " \
@@ -266,6 +295,7 @@ class HTM
       TagNodeTool,
       UntagNodeTool,
       RelatedNodesTool,
+      TimelineTool,
       ExtractPropositionsTool,
       ListRobotsTool
     ].freeze

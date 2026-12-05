@@ -82,12 +82,13 @@ class RobotsActionsTest < Minitest::Test
     assert HTM::Models::RobotNode.first(robot_id: @robot.id, node_id: keep.id)
     dropped = HTM::Models::Node.with_deleted.first(id: drop.id)
     assert dropped.deleted?
-    assert_equal keep.id, dropped.metadata['merged_into']
+    assert link(drop.id, keep.id, 'merged_into')
   end
 
   def test_merge_nodes_rewrites_content_and_rehashes
     keep = make_node
     drop = make_node
+    original = keep.content
     merged = "#{PREFIX} merged #{SecureRandom.hex(4)}"
 
     HTM::Models::Node.where(id: keep.id).update(embedding: HTM::SqlBuilder.sanitize_embedding([0.1] * 768), embedding_dimension: 768)
@@ -103,6 +104,9 @@ class RobotsActionsTest < Minitest::Test
     assert_nil keep.embedding, "the stale embedding must go so the job re-embeds the new content"
     assert_equal [[HTM::Jobs::GenerateEmbeddingJob, { node_id: keep.id }, false],
                   [HTM::Jobs::GenerateTagsJob, { node_id: keep.id }, false]], enqueued
+    version = HTM::Models::Node.with_deleted.exclude(id: keep.id).first(content: original)
+    assert version&.deleted?, "the pre-merge content is kept as a retired version"
+    assert_equal 'changed', link(keep.id, version.id, 'supersedes').transition
   end
 
   def test_merge_nodes_needs_something_to_drop
@@ -115,12 +119,14 @@ class RobotsActionsTest < Minitest::Test
     stale   = make_node
     current = make_node
 
-    HTM::Robots::Actions.supersede_node(stale_id: stale.id, current_id: current.id, reason: 'moved')
+    HTM::Robots::Actions.supersede_node(stale_id: stale.id, current_id: current.id, reason: 'moved',
+                                        transition: 'changed', robot_id: @robot.id)
 
     retired = HTM::Models::Node.with_deleted.first(id: stale.id)
     assert retired.deleted?
-    assert_equal current.id, retired.metadata['superseded_by']
-    assert_equal [stale.id], current.refresh.metadata['supersedes']
+    refute_nil retired.valid_until
+    superseded = link(current.id, stale.id, 'supersedes')
+    assert_equal ['moved', 'changed', @robot.id], [superseded.reason, superseded.transition, superseded.robot_id]
   end
 
   def test_merge_metadata_leaves_updated_at_alone
@@ -142,12 +148,15 @@ class RobotsActionsTest < Minitest::Test
     @nodes << HTM::Models::Node.first(id: result[:digest])
 
     digest = HTM::Models::Node.first(id: result[:digest])
-    assert_equal [a.id, b.id], digest.metadata['digest_of']
+    assert link(a.id, digest.id, 'archived_into')
+    assert link(b.id, digest.id, 'archived_into')
     assert_includes digest.tag_names, "#{PREFIX}:topic"
     assert(HTM::Models::Node.with_deleted.where(id: [a.id, b.id]).all.all?(&:deleted?))
   end
 
   private
+
+  def link(from, to, kind) = HTM::Models::NodeLink.first(from_node_id: from, to_node_id: to, kind:)
 
   def make_node(tags: [], access_count: 0)
     node = HTM::Models::Node.create(content: "#{PREFIX} #{SecureRandom.hex(8)}", token_count: 3, access_count: access_count)

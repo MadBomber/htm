@@ -142,15 +142,15 @@ Prompt Builders
 ### `build_tag_system_prompt()` <a id="method-i-build_tag_system_prompt"></a> <a id="build_tag_system_prompt-instance_method"></a>
 Not documented.
 
+### `coerce_booleans()` <a id="method-i-coerce_booleans"></a> <a id="coerce_booleans-instance_method"></a>
+Nested env vars (HTM_PROPOSITION__ENABLED=false) arrive as strings; "false" is
+truthy, so map the common spellings to real booleans.
+
 ### `coerce_database_integers()` <a id="method-i-coerce_database_integers"></a> <a id="coerce_database_integers-instance_method"></a>
 Not documented.
 
 ### `coerce_nested_types()` <a id="method-i-coerce_nested_types"></a> <a id="coerce_nested_types-instance_method"></a>
 Not documented.
-
-### `coerce_proposition_enabled()` <a id="method-i-coerce_proposition_enabled"></a> <a id="coerce_proposition_enabled-instance_method"></a>
-Nested env vars (HTM_PROPOSITION__ENABLED=false) arrive as strings; "false" is
-truthy, so map the common spellings to real booleans.
 
 ### `coerce_provider_sections()` <a id="method-i-coerce_provider_sections"></a> <a id="coerce_provider_sections-instance_method"></a>
 Not documented.

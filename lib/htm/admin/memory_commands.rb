@@ -137,6 +137,7 @@ class HTM
           out.puts entry_heading(entry)
           tags = entry[:tags]
           out.puts "    tags: #{tags.join(', ')}" if tags&.any?
+          out.puts "    #{entry[:history_note]}" if entry[:history_note]
           out.puts content_lines(entry[:content])
         end
 

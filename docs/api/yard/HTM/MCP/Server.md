@@ -7,6 +7,10 @@
 MCP Server setup and lifecycle management
 
 ## Public Class Methods
+### `check_database_config!()` <a id="method-c-check_database_config-21"></a> <a id="check_database_config!-class_method"></a>
+Exit with how to configure the database when none is configured (env, --config
+file, ~/.config/htm/htm.yml or defaults)
+
 ### `configure_htm!()` <a id="method-c-configure_htm-21"></a> <a id="configure_htm!-class_method"></a>
 Not documented.
 
@@ -24,6 +28,10 @@ Not documented.
 
 ### `start()` <a id="method-c-start"></a> <a id="start-class_method"></a>
 Not documented.
+
+### `startup_error(*lines)` <a id="method-c-startup_error"></a> <a id="startup_error-class_method"></a>
+Print `lines` to stderr, then exit 1. Not warn: it is silent once HTM sets
+$VERBOSE to nil, and stdout belongs to the MCP protocol
 
 ### `verify_database_connection!()` <a id="method-c-verify_database_connection-21"></a> <a id="verify_database_connection!-class_method"></a>
 Not documented.

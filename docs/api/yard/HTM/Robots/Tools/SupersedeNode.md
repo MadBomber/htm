@@ -8,5 +8,5 @@
 The contradiction detector's tool: retires a memory a newer one contradicts
 
 ## Public Instance Methods
-### `execute(stale_id:, current_id:, reason:)` <a id="method-i-execute"></a> <a id="execute-instance_method"></a>
+### `execute(stale_id:, current_id:, reason:, transition: nil)` <a id="method-i-execute"></a> <a id="execute-instance_method"></a>
 Not documented.

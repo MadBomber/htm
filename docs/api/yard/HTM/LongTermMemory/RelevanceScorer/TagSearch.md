@@ -14,11 +14,11 @@ Columns a tag search returns for each node
 How a match mode narrows the nodes carrying any of the tags
 
 ## Public Class Methods
-### `query(tags, match, timeframe)` <a id="method-c-query"></a> <a id="query-class_method"></a>
-Distinct nodes carrying `tags`, created within `timeframe`
+### `query(tags, match, filters)` <a id="method-c-query"></a> <a id="query-class_method"></a>
+Distinct nodes carrying `tags` that pass `filters`
 - **`@param`** `tags` [Array<String>] Tag names
 - **`@param`** `match` [Symbol] :any (at least one of the tags) or :all (every tag)
-- **`@param`** `timeframe` [Range, Array<Range>, nil] Time range(s); nil for no filter
+- **`@param`** `filters` [HTM::SearchFilters, nil] timeframe, metadata, axis, as_of; nil for none
 - **`@raise`** [KeyError] For a match mode other than :any or :all
 - **`@return`** [Sequel::Dataset]
 

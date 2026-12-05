@@ -2,7 +2,7 @@
 
 Core memory storage for conversation messages and context
 
-**Kind:** table · **Primary key:** id · **Rows:** ~9,082 (estimate) · **Size:** 174.8 MB
+**Kind:** table · **Primary key:** id · **Rows:** ~9,082 (estimate) · **Size:** 174.5 MB
 
 ## Relations
 
@@ -12,6 +12,8 @@ Core memory storage for conversation messages and context
 
 **Referenced by:**
 
+- [node_links](node_links.md) via `from_node_id`
+- [node_links](node_links.md) via `to_node_id`
 - [node_relationships](node_relationships.md) via `source_id`
 - [node_relationships](node_relationships.md) via `target_id`
 - [node_tags](node_tags.md) via `node_id`
@@ -53,7 +55,7 @@ Solid edges are database foreign keys; dashed edges are polymorphic associations
 | idx_nodes_active                 | id                                         |        | btree | `(deleted_at IS NULL)`                               |
 | idx_nodes_active_with_embedding  | id                                         |        | btree | `((deleted_at IS NULL) AND (embedding IS NOT NULL))` |
 | idx_nodes_content_gin            | to_tsvector('english'::regconfig, content) |        | gin   |                                                      |
-| idx_nodes_content_hash_unique    | content_hash                               | YES    | btree |                                                      |
+| idx_nodes_content_hash_unique    | content_hash                               | YES    | btree | `(deleted_at IS NULL)`                               |
 | idx_nodes_content_trgm           | content                                    |        | gin   |                                                      |
 | idx_nodes_created_at             | created_at                                 |        | btree |                                                      |
 | idx_nodes_deleted_at             | deleted_at                                 |        | btree |                                                      |
@@ -75,12 +77,14 @@ Solid edges are database foreign keys; dashed edges are polymorphic associations
 
 ## Referenced By
 
-| Table                                       | Column    | On Delete | Name                         |
-| ------------------------------------------- | --------- | --------- | ---------------------------- |
-| [node_relationships](node_relationships.md) | source_id | cascade   | fk_node_relationships_source |
-| [node_relationships](node_relationships.md) | target_id | cascade   | fk_node_relationships_target |
-| [node_tags](node_tags.md)                   | node_id   | cascade   | fk_rails_ebc9aafd9f          |
-| [robot_nodes](robot_nodes.md)               | node_id   | cascade   | fk_rails_f2fc98d49e          |
+| Table                                       | Column       | On Delete | Name                         |
+| ------------------------------------------- | ------------ | --------- | ---------------------------- |
+| [node_links](node_links.md)                 | from_node_id | cascade   | fk_node_links_from           |
+| [node_links](node_links.md)                 | to_node_id   | cascade   | fk_node_links_to             |
+| [node_relationships](node_relationships.md) | source_id    | cascade   | fk_node_relationships_source |
+| [node_relationships](node_relationships.md) | target_id    | cascade   | fk_node_relationships_target |
+| [node_tags](node_tags.md)                   | node_id      | cascade   | fk_rails_ebc9aafd9f          |
+| [robot_nodes](robot_nodes.md)               | node_id      | cascade   | fk_rails_f2fc98d49e          |
 
 ## Check Constraints
 
@@ -105,5 +109,6 @@ Solid edges are database foreign keys; dashed edges are polymorphic associations
 | 00010   | [convert_embedding_to_sparsevec](../../db/migrate/00010_convert_embedding_to_sparsevec.rb) | `UPDATE (SQL)`, `CREATE INDEX (SQL)`                                                                                                                                                                                                                                             |
 | 00011   | [strip_frontmatter_from_chunks](../../db/migrate/00011_strip_frontmatter_from_chunks.rb)   | `UPDATE (SQL)`                                                                                                                                                                                                                                                                   |
 | 00012   | [add_event_time_to_nodes](../../db/migrate/00012_add_event_time_to_nodes.rb)               | `add_index occurred_at`, `add_index valid_until`, `ALTER TABLE (SQL)`                                                                                                                                                                                                            |
+| 00013   | [create_node_links](../../db/migrate/00013_create_node_links.rb)                           | `UPDATE (SQL)`                                                                                                                                                                                                                                                                   |
 
 [Back to the index](INDEX.md)

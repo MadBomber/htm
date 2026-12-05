@@ -2,13 +2,13 @@
 
 |  |  |
 | --- | --- |
-| **Defined in** | lib/htm/admin.rb, lib/htm/admin/tag_graph.rb, lib/htm/admin/yard_docs.rb, lib/htm/admin/tag_commands.rb, lib/htm/admin/file_commands.rb, lib/htm/admin/enrich_commands.rb, lib/htm/admin/database_commands.rb |
+| **Defined in** | lib/htm/admin.rb, lib/htm/admin/tag_graph.rb, lib/htm/admin/yard_docs.rb, lib/htm/admin/tag_commands.rb, lib/htm/admin/file_commands.rb, lib/htm/admin/enrich_commands.rb, lib/htm/admin/memory_commands.rb, lib/htm/admin/database_commands.rb, lib/htm/admin/memory_commands/edit.rb, lib/htm/admin/memory_commands/search.rb, lib/htm/admin/memory_commands/tag_search.rb, lib/htm/admin/memory_commands/working_memory.rb |
 
 Operational commands behind the htm command line (lib/htm/cli/*.rb).
 
-Each task is a thin wrapper that parses its arguments and calls one method
+Each command is a thin wrapper that parses its arguments and calls one method
 here. The methods write their report to `out` and read any confirmation from
-`input`, so they run the same from a task, a console or a test.
+`input`, so they run the same from the command line, a console or a test.
 
 **`@example`**
 ```ruby

@@ -154,6 +154,8 @@ htm.recall("where does Alice live", as_of: "2024-12-31")             # true at t
 
 See [Event Time](event-time.md).
 
+Superseded, merged and archived states are left out of results. Pass `include_history: true` to follow each result with the earlier states it replaced, each prefixed with a note such as `(superseded by #41 on 2026-03-03, changed: moved)`, or call `htm.timeline(id_or_query)` for the full history. See [Memory Timelines](timeline.md).
+
 ### Natural Language Timeframes
 
 ```ruby

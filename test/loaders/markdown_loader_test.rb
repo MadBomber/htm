@@ -394,7 +394,8 @@ class MarkdownLoaderTest < Minitest::Test
 
   def make_proposition(source_node_id)
     node = HTM::Models::Node.create(content: "Proposition #{SecureRandom.hex(8)}.", token_count: 3,
-                                    metadata: { is_proposition: true, source_node_id: })
+                                    metadata: { is_proposition: true })
+    HTM::Models::NodeLink.link(from: node.id, to: source_node_id, kind: 'derived_from')
     HTM::Models::RobotNode.create(robot_id: @htm.robot_id, node_id: node.id)
     (@propositions ||= []) << node.id
     node

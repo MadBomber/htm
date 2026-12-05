@@ -38,6 +38,9 @@ Entries ordered for context assembly
 - **`@raise`** [ArgumentError] for an unknown strategy
 - **`@return`** [Array<Entry>]
 
+### `ordered_pairs(strategy, now = Time.now)` <a id="method-i-ordered_pairs"></a> <a id="ordered_pairs-instance_method"></a>
+Like #ordered, with each entry's key: [[key, entry], ...]
+
 ### `put(key, entry)` <a id="method-i-put"></a> <a id="put-instance_method"></a>
 Stores an entry and marks it most recently accessed
 - **`@param`** `key` [Object] Node identifier
