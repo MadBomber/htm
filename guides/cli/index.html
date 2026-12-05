@@ -8428,7 +8428,7 @@
 </tr>
 <tr>
 <td><code>db seed</code></td>
-<td>Load the sample data in <code>db/seed_data/</code></td>
+<td>Run <code>db/seeds.rb</code>, which loads the sample markdown in <code>db/seed_data/</code></td>
 </tr>
 <tr>
 <td><code>db schema_dump</code></td>
@@ -8444,7 +8444,7 @@
 </tr>
 <tr>
 <td><code>db reset [--yes]</code></td>
-<td>Drop all HTM tables, set the schema up again and dump it; asks first unless <code>--yes</code> (<code>-y</code>)</td>
+<td>Drop all HTM tables, set the schema up again and dump it to <code>db/schema.sql</code>; asks first unless <code>--yes</code> (<code>-y</code>)</td>
 </tr>
 <tr>
 <td><code>db rebuild_embeddings</code></td>
@@ -8463,22 +8463,22 @@
 <h3 id="setup">Setup<a class="headerlink" href="#setup" title="Permanent link">&para;</a></h3>
 <div class="language-bash highlight"><pre><span></span><code><span id="__span-8-1"><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a>$<span class="w"> </span>htm<span class="w"> </span>db<span class="w"> </span>create
 </span><span id="__span-8-2"><a id="__codelineno-8-2" name="__codelineno-8-2" href="#__codelineno-8-2"></a>$<span class="w"> </span>htm<span class="w"> </span>db<span class="w"> </span>setup
-</span><span id="__span-8-3"><a id="__codelineno-8-3" name="__codelineno-8-3" href="#__codelineno-8-3"></a>✓<span class="w"> </span>pgvector<span class="w"> </span>version:<span class="w"> </span><span class="m">0</span>.8.1+
-</span><span id="__span-8-4"><a id="__codelineno-8-4" name="__codelineno-8-4" href="#__codelineno-8-4"></a>✓<span class="w"> </span>pg_trgm<span class="w"> </span>version:<span class="w"> </span><span class="m">1</span>.6
-</span><span id="__span-8-5"><a id="__codelineno-8-5" name="__codelineno-8-5" href="#__codelineno-8-5"></a>Creating<span class="w"> </span>HTM<span class="w"> </span>schema...
-</span><span id="__span-8-6"><a id="__codelineno-8-6" name="__codelineno-8-6" href="#__codelineno-8-6"></a>✓<span class="w"> </span>Schema<span class="w"> </span>created
-</span><span id="__span-8-7"><a id="__codelineno-8-7" name="__codelineno-8-7" href="#__codelineno-8-7"></a>✓<span class="w"> </span>HTM<span class="w"> </span>database<span class="w"> </span>schema<span class="w"> </span>created<span class="w"> </span>successfully
+</span><span id="__span-8-3"><a id="__codelineno-8-3" name="__codelineno-8-3" href="#__codelineno-8-3"></a>Running<span class="w"> </span>Sequel<span class="w"> </span>migrations...
+</span><span id="__span-8-4"><a id="__codelineno-8-4" name="__codelineno-8-4" href="#__codelineno-8-4"></a>HTM<span class="w"> </span>database<span class="w"> </span>schema<span class="w"> </span>created<span class="w"> </span>successfully
 </span></code></pre></div>
 <p><code>db migrate</code> runs only the migrations in <code>db/migrate/</code> not yet recorded in <code>schema_migrations</code>; <code>db status</code> lists both:</p>
 <div class="language-bash highlight"><pre><span></span><code><span id="__span-9-1"><a id="__codelineno-9-1" name="__codelineno-9-1" href="#__codelineno-9-1"></a>$<span class="w"> </span>htm<span class="w"> </span>db<span class="w"> </span>status
 </span><span id="__span-9-2"><a id="__codelineno-9-2" name="__codelineno-9-2" href="#__codelineno-9-2"></a>
 </span><span id="__span-9-3"><a id="__codelineno-9-3" name="__codelineno-9-3" href="#__codelineno-9-3"></a>Migration<span class="w"> </span><span class="nv">Status</span>
-</span><span id="__span-9-4"><a id="__codelineno-9-4" name="__codelineno-9-4" href="#__codelineno-9-4"></a><span class="o">================================================================================</span>
-</span><span id="__span-9-5"><a id="__codelineno-9-5" name="__codelineno-9-5" href="#__codelineno-9-5"></a>✓<span class="w"> </span>001_support_variable_dimensions<span class="w"> </span><span class="o">(</span>applied:<span class="w"> </span><span class="m">2025</span>-10-26<span class="w"> </span><span class="m">04</span>:27:15.428951+00<span class="o">)</span>
-</span><span id="__span-9-6"><a id="__codelineno-9-6" name="__codelineno-9-6" href="#__codelineno-9-6"></a>✓<span class="w"> </span>002_ontology_topic_extraction<span class="w"> </span><span class="o">(</span>applied:<span class="w"> </span><span class="m">2025</span>-10-27<span class="w"> </span><span class="m">03</span>:44:15.012345+00<span class="o">)</span>
-</span><span id="__span-9-7"><a id="__codelineno-9-7" name="__codelineno-9-7" href="#__codelineno-9-7"></a>
-</span><span id="__span-9-8"><a id="__codelineno-9-8" name="__codelineno-9-8" href="#__codelineno-9-8"></a>Summary:<span class="w"> </span><span class="m">2</span><span class="w"> </span>applied,<span class="w"> </span><span class="m">0</span><span class="w"> </span><span class="nv">pending</span>
-</span><span id="__span-9-9"><a id="__codelineno-9-9" name="__codelineno-9-9" href="#__codelineno-9-9"></a><span class="o">================================================================================</span>
+</span><span id="__span-9-4"><a id="__codelineno-9-4" name="__codelineno-9-4" href="#__codelineno-9-4"></a><span class="o">====================================================================================================</span>
+</span><span id="__span-9-5"><a id="__codelineno-9-5" name="__codelineno-9-5" href="#__codelineno-9-5"></a><span class="o">[</span>x<span class="o">]</span><span class="w"> </span>00001_enable_extensions
+</span><span id="__span-9-6"><a id="__codelineno-9-6" name="__codelineno-9-6" href="#__codelineno-9-6"></a><span class="o">[</span>x<span class="o">]</span><span class="w"> </span>00002_create_robots
+</span><span id="__span-9-7"><a id="__codelineno-9-7" name="__codelineno-9-7" href="#__codelineno-9-7"></a>...
+</span><span id="__span-9-8"><a id="__codelineno-9-8" name="__codelineno-9-8" href="#__codelineno-9-8"></a><span class="o">[</span>x<span class="o">]</span><span class="w"> </span>00013_create_node_links
+</span><span id="__span-9-9"><a id="__codelineno-9-9" name="__codelineno-9-9" href="#__codelineno-9-9"></a><span class="o">[</span><span class="w"> </span><span class="o">]</span><span class="w"> </span>00014_add_epistemic_status
+</span><span id="__span-9-10"><a id="__codelineno-9-10" name="__codelineno-9-10" href="#__codelineno-9-10"></a>
+</span><span id="__span-9-11"><a id="__codelineno-9-11" name="__codelineno-9-11" href="#__codelineno-9-11"></a>Summary:<span class="w"> </span><span class="m">13</span><span class="w"> </span>applied,<span class="w"> </span><span class="m">1</span><span class="w"> </span><span class="nv">pending</span>
+</span><span id="__span-9-12"><a id="__codelineno-9-12" name="__codelineno-9-12" href="#__codelineno-9-12"></a><span class="o">====================================================================================================</span>
 </span></code></pre></div>
 <h3 id="information">Information<a class="headerlink" href="#information" title="Permanent link">&para;</a></h3>
 <div class="language-bash highlight"><pre><span></span><code><span id="__span-10-1"><a id="__codelineno-10-1" name="__codelineno-10-1" href="#__codelineno-10-1"></a>$<span class="w"> </span>htm<span class="w"> </span>db<span class="w"> </span>verify
@@ -8492,32 +8492,37 @@
 </span></code></pre></div>
 <div class="language-bash highlight"><pre><span></span><code><span id="__span-11-1"><a id="__codelineno-11-1" name="__codelineno-11-1" href="#__codelineno-11-1"></a>$<span class="w"> </span>htm<span class="w"> </span>db<span class="w"> </span>info
 </span><span id="__span-11-2"><a id="__codelineno-11-2" name="__codelineno-11-2" href="#__codelineno-11-2"></a>
-</span><span id="__span-11-3"><a id="__codelineno-11-3" name="__codelineno-11-3" href="#__codelineno-11-3"></a>HTM<span class="w"> </span>Database<span class="w"> </span><span class="nv">Information</span>
+</span><span id="__span-11-3"><a id="__codelineno-11-3" name="__codelineno-11-3" href="#__codelineno-11-3"></a>HTM<span class="w"> </span>Database<span class="w"> </span>Information<span class="w"> </span><span class="o">(</span>development<span class="o">)</span>
 </span><span id="__span-11-4"><a id="__codelineno-11-4" name="__codelineno-11-4" href="#__codelineno-11-4"></a><span class="o">================================================================================</span>
 </span><span id="__span-11-5"><a id="__codelineno-11-5" name="__codelineno-11-5" href="#__codelineno-11-5"></a>
 </span><span id="__span-11-6"><a id="__codelineno-11-6" name="__codelineno-11-6" href="#__codelineno-11-6"></a>Connection:
-</span><span id="__span-11-7"><a id="__codelineno-11-7" name="__codelineno-11-7" href="#__codelineno-11-7"></a><span class="w">  </span>Host:<span class="w"> </span>localhost
-</span><span id="__span-11-8"><a id="__codelineno-11-8" name="__codelineno-11-8" href="#__codelineno-11-8"></a><span class="w">  </span>Port:<span class="w"> </span><span class="m">5432</span>
-</span><span id="__span-11-9"><a id="__codelineno-11-9" name="__codelineno-11-9" href="#__codelineno-11-9"></a><span class="w">  </span>Database:<span class="w"> </span>htm_development
-</span><span id="__span-11-10"><a id="__codelineno-11-10" name="__codelineno-11-10" href="#__codelineno-11-10"></a><span class="w">  </span>User:<span class="w"> </span>postgres
-</span><span id="__span-11-11"><a id="__codelineno-11-11" name="__codelineno-11-11" href="#__codelineno-11-11"></a>
-</span><span id="__span-11-12"><a id="__codelineno-11-12" name="__codelineno-11-12" href="#__codelineno-11-12"></a>PostgreSQL<span class="w"> </span>Version:
-</span><span id="__span-11-13"><a id="__codelineno-11-13" name="__codelineno-11-13" href="#__codelineno-11-13"></a><span class="w">  </span>PostgreSQL<span class="w"> </span><span class="m">17</span>.x
-</span><span id="__span-11-14"><a id="__codelineno-11-14" name="__codelineno-11-14" href="#__codelineno-11-14"></a>
-</span><span id="__span-11-15"><a id="__codelineno-11-15" name="__codelineno-11-15" href="#__codelineno-11-15"></a>Extensions:
-</span><span id="__span-11-16"><a id="__codelineno-11-16" name="__codelineno-11-16" href="#__codelineno-11-16"></a><span class="w">  </span>pg_trgm<span class="w"> </span><span class="o">(</span><span class="m">1</span>.6<span class="o">)</span>
-</span><span id="__span-11-17"><a id="__codelineno-11-17" name="__codelineno-11-17" href="#__codelineno-11-17"></a><span class="w">  </span>plpgsql<span class="w"> </span><span class="o">(</span><span class="m">1</span>.0<span class="o">)</span>
-</span><span id="__span-11-18"><a id="__codelineno-11-18" name="__codelineno-11-18" href="#__codelineno-11-18"></a><span class="w">  </span>vector<span class="w"> </span><span class="o">(</span><span class="m">0</span>.8.1+<span class="o">)</span>
-</span><span id="__span-11-19"><a id="__codelineno-11-19" name="__codelineno-11-19" href="#__codelineno-11-19"></a>
-</span><span id="__span-11-20"><a id="__codelineno-11-20" name="__codelineno-11-20" href="#__codelineno-11-20"></a>HTM<span class="w"> </span>Tables:
-</span><span id="__span-11-21"><a id="__codelineno-11-21" name="__codelineno-11-21" href="#__codelineno-11-21"></a><span class="w">  </span>nodes:<span class="w"> </span><span class="m">42</span><span class="w"> </span>rows
-</span><span id="__span-11-22"><a id="__codelineno-11-22" name="__codelineno-11-22" href="#__codelineno-11-22"></a><span class="w">  </span>tags:<span class="w"> </span><span class="m">156</span><span class="w"> </span>rows
-</span><span id="__span-11-23"><a id="__codelineno-11-23" name="__codelineno-11-23" href="#__codelineno-11-23"></a><span class="w">  </span>robots:<span class="w"> </span><span class="m">3</span><span class="w"> </span>rows
-</span><span id="__span-11-24"><a id="__codelineno-11-24" name="__codelineno-11-24" href="#__codelineno-11-24"></a><span class="w">  </span>file_sources:<span class="w"> </span><span class="m">5</span><span class="w"> </span>rows
-</span><span id="__span-11-25"><a id="__codelineno-11-25" name="__codelineno-11-25" href="#__codelineno-11-25"></a><span class="w">  </span>schema_migrations:<span class="w"> </span><span class="m">2</span><span class="w"> </span>rows
-</span><span id="__span-11-26"><a id="__codelineno-11-26" name="__codelineno-11-26" href="#__codelineno-11-26"></a>
-</span><span id="__span-11-27"><a id="__codelineno-11-27" name="__codelineno-11-27" href="#__codelineno-11-27"></a>Database<span class="w"> </span>Size:<span class="w"> </span><span class="m">14</span><span class="w"> </span><span class="nv">MB</span>
-</span><span id="__span-11-28"><a id="__codelineno-11-28" name="__codelineno-11-28" href="#__codelineno-11-28"></a><span class="o">================================================================================</span>
+</span><span id="__span-11-7"><a id="__codelineno-11-7" name="__codelineno-11-7" href="#__codelineno-11-7"></a><span class="w">  </span>Environment:<span class="w"> </span>development
+</span><span id="__span-11-8"><a id="__codelineno-11-8" name="__codelineno-11-8" href="#__codelineno-11-8"></a><span class="w">  </span>Host:<span class="w"> </span>localhost
+</span><span id="__span-11-9"><a id="__codelineno-11-9" name="__codelineno-11-9" href="#__codelineno-11-9"></a><span class="w">  </span>Port:<span class="w"> </span><span class="m">5432</span>
+</span><span id="__span-11-10"><a id="__codelineno-11-10" name="__codelineno-11-10" href="#__codelineno-11-10"></a><span class="w">  </span>Database:<span class="w"> </span>htm_development
+</span><span id="__span-11-11"><a id="__codelineno-11-11" name="__codelineno-11-11" href="#__codelineno-11-11"></a><span class="w">  </span>User:<span class="w"> </span>postgres
+</span><span id="__span-11-12"><a id="__codelineno-11-12" name="__codelineno-11-12" href="#__codelineno-11-12"></a>
+</span><span id="__span-11-13"><a id="__codelineno-11-13" name="__codelineno-11-13" href="#__codelineno-11-13"></a>PostgreSQL<span class="w"> </span>Version:
+</span><span id="__span-11-14"><a id="__codelineno-11-14" name="__codelineno-11-14" href="#__codelineno-11-14"></a><span class="w">  </span>PostgreSQL<span class="w"> </span><span class="m">17</span>.x
+</span><span id="__span-11-15"><a id="__codelineno-11-15" name="__codelineno-11-15" href="#__codelineno-11-15"></a>
+</span><span id="__span-11-16"><a id="__codelineno-11-16" name="__codelineno-11-16" href="#__codelineno-11-16"></a>Extensions:
+</span><span id="__span-11-17"><a id="__codelineno-11-17" name="__codelineno-11-17" href="#__codelineno-11-17"></a><span class="w">  </span>pg_trgm<span class="w"> </span><span class="o">(</span><span class="m">1</span>.6<span class="o">)</span>
+</span><span id="__span-11-18"><a id="__codelineno-11-18" name="__codelineno-11-18" href="#__codelineno-11-18"></a><span class="w">  </span>plpgsql<span class="w"> </span><span class="o">(</span><span class="m">1</span>.0<span class="o">)</span>
+</span><span id="__span-11-19"><a id="__codelineno-11-19" name="__codelineno-11-19" href="#__codelineno-11-19"></a><span class="w">  </span>vector<span class="w"> </span><span class="o">(</span><span class="m">0</span>.8.1+<span class="o">)</span>
+</span><span id="__span-11-20"><a id="__codelineno-11-20" name="__codelineno-11-20" href="#__codelineno-11-20"></a>
+</span><span id="__span-11-21"><a id="__codelineno-11-21" name="__codelineno-11-21" href="#__codelineno-11-21"></a>HTM<span class="w"> </span>Tables:
+</span><span id="__span-11-22"><a id="__codelineno-11-22" name="__codelineno-11-22" href="#__codelineno-11-22"></a><span class="w">  </span>nodes:<span class="w"> </span><span class="m">42</span><span class="w"> </span>rows
+</span><span id="__span-11-23"><a id="__codelineno-11-23" name="__codelineno-11-23" href="#__codelineno-11-23"></a><span class="w">  </span>node_tags:<span class="w"> </span><span class="m">130</span><span class="w"> </span>rows
+</span><span id="__span-11-24"><a id="__codelineno-11-24" name="__codelineno-11-24" href="#__codelineno-11-24"></a><span class="w">  </span>node_relationships:<span class="w"> </span><span class="m">210</span><span class="w"> </span>rows
+</span><span id="__span-11-25"><a id="__codelineno-11-25" name="__codelineno-11-25" href="#__codelineno-11-25"></a><span class="w">  </span>node_links:<span class="w"> </span><span class="m">6</span><span class="w"> </span>rows
+</span><span id="__span-11-26"><a id="__codelineno-11-26" name="__codelineno-11-26" href="#__codelineno-11-26"></a><span class="w">  </span>tags:<span class="w"> </span><span class="m">156</span><span class="w"> </span>rows
+</span><span id="__span-11-27"><a id="__codelineno-11-27" name="__codelineno-11-27" href="#__codelineno-11-27"></a><span class="w">  </span>robots:<span class="w"> </span><span class="m">3</span><span class="w"> </span>rows
+</span><span id="__span-11-28"><a id="__codelineno-11-28" name="__codelineno-11-28" href="#__codelineno-11-28"></a><span class="w">  </span>robot_nodes:<span class="w"> </span><span class="m">45</span><span class="w"> </span>rows
+</span><span id="__span-11-29"><a id="__codelineno-11-29" name="__codelineno-11-29" href="#__codelineno-11-29"></a><span class="w">  </span>file_sources:<span class="w"> </span><span class="m">5</span><span class="w"> </span>rows
+</span><span id="__span-11-30"><a id="__codelineno-11-30" name="__codelineno-11-30" href="#__codelineno-11-30"></a><span class="w">  </span>schema_migrations:<span class="w"> </span><span class="m">14</span><span class="w"> </span>rows
+</span><span id="__span-11-31"><a id="__codelineno-11-31" name="__codelineno-11-31" href="#__codelineno-11-31"></a>
+</span><span id="__span-11-32"><a id="__codelineno-11-32" name="__codelineno-11-32" href="#__codelineno-11-32"></a>Database<span class="w"> </span>Size:<span class="w"> </span><span class="m">14</span><span class="w"> </span><span class="nv">MB</span>
+</span><span id="__span-11-33"><a id="__codelineno-11-33" name="__codelineno-11-33" href="#__codelineno-11-33"></a><span class="o">================================================================================</span>
 </span></code></pre></div>
 <p><code>db console</code> launches <code>psql</code> with the same connection parameters:</p>
 <div class="language-bash highlight"><pre><span></span><code><span id="__span-12-1"><a id="__codelineno-12-1" name="__codelineno-12-1" href="#__codelineno-12-1"></a>$<span class="w"> </span>htm<span class="w"> </span>db<span class="w"> </span>console

@@ -7766,7 +7766,7 @@ By any other name would smell as sweet."
 </ul>
 <p>"Agent" suggests independence and autonomy. "Robot" suggests collaboration and purpose. HTM's robots work together, building collective intelligence. That's what the terminology should convey.</p>
 <h2 id="robots-never-forget">Robots Never Forget<a class="headerlink" href="#robots-never-forget" title="Permanent link">&para;</a></h2>
-<p>HTM follows a <strong>never-forget philosophy</strong> (see <a href="../../architecture/adrs/009-never-forget/">ADR-009</a>). Memories are never truly deleted—only soft-deleted, always recoverable. This aligns with the robot metaphor:</p>
+<p>HTM follows a <strong>never-forget philosophy</strong> (see <a href="../../architecture/adrs/009-never-forget/">ADR-009</a>). Forgetting is a soft delete by default, so a forgotten memory can be restored; only an explicitly confirmed permanent delete or purge removes it for good. This aligns with the robot metaphor:</p>
 <p>A good robot doesn't lose your data. A good robot remembers what you told it, years later if necessary. A good robot is <em>reliable</em> in a way that ephemeral "agents" are not.</p>
 <p>When you tell an HTM robot something important, it stores that information in the collective memory. Other robots can access it. Future robots can learn from it. The knowledge persists, attributed to the robot that first contributed it.</p>
 <p>This is robot memory done right: durable, shared, and faithful.</p>

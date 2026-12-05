@@ -8104,17 +8104,18 @@
 </span><span id="__span-0-4"><a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a>
 </span><span id="__span-0-5"><a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a><span class="c1"># Load a single markdown file</span>
 </span><span id="__span-0-6"><a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a><span class="n">result</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">htm</span><span class="o">.</span><span class="n">load_file</span><span class="p">(</span><span class="s2">"docs/guide.md"</span><span class="p">)</span>
-</span><span id="__span-0-7"><a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a><span class="c1"># =&gt; { file_source_id: 1, chunks_created: 5, chunks_updated: 0, skipped: false }</span>
-</span><span id="__span-0-8"><a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a>
-</span><span id="__span-0-9"><a id="__codelineno-0-9" name="__codelineno-0-9" href="#__codelineno-0-9"></a><span class="c1"># Load all markdown files from a directory</span>
-</span><span id="__span-0-10"><a id="__codelineno-0-10" name="__codelineno-0-10" href="#__codelineno-0-10"></a><span class="n">results</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">htm</span><span class="o">.</span><span class="n">load_directory</span><span class="p">(</span><span class="s2">"docs/"</span><span class="p">,</span><span class="w"> </span><span class="ss">pattern</span><span class="p">:</span><span class="w"> </span><span class="s2">"**/*.md"</span><span class="p">)</span>
-</span><span id="__span-0-11"><a id="__codelineno-0-11" name="__codelineno-0-11" href="#__codelineno-0-11"></a><span class="c1"># =&gt; [{ file_path: "docs/guide.md", ... }, { file_path: "docs/api.md", ... }]</span>
-</span><span id="__span-0-12"><a id="__codelineno-0-12" name="__codelineno-0-12" href="#__codelineno-0-12"></a>
-</span><span id="__span-0-13"><a id="__codelineno-0-13" name="__codelineno-0-13" href="#__codelineno-0-13"></a><span class="c1"># Query nodes from a specific file</span>
-</span><span id="__span-0-14"><a id="__codelineno-0-14" name="__codelineno-0-14" href="#__codelineno-0-14"></a><span class="n">nodes</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">htm</span><span class="o">.</span><span class="n">nodes_from_file</span><span class="p">(</span><span class="s2">"docs/guide.md"</span><span class="p">)</span>
-</span><span id="__span-0-15"><a id="__codelineno-0-15" name="__codelineno-0-15" href="#__codelineno-0-15"></a>
-</span><span id="__span-0-16"><a id="__codelineno-0-16" name="__codelineno-0-16" href="#__codelineno-0-16"></a><span class="c1"># Unload a file (soft deletes chunks)</span>
-</span><span id="__span-0-17"><a id="__codelineno-0-17" name="__codelineno-0-17" href="#__codelineno-0-17"></a><span class="n">htm</span><span class="o">.</span><span class="n">unload_file</span><span class="p">(</span><span class="s2">"docs/guide.md"</span><span class="p">)</span>
+</span><span id="__span-0-7"><a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a><span class="c1"># =&gt; { chunks_created: 5, chunks_updated: 0, chunks_deleted: 0,</span>
+</span><span id="__span-0-8"><a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a><span class="c1">#      file_path: "/abs/path/docs/guide.md", file_source_id: 1, skipped: false }</span>
+</span><span id="__span-0-9"><a id="__codelineno-0-9" name="__codelineno-0-9" href="#__codelineno-0-9"></a>
+</span><span id="__span-0-10"><a id="__codelineno-0-10" name="__codelineno-0-10" href="#__codelineno-0-10"></a><span class="c1"># Load all markdown files from a directory</span>
+</span><span id="__span-0-11"><a id="__codelineno-0-11" name="__codelineno-0-11" href="#__codelineno-0-11"></a><span class="n">results</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">htm</span><span class="o">.</span><span class="n">load_directory</span><span class="p">(</span><span class="s2">"docs/"</span><span class="p">,</span><span class="w"> </span><span class="ss">pattern</span><span class="p">:</span><span class="w"> </span><span class="s2">"**/*.md"</span><span class="p">)</span>
+</span><span id="__span-0-12"><a id="__codelineno-0-12" name="__codelineno-0-12" href="#__codelineno-0-12"></a><span class="c1"># =&gt; [{ file_path: "/abs/path/docs/guide.md", ... }, { file_path: "/abs/path/docs/api.md", ... }]</span>
+</span><span id="__span-0-13"><a id="__codelineno-0-13" name="__codelineno-0-13" href="#__codelineno-0-13"></a>
+</span><span id="__span-0-14"><a id="__codelineno-0-14" name="__codelineno-0-14" href="#__codelineno-0-14"></a><span class="c1"># Query nodes from a specific file</span>
+</span><span id="__span-0-15"><a id="__codelineno-0-15" name="__codelineno-0-15" href="#__codelineno-0-15"></a><span class="n">nodes</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">htm</span><span class="o">.</span><span class="n">nodes_from_file</span><span class="p">(</span><span class="s2">"docs/guide.md"</span><span class="p">)</span>
+</span><span id="__span-0-16"><a id="__codelineno-0-16" name="__codelineno-0-16" href="#__codelineno-0-16"></a>
+</span><span id="__span-0-17"><a id="__codelineno-0-17" name="__codelineno-0-17" href="#__codelineno-0-17"></a><span class="c1"># Unload a file (soft deletes chunks)</span>
+</span><span id="__span-0-18"><a id="__codelineno-0-18" name="__codelineno-0-18" href="#__codelineno-0-18"></a><span class="n">htm</span><span class="o">.</span><span class="n">unload_file</span><span class="p">(</span><span class="s2">"docs/guide.md"</span><span class="p">)</span>
 </span></code></pre></div>
 <h2 id="api-reference">API Reference<a class="headerlink" href="#api-reference" title="Permanent link">&para;</a></h2>
 <h3 id="load_filepath-force-false">load_file(path, force: false)<a class="headerlink" href="#load_filepath-force-false" title="Permanent link">&para;</a></h3>
@@ -8144,9 +8145,10 @@
 </tbody>
 </table>
 <p><strong>Returns:</strong> Hash with keys:
-- <code>file_source_id</code>: ID of the FileSource record
+- <code>file_path</code>: Absolute path of the file
+- <code>file_source_id</code>: ID of the FileSource record (absent when the file was skipped)
 - <code>chunks_created</code>: Number of new chunks created
-- <code>chunks_updated</code>: Number of existing chunks updated
+- <code>chunks_updated</code>: Number of stored chunks whose position or cursor changed, or that were restored
 - <code>chunks_deleted</code>: Number of chunks no longer in the file; they are soft-deleted along with the propositions extracted from them, and come back (propositions included) if the text returns
 - <code>skipped</code>: Whether file was skipped (unchanged)</p>
 <div class="language-ruby highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="c1"># Normal load - skips unchanged files</span>
@@ -8187,7 +8189,7 @@
 </tr>
 </tbody>
 </table>
-<p><strong>Returns:</strong> Array of result hashes (one per file)</p>
+<p><strong>Returns:</strong> Array of result hashes (one per file). A file that fails to load gives <code>{ file_path:, error:, skipped: false }</code> instead of stopping the run. Raises <code>ArgumentError</code> when <code>path</code> is missing or not a directory.</p>
 <div class="language-ruby highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="c1"># Load all markdown files</span>
 </span><span id="__span-2-2"><a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a><span class="n">results</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">htm</span><span class="o">.</span><span class="n">load_directory</span><span class="p">(</span><span class="s2">"docs/"</span><span class="p">)</span>
 </span><span id="__span-2-3"><a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a>
@@ -8198,19 +8200,19 @@
 </span><span id="__span-2-8"><a id="__codelineno-2-8" name="__codelineno-2-8" href="#__codelineno-2-8"></a><span class="n">results</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">htm</span><span class="o">.</span><span class="n">load_directory</span><span class="p">(</span><span class="s2">"docs/guides/"</span><span class="p">,</span><span class="w"> </span><span class="ss">pattern</span><span class="p">:</span><span class="w"> </span><span class="s2">"**/*.md"</span><span class="p">)</span>
 </span></code></pre></div>
 <h3 id="nodes_from_filepath">nodes_from_file(path)<a class="headerlink" href="#nodes_from_filepath" title="Permanent link">&para;</a></h3>
-<p>Returns all nodes loaded from a specific file.</p>
+<p>Returns all active nodes loaded from a specific file, ordered by chunk position (an empty array when the file was never loaded).</p>
 <div class="language-ruby highlight"><pre><span></span><code><span id="__span-3-1"><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="n">nodes</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">htm</span><span class="o">.</span><span class="n">nodes_from_file</span><span class="p">(</span><span class="s2">"docs/guide.md"</span><span class="p">)</span>
 </span><span id="__span-3-2"><a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a><span class="n">nodes</span><span class="o">.</span><span class="n">each</span><span class="w"> </span><span class="k">do</span><span class="w"> </span><span class="o">|</span><span class="n">node</span><span class="o">|</span>
 </span><span id="__span-3-3"><a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a><span class="w">  </span><span class="nb">puts</span><span class="w"> </span><span class="s2">"</span><span class="si">#{</span><span class="n">node</span><span class="o">.</span><span class="n">id</span><span class="si">}</span><span class="s2">: </span><span class="si">#{</span><span class="n">node</span><span class="o">.</span><span class="n">content</span><span class="o">[</span><span class="mi">0</span><span class="o">..</span><span class="mi">50</span><span class="o">]</span><span class="si">}</span><span class="s2">..."</span>
 </span><span id="__span-3-4"><a id="__codelineno-3-4" name="__codelineno-3-4" href="#__codelineno-3-4"></a><span class="k">end</span>
 </span></code></pre></div>
 <h3 id="unload_filepath">unload_file(path)<a class="headerlink" href="#unload_filepath" title="Permanent link">&para;</a></h3>
-<p>Soft deletes all nodes from a file, along with their tag associations, robot links and the propositions extracted from them, and removes the file source. Both steps run in one transaction, so if either fails nothing changes. Loading the same content again restores them.</p>
+<p>Soft deletes all nodes from a file, along with their tag associations, robot links and the propositions extracted from them, removes them from working memory, and removes the file source. Both database steps run in one transaction, so if either fails nothing changes. Returns the number of chunks soft-deleted (0 when the file was never loaded). Loading the same content again restores them.</p>
 <div class="language-ruby highlight"><pre><span></span><code><span id="__span-4-1"><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="n">count</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">htm</span><span class="o">.</span><span class="n">unload_file</span><span class="p">(</span><span class="s2">"docs/guide.md"</span><span class="p">)</span>
 </span><span id="__span-4-2"><a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a><span class="nb">puts</span><span class="w"> </span><span class="s2">"Removed </span><span class="si">#{</span><span class="n">count</span><span class="si">}</span><span class="s2"> chunks"</span>
 </span></code></pre></div>
 <h2 id="yaml-frontmatter">YAML Frontmatter<a class="headerlink" href="#yaml-frontmatter" title="Permanent link">&para;</a></h2>
-<p>Files with YAML frontmatter have their metadata extracted and stored:</p>
+<p>Files with YAML frontmatter have it extracted and stored on the file source. The frontmatter is not part of any chunk's text, so it is not embedded, tagged or split into propositions. A <code>date:</code> key sets the chunks' event time.</p>
 <div class="language-markdown highlight"><pre><span></span><code><span id="__span-5-1"><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a>---
 </span><span id="__span-5-2"><a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a>title: PostgreSQL Guide
 </span><span id="__span-5-3"><a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a>author: HTM Team
@@ -8225,7 +8227,7 @@
 </span><span id="__span-5-12"><a id="__codelineno-5-12" name="__codelineno-5-12" href="#__codelineno-5-12"></a>Content starts here...
 </span></code></pre></div>
 <p>Access frontmatter via the FileSource model:</p>
-<div class="language-ruby highlight"><pre><span></span><code><span id="__span-6-1"><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a><span class="n">source</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="no">HTM</span><span class="o">::</span><span class="no">Models</span><span class="o">::</span><span class="no">FileSource</span><span class="o">.</span><span class="n">first</span><span class="p">(</span><span class="ss">file_path</span><span class="p">:</span><span class="w"> </span><span class="s2">"docs/guide.md"</span><span class="p">)</span>
+<div class="language-ruby highlight"><pre><span></span><code><span id="__span-6-1"><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a><span class="n">source</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="no">HTM</span><span class="o">::</span><span class="no">Models</span><span class="o">::</span><span class="no">FileSource</span><span class="o">.</span><span class="n">by_path</span><span class="p">(</span><span class="s2">"docs/guide.md"</span><span class="p">)</span><span class="o">.</span><span class="n">first</span>
 </span><span id="__span-6-2"><a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a><span class="n">source</span><span class="o">.</span><span class="n">title</span><span class="w">            </span><span class="c1"># =&gt; "PostgreSQL Guide"</span>
 </span><span id="__span-6-3"><a id="__codelineno-6-3" name="__codelineno-6-3" href="#__codelineno-6-3"></a><span class="n">source</span><span class="o">.</span><span class="n">author</span><span class="w">           </span><span class="c1"># =&gt; "HTM Team"</span>
 </span><span id="__span-6-4"><a id="__codelineno-6-4" name="__codelineno-6-4" href="#__codelineno-6-4"></a><span class="n">source</span><span class="o">.</span><span class="n">frontmatter_tags</span><span class="w"> </span><span class="c1"># =&gt; ["database", "postgresql"]</span>
@@ -8240,7 +8242,7 @@
 <li><strong>Sentence ends</strong> (<code>.</code>, <code>!</code> or <code>?</code> followed by a capitalized word or a list/figure label such as <code>b,</code>)</li>
 <li><strong>Lines</strong>, then <strong>words</strong>, then raw characters, used only when a single sentence is longer than <code>chunk_size</code></li>
 </ol>
-<p>So a long paragraph is split between sentences, never inside one. Adjacent pieces are packed into chunks up to <code>chunk_size</code>; the overlap repeats the previous chunk's trailing whole sentences (or paragraphs) that fit in <code>chunk_overlap</code>, so chunks still start on a sentence. A heading split from the long section it introduces joins that section's first chunk. Each chunk's <code>cursor</code> is its character offset in the file (after the frontmatter is removed).</p>
+<p>So a long paragraph is split between sentences, never inside one. Adjacent pieces are packed into chunks up to <code>chunk_size</code>; the overlap repeats the previous chunk's trailing whole sentences (or paragraphs) that fit in <code>chunk_overlap</code>, so chunks still start on a sentence. A heading split from the long section it introduces joins that section's first chunk. Each chunk's <code>cursor</code> is its character offset in the file (after the frontmatter is removed), stored in the node's <code>metadata['cursor']</code>. Chunk nodes have the epistemic status <code>extracted</code>; see <a href="../epistemic-status/">Epistemic Status</a>.</p>
 <h3 id="configuration">Configuration<a class="headerlink" href="#configuration" title="Permanent link">&para;</a></h3>
 <div class="language-ruby highlight"><pre><span></span><code><span id="__span-7-1"><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a><span class="c1"># Global configuration</span>
 </span><span id="__span-7-2"><a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a><span class="no">HTM</span><span class="o">.</span><span class="n">configure</span><span class="w"> </span><span class="k">do</span><span class="w"> </span><span class="o">|</span><span class="n">config</span><span class="o">|</span>
@@ -8252,21 +8254,22 @@
 </span><span id="__span-7-8"><a id="__codelineno-7-8" name="__codelineno-7-8" href="#__codelineno-7-8"></a><span class="c1"># HTM_CHUNKING__CHUNK_SIZE=512</span>
 </span><span id="__span-7-9"><a id="__codelineno-7-9" name="__codelineno-7-9" href="#__codelineno-7-9"></a><span class="c1"># HTM_CHUNKING__CHUNK_OVERLAP=50</span>
 </span></code></pre></div>
+<p><code>chunk_overlap</code> must be less than <code>chunk_size</code>, or the chunker raises <code>ArgumentError</code>.</p>
 <h3 id="per-loader-configuration">Per-Loader Configuration<a class="headerlink" href="#per-loader-configuration" title="Permanent link">&para;</a></h3>
 <div class="language-ruby highlight"><pre><span></span><code><span id="__span-8-1"><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a><span class="n">loader</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="no">HTM</span><span class="o">::</span><span class="no">Loaders</span><span class="o">::</span><span class="no">MarkdownLoader</span><span class="o">.</span><span class="n">new</span><span class="p">(</span>
 </span><span id="__span-8-2"><a id="__codelineno-8-2" name="__codelineno-8-2" href="#__codelineno-8-2"></a><span class="w">  </span><span class="n">htm</span><span class="p">,</span>
 </span><span id="__span-8-3"><a id="__codelineno-8-3" name="__codelineno-8-3" href="#__codelineno-8-3"></a><span class="w">  </span><span class="ss">chunk_size</span><span class="p">:</span><span class="w"> </span><span class="mi">512</span><span class="p">,</span>
 </span><span id="__span-8-4"><a id="__codelineno-8-4" name="__codelineno-8-4" href="#__codelineno-8-4"></a><span class="w">  </span><span class="ss">chunk_overlap</span><span class="p">:</span><span class="w"> </span><span class="mi">50</span>
 </span><span id="__span-8-5"><a id="__codelineno-8-5" name="__codelineno-8-5" href="#__codelineno-8-5"></a><span class="p">)</span>
-</span><span id="__span-8-6"><a id="__codelineno-8-6" name="__codelineno-8-6" href="#__codelineno-8-6"></a><span class="n">loader</span><span class="o">.</span><span class="n">load</span><span class="p">(</span><span class="s2">"docs/guide.md"</span><span class="p">)</span>
+</span><span id="__span-8-6"><a id="__codelineno-8-6" name="__codelineno-8-6" href="#__codelineno-8-6"></a><span class="n">loader</span><span class="o">.</span><span class="n">load_file</span><span class="p">(</span><span class="s2">"docs/guide.md"</span><span class="p">)</span>
 </span></code></pre></div>
 <h2 id="re-sync-behavior">Re-Sync Behavior<a class="headerlink" href="#re-sync-behavior" title="Permanent link">&para;</a></h2>
 <p>The file loading system tracks file modification times for efficient re-syncing:</p>
 <ol>
 <li><strong>First load</strong>: Creates FileSource record and chunks</li>
 <li><strong>Subsequent loads</strong>: Compares mtime and content hash, skips unchanged files</li>
-<li><strong>Changed files</strong>: Re-chunks and updates nodes</li>
-<li><strong>Force reload</strong>: Bypasses mtime check</li>
+<li><strong>Changed files</strong>: Re-chunks the file. Chunks whose text is already stored keep their node (position and cursor are refreshed), new text becomes new nodes, and chunks no longer in the file are soft-deleted</li>
+<li><strong>Force reload</strong>: Re-chunks even when mtime and content hash are unchanged</li>
 </ol>
 <div class="language-ruby highlight"><pre><span></span><code><span id="__span-9-1"><a id="__codelineno-9-1" name="__codelineno-9-1" href="#__codelineno-9-1"></a><span class="c1"># First load - creates chunks</span>
 </span><span id="__span-9-2"><a id="__codelineno-9-2" name="__codelineno-9-2" href="#__codelineno-9-2"></a><span class="n">htm</span><span class="o">.</span><span class="n">load_file</span><span class="p">(</span><span class="s2">"docs/guide.md"</span><span class="p">)</span>
@@ -8278,19 +8281,19 @@
 </span><span id="__span-9-8"><a id="__codelineno-9-8" name="__codelineno-9-8" href="#__codelineno-9-8"></a>
 </span><span id="__span-9-9"><a id="__codelineno-9-9" name="__codelineno-9-9" href="#__codelineno-9-9"></a><span class="c1"># After editing file - re-syncs</span>
 </span><span id="__span-9-10"><a id="__codelineno-9-10" name="__codelineno-9-10" href="#__codelineno-9-10"></a><span class="n">htm</span><span class="o">.</span><span class="n">load_file</span><span class="p">(</span><span class="s2">"docs/guide.md"</span><span class="p">)</span>
-</span><span id="__span-9-11"><a id="__codelineno-9-11" name="__codelineno-9-11" href="#__codelineno-9-11"></a><span class="c1"># =&gt; { skipped: false, chunks_updated: 2, chunks_created: 1 }</span>
+</span><span id="__span-9-11"><a id="__codelineno-9-11" name="__codelineno-9-11" href="#__codelineno-9-11"></a><span class="c1"># =&gt; { skipped: false, chunks_created: 1, chunks_updated: 2, chunks_deleted: 1 }</span>
 </span><span id="__span-9-12"><a id="__codelineno-9-12" name="__codelineno-9-12" href="#__codelineno-9-12"></a>
-</span><span id="__span-9-13"><a id="__codelineno-9-13" name="__codelineno-9-13" href="#__codelineno-9-13"></a><span class="c1"># Force reload</span>
+</span><span id="__span-9-13"><a id="__codelineno-9-13" name="__codelineno-9-13" href="#__codelineno-9-13"></a><span class="c1"># Force reload of an unchanged file: every chunk is already current</span>
 </span><span id="__span-9-14"><a id="__codelineno-9-14" name="__codelineno-9-14" href="#__codelineno-9-14"></a><span class="n">htm</span><span class="o">.</span><span class="n">load_file</span><span class="p">(</span><span class="s2">"docs/guide.md"</span><span class="p">,</span><span class="w"> </span><span class="ss">force</span><span class="p">:</span><span class="w"> </span><span class="kp">true</span><span class="p">)</span>
-</span><span id="__span-9-15"><a id="__codelineno-9-15" name="__codelineno-9-15" href="#__codelineno-9-15"></a><span class="c1"># =&gt; { skipped: false, chunks_updated: 5 }</span>
+</span><span id="__span-9-15"><a id="__codelineno-9-15" name="__codelineno-9-15" href="#__codelineno-9-15"></a><span class="c1"># =&gt; { skipped: false, chunks_created: 0, chunks_updated: 0, chunks_deleted: 0 }</span>
 </span></code></pre></div>
 <h2 id="filesource-model">FileSource Model<a class="headerlink" href="#filesource-model" title="Permanent link">&para;</a></h2>
 <p>The <code>HTM::Models::FileSource</code> tracks loaded files:</p>
-<div class="language-ruby highlight"><pre><span></span><code><span id="__span-10-1"><a id="__codelineno-10-1" name="__codelineno-10-1" href="#__codelineno-10-1"></a><span class="n">source</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="no">HTM</span><span class="o">::</span><span class="no">Models</span><span class="o">::</span><span class="no">FileSource</span><span class="o">.</span><span class="n">first</span><span class="p">(</span><span class="ss">file_path</span><span class="p">:</span><span class="w"> </span><span class="s2">"docs/guide.md"</span><span class="p">)</span>
+<div class="language-ruby highlight"><pre><span></span><code><span id="__span-10-1"><a id="__codelineno-10-1" name="__codelineno-10-1" href="#__codelineno-10-1"></a><span class="n">source</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="no">HTM</span><span class="o">::</span><span class="no">Models</span><span class="o">::</span><span class="no">FileSource</span><span class="o">.</span><span class="n">by_path</span><span class="p">(</span><span class="s2">"docs/guide.md"</span><span class="p">)</span><span class="o">.</span><span class="n">first</span>
 </span><span id="__span-10-2"><a id="__codelineno-10-2" name="__codelineno-10-2" href="#__codelineno-10-2"></a>
 </span><span id="__span-10-3"><a id="__codelineno-10-3" name="__codelineno-10-3" href="#__codelineno-10-3"></a><span class="n">source</span><span class="o">.</span><span class="n">file_path</span><span class="w">       </span><span class="c1"># Full path to file</span>
 </span><span id="__span-10-4"><a id="__codelineno-10-4" name="__codelineno-10-4" href="#__codelineno-10-4"></a><span class="n">source</span><span class="o">.</span><span class="n">mtime</span><span class="w">           </span><span class="c1"># Last modification time</span>
-</span><span id="__span-10-5"><a id="__codelineno-10-5" name="__codelineno-10-5" href="#__codelineno-10-5"></a><span class="n">source</span><span class="o">.</span><span class="n">needs_sync?</span><span class="w">     </span><span class="c1"># Check if file changed since load</span>
+</span><span id="__span-10-5"><a id="__codelineno-10-5" name="__codelineno-10-5" href="#__codelineno-10-5"></a><span class="n">source</span><span class="o">.</span><span class="n">needs_sync?</span><span class="w">     </span><span class="c1"># Check if the file's mtime changed since load</span>
 </span><span id="__span-10-6"><a id="__codelineno-10-6" name="__codelineno-10-6" href="#__codelineno-10-6"></a><span class="n">source</span><span class="o">.</span><span class="n">chunks</span><span class="w">          </span><span class="c1"># Associated nodes (ordered by position)</span>
 </span><span id="__span-10-7"><a id="__codelineno-10-7" name="__codelineno-10-7" href="#__codelineno-10-7"></a><span class="n">source</span><span class="o">.</span><span class="n">frontmatter</span><span class="w">     </span><span class="c1"># Parsed YAML frontmatter</span>
 </span><span id="__span-10-8"><a id="__codelineno-10-8" name="__codelineno-10-8" href="#__codelineno-10-8"></a><span class="n">source</span><span class="o">.</span><span class="n">title</span><span class="w">           </span><span class="c1"># Frontmatter title (convenience)</span>
@@ -8366,20 +8369,21 @@
 </span><span id="__span-16-11"><a id="__codelineno-16-11" name="__codelineno-16-11" href="#__codelineno-16-11"></a>
 </span><span id="__span-16-12"><a id="__codelineno-16-12" name="__codelineno-16-12" href="#__codelineno-16-12"></a><span class="c1"># Load documentation</span>
 </span><span id="__span-16-13"><a id="__codelineno-16-13" name="__codelineno-16-13" href="#__codelineno-16-13"></a><span class="n">htm</span><span class="o">.</span><span class="n">load_directory</span><span class="p">(</span><span class="s2">"docs/"</span><span class="p">,</span><span class="w"> </span><span class="ss">pattern</span><span class="p">:</span><span class="w"> </span><span class="s2">"**/*.md"</span><span class="p">)</span>
-</span><span id="__span-16-14"><a id="__codelineno-16-14" name="__codelineno-16-14" href="#__codelineno-16-14"></a><span class="n">htm</span><span class="o">.</span><span class="n">load_directory</span><span class="p">(</span><span class="s2">"README.md"</span><span class="p">)</span>
-</span><span id="__span-16-15"><a id="__codelineno-16-15" name="__codelineno-16-15" href="#__codelineno-16-15"></a><span class="n">htm</span><span class="o">.</span><span class="n">load_directory</span><span class="p">(</span><span class="s2">"CHANGELOG.md"</span><span class="p">)</span>
+</span><span id="__span-16-14"><a id="__codelineno-16-14" name="__codelineno-16-14" href="#__codelineno-16-14"></a><span class="n">htm</span><span class="o">.</span><span class="n">load_file</span><span class="p">(</span><span class="s2">"README.md"</span><span class="p">)</span>
+</span><span id="__span-16-15"><a id="__codelineno-16-15" name="__codelineno-16-15" href="#__codelineno-16-15"></a><span class="n">htm</span><span class="o">.</span><span class="n">load_file</span><span class="p">(</span><span class="s2">"CHANGELOG.md"</span><span class="p">)</span>
 </span><span id="__span-16-16"><a id="__codelineno-16-16" name="__codelineno-16-16" href="#__codelineno-16-16"></a>
 </span><span id="__span-16-17"><a id="__codelineno-16-17" name="__codelineno-16-17" href="#__codelineno-16-17"></a><span class="c1"># Query the knowledge base</span>
 </span><span id="__span-16-18"><a id="__codelineno-16-18" name="__codelineno-16-18" href="#__codelineno-16-18"></a><span class="n">results</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">htm</span><span class="o">.</span><span class="n">recall</span><span class="p">(</span>
 </span><span id="__span-16-19"><a id="__codelineno-16-19" name="__codelineno-16-19" href="#__codelineno-16-19"></a><span class="w">  </span><span class="s2">"How do I configure authentication?"</span><span class="p">,</span>
 </span><span id="__span-16-20"><a id="__codelineno-16-20" name="__codelineno-16-20" href="#__codelineno-16-20"></a><span class="w">  </span><span class="ss">strategy</span><span class="p">:</span><span class="w"> </span><span class="ss">:hybrid</span><span class="p">,</span>
-</span><span id="__span-16-21"><a id="__codelineno-16-21" name="__codelineno-16-21" href="#__codelineno-16-21"></a><span class="w">  </span><span class="ss">limit</span><span class="p">:</span><span class="w"> </span><span class="mi">5</span>
-</span><span id="__span-16-22"><a id="__codelineno-16-22" name="__codelineno-16-22" href="#__codelineno-16-22"></a><span class="p">)</span>
-</span><span id="__span-16-23"><a id="__codelineno-16-23" name="__codelineno-16-23" href="#__codelineno-16-23"></a>
-</span><span id="__span-16-24"><a id="__codelineno-16-24" name="__codelineno-16-24" href="#__codelineno-16-24"></a><span class="n">results</span><span class="o">.</span><span class="n">each</span><span class="w"> </span><span class="k">do</span><span class="w"> </span><span class="o">|</span><span class="n">result</span><span class="o">|</span>
-</span><span id="__span-16-25"><a id="__codelineno-16-25" name="__codelineno-16-25" href="#__codelineno-16-25"></a><span class="w">  </span><span class="nb">puts</span><span class="w"> </span><span class="n">result</span><span class="o">[</span><span class="s1">'content'</span><span class="o">]</span>
-</span><span id="__span-16-26"><a id="__codelineno-16-26" name="__codelineno-16-26" href="#__codelineno-16-26"></a><span class="w">  </span><span class="nb">puts</span><span class="w"> </span><span class="s2">"---"</span>
-</span><span id="__span-16-27"><a id="__codelineno-16-27" name="__codelineno-16-27" href="#__codelineno-16-27"></a><span class="k">end</span>
+</span><span id="__span-16-21"><a id="__codelineno-16-21" name="__codelineno-16-21" href="#__codelineno-16-21"></a><span class="w">  </span><span class="ss">limit</span><span class="p">:</span><span class="w"> </span><span class="mi">5</span><span class="p">,</span>
+</span><span id="__span-16-22"><a id="__codelineno-16-22" name="__codelineno-16-22" href="#__codelineno-16-22"></a><span class="w">  </span><span class="ss">raw</span><span class="p">:</span><span class="w"> </span><span class="kp">true</span>
+</span><span id="__span-16-23"><a id="__codelineno-16-23" name="__codelineno-16-23" href="#__codelineno-16-23"></a><span class="p">)</span>
+</span><span id="__span-16-24"><a id="__codelineno-16-24" name="__codelineno-16-24" href="#__codelineno-16-24"></a>
+</span><span id="__span-16-25"><a id="__codelineno-16-25" name="__codelineno-16-25" href="#__codelineno-16-25"></a><span class="n">results</span><span class="o">.</span><span class="n">each</span><span class="w"> </span><span class="k">do</span><span class="w"> </span><span class="o">|</span><span class="n">result</span><span class="o">|</span>
+</span><span id="__span-16-26"><a id="__codelineno-16-26" name="__codelineno-16-26" href="#__codelineno-16-26"></a><span class="w">  </span><span class="nb">puts</span><span class="w"> </span><span class="n">result</span><span class="o">[</span><span class="s1">'content'</span><span class="o">]</span>
+</span><span id="__span-16-27"><a id="__codelineno-16-27" name="__codelineno-16-27" href="#__codelineno-16-27"></a><span class="w">  </span><span class="nb">puts</span><span class="w"> </span><span class="s2">"---"</span>
+</span><span id="__span-16-28"><a id="__codelineno-16-28" name="__codelineno-16-28" href="#__codelineno-16-28"></a><span class="k">end</span>
 </span></code></pre></div>
 <h2 id="related-documentation">Related Documentation<a class="headerlink" href="#related-documentation" title="Permanent link">&para;</a></h2>
 <ul>

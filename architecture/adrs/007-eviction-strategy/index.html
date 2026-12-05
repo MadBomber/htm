@@ -8708,10 +8708,14 @@
 
 
 <h1 id="adr-007-working-memory-eviction-strategy">ADR-007: Working Memory Eviction Strategy<a class="headerlink" href="#adr-007-working-memory-eviction-strategy" title="Permanent link">&para;</a></h1>
-<p><strong>Status</strong>: Accepted</p>
+<p><strong>Status</strong>: Accepted (amended: importance replaced by access frequency)</p>
 <p><strong>Date</strong>: 2025-10-25</p>
 <p><strong>Decision Makers</strong>: Dewayne VanHoozer, Claude (Anthropic)</p>
 <hr />
+<div class="admonition warning">
+<p class="admonition-title">Implementation has moved on (0.1.0, December 2026)</p>
+<p>HTM no longer has importance scores. Working memory ranks entries for eviction by <strong>access frequency and recency</strong> (<code>log(1 + access_count)</code> plus a recency term that decays by the hour). The never-delete principle stands: evicted nodes stay in long-term memory and are only marked out of the robot's working memory (<code>robot_nodes.working_memory = false</code>). The importance-based design below is historical.</p>
+</div>
 <h2 id="quick-summary">Quick Summary<a class="headerlink" href="#quick-summary" title="Permanent link">&para;</a></h2>
 <p>HTM implements a <strong>hybrid eviction strategy</strong> that prioritizes memories by both importance and recency, evicting low-importance older memories first when working memory reaches token capacity. Evicted memories are preserved in long-term storage, never deleted.</p>
 <p><strong>Why</strong>: Token limits are hard constraints, but eviction policy determines which context stays active. Hybrid approach balances preserving critical knowledge with maintaining temporal relevance.</p>

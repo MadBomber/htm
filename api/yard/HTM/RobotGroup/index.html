@@ -3286,6 +3286,34 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#public-class-methods" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Public Class Methods
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Public Class Methods">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#refillhtm" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        refill(htm)
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#public-instance-methods" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -3409,6 +3437,17 @@
         
           <li class="md-nav__item">
   <a href="#memberrobot_name" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        member(robot_name)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#memberrobot_name_1" class="md-nav__link">
     <span class="md-ellipsis">
       
         member?(robot_name)
@@ -7878,6 +7917,34 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#public-class-methods" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Public Class Methods
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Public Class Methods">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#refillhtm" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        refill(htm)
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#public-instance-methods" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -8001,6 +8068,17 @@
         
           <li class="md-nav__item">
   <a href="#memberrobot_name" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        member(robot_name)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#memberrobot_name_1" class="md-nav__link">
     <span class="md-ellipsis">
       
         member?(robot_name)
@@ -8340,6 +8418,12 @@ include:</p>
 <h3 id="name-r"><code>name</code> [R] <a id="attribute-i-name"></a> <a id="name-instance_method"></a><a class="headerlink" href="#name-r" title="Permanent link">&para;</a></h3>
 <p>Name of the robot group
 - <strong><code>@return</code></strong> [String]</p>
+<h2 id="public-class-methods">Public Class Methods<a class="headerlink" href="#public-class-methods" title="Permanent link">&para;</a></h2>
+<h3 id="refillhtm"><code>refill(htm)</code> <a id="method-c-refill"></a> <a id="refill-class_method"></a><a class="headerlink" href="#refillhtm" title="Permanent link">&para;</a></h3>
+<p>Loads the nodes the database marks as in a member's working memory into its
+in-memory working memory (within its token budget)
+- <strong><code>@param</code></strong> <code>htm</code> [HTM] A member's HTM instance
+- <strong><code>@return</code></strong> [Integer] Nodes now in its working memory</p>
 <h2 id="public-instance-methods">Public Instance Methods<a class="headerlink" href="#public-instance-methods" title="Permanent link">&para;</a></h2>
 <h3 id="activerobot_name"><code>active?(robot_name)</code> <a id="method-i-active-3F"></a> <a id="active?-instance_method"></a><a class="headerlink" href="#activerobot_name" title="Permanent link">&para;</a></h3>
 <ul>
@@ -8405,7 +8489,12 @@ synchronization, and registers initial active and passive robots.
 <h3 id="max_tokens"><code>max_tokens()</code> <a id="method-i-max_tokens"></a> <a id="max_tokens-instance_method"></a><a class="headerlink" href="#max_tokens" title="Permanent link">&para;</a></h3>
 <p>Maximum token budget for working memory
 - <strong><code>@return</code></strong> [Integer]</p>
-<h3 id="memberrobot_name"><code>member?(robot_name)</code> <a id="method-i-member-3F"></a> <a id="member?-instance_method"></a><a class="headerlink" href="#memberrobot_name" title="Permanent link">&para;</a></h3>
+<h3 id="memberrobot_name"><code>member(robot_name)</code> <a id="method-i-member"></a> <a id="member-instance_method"></a><a class="headerlink" href="#memberrobot_name" title="Permanent link">&para;</a></h3>
+<p>A member's HTM instance, for its in-memory working memory.
+- <strong><code>@param</code></strong> <code>robot_name</code> [String]
+- <strong><code>@raise</code></strong> [ArgumentError] if robot_name is not a member
+- <strong><code>@return</code></strong> [HTM]</p>
+<h3 id="memberrobot_name_1"><code>member?(robot_name)</code> <a id="method-i-member-3F"></a> <a id="member?-instance_method"></a><a class="headerlink" href="#memberrobot_name_1" title="Permanent link">&para;</a></h3>
 <ul>
 <li><strong><code>@return</code></strong> [Boolean] true if robot_name is an active or passive member</li>
 </ul>
@@ -8469,11 +8558,12 @@ close the PostgreSQL listener connection.
 - <strong><code>@return</code></strong> [Hash] Sync results with :synced_nodes and :members_updated counts</p>
 <h3 id="sync_robotrobot_name"><code>sync_robot(robot_name)</code> <a id="method-i-sync_robot"></a> <a id="sync_robot-instance_method"></a><a class="headerlink" href="#sync_robotrobot_name" title="Permanent link">&para;</a></h3>
 <p>Synchronizes a specific robot to match the group's shared working memory.</p>
-<p>Copies working memory flags from other members to the specified robot,
-ensuring it has access to all shared context.
+<p>Copies working memory flags from other members to the specified robot, then
+loads those nodes into its in-memory working memory, ensuring it has access to
+all shared context.
 - <strong><code>@param</code></strong> <code>robot_name</code> [String] Name of the robot to synchronize
 - <strong><code>@raise</code></strong> [ArgumentError] if robot_name is not a member
-- <strong><code>@return</code></strong> [Integer] Number of nodes synchronized</p>
+- <strong><code>@return</code></strong> [Integer] Number of nodes newly flagged in the database</p>
 <h3 id="sync_stats"><code>sync_stats()</code> <a id="method-i-sync_stats"></a> <a id="sync_stats-instance_method"></a><a class="headerlink" href="#sync_stats" title="Permanent link">&para;</a></h3>
 <ul>
 <li><strong><code>@return</code></strong> [Hash] Copy of { nodes_synced:, evictions_synced: }</li>

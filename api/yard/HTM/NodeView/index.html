@@ -7539,10 +7539,43 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#history_viewhistory" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        history_view(history)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#iso_rangetext" class="md-nav__link">
     <span class="md-ellipsis">
       
         iso_range(text)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#iso_timevalue" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        iso_time(value)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#iso_valuesentry" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        iso_values(entry)
       
     </span>
   </a>
@@ -7653,6 +7686,17 @@
     <span class="md-ellipsis">
       
         recall_entries(rows)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#recall_entryrow-node" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        recall_entry(row, node)
       
     </span>
   </a>
@@ -7859,8 +7903,16 @@ or include the module to get them as private instance methods.</p>
 - <strong><code>@raise</code></strong> [HTM::NotFoundError] when there is no such node</p>
 <h3 id="first_mention_viewanswer"><code>first_mention_view(answer)</code> <a id="method-c-first_mention_view"></a> <a id="first_mention_view-class_method"></a><a class="headerlink" href="#first_mention_viewanswer" title="Permanent link">&para;</a></h3>
 <p>HTM#first_mention's answer with times as ISO8601 strings</p>
+<h3 id="history_viewhistory"><code>history_view(history)</code> <a id="method-c-history_view"></a> <a id="history_view-class_method"></a><a class="headerlink" href="#history_viewhistory" title="Permanent link">&para;</a></h3>
+<p>One history with its entries' times as ISO8601 strings</p>
 <h3 id="iso_rangetext"><code>iso_range(text)</code> <a id="method-c-iso_range"></a> <a id="iso_range-class_method"></a><a class="headerlink" href="#iso_rangetext" title="Permanent link">&para;</a></h3>
 <p>Not documented.</p>
+<h3 id="iso_timevalue"><code>iso_time(value)</code> <a id="method-c-iso_time"></a> <a id="iso_time-class_method"></a><a class="headerlink" href="#iso_timevalue" title="Permanent link">&para;</a></h3>
+<ul>
+<li><strong><code>@return</code></strong> [String, Object] a Time or Date as ISO8601, any other value as it is</li>
+</ul>
+<h3 id="iso_valuesentry"><code>iso_values(entry)</code> <a id="method-c-iso_values"></a> <a id="iso_values-class_method"></a><a class="headerlink" href="#iso_valuesentry" title="Permanent link">&para;</a></h3>
+<p><code>entry</code> (a Hash, or nil) with its Time and Date values as ISO8601 strings</p>
 <h3 id="knowledgenode"><code>knowledge(node)</code> <a id="method-c-knowledge"></a> <a id="knowledge-class_method"></a><a class="headerlink" href="#knowledgenode" title="Permanent link">&para;</a></h3>
 <p>How a node is known: its epistemic status, confidence, the nodes it rests on
 (evidence) and the nodes it conflicts with</p>
@@ -7888,6 +7940,9 @@ or an Array of Ranges
 <p>Raw recall rows as result entries with tags, metadata and how each is known
 (epistemic_status, confidence, evidence); rows whose node is gone are dropped.
 Earlier states from include_history keep their status and history note.</p>
+<h3 id="recall_entryrow-node"><code>recall_entry(row, node)</code> <a id="method-c-recall_entry"></a> <a id="recall_entry-class_method"></a><a class="headerlink" href="#recall_entryrow-node" title="Permanent link">&para;</a></h3>
+<p>One recall result: <code>node</code>'s columns with <code>row</code>'s content, scores and history
+note</p>
 <h3 id="recall_optionslimit-strategy-filters"><code>recall_options(limit:, strategy:, **filters)</code> <a id="method-c-recall_options"></a> <a id="recall_options-class_method"></a><a class="headerlink" href="#recall_optionslimit-strategy-filters" title="Permanent link">&para;</a></h3>
 <p>Keyword options for HTM#recall (raw rows); <code>filters</code> are the optional
 timeframe:, metadata:, query_tags:, with_relevance:, time_axis: (event or

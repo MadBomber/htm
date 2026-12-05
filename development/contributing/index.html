@@ -7327,10 +7327,10 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#method-documentation-future-yard" class="md-nav__link">
+  <a href="#method-documentation-yard" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Method Documentation (Future: YARD)
+        Method Documentation (YARD)
       
     </span>
   </a>
@@ -8902,10 +8902,10 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#method-documentation-future-yard" class="md-nav__link">
+  <a href="#method-documentation-yard" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Method Documentation (Future: YARD)
+        Method Documentation (YARD)
       
     </span>
   </a>
@@ -9378,10 +9378,10 @@
 </span><span id="__span-1-2"><a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a>git<span class="w"> </span>fetch<span class="w"> </span>upstream
 </span></code></pre></div>
 <h3 id="2-create-a-branch">2. Create a Branch<a class="headerlink" href="#2-create-a-branch" title="Permanent link">&para;</a></h3>
-<p>Always work in a feature branch, never directly on <code>main</code>:</p>
+<p>Always work in a feature branch cut from <code>develop</code>. Feature branches merge into <code>develop</code>; <code>develop</code> merges into <code>main</code> for a release.</p>
 <div class="language-bash highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="c1"># Sync with upstream first</span>
-</span><span id="__span-2-2"><a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a>git<span class="w"> </span>checkout<span class="w"> </span>main
-</span><span id="__span-2-3"><a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a>git<span class="w"> </span>pull<span class="w"> </span>upstream<span class="w"> </span>main
+</span><span id="__span-2-2"><a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a>git<span class="w"> </span>checkout<span class="w"> </span>develop
+</span><span id="__span-2-3"><a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a>git<span class="w"> </span>pull<span class="w"> </span>upstream<span class="w"> </span>develop
 </span><span id="__span-2-4"><a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a>
 </span><span id="__span-2-5"><a id="__codelineno-2-5" name="__codelineno-2-5" href="#__codelineno-2-5"></a><span class="c1"># Create and switch to feature branch</span>
 </span><span id="__span-2-6"><a id="__codelineno-2-6" name="__codelineno-2-6" href="#__codelineno-2-6"></a>git<span class="w"> </span>checkout<span class="w"> </span>-b<span class="w"> </span>feature/your-feature-name
@@ -9412,10 +9412,10 @@
 </ul>
 <p><strong>Error Handling</strong>:</p>
 <div class="language-ruby highlight"><pre><span></span><code><span id="__span-4-1"><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="c1"># Good: Specific error with helpful message</span>
-</span><span id="__span-4-2"><a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a><span class="k">raise</span><span class="w"> </span><span class="no">ArgumentError</span><span class="p">,</span><span class="w"> </span><span class="s2">"importance must be between 0 and 10, got </span><span class="si">#{</span><span class="n">importance</span><span class="si">}</span><span class="s2">"</span>
+</span><span id="__span-4-2"><a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a><span class="k">raise</span><span class="w"> </span><span class="no">ArgumentError</span><span class="p">,</span><span class="w"> </span><span class="s2">"limit must be positive, got </span><span class="si">#{</span><span class="n">limit</span><span class="si">}</span><span class="s2">"</span>
 </span><span id="__span-4-3"><a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a>
 </span><span id="__span-4-4"><a id="__codelineno-4-4" name="__codelineno-4-4" href="#__codelineno-4-4"></a><span class="c1"># Bad: Generic error</span>
-</span><span id="__span-4-5"><a id="__codelineno-4-5" name="__codelineno-4-5" href="#__codelineno-4-5"></a><span class="k">raise</span><span class="w"> </span><span class="s2">"Bad importance"</span>
+</span><span id="__span-4-5"><a id="__codelineno-4-5" name="__codelineno-4-5" href="#__codelineno-4-5"></a><span class="k">raise</span><span class="w"> </span><span class="s2">"Bad limit"</span>
 </span></code></pre></div>
 <p><strong>Debugging</strong>:</p>
 <div class="language-ruby highlight"><pre><span></span><code><span id="__span-5-1"><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a><span class="c1"># Good: Use debug_me gem</span>
@@ -9434,7 +9434,7 @@
 <p><strong>Method Testing</strong>:</p>
 <p>Every method, public or private, must be easily testable in isolation:</p>
 <div class="language-ruby highlight"><pre><span></span><code><span id="__span-6-1"><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a><span class="c1"># Good: Testable method</span>
-</span><span id="__span-6-2"><a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a><span class="k">def</span><span class="w"> </span><span class="nf">calculate_importance</span><span class="p">(</span><span class="n">factors</span><span class="p">)</span>
+</span><span id="__span-6-2"><a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a><span class="k">def</span><span class="w"> </span><span class="nf">combined_score</span><span class="p">(</span><span class="n">factors</span><span class="p">)</span>
 </span><span id="__span-6-3"><a id="__codelineno-6-3" name="__codelineno-6-3" href="#__codelineno-6-3"></a><span class="w">  </span><span class="n">base_score</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">factors</span><span class="o">[</span><span class="ss">:recency</span><span class="o">]</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="mi">0</span><span class="o">.</span><span class="mi">4</span>
 </span><span id="__span-6-4"><a id="__codelineno-6-4" name="__codelineno-6-4" href="#__codelineno-6-4"></a><span class="w">  </span><span class="n">relevance_score</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">factors</span><span class="o">[</span><span class="ss">:relevance</span><span class="o">]</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="mi">0</span><span class="o">.</span><span class="mi">6</span>
 </span><span id="__span-6-5"><a id="__codelineno-6-5" name="__codelineno-6-5" href="#__codelineno-6-5"></a><span class="w">  </span><span class="n">base_score</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">relevance_score</span>
@@ -9449,7 +9449,7 @@
 <li>Include code examples for features</li>
 <li>Add diagrams for complex concepts</li>
 <li>Use Material for MkDocs formatting</li>
-<li>Check for spelling and grammar</li>
+<li>Check spelling (<code>asgard typos_check</code>)</li>
 </ul>
 <h4 id="add-tests">Add Tests<a class="headerlink" href="#add-tests" title="Permanent link">&para;</a></h4>
 <p>All code changes must include tests. See the <a href="../testing/">Testing Guide</a> for details.</p>
@@ -9471,24 +9471,27 @@
 </span></code></pre></div>
 <h3 id="4-run-tests">4. Run Tests<a class="headerlink" href="#4-run-tests" title="Permanent link">&para;</a></h3>
 <p>Before committing, ensure all tests pass:</p>
-<div class="language-bash highlight"><pre><span></span><code><span id="__span-8-1"><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a><span class="c1"># Run all tests</span>
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-8-1"><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a><span class="c1"># Run all tests (against htm_test)</span>
 </span><span id="__span-8-2"><a id="__codelineno-8-2" name="__codelineno-8-2" href="#__codelineno-8-2"></a>asgard<span class="w"> </span><span class="nb">test</span>
 </span><span id="__span-8-3"><a id="__codelineno-8-3" name="__codelineno-8-3" href="#__codelineno-8-3"></a>
 </span><span id="__span-8-4"><a id="__codelineno-8-4" name="__codelineno-8-4" href="#__codelineno-8-4"></a><span class="c1"># Run specific test file</span>
-</span><span id="__span-8-5"><a id="__codelineno-8-5" name="__codelineno-8-5" href="#__codelineno-8-5"></a>ruby<span class="w"> </span>test/your_feature_test.rb
+</span><span id="__span-8-5"><a id="__codelineno-8-5" name="__codelineno-8-5" href="#__codelineno-8-5"></a>asgard<span class="w"> </span><span class="nb">test</span><span class="w"> </span>test/your_feature_test.rb
 </span><span id="__span-8-6"><a id="__codelineno-8-6" name="__codelineno-8-6" href="#__codelineno-8-6"></a>
 </span><span id="__span-8-7"><a id="__codelineno-8-7" name="__codelineno-8-7" href="#__codelineno-8-7"></a><span class="c1"># Run with verbose output</span>
 </span><span id="__span-8-8"><a id="__codelineno-8-8" name="__codelineno-8-8" href="#__codelineno-8-8"></a>asgard<span class="w"> </span>test_verbose
+</span><span id="__span-8-9"><a id="__codelineno-8-9" name="__codelineno-8-9" href="#__codelineno-8-9"></a>
+</span><span id="__span-8-10"><a id="__codelineno-8-10" name="__codelineno-8-10" href="#__codelineno-8-10"></a><span class="c1"># Run every quality gate (RuboCop, Reek, Flay, Flog, SCRAP, Typos,</span>
+</span><span id="__span-8-11"><a id="__codelineno-8-11" name="__codelineno-8-11" href="#__codelineno-8-11"></a><span class="c1"># Bundler Audit, ... and the suite in parallel)</span>
+</span><span id="__span-8-12"><a id="__codelineno-8-12" name="__codelineno-8-12" href="#__codelineno-8-12"></a>asgard<span class="w"> </span>quality
 </span></code></pre></div>
-<p>All tests must pass before submitting a pull request.</p>
+<p>All tests and quality gates must pass before submitting a pull request. <code>asgard rubocop_fix</code> and <code>asgard typos_fix</code> auto-correct what they can.</p>
 <h3 id="5-commit-your-changes">5. Commit Your Changes<a class="headerlink" href="#5-commit-your-changes" title="Permanent link">&para;</a></h3>
 <h4 id="commit-message-format">Commit Message Format<a class="headerlink" href="#commit-message-format" title="Permanent link">&para;</a></h4>
-<p>We follow a simple commit message convention:</p>
-<div class="language-text highlight"><pre><span></span><code><span id="__span-9-1"><a id="__codelineno-9-1" name="__codelineno-9-1" href="#__codelineno-9-1"></a>&lt;type&gt;: &lt;subject&gt;
-</span><span id="__span-9-2"><a id="__codelineno-9-2" name="__codelineno-9-2" href="#__codelineno-9-2"></a>
-</span><span id="__span-9-3"><a id="__codelineno-9-3" name="__codelineno-9-3" href="#__codelineno-9-3"></a>&lt;optional body&gt;
-</span><span id="__span-9-4"><a id="__codelineno-9-4" name="__codelineno-9-4" href="#__codelineno-9-4"></a>
-</span><span id="__span-9-5"><a id="__codelineno-9-5" name="__codelineno-9-5" href="#__codelineno-9-5"></a>&lt;optional footer&gt;
+<p>We follow <a href="https://www.conventionalcommits.org/">Conventional Commits</a> (see <code>COMMITS.md</code> in the repository):</p>
+<div class="language-text highlight"><pre><span></span><code><span id="__span-9-1"><a id="__codelineno-9-1" name="__codelineno-9-1" href="#__codelineno-9-1"></a>&lt;type&gt;[optional scope]: &lt;description&gt;
+</span><span id="__span-9-2"><a id="__codelineno-9-2" name="__codelineno-9-2" href="#__codelineno-9-2"></a>&lt;optional body&gt;
+</span><span id="__span-9-3"><a id="__codelineno-9-3" name="__codelineno-9-3" href="#__codelineno-9-3"></a>
+</span><span id="__span-9-4"><a id="__codelineno-9-4" name="__codelineno-9-4" href="#__codelineno-9-4"></a>&lt;optional footer&gt;
 </span></code></pre></div>
 <p><strong>Types</strong>:</p>
 <ul>
@@ -9499,8 +9502,11 @@
 <li><code>refactor</code>: Code refactoring (no behavior change)</li>
 <li><code>perf</code>: Performance improvement</li>
 <li><code>style</code>: Code style changes (formatting, etc.)</li>
-<li><code>chore</code>: Maintenance tasks (dependencies, build, etc.)</li>
+<li><code>build</code>: Build system or dependency changes</li>
+<li><code>ci</code>: CI configuration</li>
+<li><code>chore</code>: Maintenance tasks</li>
 </ul>
+<p>Add a scope in parentheses when it helps (<code>feat(cli): ...</code>), and mark a breaking change with <code>!</code> after the type or scope (<code>refactor!: ...</code>) or a <code>BREAKING CHANGE:</code> footer.</p>
 <p><strong>Examples</strong>:</p>
 <div class="language-bash highlight"><pre><span></span><code><span id="__span-10-1"><a id="__codelineno-10-1" name="__codelineno-10-1" href="#__codelineno-10-1"></a><span class="c1"># Good commit messages</span>
 </span><span id="__span-10-2"><a id="__codelineno-10-2" name="__codelineno-10-2" href="#__codelineno-10-2"></a>git<span class="w"> </span>commit<span class="w"> </span>-m<span class="w"> </span><span class="s2">"feat: add hybrid search combining vector and fulltext"</span>
@@ -9518,29 +9524,28 @@
 <p>For more complex changes, include a body:</p>
 <div class="language-bash highlight"><pre><span></span><code><span id="__span-11-1"><a id="__codelineno-11-1" name="__codelineno-11-1" href="#__codelineno-11-1"></a>git<span class="w"> </span>commit<span class="w"> </span>-m<span class="w"> </span><span class="s2">"feat: add partial index for active memories</span>
 </span><span id="__span-11-2"><a id="__codelineno-11-2" name="__codelineno-11-2" href="#__codelineno-11-2"></a>
-</span><span id="__span-11-3"><a id="__codelineno-11-3" name="__codelineno-11-3" href="#__codelineno-11-3"></a><span class="s2">Implements partial index for active (non-deleted) memories to improve</span>
+</span><span id="__span-11-3"><a id="__codelineno-11-3" name="__codelineno-11-3" href="#__codelineno-11-3"></a><span class="s2">Adds a partial index on nodes for active (non-deleted) rows to improve</span>
 </span><span id="__span-11-4"><a id="__codelineno-11-4" name="__codelineno-11-4" href="#__codelineno-11-4"></a><span class="s2">query performance. This reduces index size and speeds up reads.</span>
 </span><span id="__span-11-5"><a id="__codelineno-11-5" name="__codelineno-11-5" href="#__codelineno-11-5"></a>
-</span><span id="__span-11-6"><a id="__codelineno-11-6" name="__codelineno-11-6" href="#__codelineno-11-6"></a>
-</span><span id="__span-11-7"><a id="__codelineno-11-7" name="__codelineno-11-7" href="#__codelineno-11-7"></a><span class="s2">- Adds compress_old_memories asgard task</span>
-</span><span id="__span-11-8"><a id="__codelineno-11-8" name="__codelineno-11-8" href="#__codelineno-11-8"></a><span class="s2">- Updates schema with compression settings</span>
-</span><span id="__span-11-9"><a id="__codelineno-11-9" name="__codelineno-11-9" href="#__codelineno-11-9"></a><span class="s2">- Adds tests for compression policy</span>
-</span><span id="__span-11-10"><a id="__codelineno-11-10" name="__codelineno-11-10" href="#__codelineno-11-10"></a><span class="s2">- Documents compression in schema guide</span>
-</span><span id="__span-11-11"><a id="__codelineno-11-11" name="__codelineno-11-11" href="#__codelineno-11-11"></a>
-</span><span id="__span-11-12"><a id="__codelineno-11-12" name="__codelineno-11-12" href="#__codelineno-11-12"></a><span class="s2">Closes #123"</span>
+</span><span id="__span-11-6"><a id="__codelineno-11-6" name="__codelineno-11-6" href="#__codelineno-11-6"></a><span class="s2">- Adds migration 00015 with the index</span>
+</span><span id="__span-11-7"><a id="__codelineno-11-7" name="__codelineno-11-7" href="#__codelineno-11-7"></a><span class="s2">- Updates db/schema.sql (htm db schema_dump)</span>
+</span><span id="__span-11-8"><a id="__codelineno-11-8" name="__codelineno-11-8" href="#__codelineno-11-8"></a><span class="s2">- Adds tests for the active-node queries</span>
+</span><span id="__span-11-9"><a id="__codelineno-11-9" name="__codelineno-11-9" href="#__codelineno-11-9"></a><span class="s2">- Documents the index in the schema guide</span>
+</span><span id="__span-11-10"><a id="__codelineno-11-10" name="__codelineno-11-10" href="#__codelineno-11-10"></a>
+</span><span id="__span-11-11"><a id="__codelineno-11-11" name="__codelineno-11-11" href="#__codelineno-11-11"></a><span class="s2">Closes #123"</span>
 </span></code></pre></div>
 <h4 id="atomic-commits">Atomic Commits<a class="headerlink" href="#atomic-commits" title="Permanent link">&para;</a></h4>
 <p>Make commits focused and atomic:</p>
 <div class="language-bash highlight"><pre><span></span><code><span id="__span-12-1"><a id="__codelineno-12-1" name="__codelineno-12-1" href="#__codelineno-12-1"></a><span class="c1"># Good: Focused commits</span>
-</span><span id="__span-12-2"><a id="__codelineno-12-2" name="__codelineno-12-2" href="#__codelineno-12-2"></a>git<span class="w"> </span>add<span class="w"> </span>lib/htm/compression.rb<span class="w"> </span>test/compression_test.rb
-</span><span id="__span-12-3"><a id="__codelineno-12-3" name="__codelineno-12-3" href="#__codelineno-12-3"></a>git<span class="w"> </span>commit<span class="w"> </span>-m<span class="w"> </span><span class="s2">"feat: add memory compression for old data"</span>
+</span><span id="__span-12-2"><a id="__codelineno-12-2" name="__codelineno-12-2" href="#__codelineno-12-2"></a>git<span class="w"> </span>add<span class="w"> </span>db/migrate/00015_add_active_index.rb<span class="w"> </span>db/schema.sql<span class="w"> </span>test/active_index_test.rb
+</span><span id="__span-12-3"><a id="__codelineno-12-3" name="__codelineno-12-3" href="#__codelineno-12-3"></a>git<span class="w"> </span>commit<span class="w"> </span>-m<span class="w"> </span><span class="s2">"feat: add partial index for active memories"</span>
 </span><span id="__span-12-4"><a id="__codelineno-12-4" name="__codelineno-12-4" href="#__codelineno-12-4"></a>
 </span><span id="__span-12-5"><a id="__codelineno-12-5" name="__codelineno-12-5" href="#__codelineno-12-5"></a>git<span class="w"> </span>add<span class="w"> </span>docs/development/schema.md
-</span><span id="__span-12-6"><a id="__codelineno-12-6" name="__codelineno-12-6" href="#__codelineno-12-6"></a>git<span class="w"> </span>commit<span class="w"> </span>-m<span class="w"> </span><span class="s2">"docs: document compression policy in schema guide"</span>
+</span><span id="__span-12-6"><a id="__codelineno-12-6" name="__codelineno-12-6" href="#__codelineno-12-6"></a>git<span class="w"> </span>commit<span class="w"> </span>-m<span class="w"> </span><span class="s2">"docs: document the active-node index in schema guide"</span>
 </span><span id="__span-12-7"><a id="__codelineno-12-7" name="__codelineno-12-7" href="#__codelineno-12-7"></a>
 </span><span id="__span-12-8"><a id="__codelineno-12-8" name="__codelineno-12-8" href="#__codelineno-12-8"></a><span class="c1"># Bad: Kitchen sink commit</span>
 </span><span id="__span-12-9"><a id="__codelineno-12-9" name="__codelineno-12-9" href="#__codelineno-12-9"></a>git<span class="w"> </span>add<span class="w"> </span>.
-</span><span id="__span-12-10"><a id="__codelineno-12-10" name="__codelineno-12-10" href="#__codelineno-12-10"></a>git<span class="w"> </span>commit<span class="w"> </span>-m<span class="w"> </span><span class="s2">"Add compression and fix bugs and update docs"</span>
+</span><span id="__span-12-10"><a id="__codelineno-12-10" name="__codelineno-12-10" href="#__codelineno-12-10"></a>git<span class="w"> </span>commit<span class="w"> </span>-m<span class="w"> </span><span class="s2">"Add index and fix bugs and update docs"</span>
 </span></code></pre></div>
 <h3 id="6-push-to-your-fork">6. Push to Your Fork<a class="headerlink" href="#6-push-to-your-fork" title="Permanent link">&para;</a></h3>
 <div class="language-bash highlight"><pre><span></span><code><span id="__span-13-1"><a id="__codelineno-13-1" name="__codelineno-13-1" href="#__codelineno-13-1"></a><span class="c1"># Push your feature branch</span>
@@ -9557,8 +9562,8 @@
 <ol>
 <li>Visit your fork on GitHub</li>
 <li>Click "Compare &amp; pull request"</li>
-<li>Ensure base is <code>madbomber/htm:main</code> and compare is <code>YOUR_USERNAME/htm:feature/your-feature-name</code></li>
-<li>Fill out the pull request template</li>
+<li>Ensure base is <code>madbomber/htm:develop</code> and compare is <code>YOUR_USERNAME/htm:feature/your-feature-name</code></li>
+<li>Describe the change (see below)</li>
 </ol>
 <h4 id="pull-request-title">Pull Request Title<a class="headerlink" href="#pull-request-title" title="Permanent link">&para;</a></h4>
 <p>Use the same format as commit messages:</p>
@@ -9575,7 +9580,7 @@
 </span><span id="__span-16-5"><a id="__codelineno-16-5" name="__codelineno-16-5" href="#__codelineno-16-5"></a>
 </span><span id="__span-16-6"><a id="__codelineno-16-6" name="__codelineno-16-6" href="#__codelineno-16-6"></a><span class="gu">## Changes</span>
 </span><span id="__span-16-7"><a id="__codelineno-16-7" name="__codelineno-16-7" href="#__codelineno-16-7"></a>
-</span><span id="__span-16-8"><a id="__codelineno-16-8" name="__codelineno-16-8" href="#__codelineno-16-8"></a><span class="k">-</span><span class="w"> </span>Add <span class="sb">`HybridSearch`</span> class in <span class="sb">`lib/htm/hybrid_search.rb`</span>
+</span><span id="__span-16-8"><a id="__codelineno-16-8" name="__codelineno-16-8" href="#__codelineno-16-8"></a><span class="k">-</span><span class="w"> </span>Add <span class="sb">`HybridSearch`</span> module in <span class="sb">`lib/htm/long_term_memory/hybrid_search.rb`</span>
 </span><span id="__span-16-9"><a id="__codelineno-16-9" name="__codelineno-16-9" href="#__codelineno-16-9"></a><span class="k">-</span><span class="w"> </span>Update <span class="sb">`recall`</span> method to support <span class="sb">`:hybrid`</span> strategy
 </span><span id="__span-16-10"><a id="__codelineno-16-10" name="__codelineno-16-10" href="#__codelineno-16-10"></a><span class="k">-</span><span class="w"> </span>Add integration tests for hybrid search
 </span><span id="__span-16-11"><a id="__codelineno-16-11" name="__codelineno-16-11" href="#__codelineno-16-11"></a><span class="k">-</span><span class="w"> </span>Document hybrid search in user guide
@@ -9620,12 +9625,12 @@
 <li><strong>Be open</strong>: Reviewers have project context you might not have</li>
 </ul>
 <h3 id="9-merge">9. Merge<a class="headerlink" href="#9-merge" title="Permanent link">&para;</a></h3>
-<p>Once approved, a maintainer will merge your pull request. Congratulations!</p>
+<p>Once approved, a maintainer will merge your pull request into <code>develop</code>. Congratulations!</p>
 <h4 id="after-merging">After Merging<a class="headerlink" href="#after-merging" title="Permanent link">&para;</a></h4>
 <div class="language-bash highlight"><pre><span></span><code><span id="__span-18-1"><a id="__codelineno-18-1" name="__codelineno-18-1" href="#__codelineno-18-1"></a><span class="c1"># Sync your fork with upstream</span>
-</span><span id="__span-18-2"><a id="__codelineno-18-2" name="__codelineno-18-2" href="#__codelineno-18-2"></a>git<span class="w"> </span>checkout<span class="w"> </span>main
-</span><span id="__span-18-3"><a id="__codelineno-18-3" name="__codelineno-18-3" href="#__codelineno-18-3"></a>git<span class="w"> </span>pull<span class="w"> </span>upstream<span class="w"> </span>main
-</span><span id="__span-18-4"><a id="__codelineno-18-4" name="__codelineno-18-4" href="#__codelineno-18-4"></a>git<span class="w"> </span>push<span class="w"> </span>origin<span class="w"> </span>main
+</span><span id="__span-18-2"><a id="__codelineno-18-2" name="__codelineno-18-2" href="#__codelineno-18-2"></a>git<span class="w"> </span>checkout<span class="w"> </span>develop
+</span><span id="__span-18-3"><a id="__codelineno-18-3" name="__codelineno-18-3" href="#__codelineno-18-3"></a>git<span class="w"> </span>pull<span class="w"> </span>upstream<span class="w"> </span>develop
+</span><span id="__span-18-4"><a id="__codelineno-18-4" name="__codelineno-18-4" href="#__codelineno-18-4"></a>git<span class="w"> </span>push<span class="w"> </span>origin<span class="w"> </span>develop
 </span><span id="__span-18-5"><a id="__codelineno-18-5" name="__codelineno-18-5" href="#__codelineno-18-5"></a>
 </span><span id="__span-18-6"><a id="__codelineno-18-6" name="__codelineno-18-6" href="#__codelineno-18-6"></a><span class="c1"># Delete your feature branch (optional)</span>
 </span><span id="__span-18-7"><a id="__codelineno-18-7" name="__codelineno-18-7" href="#__codelineno-18-7"></a>git<span class="w"> </span>branch<span class="w"> </span>-d<span class="w"> </span>feature/your-feature-name
@@ -9637,10 +9642,12 @@
 <h4 id="general-style">General Style<a class="headerlink" href="#general-style" title="Permanent link">&para;</a></h4>
 <ul>
 <li><strong>Indentation</strong>: 2 spaces (no tabs)</li>
-<li><strong>Line length</strong>: Max 100 characters (prefer 80)</li>
-<li><strong>String literals</strong>: Use double quotes <code>"string"</code> for most strings</li>
+<li><strong>Line length</strong>: Max 140 characters (RuboCop's <code>Layout/LineLength</code>; <code>test/</code> is exempt)</li>
+<li><strong>String literals</strong>: Either quote style (<code>Style/StringLiterals</code> is off); follow the file you are editing</li>
 <li><strong>Frozen strings</strong>: Add <code># frozen_string_literal: true</code> at the top of files</li>
+<li><strong>Ruby 4.0 idioms</strong>: hash shorthand (<code>add(key:, value:)</code>), the <code>it</code> block parameter, endless methods</li>
 </ul>
+<p><code>.rubocop.yml</code> holds the full configuration; run <code>asgard rubocop_check</code>.</p>
 <h4 id="naming-conventions">Naming Conventions<a class="headerlink" href="#naming-conventions" title="Permanent link">&para;</a></h4>
 <div class="language-ruby highlight"><pre><span></span><code><span id="__span-19-1"><a id="__codelineno-19-1" name="__codelineno-19-1" href="#__codelineno-19-1"></a><span class="c1"># Classes and modules: CamelCase</span>
 </span><span id="__span-19-2"><a id="__codelineno-19-2" name="__codelineno-19-2" href="#__codelineno-19-2"></a><span class="k">class</span><span class="w"> </span><span class="nc">WorkingMemory</span>
@@ -9669,7 +9676,7 @@
 </span></code></pre></div>
 <h4 id="method-definitions">Method Definitions<a class="headerlink" href="#method-definitions" title="Permanent link">&para;</a></h4>
 <div class="language-ruby highlight"><pre><span></span><code><span id="__span-20-1"><a id="__codelineno-20-1" name="__codelineno-20-1" href="#__codelineno-20-1"></a><span class="c1"># Good: Clear parameter names</span>
-</span><span id="__span-20-2"><a id="__codelineno-20-2" name="__codelineno-20-2" href="#__codelineno-20-2"></a><span class="k">def</span><span class="w"> </span><span class="nf">add_node</span><span class="p">(</span><span class="n">key</span><span class="p">,</span><span class="w"> </span><span class="n">value</span><span class="p">,</span><span class="w"> </span><span class="ss">type</span><span class="p">:,</span><span class="w"> </span><span class="ss">importance</span><span class="p">:</span><span class="w"> </span><span class="mi">1</span><span class="o">.</span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="ss">tags</span><span class="p">:</span><span class="w"> </span><span class="o">[]</span><span class="p">)</span>
+</span><span id="__span-20-2"><a id="__codelineno-20-2" name="__codelineno-20-2" href="#__codelineno-20-2"></a><span class="k">def</span><span class="w"> </span><span class="nf">add</span><span class="p">(</span><span class="n">key</span><span class="p">,</span><span class="w"> </span><span class="n">value</span><span class="p">,</span><span class="w"> </span><span class="ss">token_count</span><span class="p">:,</span><span class="w"> </span><span class="ss">access_count</span><span class="p">:</span><span class="w"> </span><span class="mi">0</span><span class="p">)</span>
 </span><span id="__span-20-3"><a id="__codelineno-20-3" name="__codelineno-20-3" href="#__codelineno-20-3"></a><span class="w">  </span><span class="c1"># Implementation</span>
 </span><span id="__span-20-4"><a id="__codelineno-20-4" name="__codelineno-20-4" href="#__codelineno-20-4"></a><span class="k">end</span>
 </span><span id="__span-20-5"><a id="__codelineno-20-5" name="__codelineno-20-5" href="#__codelineno-20-5"></a>
@@ -9682,13 +9689,13 @@
 </span><span id="__span-20-12"><a id="__codelineno-20-12" name="__codelineno-20-12" href="#__codelineno-20-12"></a><span class="k">end</span>
 </span><span id="__span-20-13"><a id="__codelineno-20-13" name="__codelineno-20-13" href="#__codelineno-20-13"></a>
 </span><span id="__span-20-14"><a id="__codelineno-20-14" name="__codelineno-20-14" href="#__codelineno-20-14"></a><span class="c1"># Good: Testable in isolation</span>
-</span><span id="__span-20-15"><a id="__codelineno-20-15" name="__codelineno-20-15" href="#__codelineno-20-15"></a><span class="k">def</span><span class="w"> </span><span class="nf">calculate_score</span><span class="p">(</span><span class="n">importance</span><span class="p">,</span><span class="w"> </span><span class="n">recency</span><span class="p">)</span>
-</span><span id="__span-20-16"><a id="__codelineno-20-16" name="__codelineno-20-16" href="#__codelineno-20-16"></a><span class="w">  </span><span class="p">(</span><span class="n">importance</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="mi">0</span><span class="o">.</span><span class="mi">6</span><span class="p">)</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="p">(</span><span class="n">recency</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="mi">0</span><span class="o">.</span><span class="mi">4</span><span class="p">)</span>
+</span><span id="__span-20-15"><a id="__codelineno-20-15" name="__codelineno-20-15" href="#__codelineno-20-15"></a><span class="k">def</span><span class="w"> </span><span class="nf">calculate_score</span><span class="p">(</span><span class="n">semantic</span><span class="p">,</span><span class="w"> </span><span class="n">recency</span><span class="p">)</span>
+</span><span id="__span-20-16"><a id="__codelineno-20-16" name="__codelineno-20-16" href="#__codelineno-20-16"></a><span class="w">  </span><span class="p">(</span><span class="n">semantic</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="mi">0</span><span class="o">.</span><span class="mi">6</span><span class="p">)</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="p">(</span><span class="n">recency</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="mi">0</span><span class="o">.</span><span class="mi">4</span><span class="p">)</span>
 </span><span id="__span-20-17"><a id="__codelineno-20-17" name="__codelineno-20-17" href="#__codelineno-20-17"></a><span class="k">end</span>
 </span></code></pre></div>
 <h4 id="error-messages">Error Messages<a class="headerlink" href="#error-messages" title="Permanent link">&para;</a></h4>
 <div class="language-ruby highlight"><pre><span></span><code><span id="__span-21-1"><a id="__codelineno-21-1" name="__codelineno-21-1" href="#__codelineno-21-1"></a><span class="c1"># Good: Specific, actionable error messages</span>
-</span><span id="__span-21-2"><a id="__codelineno-21-2" name="__codelineno-21-2" href="#__codelineno-21-2"></a><span class="k">raise</span><span class="w"> </span><span class="no">ArgumentError</span><span class="p">,</span><span class="w"> </span><span class="s2">"importance must be between 0 and 10, got </span><span class="si">#{</span><span class="n">importance</span><span class="si">}</span><span class="s2">"</span>
+</span><span id="__span-21-2"><a id="__codelineno-21-2" name="__codelineno-21-2" href="#__codelineno-21-2"></a><span class="k">raise</span><span class="w"> </span><span class="no">ArgumentError</span><span class="p">,</span><span class="w"> </span><span class="s2">"limit must be positive, got </span><span class="si">#{</span><span class="n">limit</span><span class="si">}</span><span class="s2">"</span>
 </span><span id="__span-21-3"><a id="__codelineno-21-3" name="__codelineno-21-3" href="#__codelineno-21-3"></a><span class="k">raise</span><span class="w"> </span><span class="no">HTM</span><span class="o">::</span><span class="no">DatabaseError</span><span class="p">,</span><span class="w"> </span><span class="s2">"Failed to connect to database at </span><span class="si">#{</span><span class="n">url</span><span class="si">}</span><span class="s2">: </span><span class="si">#{</span><span class="n">error</span><span class="o">.</span><span class="n">message</span><span class="si">}</span><span class="s2">"</span>
 </span><span id="__span-21-4"><a id="__codelineno-21-4" name="__codelineno-21-4" href="#__codelineno-21-4"></a>
 </span><span id="__span-21-5"><a id="__codelineno-21-5" name="__codelineno-21-5" href="#__codelineno-21-5"></a><span class="c1"># Bad: Vague errors</span>
@@ -9706,14 +9713,15 @@
 </span><span id="__span-22-7"><a id="__codelineno-22-7" name="__codelineno-22-7" href="#__codelineno-22-7"></a><span class="c1"># Calculate recency score</span>
 </span><span id="__span-22-8"><a id="__codelineno-22-8" name="__codelineno-22-8" href="#__codelineno-22-8"></a><span class="n">recency_score</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">calculate_recency</span><span class="p">(</span><span class="n">timestamp</span><span class="p">)</span>
 </span></code></pre></div>
-<h4 id="method-documentation-future-yard">Method Documentation (Future: YARD)<a class="headerlink" href="#method-documentation-future-yard" title="Permanent link">&para;</a></h4>
-<div class="language-ruby highlight"><pre><span></span><code><span id="__span-23-1"><a id="__codelineno-23-1" name="__codelineno-23-1" href="#__codelineno-23-1"></a><span class="c1"># Calculates the importance score based on recency and relevance.</span>
+<h4 id="method-documentation-yard">Method Documentation (YARD)<a class="headerlink" href="#method-documentation-yard" title="Permanent link">&para;</a></h4>
+<p>Public methods carry YARD tags; <code>asgard doc yard</code> builds the API reference from them and <code>asgard doc yard_stats</code> lists what is undocumented.</p>
+<div class="language-ruby highlight"><pre><span></span><code><span id="__span-23-1"><a id="__codelineno-23-1" name="__codelineno-23-1" href="#__codelineno-23-1"></a><span class="c1"># Combines semantic similarity and recency into one score.</span>
 </span><span id="__span-23-2"><a id="__codelineno-23-2" name="__codelineno-23-2" href="#__codelineno-23-2"></a><span class="c1">#</span>
-</span><span id="__span-23-3"><a id="__codelineno-23-3" name="__codelineno-23-3" href="#__codelineno-23-3"></a><span class="c1"># @param importance [Float] Base importance (0-10)</span>
+</span><span id="__span-23-3"><a id="__codelineno-23-3" name="__codelineno-23-3" href="#__codelineno-23-3"></a><span class="c1"># @param semantic [Float] Semantic similarity (0-1)</span>
 </span><span id="__span-23-4"><a id="__codelineno-23-4" name="__codelineno-23-4" href="#__codelineno-23-4"></a><span class="c1"># @param recency [Float] Recency factor (0-1)</span>
 </span><span id="__span-23-5"><a id="__codelineno-23-5" name="__codelineno-23-5" href="#__codelineno-23-5"></a><span class="c1"># @return [Float] Combined score</span>
-</span><span id="__span-23-6"><a id="__codelineno-23-6" name="__codelineno-23-6" href="#__codelineno-23-6"></a><span class="c1"># @raise [ArgumentError] If importance is out of range</span>
-</span><span id="__span-23-7"><a id="__codelineno-23-7" name="__codelineno-23-7" href="#__codelineno-23-7"></a><span class="k">def</span><span class="w"> </span><span class="nf">calculate_score</span><span class="p">(</span><span class="n">importance</span><span class="p">,</span><span class="w"> </span><span class="n">recency</span><span class="p">)</span>
+</span><span id="__span-23-6"><a id="__codelineno-23-6" name="__codelineno-23-6" href="#__codelineno-23-6"></a><span class="c1"># @raise [ArgumentError] If a factor is out of range</span>
+</span><span id="__span-23-7"><a id="__codelineno-23-7" name="__codelineno-23-7" href="#__codelineno-23-7"></a><span class="k">def</span><span class="w"> </span><span class="nf">calculate_score</span><span class="p">(</span><span class="n">semantic</span><span class="p">,</span><span class="w"> </span><span class="n">recency</span><span class="p">)</span>
 </span><span id="__span-23-8"><a id="__codelineno-23-8" name="__codelineno-23-8" href="#__codelineno-23-8"></a><span class="w">  </span><span class="c1"># Implementation</span>
 </span><span id="__span-23-9"><a id="__codelineno-23-9" name="__codelineno-23-9" href="#__codelineno-23-9"></a><span class="k">end</span>
 </span></code></pre></div>
@@ -9756,6 +9764,7 @@
 <p>Ensure your pull request:</p>
 <ul class="task-list">
 <li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled/><span class="task-list-indicator"></span></label> <strong>Passes all tests</strong> - Run <code>asgard test</code></li>
+<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled/><span class="task-list-indicator"></span></label> <strong>Passes the quality gates</strong> - Run <code>asgard quality</code></li>
 <li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled/><span class="task-list-indicator"></span></label> <strong>Includes new tests</strong> - For new features or bug fixes</li>
 <li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled/><span class="task-list-indicator"></span></label> <strong>Updates documentation</strong> - If behavior changes</li>
 <li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled/><span class="task-list-indicator"></span></label> <strong>Follows code style</strong> - Consistent with existing code</li>
@@ -9768,12 +9777,13 @@
 <div class="language-markdown highlight"><pre><span></span><code><span id="__span-26-1"><a id="__codelineno-26-1" name="__codelineno-26-1" href="#__codelineno-26-1"></a><span class="gu">## Checklist</span>
 </span><span id="__span-26-2"><a id="__codelineno-26-2" name="__codelineno-26-2" href="#__codelineno-26-2"></a>
 </span><span id="__span-26-3"><a id="__codelineno-26-3" name="__codelineno-26-3" href="#__codelineno-26-3"></a><span class="k">- [ ]</span> Tests pass locally (<span class="sb">`asgard test`</span>)
-</span><span id="__span-26-4"><a id="__codelineno-26-4" name="__codelineno-26-4" href="#__codelineno-26-4"></a><span class="k">- [ ]</span> Added tests for new functionality
-</span><span id="__span-26-5"><a id="__codelineno-26-5" name="__codelineno-26-5" href="#__codelineno-26-5"></a><span class="k">- [ ]</span> Updated documentation (if applicable)
-</span><span id="__span-26-6"><a id="__codelineno-26-6" name="__codelineno-26-6" href="#__codelineno-26-6"></a><span class="k">- [ ]</span> Followed code style guidelines
-</span><span id="__span-26-7"><a id="__codelineno-26-7" name="__codelineno-26-7" href="#__codelineno-26-7"></a><span class="k">- [ ]</span> Commits follow message conventions
-</span><span id="__span-26-8"><a id="__codelineno-26-8" name="__codelineno-26-8" href="#__codelineno-26-8"></a><span class="k">- [ ]</span> No breaking changes (or documented clearly)
-</span><span id="__span-26-9"><a id="__codelineno-26-9" name="__codelineno-26-9" href="#__codelineno-26-9"></a><span class="k">- [ ]</span> Referenced related issues
+</span><span id="__span-26-4"><a id="__codelineno-26-4" name="__codelineno-26-4" href="#__codelineno-26-4"></a><span class="k">- [ ]</span> Quality gates pass (<span class="sb">`asgard quality`</span>)
+</span><span id="__span-26-5"><a id="__codelineno-26-5" name="__codelineno-26-5" href="#__codelineno-26-5"></a><span class="k">- [ ]</span> Added tests for new functionality
+</span><span id="__span-26-6"><a id="__codelineno-26-6" name="__codelineno-26-6" href="#__codelineno-26-6"></a><span class="k">- [ ]</span> Updated documentation (if applicable)
+</span><span id="__span-26-7"><a id="__codelineno-26-7" name="__codelineno-26-7" href="#__codelineno-26-7"></a><span class="k">- [ ]</span> Followed code style guidelines
+</span><span id="__span-26-8"><a id="__codelineno-26-8" name="__codelineno-26-8" href="#__codelineno-26-8"></a><span class="k">- [ ]</span> Commits follow message conventions
+</span><span id="__span-26-9"><a id="__codelineno-26-9" name="__codelineno-26-9" href="#__codelineno-26-9"></a><span class="k">- [ ]</span> No breaking changes (or documented clearly)
+</span><span id="__span-26-10"><a id="__codelineno-26-10" name="__codelineno-26-10" href="#__codelineno-26-10"></a><span class="k">- [ ]</span> Referenced related issues
 </span></code></pre></div>
 <h3 id="pull-request-size">Pull Request Size<a class="headerlink" href="#pull-request-size" title="Permanent link">&para;</a></h3>
 <p>Keep pull requests manageable:</p>
@@ -9784,13 +9794,13 @@
 </ul>
 <p>Large PRs are harder to review and more likely to have issues. Consider splitting into smaller, incremental changes.</p>
 <h3 id="handling-merge-conflicts">Handling Merge Conflicts<a class="headerlink" href="#handling-merge-conflicts" title="Permanent link">&para;</a></h3>
-<p>If your branch conflicts with <code>main</code>:</p>
+<p>If your branch conflicts with <code>develop</code>:</p>
 <div class="language-bash highlight"><pre><span></span><code><span id="__span-27-1"><a id="__codelineno-27-1" name="__codelineno-27-1" href="#__codelineno-27-1"></a><span class="c1"># Sync with upstream</span>
 </span><span id="__span-27-2"><a id="__codelineno-27-2" name="__codelineno-27-2" href="#__codelineno-27-2"></a>git<span class="w"> </span>fetch<span class="w"> </span>upstream
 </span><span id="__span-27-3"><a id="__codelineno-27-3" name="__codelineno-27-3" href="#__codelineno-27-3"></a>
 </span><span id="__span-27-4"><a id="__codelineno-27-4" name="__codelineno-27-4" href="#__codelineno-27-4"></a><span class="c1"># Rebase your branch</span>
 </span><span id="__span-27-5"><a id="__codelineno-27-5" name="__codelineno-27-5" href="#__codelineno-27-5"></a>git<span class="w"> </span>checkout<span class="w"> </span>feature/your-feature
-</span><span id="__span-27-6"><a id="__codelineno-27-6" name="__codelineno-27-6" href="#__codelineno-27-6"></a>git<span class="w"> </span>rebase<span class="w"> </span>upstream/main
+</span><span id="__span-27-6"><a id="__codelineno-27-6" name="__codelineno-27-6" href="#__codelineno-27-6"></a>git<span class="w"> </span>rebase<span class="w"> </span>upstream/develop
 </span><span id="__span-27-7"><a id="__codelineno-27-7" name="__codelineno-27-7" href="#__codelineno-27-7"></a>
 </span><span id="__span-27-8"><a id="__codelineno-27-8" name="__codelineno-27-8" href="#__codelineno-27-8"></a><span class="c1"># Resolve conflicts</span>
 </span><span id="__span-27-9"><a id="__codelineno-27-9" name="__codelineno-27-9" href="#__codelineno-27-9"></a><span class="c1"># ... edit files ...</span>
@@ -9840,8 +9850,10 @@
 </ul>
 <h3 id="documentation-locations">Documentation Locations<a class="headerlink" href="#documentation-locations" title="Permanent link">&para;</a></h3>
 <ul>
-<li><strong>User Guide</strong>: <code>docs/guides/getting-started.md</code> - How to use the feature</li>
-<li><strong>API Reference</strong>: <code>docs/api/</code> - Method signatures and parameters</li>
+<li><strong>User Guides</strong>: <code>docs/guides/</code> - How to use the feature</li>
+<li><strong>API Reference</strong>: <code>docs/api/</code> - Method signatures and parameters (<code>docs/api/yard/</code> is generated by <code>asgard doc yard</code>; do not edit it by hand)</li>
+<li><strong>Database Reference</strong>: <code>docs/database/</code> - Generated from the live schema by <code>asgard doc db</code> (pgdd); do not edit it by hand</li>
+<li><strong>CLI Reference</strong>: <code>docs/guides/cli.md</code> - The <code>htm</code> command line</li>
 <li><strong>Development Guide</strong>: <code>docs/development/</code> - Developer information</li>
 <li><strong>README</strong>: <code>README.md</code> - High-level overview</li>
 <li><strong>Code Comments</strong>: Inline documentation for complex logic</li>
@@ -9875,7 +9887,7 @@
 <li><code>timeframe</code> (String): Optional time range</li>
 </ul>
 <p><strong>Returns:</strong></p>
-<p>Array of memory hashes with relevance scores.</p>
+<p>Array of content strings (<code>raw: true</code> returns node hashes).</p>
 <div class="admonition warning">
 <p class="admonition-title">Warning</p>
 <p>Hybrid search requires the configured embedding provider (LM Studio by default) to be running.</p>
@@ -9892,12 +9904,11 @@
 </ul>
 <h3 id="release-checklist-maintainers">Release Checklist (Maintainers)<a class="headerlink" href="#release-checklist-maintainers" title="Permanent link">&para;</a></h3>
 <ol>
+<li>Merge <code>develop</code> into <code>main</code></li>
 <li>Update <code>lib/htm/version.rb</code></li>
-<li>Update <code>CHANGELOG.md</code> (future)</li>
-<li>Run full test suite</li>
-<li>Create git tag</li>
-<li>Push to RubyGems</li>
-<li>Create GitHub release</li>
+<li>Update <code>CHANGELOG.md</code></li>
+<li>Run <code>asgard release</code> on <code>main</code>: it refuses any other branch, runs <code>asgard quality</code> and <code>asgard build</code>, asks for confirmation, then tags <code>vVERSION</code>, pushes the branch and tag, and pushes <code>pkg/htm-VERSION.gem</code> to RubyGems</li>
+<li>Create a GitHub release</li>
 </ol>
 <p>Contributors don't need to worry about releases - maintainers handle this.</p>
 <h2 id="community-guidelines">Community Guidelines<a class="headerlink" href="#community-guidelines" title="Permanent link">&para;</a></h2>
@@ -9927,7 +9938,6 @@
 <h2 id="recognition">Recognition<a class="headerlink" href="#recognition" title="Permanent link">&para;</a></h2>
 <p>Contributors are recognized in several ways:</p>
 <ul>
-<li>Listed in <code>CONTRIBUTORS.md</code> (future)</li>
 <li>Mentioned in release notes</li>
 <li>GitHub contributor badge</li>
 <li>Our gratitude and appreciation!</li>
@@ -9952,7 +9962,7 @@
 <ul>
 <li>Open a <a href="https://github.com/madbomber/htm/discussions">GitHub Discussion</a></li>
 <li>Comment on a related issue</li>
-<li>Review <code>htm_teamwork.md</code> for design context</li>
+<li>Review the ADRs in <code>.architecture/decisions/adrs/</code> for design context</li>
 </ul>
 <h2 id="thank-you">Thank You!<a class="headerlink" href="#thank-you" title="Permanent link">&para;</a></h2>
 <p>Thank you for contributing to HTM! Your efforts help make HTM better for everyone. We appreciate your time, expertise, and collaboration.</p>

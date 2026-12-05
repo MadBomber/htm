@@ -2850,12 +2850,12 @@
   <a href="#setup" class="md-nav__link">
     <span class="md-ellipsis">
       
-        setup(db_url = nil)
+        setup(db_url = nil, dump_schema: nil)
       
     </span>
   </a>
   
-    <nav class="md-nav" aria-label="setup(db_url = nil)">
+    <nav class="md-nav" aria-label="setup(db_url = nil, dump_schema: nil)">
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
@@ -2930,6 +2930,94 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#migrate" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        migrate()
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#migration_status" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        migration_status()
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#drop" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        drop(db_url = nil)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#seed" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        seed()
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#dump_schema" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        dump_schema(db_url = nil)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#load_schema" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        load_schema(db_url = nil)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#info" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        info(db_url = nil)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#generate_docs" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        generate_docs(db_url = nil, output_dir: HTM::DatabaseDocs::DEFAULT_OUTPUT)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#parse_connection_url" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2957,6 +3045,17 @@
     <span class="md-ellipsis">
       
         Returns
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#raises_1" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Raises
       
     </span>
   </a>
@@ -3147,10 +3246,10 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
-  <a href="#1-verify-extensions" class="md-nav__link">
+  <a href="#1-connect" class="md-nav__link">
     <span class="md-ellipsis">
       
-        1. Verify Extensions
+        1. Connect
       
     </span>
   </a>
@@ -3158,10 +3257,10 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#2-run-schema" class="md-nav__link">
+  <a href="#2-run-migrations" class="md-nav__link">
     <span class="md-ellipsis">
       
-        2. Run Schema
+        2. Run Migrations
       
     </span>
   </a>
@@ -3169,10 +3268,10 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#3-setup-hypertables" class="md-nav__link">
+  <a href="#3-load-models" class="md-nav__link">
     <span class="md-ellipsis">
       
-        3. Setup Hypertables
+        3. Load Models
       
     </span>
   </a>
@@ -3290,17 +3389,6 @@
   
 </li>
         
-          <li class="md-nav__item">
-  <a href="#custom-database" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        Custom Database
-      
-    </span>
-  </a>
-  
-</li>
-        
       </ul>
     </nav>
   
@@ -3345,17 +3433,6 @@
     <span class="md-ellipsis">
       
         Permission Denied
-      
-    </span>
-  </a>
-  
-</li>
-        
-          <li class="md-nav__item">
-  <a href="#hypertable-already-exists" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        Hypertable Already Exists
       
     </span>
   </a>
@@ -8168,12 +8245,12 @@
   <a href="#setup" class="md-nav__link">
     <span class="md-ellipsis">
       
-        setup(db_url = nil)
+        setup(db_url = nil, dump_schema: nil)
       
     </span>
   </a>
   
-    <nav class="md-nav" aria-label="setup(db_url = nil)">
+    <nav class="md-nav" aria-label="setup(db_url = nil, dump_schema: nil)">
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
@@ -8248,6 +8325,94 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#migrate" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        migrate()
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#migration_status" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        migration_status()
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#drop" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        drop(db_url = nil)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#seed" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        seed()
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#dump_schema" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        dump_schema(db_url = nil)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#load_schema" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        load_schema(db_url = nil)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#info" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        info(db_url = nil)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#generate_docs" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        generate_docs(db_url = nil, output_dir: HTM::DatabaseDocs::DEFAULT_OUTPUT)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#parse_connection_url" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -8275,6 +8440,17 @@
     <span class="md-ellipsis">
       
         Returns
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#raises_1" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Raises
       
     </span>
   </a>
@@ -8465,10 +8641,10 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
-  <a href="#1-verify-extensions" class="md-nav__link">
+  <a href="#1-connect" class="md-nav__link">
     <span class="md-ellipsis">
       
-        1. Verify Extensions
+        1. Connect
       
     </span>
   </a>
@@ -8476,10 +8652,10 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#2-run-schema" class="md-nav__link">
+  <a href="#2-run-migrations" class="md-nav__link">
     <span class="md-ellipsis">
       
-        2. Run Schema
+        2. Run Migrations
       
     </span>
   </a>
@@ -8487,10 +8663,10 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#3-setup-hypertables" class="md-nav__link">
+  <a href="#3-load-models" class="md-nav__link">
     <span class="md-ellipsis">
       
-        3. Setup Hypertables
+        3. Load Models
       
     </span>
   </a>
@@ -8608,17 +8784,6 @@
   
 </li>
         
-          <li class="md-nav__item">
-  <a href="#custom-database" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        Custom Database
-      
-    </span>
-  </a>
-  
-</li>
-        
       </ul>
     </nav>
   
@@ -8663,17 +8828,6 @@
     <span class="md-ellipsis">
       
         Permission Denied
-      
-    </span>
-  </a>
-  
-</li>
-        
-          <li class="md-nav__item">
-  <a href="#hypertable-already-exists" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        Hypertable Already Exists
       
     </span>
   </a>
@@ -8799,23 +8953,26 @@
 <h1 id="database-class">Database Class<a class="headerlink" href="#database-class" title="Permanent link">&para;</a></h1>
 <p>Database schema setup and configuration utilities for HTM.</p>
 <h2 id="overview">Overview<a class="headerlink" href="#overview" title="Permanent link">&para;</a></h2>
-<p><code>HTM::Database</code> provides class methods for setting up the HTM database schema, managing PostgreSQL connections, and running migrations.</p>
+<p><code>HTM::Database</code> provides class methods for setting up the HTM database schema, building PostgreSQL connection configs, and running migrations. The <code>htm db</code> commands (<code>htm db setup</code>, <code>htm db migrate</code>, <code>htm db info</code>, ...) call them.</p>
 <p><strong>Key Features:</strong></p>
 <ul>
-<li>Schema creation and migration</li>
-<li>Extension verification (pgvector, pg_trgm)</li>
+<li>Schema creation with Sequel migrations (<code>db/migrate/</code>)</li>
+<li>Schema dump and load (<code>db/schema.sql</code>)</li>
 <li>Connection configuration parsing</li>
 </ul>
+<p>Queries at run time use the process-wide Sequel connection (<code>HTM.db</code>, opened by <code>HTM::SequelConfig</code> from the HTM configuration), not these config hashes.</p>
 <h2 id="class-definition">Class Definition<a class="headerlink" href="#class-definition" title="Permanent link">&para;</a></h2>
 <div class="language-ruby highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="k">class</span><span class="w"> </span><span class="nc">HTM</span><span class="o">::</span><span class="no">Database</span>
 </span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a><span class="w">  </span><span class="c1"># All methods are class methods</span>
-</span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a><span class="k">end</span>
+</span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a><span class="w">  </span><span class="no">TABLES</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="sx">%w[nodes node_tags node_relationships node_links tags robots robot_nodes</span>
+</span><span id="__span-0-4"><a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a><span class="sx">              file_sources schema_migrations]</span>
+</span><span id="__span-0-5"><a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a><span class="k">end</span>
 </span></code></pre></div>
 <hr />
 <h2 id="class-methods">Class Methods<a class="headerlink" href="#class-methods" title="Permanent link">&para;</a></h2>
-<h3 id="setup"><code>setup(db_url = nil)</code><a class="headerlink" href="#setup" title="Permanent link">&para;</a></h3>
-<p>Set up the HTM database schema and run migrations.</p>
-<div class="language-ruby highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="no">HTM</span><span class="o">::</span><span class="no">Database</span><span class="o">.</span><span class="n">setup</span><span class="p">(</span><span class="n">db_url</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="kp">nil</span><span class="p">)</span>
+<h3 id="setup"><code>setup(db_url = nil, dump_schema: nil)</code><a class="headerlink" href="#setup" title="Permanent link">&para;</a></h3>
+<p>Set up the HTM database schema: run every pending migration, then load the models.</p>
+<div class="language-ruby highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="no">HTM</span><span class="o">::</span><span class="no">Database</span><span class="o">.</span><span class="n">setup</span><span class="p">(</span><span class="n">db_url</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="kp">nil</span><span class="p">,</span><span class="w"> </span><span class="ss">dump_schema</span><span class="p">:</span><span class="w"> </span><span class="kp">nil</span><span class="p">)</span>
 </span></code></pre></div>
 <h4 id="parameters">Parameters<a class="headerlink" href="#parameters" title="Permanent link">&para;</a></h4>
 <table>
@@ -8831,8 +8988,14 @@
 <tr>
 <td><code>db_url</code></td>
 <td>String, nil</td>
-<td><code>ENV['HTM_DATABASE__URL']</code></td>
-<td>Database connection URL</td>
+<td><code>nil</code></td>
+<td>Database URL for the schema dump only; the migrations run on the connection from the HTM configuration (<code>HTM_DATABASE__URL</code> or <code>database.*</code>)</td>
+</tr>
+<tr>
+<td><code>dump_schema</code></td>
+<td>Boolean, nil</td>
+<td><code>nil</code></td>
+<td><code>true</code> dumps the schema to <code>db/schema.sql</code> afterwards</td>
 </tr>
 </tbody>
 </table>
@@ -8842,35 +9005,52 @@
 </ul>
 <h4 id="raises">Raises<a class="headerlink" href="#raises" title="Permanent link">&para;</a></h4>
 <ul>
-<li><code>RuntimeError</code> - If database configuration not found</li>
-<li><code>PG::Error</code> - If database connection or schema creation fails</li>
+<li><code>Sequel::DatabaseConnectionError</code> - If the database cannot be reached</li>
+<li><code>Sequel::DatabaseError</code> - If a migration fails (for example, a required extension is not installed)</li>
 </ul>
 <h4 id="side-effects">Side Effects<a class="headerlink" href="#side-effects" title="Permanent link">&para;</a></h4>
 <ul>
-<li>Connects to PostgreSQL database</li>
-<li>Verifies required extensions (pgvector, pg_trgm)</li>
-<li>Creates schema (tables, indexes, views)</li>
-<li>Runs pending migrations</li>
+<li>Connects to PostgreSQL (without loading the models; their tables may not exist yet)</li>
+<li>Creates the <code>schema_migrations</code> table if needed</li>
+<li>Runs each migration in <code>db/migrate/</code> not recorded there; the first creates the <code>vector</code> and <code>pg_trgm</code> extensions</li>
+<li>Loads the Sequel models</li>
 <li>Prints status messages to stdout</li>
 </ul>
 <h4 id="examples">Examples<a class="headerlink" href="#examples" title="Permanent link">&para;</a></h4>
-<div class="language-ruby highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="c1"># Use default configuration from environment</span>
+<div class="language-ruby highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="c1"># Use the configured database (HTM_DATABASE__URL or database.* settings)</span>
 </span><span id="__span-2-2"><a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a><span class="no">HTM</span><span class="o">::</span><span class="no">Database</span><span class="o">.</span><span class="n">setup</span>
 </span><span id="__span-2-3"><a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a>
-</span><span id="__span-2-4"><a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a><span class="c1"># Use specific database URL</span>
-</span><span id="__span-2-5"><a id="__codelineno-2-5" name="__codelineno-2-5" href="#__codelineno-2-5"></a><span class="no">HTM</span><span class="o">::</span><span class="no">Database</span><span class="o">.</span><span class="n">setup</span><span class="p">(</span><span class="s1">'postgresql://user:pass@host:5432/dbname'</span><span class="p">)</span>
-</span><span id="__span-2-6"><a id="__codelineno-2-6" name="__codelineno-2-6" href="#__codelineno-2-6"></a>
-</span><span id="__span-2-7"><a id="__codelineno-2-7" name="__codelineno-2-7" href="#__codelineno-2-7"></a><span class="c1"># Use a remote PostgreSQL database</span>
-</span><span id="__span-2-8"><a id="__codelineno-2-8" name="__codelineno-2-8" href="#__codelineno-2-8"></a><span class="n">url</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s1">'postgresql://user:pass@db.example.com:5432/htm_production?sslmode=require'</span>
-</span><span id="__span-2-9"><a id="__codelineno-2-9" name="__codelineno-2-9" href="#__codelineno-2-9"></a><span class="no">HTM</span><span class="o">::</span><span class="no">Database</span><span class="o">.</span><span class="n">setup</span><span class="p">(</span><span class="n">url</span><span class="p">)</span>
+</span><span id="__span-2-4"><a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a><span class="c1"># Also write db/schema.sql</span>
+</span><span id="__span-2-5"><a id="__codelineno-2-5" name="__codelineno-2-5" href="#__codelineno-2-5"></a><span class="no">HTM</span><span class="o">::</span><span class="no">Database</span><span class="o">.</span><span class="n">setup</span><span class="p">(</span><span class="ss">dump_schema</span><span class="p">:</span><span class="w"> </span><span class="kp">true</span><span class="p">)</span>
 </span></code></pre></div>
 <h4 id="output">Output<a class="headerlink" href="#output" title="Permanent link">&para;</a></h4>
-<div class="language-text highlight"><pre><span></span><code><span id="__span-3-1"><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a>✓ pgvector version: 0.8.1+
-</span><span id="__span-3-2"><a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a>✓ pg_trgm version: 1.6
-</span><span id="__span-3-3"><a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a>Creating HTM schema...
-</span><span id="__span-3-4"><a id="__codelineno-3-4" name="__codelineno-3-4" href="#__codelineno-3-4"></a>✓ Schema created
-</span><span id="__span-3-5"><a id="__codelineno-3-5" name="__codelineno-3-5" href="#__codelineno-3-5"></a>✓ HTM database schema created successfully
+<div class="language-text highlight"><pre><span></span><code><span id="__span-3-1"><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a>Running Sequel migrations...
+</span><span id="__span-3-2"><a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a>Found 14 migration files
+</span><span id="__span-3-3"><a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a>  --&gt; Running 00001_enable_extensions...
+</span><span id="__span-3-4"><a id="__codelineno-3-4" name="__codelineno-3-4" href="#__codelineno-3-4"></a>      Completed
+</span><span id="__span-3-5"><a id="__codelineno-3-5" name="__codelineno-3-5" href="#__codelineno-3-5"></a>  ...
+</span><span id="__span-3-6"><a id="__codelineno-3-6" name="__codelineno-3-6" href="#__codelineno-3-6"></a>All migrations completed
+</span><span id="__span-3-7"><a id="__codelineno-3-7" name="__codelineno-3-7" href="#__codelineno-3-7"></a>HTM database schema created successfully
 </span></code></pre></div>
+<p>On a database that is already set up, each migration prints <code>[x] &lt;name&gt; (already migrated)</code>.</p>
+<hr />
+<h3 id="migrate"><code>migrate()</code><a class="headerlink" href="#migrate" title="Permanent link">&para;</a></h3>
+<p>Run pending migrations and load the models (<code>htm db migrate</code>). Returns <code>void</code>.</p>
+<h3 id="migration_status"><code>migration_status()</code><a class="headerlink" href="#migration_status" title="Permanent link">&para;</a></h3>
+<p>Print every migration in <code>db/migrate/</code>, marked <code>[x]</code> when applied, and a count of applied and pending ones (<code>htm db status</code>). Returns <code>void</code>.</p>
+<h3 id="drop"><code>drop(db_url = nil)</code><a class="headerlink" href="#drop" title="Permanent link">&para;</a></h3>
+<p>Drop every table in <code>TABLES</code> (CASCADE) (<code>htm db drop</code>). A step that fails is reported and skipped. Raises <code>RuntimeError</code> ("Database configuration not found") without a configuration.</p>
+<h3 id="seed"><code>seed()</code><a class="headerlink" href="#seed" title="Permanent link">&para;</a></h3>
+<p>Load <code>db/seeds.rb</code> (<code>htm db seed</code>). Prints an error and exits with status 1 if the file is missing.</p>
+<h3 id="dump_schema"><code>dump_schema(db_url = nil)</code><a class="headerlink" href="#dump_schema" title="Permanent link">&para;</a></h3>
+<p>Write the schema to <code>db/schema.sql</code> with <code>pg_dump --schema-only</code> (<code>htm db schema_dump</code>). Exits with status 1 if <code>pg_dump</code> fails.</p>
+<h3 id="load_schema"><code>load_schema(db_url = nil)</code><a class="headerlink" href="#load_schema" title="Permanent link">&para;</a></h3>
+<p>Load <code>db/schema.sql</code> with <code>psql</code> (<code>htm db schema_load</code>). Exits with status 1 if the file is missing or <code>psql</code> fails.</p>
+<h3 id="info"><code>info(db_url = nil)</code><a class="headerlink" href="#info" title="Permanent link">&para;</a></h3>
+<p>Print the connection settings, PostgreSQL version, installed extensions, row counts of each HTM table and the database size (<code>htm db info</code>).</p>
+<h3 id="generate_docs"><code>generate_docs(db_url = nil, output_dir: HTM::DatabaseDocs::DEFAULT_OUTPUT)</code><a class="headerlink" href="#generate_docs" title="Permanent link">&para;</a></h3>
+<p>Generate the as-built database documentation (Markdown and ERDs, via pgdd and Graphviz) in <code>docs/database/</code>. Returns the paths of the files written.</p>
+<p>For <code>drop</code>, <code>dump_schema</code>, <code>load_schema</code>, <code>info</code> and <code>generate_docs</code>, <code>db_url</code> names the database to use; without it they use <code>default_config</code>.</p>
 <hr />
 <h3 id="parse_connection_url"><code>parse_connection_url(url)</code><a class="headerlink" href="#parse_connection_url" title="Permanent link">&para;</a></h3>
 <p>Parse a PostgreSQL connection URL into a configuration hash.</p>
@@ -8898,14 +9078,18 @@
 <li><code>Hash</code> - Connection configuration</li>
 <li><code>nil</code> - If url is nil</li>
 </ul>
+<h4 id="raises_1">Raises<a class="headerlink" href="#raises_1" title="Permanent link">&para;</a></h4>
+<ul>
+<li><code>ArgumentError</code> - The URL cannot be parsed, its scheme is not <code>postgresql</code> or <code>postgres</code>, or it has no host or no database name</li>
+</ul>
 <h4 id="hash-structure">Hash Structure<a class="headerlink" href="#hash-structure" title="Permanent link">&para;</a></h4>
 <div class="language-ruby highlight"><pre><span></span><code><span id="__span-5-1"><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a><span class="p">{</span>
 </span><span id="__span-5-2"><a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a><span class="w">  </span><span class="ss">host</span><span class="p">:</span><span class="w"> </span><span class="s2">"hostname"</span><span class="p">,</span>
-</span><span id="__span-5-3"><a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a><span class="w">  </span><span class="ss">port</span><span class="p">:</span><span class="w"> </span><span class="mi">5432</span><span class="p">,</span>
+</span><span id="__span-5-3"><a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a><span class="w">  </span><span class="ss">port</span><span class="p">:</span><span class="w"> </span><span class="mi">5432</span><span class="p">,</span><span class="w">          </span><span class="c1"># 5432 when the URL has no port</span>
 </span><span id="__span-5-4"><a id="__codelineno-5-4" name="__codelineno-5-4" href="#__codelineno-5-4"></a><span class="w">  </span><span class="ss">dbname</span><span class="p">:</span><span class="w"> </span><span class="s2">"database_name"</span><span class="p">,</span>
-</span><span id="__span-5-5"><a id="__codelineno-5-5" name="__codelineno-5-5" href="#__codelineno-5-5"></a><span class="w">  </span><span class="ss">user</span><span class="p">:</span><span class="w"> </span><span class="s2">"username"</span><span class="p">,</span>
+</span><span id="__span-5-5"><a id="__codelineno-5-5" name="__codelineno-5-5" href="#__codelineno-5-5"></a><span class="w">  </span><span class="ss">user</span><span class="p">:</span><span class="w"> </span><span class="s2">"username"</span><span class="p">,</span><span class="w">    </span><span class="c1"># URL-decoded</span>
 </span><span id="__span-5-6"><a id="__codelineno-5-6" name="__codelineno-5-6" href="#__codelineno-5-6"></a><span class="w">  </span><span class="ss">password</span><span class="p">:</span><span class="w"> </span><span class="s2">"password"</span><span class="p">,</span>
-</span><span id="__span-5-7"><a id="__codelineno-5-7" name="__codelineno-5-7" href="#__codelineno-5-7"></a><span class="w">  </span><span class="ss">sslmode</span><span class="p">:</span><span class="w"> </span><span class="s2">"require"</span><span class="w">  </span><span class="c1"># or from URL params, default "prefer"</span>
+</span><span id="__span-5-7"><a id="__codelineno-5-7" name="__codelineno-5-7" href="#__codelineno-5-7"></a><span class="w">  </span><span class="ss">sslmode</span><span class="p">:</span><span class="w"> </span><span class="s2">"require"</span><span class="w">   </span><span class="c1"># from the URL's sslmode parameter, default "prefer"</span>
 </span><span id="__span-5-8"><a id="__codelineno-5-8" name="__codelineno-5-8" href="#__codelineno-5-8"></a><span class="p">}</span>
 </span></code></pre></div>
 <h4 id="examples_1">Examples<a class="headerlink" href="#examples_1" title="Permanent link">&para;</a></h4>
@@ -8980,12 +9164,17 @@
 <tr>
 <td><code>HTM_DATABASE__USER</code></td>
 <td>Database user</td>
-<td><em>required</em></td>
+<td><code>nil</code></td>
 </tr>
 <tr>
 <td><code>HTM_DATABASE__PASSWORD</code></td>
 <td>Database password</td>
-<td><em>required</em></td>
+<td><code>nil</code></td>
+</tr>
+<tr>
+<td><code>HTM_DATABASE__SSLMODE</code></td>
+<td>SSL mode</td>
+<td><code>'prefer'</code></td>
 </tr>
 </tbody>
 </table>
@@ -9001,66 +9190,46 @@
 </span><span id="__span-8-9"><a id="__codelineno-8-9" name="__codelineno-8-9" href="#__codelineno-8-9"></a><span class="c1">#   port: 5432,</span>
 </span><span id="__span-8-10"><a id="__codelineno-8-10" name="__codelineno-8-10" href="#__codelineno-8-10"></a><span class="c1">#   dbname: "htm_development",</span>
 </span><span id="__span-8-11"><a id="__codelineno-8-11" name="__codelineno-8-11" href="#__codelineno-8-11"></a><span class="c1">#   user: "postgres",</span>
-</span><span id="__span-8-12"><a id="__codelineno-8-12" name="__codelineno-8-12" href="#__codelineno-8-12"></a><span class="c1">#   password: "secret"</span>
-</span><span id="__span-8-13"><a id="__codelineno-8-13" name="__codelineno-8-13" href="#__codelineno-8-13"></a><span class="c1"># }</span>
-</span><span id="__span-8-14"><a id="__codelineno-8-14" name="__codelineno-8-14" href="#__codelineno-8-14"></a>
-</span><span id="__span-8-15"><a id="__codelineno-8-15" name="__codelineno-8-15" href="#__codelineno-8-15"></a><span class="c1"># Custom host and port</span>
-</span><span id="__span-8-16"><a id="__codelineno-8-16" name="__codelineno-8-16" href="#__codelineno-8-16"></a><span class="no">ENV</span><span class="o">[</span><span class="s1">'HTM_DATABASE__HOST'</span><span class="o">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s1">'localhost'</span>
-</span><span id="__span-8-17"><a id="__codelineno-8-17" name="__codelineno-8-17" href="#__codelineno-8-17"></a><span class="no">ENV</span><span class="o">[</span><span class="s1">'HTM_DATABASE__PORT'</span><span class="o">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s1">'5432'</span>
-</span><span id="__span-8-18"><a id="__codelineno-8-18" name="__codelineno-8-18" href="#__codelineno-8-18"></a>
-</span><span id="__span-8-19"><a id="__codelineno-8-19" name="__codelineno-8-19" href="#__codelineno-8-19"></a><span class="n">config</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="no">HTM</span><span class="o">::</span><span class="no">Database</span><span class="o">.</span><span class="n">parse_connection_params</span><span class="p">()</span>
-</span><span id="__span-8-20"><a id="__codelineno-8-20" name="__codelineno-8-20" href="#__codelineno-8-20"></a><span class="c1"># =&gt; { host: "localhost", port: 5432, ... }</span>
-</span><span id="__span-8-21"><a id="__codelineno-8-21" name="__codelineno-8-21" href="#__codelineno-8-21"></a>
-</span><span id="__span-8-22"><a id="__codelineno-8-22" name="__codelineno-8-22" href="#__codelineno-8-22"></a><span class="c1"># Without HTM_DATABASE__NAME</span>
-</span><span id="__span-8-23"><a id="__codelineno-8-23" name="__codelineno-8-23" href="#__codelineno-8-23"></a><span class="no">ENV</span><span class="o">.</span><span class="n">delete</span><span class="p">(</span><span class="s1">'HTM_DATABASE__NAME'</span><span class="p">)</span>
-</span><span id="__span-8-24"><a id="__codelineno-8-24" name="__codelineno-8-24" href="#__codelineno-8-24"></a><span class="n">config</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="no">HTM</span><span class="o">::</span><span class="no">Database</span><span class="o">.</span><span class="n">parse_connection_params</span><span class="p">()</span>
-</span><span id="__span-8-25"><a id="__codelineno-8-25" name="__codelineno-8-25" href="#__codelineno-8-25"></a><span class="c1"># =&gt; nil</span>
+</span><span id="__span-8-12"><a id="__codelineno-8-12" name="__codelineno-8-12" href="#__codelineno-8-12"></a><span class="c1">#   password: "secret",</span>
+</span><span id="__span-8-13"><a id="__codelineno-8-13" name="__codelineno-8-13" href="#__codelineno-8-13"></a><span class="c1">#   sslmode: "prefer"</span>
+</span><span id="__span-8-14"><a id="__codelineno-8-14" name="__codelineno-8-14" href="#__codelineno-8-14"></a><span class="c1"># }</span>
+</span><span id="__span-8-15"><a id="__codelineno-8-15" name="__codelineno-8-15" href="#__codelineno-8-15"></a>
+</span><span id="__span-8-16"><a id="__codelineno-8-16" name="__codelineno-8-16" href="#__codelineno-8-16"></a><span class="c1"># Without HTM_DATABASE__NAME</span>
+</span><span id="__span-8-17"><a id="__codelineno-8-17" name="__codelineno-8-17" href="#__codelineno-8-17"></a><span class="no">ENV</span><span class="o">.</span><span class="n">delete</span><span class="p">(</span><span class="s1">'HTM_DATABASE__NAME'</span><span class="p">)</span>
+</span><span id="__span-8-18"><a id="__codelineno-8-18" name="__codelineno-8-18" href="#__codelineno-8-18"></a><span class="n">config</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="no">HTM</span><span class="o">::</span><span class="no">Database</span><span class="o">.</span><span class="n">parse_connection_params</span><span class="p">()</span>
+</span><span id="__span-8-19"><a id="__codelineno-8-19" name="__codelineno-8-19" href="#__codelineno-8-19"></a><span class="c1"># =&gt; nil</span>
 </span></code></pre></div>
 <hr />
 <h3 id="default_config"><code>default_config()</code><a class="headerlink" href="#default_config" title="Permanent link">&para;</a></h3>
-<p>Get default database configuration from environment.</p>
+<p>Get the default database configuration.</p>
 <div class="language-ruby highlight"><pre><span></span><code><span id="__span-9-1"><a id="__codelineno-9-1" name="__codelineno-9-1" href="#__codelineno-9-1"></a><span class="no">HTM</span><span class="o">::</span><span class="no">Database</span><span class="o">.</span><span class="n">default_config</span><span class="p">()</span>
 </span></code></pre></div>
 <h4 id="returns_3">Returns<a class="headerlink" href="#returns_3" title="Permanent link">&para;</a></h4>
 <ul>
-<li><code>Hash</code> - Connection configuration</li>
+<li><code>Hash</code> - Connection configuration (same keys as <code>parse_connection_url</code>)</li>
 <li><code>nil</code> - If no configuration found</li>
 </ul>
 <h4 id="priority-order">Priority Order<a class="headerlink" href="#priority-order" title="Permanent link">&para;</a></h4>
 <ol>
+<li>The HTM configuration (<code>HTM.config</code>), when it has a database URL or name. It reads <code>HTM_DATABASE__URL</code>, the <code>HTM_DATABASE__*</code> variables and config files; with components but no name, the name defaults to <code>{service_name}_{environment}</code> (e.g. <code>htm_development</code>)</li>
 <li><code>ENV['HTM_DATABASE__URL']</code> - Parse connection URL</li>
 <li><code>ENV['HTM_DATABASE__NAME']</code> - Parse individual params</li>
 <li><code>nil</code> - No configuration available</li>
 </ol>
 <h4 id="examples_3">Examples<a class="headerlink" href="#examples_3" title="Permanent link">&para;</a></h4>
 <div class="language-ruby highlight"><pre><span></span><code><span id="__span-10-1"><a id="__codelineno-10-1" name="__codelineno-10-1" href="#__codelineno-10-1"></a><span class="c1"># Using HTM_DATABASE__URL</span>
-</span><span id="__span-10-2"><a id="__codelineno-10-2" name="__codelineno-10-2" href="#__codelineno-10-2"></a><span class="no">ENV</span><span class="o">[</span><span class="s1">'HTM_DATABASE__URL'</span><span class="o">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s1">'postgresql://user:pass@host/db'</span>
+</span><span id="__span-10-2"><a id="__codelineno-10-2" name="__codelineno-10-2" href="#__codelineno-10-2"></a><span class="no">ENV</span><span class="o">[</span><span class="s1">'HTM_DATABASE__URL'</span><span class="o">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s1">'postgresql://user:pass@localhost/htm_development'</span>
 </span><span id="__span-10-3"><a id="__codelineno-10-3" name="__codelineno-10-3" href="#__codelineno-10-3"></a><span class="n">config</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="no">HTM</span><span class="o">::</span><span class="no">Database</span><span class="o">.</span><span class="n">default_config</span>
-</span><span id="__span-10-4"><a id="__codelineno-10-4" name="__codelineno-10-4" href="#__codelineno-10-4"></a><span class="c1"># =&gt; Parsed from URL</span>
-</span><span id="__span-10-5"><a id="__codelineno-10-5" name="__codelineno-10-5" href="#__codelineno-10-5"></a>
-</span><span id="__span-10-6"><a id="__codelineno-10-6" name="__codelineno-10-6" href="#__codelineno-10-6"></a><span class="c1"># Using HTM_DATABASE__NAME</span>
-</span><span id="__span-10-7"><a id="__codelineno-10-7" name="__codelineno-10-7" href="#__codelineno-10-7"></a><span class="no">ENV</span><span class="o">.</span><span class="n">delete</span><span class="p">(</span><span class="s1">'HTM_DATABASE__URL'</span><span class="p">)</span>
-</span><span id="__span-10-8"><a id="__codelineno-10-8" name="__codelineno-10-8" href="#__codelineno-10-8"></a><span class="no">ENV</span><span class="o">[</span><span class="s1">'HTM_DATABASE__NAME'</span><span class="o">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s1">'mydb'</span>
-</span><span id="__span-10-9"><a id="__codelineno-10-9" name="__codelineno-10-9" href="#__codelineno-10-9"></a><span class="no">ENV</span><span class="o">[</span><span class="s1">'HTM_DATABASE__USER'</span><span class="o">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s1">'user'</span>
-</span><span id="__span-10-10"><a id="__codelineno-10-10" name="__codelineno-10-10" href="#__codelineno-10-10"></a><span class="no">ENV</span><span class="o">[</span><span class="s1">'HTM_DATABASE__PASSWORD'</span><span class="o">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s1">'pass'</span>
-</span><span id="__span-10-11"><a id="__codelineno-10-11" name="__codelineno-10-11" href="#__codelineno-10-11"></a><span class="n">config</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="no">HTM</span><span class="o">::</span><span class="no">Database</span><span class="o">.</span><span class="n">default_config</span>
-</span><span id="__span-10-12"><a id="__codelineno-10-12" name="__codelineno-10-12" href="#__codelineno-10-12"></a><span class="c1"># =&gt; Parsed from params</span>
-</span><span id="__span-10-13"><a id="__codelineno-10-13" name="__codelineno-10-13" href="#__codelineno-10-13"></a>
-</span><span id="__span-10-14"><a id="__codelineno-10-14" name="__codelineno-10-14" href="#__codelineno-10-14"></a><span class="c1"># No configuration</span>
-</span><span id="__span-10-15"><a id="__codelineno-10-15" name="__codelineno-10-15" href="#__codelineno-10-15"></a><span class="no">ENV</span><span class="o">.</span><span class="n">delete</span><span class="p">(</span><span class="s1">'HTM_DATABASE__URL'</span><span class="p">)</span>
-</span><span id="__span-10-16"><a id="__codelineno-10-16" name="__codelineno-10-16" href="#__codelineno-10-16"></a><span class="no">ENV</span><span class="o">.</span><span class="n">delete</span><span class="p">(</span><span class="s1">'HTM_DATABASE__NAME'</span><span class="p">)</span>
-</span><span id="__span-10-17"><a id="__codelineno-10-17" name="__codelineno-10-17" href="#__codelineno-10-17"></a><span class="n">config</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="no">HTM</span><span class="o">::</span><span class="no">Database</span><span class="o">.</span><span class="n">default_config</span>
-</span><span id="__span-10-18"><a id="__codelineno-10-18" name="__codelineno-10-18" href="#__codelineno-10-18"></a><span class="c1"># =&gt; nil</span>
-</span><span id="__span-10-19"><a id="__codelineno-10-19" name="__codelineno-10-19" href="#__codelineno-10-19"></a>
-</span><span id="__span-10-20"><a id="__codelineno-10-20" name="__codelineno-10-20" href="#__codelineno-10-20"></a><span class="c1"># Use in HTM initialization</span>
-</span><span id="__span-10-21"><a id="__codelineno-10-21" name="__codelineno-10-21" href="#__codelineno-10-21"></a><span class="n">htm</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="no">HTM</span><span class="o">.</span><span class="n">new</span><span class="p">(</span><span class="ss">db_config</span><span class="p">:</span><span class="w"> </span><span class="no">HTM</span><span class="o">::</span><span class="no">Database</span><span class="o">.</span><span class="n">default_config</span><span class="p">)</span>
+</span><span id="__span-10-4"><a id="__codelineno-10-4" name="__codelineno-10-4" href="#__codelineno-10-4"></a><span class="c1"># =&gt; { host: "localhost", port: 5432, dbname: "htm_development", ... }</span>
 </span></code></pre></div>
+<p><code>HTM.config</code> is built once per process, so set the environment before HTM first reads its configuration (or call <code>HTM.reset_configuration!</code>).</p>
 <hr />
 <h2 id="database-schema">Database Schema<a class="headerlink" href="#database-schema" title="Permanent link">&para;</a></h2>
 <p>For detailed database schema documentation, see:</p>
 <ul>
 <li><strong><a href="../../development/schema/">Database Schema Documentation</a></strong> - Query patterns, optimization tips, and best practices</li>
 <li><strong><a href="../../database/INDEX/">Database Tables Overview</a></strong> - Auto-generated table reference with ER diagram</li>
+<li><strong><a href="../../database/naming-convention/">Naming Convention</a></strong> - <code>{service_name}_{environment}</code> database names</li>
 </ul>
 <h3 id="quick-reference">Quick Reference<a class="headerlink" href="#quick-reference" title="Permanent link">&para;</a></h3>
 <table>
@@ -9077,7 +9246,7 @@
 </tr>
 <tr>
 <td><a href="../../database/nodes/">nodes</a></td>
-<td>Primary memory storage with vector embeddings</td>
+<td>Primary memory storage with vector embeddings, event time and epistemic status</td>
 </tr>
 <tr>
 <td><a href="../../database/tags/">tags</a></td>
@@ -9091,6 +9260,22 @@
 <td><a href="../../database/node_tags/">node_tags</a></td>
 <td>Node-to-tag associations</td>
 </tr>
+<tr>
+<td><a href="../../database/node_links/">node_links</a></td>
+<td>Typed history and provenance links (<code>supersedes</code>, <code>merged_into</code>, <code>archived_into</code>, <code>derived_from</code>, ...)</td>
+</tr>
+<tr>
+<td><a href="../../database/node_relationships/">node_relationships</a></td>
+<td>Weighted edges between nodes from tag co-occurrence</td>
+</tr>
+<tr>
+<td><a href="../../database/file_sources/">file_sources</a></td>
+<td>Source files loaded into memory</td>
+</tr>
+<tr>
+<td><a href="../../database/schema_migrations/">schema_migrations</a></td>
+<td>Applied migration versions</td>
+</tr>
 </tbody>
 </table>
 <h3 id="required-extensions">Required Extensions<a class="headerlink" href="#required-extensions" title="Permanent link">&para;</a></h3>
@@ -9103,8 +9288,8 @@
 </thead>
 <tbody>
 <tr>
-<td><code>pgvector</code></td>
-<td>Vector similarity search with HNSW indexes</td>
+<td><code>vector</code> (pgvector)</td>
+<td><code>sparsevec</code> embeddings and HNSW vector search</td>
 </tr>
 <tr>
 <td><code>pg_trgm</code></td>
@@ -9114,207 +9299,147 @@
 </table>
 <hr />
 <h2 id="setup-process">Setup Process<a class="headerlink" href="#setup-process" title="Permanent link">&para;</a></h2>
-<h3 id="1-verify-extensions">1. Verify Extensions<a class="headerlink" href="#1-verify-extensions" title="Permanent link">&para;</a></h3>
-<div class="language-ruby highlight"><pre><span></span><code><span id="__span-11-1"><a id="__codelineno-11-1" name="__codelineno-11-1" href="#__codelineno-11-1"></a><span class="c1"># Check pgvector</span>
-</span><span id="__span-11-2"><a id="__codelineno-11-2" name="__codelineno-11-2" href="#__codelineno-11-2"></a><span class="n">pgvector</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">conn</span><span class="o">.</span><span class="n">exec</span><span class="p">(</span><span class="s2">"SELECT extversion FROM pg_extension WHERE extname='vector'"</span><span class="p">)</span><span class="o">.</span><span class="n">first</span>
-</span><span id="__span-11-3"><a id="__codelineno-11-3" name="__codelineno-11-3" href="#__codelineno-11-3"></a><span class="c1"># =&gt; {"extversion"=&gt;"0.8.1"}</span>
-</span><span id="__span-11-4"><a id="__codelineno-11-4" name="__codelineno-11-4" href="#__codelineno-11-4"></a>
-</span><span id="__span-11-5"><a id="__codelineno-11-5" name="__codelineno-11-5" href="#__codelineno-11-5"></a><span class="c1"># Check pg_trgm</span>
-</span><span id="__span-11-6"><a id="__codelineno-11-6" name="__codelineno-11-6" href="#__codelineno-11-6"></a><span class="n">pg_trgm</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">conn</span><span class="o">.</span><span class="n">exec</span><span class="p">(</span><span class="s2">"SELECT extversion FROM pg_extension WHERE extname='pg_trgm'"</span><span class="p">)</span><span class="o">.</span><span class="n">first</span>
-</span><span id="__span-11-7"><a id="__codelineno-11-7" name="__codelineno-11-7" href="#__codelineno-11-7"></a><span class="c1"># =&gt; {"extversion"=&gt;"1.6"}</span>
-</span></code></pre></div>
-<h3 id="2-run-schema">2. Run Schema<a class="headerlink" href="#2-run-schema" title="Permanent link">&para;</a></h3>
-<p>Reads and executes <code>sql/schema.sql</code> from the repository:</p>
-<ul>
-<li>Creates tables</li>
-<li>Creates indexes</li>
-<li>Creates views</li>
-<li>Sets up constraints</li>
-</ul>
-<p>Note: <code>CREATE EXTENSION</code> lines are filtered out (extensions must be pre-installed).</p>
-<h3 id="3-setup-hypertables">3. Setup Hypertables<a class="headerlink" href="#3-setup-hypertables" title="Permanent link">&para;</a></h3>
-<p>Converts tables to hypertables:</p>
-<div class="language-ruby highlight"><pre><span></span><code><span id="__span-12-1"><a id="__codelineno-12-1" name="__codelineno-12-1" href="#__codelineno-12-1"></a><span class="c1"># operations_log</span>
-</span><span id="__span-12-2"><a id="__codelineno-12-2" name="__codelineno-12-2" href="#__codelineno-12-2"></a><span class="n">conn</span><span class="o">.</span><span class="n">exec</span><span class="p">(</span><span class="s2">"SELECT create_hypertable('operations_log', 'timestamp', if_not_exists =&gt; TRUE, migrate_data =&gt; TRUE)"</span><span class="p">)</span>
-</span><span id="__span-12-3"><a id="__codelineno-12-3" name="__codelineno-12-3" href="#__codelineno-12-3"></a>
-</span><span id="__span-12-4"><a id="__codelineno-12-4" name="__codelineno-12-4" href="#__codelineno-12-4"></a><span class="c1"># nodes (with compression)</span>
-</span><span id="__span-12-5"><a id="__codelineno-12-5" name="__codelineno-12-5" href="#__codelineno-12-5"></a><span class="n">conn</span><span class="o">.</span><span class="n">exec</span><span class="p">(</span><span class="s2">"SELECT create_hypertable('nodes', 'created_at', if_not_exists =&gt; TRUE, migrate_data =&gt; TRUE)"</span><span class="p">)</span>
-</span><span id="__span-12-6"><a id="__codelineno-12-6" name="__codelineno-12-6" href="#__codelineno-12-6"></a><span class="n">conn</span><span class="o">.</span><span class="n">exec</span><span class="p">(</span><span class="s2">"ALTER TABLE nodes SET (timescaledb.compress, timescaledb.compress_segmentby = 'robot_id,type')"</span><span class="p">)</span>
-</span><span id="__span-12-7"><a id="__codelineno-12-7" name="__codelineno-12-7" href="#__codelineno-12-7"></a><span class="n">conn</span><span class="o">.</span><span class="n">exec</span><span class="p">(</span><span class="s2">"SELECT add_compression_policy('nodes', INTERVAL '30 days', if_not_exists =&gt; TRUE)"</span><span class="p">)</span>
-</span></code></pre></div>
+<h3 id="1-connect">1. Connect<a class="headerlink" href="#1-connect" title="Permanent link">&para;</a></h3>
+<p><code>setup</code> opens the process-wide Sequel connection from the HTM configuration without loading the models.</p>
+<h3 id="2-run-migrations">2. Run Migrations<a class="headerlink" href="#2-run-migrations" title="Permanent link">&para;</a></h3>
+<p>Each file in <code>db/migrate/</code> (<code>00001_enable_extensions.rb</code>, <code>00002_create_robots.rb</code>, ...) defines an <code>HTM::Migration</code> subclass. A migration whose version (the number before the first <code>_</code>) is not in <code>schema_migrations</code> is run with <code>#up</code>, then recorded. The migrations create the extensions, tables, indexes, triggers and views.</p>
+<h3 id="3-load-models">3. Load Models<a class="headerlink" href="#3-load-models" title="Permanent link">&para;</a></h3>
+<p><code>HTM::SequelConfig.ensure_models_loaded!</code> loads <code>HTM::Models::*</code> now that their tables exist.</p>
+<p><code>db/schema.sql</code> is a <code>pg_dump</code> of the result (<code>htm db schema_dump</code>); <code>htm db schema_load</code> loads it with <code>psql</code> instead of running the migrations.</p>
 <hr />
 <h2 id="environment-configuration">Environment Configuration<a class="headerlink" href="#environment-configuration" title="Permanent link">&para;</a></h2>
 <h3 id="local-postgresql-macos">Local PostgreSQL (macOS)<a class="headerlink" href="#local-postgresql-macos" title="Permanent link">&para;</a></h3>
-<div class="language-bash highlight"><pre><span></span><code><span id="__span-13-1"><a id="__codelineno-13-1" name="__codelineno-13-1" href="#__codelineno-13-1"></a><span class="nb">export</span><span class="w"> </span><span class="nv">HTM_DATABASE__URL</span><span class="o">=</span><span class="s1">'postgresql://localhost/htm_development'</span>
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-11-1"><a id="__codelineno-11-1" name="__codelineno-11-1" href="#__codelineno-11-1"></a><span class="nb">export</span><span class="w"> </span><span class="nv">HTM_DATABASE__URL</span><span class="o">=</span><span class="s1">'postgresql://localhost/htm_development'</span>
 </span></code></pre></div>
 <h3 id="local-postgresql-with-auth">Local PostgreSQL (with auth)<a class="headerlink" href="#local-postgresql-with-auth" title="Permanent link">&para;</a></h3>
-<div class="language-bash highlight"><pre><span></span><code><span id="__span-14-1"><a id="__codelineno-14-1" name="__codelineno-14-1" href="#__codelineno-14-1"></a><span class="nb">export</span><span class="w"> </span><span class="nv">HTM_DATABASE__URL</span><span class="o">=</span><span class="s1">'postgresql://user:pass@localhost:5432/htm_development'</span>
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-12-1"><a id="__codelineno-12-1" name="__codelineno-12-1" href="#__codelineno-12-1"></a><span class="nb">export</span><span class="w"> </span><span class="nv">HTM_DATABASE__URL</span><span class="o">=</span><span class="s1">'postgresql://user:pass@localhost:5432/htm_development'</span>
 </span></code></pre></div>
 <h3 id="remote-postgresql-with-ssl">Remote PostgreSQL (with SSL)<a class="headerlink" href="#remote-postgresql-with-ssl" title="Permanent link">&para;</a></h3>
-<div class="language-bash highlight"><pre><span></span><code><span id="__span-15-1"><a id="__codelineno-15-1" name="__codelineno-15-1" href="#__codelineno-15-1"></a><span class="nb">export</span><span class="w"> </span><span class="nv">HTM_DATABASE__URL</span><span class="o">=</span><span class="s1">'postgresql://user:pass@db.example.com:5432/htm_production?sslmode=require'</span>
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-13-1"><a id="__codelineno-13-1" name="__codelineno-13-1" href="#__codelineno-13-1"></a><span class="nb">export</span><span class="w"> </span><span class="nv">HTM_DATABASE__URL</span><span class="o">=</span><span class="s1">'postgresql://user:pass@db.example.com:5432/htm_production?sslmode=require'</span>
 </span></code></pre></div>
 <h3 id="docker-postgresql">Docker PostgreSQL<a class="headerlink" href="#docker-postgresql" title="Permanent link">&para;</a></h3>
-<div class="language-bash highlight"><pre><span></span><code><span id="__span-16-1"><a id="__codelineno-16-1" name="__codelineno-16-1" href="#__codelineno-16-1"></a><span class="nb">export</span><span class="w"> </span><span class="nv">HTM_DATABASE__URL</span><span class="o">=</span><span class="s1">'postgresql://postgres:postgres@localhost:5432/htm'</span>
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-14-1"><a id="__codelineno-14-1" name="__codelineno-14-1" href="#__codelineno-14-1"></a><span class="nb">export</span><span class="w"> </span><span class="nv">HTM_DATABASE__URL</span><span class="o">=</span><span class="s1">'postgresql://postgres:postgres@localhost:5432/htm_development'</span>
 </span></code></pre></div>
 <hr />
 <h2 id="usage-examples">Usage Examples<a class="headerlink" href="#usage-examples" title="Permanent link">&para;</a></h2>
 <h3 id="initial-setup">Initial Setup<a class="headerlink" href="#initial-setup" title="Permanent link">&para;</a></h3>
-<div class="language-ruby highlight"><pre><span></span><code><span id="__span-17-1"><a id="__codelineno-17-1" name="__codelineno-17-1" href="#__codelineno-17-1"></a><span class="c1"># First time setup</span>
-</span><span id="__span-17-2"><a id="__codelineno-17-2" name="__codelineno-17-2" href="#__codelineno-17-2"></a><span class="nb">require</span><span class="w"> </span><span class="s1">'htm'</span>
-</span><span id="__span-17-3"><a id="__codelineno-17-3" name="__codelineno-17-3" href="#__codelineno-17-3"></a>
-</span><span id="__span-17-4"><a id="__codelineno-17-4" name="__codelineno-17-4" href="#__codelineno-17-4"></a><span class="no">HTM</span><span class="o">::</span><span class="no">Database</span><span class="o">.</span><span class="n">setup</span>
-</span><span id="__span-17-5"><a id="__codelineno-17-5" name="__codelineno-17-5" href="#__codelineno-17-5"></a><span class="c1"># Creates all tables, indexes, hypertables</span>
-</span><span id="__span-17-6"><a id="__codelineno-17-6" name="__codelineno-17-6" href="#__codelineno-17-6"></a>
-</span><span id="__span-17-7"><a id="__codelineno-17-7" name="__codelineno-17-7" href="#__codelineno-17-7"></a><span class="c1"># Verify</span>
-</span><span id="__span-17-8"><a id="__codelineno-17-8" name="__codelineno-17-8" href="#__codelineno-17-8"></a><span class="n">config</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="no">HTM</span><span class="o">::</span><span class="no">Database</span><span class="o">.</span><span class="n">default_config</span>
-</span><span id="__span-17-9"><a id="__codelineno-17-9" name="__codelineno-17-9" href="#__codelineno-17-9"></a><span class="n">conn</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="no">PG</span><span class="o">.</span><span class="n">connect</span><span class="p">(</span><span class="n">config</span><span class="p">)</span>
-</span><span id="__span-17-10"><a id="__codelineno-17-10" name="__codelineno-17-10" href="#__codelineno-17-10"></a><span class="n">result</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">conn</span><span class="o">.</span><span class="n">exec</span><span class="p">(</span><span class="s2">"SELECT COUNT(*) FROM nodes"</span><span class="p">)</span>
-</span><span id="__span-17-11"><a id="__codelineno-17-11" name="__codelineno-17-11" href="#__codelineno-17-11"></a><span class="n">conn</span><span class="o">.</span><span class="n">close</span>
+<div class="language-ruby highlight"><pre><span></span><code><span id="__span-15-1"><a id="__codelineno-15-1" name="__codelineno-15-1" href="#__codelineno-15-1"></a><span class="c1"># First time setup</span>
+</span><span id="__span-15-2"><a id="__codelineno-15-2" name="__codelineno-15-2" href="#__codelineno-15-2"></a><span class="nb">require</span><span class="w"> </span><span class="s1">'htm'</span>
+</span><span id="__span-15-3"><a id="__codelineno-15-3" name="__codelineno-15-3" href="#__codelineno-15-3"></a>
+</span><span id="__span-15-4"><a id="__codelineno-15-4" name="__codelineno-15-4" href="#__codelineno-15-4"></a><span class="no">HTM</span><span class="o">::</span><span class="no">Database</span><span class="o">.</span><span class="n">setup</span>
+</span><span id="__span-15-5"><a id="__codelineno-15-5" name="__codelineno-15-5" href="#__codelineno-15-5"></a><span class="c1"># Runs every migration: extensions, tables, indexes, views</span>
+</span><span id="__span-15-6"><a id="__codelineno-15-6" name="__codelineno-15-6" href="#__codelineno-15-6"></a>
+</span><span id="__span-15-7"><a id="__codelineno-15-7" name="__codelineno-15-7" href="#__codelineno-15-7"></a><span class="c1"># Verify</span>
+</span><span id="__span-15-8"><a id="__codelineno-15-8" name="__codelineno-15-8" href="#__codelineno-15-8"></a><span class="no">HTM</span><span class="o">.</span><span class="n">db</span><span class="o">[</span><span class="ss">:nodes</span><span class="o">].</span><span class="n">count</span>
 </span></code></pre></div>
 <h3 id="configuration-management">Configuration Management<a class="headerlink" href="#configuration-management" title="Permanent link">&para;</a></h3>
-<div class="language-ruby highlight"><pre><span></span><code><span id="__span-18-1"><a id="__codelineno-18-1" name="__codelineno-18-1" href="#__codelineno-18-1"></a><span class="c1"># Get current config</span>
-</span><span id="__span-18-2"><a id="__codelineno-18-2" name="__codelineno-18-2" href="#__codelineno-18-2"></a><span class="n">config</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="no">HTM</span><span class="o">::</span><span class="no">Database</span><span class="o">.</span><span class="n">default_config</span>
-</span><span id="__span-18-3"><a id="__codelineno-18-3" name="__codelineno-18-3" href="#__codelineno-18-3"></a>
-</span><span id="__span-18-4"><a id="__codelineno-18-4" name="__codelineno-18-4" href="#__codelineno-18-4"></a><span class="k">if</span><span class="w"> </span><span class="n">config</span>
-</span><span id="__span-18-5"><a id="__codelineno-18-5" name="__codelineno-18-5" href="#__codelineno-18-5"></a><span class="w">  </span><span class="nb">puts</span><span class="w"> </span><span class="s2">"Database: </span><span class="si">#{</span><span class="n">config</span><span class="o">[</span><span class="ss">:dbname</span><span class="o">]</span><span class="si">}</span><span class="s2">"</span>
-</span><span id="__span-18-6"><a id="__codelineno-18-6" name="__codelineno-18-6" href="#__codelineno-18-6"></a><span class="w">  </span><span class="nb">puts</span><span class="w"> </span><span class="s2">"Host: </span><span class="si">#{</span><span class="n">config</span><span class="o">[</span><span class="ss">:host</span><span class="o">]</span><span class="si">}</span><span class="s2">"</span>
-</span><span id="__span-18-7"><a id="__codelineno-18-7" name="__codelineno-18-7" href="#__codelineno-18-7"></a><span class="w">  </span><span class="nb">puts</span><span class="w"> </span><span class="s2">"Port: </span><span class="si">#{</span><span class="n">config</span><span class="o">[</span><span class="ss">:port</span><span class="o">]</span><span class="si">}</span><span class="s2">"</span>
-</span><span id="__span-18-8"><a id="__codelineno-18-8" name="__codelineno-18-8" href="#__codelineno-18-8"></a><span class="k">else</span>
-</span><span id="__span-18-9"><a id="__codelineno-18-9" name="__codelineno-18-9" href="#__codelineno-18-9"></a><span class="w">  </span><span class="nb">puts</span><span class="w"> </span><span class="s2">"No database configuration found"</span>
-</span><span id="__span-18-10"><a id="__codelineno-18-10" name="__codelineno-18-10" href="#__codelineno-18-10"></a><span class="w">  </span><span class="nb">puts</span><span class="w"> </span><span class="s2">"Please set HTM_DATABASE__URL or HTM_DATABASE__NAME environment variables"</span>
-</span><span id="__span-18-11"><a id="__codelineno-18-11" name="__codelineno-18-11" href="#__codelineno-18-11"></a><span class="k">end</span>
-</span><span id="__span-18-12"><a id="__codelineno-18-12" name="__codelineno-18-12" href="#__codelineno-18-12"></a>
-</span><span id="__span-18-13"><a id="__codelineno-18-13" name="__codelineno-18-13" href="#__codelineno-18-13"></a><span class="c1"># Test connection</span>
-</span><span id="__span-18-14"><a id="__codelineno-18-14" name="__codelineno-18-14" href="#__codelineno-18-14"></a><span class="k">begin</span>
-</span><span id="__span-18-15"><a id="__codelineno-18-15" name="__codelineno-18-15" href="#__codelineno-18-15"></a><span class="w">  </span><span class="n">conn</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="no">PG</span><span class="o">.</span><span class="n">connect</span><span class="p">(</span><span class="n">config</span><span class="p">)</span>
-</span><span id="__span-18-16"><a id="__codelineno-18-16" name="__codelineno-18-16" href="#__codelineno-18-16"></a><span class="w">  </span><span class="n">version</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">conn</span><span class="o">.</span><span class="n">exec</span><span class="p">(</span><span class="s2">"SELECT version()"</span><span class="p">)</span><span class="o">.</span><span class="n">first</span><span class="o">[</span><span class="s1">'version'</span><span class="o">]</span>
-</span><span id="__span-18-17"><a id="__codelineno-18-17" name="__codelineno-18-17" href="#__codelineno-18-17"></a><span class="w">  </span><span class="nb">puts</span><span class="w"> </span><span class="s2">"Connected: </span><span class="si">#{</span><span class="n">version</span><span class="si">}</span><span class="s2">"</span>
-</span><span id="__span-18-18"><a id="__codelineno-18-18" name="__codelineno-18-18" href="#__codelineno-18-18"></a><span class="w">  </span><span class="n">conn</span><span class="o">.</span><span class="n">close</span>
-</span><span id="__span-18-19"><a id="__codelineno-18-19" name="__codelineno-18-19" href="#__codelineno-18-19"></a><span class="k">rescue</span><span class="w"> </span><span class="no">PG</span><span class="o">::</span><span class="no">Error</span><span class="w"> </span><span class="o">=&gt;</span><span class="w"> </span><span class="n">e</span>
-</span><span id="__span-18-20"><a id="__codelineno-18-20" name="__codelineno-18-20" href="#__codelineno-18-20"></a><span class="w">  </span><span class="nb">puts</span><span class="w"> </span><span class="s2">"Connection failed: </span><span class="si">#{</span><span class="n">e</span><span class="o">.</span><span class="n">message</span><span class="si">}</span><span class="s2">"</span>
-</span><span id="__span-18-21"><a id="__codelineno-18-21" name="__codelineno-18-21" href="#__codelineno-18-21"></a><span class="k">end</span>
+<div class="language-ruby highlight"><pre><span></span><code><span id="__span-16-1"><a id="__codelineno-16-1" name="__codelineno-16-1" href="#__codelineno-16-1"></a><span class="c1"># Get current config</span>
+</span><span id="__span-16-2"><a id="__codelineno-16-2" name="__codelineno-16-2" href="#__codelineno-16-2"></a><span class="n">config</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="no">HTM</span><span class="o">::</span><span class="no">Database</span><span class="o">.</span><span class="n">default_config</span>
+</span><span id="__span-16-3"><a id="__codelineno-16-3" name="__codelineno-16-3" href="#__codelineno-16-3"></a>
+</span><span id="__span-16-4"><a id="__codelineno-16-4" name="__codelineno-16-4" href="#__codelineno-16-4"></a><span class="k">if</span><span class="w"> </span><span class="n">config</span>
+</span><span id="__span-16-5"><a id="__codelineno-16-5" name="__codelineno-16-5" href="#__codelineno-16-5"></a><span class="w">  </span><span class="nb">puts</span><span class="w"> </span><span class="s2">"Database: </span><span class="si">#{</span><span class="n">config</span><span class="o">[</span><span class="ss">:dbname</span><span class="o">]</span><span class="si">}</span><span class="s2">"</span>
+</span><span id="__span-16-6"><a id="__codelineno-16-6" name="__codelineno-16-6" href="#__codelineno-16-6"></a><span class="w">  </span><span class="nb">puts</span><span class="w"> </span><span class="s2">"Host: </span><span class="si">#{</span><span class="n">config</span><span class="o">[</span><span class="ss">:host</span><span class="o">]</span><span class="si">}</span><span class="s2">"</span>
+</span><span id="__span-16-7"><a id="__codelineno-16-7" name="__codelineno-16-7" href="#__codelineno-16-7"></a><span class="w">  </span><span class="nb">puts</span><span class="w"> </span><span class="s2">"Port: </span><span class="si">#{</span><span class="n">config</span><span class="o">[</span><span class="ss">:port</span><span class="o">]</span><span class="si">}</span><span class="s2">"</span>
+</span><span id="__span-16-8"><a id="__codelineno-16-8" name="__codelineno-16-8" href="#__codelineno-16-8"></a><span class="k">else</span>
+</span><span id="__span-16-9"><a id="__codelineno-16-9" name="__codelineno-16-9" href="#__codelineno-16-9"></a><span class="w">  </span><span class="nb">puts</span><span class="w"> </span><span class="s2">"No database configuration found"</span>
+</span><span id="__span-16-10"><a id="__codelineno-16-10" name="__codelineno-16-10" href="#__codelineno-16-10"></a><span class="w">  </span><span class="nb">puts</span><span class="w"> </span><span class="s2">"Please set HTM_DATABASE__URL or HTM_DATABASE__NAME environment variables"</span>
+</span><span id="__span-16-11"><a id="__codelineno-16-11" name="__codelineno-16-11" href="#__codelineno-16-11"></a><span class="k">end</span>
+</span><span id="__span-16-12"><a id="__codelineno-16-12" name="__codelineno-16-12" href="#__codelineno-16-12"></a>
+</span><span id="__span-16-13"><a id="__codelineno-16-13" name="__codelineno-16-13" href="#__codelineno-16-13"></a><span class="c1"># Test connection</span>
+</span><span id="__span-16-14"><a id="__codelineno-16-14" name="__codelineno-16-14" href="#__codelineno-16-14"></a><span class="k">begin</span>
+</span><span id="__span-16-15"><a id="__codelineno-16-15" name="__codelineno-16-15" href="#__codelineno-16-15"></a><span class="w">  </span><span class="nb">puts</span><span class="w"> </span><span class="s2">"Connected: </span><span class="si">#{</span><span class="no">HTM</span><span class="o">.</span><span class="n">db</span><span class="o">.</span><span class="n">fetch</span><span class="p">(</span><span class="s1">'SELECT version()'</span><span class="p">)</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="ss">:version</span><span class="p">)</span><span class="si">}</span><span class="s2">"</span>
+</span><span id="__span-16-16"><a id="__codelineno-16-16" name="__codelineno-16-16" href="#__codelineno-16-16"></a><span class="k">rescue</span><span class="w"> </span><span class="no">Sequel</span><span class="o">::</span><span class="no">DatabaseConnectionError</span><span class="w"> </span><span class="o">=&gt;</span><span class="w"> </span><span class="n">e</span>
+</span><span id="__span-16-17"><a id="__codelineno-16-17" name="__codelineno-16-17" href="#__codelineno-16-17"></a><span class="w">  </span><span class="nb">puts</span><span class="w"> </span><span class="s2">"Connection failed: </span><span class="si">#{</span><span class="n">e</span><span class="o">.</span><span class="n">message</span><span class="si">}</span><span class="s2">"</span>
+</span><span id="__span-16-18"><a id="__codelineno-16-18" name="__codelineno-16-18" href="#__codelineno-16-18"></a><span class="k">end</span>
 </span></code></pre></div>
 <h3 id="schema-migration">Schema Migration<a class="headerlink" href="#schema-migration" title="Permanent link">&para;</a></h3>
-<div class="language-ruby highlight"><pre><span></span><code><span id="__span-19-1"><a id="__codelineno-19-1" name="__codelineno-19-1" href="#__codelineno-19-1"></a><span class="c1"># Check if schema exists</span>
-</span><span id="__span-19-2"><a id="__codelineno-19-2" name="__codelineno-19-2" href="#__codelineno-19-2"></a><span class="n">config</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="no">HTM</span><span class="o">::</span><span class="no">Database</span><span class="o">.</span><span class="n">default_config</span>
-</span><span id="__span-19-3"><a id="__codelineno-19-3" name="__codelineno-19-3" href="#__codelineno-19-3"></a><span class="n">conn</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="no">PG</span><span class="o">.</span><span class="n">connect</span><span class="p">(</span><span class="n">config</span><span class="p">)</span>
-</span><span id="__span-19-4"><a id="__codelineno-19-4" name="__codelineno-19-4" href="#__codelineno-19-4"></a>
-</span><span id="__span-19-5"><a id="__codelineno-19-5" name="__codelineno-19-5" href="#__codelineno-19-5"></a><span class="n">tables</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">conn</span><span class="o">.</span><span class="n">exec</span><span class="p">(</span><span class="o">&lt;&lt;~</span><span class="dl">SQL</span><span class="p">)</span><span class="o">.</span><span class="n">to_a</span>
-</span><span id="__span-19-6"><a id="__codelineno-19-6" name="__codelineno-19-6" href="#__codelineno-19-6"></a><span class="sh">  SELECT table_name</span>
-</span><span id="__span-19-7"><a id="__codelineno-19-7" name="__codelineno-19-7" href="#__codelineno-19-7"></a><span class="sh">  FROM information_schema.tables</span>
-</span><span id="__span-19-8"><a id="__codelineno-19-8" name="__codelineno-19-8" href="#__codelineno-19-8"></a><span class="sh">  WHERE table_schema = 'public'</span>
-</span><span id="__span-19-9"><a id="__codelineno-19-9" name="__codelineno-19-9" href="#__codelineno-19-9"></a><span class="sh">  AND table_name IN ('nodes', 'robots', 'relationships', 'tags', 'operations_log')</span>
-</span><span id="__span-19-10"><a id="__codelineno-19-10" name="__codelineno-19-10" href="#__codelineno-19-10"></a><span class="dl">SQL</span>
-</span><span id="__span-19-11"><a id="__codelineno-19-11" name="__codelineno-19-11" href="#__codelineno-19-11"></a>
-</span><span id="__span-19-12"><a id="__codelineno-19-12" name="__codelineno-19-12" href="#__codelineno-19-12"></a><span class="k">if</span><span class="w"> </span><span class="n">tables</span><span class="o">.</span><span class="n">empty?</span>
-</span><span id="__span-19-13"><a id="__codelineno-19-13" name="__codelineno-19-13" href="#__codelineno-19-13"></a><span class="w">  </span><span class="nb">puts</span><span class="w"> </span><span class="s2">"Schema not found, running setup..."</span>
-</span><span id="__span-19-14"><a id="__codelineno-19-14" name="__codelineno-19-14" href="#__codelineno-19-14"></a><span class="w">  </span><span class="no">HTM</span><span class="o">::</span><span class="no">Database</span><span class="o">.</span><span class="n">setup</span>
-</span><span id="__span-19-15"><a id="__codelineno-19-15" name="__codelineno-19-15" href="#__codelineno-19-15"></a><span class="k">else</span>
-</span><span id="__span-19-16"><a id="__codelineno-19-16" name="__codelineno-19-16" href="#__codelineno-19-16"></a><span class="w">  </span><span class="nb">puts</span><span class="w"> </span><span class="s2">"Schema already exists:"</span>
-</span><span id="__span-19-17"><a id="__codelineno-19-17" name="__codelineno-19-17" href="#__codelineno-19-17"></a><span class="w">  </span><span class="n">tables</span><span class="o">.</span><span class="n">each</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="o">|</span><span class="n">t</span><span class="o">|</span><span class="w"> </span><span class="nb">puts</span><span class="w"> </span><span class="s2">"  - </span><span class="si">#{</span><span class="n">t</span><span class="o">[</span><span class="s1">'table_name'</span><span class="o">]</span><span class="si">}</span><span class="s2">"</span><span class="w"> </span><span class="p">}</span>
-</span><span id="__span-19-18"><a id="__codelineno-19-18" name="__codelineno-19-18" href="#__codelineno-19-18"></a><span class="k">end</span>
-</span><span id="__span-19-19"><a id="__codelineno-19-19" name="__codelineno-19-19" href="#__codelineno-19-19"></a>
-</span><span id="__span-19-20"><a id="__codelineno-19-20" name="__codelineno-19-20" href="#__codelineno-19-20"></a><span class="n">conn</span><span class="o">.</span><span class="n">close</span>
-</span></code></pre></div>
-<h3 id="custom-database">Custom Database<a class="headerlink" href="#custom-database" title="Permanent link">&para;</a></h3>
-<div class="language-ruby highlight"><pre><span></span><code><span id="__span-20-1"><a id="__codelineno-20-1" name="__codelineno-20-1" href="#__codelineno-20-1"></a><span class="c1"># Use non-standard database</span>
-</span><span id="__span-20-2"><a id="__codelineno-20-2" name="__codelineno-20-2" href="#__codelineno-20-2"></a><span class="n">custom_url</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s1">'postgresql://app:secret@db.example.com:5432/production'</span>
-</span><span id="__span-20-3"><a id="__codelineno-20-3" name="__codelineno-20-3" href="#__codelineno-20-3"></a>
-</span><span id="__span-20-4"><a id="__codelineno-20-4" name="__codelineno-20-4" href="#__codelineno-20-4"></a><span class="no">HTM</span><span class="o">::</span><span class="no">Database</span><span class="o">.</span><span class="n">setup</span><span class="p">(</span><span class="n">custom_url</span><span class="p">)</span>
-</span><span id="__span-20-5"><a id="__codelineno-20-5" name="__codelineno-20-5" href="#__codelineno-20-5"></a>
-</span><span id="__span-20-6"><a id="__codelineno-20-6" name="__codelineno-20-6" href="#__codelineno-20-6"></a><span class="c1"># Use with HTM</span>
-</span><span id="__span-20-7"><a id="__codelineno-20-7" name="__codelineno-20-7" href="#__codelineno-20-7"></a><span class="n">config</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="no">HTM</span><span class="o">::</span><span class="no">Database</span><span class="o">.</span><span class="n">parse_connection_url</span><span class="p">(</span><span class="n">custom_url</span><span class="p">)</span>
-</span><span id="__span-20-8"><a id="__codelineno-20-8" name="__codelineno-20-8" href="#__codelineno-20-8"></a><span class="n">htm</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="no">HTM</span><span class="o">.</span><span class="n">new</span><span class="p">(</span><span class="ss">db_config</span><span class="p">:</span><span class="w"> </span><span class="n">config</span><span class="p">)</span>
+<div class="language-ruby highlight"><pre><span></span><code><span id="__span-17-1"><a id="__codelineno-17-1" name="__codelineno-17-1" href="#__codelineno-17-1"></a><span class="c1"># Show what has run</span>
+</span><span id="__span-17-2"><a id="__codelineno-17-2" name="__codelineno-17-2" href="#__codelineno-17-2"></a><span class="no">HTM</span><span class="o">::</span><span class="no">Database</span><span class="o">.</span><span class="n">migration_status</span>
+</span><span id="__span-17-3"><a id="__codelineno-17-3" name="__codelineno-17-3" href="#__codelineno-17-3"></a>
+</span><span id="__span-17-4"><a id="__codelineno-17-4" name="__codelineno-17-4" href="#__codelineno-17-4"></a><span class="c1"># Run whatever is pending</span>
+</span><span id="__span-17-5"><a id="__codelineno-17-5" name="__codelineno-17-5" href="#__codelineno-17-5"></a><span class="no">HTM</span><span class="o">::</span><span class="no">Database</span><span class="o">.</span><span class="n">migrate</span>
+</span><span id="__span-17-6"><a id="__codelineno-17-6" name="__codelineno-17-6" href="#__codelineno-17-6"></a>
+</span><span id="__span-17-7"><a id="__codelineno-17-7" name="__codelineno-17-7" href="#__codelineno-17-7"></a><span class="c1"># Which HTM tables exist</span>
+</span><span id="__span-17-8"><a id="__codelineno-17-8" name="__codelineno-17-8" href="#__codelineno-17-8"></a><span class="n">existing</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="no">HTM</span><span class="o">::</span><span class="no">Database</span><span class="o">::</span><span class="no">TABLES</span><span class="o">.</span><span class="n">select</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="no">HTM</span><span class="o">.</span><span class="n">db</span><span class="o">.</span><span class="n">table_exists?</span><span class="p">(</span><span class="n">it</span><span class="o">.</span><span class="n">to_sym</span><span class="p">)</span><span class="w"> </span><span class="p">}</span>
 </span></code></pre></div>
 <hr />
 <h2 id="troubleshooting">Troubleshooting<a class="headerlink" href="#troubleshooting" title="Permanent link">&para;</a></h2>
 <h3 id="extensions-not-available">Extensions Not Available<a class="headerlink" href="#extensions-not-available" title="Permanent link">&para;</a></h3>
-<div class="language-text highlight"><pre><span></span><code><span id="__span-21-1"><a id="__codelineno-21-1" name="__codelineno-21-1" href="#__codelineno-21-1"></a>⚠ Warning: pgvector extension not found
+<div class="language-text highlight"><pre><span></span><code><span id="__span-18-1"><a id="__codelineno-18-1" name="__codelineno-18-1" href="#__codelineno-18-1"></a>Sequel::DatabaseError: PG::FeatureNotSupported: ERROR:  extension "vector" is not available
 </span></code></pre></div>
-<p><strong>Solution</strong>: Install required extensions:</p>
-<div class="language-bash highlight"><pre><span></span><code><span id="__span-22-1"><a id="__codelineno-22-1" name="__codelineno-22-1" href="#__codelineno-22-1"></a><span class="c1"># Ubuntu/Debian</span>
-</span><span id="__span-22-2"><a id="__codelineno-22-2" name="__codelineno-22-2" href="#__codelineno-22-2"></a>sudo<span class="w"> </span>apt<span class="w"> </span>install<span class="w"> </span>postgresql-17-pgvector
-</span><span id="__span-22-3"><a id="__codelineno-22-3" name="__codelineno-22-3" href="#__codelineno-22-3"></a>
-</span><span id="__span-22-4"><a id="__codelineno-22-4" name="__codelineno-22-4" href="#__codelineno-22-4"></a><span class="c1"># macOS with Homebrew</span>
-</span><span id="__span-22-5"><a id="__codelineno-22-5" name="__codelineno-22-5" href="#__codelineno-22-5"></a>brew<span class="w"> </span>install<span class="w"> </span>pgvector
-</span><span id="__span-22-6"><a id="__codelineno-22-6" name="__codelineno-22-6" href="#__codelineno-22-6"></a>
-</span><span id="__span-22-7"><a id="__codelineno-22-7" name="__codelineno-22-7" href="#__codelineno-22-7"></a><span class="c1"># Then enable in your database:</span>
-</span><span id="__span-22-8"><a id="__codelineno-22-8" name="__codelineno-22-8" href="#__codelineno-22-8"></a>psql<span class="w"> </span><span class="nv">$HTM_DATABASE__URL</span><span class="w"> </span>-c<span class="w"> </span><span class="s2">"CREATE EXTENSION IF NOT EXISTS vector;"</span>
-</span><span id="__span-22-9"><a id="__codelineno-22-9" name="__codelineno-22-9" href="#__codelineno-22-9"></a>psql<span class="w"> </span><span class="nv">$HTM_DATABASE__URL</span><span class="w"> </span>-c<span class="w"> </span><span class="s2">"CREATE EXTENSION IF NOT EXISTS pg_trgm;"</span>
+<p><strong>Solution</strong>: Install the extensions on the PostgreSQL server, then run <code>htm db setup</code> again:</p>
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-19-1"><a id="__codelineno-19-1" name="__codelineno-19-1" href="#__codelineno-19-1"></a><span class="c1"># Ubuntu/Debian</span>
+</span><span id="__span-19-2"><a id="__codelineno-19-2" name="__codelineno-19-2" href="#__codelineno-19-2"></a>sudo<span class="w"> </span>apt<span class="w"> </span>install<span class="w"> </span>postgresql-17-pgvector
+</span><span id="__span-19-3"><a id="__codelineno-19-3" name="__codelineno-19-3" href="#__codelineno-19-3"></a>
+</span><span id="__span-19-4"><a id="__codelineno-19-4" name="__codelineno-19-4" href="#__codelineno-19-4"></a><span class="c1"># macOS with Homebrew</span>
+</span><span id="__span-19-5"><a id="__codelineno-19-5" name="__codelineno-19-5" href="#__codelineno-19-5"></a>brew<span class="w"> </span>install<span class="w"> </span>pgvector
 </span></code></pre></div>
+<p><code>pg_trgm</code> ships with PostgreSQL.</p>
 <h3 id="connection-refused">Connection Refused<a class="headerlink" href="#connection-refused" title="Permanent link">&para;</a></h3>
-<div class="language-text highlight"><pre><span></span><code><span id="__span-23-1"><a id="__codelineno-23-1" name="__codelineno-23-1" href="#__codelineno-23-1"></a>PG::ConnectionBad: could not connect to server: Connection refused
+<div class="language-text highlight"><pre><span></span><code><span id="__span-20-1"><a id="__codelineno-20-1" name="__codelineno-20-1" href="#__codelineno-20-1"></a>Sequel::DatabaseConnectionError: PG::ConnectionBad: connection to server at "localhost", port 5432 failed: Connection refused
 </span></code></pre></div>
 <p><strong>Solution</strong>: Verify PostgreSQL is running and connection details:</p>
-<div class="language-bash highlight"><pre><span></span><code><span id="__span-24-1"><a id="__codelineno-24-1" name="__codelineno-24-1" href="#__codelineno-24-1"></a><span class="c1"># Check PostgreSQL status</span>
-</span><span id="__span-24-2"><a id="__codelineno-24-2" name="__codelineno-24-2" href="#__codelineno-24-2"></a>pg_isready<span class="w"> </span>-h<span class="w"> </span>localhost<span class="w"> </span>-p<span class="w"> </span><span class="m">5432</span>
-</span><span id="__span-24-3"><a id="__codelineno-24-3" name="__codelineno-24-3" href="#__codelineno-24-3"></a>
-</span><span id="__span-24-4"><a id="__codelineno-24-4" name="__codelineno-24-4" href="#__codelineno-24-4"></a><span class="c1"># Test connection</span>
-</span><span id="__span-24-5"><a id="__codelineno-24-5" name="__codelineno-24-5" href="#__codelineno-24-5"></a>psql<span class="w"> </span>-h<span class="w"> </span>localhost<span class="w"> </span>-U<span class="w"> </span>user<span class="w"> </span>-d<span class="w"> </span>dbname
-</span><span id="__span-24-6"><a id="__codelineno-24-6" name="__codelineno-24-6" href="#__codelineno-24-6"></a>
-</span><span id="__span-24-7"><a id="__codelineno-24-7" name="__codelineno-24-7" href="#__codelineno-24-7"></a><span class="c1"># Verify environment</span>
-</span><span id="__span-24-8"><a id="__codelineno-24-8" name="__codelineno-24-8" href="#__codelineno-24-8"></a><span class="nb">echo</span><span class="w"> </span><span class="nv">$HTM_DATABASE__URL</span>
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-21-1"><a id="__codelineno-21-1" name="__codelineno-21-1" href="#__codelineno-21-1"></a><span class="c1"># Check PostgreSQL status</span>
+</span><span id="__span-21-2"><a id="__codelineno-21-2" name="__codelineno-21-2" href="#__codelineno-21-2"></a>pg_isready<span class="w"> </span>-h<span class="w"> </span>localhost<span class="w"> </span>-p<span class="w"> </span><span class="m">5432</span>
+</span><span id="__span-21-3"><a id="__codelineno-21-3" name="__codelineno-21-3" href="#__codelineno-21-3"></a>
+</span><span id="__span-21-4"><a id="__codelineno-21-4" name="__codelineno-21-4" href="#__codelineno-21-4"></a><span class="c1"># Test connection</span>
+</span><span id="__span-21-5"><a id="__codelineno-21-5" name="__codelineno-21-5" href="#__codelineno-21-5"></a>psql<span class="w"> </span>-h<span class="w"> </span>localhost<span class="w"> </span>-U<span class="w"> </span>user<span class="w"> </span>-d<span class="w"> </span>dbname
+</span><span id="__span-21-6"><a id="__codelineno-21-6" name="__codelineno-21-6" href="#__codelineno-21-6"></a>
+</span><span id="__span-21-7"><a id="__codelineno-21-7" name="__codelineno-21-7" href="#__codelineno-21-7"></a><span class="c1"># Verify environment</span>
+</span><span id="__span-21-8"><a id="__codelineno-21-8" name="__codelineno-21-8" href="#__codelineno-21-8"></a><span class="nb">echo</span><span class="w"> </span><span class="nv">$HTM_DATABASE__URL</span>
+</span><span id="__span-21-9"><a id="__codelineno-21-9" name="__codelineno-21-9" href="#__codelineno-21-9"></a>
+</span><span id="__span-21-10"><a id="__codelineno-21-10" name="__codelineno-21-10" href="#__codelineno-21-10"></a><span class="c1"># Or let HTM check it</span>
+</span><span id="__span-21-11"><a id="__codelineno-21-11" name="__codelineno-21-11" href="#__codelineno-21-11"></a>htm<span class="w"> </span>db<span class="w"> </span>verify
 </span></code></pre></div>
 <h3 id="permission-denied">Permission Denied<a class="headerlink" href="#permission-denied" title="Permanent link">&para;</a></h3>
-<div class="language-text highlight"><pre><span></span><code><span id="__span-25-1"><a id="__codelineno-25-1" name="__codelineno-25-1" href="#__codelineno-25-1"></a>PG::InsufficientPrivilege: ERROR:  permission denied for schema public
+<div class="language-text highlight"><pre><span></span><code><span id="__span-22-1"><a id="__codelineno-22-1" name="__codelineno-22-1" href="#__codelineno-22-1"></a>PG::InsufficientPrivilege: ERROR:  permission denied for schema public
 </span></code></pre></div>
 <p><strong>Solution</strong>: Grant necessary permissions:</p>
-<div class="language-sql highlight"><pre><span></span><code><span id="__span-26-1"><a id="__codelineno-26-1" name="__codelineno-26-1" href="#__codelineno-26-1"></a><span class="k">GRANT</span><span class="w"> </span><span class="k">ALL</span><span class="w"> </span><span class="k">ON</span><span class="w"> </span><span class="k">SCHEMA</span><span class="w"> </span><span class="k">public</span><span class="w"> </span><span class="k">TO</span><span class="w"> </span><span class="n">your_user</span><span class="p">;</span>
-</span><span id="__span-26-2"><a id="__codelineno-26-2" name="__codelineno-26-2" href="#__codelineno-26-2"></a><span class="k">GRANT</span><span class="w"> </span><span class="k">ALL</span><span class="w"> </span><span class="k">ON</span><span class="w"> </span><span class="k">ALL</span><span class="w"> </span><span class="n">TABLES</span><span class="w"> </span><span class="k">IN</span><span class="w"> </span><span class="k">SCHEMA</span><span class="w"> </span><span class="k">public</span><span class="w"> </span><span class="k">TO</span><span class="w"> </span><span class="n">your_user</span><span class="p">;</span>
+<div class="language-sql highlight"><pre><span></span><code><span id="__span-23-1"><a id="__codelineno-23-1" name="__codelineno-23-1" href="#__codelineno-23-1"></a><span class="k">GRANT</span><span class="w"> </span><span class="k">ALL</span><span class="w"> </span><span class="k">ON</span><span class="w"> </span><span class="k">SCHEMA</span><span class="w"> </span><span class="k">public</span><span class="w"> </span><span class="k">TO</span><span class="w"> </span><span class="n">your_user</span><span class="p">;</span>
+</span><span id="__span-23-2"><a id="__codelineno-23-2" name="__codelineno-23-2" href="#__codelineno-23-2"></a><span class="k">GRANT</span><span class="w"> </span><span class="k">ALL</span><span class="w"> </span><span class="k">ON</span><span class="w"> </span><span class="k">ALL</span><span class="w"> </span><span class="n">TABLES</span><span class="w"> </span><span class="k">IN</span><span class="w"> </span><span class="k">SCHEMA</span><span class="w"> </span><span class="k">public</span><span class="w"> </span><span class="k">TO</span><span class="w"> </span><span class="n">your_user</span><span class="p">;</span>
 </span></code></pre></div>
-<h3 id="hypertable-already-exists">Hypertable Already Exists<a class="headerlink" href="#hypertable-already-exists" title="Permanent link">&para;</a></h3>
-<div class="language-text highlight"><pre><span></span><code><span id="__span-27-1"><a id="__codelineno-27-1" name="__codelineno-27-1" href="#__codelineno-27-1"></a>Note: nodes hypertable: table "nodes" is already a hypertable
-</span></code></pre></div>
-<p>This is <strong>not an error</strong> - the schema setup is idempotent. Safe to ignore.</p>
 <hr />
 <h2 id="best-practices">Best Practices<a class="headerlink" href="#best-practices" title="Permanent link">&para;</a></h2>
 <h3 id="1-use-environment-variables">1. Use Environment Variables<a class="headerlink" href="#1-use-environment-variables" title="Permanent link">&para;</a></h3>
-<div class="language-ruby highlight"><pre><span></span><code><span id="__span-28-1"><a id="__codelineno-28-1" name="__codelineno-28-1" href="#__codelineno-28-1"></a><span class="c1"># Good: Use environment variables</span>
-</span><span id="__span-28-2"><a id="__codelineno-28-2" name="__codelineno-28-2" href="#__codelineno-28-2"></a><span class="no">HTM</span><span class="o">::</span><span class="no">Database</span><span class="o">.</span><span class="n">setup</span>
-</span><span id="__span-28-3"><a id="__codelineno-28-3" name="__codelineno-28-3" href="#__codelineno-28-3"></a>
-</span><span id="__span-28-4"><a id="__codelineno-28-4" name="__codelineno-28-4" href="#__codelineno-28-4"></a><span class="c1"># Avoid: Hardcoded credentials</span>
-</span><span id="__span-28-5"><a id="__codelineno-28-5" name="__codelineno-28-5" href="#__codelineno-28-5"></a><span class="no">HTM</span><span class="o">::</span><span class="no">Database</span><span class="o">.</span><span class="n">setup</span><span class="p">(</span><span class="s1">'postgresql://user:password@host/db'</span><span class="p">)</span>
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-24-1"><a id="__codelineno-24-1" name="__codelineno-24-1" href="#__codelineno-24-1"></a><span class="c1"># Good: configure the database in the environment</span>
+</span><span id="__span-24-2"><a id="__codelineno-24-2" name="__codelineno-24-2" href="#__codelineno-24-2"></a><span class="nb">export</span><span class="w"> </span><span class="nv">HTM_DATABASE__URL</span><span class="o">=</span><span class="s1">'postgresql://user:pass@localhost/htm_development'</span>
+</span><span id="__span-24-3"><a id="__codelineno-24-3" name="__codelineno-24-3" href="#__codelineno-24-3"></a>htm<span class="w"> </span>db<span class="w"> </span>setup
 </span></code></pre></div>
+<p>Avoid hard-coding credentials in application code.</p>
 <h3 id="2-verify-extensions-first">2. Verify Extensions First<a class="headerlink" href="#2-verify-extensions-first" title="Permanent link">&para;</a></h3>
-<div class="language-ruby highlight"><pre><span></span><code><span id="__span-29-1"><a id="__codelineno-29-1" name="__codelineno-29-1" href="#__codelineno-29-1"></a><span class="c1"># Check extensions before setup</span>
-</span><span id="__span-29-2"><a id="__codelineno-29-2" name="__codelineno-29-2" href="#__codelineno-29-2"></a><span class="n">config</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="no">HTM</span><span class="o">::</span><span class="no">Database</span><span class="o">.</span><span class="n">default_config</span>
-</span><span id="__span-29-3"><a id="__codelineno-29-3" name="__codelineno-29-3" href="#__codelineno-29-3"></a><span class="n">conn</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="no">PG</span><span class="o">.</span><span class="n">connect</span><span class="p">(</span><span class="n">config</span><span class="p">)</span>
-</span><span id="__span-29-4"><a id="__codelineno-29-4" name="__codelineno-29-4" href="#__codelineno-29-4"></a>
-</span><span id="__span-29-5"><a id="__codelineno-29-5" name="__codelineno-29-5" href="#__codelineno-29-5"></a><span class="n">required</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="o">[</span><span class="s1">'timescaledb'</span><span class="p">,</span><span class="w"> </span><span class="s1">'vector'</span><span class="p">,</span><span class="w"> </span><span class="s1">'pg_trgm'</span><span class="o">]</span>
-</span><span id="__span-29-6"><a id="__codelineno-29-6" name="__codelineno-29-6" href="#__codelineno-29-6"></a><span class="n">missing</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">required</span><span class="o">.</span><span class="n">reject</span><span class="w"> </span><span class="k">do</span><span class="w"> </span><span class="o">|</span><span class="n">ext</span><span class="o">|</span>
-</span><span id="__span-29-7"><a id="__codelineno-29-7" name="__codelineno-29-7" href="#__codelineno-29-7"></a><span class="w">  </span><span class="o">!</span><span class="n">conn</span><span class="o">.</span><span class="n">exec</span><span class="p">(</span><span class="s2">"SELECT 1 FROM pg_extension WHERE extname='</span><span class="si">#{</span><span class="n">ext</span><span class="si">}</span><span class="s2">'"</span><span class="p">)</span><span class="o">.</span><span class="n">first</span>
-</span><span id="__span-29-8"><a id="__codelineno-29-8" name="__codelineno-29-8" href="#__codelineno-29-8"></a><span class="k">end</span>
-</span><span id="__span-29-9"><a id="__codelineno-29-9" name="__codelineno-29-9" href="#__codelineno-29-9"></a>
-</span><span id="__span-29-10"><a id="__codelineno-29-10" name="__codelineno-29-10" href="#__codelineno-29-10"></a><span class="k">if</span><span class="w"> </span><span class="n">missing</span><span class="o">.</span><span class="n">any?</span>
-</span><span id="__span-29-11"><a id="__codelineno-29-11" name="__codelineno-29-11" href="#__codelineno-29-11"></a><span class="w">  </span><span class="nb">puts</span><span class="w"> </span><span class="s2">"Missing extensions: </span><span class="si">#{</span><span class="n">missing</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="s1">', '</span><span class="p">)</span><span class="si">}</span><span class="s2">"</span>
-</span><span id="__span-29-12"><a id="__codelineno-29-12" name="__codelineno-29-12" href="#__codelineno-29-12"></a><span class="w">  </span><span class="nb">puts</span><span class="w"> </span><span class="s2">"Please install before running setup"</span>
-</span><span id="__span-29-13"><a id="__codelineno-29-13" name="__codelineno-29-13" href="#__codelineno-29-13"></a><span class="w">  </span><span class="nb">exit</span><span class="w"> </span><span class="mi">1</span>
-</span><span id="__span-29-14"><a id="__codelineno-29-14" name="__codelineno-29-14" href="#__codelineno-29-14"></a><span class="k">end</span>
-</span><span id="__span-29-15"><a id="__codelineno-29-15" name="__codelineno-29-15" href="#__codelineno-29-15"></a>
-</span><span id="__span-29-16"><a id="__codelineno-29-16" name="__codelineno-29-16" href="#__codelineno-29-16"></a><span class="n">conn</span><span class="o">.</span><span class="n">close</span>
-</span><span id="__span-29-17"><a id="__codelineno-29-17" name="__codelineno-29-17" href="#__codelineno-29-17"></a><span class="no">HTM</span><span class="o">::</span><span class="no">Database</span><span class="o">.</span><span class="n">setup</span>
+<div class="language-ruby highlight"><pre><span></span><code><span id="__span-25-1"><a id="__codelineno-25-1" name="__codelineno-25-1" href="#__codelineno-25-1"></a><span class="n">required</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="sx">%w[vector pg_trgm]</span>
+</span><span id="__span-25-2"><a id="__codelineno-25-2" name="__codelineno-25-2" href="#__codelineno-25-2"></a><span class="n">installed</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="no">HTM</span><span class="o">.</span><span class="n">db</span><span class="o">[</span><span class="ss">:pg_available_extensions</span><span class="o">].</span><span class="n">select_map</span><span class="p">(</span><span class="ss">:name</span><span class="p">)</span>
+</span><span id="__span-25-3"><a id="__codelineno-25-3" name="__codelineno-25-3" href="#__codelineno-25-3"></a><span class="n">missing</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">required</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="n">installed</span>
+</span><span id="__span-25-4"><a id="__codelineno-25-4" name="__codelineno-25-4" href="#__codelineno-25-4"></a>
+</span><span id="__span-25-5"><a id="__codelineno-25-5" name="__codelineno-25-5" href="#__codelineno-25-5"></a><span class="k">if</span><span class="w"> </span><span class="n">missing</span><span class="o">.</span><span class="n">any?</span>
+</span><span id="__span-25-6"><a id="__codelineno-25-6" name="__codelineno-25-6" href="#__codelineno-25-6"></a><span class="w">  </span><span class="nb">puts</span><span class="w"> </span><span class="s2">"Missing extensions: </span><span class="si">#{</span><span class="n">missing</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="s1">', '</span><span class="p">)</span><span class="si">}</span><span class="s2">"</span>
+</span><span id="__span-25-7"><a id="__codelineno-25-7" name="__codelineno-25-7" href="#__codelineno-25-7"></a><span class="w">  </span><span class="nb">puts</span><span class="w"> </span><span class="s2">"Please install before running setup"</span>
+</span><span id="__span-25-8"><a id="__codelineno-25-8" name="__codelineno-25-8" href="#__codelineno-25-8"></a><span class="w">  </span><span class="nb">exit</span><span class="w"> </span><span class="mi">1</span>
+</span><span id="__span-25-9"><a id="__codelineno-25-9" name="__codelineno-25-9" href="#__codelineno-25-9"></a><span class="k">end</span>
+</span><span id="__span-25-10"><a id="__codelineno-25-10" name="__codelineno-25-10" href="#__codelineno-25-10"></a>
+</span><span id="__span-25-11"><a id="__codelineno-25-11" name="__codelineno-25-11" href="#__codelineno-25-11"></a><span class="no">HTM</span><span class="o">::</span><span class="no">Database</span><span class="o">.</span><span class="n">setup</span>
 </span></code></pre></div>
 <h3 id="3-run-setup-once">3. Run Setup Once<a class="headerlink" href="#3-run-setup-once" title="Permanent link">&para;</a></h3>
-<div class="language-ruby highlight"><pre><span></span><code><span id="__span-30-1"><a id="__codelineno-30-1" name="__codelineno-30-1" href="#__codelineno-30-1"></a><span class="c1"># Run setup in a migration or initial deployment</span>
-</span><span id="__span-30-2"><a id="__codelineno-30-2" name="__codelineno-30-2" href="#__codelineno-30-2"></a><span class="c1"># Not on every application start</span>
-</span><span id="__span-30-3"><a id="__codelineno-30-3" name="__codelineno-30-3" href="#__codelineno-30-3"></a>
-</span><span id="__span-30-4"><a id="__codelineno-30-4" name="__codelineno-30-4" href="#__codelineno-30-4"></a><span class="c1"># Bad:</span>
-</span><span id="__span-30-5"><a id="__codelineno-30-5" name="__codelineno-30-5" href="#__codelineno-30-5"></a><span class="k">def</span><span class="w"> </span><span class="nf">initialize</span>
-</span><span id="__span-30-6"><a id="__codelineno-30-6" name="__codelineno-30-6" href="#__codelineno-30-6"></a><span class="w">  </span><span class="no">HTM</span><span class="o">::</span><span class="no">Database</span><span class="o">.</span><span class="n">setup</span><span class="w">  </span><span class="c1"># Don't do this</span>
-</span><span id="__span-30-7"><a id="__codelineno-30-7" name="__codelineno-30-7" href="#__codelineno-30-7"></a><span class="w">  </span><span class="vi">@htm</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="no">HTM</span><span class="o">.</span><span class="n">new</span>
-</span><span id="__span-30-8"><a id="__codelineno-30-8" name="__codelineno-30-8" href="#__codelineno-30-8"></a><span class="k">end</span>
-</span><span id="__span-30-9"><a id="__codelineno-30-9" name="__codelineno-30-9" href="#__codelineno-30-9"></a>
-</span><span id="__span-30-10"><a id="__codelineno-30-10" name="__codelineno-30-10" href="#__codelineno-30-10"></a><span class="c1"># Good:</span>
-</span><span id="__span-30-11"><a id="__codelineno-30-11" name="__codelineno-30-11" href="#__codelineno-30-11"></a><span class="c1"># Run once during deployment:</span>
-</span><span id="__span-30-12"><a id="__codelineno-30-12" name="__codelineno-30-12" href="#__codelineno-30-12"></a><span class="c1"># htm db setup -&gt; HTM::Database.setup</span>
+<div class="language-ruby highlight"><pre><span></span><code><span id="__span-26-1"><a id="__codelineno-26-1" name="__codelineno-26-1" href="#__codelineno-26-1"></a><span class="c1"># Run setup in a migration or initial deployment</span>
+</span><span id="__span-26-2"><a id="__codelineno-26-2" name="__codelineno-26-2" href="#__codelineno-26-2"></a><span class="c1"># Not on every application start</span>
+</span><span id="__span-26-3"><a id="__codelineno-26-3" name="__codelineno-26-3" href="#__codelineno-26-3"></a>
+</span><span id="__span-26-4"><a id="__codelineno-26-4" name="__codelineno-26-4" href="#__codelineno-26-4"></a><span class="c1"># Bad:</span>
+</span><span id="__span-26-5"><a id="__codelineno-26-5" name="__codelineno-26-5" href="#__codelineno-26-5"></a><span class="k">def</span><span class="w"> </span><span class="nf">initialize</span>
+</span><span id="__span-26-6"><a id="__codelineno-26-6" name="__codelineno-26-6" href="#__codelineno-26-6"></a><span class="w">  </span><span class="no">HTM</span><span class="o">::</span><span class="no">Database</span><span class="o">.</span><span class="n">setup</span><span class="w">  </span><span class="c1"># Don't do this</span>
+</span><span id="__span-26-7"><a id="__codelineno-26-7" name="__codelineno-26-7" href="#__codelineno-26-7"></a><span class="w">  </span><span class="vi">@htm</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="no">HTM</span><span class="o">.</span><span class="n">new</span>
+</span><span id="__span-26-8"><a id="__codelineno-26-8" name="__codelineno-26-8" href="#__codelineno-26-8"></a><span class="k">end</span>
+</span><span id="__span-26-9"><a id="__codelineno-26-9" name="__codelineno-26-9" href="#__codelineno-26-9"></a>
+</span><span id="__span-26-10"><a id="__codelineno-26-10" name="__codelineno-26-10" href="#__codelineno-26-10"></a><span class="c1"># Good:</span>
+</span><span id="__span-26-11"><a id="__codelineno-26-11" name="__codelineno-26-11" href="#__codelineno-26-11"></a><span class="c1"># Run once during deployment:</span>
+</span><span id="__span-26-12"><a id="__codelineno-26-12" name="__codelineno-26-12" href="#__codelineno-26-12"></a><span class="c1"># htm db setup -&gt; HTM::Database.setup</span>
 </span></code></pre></div>
 <h3 id="4-handle-missing-configuration">4. Handle Missing Configuration<a class="headerlink" href="#4-handle-missing-configuration" title="Permanent link">&para;</a></h3>
-<div class="language-ruby highlight"><pre><span></span><code><span id="__span-31-1"><a id="__codelineno-31-1" name="__codelineno-31-1" href="#__codelineno-31-1"></a><span class="n">config</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="no">HTM</span><span class="o">::</span><span class="no">Database</span><span class="o">.</span><span class="n">default_config</span>
-</span><span id="__span-31-2"><a id="__codelineno-31-2" name="__codelineno-31-2" href="#__codelineno-31-2"></a>
-</span><span id="__span-31-3"><a id="__codelineno-31-3" name="__codelineno-31-3" href="#__codelineno-31-3"></a><span class="k">unless</span><span class="w"> </span><span class="n">config</span>
-</span><span id="__span-31-4"><a id="__codelineno-31-4" name="__codelineno-31-4" href="#__codelineno-31-4"></a><span class="w">  </span><span class="k">raise</span><span class="w"> </span><span class="s2">"Database not configured. Please set HTM_DATABASE__URL environment variable. "</span><span class="w"> </span><span class="p">\</span>
-</span><span id="__span-31-5"><a id="__codelineno-31-5" name="__codelineno-31-5" href="#__codelineno-31-5"></a><span class="w">        </span><span class="s2">"See README.md for configuration instructions."</span>
-</span><span id="__span-31-6"><a id="__codelineno-31-6" name="__codelineno-31-6" href="#__codelineno-31-6"></a><span class="k">end</span>
+<div class="language-ruby highlight"><pre><span></span><code><span id="__span-27-1"><a id="__codelineno-27-1" name="__codelineno-27-1" href="#__codelineno-27-1"></a><span class="n">config</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="no">HTM</span><span class="o">::</span><span class="no">Database</span><span class="o">.</span><span class="n">default_config</span>
+</span><span id="__span-27-2"><a id="__codelineno-27-2" name="__codelineno-27-2" href="#__codelineno-27-2"></a>
+</span><span id="__span-27-3"><a id="__codelineno-27-3" name="__codelineno-27-3" href="#__codelineno-27-3"></a><span class="k">unless</span><span class="w"> </span><span class="n">config</span>
+</span><span id="__span-27-4"><a id="__codelineno-27-4" name="__codelineno-27-4" href="#__codelineno-27-4"></a><span class="w">  </span><span class="k">raise</span><span class="w"> </span><span class="s2">"Database not configured. Please set HTM_DATABASE__URL environment variable. "</span><span class="w"> </span><span class="p">\</span>
+</span><span id="__span-27-5"><a id="__codelineno-27-5" name="__codelineno-27-5" href="#__codelineno-27-5"></a><span class="w">        </span><span class="s2">"See README.md for configuration instructions."</span>
+</span><span id="__span-27-6"><a id="__codelineno-27-6" name="__codelineno-27-6" href="#__codelineno-27-6"></a><span class="k">end</span>
 </span></code></pre></div>
 <hr />
 <h2 id="see-also">See Also<a class="headerlink" href="#see-also" title="Permanent link">&para;</a></h2>

@@ -7650,6 +7650,28 @@
   
 </li>
         
+          <li class="md-nav__item">
+  <a href="#adr-011-database-side-embedding-generation-with-pgai" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        ADR-011: Database-Side Embedding Generation with pgai
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#later-adrs" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Later ADRs
+      
+    </span>
+  </a>
+  
+</li>
+        
       </ul>
     </nav>
   
@@ -7848,9 +7870,10 @@
 </ol>
 <h2 id="complete-adr-list">Complete ADR List<a class="headerlink" href="#complete-adr-list" title="Permanent link">&para;</a></h2>
 <h3 id="adr-001-postgresql-with-timescaledb-for-storage">ADR-001: PostgreSQL with TimescaleDB for Storage<a class="headerlink" href="#adr-001-postgresql-with-timescaledb-for-storage" title="Permanent link">&para;</a></h3>
-<p><strong>Status</strong>: Accepted | <strong>Date</strong>: 2025-10-25</p>
+<p><strong>Status</strong>: Accepted (amended: TimescaleDB is not used) | <strong>Date</strong>: 2025-10-25</p>
 <p>PostgreSQL with TimescaleDB extension chosen as the primary storage backend, providing time-series optimization, vector embeddings, full-text search, and ACID compliance in a single database system.</p>
 <p><strong>Key Decision</strong>: Use PostgreSQL + TimescaleDB instead of specialized vector databases or multiple storage systems.</p>
+<p><strong>Today</strong>: Plain PostgreSQL 17 with pgvector (<code>sparsevec(2000)</code> embeddings) and pg_trgm, accessed through Sequel; TimescaleDB is not used.</p>
 <p><strong>Read more</strong>: <a href="001-postgresql-timescaledb/">ADR-001: PostgreSQL with TimescaleDB</a></p>
 <hr />
 <h3 id="adr-002-two-tier-memory-architecture">ADR-002: Two-Tier Memory Architecture<a class="headerlink" href="#adr-002-two-tier-memory-architecture" title="Permanent link">&para;</a></h3>
@@ -7860,9 +7883,10 @@
 <p><strong>Read more</strong>: <a href="002-two-tier-memory/">ADR-002: Two-Tier Memory Architecture</a></p>
 <hr />
 <h3 id="adr-003-ollama-as-default-embedding-provider">ADR-003: Ollama as Default Embedding Provider<a class="headerlink" href="#adr-003-ollama-as-default-embedding-provider" title="Permanent link">&para;</a></h3>
-<p><strong>Status</strong>: Accepted | <strong>Date</strong>: 2025-10-25</p>
-<p>Ollama with the gpt-oss model selected as the default embedding provider, prioritizing local-first, privacy-preserving operation with zero API costs while supporting pluggable alternatives.</p>
-<p><strong>Key Decision</strong>: Local embeddings by default, with support for cloud providers (OpenAI, Cohere) as options.</p>
+<p><strong>Status</strong>: Superseded (LM Studio replaced Ollama in 0.1.0) | <strong>Date</strong>: 2025-10-25</p>
+<p>Ollama with the nomic-embed-text model selected as the default embedding provider, prioritizing local-first, privacy-preserving operation with zero API costs while supporting pluggable alternatives.</p>
+<p><strong>Key Decision</strong>: Local embeddings by default, with support for cloud providers as options.</p>
+<p><strong>Today</strong>: Ollama is no longer supported. LM Studio (<code>:lms</code>) is the default provider: <code>text-embedding-nomic-embed-text-v1.5</code> (768 dimensions) for embeddings and <code>google/gemma-3-4b</code> for tags and propositions, through RubyLLM 2.2.3.</p>
 <p><strong>Read more</strong>: <a href="003-ollama-embeddings/">ADR-003: Ollama Default Embedding Provider</a></p>
 <hr />
 <h3 id="adr-004-multi-robot-shared-memory-hive-mind">ADR-004: Multi-Robot Shared Memory (Hive Mind)<a class="headerlink" href="#adr-004-multi-robot-shared-memory-hive-mind" title="Permanent link">&para;</a></h3>
@@ -7874,31 +7898,35 @@
 <h3 id="adr-005-rag-based-retrieval-with-hybrid-search">ADR-005: RAG-Based Retrieval with Hybrid Search<a class="headerlink" href="#adr-005-rag-based-retrieval-with-hybrid-search" title="Permanent link">&para;</a></h3>
 <p><strong>Status</strong>: Accepted | <strong>Date</strong>: 2025-10-25</p>
 <p>Three search strategies implemented (vector, full-text, hybrid) with temporal filtering, allowing users to choose the best approach for their query type while combining semantic understanding with keyword precision.</p>
-<p><strong>Key Decision</strong>: Hybrid search as default, combining full-text, tag and vector searches with Reciprocal Rank Fusion (the original full-text pre-filter was removed in 2026-12, issue <a class="magiclink magiclink-github magiclink-issue" href="https://github.com/madbomber/htm/issues/13" title="GitHub Issue: madbomber/htm #13">#13</a>).</p>
+<p><strong>Key Decision</strong>: Hybrid search combines full-text, tag and vector searches with Reciprocal Rank Fusion (the original full-text pre-filter was removed in 2026-12, issue <a class="magiclink magiclink-github magiclink-issue" href="https://github.com/madbomber/htm/issues/13" title="GitHub Issue: madbomber/htm #13">#13</a>). <code>htm recall</code> defaults to hybrid; <code>HTM#recall</code> defaults to <code>:fulltext</code>.</p>
 <p><strong>Read more</strong>: <a href="005-rag-retrieval/">ADR-005: RAG-Based Retrieval</a></p>
 <hr />
 <h3 id="adr-006-context-assembly-strategies">ADR-006: Context Assembly Strategies<a class="headerlink" href="#adr-006-context-assembly-strategies" title="Permanent link">&para;</a></h3>
-<p><strong>Status</strong>: Accepted | <strong>Date</strong>: 2025-10-25</p>
+<p><strong>Status</strong>: Accepted (amended: <code>:important</code> replaced by <code>:frequent</code>) | <strong>Date</strong>: 2025-10-25</p>
 <p>Three context assembly strategies (recent, important, balanced) for selecting which memories to include when token limits prevent loading all working memory, with balanced as the recommended default.</p>
 <p><strong>Key Decision</strong>: Multiple strategies for different use cases, with importance-weighted recency decay as default.</p>
+<p><strong>Today</strong>: There are no importance scores; the strategies are <code>:recent</code>, <code>:frequent</code> and <code>:balanced</code> (access frequency × recency).</p>
 <p><strong>Read more</strong>: <a href="006-context-assembly/">ADR-006: Context Assembly Strategies</a></p>
 <hr />
 <h3 id="adr-007-working-memory-eviction-strategy">ADR-007: Working Memory Eviction Strategy<a class="headerlink" href="#adr-007-working-memory-eviction-strategy" title="Permanent link">&para;</a></h3>
-<p><strong>Status</strong>: Accepted | <strong>Date</strong>: 2025-10-25</p>
+<p><strong>Status</strong>: Accepted (amended: importance replaced by access frequency) | <strong>Date</strong>: 2025-10-25</p>
 <p>Hybrid eviction policy combining importance and recency scoring, evicting low-importance older memories first while preserving all data in long-term storage (never-forget principle).</p>
 <p><strong>Key Decision</strong>: Eviction moves to long-term storage, never deletes. Primary sort by importance, secondary by age.</p>
+<p><strong>Today</strong>: Entries are ranked for eviction by access frequency and recency; eviction still never deletes.</p>
 <p><strong>Read more</strong>: <a href="007-eviction-strategy/">ADR-007: Working Memory Eviction</a></p>
 <hr />
 <h3 id="adr-008-robot-identification-system">ADR-008: Robot Identification System<a class="headerlink" href="#adr-008-robot-identification-system" title="Permanent link">&para;</a></h3>
-<p><strong>Status</strong>: Accepted | <strong>Date</strong>: 2025-10-25</p>
+<p><strong>Status</strong>: Accepted (amended: integer robot ids replaced UUIDs) | <strong>Date</strong>: 2025-10-25</p>
 <p>Dual-identifier system using UUID v4 for unique robot_id plus optional human-readable robot_name, with automatic generation if not provided and comprehensive robot registry tracking.</p>
 <p><strong>Key Decision</strong>: UUID for uniqueness, name for readability, auto-generation for convenience.</p>
+<p><strong>Today</strong>: Robots are identified by name; <code>robot_id</code> is the integer id of the robot's row in <code>robots</code>.</p>
 <p><strong>Read more</strong>: <a href="008-robot-identification/">ADR-008: Robot Identification</a></p>
 <hr />
 <h3 id="adr-009-never-forget-philosophy-with-explicit-deletion">ADR-009: Never-Forget Philosophy with Explicit Deletion<a class="headerlink" href="#adr-009-never-forget-philosophy-with-explicit-deletion" title="Permanent link">&para;</a></h3>
-<p><strong>Status</strong>: Accepted | <strong>Date</strong>: 2025-10-25</p>
+<p><strong>Status</strong>: Accepted (amended: <code>forget</code> is a soft delete by default) | <strong>Date</strong>: 2025-10-25</p>
 <p>Never-forget philosophy where memories are never automatically deleted, eviction only moves data between tiers, and deletion requires explicit confirmation to prevent accidental data loss.</p>
 <p><strong>Key Decision</strong>: Permanent storage by default, deletion only via <code>forget(confirm: :confirmed)</code>.</p>
+<p><strong>Today</strong>: <code>forget(node_id)</code> soft-deletes and <code>restore(node_id)</code> undoes it; permanent deletion requires <code>forget(node_id, soft: false, confirm: :confirmed)</code>.</p>
 <p><strong>Read more</strong>: <a href="009-never-forget/">ADR-009: Never-Forget Philosophy</a></p>
 <hr />
 <h3 id="adr-010-redis-based-working-memory-rejected">ADR-010: Redis-Based Working Memory (Rejected)<a class="headerlink" href="#adr-010-redis-based-working-memory-rejected" title="Permanent link">&para;</a></h3>
@@ -7907,6 +7935,15 @@
 <p><strong>Key Decision</strong>: Keep two-tier architecture with in-memory working memory. Trust PostgreSQL for durability. Apply YAGNI principle.</p>
 <p><strong>Why Rejected</strong>: Unnecessary complexity, performance penalty, operational burden, and no proven requirement. PostgreSQL already handles multi-process sharing and crash recovery.</p>
 <p><strong>Read more</strong>: <a href="010-redis-working-memory-rejected/">ADR-010: Redis Working Memory (Rejected)</a></p>
+<hr />
+<h3 id="adr-011-database-side-embedding-generation-with-pgai">ADR-011: Database-Side Embedding Generation with pgai<a class="headerlink" href="#adr-011-database-side-embedding-generation-with-pgai" title="Permanent link">&para;</a></h3>
+<p><strong>Status</strong>: Superseded (reversed 2025-10-27) | <strong>Date</strong>: 2025-10-26</p>
+<p>Embedding generation moved into PostgreSQL with TimescaleDB's pgai extension, then reversed because pgai could not be installed reliably on local development machines.</p>
+<p><strong>Today</strong>: Embeddings are generated client-side in Ruby by <code>HTM::EmbeddingService</code>, called from the <code>GenerateEmbeddingJob</code> background job.</p>
+<p><strong>Read more</strong>: <a href="011-pgai-integration/">ADR-011: pgai Integration (Superseded)</a></p>
+<hr />
+<h3 id="later-adrs">Later ADRs<a class="headerlink" href="#later-adrs" title="Permanent link">&para;</a></h3>
+<p>ADR-012 through ADR-019 (ontology extraction, the ORM and tagging, client-side embedding workflow, the tag ontology, async embedding and tag jobs, bitemporal event time, memory timelines and epistemic status) are kept in the repository under <code>.architecture/decisions/adrs/</code>.</p>
 <hr />
 <h2 id="adr-dependencies">ADR Dependencies<a class="headerlink" href="#adr-dependencies" title="Permanent link">&para;</a></h2>
 <p><img alt="ADR Dependency Tree" src="../../assets/images/adr-dependency-tree.svg" /></p>

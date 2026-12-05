@@ -8120,7 +8120,7 @@
 
 
 <h1 id="telemetry">Telemetry<a class="headerlink" href="#telemetry" title="Permanent link">&para;</a></h1>
-<p>HTM includes optional OpenTelemetry-based metrics for observability. Telemetry is disabled by default with zero overhead when off.</p>
+<p>HTM includes optional OpenTelemetry-based metrics for observability. Telemetry is off by default in the development, test and examples environments and on in production (<code>telemetry_enabled: true</code> in the bundled production settings). It has no overhead when off, and stays off whenever the OpenTelemetry SDK gems are not installed.</p>
 <h2 id="overview">Overview<a class="headerlink" href="#overview" title="Permanent link">&para;</a></h2>
 <p>When enabled, HTM emits metrics for:</p>
 <ul>
@@ -8164,8 +8164,8 @@
 <tr>
 <td><code>htm.jobs</code></td>
 <td>Counter</td>
-<td>job, status</td>
-<td>Job execution counts (embedding, tags)</td>
+<td>job (<code>embedding</code>, <code>tags</code>), status (<code>success</code>, <code>error</code>, <code>circuit_open</code>)</td>
+<td>Background job LLM call outcomes</td>
 </tr>
 <tr>
 <td><code>htm.embedding.latency</code></td>
@@ -8182,7 +8182,7 @@
 <tr>
 <td><code>htm.search.latency</code></td>
 <td>Histogram</td>
-<td>strategy</td>
+<td>strategy (<code>vector</code>, <code>fulltext</code>, <code>hybrid</code>)</td>
 <td>Search operation time (ms)</td>
 </tr>
 <tr>
@@ -8228,23 +8228,25 @@
 </span><span id="__span-5-5"><a id="__codelineno-5-5" name="__codelineno-5-5" href="#__codelineno-5-5"></a><span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">targets</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="s">'localhost:9394'</span><span class="p p-Indicator">]</span>
 </span></code></pre></div>
 <h3 id="expose-metrics-endpoint">Expose Metrics Endpoint<a class="headerlink" href="#expose-metrics-endpoint" title="Permanent link">&para;</a></h3>
+<p>HTM records its metrics through the OpenTelemetry SDK, not the <code>prometheus-client</code> registry, so send them to Prometheus with an OTLP exporter (through an OpenTelemetry Collector, or Prometheus's own OTLP receiver). The demo below does not use <code>HTM::Telemetry</code>: it records metrics with the same names in a <code>prometheus-client</code> registry and serves them on port 9394:</p>
 <div class="language-ruby highlight"><pre><span></span><code><span id="__span-6-1"><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a><span class="nb">require</span><span class="w"> </span><span class="s1">'prometheus/client'</span>
-</span><span id="__span-6-2"><a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a><span class="nb">require</span><span class="w"> </span><span class="s1">'webrick'</span>
-</span><span id="__span-6-3"><a id="__codelineno-6-3" name="__codelineno-6-3" href="#__codelineno-6-3"></a>
-</span><span id="__span-6-4"><a id="__codelineno-6-4" name="__codelineno-6-4" href="#__codelineno-6-4"></a><span class="c1"># Create metrics endpoint</span>
-</span><span id="__span-6-5"><a id="__codelineno-6-5" name="__codelineno-6-5" href="#__codelineno-6-5"></a><span class="n">server</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="no">WEBrick</span><span class="o">::</span><span class="no">HTTPServer</span><span class="o">.</span><span class="n">new</span><span class="p">(</span><span class="ss">Port</span><span class="p">:</span><span class="w"> </span><span class="mi">9394</span><span class="p">)</span>
-</span><span id="__span-6-6"><a id="__codelineno-6-6" name="__codelineno-6-6" href="#__codelineno-6-6"></a><span class="n">server</span><span class="o">.</span><span class="n">mount_proc</span><span class="w"> </span><span class="s1">'/metrics'</span><span class="w"> </span><span class="k">do</span><span class="w"> </span><span class="o">|</span><span class="n">req</span><span class="p">,</span><span class="w"> </span><span class="n">res</span><span class="o">|</span>
-</span><span id="__span-6-7"><a id="__codelineno-6-7" name="__codelineno-6-7" href="#__codelineno-6-7"></a><span class="w">  </span><span class="n">res</span><span class="o">[</span><span class="s1">'Content-Type'</span><span class="o">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s1">'text/plain'</span>
-</span><span id="__span-6-8"><a id="__codelineno-6-8" name="__codelineno-6-8" href="#__codelineno-6-8"></a><span class="w">  </span><span class="n">res</span><span class="o">.</span><span class="n">body</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="no">Prometheus</span><span class="o">::</span><span class="no">Client</span><span class="o">::</span><span class="no">Formats</span><span class="o">::</span><span class="no">Text</span><span class="o">.</span><span class="n">marshal</span><span class="p">(</span>
-</span><span id="__span-6-9"><a id="__codelineno-6-9" name="__codelineno-6-9" href="#__codelineno-6-9"></a><span class="w">    </span><span class="no">Prometheus</span><span class="o">::</span><span class="no">Client</span><span class="o">.</span><span class="n">registry</span>
-</span><span id="__span-6-10"><a id="__codelineno-6-10" name="__codelineno-6-10" href="#__codelineno-6-10"></a><span class="w">  </span><span class="p">)</span>
-</span><span id="__span-6-11"><a id="__codelineno-6-11" name="__codelineno-6-11" href="#__codelineno-6-11"></a><span class="k">end</span>
-</span><span id="__span-6-12"><a id="__codelineno-6-12" name="__codelineno-6-12" href="#__codelineno-6-12"></a>
-</span><span id="__span-6-13"><a id="__codelineno-6-13" name="__codelineno-6-13" href="#__codelineno-6-13"></a><span class="no">Thread</span><span class="o">.</span><span class="n">new</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">server</span><span class="o">.</span><span class="n">start</span><span class="w"> </span><span class="p">}</span>
+</span><span id="__span-6-2"><a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a><span class="nb">require</span><span class="w"> </span><span class="s1">'prometheus/client/formats/text'</span>
+</span><span id="__span-6-3"><a id="__codelineno-6-3" name="__codelineno-6-3" href="#__codelineno-6-3"></a><span class="nb">require</span><span class="w"> </span><span class="s1">'webrick'</span>
+</span><span id="__span-6-4"><a id="__codelineno-6-4" name="__codelineno-6-4" href="#__codelineno-6-4"></a>
+</span><span id="__span-6-5"><a id="__codelineno-6-5" name="__codelineno-6-5" href="#__codelineno-6-5"></a><span class="c1"># Create metrics endpoint</span>
+</span><span id="__span-6-6"><a id="__codelineno-6-6" name="__codelineno-6-6" href="#__codelineno-6-6"></a><span class="n">server</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="no">WEBrick</span><span class="o">::</span><span class="no">HTTPServer</span><span class="o">.</span><span class="n">new</span><span class="p">(</span><span class="ss">Port</span><span class="p">:</span><span class="w"> </span><span class="mi">9394</span><span class="p">)</span>
+</span><span id="__span-6-7"><a id="__codelineno-6-7" name="__codelineno-6-7" href="#__codelineno-6-7"></a><span class="n">server</span><span class="o">.</span><span class="n">mount_proc</span><span class="w"> </span><span class="s1">'/metrics'</span><span class="w"> </span><span class="k">do</span><span class="w"> </span><span class="o">|</span><span class="n">req</span><span class="p">,</span><span class="w"> </span><span class="n">res</span><span class="o">|</span>
+</span><span id="__span-6-8"><a id="__codelineno-6-8" name="__codelineno-6-8" href="#__codelineno-6-8"></a><span class="w">  </span><span class="n">res</span><span class="o">[</span><span class="s1">'Content-Type'</span><span class="o">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s1">'text/plain'</span>
+</span><span id="__span-6-9"><a id="__codelineno-6-9" name="__codelineno-6-9" href="#__codelineno-6-9"></a><span class="w">  </span><span class="n">res</span><span class="o">.</span><span class="n">body</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="no">Prometheus</span><span class="o">::</span><span class="no">Client</span><span class="o">::</span><span class="no">Formats</span><span class="o">::</span><span class="no">Text</span><span class="o">.</span><span class="n">marshal</span><span class="p">(</span>
+</span><span id="__span-6-10"><a id="__codelineno-6-10" name="__codelineno-6-10" href="#__codelineno-6-10"></a><span class="w">    </span><span class="no">Prometheus</span><span class="o">::</span><span class="no">Client</span><span class="o">.</span><span class="n">registry</span>
+</span><span id="__span-6-11"><a id="__codelineno-6-11" name="__codelineno-6-11" href="#__codelineno-6-11"></a><span class="w">  </span><span class="p">)</span>
+</span><span id="__span-6-12"><a id="__codelineno-6-12" name="__codelineno-6-12" href="#__codelineno-6-12"></a><span class="k">end</span>
+</span><span id="__span-6-13"><a id="__codelineno-6-13" name="__codelineno-6-13" href="#__codelineno-6-13"></a>
+</span><span id="__span-6-14"><a id="__codelineno-6-14" name="__codelineno-6-14" href="#__codelineno-6-14"></a><span class="no">Thread</span><span class="o">.</span><span class="n">new</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">server</span><span class="o">.</span><span class="n">start</span><span class="w"> </span><span class="p">}</span>
 </span></code></pre></div>
 <h3 id="grafana-dashboard">Grafana Dashboard<a class="headerlink" href="#grafana-dashboard" title="Permanent link">&para;</a></h3>
 <p>A pre-configured dashboard is available at:
-<code>examples/telemetry/grafana/dashboards/htm-metrics.json</code></p>
+<code>examples/10_telemetry/grafana/dashboards/htm-metrics.json</code></p>
 <p>Import via Grafana UI:
 1. Go to Dashboards &gt; Import
 2. Upload the JSON file
@@ -8256,13 +8258,20 @@
 <li><strong>SDK not installed</strong>: Gracefully degrades with no errors</li>
 <li><strong>Enabled</strong>: Full metric collection and export</li>
 </ul>
-<div class="language-ruby highlight"><pre><span></span><code><span id="__span-7-1"><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a><span class="c1"># No-op when disabled</span>
-</span><span id="__span-7-2"><a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a><span class="no">HTM</span><span class="o">::</span><span class="no">Telemetry</span><span class="o">.</span><span class="n">record_job</span><span class="p">(</span><span class="ss">:embedding</span><span class="p">,</span><span class="w"> </span><span class="ss">:success</span><span class="p">)</span><span class="w">  </span><span class="c1"># Does nothing</span>
-</span><span id="__span-7-3"><a id="__codelineno-7-3" name="__codelineno-7-3" href="#__codelineno-7-3"></a>
-</span><span id="__span-7-4"><a id="__codelineno-7-4" name="__codelineno-7-4" href="#__codelineno-7-4"></a><span class="c1"># Active when enabled</span>
-</span><span id="__span-7-5"><a id="__codelineno-7-5" name="__codelineno-7-5" href="#__codelineno-7-5"></a><span class="no">HTM</span><span class="o">.</span><span class="n">configure</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="o">|</span><span class="n">c</span><span class="o">|</span><span class="w"> </span><span class="n">c</span><span class="o">.</span><span class="n">telemetry_enabled</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="kp">true</span><span class="w"> </span><span class="p">}</span>
-</span><span id="__span-7-6"><a id="__codelineno-7-6" name="__codelineno-7-6" href="#__codelineno-7-6"></a><span class="no">HTM</span><span class="o">::</span><span class="no">Telemetry</span><span class="o">.</span><span class="n">record_job</span><span class="p">(</span><span class="ss">:embedding</span><span class="p">,</span><span class="w"> </span><span class="ss">:success</span><span class="p">)</span><span class="w">  </span><span class="c1"># Records metric</span>
+<div class="language-ruby highlight"><pre><span></span><code><span id="__span-7-1"><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a><span class="no">HTM</span><span class="o">::</span><span class="no">Telemetry</span><span class="o">.</span><span class="n">enabled?</span><span class="w">  </span><span class="c1"># =&gt; telemetry_enabled &amp;&amp; SDK installed</span>
+</span><span id="__span-7-2"><a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a>
+</span><span id="__span-7-3"><a id="__codelineno-7-3" name="__codelineno-7-3" href="#__codelineno-7-3"></a><span class="c1"># No-op when disabled (the instrument is a null object)</span>
+</span><span id="__span-7-4"><a id="__codelineno-7-4" name="__codelineno-7-4" href="#__codelineno-7-4"></a><span class="no">HTM</span><span class="o">::</span><span class="no">Telemetry</span><span class="o">.</span><span class="n">job_counter</span><span class="o">.</span><span class="n">add</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span><span class="w"> </span><span class="ss">attributes</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="s1">'job'</span><span class="w"> </span><span class="o">=&gt;</span><span class="w"> </span><span class="s1">'embedding'</span><span class="p">,</span><span class="w"> </span><span class="s1">'status'</span><span class="w"> </span><span class="o">=&gt;</span><span class="w"> </span><span class="s1">'success'</span><span class="w"> </span><span class="p">})</span>
+</span><span id="__span-7-5"><a id="__codelineno-7-5" name="__codelineno-7-5" href="#__codelineno-7-5"></a>
+</span><span id="__span-7-6"><a id="__codelineno-7-6" name="__codelineno-7-6" href="#__codelineno-7-6"></a><span class="c1"># Active when enabled</span>
+</span><span id="__span-7-7"><a id="__codelineno-7-7" name="__codelineno-7-7" href="#__codelineno-7-7"></a><span class="no">HTM</span><span class="o">.</span><span class="n">configure</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="o">|</span><span class="n">c</span><span class="o">|</span><span class="w"> </span><span class="n">c</span><span class="o">.</span><span class="n">telemetry_enabled</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="kp">true</span><span class="w"> </span><span class="p">}</span>
+</span><span id="__span-7-8"><a id="__codelineno-7-8" name="__codelineno-7-8" href="#__codelineno-7-8"></a><span class="no">HTM</span><span class="o">::</span><span class="no">Telemetry</span><span class="o">.</span><span class="n">reset!</span><span class="w">  </span><span class="c1"># drop instruments created while disabled</span>
+</span><span id="__span-7-9"><a id="__codelineno-7-9" name="__codelineno-7-9" href="#__codelineno-7-9"></a><span class="no">HTM</span><span class="o">::</span><span class="no">Telemetry</span><span class="o">.</span><span class="n">job_counter</span><span class="o">.</span><span class="n">add</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span><span class="w"> </span><span class="ss">attributes</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="s1">'job'</span><span class="w"> </span><span class="o">=&gt;</span><span class="w"> </span><span class="s1">'embedding'</span><span class="p">,</span><span class="w"> </span><span class="s1">'status'</span><span class="w"> </span><span class="o">=&gt;</span><span class="w"> </span><span class="s1">'success'</span><span class="w"> </span><span class="p">})</span>
+</span><span id="__span-7-10"><a id="__codelineno-7-10" name="__codelineno-7-10" href="#__codelineno-7-10"></a>
+</span><span id="__span-7-11"><a id="__codelineno-7-11" name="__codelineno-7-11" href="#__codelineno-7-11"></a><span class="c1"># Time a block into a histogram (milliseconds)</span>
+</span><span id="__span-7-12"><a id="__codelineno-7-12" name="__codelineno-7-12" href="#__codelineno-7-12"></a><span class="no">HTM</span><span class="o">::</span><span class="no">Telemetry</span><span class="o">.</span><span class="n">measure</span><span class="p">(</span><span class="no">HTM</span><span class="o">::</span><span class="no">Telemetry</span><span class="o">.</span><span class="n">search_latency</span><span class="p">,</span><span class="w"> </span><span class="s1">'strategy'</span><span class="w"> </span><span class="o">=&gt;</span><span class="w"> </span><span class="s1">'vector'</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">run_search</span><span class="w"> </span><span class="p">}</span>
 </span></code></pre></div>
+<p><code>HTM::Observability</code> is separate: it collects in-process stats (connection pool, query cache, circuit breakers, query timings) without OpenTelemetry.</p>
 <h2 id="observability-architecture">Observability Architecture<a class="headerlink" href="#observability-architecture" title="Permanent link">&para;</a></h2>
 <div class="language-text highlight"><pre><span></span><code><span id="__span-8-1"><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a>┌─────────────────────────────────────────────────────────┐
 </span><span id="__span-8-2"><a id="__codelineno-8-2" name="__codelineno-8-2" href="#__codelineno-8-2"></a>│                    HTM Application                      │
@@ -8274,7 +8283,7 @@
 </span><span id="__span-8-8"><a id="__codelineno-8-8" name="__codelineno-8-8" href="#__codelineno-8-8"></a>│         └────────────────┼────────────────┘             │
 </span><span id="__span-8-9"><a id="__codelineno-8-9" name="__codelineno-8-9" href="#__codelineno-8-9"></a>│                          │                              │
 </span><span id="__span-8-10"><a id="__codelineno-8-10" name="__codelineno-8-10" href="#__codelineno-8-10"></a>│              ┌───────────▼───────────┐                  │
-</span><span id="__span-8-11"><a id="__codelineno-8-11" name="__codelineno-8-11" href="#__codelineno-8-11"></a>│              │  HTM::Observability   │                  │
+</span><span id="__span-8-11"><a id="__codelineno-8-11" name="__codelineno-8-11" href="#__codelineno-8-11"></a>│              │    HTM::Telemetry     │                  │
 </span><span id="__span-8-12"><a id="__codelineno-8-12" name="__codelineno-8-12" href="#__codelineno-8-12"></a>│              └───────────┬───────────┘                  │
 </span><span id="__span-8-13"><a id="__codelineno-8-13" name="__codelineno-8-13" href="#__codelineno-8-13"></a>└──────────────────────────┼──────────────────────────────┘
 </span><span id="__span-8-14"><a id="__codelineno-8-14" name="__codelineno-8-14" href="#__codelineno-8-14"></a>                           │
@@ -8291,23 +8300,24 @@
 </span></code></pre></div>
 <h2 id="example-live-demo">Example: Live Demo<a class="headerlink" href="#example-live-demo" title="Permanent link">&para;</a></h2>
 <p>Run the included telemetry demo:</p>
-<div class="language-bash highlight"><pre><span></span><code><span id="__span-9-1"><a id="__codelineno-9-1" name="__codelineno-9-1" href="#__codelineno-9-1"></a><span class="nb">cd</span><span class="w"> </span>examples/telemetry
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-9-1"><a id="__codelineno-9-1" name="__codelineno-9-1" href="#__codelineno-9-1"></a><span class="nb">cd</span><span class="w"> </span>examples/10_telemetry
 </span><span id="__span-9-2"><a id="__codelineno-9-2" name="__codelineno-9-2" href="#__codelineno-9-2"></a>ruby<span class="w"> </span>demo.rb
 </span></code></pre></div>
 <p>This will:
-1. Start Prometheus and Grafana services
+1. Start Prometheus and Grafana services (installed with Homebrew) and configure the scrape
 2. Run HTM operations in a loop
-3. Export metrics to Prometheus
+3. Serve metrics for Prometheus on port 9394
 4. Open Grafana dashboard in your browser</p>
+<p>It needs the <code>prometheus-client</code> and <code>webrick</code> gems; see <code>examples/10_telemetry/README.md</code>.</p>
 <h2 id="best-practices">Best Practices<a class="headerlink" href="#best-practices" title="Permanent link">&para;</a></h2>
 <h3 id="development">Development<a class="headerlink" href="#development" title="Permanent link">&para;</a></h3>
-<div class="language-ruby highlight"><pre><span></span><code><span id="__span-10-1"><a id="__codelineno-10-1" name="__codelineno-10-1" href="#__codelineno-10-1"></a><span class="c1"># Disable telemetry in development (default)</span>
+<div class="language-ruby highlight"><pre><span></span><code><span id="__span-10-1"><a id="__codelineno-10-1" name="__codelineno-10-1" href="#__codelineno-10-1"></a><span class="c1"># Telemetry is off in development by default</span>
 </span><span id="__span-10-2"><a id="__codelineno-10-2" name="__codelineno-10-2" href="#__codelineno-10-2"></a><span class="no">HTM</span><span class="o">.</span><span class="n">configure</span><span class="w"> </span><span class="k">do</span><span class="w"> </span><span class="o">|</span><span class="n">config</span><span class="o">|</span>
 </span><span id="__span-10-3"><a id="__codelineno-10-3" name="__codelineno-10-3" href="#__codelineno-10-3"></a><span class="w">  </span><span class="n">config</span><span class="o">.</span><span class="n">telemetry_enabled</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="kp">false</span>
 </span><span id="__span-10-4"><a id="__codelineno-10-4" name="__codelineno-10-4" href="#__codelineno-10-4"></a><span class="k">end</span>
 </span></code></pre></div>
 <h3 id="production">Production<a class="headerlink" href="#production" title="Permanent link">&para;</a></h3>
-<div class="language-ruby highlight"><pre><span></span><code><span id="__span-11-1"><a id="__codelineno-11-1" name="__codelineno-11-1" href="#__codelineno-11-1"></a><span class="c1"># Enable with OTLP export</span>
+<div class="language-ruby highlight"><pre><span></span><code><span id="__span-11-1"><a id="__codelineno-11-1" name="__codelineno-11-1" href="#__codelineno-11-1"></a><span class="c1"># On by default in production; enable explicitly elsewhere</span>
 </span><span id="__span-11-2"><a id="__codelineno-11-2" name="__codelineno-11-2" href="#__codelineno-11-2"></a><span class="no">HTM</span><span class="o">.</span><span class="n">configure</span><span class="w"> </span><span class="k">do</span><span class="w"> </span><span class="o">|</span><span class="n">config</span><span class="o">|</span>
 </span><span id="__span-11-3"><a id="__codelineno-11-3" name="__codelineno-11-3" href="#__codelineno-11-3"></a><span class="w">  </span><span class="n">config</span><span class="o">.</span><span class="n">telemetry_enabled</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="kp">true</span>
 </span><span id="__span-11-4"><a id="__codelineno-11-4" name="__codelineno-11-4" href="#__codelineno-11-4"></a><span class="k">end</span>
@@ -8317,7 +8327,7 @@
 </span><span id="__span-11-8"><a id="__codelineno-11-8" name="__codelineno-11-8" href="#__codelineno-11-8"></a><span class="no">ENV</span><span class="o">[</span><span class="s1">'OTEL_EXPORTER_OTLP_ENDPOINT'</span><span class="o">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s1">'https://your-backend.com:4318'</span>
 </span></code></pre></div>
 <h3 id="testing">Testing<a class="headerlink" href="#testing" title="Permanent link">&para;</a></h3>
-<div class="language-ruby highlight"><pre><span></span><code><span id="__span-12-1"><a id="__codelineno-12-1" name="__codelineno-12-1" href="#__codelineno-12-1"></a><span class="c1"># Always disable in tests</span>
+<div class="language-ruby highlight"><pre><span></span><code><span id="__span-12-1"><a id="__codelineno-12-1" name="__codelineno-12-1" href="#__codelineno-12-1"></a><span class="c1"># Off by default in the test environment</span>
 </span><span id="__span-12-2"><a id="__codelineno-12-2" name="__codelineno-12-2" href="#__codelineno-12-2"></a><span class="no">HTM</span><span class="o">.</span><span class="n">configure</span><span class="w"> </span><span class="k">do</span><span class="w"> </span><span class="o">|</span><span class="n">config</span><span class="o">|</span>
 </span><span id="__span-12-3"><a id="__codelineno-12-3" name="__codelineno-12-3" href="#__codelineno-12-3"></a><span class="w">  </span><span class="n">config</span><span class="o">.</span><span class="n">telemetry_enabled</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="kp">false</span>
 </span><span id="__span-12-4"><a id="__codelineno-12-4" name="__codelineno-12-4" href="#__codelineno-12-4"></a><span class="k">end</span>

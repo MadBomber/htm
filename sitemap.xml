@@ -137,6 +137,10 @@
          <lastmod>2026-12-05</lastmod>
     </url>
     <url>
+         <loc>https://madbomber.github.io/htm/api/yard/HTM/KnowledgeMemory/</loc>
+         <lastmod>2026-12-05</lastmod>
+    </url>
+    <url>
          <loc>https://madbomber.github.io/htm/api/yard/HTM/Loaders/</loc>
          <lastmod>2026-12-05</lastmod>
     </url>
@@ -334,6 +338,10 @@
     </url>
     <url>
          <loc>https://madbomber.github.io/htm/api/yard/HTM/Admin/MemoryCommands/TagSearch/</loc>
+         <lastmod>2026-12-05</lastmod>
+    </url>
+    <url>
+         <loc>https://madbomber.github.io/htm/api/yard/HTM/Admin/MemoryCommands/Text/</loc>
          <lastmod>2026-12-05</lastmod>
     </url>
     <url>
@@ -930,6 +938,10 @@
     </url>
     <url>
          <loc>https://madbomber.github.io/htm/api/yard/HTM/Robots/Neighbors/</loc>
+         <lastmod>2026-12-05</lastmod>
+    </url>
+    <url>
+         <loc>https://madbomber.github.io/htm/api/yard/HTM/Robots/NodeBrief/</loc>
          <lastmod>2026-12-05</lastmod>
     </url>
     <url>

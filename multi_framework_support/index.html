@@ -7522,10 +7522,10 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
-  <a href="#auto-detection" class="md-nav__link">
+  <a href="#defaults" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Auto-Detection
+        Defaults
       
     </span>
   </a>
@@ -8027,10 +8027,10 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
-  <a href="#auto-detection" class="md-nav__link">
+  <a href="#defaults" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Auto-Detection
+        Defaults
       
     </span>
   </a>
@@ -8433,7 +8433,7 @@
 </span><span id="__span-0-16"><a id="__codelineno-0-16" name="__codelineno-0-16" href="#__codelineno-0-16"></a><span class="n">memories</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">htm</span><span class="o">.</span><span class="n">recall</span><span class="p">(</span><span class="s2">"PostgreSQL"</span><span class="p">,</span><span class="w"> </span><span class="ss">limit</span><span class="p">:</span><span class="w"> </span><span class="mi">10</span><span class="p">)</span>
 </span><span id="__span-0-17"><a id="__codelineno-0-17" name="__codelineno-0-17" href="#__codelineno-0-17"></a><span class="nb">puts</span><span class="w"> </span><span class="s2">"Found </span><span class="si">#{</span><span class="n">memories</span><span class="o">.</span><span class="n">length</span><span class="si">}</span><span class="s2"> memories"</span>
 </span></code></pre></div>
-<p><strong>Example:</strong> <a href="https://github.com/madbomber/htm/blob/main/examples/cli_app/htm_cli.rb"><code>examples/cli_app/htm_cli.rb</code></a></p>
+<p><strong>Example:</strong> <a href="https://github.com/madbomber/htm/blob/main/examples/07_cli_app/htm_cli.rb"><code>examples/07_cli_app/htm_cli.rb</code></a></p>
 <hr />
 <h3 id="sinatra-applications">Sinatra Applications<a class="headerlink" href="#sinatra-applications" title="Permanent link">&para;</a></h3>
 <div class="language-ruby highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="nb">require</span><span class="w"> </span><span class="s1">'sinatra'</span>
@@ -8441,7 +8441,7 @@
 </span><span id="__span-1-3"><a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a><span class="nb">require</span><span class="w"> </span><span class="s1">'htm/integrations/sinatra'</span>
 </span><span id="__span-1-4"><a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a>
 </span><span id="__span-1-5"><a id="__codelineno-1-5" name="__codelineno-1-5" href="#__codelineno-1-5"></a><span class="k">class</span><span class="w"> </span><span class="nc">MyApp</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="no">Sinatra</span><span class="o">::</span><span class="no">Base</span>
-</span><span id="__span-1-6"><a id="__codelineno-1-6" name="__codelineno-1-6" href="#__codelineno-1-6"></a><span class="w">  </span><span class="c1"># Automatically configures HTM with Sidekiq</span>
+</span><span id="__span-1-6"><a id="__codelineno-1-6" name="__codelineno-1-6" href="#__codelineno-1-6"></a><span class="w">  </span><span class="c1"># Configures HTM: Sidekiq jobs if Sidekiq is loaded, otherwise threads</span>
 </span><span id="__span-1-7"><a id="__codelineno-1-7" name="__codelineno-1-7" href="#__codelineno-1-7"></a><span class="w">  </span><span class="n">register_htm</span>
 </span><span id="__span-1-8"><a id="__codelineno-1-8" name="__codelineno-1-8" href="#__codelineno-1-8"></a>
 </span><span id="__span-1-9"><a id="__codelineno-1-9" name="__codelineno-1-9" href="#__codelineno-1-9"></a><span class="w">  </span><span class="n">enable</span><span class="w"> </span><span class="ss">:sessions</span>
@@ -8461,7 +8461,7 @@
 </span><span id="__span-1-23"><a id="__codelineno-1-23" name="__codelineno-1-23" href="#__codelineno-1-23"></a><span class="w">  </span><span class="k">end</span>
 </span><span id="__span-1-24"><a id="__codelineno-1-24" name="__codelineno-1-24" href="#__codelineno-1-24"></a><span class="k">end</span>
 </span></code></pre></div>
-<p><strong>Example:</strong> <a href="https://github.com/madbomber/htm/blob/main/examples/sinatra_app/app.rb"><code>examples/sinatra_app/app.rb</code></a></p>
+<p><strong>Example:</strong> <a href="https://github.com/madbomber/htm/blob/main/examples/08_sinatra_app/app.rb"><code>examples/08_sinatra_app/app.rb</code></a></p>
 <hr />
 <h3 id="rails-applications">Rails Applications<a class="headerlink" href="#rails-applications" title="Permanent link">&para;</a></h3>
 <div class="language-ruby highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="c1"># HTM automatically configures itself in Rails</span>
@@ -8485,8 +8485,9 @@
 </span></code></pre></div>
 <p>Rails auto-configuration happens via <code>HTM::Railtie</code>:
 - Uses Rails.logger
-- Uses ActiveJob for background jobs
+- Uses ActiveJob for background jobs: each runs as <code>HTM::Jobs::ActiveJobRunner</code> on the <code>htm</code> queue, carrying the HTM job's class name and arguments
 - Inline jobs in test environment
+- Verifies the database connection and extensions at boot in development
 - HTM's maintenance commands available through the <code>htm</code> executable (<code>bundle exec htm db setup</code>)</p>
 <hr />
 <h2 id="job-backend-comparison">Job Backend Comparison<a class="headerlink" href="#job-backend-comparison" title="Permanent link">&para;</a></h2>
@@ -8501,6 +8502,13 @@
 </tr>
 </thead>
 <tbody>
+<tr>
+<td><code>:fiber</code> (default)</td>
+<td>Scripts, CLI, I/O-bound LLM calls</td>
+<td>Runs each job in an <code>Async</code> block; outside a running reactor the caller waits for it</td>
+<td>None (async gem)</td>
+<td>General use</td>
+</tr>
 <tr>
 <td><code>:inline</code></td>
 <td>CLI, Tests</td>
@@ -8544,23 +8552,20 @@
 </span></code></pre></div></p>
 <hr />
 <h2 id="configuration">Configuration<a class="headerlink" href="#configuration" title="Permanent link">&para;</a></h2>
-<h3 id="auto-detection">Auto-Detection<a class="headerlink" href="#auto-detection" title="Permanent link">&para;</a></h3>
-<p>HTM automatically detects the appropriate backend:</p>
-<div class="language-ruby highlight"><pre><span></span><code><span id="__span-5-1"><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a><span class="c1"># Test environment → :inline (uses HTM.env which checks HTM_ENV &gt; RAILS_ENV &gt; RACK_ENV)</span>
-</span><span id="__span-5-2"><a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a><span class="no">ENV</span><span class="o">[</span><span class="s1">'HTM_ENV'</span><span class="o">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s1">'test'</span>
-</span><span id="__span-5-3"><a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a><span class="no">HTM</span><span class="o">.</span><span class="n">configuration</span><span class="o">.</span><span class="n">job_backend</span><span class="w">  </span><span class="c1"># =&gt; :inline</span>
-</span><span id="__span-5-4"><a id="__codelineno-5-4" name="__codelineno-5-4" href="#__codelineno-5-4"></a>
-</span><span id="__span-5-5"><a id="__codelineno-5-5" name="__codelineno-5-5" href="#__codelineno-5-5"></a><span class="c1"># Rails app → :active_job</span>
-</span><span id="__span-5-6"><a id="__codelineno-5-6" name="__codelineno-5-6" href="#__codelineno-5-6"></a><span class="n">defined?</span><span class="p">(</span><span class="no">ActiveJob</span><span class="p">)</span>
-</span><span id="__span-5-7"><a id="__codelineno-5-7" name="__codelineno-5-7" href="#__codelineno-5-7"></a><span class="no">HTM</span><span class="o">.</span><span class="n">configuration</span><span class="o">.</span><span class="n">job_backend</span><span class="w">  </span><span class="c1"># =&gt; :active_job</span>
-</span><span id="__span-5-8"><a id="__codelineno-5-8" name="__codelineno-5-8" href="#__codelineno-5-8"></a>
-</span><span id="__span-5-9"><a id="__codelineno-5-9" name="__codelineno-5-9" href="#__codelineno-5-9"></a><span class="c1"># Sidekiq available → :sidekiq</span>
-</span><span id="__span-5-10"><a id="__codelineno-5-10" name="__codelineno-5-10" href="#__codelineno-5-10"></a><span class="n">defined?</span><span class="p">(</span><span class="no">Sidekiq</span><span class="p">)</span>
-</span><span id="__span-5-11"><a id="__codelineno-5-11" name="__codelineno-5-11" href="#__codelineno-5-11"></a><span class="no">HTM</span><span class="o">.</span><span class="n">configuration</span><span class="o">.</span><span class="n">job_backend</span><span class="w">  </span><span class="c1"># =&gt; :sidekiq</span>
-</span><span id="__span-5-12"><a id="__codelineno-5-12" name="__codelineno-5-12" href="#__codelineno-5-12"></a>
-</span><span id="__span-5-13"><a id="__codelineno-5-13" name="__codelineno-5-13" href="#__codelineno-5-13"></a><span class="c1"># Default → :thread</span>
-</span><span id="__span-5-14"><a id="__codelineno-5-14" name="__codelineno-5-14" href="#__codelineno-5-14"></a><span class="no">HTM</span><span class="o">.</span><span class="n">configuration</span><span class="o">.</span><span class="n">job_backend</span><span class="w">  </span><span class="c1"># =&gt; :thread</span>
+<h3 id="defaults">Defaults<a class="headerlink" href="#defaults" title="Permanent link">&para;</a></h3>
+<p>The backend comes from configuration (<code>job.backend</code>), not from detecting which gems are loaded:</p>
+<div class="language-ruby highlight"><pre><span></span><code><span id="__span-5-1"><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a><span class="c1"># Bundled default → :fiber</span>
+</span><span id="__span-5-2"><a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a><span class="no">HTM</span><span class="o">.</span><span class="n">configuration</span><span class="o">.</span><span class="n">job_backend</span><span class="w">  </span><span class="c1"># =&gt; :fiber</span>
+</span><span id="__span-5-3"><a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a>
+</span><span id="__span-5-4"><a id="__codelineno-5-4" name="__codelineno-5-4" href="#__codelineno-5-4"></a><span class="c1"># test and examples environments → :inline (HTM.env checks HTM_ENV &gt; RAILS_ENV &gt; RACK_ENV)</span>
+</span><span id="__span-5-5"><a id="__codelineno-5-5" name="__codelineno-5-5" href="#__codelineno-5-5"></a><span class="no">ENV</span><span class="o">[</span><span class="s1">'HTM_ENV'</span><span class="o">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s1">'test'</span>
+</span><span id="__span-5-6"><a id="__codelineno-5-6" name="__codelineno-5-6" href="#__codelineno-5-6"></a><span class="no">HTM</span><span class="o">.</span><span class="n">configuration</span><span class="o">.</span><span class="n">job_backend</span><span class="w">  </span><span class="c1"># =&gt; :inline</span>
 </span></code></pre></div>
+<p>The framework integrations set it for you:</p>
+<ul>
+<li><strong>Rails</strong> (<code>HTM::Railtie</code>): <code>:active_job</code>, or <code>:inline</code> when <code>Rails.env.test?</code></li>
+<li><strong>Sinatra</strong> (<code>register_htm</code>): <code>:sidekiq</code> when <code>Sidekiq</code> is defined, otherwise <code>:thread</code></li>
+</ul>
 <h3 id="manual-override">Manual Override<a class="headerlink" href="#manual-override" title="Permanent link">&para;</a></h3>
 <div class="language-ruby highlight"><pre><span></span><code><span id="__span-6-1"><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a><span class="no">HTM</span><span class="o">.</span><span class="n">configure</span><span class="w"> </span><span class="k">do</span><span class="w"> </span><span class="o">|</span><span class="n">config</span><span class="o">|</span>
 </span><span id="__span-6-2"><a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a><span class="w">  </span><span class="n">config</span><span class="o">.</span><span class="n">job</span><span class="o">.</span><span class="n">backend</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="ss">:inline</span><span class="w">  </span><span class="c1"># Force synchronous</span>
@@ -8624,8 +8629,8 @@
 <div class="language-bash highlight"><pre><span></span><code><span id="__span-10-1"><a id="__codelineno-10-1" name="__codelineno-10-1" href="#__codelineno-10-1"></a><span class="c1"># Start Redis</span>
 </span><span id="__span-10-2"><a id="__codelineno-10-2" name="__codelineno-10-2" href="#__codelineno-10-2"></a>redis-server
 </span><span id="__span-10-3"><a id="__codelineno-10-3" name="__codelineno-10-3" href="#__codelineno-10-3"></a>
-</span><span id="__span-10-4"><a id="__codelineno-10-4" name="__codelineno-10-4" href="#__codelineno-10-4"></a><span class="c1"># Start Sidekiq worker</span>
-</span><span id="__span-10-5"><a id="__codelineno-10-5" name="__codelineno-10-5" href="#__codelineno-10-5"></a>bundle<span class="w"> </span><span class="nb">exec</span><span class="w"> </span>sidekiq<span class="w"> </span>-r<span class="w"> </span>./app.rb
+</span><span id="__span-10-4"><a id="__codelineno-10-4" name="__codelineno-10-4" href="#__codelineno-10-4"></a><span class="c1"># Start Sidekiq worker (HTM jobs use the htm queue)</span>
+</span><span id="__span-10-5"><a id="__codelineno-10-5" name="__codelineno-10-5" href="#__codelineno-10-5"></a>bundle<span class="w"> </span><span class="nb">exec</span><span class="w"> </span>sidekiq<span class="w"> </span>-r<span class="w"> </span>./app.rb<span class="w"> </span>-q<span class="w"> </span>htm
 </span><span id="__span-10-6"><a id="__codelineno-10-6" name="__codelineno-10-6" href="#__codelineno-10-6"></a>
 </span><span id="__span-10-7"><a id="__codelineno-10-7" name="__codelineno-10-7" href="#__codelineno-10-7"></a><span class="c1"># Start web server</span>
 </span><span id="__span-10-8"><a id="__codelineno-10-8" name="__codelineno-10-8" href="#__codelineno-10-8"></a>bundle<span class="w"> </span><span class="nb">exec</span><span class="w"> </span>ruby<span class="w"> </span>app.rb
@@ -8704,19 +8709,20 @@
 <hr />
 <h2 id="database-connection-management">Database Connection Management<a class="headerlink" href="#database-connection-management" title="Permanent link">&para;</a></h2>
 <h3 id="cli-applications_2">CLI Applications<a class="headerlink" href="#cli-applications_2" title="Permanent link">&para;</a></h3>
-<div class="language-ruby highlight"><pre><span></span><code><span id="__span-15-1"><a id="__codelineno-15-1" name="__codelineno-15-1" href="#__codelineno-15-1"></a><span class="c1"># Single connection, simple usage</span>
+<div class="language-ruby highlight"><pre><span></span><code><span id="__span-15-1"><a id="__codelineno-15-1" name="__codelineno-15-1" href="#__codelineno-15-1"></a><span class="c1"># The first HTM.new opens the process-wide Sequel pool</span>
 </span><span id="__span-15-2"><a id="__codelineno-15-2" name="__codelineno-15-2" href="#__codelineno-15-2"></a><span class="n">htm</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="no">HTM</span><span class="o">.</span><span class="n">new</span>
-</span><span id="__span-15-3"><a id="__codelineno-15-3" name="__codelineno-15-3" href="#__codelineno-15-3"></a><span class="c1"># Connection established once</span>
+</span><span id="__span-15-3"><a id="__codelineno-15-3" name="__codelineno-15-3" href="#__codelineno-15-3"></a><span class="c1"># Later instances reuse it</span>
 </span></code></pre></div>
 <h3 id="sinatra-applications_2">Sinatra Applications<a class="headerlink" href="#sinatra-applications_2" title="Permanent link">&para;</a></h3>
-<div class="language-ruby highlight"><pre><span></span><code><span id="__span-16-1"><a id="__codelineno-16-1" name="__codelineno-16-1" href="#__codelineno-16-1"></a><span class="c1"># Connection pooling handled by middleware</span>
-</span><span id="__span-16-2"><a id="__codelineno-16-2" name="__codelineno-16-2" href="#__codelineno-16-2"></a><span class="k">class</span><span class="w"> </span><span class="nc">MyApp</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="no">Sinatra</span><span class="o">::</span><span class="no">Base</span>
-</span><span id="__span-16-3"><a id="__codelineno-16-3" name="__codelineno-16-3" href="#__codelineno-16-3"></a><span class="w">  </span><span class="n">use</span><span class="w"> </span><span class="no">HTM</span><span class="o">::</span><span class="no">Sinatra</span><span class="o">::</span><span class="no">Middleware</span><span class="w">  </span><span class="c1"># Manages connections</span>
-</span><span id="__span-16-4"><a id="__codelineno-16-4" name="__codelineno-16-4" href="#__codelineno-16-4"></a><span class="k">end</span>
+<div class="language-ruby highlight"><pre><span></span><code><span id="__span-16-1"><a id="__codelineno-16-1" name="__codelineno-16-1" href="#__codelineno-16-1"></a><span class="c1"># register_htm connects at startup and installs HTM::Sinatra::Middleware,</span>
+</span><span id="__span-16-2"><a id="__codelineno-16-2" name="__codelineno-16-2" href="#__codelineno-16-2"></a><span class="c1"># which reconnects if the connection was lost</span>
+</span><span id="__span-16-3"><a id="__codelineno-16-3" name="__codelineno-16-3" href="#__codelineno-16-3"></a><span class="k">class</span><span class="w"> </span><span class="nc">MyApp</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="no">Sinatra</span><span class="o">::</span><span class="no">Base</span>
+</span><span id="__span-16-4"><a id="__codelineno-16-4" name="__codelineno-16-4" href="#__codelineno-16-4"></a><span class="w">  </span><span class="n">register_htm</span>
+</span><span id="__span-16-5"><a id="__codelineno-16-5" name="__codelineno-16-5" href="#__codelineno-16-5"></a><span class="k">end</span>
 </span></code></pre></div>
 <h3 id="rails-applications_2">Rails Applications<a class="headerlink" href="#rails-applications_2" title="Permanent link">&para;</a></h3>
-<div class="language-ruby highlight"><pre><span></span><code><span id="__span-17-1"><a id="__codelineno-17-1" name="__codelineno-17-1" href="#__codelineno-17-1"></a><span class="c1"># Rails manages connections automatically</span>
-</span><span id="__span-17-2"><a id="__codelineno-17-2" name="__codelineno-17-2" href="#__codelineno-17-2"></a><span class="c1"># HTM shares Rails' connection pool</span>
+<div class="language-ruby highlight"><pre><span></span><code><span id="__span-17-1"><a id="__codelineno-17-1" name="__codelineno-17-1" href="#__codelineno-17-1"></a><span class="c1"># HTM keeps its own Sequel connection pool (HTM::SequelConfig);</span>
+</span><span id="__span-17-2"><a id="__codelineno-17-2" name="__codelineno-17-2" href="#__codelineno-17-2"></a><span class="c1"># it does not share ActiveRecord's pool</span>
 </span></code></pre></div>
 <h3 id="connection-pool-settings">Connection Pool Settings<a class="headerlink" href="#connection-pool-settings" title="Permanent link">&para;</a></h3>
 <div class="language-ruby highlight"><pre><span></span><code><span id="__span-18-1"><a id="__codelineno-18-1" name="__codelineno-18-1" href="#__codelineno-18-1"></a><span class="no">HTM</span><span class="o">.</span><span class="n">configure</span><span class="w"> </span><span class="k">do</span><span class="w"> </span><span class="o">|</span><span class="n">config</span><span class="o">|</span>
@@ -8751,16 +8757,17 @@
 <h3 id="slow-cli-performance">Slow CLI Performance<a class="headerlink" href="#slow-cli-performance" title="Permanent link">&para;</a></h3>
 <p><strong>Problem:</strong> CLI operations take too long</p>
 <p><strong>Solution:</strong>
-<div class="language-ruby highlight"><pre><span></span><code><span id="__span-21-1"><a id="__codelineno-21-1" name="__codelineno-21-1" href="#__codelineno-21-1"></a><span class="c1"># Use faster/smaller models</span>
+<div class="language-ruby highlight"><pre><span></span><code><span id="__span-21-1"><a id="__codelineno-21-1" name="__codelineno-21-1" href="#__codelineno-21-1"></a><span class="c1"># Use faster/smaller models (LM Studio model ids; see `lms ls`)</span>
 </span><span id="__span-21-2"><a id="__codelineno-21-2" name="__codelineno-21-2" href="#__codelineno-21-2"></a><span class="no">HTM</span><span class="o">.</span><span class="n">configure</span><span class="w"> </span><span class="k">do</span><span class="w"> </span><span class="o">|</span><span class="n">config</span><span class="o">|</span>
-</span><span id="__span-21-3"><a id="__codelineno-21-3" name="__codelineno-21-3" href="#__codelineno-21-3"></a><span class="w">  </span><span class="n">config</span><span class="o">.</span><span class="n">embedding</span><span class="o">.</span><span class="n">model</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s1">'all-minilm'</span><span class="w">  </span><span class="c1"># Smaller, faster</span>
-</span><span id="__span-21-4"><a id="__codelineno-21-4" name="__codelineno-21-4" href="#__codelineno-21-4"></a><span class="w">  </span><span class="n">config</span><span class="o">.</span><span class="n">tag</span><span class="o">.</span><span class="n">model</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s1">'gemma2:2b'</span><span class="w">         </span><span class="c1"># Smaller model</span>
+</span><span id="__span-21-3"><a id="__codelineno-21-3" name="__codelineno-21-3" href="#__codelineno-21-3"></a><span class="w">  </span><span class="n">config</span><span class="o">.</span><span class="n">embedding</span><span class="o">.</span><span class="n">model</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s1">'text-embedding-nomic-embed-text-v1.5'</span><span class="w">  </span><span class="c1"># 768-dim default</span>
+</span><span id="__span-21-4"><a id="__codelineno-21-4" name="__codelineno-21-4" href="#__codelineno-21-4"></a><span class="w">  </span><span class="n">config</span><span class="o">.</span><span class="n">tag</span><span class="o">.</span><span class="n">model</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s1">'google/gemma-3-1b'</span><span class="w">                           </span><span class="c1"># Smaller chat model</span>
 </span><span id="__span-21-5"><a id="__codelineno-21-5" name="__codelineno-21-5" href="#__codelineno-21-5"></a><span class="k">end</span>
 </span><span id="__span-21-6"><a id="__codelineno-21-6" name="__codelineno-21-6" href="#__codelineno-21-6"></a>
 </span><span id="__span-21-7"><a id="__codelineno-21-7" name="__codelineno-21-7" href="#__codelineno-21-7"></a><span class="c1"># Or disable features</span>
 </span><span id="__span-21-8"><a id="__codelineno-21-8" name="__codelineno-21-8" href="#__codelineno-21-8"></a><span class="no">HTM</span><span class="o">.</span><span class="n">configure</span><span class="w"> </span><span class="k">do</span><span class="w"> </span><span class="o">|</span><span class="n">config</span><span class="o">|</span>
-</span><span id="__span-21-9"><a id="__codelineno-21-9" name="__codelineno-21-9" href="#__codelineno-21-9"></a><span class="w">  </span><span class="n">config</span><span class="o">.</span><span class="n">tag_extractor</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="o">-&gt;</span><span class="p">(</span><span class="n">_text</span><span class="p">,</span><span class="w"> </span><span class="n">_ontology</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="o">[]</span><span class="w"> </span><span class="p">}</span><span class="w">  </span><span class="c1"># Skip tags</span>
-</span><span id="__span-21-10"><a id="__codelineno-21-10" name="__codelineno-21-10" href="#__codelineno-21-10"></a><span class="k">end</span>
+</span><span id="__span-21-9"><a id="__codelineno-21-9" name="__codelineno-21-9" href="#__codelineno-21-9"></a><span class="w">  </span><span class="n">config</span><span class="o">.</span><span class="n">proposition</span><span class="o">.</span><span class="n">enabled</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="kp">false</span><span class="w">                    </span><span class="c1"># Skip proposition extraction</span>
+</span><span id="__span-21-10"><a id="__codelineno-21-10" name="__codelineno-21-10" href="#__codelineno-21-10"></a><span class="w">  </span><span class="n">config</span><span class="o">.</span><span class="n">tag_extractor</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="o">-&gt;</span><span class="p">(</span><span class="n">_text</span><span class="p">,</span><span class="w"> </span><span class="n">_ontology</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="o">[]</span><span class="w"> </span><span class="p">}</span><span class="w">    </span><span class="c1"># Skip tags</span>
+</span><span id="__span-21-11"><a id="__codelineno-21-11" name="__codelineno-21-11" href="#__codelineno-21-11"></a><span class="k">end</span>
 </span></code></pre></div></p>
 <h3 id="thread-safety-issues">Thread Safety Issues<a class="headerlink" href="#thread-safety-issues" title="Permanent link">&para;</a></h3>
 <p><strong>Problem:</strong> Concurrent request errors</p>
@@ -8774,7 +8781,7 @@
 </span><span id="__span-22-7"><a id="__codelineno-22-7" name="__codelineno-22-7" href="#__codelineno-22-7"></a>
 </span><span id="__span-22-8"><a id="__codelineno-22-8" name="__codelineno-22-8" href="#__codelineno-22-8"></a><span class="c1"># DO:</span>
 </span><span id="__span-22-9"><a id="__codelineno-22-9" name="__codelineno-22-9" href="#__codelineno-22-9"></a><span class="k">def</span><span class="w"> </span><span class="nf">htm</span>
-</span><span id="__span-22-10"><a id="__codelineno-22-10" name="__codelineno-22-10" href="#__codelineno-22-10"></a><span class="w">  </span><span class="vi">@htm</span><span class="w"> </span><span class="o">||=</span><span class="w"> </span><span class="no">HTM</span><span class="o">.</span><span class="n">new</span><span class="p">(</span><span class="ss">robot_name</span><span class="p">:</span><span class="w"> </span><span class="n">current_user</span><span class="o">.</span><span class="n">id</span><span class="p">)</span>
+</span><span id="__span-22-10"><a id="__codelineno-22-10" name="__codelineno-22-10" href="#__codelineno-22-10"></a><span class="w">  </span><span class="vi">@htm</span><span class="w"> </span><span class="o">||=</span><span class="w"> </span><span class="no">HTM</span><span class="o">.</span><span class="n">new</span><span class="p">(</span><span class="ss">robot_name</span><span class="p">:</span><span class="w"> </span><span class="s2">"user_</span><span class="si">#{</span><span class="n">current_user</span><span class="o">.</span><span class="n">id</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
 </span><span id="__span-22-11"><a id="__codelineno-22-11" name="__codelineno-22-11" href="#__codelineno-22-11"></a><span class="k">end</span>
 </span></code></pre></div></p>
 <hr />
@@ -8796,7 +8803,7 @@
 </span><span id="__span-24-4"><a id="__codelineno-24-4" name="__codelineno-24-4" href="#__codelineno-24-4"></a>
 </span><span id="__span-24-5"><a id="__codelineno-24-5" name="__codelineno-24-5" href="#__codelineno-24-5"></a><span class="c1"># After:</span>
 </span><span id="__span-24-6"><a id="__codelineno-24-6" name="__codelineno-24-6" href="#__codelineno-24-6"></a><span class="nb">require</span><span class="w"> </span><span class="s1">'htm/integrations/sinatra'</span>
-</span><span id="__span-24-7"><a id="__codelineno-24-7" name="__codelineno-24-7" href="#__codelineno-24-7"></a><span class="n">register_htm</span><span class="w">  </span><span class="c1"># Auto-configures Sidekiq</span>
+</span><span id="__span-24-7"><a id="__codelineno-24-7" name="__codelineno-24-7" href="#__codelineno-24-7"></a><span class="n">register_htm</span><span class="w">  </span><span class="c1"># Uses Sidekiq when it is loaded</span>
 </span><span id="__span-24-8"><a id="__codelineno-24-8" name="__codelineno-24-8" href="#__codelineno-24-8"></a><span class="c1"># Production-ready background jobs</span>
 </span></code></pre></div>
 <h3 id="existing-rails-apps">Existing Rails Apps<a class="headerlink" href="#existing-rails-apps" title="Permanent link">&para;</a></h3>
@@ -8827,16 +8834,16 @@
 <ol>
 <li>Create initializer for custom configuration</li>
 <li>Use per-user robot names</li>
-<li>Let Rails manage database connections</li>
+<li>Size HTM's own pool (<code>database.pool_size</code>) for your web and job processes</li>
 <li>Use ActiveJob for all background processing</li>
 </ol>
 <hr />
 <h2 id="examples">Examples<a class="headerlink" href="#examples" title="Permanent link">&para;</a></h2>
 <p>See working examples in the repository:</p>
 <ul>
-<li><strong>CLI:</strong> <a href="https://github.com/madbomber/htm/blob/main/examples/cli_app/htm_cli.rb"><code>examples/cli_app/htm_cli.rb</code></a></li>
-<li><strong>Sinatra:</strong> <a href="https://github.com/madbomber/htm/blob/main/examples/sinatra_app/app.rb"><code>examples/sinatra_app/app.rb</code></a></li>
-<li><strong>Rails:</strong> <code>examples/rails_app/</code> (full Rails 7 app)</li>
+<li><strong>CLI:</strong> <a href="https://github.com/madbomber/htm/blob/main/examples/07_cli_app/htm_cli.rb"><code>examples/07_cli_app/htm_cli.rb</code></a></li>
+<li><strong>Sinatra:</strong> <a href="https://github.com/madbomber/htm/blob/main/examples/08_sinatra_app/app.rb"><code>examples/08_sinatra_app/app.rb</code></a></li>
+<li><strong>Rails:</strong> <a href="https://github.com/madbomber/htm/tree/main/examples/12_rails_app"><code>examples/12_rails_app/</code></a> (full Rails app)</li>
 </ul>
 <hr />
 <h2 id="summary">Summary<a class="headerlink" href="#summary" title="Permanent link">&para;</a></h2>
@@ -8852,7 +8859,7 @@
 <tbody>
 <tr>
 <td>Job Backend</td>
-<td>inline</td>
+<td>inline (or the default fiber)</td>
 <td>sidekiq</td>
 <td>active_job</td>
 </tr>
@@ -8897,7 +8904,7 @@
 <p><strong>Recommendation:</strong>
 - CLI tools → Use <code>:inline</code> backend
 - Sinatra apps → Use <code>:sidekiq</code> backend
-- Rails apps → Use <code>:active_job</code> backend (default)</p>
+- Rails apps → Use <code>:active_job</code> backend (set by the Railtie)</p>
 
 
 

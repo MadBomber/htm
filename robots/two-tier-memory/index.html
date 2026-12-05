@@ -920,10 +920,10 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#retrieve-node" class="md-nav__link">
+  <a href="#check-space" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Retrieve Node
+        Check Space
       
     </span>
   </a>
@@ -1020,10 +1020,10 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#3-balanced-balanced-recommended-default" class="md-nav__link">
+  <a href="#3-balanced-balanced" class="md-nav__link">
     <span class="md-ellipsis">
       
-        3. Balanced (:balanced) - Recommended Default
+        3. Balanced (:balanced)
       
     </span>
   </a>
@@ -1142,10 +1142,10 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#hybrid-search-vector-full-text" class="md-nav__link">
+  <a href="#hybrid-search-vector-full-text-tags" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Hybrid Search (Vector + Full-Text)
+        Hybrid Search (Vector + Full-Text + Tags)
       
     </span>
   </a>
@@ -1393,10 +1393,10 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#2-adjust-importance-scores" class="md-nav__link">
+  <a href="#2-keep-important-memories-in-use" class="md-nav__link">
     <span class="md-ellipsis">
       
-        2. Adjust Importance Scores
+        2. Keep Important Memories in Use
       
     </span>
   </a>
@@ -8230,10 +8230,10 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#retrieve-node" class="md-nav__link">
+  <a href="#check-space" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Retrieve Node
+        Check Space
       
     </span>
   </a>
@@ -8330,10 +8330,10 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#3-balanced-balanced-recommended-default" class="md-nav__link">
+  <a href="#3-balanced-balanced" class="md-nav__link">
     <span class="md-ellipsis">
       
-        3. Balanced (:balanced) - Recommended Default
+        3. Balanced (:balanced)
       
     </span>
   </a>
@@ -8452,10 +8452,10 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#hybrid-search-vector-full-text" class="md-nav__link">
+  <a href="#hybrid-search-vector-full-text-tags" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Hybrid Search (Vector + Full-Text)
+        Hybrid Search (Vector + Full-Text + Tags)
       
     </span>
   </a>
@@ -8703,10 +8703,10 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#2-adjust-importance-scores" class="md-nav__link">
+  <a href="#2-keep-important-memories-in-use" class="md-nav__link">
     <span class="md-ellipsis">
       
-        2. Adjust Importance Scores
+        2. Keep Important Memories in Use
       
     </span>
   </a>
@@ -8887,7 +8887,7 @@
 <p>See <a href="../../architecture/adrs/002-two-tier-memory/">ADR-002: Two-Tier Memory Architecture</a> for the complete architectural decision record.</p>
 </div>
 <h2 id="working-memory-hot-tier">Working Memory (Hot Tier)<a class="headerlink" href="#working-memory-hot-tier" title="Permanent link">&para;</a></h2>
-<p>Working memory is a token-limited, in-memory cache for recently accessed or highly important memories. It provides O(1) access times for the LLM's immediate context needs.</p>
+<p>Working memory is a token-limited, in-memory cache for recently and frequently accessed memories. It provides O(1) access times for the LLM's immediate context needs.</p>
 <h3 id="design-characteristics">Design Characteristics<a class="headerlink" href="#design-characteristics" title="Permanent link">&para;</a></h3>
 <table>
 <thead>
@@ -8907,7 +8907,7 @@
 </tr>
 <tr>
 <td><strong>Storage</strong></td>
-<td>Ruby Hash: <code>{ key =&gt; node }</code></td>
+<td>Ruby Hash: <code>{ node_id =&gt; Entry }</code>, plus an access-order list</td>
 </tr>
 <tr>
 <td><strong>Access Pattern</strong></td>
@@ -8915,11 +8915,11 @@
 </tr>
 <tr>
 <td><strong>Eviction Policy</strong></td>
-<td>Hybrid importance + recency (LRU-based)</td>
+<td>Access frequency + recency (LFU + LRU)</td>
 </tr>
 <tr>
 <td><strong>Lifetime</strong></td>
-<td>Process lifetime (cleared on restart)</td>
+<td>Process lifetime; <code>robot_nodes.working_memory</code> flags persist, and <code>working_memory.restore(robot_id)</code> refills a new process</td>
 </tr>
 <tr>
 <td><strong>Performance</strong></td>
@@ -8931,8 +8931,8 @@
 <div class="language-ruby highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="k">class</span><span class="w"> </span><span class="nc">WorkingMemory</span>
 </span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a><span class="w">  </span><span class="k">def</span><span class="w"> </span><span class="nf">initialize</span><span class="p">(</span><span class="ss">max_tokens</span><span class="p">:)</span>
 </span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a><span class="w">    </span><span class="vi">@max_tokens</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">max_tokens</span>
-</span><span id="__span-0-4"><a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a><span class="w">    </span><span class="vi">@nodes</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{}</span><span class="w">           </span><span class="c1"># key =&gt; node_data</span>
-</span><span id="__span-0-5"><a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a><span class="w">    </span><span class="vi">@access_order</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="o">[]</span><span class="w">    </span><span class="c1"># LRU tracking</span>
+</span><span id="__span-0-4"><a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a><span class="w">    </span><span class="vi">@store</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="no">Store</span><span class="o">.</span><span class="n">new</span><span class="w">    </span><span class="c1"># { key =&gt; Entry } plus access order (LRU tracking)</span>
+</span><span id="__span-0-5"><a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a><span class="w">    </span><span class="vi">@mutex</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="no">Mutex</span><span class="o">.</span><span class="n">new</span><span class="w">    </span><span class="c1"># every public method is thread-safe</span>
 </span><span id="__span-0-6"><a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a><span class="w">  </span><span class="k">end</span>
 </span><span id="__span-0-7"><a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a>
 </span><span id="__span-0-8"><a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a><span class="w">  </span><span class="c1"># Each node is an HTM::WorkingMemory::Entry:</span>
@@ -8965,64 +8965,45 @@
 </span></code></pre></div>
 <p>The caller checks the budget first (<code>has_space?</code>, then <code>evict_to_make_space</code>); <code>add</code> itself does not evict.</p>
 <p><strong>Time Complexity:</strong> O(1) amortized (eviction is O(n log n) when triggered)</p>
-<h4 id="retrieve-node">Retrieve Node<a class="headerlink" href="#retrieve-node" title="Permanent link">&para;</a></h4>
-<div class="language-ruby highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="k">def</span><span class="w"> </span><span class="nf">retrieve</span><span class="p">(</span><span class="n">key</span><span class="p">)</span>
-</span><span id="__span-2-2"><a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a><span class="w">  </span><span class="k">return</span><span class="w"> </span><span class="kp">nil</span><span class="w"> </span><span class="k">unless</span><span class="w"> </span><span class="vi">@nodes</span><span class="o">.</span><span class="n">key?</span><span class="p">(</span><span class="n">key</span><span class="p">)</span>
-</span><span id="__span-2-3"><a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a>
-</span><span id="__span-2-4"><a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a><span class="w">  </span><span class="c1"># Update access order</span>
-</span><span id="__span-2-5"><a id="__codelineno-2-5" name="__codelineno-2-5" href="#__codelineno-2-5"></a><span class="w">  </span><span class="n">update_access</span><span class="p">(</span><span class="n">key</span><span class="p">)</span>
-</span><span id="__span-2-6"><a id="__codelineno-2-6" name="__codelineno-2-6" href="#__codelineno-2-6"></a>
-</span><span id="__span-2-7"><a id="__codelineno-2-7" name="__codelineno-2-7" href="#__codelineno-2-7"></a><span class="w">  </span><span class="vi">@nodes</span><span class="o">[</span><span class="n">key</span><span class="o">]</span>
-</span><span id="__span-2-8"><a id="__codelineno-2-8" name="__codelineno-2-8" href="#__codelineno-2-8"></a><span class="k">end</span>
+<h4 id="check-space">Check Space<a class="headerlink" href="#check-space" title="Permanent link">&para;</a></h4>
+<div class="language-ruby highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="n">wm</span><span class="o">.</span><span class="n">has_space?</span><span class="p">(</span><span class="n">token_count</span><span class="p">)</span><span class="w">   </span><span class="c1"># current tokens + token_count &lt;= max_tokens</span>
+</span><span id="__span-2-2"><a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a><span class="n">wm</span><span class="o">.</span><span class="n">token_count</span><span class="w">               </span><span class="c1"># tokens held now</span>
+</span><span id="__span-2-3"><a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a><span class="n">wm</span><span class="o">.</span><span class="n">node_count</span><span class="w">                </span><span class="c1"># nodes held now</span>
+</span><span id="__span-2-4"><a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a><span class="n">wm</span><span class="o">.</span><span class="n">utilization_percentage</span><span class="w">    </span><span class="c1"># e.g. 42.5</span>
 </span></code></pre></div>
-<p><strong>Time Complexity:</strong> O(1)</p>
+<p>There is no per-key lookup: the LLM reads working memory through <code>assemble_context</code>.</p>
+<p><strong>Time Complexity:</strong> O(n) (token totals are summed on demand)</p>
 <h4 id="remove-node">Remove Node<a class="headerlink" href="#remove-node" title="Permanent link">&para;</a></h4>
-<div class="language-ruby highlight"><pre><span></span><code><span id="__span-3-1"><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="k">def</span><span class="w"> </span><span class="nf">remove</span><span class="p">(</span><span class="n">key</span><span class="p">)</span>
-</span><span id="__span-3-2"><a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a><span class="w">  </span><span class="vi">@nodes</span><span class="o">.</span><span class="n">delete</span><span class="p">(</span><span class="n">key</span><span class="p">)</span>
+<div class="language-ruby highlight"><pre><span></span><code><span id="__span-3-1"><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="c1"># WorkingMemory#remove delegates to Store#delete under the mutex</span>
+</span><span id="__span-3-2"><a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a><span class="k">def</span><span class="w"> </span><span class="nf">delete</span><span class="p">(</span><span class="n">key</span><span class="p">)</span>
 </span><span id="__span-3-3"><a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a><span class="w">  </span><span class="vi">@access_order</span><span class="o">.</span><span class="n">delete</span><span class="p">(</span><span class="n">key</span><span class="p">)</span>
-</span><span id="__span-3-4"><a id="__codelineno-3-4" name="__codelineno-3-4" href="#__codelineno-3-4"></a><span class="k">end</span>
+</span><span id="__span-3-4"><a id="__codelineno-3-4" name="__codelineno-3-4" href="#__codelineno-3-4"></a><span class="w">  </span><span class="vi">@entries</span><span class="o">.</span><span class="n">delete</span><span class="p">(</span><span class="n">key</span><span class="p">)</span>
+</span><span id="__span-3-5"><a id="__codelineno-3-5" name="__codelineno-3-5" href="#__codelineno-3-5"></a><span class="k">end</span>
 </span></code></pre></div>
 <p><strong>Time Complexity:</strong> O(1) for hash, O(n) for access_order</p>
 <h3 id="eviction-strategy">Eviction Strategy<a class="headerlink" href="#eviction-strategy" title="Permanent link">&para;</a></h3>
-<p>When working memory exceeds its token limit, HTM evicts nodes based on a hybrid importance + recency score.</p>
+<p>When a node does not fit, HTM evicts nodes ranked by how often and how recently they were used (LFU + LRU). Evicted nodes leave working memory only; they stay in long-term memory, and their <code>robot_nodes.working_memory</code> flag is cleared.</p>
 <h4 id="eviction-algorithm">Eviction Algorithm<a class="headerlink" href="#eviction-algorithm" title="Permanent link">&para;</a></h4>
-<div class="language-ruby highlight"><pre><span></span><code><span id="__span-4-1"><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="k">def</span><span class="w"> </span><span class="nf">evict_to_make_space</span><span class="p">(</span><span class="n">needed_tokens</span><span class="p">)</span>
-</span><span id="__span-4-2"><a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a><span class="w">  </span><span class="n">evicted</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="o">[]</span>
-</span><span id="__span-4-3"><a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a><span class="w">  </span><span class="n">tokens_freed</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span>
-</span><span id="__span-4-4"><a id="__codelineno-4-4" name="__codelineno-4-4" href="#__codelineno-4-4"></a>
-</span><span id="__span-4-5"><a id="__codelineno-4-5" name="__codelineno-4-5" href="#__codelineno-4-5"></a><span class="w">  </span><span class="c1"># Sort by [importance ASC, age DESC]</span>
-</span><span id="__span-4-6"><a id="__codelineno-4-6" name="__codelineno-4-6" href="#__codelineno-4-6"></a><span class="w">  </span><span class="c1"># Lower importance evicted first</span>
-</span><span id="__span-4-7"><a id="__codelineno-4-7" name="__codelineno-4-7" href="#__codelineno-4-7"></a><span class="w">  </span><span class="c1"># Within same importance, older evicted first</span>
-</span><span id="__span-4-8"><a id="__codelineno-4-8" name="__codelineno-4-8" href="#__codelineno-4-8"></a><span class="w">  </span><span class="n">candidates</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="vi">@nodes</span><span class="o">.</span><span class="n">sort_by</span><span class="w"> </span><span class="k">do</span><span class="w"> </span><span class="o">|</span><span class="n">key</span><span class="p">,</span><span class="w"> </span><span class="n">node</span><span class="o">|</span>
-</span><span id="__span-4-9"><a id="__codelineno-4-9" name="__codelineno-4-9" href="#__codelineno-4-9"></a><span class="w">    </span><span class="n">recency</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="no">Time</span><span class="o">.</span><span class="n">now</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="n">node</span><span class="o">[</span><span class="ss">:added_at</span><span class="o">]</span>
-</span><span id="__span-4-10"><a id="__codelineno-4-10" name="__codelineno-4-10" href="#__codelineno-4-10"></a><span class="w">    </span><span class="o">[</span><span class="n">node</span><span class="o">[</span><span class="ss">:importance</span><span class="o">]</span><span class="p">,</span><span class="w"> </span><span class="o">-</span><span class="n">recency</span><span class="o">]</span>
-</span><span id="__span-4-11"><a id="__codelineno-4-11" name="__codelineno-4-11" href="#__codelineno-4-11"></a><span class="w">  </span><span class="k">end</span>
-</span><span id="__span-4-12"><a id="__codelineno-4-12" name="__codelineno-4-12" href="#__codelineno-4-12"></a>
-</span><span id="__span-4-13"><a id="__codelineno-4-13" name="__codelineno-4-13" href="#__codelineno-4-13"></a><span class="w">  </span><span class="c1"># Greedy eviction: stop when enough space</span>
-</span><span id="__span-4-14"><a id="__codelineno-4-14" name="__codelineno-4-14" href="#__codelineno-4-14"></a><span class="w">  </span><span class="n">candidates</span><span class="o">.</span><span class="n">each</span><span class="w"> </span><span class="k">do</span><span class="w"> </span><span class="o">|</span><span class="n">key</span><span class="p">,</span><span class="w"> </span><span class="n">node</span><span class="o">|</span>
-</span><span id="__span-4-15"><a id="__codelineno-4-15" name="__codelineno-4-15" href="#__codelineno-4-15"></a><span class="w">    </span><span class="k">break</span><span class="w"> </span><span class="k">if</span><span class="w"> </span><span class="n">tokens_freed</span><span class="w"> </span><span class="o">&gt;=</span><span class="w"> </span><span class="n">needed_tokens</span>
-</span><span id="__span-4-16"><a id="__codelineno-4-16" name="__codelineno-4-16" href="#__codelineno-4-16"></a>
-</span><span id="__span-4-17"><a id="__codelineno-4-17" name="__codelineno-4-17" href="#__codelineno-4-17"></a><span class="w">    </span><span class="n">evicted</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="ss">key</span><span class="p">:</span><span class="w"> </span><span class="n">key</span><span class="p">,</span><span class="w"> </span><span class="ss">value</span><span class="p">:</span><span class="w"> </span><span class="n">node</span><span class="o">[</span><span class="ss">:value</span><span class="o">]</span><span class="w"> </span><span class="p">}</span>
-</span><span id="__span-4-18"><a id="__codelineno-4-18" name="__codelineno-4-18" href="#__codelineno-4-18"></a><span class="w">    </span><span class="n">tokens_freed</span><span class="w"> </span><span class="o">+=</span><span class="w"> </span><span class="n">node</span><span class="o">[</span><span class="ss">:token_count</span><span class="o">]</span>
-</span><span id="__span-4-19"><a id="__codelineno-4-19" name="__codelineno-4-19" href="#__codelineno-4-19"></a><span class="w">    </span><span class="vi">@nodes</span><span class="o">.</span><span class="n">delete</span><span class="p">(</span><span class="n">key</span><span class="p">)</span>
-</span><span id="__span-4-20"><a id="__codelineno-4-20" name="__codelineno-4-20" href="#__codelineno-4-20"></a><span class="w">    </span><span class="vi">@access_order</span><span class="o">.</span><span class="n">delete</span><span class="p">(</span><span class="n">key</span><span class="p">)</span>
-</span><span id="__span-4-21"><a id="__codelineno-4-21" name="__codelineno-4-21" href="#__codelineno-4-21"></a><span class="w">  </span><span class="k">end</span>
-</span><span id="__span-4-22"><a id="__codelineno-4-22" name="__codelineno-4-22" href="#__codelineno-4-22"></a>
-</span><span id="__span-4-23"><a id="__codelineno-4-23" name="__codelineno-4-23" href="#__codelineno-4-23"></a><span class="w">  </span><span class="n">evicted</span>
-</span><span id="__span-4-24"><a id="__codelineno-4-24" name="__codelineno-4-24" href="#__codelineno-4-24"></a><span class="k">end</span>
+<div class="language-ruby highlight"><pre><span></span><code><span id="__span-4-1"><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="c1"># HTM::WorkingMemory::Store#evict (WorkingMemory#evict_to_make_space)</span>
+</span><span id="__span-4-2"><a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a><span class="c1">#   score   = Math.log(1 + access_count) + recency</span>
+</span><span id="__span-4-3"><a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a><span class="c1">#   recency = 1.0 / (1 + hours since last_accessed (else added_at))</span>
+</span><span id="__span-4-4"><a id="__codelineno-4-4" name="__codelineno-4-4" href="#__codelineno-4-4"></a><span class="c1"># Entries are ranked by score, lowest first, and taken from the front until</span>
+</span><span id="__span-4-5"><a id="__codelineno-4-5" name="__codelineno-4-5" href="#__codelineno-4-5"></a><span class="c1"># their tokens reach needed_tokens. Returns [{ key:, value: }, ...].</span>
+</span><span id="__span-4-6"><a id="__codelineno-4-6" name="__codelineno-4-6" href="#__codelineno-4-6"></a><span class="n">evicted</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">htm</span><span class="o">.</span><span class="n">working_memory</span><span class="o">.</span><span class="n">evict_to_make_space</span><span class="p">(</span><span class="mi">5_000</span><span class="p">)</span>
 </span></code></pre></div>
+<p><code>HTM</code> calls this itself before a recalled or remembered node joins working memory (<code>has_space?</code>, then <code>evict_to_make_space</code>), and clears the evicted nodes' <code>robot_nodes.working_memory</code> flags.</p>
 <h4 id="eviction-priority">Eviction Priority<a class="headerlink" href="#eviction-priority" title="Permanent link">&para;</a></h4>
 <p>Nodes are evicted in this order:</p>
 <ol>
-<li><strong>Low importance, old</strong> (e.g., importance: 1.0, age: 5 days)</li>
-<li><strong>Low importance, recent</strong> (e.g., importance: 1.0, age: 1 hour)</li>
-<li><strong>High importance, old</strong> (e.g., importance: 9.0, age: 5 days)</li>
-<li><strong>High importance, recent</strong> (e.g., importance: 9.0, age: 1 hour) ← <strong>Kept longest</strong></li>
+<li><strong>Rarely accessed, untouched for a long time</strong> (e.g., access_count: 0, last accessed 5 days ago)</li>
+<li><strong>Rarely accessed, recently touched</strong> (e.g., access_count: 0, last accessed 1 hour ago)</li>
+<li><strong>Often accessed, untouched for a long time</strong> (e.g., access_count: 20, last accessed 5 days ago)</li>
+<li><strong>Often accessed, recently touched</strong> (e.g., access_count: 20, last accessed 1 hour ago) ← <strong>Kept longest</strong></li>
 </ol>
 <p><img alt="Eviction Priority" src="../../assets/images/eviction-priority.svg" /></p>
-<div class="admonition warning">
-<p class="admonition-title">Importance Matters</p>
-<p><strong>Assign meaningful importance scores!</strong> Low-importance memories (1.0-3.0) will be evicted first. Use higher scores (7.0-10.0) for critical information like architectural decisions, user preferences, and long-term facts.</p>
+<div class="admonition tip">
+<p class="admonition-title">Access Counts Matter</p>
+<p><code>access_count</code> is the node's long-term <code>access_count</code>, which grows each time a search returns it. Memories that keep being recalled stay in working memory; tags and metadata do not affect eviction.</p>
 </div>
 <div class="admonition info">
 <p class="admonition-title">Related ADR</p>
@@ -9031,11 +9012,9 @@
 <h3 id="context-assembly-strategies">Context Assembly Strategies<a class="headerlink" href="#context-assembly-strategies" title="Permanent link">&para;</a></h3>
 <p>Working memory provides three strategies for assembling context strings for LLM consumption:</p>
 <h4 id="1-recent-recent">1. Recent (<code>:recent</code>)<a class="headerlink" href="#1-recent-recent" title="Permanent link">&para;</a></h4>
-<p>Sort by access order, most recently accessed first.</p>
-<div class="language-ruby highlight"><pre><span></span><code><span id="__span-5-1"><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a><span class="k">def</span><span class="w"> </span><span class="nf">assemble_context</span><span class="p">(</span><span class="ss">strategy</span><span class="p">:</span><span class="w"> </span><span class="ss">:recent</span><span class="p">,</span><span class="w"> </span><span class="ss">max_tokens</span><span class="p">:</span><span class="w"> </span><span class="kp">nil</span><span class="p">)</span>
-</span><span id="__span-5-2"><a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a><span class="w">  </span><span class="n">nodes</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="vi">@access_order</span><span class="o">.</span><span class="n">reverse</span><span class="o">.</span><span class="n">map</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="o">|</span><span class="n">key</span><span class="o">|</span><span class="w"> </span><span class="vi">@nodes</span><span class="o">[</span><span class="n">key</span><span class="o">]</span><span class="w"> </span><span class="p">}</span>
-</span><span id="__span-5-3"><a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a><span class="w">  </span><span class="n">build_context</span><span class="p">(</span><span class="n">nodes</span><span class="p">,</span><span class="w"> </span><span class="n">max_tokens</span><span class="w"> </span><span class="o">||</span><span class="w"> </span><span class="vi">@max_tokens</span><span class="p">)</span>
-</span><span id="__span-5-4"><a id="__codelineno-5-4" name="__codelineno-5-4" href="#__codelineno-5-4"></a><span class="k">end</span>
+<p>Sort by access order, most recently added or recalled first.</p>
+<div class="language-ruby highlight"><pre><span></span><code><span id="__span-5-1"><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a><span class="c1"># HTM::WorkingMemory::Store</span>
+</span><span id="__span-5-2"><a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a><span class="k">when</span><span class="w"> </span><span class="ss">:recent</span><span class="w"> </span><span class="k">then</span><span class="w"> </span><span class="vi">@access_order</span><span class="o">.</span><span class="n">reverse</span><span class="o">.</span><span class="n">filter_map</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="o">[</span><span class="n">it</span><span class="p">,</span><span class="w"> </span><span class="vi">@entries</span><span class="o">[</span><span class="n">it</span><span class="o">]]</span><span class="w"> </span><span class="k">if</span><span class="w"> </span><span class="vi">@entries</span><span class="o">.</span><span class="n">key?</span><span class="p">(</span><span class="n">it</span><span class="p">)</span><span class="w"> </span><span class="p">}</span>
 </span></code></pre></div>
 <p><strong>Best For:</strong></p>
 <ul>
@@ -9063,25 +9042,22 @@
 </span><span id="__span-7-2"><a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a><span class="n">context</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">htm</span><span class="o">.</span><span class="n">working_memory</span><span class="o">.</span><span class="n">assemble_context</span><span class="p">(</span><span class="ss">strategy</span><span class="p">:</span><span class="w"> </span><span class="ss">:frequent</span><span class="p">)</span>
 </span><span id="__span-7-3"><a id="__codelineno-7-3" name="__codelineno-7-3" href="#__codelineno-7-3"></a><span class="c1"># Most frequently accessed decisions and facts prioritized</span>
 </span></code></pre></div>
-<h4 id="3-balanced-balanced-recommended-default">3. Balanced (<code>:balanced</code>) - <strong>Recommended Default</strong><a class="headerlink" href="#3-balanced-balanced-recommended-default" title="Permanent link">&para;</a></h4>
-<p>Hybrid scoring with time decay: <code>importance * (1.0 / (1 + recency_hours))</code></p>
-<div class="language-ruby highlight"><pre><span></span><code><span id="__span-8-1"><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a><span class="k">def</span><span class="w"> </span><span class="nf">assemble_context</span><span class="p">(</span><span class="ss">strategy</span><span class="p">:</span><span class="w"> </span><span class="ss">:balanced</span><span class="p">,</span><span class="w"> </span><span class="ss">max_tokens</span><span class="p">:</span><span class="w"> </span><span class="kp">nil</span><span class="p">)</span>
-</span><span id="__span-8-2"><a id="__codelineno-8-2" name="__codelineno-8-2" href="#__codelineno-8-2"></a><span class="w">  </span><span class="n">nodes</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="vi">@nodes</span><span class="o">.</span><span class="n">sort_by</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="o">|</span><span class="n">k</span><span class="p">,</span><span class="w"> </span><span class="n">v</span><span class="o">|</span>
-</span><span id="__span-8-3"><a id="__codelineno-8-3" name="__codelineno-8-3" href="#__codelineno-8-3"></a><span class="w">    </span><span class="n">recency_hours</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">(</span><span class="no">Time</span><span class="o">.</span><span class="n">now</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="n">v</span><span class="o">[</span><span class="ss">:added_at</span><span class="o">]</span><span class="p">)</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="mi">3600</span><span class="o">.</span><span class="mi">0</span>
-</span><span id="__span-8-4"><a id="__codelineno-8-4" name="__codelineno-8-4" href="#__codelineno-8-4"></a><span class="w">    </span><span class="n">score</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">v</span><span class="o">[</span><span class="ss">:importance</span><span class="o">]</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="p">(</span><span class="mi">1</span><span class="o">.</span><span class="mi">0</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="p">(</span><span class="mi">1</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">recency_hours</span><span class="p">))</span>
-</span><span id="__span-8-5"><a id="__codelineno-8-5" name="__codelineno-8-5" href="#__codelineno-8-5"></a><span class="w">    </span><span class="o">-</span><span class="n">score</span><span class="w">  </span><span class="c1"># Descending</span>
-</span><span id="__span-8-6"><a id="__codelineno-8-6" name="__codelineno-8-6" href="#__codelineno-8-6"></a><span class="w">  </span><span class="p">}</span><span class="o">.</span><span class="n">map</span><span class="p">(</span><span class="o">&amp;</span><span class="ss">:last</span><span class="p">)</span>
-</span><span id="__span-8-7"><a id="__codelineno-8-7" name="__codelineno-8-7" href="#__codelineno-8-7"></a>
-</span><span id="__span-8-8"><a id="__codelineno-8-8" name="__codelineno-8-8" href="#__codelineno-8-8"></a><span class="w">  </span><span class="n">build_context</span><span class="p">(</span><span class="n">nodes</span><span class="p">,</span><span class="w"> </span><span class="n">max_tokens</span><span class="w"> </span><span class="o">||</span><span class="w"> </span><span class="vi">@max_tokens</span><span class="p">)</span>
-</span><span id="__span-8-9"><a id="__codelineno-8-9" name="__codelineno-8-9" href="#__codelineno-8-9"></a><span class="k">end</span>
+<h4 id="3-balanced-balanced">3. Balanced (<code>:balanced</code>)<a class="headerlink" href="#3-balanced-balanced" title="Permanent link">&para;</a></h4>
+<p>Frequency weighted by time decay: <code>log(1 + access_count) * (1.0 / (1 + hours_since_last_access))</code></p>
+<div class="language-ruby highlight"><pre><span></span><code><span id="__span-8-1"><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a><span class="c1"># HTM::WorkingMemory::Entry</span>
+</span><span id="__span-8-2"><a id="__codelineno-8-2" name="__codelineno-8-2" href="#__codelineno-8-2"></a><span class="k">def</span><span class="w"> </span><span class="nf">balanced_rank</span><span class="p">(</span><span class="n">now</span><span class="p">)</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="o">-</span><span class="p">(</span><span class="no">Math</span><span class="o">.</span><span class="n">log</span><span class="p">(</span><span class="mi">1</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">frequency</span><span class="p">)</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">recency</span><span class="p">(</span><span class="n">now</span><span class="p">))</span>
+</span><span id="__span-8-3"><a id="__codelineno-8-3" name="__codelineno-8-3" href="#__codelineno-8-3"></a>
+</span><span id="__span-8-4"><a id="__codelineno-8-4" name="__codelineno-8-4" href="#__codelineno-8-4"></a><span class="c1"># HTM::WorkingMemory::Store</span>
+</span><span id="__span-8-5"><a id="__codelineno-8-5" name="__codelineno-8-5" href="#__codelineno-8-5"></a><span class="k">when</span><span class="w"> </span><span class="ss">:balanced</span><span class="w"> </span><span class="k">then</span><span class="w"> </span><span class="vi">@entries</span><span class="o">.</span><span class="n">sort_by</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="o">|</span><span class="n">_key</span><span class="p">,</span><span class="w"> </span><span class="n">entry</span><span class="o">|</span><span class="w"> </span><span class="n">entry</span><span class="o">.</span><span class="n">balanced_rank</span><span class="p">(</span><span class="n">now</span><span class="p">)</span><span class="w"> </span><span class="p">}</span>
 </span></code></pre></div>
 <p><strong>Decay Function:</strong></p>
 <ul>
-<li><strong>Just added (0 hours):</strong> <code>importance * 1.0</code> (full weight)</li>
-<li><strong>1 hour old:</strong> <code>importance * 0.5</code> (half weight)</li>
-<li><strong>3 hours old:</strong> <code>importance * 0.25</code> (quarter weight)</li>
-<li><strong>24 hours old:</strong> <code>importance * 0.04</code> (4% weight)</li>
+<li><strong>Just accessed (0 hours):</strong> <code>log(1 + access_count) * 1.0</code> (full weight)</li>
+<li><strong>1 hour ago:</strong> <code>log(1 + access_count) * 0.5</code> (half weight)</li>
+<li><strong>3 hours ago:</strong> <code>log(1 + access_count) * 0.25</code> (quarter weight)</li>
+<li><strong>24 hours ago:</strong> <code>log(1 + access_count) * 0.04</code> (4% weight)</li>
 </ul>
+<p>A node that has never been accessed (<code>access_count</code> 0) scores 0 whatever its age.</p>
 <p><strong>Best For:</strong></p>
 <ul>
 <li>General-purpose LLM interactions</li>
@@ -9093,7 +9069,8 @@
 </span><span id="__span-9-2"><a id="__codelineno-9-2" name="__codelineno-9-2" href="#__codelineno-9-2"></a><span class="n">context</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">htm</span><span class="o">.</span><span class="n">working_memory</span><span class="o">.</span><span class="n">assemble_context</span><span class="p">(</span><span class="ss">strategy</span><span class="p">:</span><span class="w"> </span><span class="ss">:balanced</span><span class="p">)</span>
 </span><span id="__span-9-3"><a id="__codelineno-9-3" name="__codelineno-9-3" href="#__codelineno-9-3"></a><span class="c1"># Recent debugging context + important architectural decisions</span>
 </span></code></pre></div>
-<p><img alt="Balanced Strategy: Importance Decay Over Time" src="../../assets/images/balanced-strategy-decay.svg" /></p>
+<p><img alt="Balanced Strategy: Decay Over Time" src="../../assets/images/balanced-strategy-decay.svg" /></p>
+<p><code>strategy:</code> is required. <code>assemble_context</code> takes nodes in strategy order until the next one would exceed <code>max_tokens</code> (default: the working memory's limit), joins them with blank lines, and prefixes each with how it is known and when (<code>[stated 2026-02-01]</code>, <code>[inferred from #87, ...]</code>; see <a href="../../guides/epistemic-status/">Epistemic Status</a>) and, for a node retired since it joined, a note saying what replaced it.</p>
 <div class="admonition info">
 <p class="admonition-title">Related ADR</p>
 <p>See <a href="../../architecture/adrs/006-context-assembly/">ADR-006: Context Assembly Strategies</a> for detailed strategy analysis.</p>
@@ -9111,11 +9088,6 @@
 <tr>
 <td>Add node</td>
 <td>O(1) amortized</td>
-<td>&lt; 1ms</td>
-</tr>
-<tr>
-<td>Retrieve node</td>
-<td>O(1)</td>
 <td>&lt; 1ms</td>
 </tr>
 <tr>
@@ -9162,7 +9134,7 @@
 </tr>
 <tr>
 <td><strong>Storage</strong></td>
-<td>PostgreSQL 16+ with pgvector and pg_trgm</td>
+<td>PostgreSQL 14+ (17 recommended) with pgvector and pg_trgm, through Sequel</td>
 </tr>
 <tr>
 <td><strong>Access Pattern</strong></td>
@@ -9170,7 +9142,7 @@
 </tr>
 <tr>
 <td><strong>Retention</strong></td>
-<td>Permanent (explicit deletion only)</td>
+<td>Permanent; <code>forget</code> soft-deletes, permanent deletion needs confirmation</td>
 </tr>
 <tr>
 <td><strong>Lifetime</strong></td>
@@ -9178,7 +9150,7 @@
 </tr>
 <tr>
 <td><strong>Performance</strong></td>
-<td>O(log n) with indexes and HNSW</td>
+<td>O(log n) with B-tree, GIN and HNSW indexes</td>
 </tr>
 </tbody>
 </table>
@@ -9186,26 +9158,41 @@
 <div class="language-sql highlight"><pre><span></span><code><span id="__span-10-1"><a id="__codelineno-10-1" name="__codelineno-10-1" href="#__codelineno-10-1"></a><span class="k">CREATE</span><span class="w"> </span><span class="k">TABLE</span><span class="w"> </span><span class="n">nodes</span><span class="w"> </span><span class="p">(</span>
 </span><span id="__span-10-2"><a id="__codelineno-10-2" name="__codelineno-10-2" href="#__codelineno-10-2"></a><span class="w">  </span><span class="n">id</span><span class="w"> </span><span class="n">BIGSERIAL</span><span class="w"> </span><span class="k">PRIMARY</span><span class="w"> </span><span class="k">KEY</span><span class="p">,</span>
 </span><span id="__span-10-3"><a id="__codelineno-10-3" name="__codelineno-10-3" href="#__codelineno-10-3"></a><span class="w">  </span><span class="n">content</span><span class="w"> </span><span class="nb">TEXT</span><span class="w"> </span><span class="k">NOT</span><span class="w"> </span><span class="k">NULL</span><span class="p">,</span>
-</span><span id="__span-10-4"><a id="__codelineno-10-4" name="__codelineno-10-4" href="#__codelineno-10-4"></a><span class="w">  </span><span class="n">content_hash</span><span class="w"> </span><span class="nb">TEXT</span><span class="w"> </span><span class="k">UNIQUE</span><span class="p">,</span>
-</span><span id="__span-10-5"><a id="__codelineno-10-5" name="__codelineno-10-5" href="#__codelineno-10-5"></a><span class="w">  </span><span class="k">type</span><span class="w"> </span><span class="nb">TEXT</span><span class="p">,</span>
-</span><span id="__span-10-6"><a id="__codelineno-10-6" name="__codelineno-10-6" href="#__codelineno-10-6"></a><span class="w">  </span><span class="n">token_count</span><span class="w"> </span><span class="nb">INTEGER</span><span class="p">,</span>
-</span><span id="__span-10-7"><a id="__codelineno-10-7" name="__codelineno-10-7" href="#__codelineno-10-7"></a><span class="w">  </span><span class="n">metadata</span><span class="w"> </span><span class="n">JSONB</span><span class="w"> </span><span class="k">DEFAULT</span><span class="w"> </span><span class="s1">'{}'</span><span class="p">,</span>
-</span><span id="__span-10-8"><a id="__codelineno-10-8" name="__codelineno-10-8" href="#__codelineno-10-8"></a><span class="w">  </span><span class="n">source_id</span><span class="w"> </span><span class="nb">BIGINT</span><span class="w"> </span><span class="k">REFERENCES</span><span class="w"> </span><span class="n">file_sources</span><span class="p">(</span><span class="n">id</span><span class="p">),</span>
-</span><span id="__span-10-9"><a id="__codelineno-10-9" name="__codelineno-10-9" href="#__codelineno-10-9"></a><span class="w">  </span><span class="n">embedding</span><span class="w"> </span><span class="n">vector</span><span class="p">(</span><span class="mi">3072</span><span class="p">),</span>
-</span><span id="__span-10-10"><a id="__codelineno-10-10" name="__codelineno-10-10" href="#__codelineno-10-10"></a><span class="w">  </span><span class="n">deleted_at</span><span class="w"> </span><span class="k">TIMESTAMP</span><span class="p">,</span>
-</span><span id="__span-10-11"><a id="__codelineno-10-11" name="__codelineno-10-11" href="#__codelineno-10-11"></a><span class="w">  </span><span class="n">created_at</span><span class="w"> </span><span class="k">TIMESTAMP</span><span class="w"> </span><span class="k">DEFAULT</span><span class="w"> </span><span class="k">CURRENT_TIMESTAMP</span><span class="p">,</span>
-</span><span id="__span-10-12"><a id="__codelineno-10-12" name="__codelineno-10-12" href="#__codelineno-10-12"></a><span class="w">  </span><span class="n">updated_at</span><span class="w"> </span><span class="k">TIMESTAMP</span><span class="w"> </span><span class="k">DEFAULT</span><span class="w"> </span><span class="k">CURRENT_TIMESTAMP</span>
-</span><span id="__span-10-13"><a id="__codelineno-10-13" name="__codelineno-10-13" href="#__codelineno-10-13"></a><span class="p">);</span>
-</span><span id="__span-10-14"><a id="__codelineno-10-14" name="__codelineno-10-14" href="#__codelineno-10-14"></a>
-</span><span id="__span-10-15"><a id="__codelineno-10-15" name="__codelineno-10-15" href="#__codelineno-10-15"></a><span class="c1">-- HNSW index for vector similarity</span>
-</span><span id="__span-10-16"><a id="__codelineno-10-16" name="__codelineno-10-16" href="#__codelineno-10-16"></a><span class="k">CREATE</span><span class="w"> </span><span class="k">INDEX</span><span class="w"> </span><span class="n">idx_nodes_embedding</span><span class="w"> </span><span class="k">ON</span><span class="w"> </span><span class="n">nodes</span>
-</span><span id="__span-10-17"><a id="__codelineno-10-17" name="__codelineno-10-17" href="#__codelineno-10-17"></a><span class="w">  </span><span class="k">USING</span><span class="w"> </span><span class="n">hnsw</span><span class="w"> </span><span class="p">(</span><span class="n">embedding</span><span class="w"> </span><span class="n">vector_cosine_ops</span><span class="p">)</span>
-</span><span id="__span-10-18"><a id="__codelineno-10-18" name="__codelineno-10-18" href="#__codelineno-10-18"></a><span class="w">  </span><span class="k">WITH</span><span class="w"> </span><span class="p">(</span><span class="n">m</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">16</span><span class="p">,</span><span class="w"> </span><span class="n">ef_construction</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">64</span><span class="p">);</span>
-</span><span id="__span-10-19"><a id="__codelineno-10-19" name="__codelineno-10-19" href="#__codelineno-10-19"></a>
-</span><span id="__span-10-20"><a id="__codelineno-10-20" name="__codelineno-10-20" href="#__codelineno-10-20"></a><span class="c1">-- Full-text search</span>
-</span><span id="__span-10-21"><a id="__codelineno-10-21" name="__codelineno-10-21" href="#__codelineno-10-21"></a><span class="k">CREATE</span><span class="w"> </span><span class="k">INDEX</span><span class="w"> </span><span class="n">idx_nodes_content_gin</span><span class="w"> </span><span class="k">ON</span><span class="w"> </span><span class="n">nodes</span>
-</span><span id="__span-10-22"><a id="__codelineno-10-22" name="__codelineno-10-22" href="#__codelineno-10-22"></a><span class="w">  </span><span class="k">USING</span><span class="w"> </span><span class="n">gin</span><span class="p">(</span><span class="n">to_tsvector</span><span class="p">(</span><span class="s1">'english'</span><span class="p">,</span><span class="w"> </span><span class="n">content</span><span class="p">));</span>
+</span><span id="__span-10-4"><a id="__codelineno-10-4" name="__codelineno-10-4" href="#__codelineno-10-4"></a><span class="w">  </span><span class="n">content_hash</span><span class="w"> </span><span class="nb">VARCHAR</span><span class="p">(</span><span class="mi">64</span><span class="p">),</span><span class="w">             </span><span class="c1">-- unique among active nodes</span>
+</span><span id="__span-10-5"><a id="__codelineno-10-5" name="__codelineno-10-5" href="#__codelineno-10-5"></a><span class="w">  </span><span class="n">token_count</span><span class="w"> </span><span class="nb">INTEGER</span><span class="p">,</span>
+</span><span id="__span-10-6"><a id="__codelineno-10-6" name="__codelineno-10-6" href="#__codelineno-10-6"></a><span class="w">  </span><span class="n">access_count</span><span class="w"> </span><span class="nb">INTEGER</span><span class="w"> </span><span class="k">NOT</span><span class="w"> </span><span class="k">NULL</span><span class="w"> </span><span class="k">DEFAULT</span><span class="w"> </span><span class="mi">0</span><span class="p">,</span>
+</span><span id="__span-10-7"><a id="__codelineno-10-7" name="__codelineno-10-7" href="#__codelineno-10-7"></a><span class="w">  </span><span class="n">last_accessed</span><span class="w"> </span><span class="n">TIMESTAMPTZ</span><span class="p">,</span>
+</span><span id="__span-10-8"><a id="__codelineno-10-8" name="__codelineno-10-8" href="#__codelineno-10-8"></a><span class="w">  </span><span class="n">metadata</span><span class="w"> </span><span class="n">JSONB</span><span class="w"> </span><span class="k">NOT</span><span class="w"> </span><span class="k">NULL</span><span class="w"> </span><span class="k">DEFAULT</span><span class="w"> </span><span class="s1">'{}'</span><span class="p">,</span>
+</span><span id="__span-10-9"><a id="__codelineno-10-9" name="__codelineno-10-9" href="#__codelineno-10-9"></a><span class="w">  </span><span class="n">source_id</span><span class="w"> </span><span class="nb">BIGINT</span><span class="w"> </span><span class="k">REFERENCES</span><span class="w"> </span><span class="n">file_sources</span><span class="p">(</span><span class="n">id</span><span class="p">),</span>
+</span><span id="__span-10-10"><a id="__codelineno-10-10" name="__codelineno-10-10" href="#__codelineno-10-10"></a><span class="w">  </span><span class="n">chunk_position</span><span class="w"> </span><span class="nb">INTEGER</span><span class="p">,</span>
+</span><span id="__span-10-11"><a id="__codelineno-10-11" name="__codelineno-10-11" href="#__codelineno-10-11"></a><span class="w">  </span><span class="n">embedding</span><span class="w"> </span><span class="n">sparsevec</span><span class="p">(</span><span class="mi">2000</span><span class="p">),</span><span class="w">            </span><span class="c1">-- non-zero values only</span>
+</span><span id="__span-10-12"><a id="__codelineno-10-12" name="__codelineno-10-12" href="#__codelineno-10-12"></a><span class="w">  </span><span class="n">embedding_dimension</span><span class="w"> </span><span class="nb">INTEGER</span><span class="p">,</span>
+</span><span id="__span-10-13"><a id="__codelineno-10-13" name="__codelineno-10-13" href="#__codelineno-10-13"></a><span class="w">  </span><span class="n">occurred_at</span><span class="w"> </span><span class="n">TIMESTAMPTZ</span><span class="w"> </span><span class="k">NOT</span><span class="w"> </span><span class="k">NULL</span><span class="p">,</span><span class="w">     </span><span class="c1">-- event time (see Event Time guide)</span>
+</span><span id="__span-10-14"><a id="__codelineno-10-14" name="__codelineno-10-14" href="#__codelineno-10-14"></a><span class="w">  </span><span class="n">occurred_until</span><span class="w"> </span><span class="n">TIMESTAMPTZ</span><span class="p">,</span>
+</span><span id="__span-10-15"><a id="__codelineno-10-15" name="__codelineno-10-15" href="#__codelineno-10-15"></a><span class="w">  </span><span class="n">valid_from</span><span class="w"> </span><span class="n">TIMESTAMPTZ</span><span class="p">,</span>
+</span><span id="__span-10-16"><a id="__codelineno-10-16" name="__codelineno-10-16" href="#__codelineno-10-16"></a><span class="w">  </span><span class="n">valid_until</span><span class="w"> </span><span class="n">TIMESTAMPTZ</span><span class="p">,</span>
+</span><span id="__span-10-17"><a id="__codelineno-10-17" name="__codelineno-10-17" href="#__codelineno-10-17"></a><span class="w">  </span><span class="n">time_source</span><span class="w"> </span><span class="nb">TEXT</span><span class="w"> </span><span class="k">NOT</span><span class="w"> </span><span class="k">NULL</span><span class="w"> </span><span class="k">DEFAULT</span><span class="w"> </span><span class="s1">'recorded'</span><span class="p">,</span>
+</span><span id="__span-10-18"><a id="__codelineno-10-18" name="__codelineno-10-18" href="#__codelineno-10-18"></a><span class="w">  </span><span class="n">epistemic_status</span><span class="w"> </span><span class="nb">TEXT</span><span class="w"> </span><span class="k">NOT</span><span class="w"> </span><span class="k">NULL</span><span class="w"> </span><span class="k">DEFAULT</span><span class="w"> </span><span class="s1">'asserted'</span><span class="p">,</span>
+</span><span id="__span-10-19"><a id="__codelineno-10-19" name="__codelineno-10-19" href="#__codelineno-10-19"></a><span class="w">  </span><span class="n">confidence</span><span class="w"> </span><span class="nb">REAL</span><span class="p">,</span>
+</span><span id="__span-10-20"><a id="__codelineno-10-20" name="__codelineno-10-20" href="#__codelineno-10-20"></a><span class="w">  </span><span class="n">deleted_at</span><span class="w"> </span><span class="n">TIMESTAMPTZ</span><span class="p">,</span>
+</span><span id="__span-10-21"><a id="__codelineno-10-21" name="__codelineno-10-21" href="#__codelineno-10-21"></a><span class="w">  </span><span class="n">created_at</span><span class="w"> </span><span class="n">TIMESTAMPTZ</span><span class="w"> </span><span class="k">DEFAULT</span><span class="w"> </span><span class="k">CURRENT_TIMESTAMP</span><span class="p">,</span>
+</span><span id="__span-10-22"><a id="__codelineno-10-22" name="__codelineno-10-22" href="#__codelineno-10-22"></a><span class="w">  </span><span class="n">updated_at</span><span class="w"> </span><span class="n">TIMESTAMPTZ</span><span class="w"> </span><span class="k">DEFAULT</span><span class="w"> </span><span class="k">CURRENT_TIMESTAMP</span>
+</span><span id="__span-10-23"><a id="__codelineno-10-23" name="__codelineno-10-23" href="#__codelineno-10-23"></a><span class="p">);</span>
+</span><span id="__span-10-24"><a id="__codelineno-10-24" name="__codelineno-10-24" href="#__codelineno-10-24"></a>
+</span><span id="__span-10-25"><a id="__codelineno-10-25" name="__codelineno-10-25" href="#__codelineno-10-25"></a><span class="c1">-- HNSW index for vector similarity (at most 1,000 non-zero values per embedding)</span>
+</span><span id="__span-10-26"><a id="__codelineno-10-26" name="__codelineno-10-26" href="#__codelineno-10-26"></a><span class="k">CREATE</span><span class="w"> </span><span class="k">INDEX</span><span class="w"> </span><span class="n">idx_nodes_embedding</span><span class="w"> </span><span class="k">ON</span><span class="w"> </span><span class="n">nodes</span>
+</span><span id="__span-10-27"><a id="__codelineno-10-27" name="__codelineno-10-27" href="#__codelineno-10-27"></a><span class="w">  </span><span class="k">USING</span><span class="w"> </span><span class="n">hnsw</span><span class="w"> </span><span class="p">(</span><span class="n">embedding</span><span class="w"> </span><span class="n">sparsevec_cosine_ops</span><span class="p">)</span>
+</span><span id="__span-10-28"><a id="__codelineno-10-28" name="__codelineno-10-28" href="#__codelineno-10-28"></a><span class="w">  </span><span class="k">WITH</span><span class="w"> </span><span class="p">(</span><span class="n">m</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">16</span><span class="p">,</span><span class="w"> </span><span class="n">ef_construction</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">64</span><span class="p">);</span>
+</span><span id="__span-10-29"><a id="__codelineno-10-29" name="__codelineno-10-29" href="#__codelineno-10-29"></a>
+</span><span id="__span-10-30"><a id="__codelineno-10-30" name="__codelineno-10-30" href="#__codelineno-10-30"></a><span class="c1">-- Full-text search</span>
+</span><span id="__span-10-31"><a id="__codelineno-10-31" name="__codelineno-10-31" href="#__codelineno-10-31"></a><span class="k">CREATE</span><span class="w"> </span><span class="k">INDEX</span><span class="w"> </span><span class="n">idx_nodes_content_gin</span><span class="w"> </span><span class="k">ON</span><span class="w"> </span><span class="n">nodes</span>
+</span><span id="__span-10-32"><a id="__codelineno-10-32" name="__codelineno-10-32" href="#__codelineno-10-32"></a><span class="w">  </span><span class="k">USING</span><span class="w"> </span><span class="n">gin</span><span class="p">(</span><span class="n">to_tsvector</span><span class="p">(</span><span class="s1">'english'</span><span class="p">,</span><span class="w"> </span><span class="n">content</span><span class="p">));</span>
+</span><span id="__span-10-33"><a id="__codelineno-10-33" name="__codelineno-10-33" href="#__codelineno-10-33"></a>
+</span><span id="__span-10-34"><a id="__codelineno-10-34" name="__codelineno-10-34" href="#__codelineno-10-34"></a><span class="c1">-- Fuzzy matching</span>
+</span><span id="__span-10-35"><a id="__codelineno-10-35" name="__codelineno-10-35" href="#__codelineno-10-35"></a><span class="k">CREATE</span><span class="w"> </span><span class="k">INDEX</span><span class="w"> </span><span class="n">idx_nodes_content_trgm</span><span class="w"> </span><span class="k">ON</span><span class="w"> </span><span class="n">nodes</span>
+</span><span id="__span-10-36"><a id="__codelineno-10-36" name="__codelineno-10-36" href="#__codelineno-10-36"></a><span class="w">  </span><span class="k">USING</span><span class="w"> </span><span class="n">gin</span><span class="p">(</span><span class="n">content</span><span class="w"> </span><span class="n">gin_trgm_ops</span><span class="p">);</span>
 </span></code></pre></div>
+<p>See <code>db/schema.sql</code> for the full schema.</p>
 <h3 id="why-postgresql">Why PostgreSQL?<a class="headerlink" href="#why-postgresql" title="Permanent link">&para;</a></h3>
 <p><strong>PostgreSQL provides:</strong></p>
 <ul>
@@ -9225,59 +9212,28 @@
 <h4 id="add-node_1">Add Node<a class="headerlink" href="#add-node_1" title="Permanent link">&para;</a></h4>
 <div class="language-ruby highlight"><pre><span></span><code><span id="__span-11-1"><a id="__codelineno-11-1" name="__codelineno-11-1" href="#__codelineno-11-1"></a><span class="c1"># High-level API (recommended)</span>
 </span><span id="__span-11-2"><a id="__codelineno-11-2" name="__codelineno-11-2" href="#__codelineno-11-2"></a><span class="n">node_id</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">htm</span><span class="o">.</span><span class="n">remember</span><span class="p">(</span><span class="s2">"PostgreSQL is great for vector search"</span><span class="p">,</span>
-</span><span id="__span-11-3"><a id="__codelineno-11-3" name="__codelineno-11-3" href="#__codelineno-11-3"></a><span class="w">                       </span><span class="ss">type</span><span class="p">:</span><span class="w"> </span><span class="ss">:fact</span><span class="p">,</span>
-</span><span id="__span-11-4"><a id="__codelineno-11-4" name="__codelineno-11-4" href="#__codelineno-11-4"></a><span class="w">                       </span><span class="ss">tags</span><span class="p">:</span><span class="w"> </span><span class="o">[</span><span class="s2">"database:postgresql"</span><span class="o">]</span><span class="p">,</span>
-</span><span id="__span-11-5"><a id="__codelineno-11-5" name="__codelineno-11-5" href="#__codelineno-11-5"></a><span class="w">                       </span><span class="ss">metadata</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="ss">source</span><span class="p">:</span><span class="w"> </span><span class="s2">"docs"</span><span class="w"> </span><span class="p">})</span>
+</span><span id="__span-11-3"><a id="__codelineno-11-3" name="__codelineno-11-3" href="#__codelineno-11-3"></a><span class="w">                       </span><span class="ss">tags</span><span class="p">:</span><span class="w"> </span><span class="o">[</span><span class="s2">"database:postgresql"</span><span class="o">]</span><span class="p">,</span>
+</span><span id="__span-11-4"><a id="__codelineno-11-4" name="__codelineno-11-4" href="#__codelineno-11-4"></a><span class="w">                       </span><span class="ss">metadata</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="ss">source</span><span class="p">:</span><span class="w"> </span><span class="s2">"docs"</span><span class="w"> </span><span class="p">})</span>
 </span></code></pre></div>
 <p><strong>Time Complexity:</strong> O(log n) with B-tree and HNSW indexes</p>
 <h4 id="retrieve-by-id">Retrieve by ID<a class="headerlink" href="#retrieve-by-id" title="Permanent link">&para;</a></h4>
 <div class="language-ruby highlight"><pre><span></span><code><span id="__span-12-1"><a id="__codelineno-12-1" name="__codelineno-12-1" href="#__codelineno-12-1"></a><span class="c1"># Direct model lookup</span>
 </span><span id="__span-12-2"><a id="__codelineno-12-2" name="__codelineno-12-2" href="#__codelineno-12-2"></a><span class="n">node</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="no">HTM</span><span class="o">::</span><span class="no">Models</span><span class="o">::</span><span class="no">Node</span><span class="o">.</span><span class="n">first</span><span class="p">(</span><span class="nb">id</span><span class="p">:</span><span class="w"> </span><span class="n">node_id</span><span class="p">)</span>
 </span></code></pre></div>
-<p><strong>Time Complexity:</strong> O(1) with unique index on key</p>
+<p><strong>Time Complexity:</strong> O(log n) primary key lookup (soft-deleted nodes need <code>HTM::Models::Node.with_deleted</code>)</p>
 <h4 id="vector-search">Vector Search<a class="headerlink" href="#vector-search" title="Permanent link">&para;</a></h4>
-<div class="language-ruby highlight"><pre><span></span><code><span id="__span-13-1"><a id="__codelineno-13-1" name="__codelineno-13-1" href="#__codelineno-13-1"></a><span class="k">def</span><span class="w"> </span><span class="nf">search</span><span class="p">(</span><span class="ss">timeframe</span><span class="p">:,</span><span class="w"> </span><span class="ss">query</span><span class="p">:,</span><span class="w"> </span><span class="ss">limit</span><span class="p">:,</span><span class="w"> </span><span class="ss">embedding_service</span><span class="p">:)</span>
-</span><span id="__span-13-2"><a id="__codelineno-13-2" name="__codelineno-13-2" href="#__codelineno-13-2"></a><span class="w">  </span><span class="n">query_embedding</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">embedding_service</span><span class="o">.</span><span class="n">embed</span><span class="p">(</span><span class="n">query</span><span class="p">)</span>
-</span><span id="__span-13-3"><a id="__codelineno-13-3" name="__codelineno-13-3" href="#__codelineno-13-3"></a>
-</span><span id="__span-13-4"><a id="__codelineno-13-4" name="__codelineno-13-4" href="#__codelineno-13-4"></a><span class="w">  </span><span class="n">result</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="vi">@db</span><span class="o">.</span><span class="n">exec_params</span><span class="p">(</span><span class="o">&lt;&lt;~</span><span class="dl">SQL</span><span class="p">,</span><span class="w"> </span><span class="o">[</span><span class="n">timeframe</span><span class="o">.</span><span class="n">begin</span><span class="p">,</span><span class="w"> </span><span class="n">timeframe</span><span class="o">.</span><span class="n">end</span><span class="p">,</span><span class="w"> </span><span class="n">query_embedding</span><span class="p">,</span><span class="w"> </span><span class="n">limit</span><span class="o">]</span><span class="p">)</span>
-</span><span id="__span-13-5"><a id="__codelineno-13-5" name="__codelineno-13-5" href="#__codelineno-13-5"></a><span class="sh">    SELECT *, embedding &lt;=&gt; $3 AS distance</span>
-</span><span id="__span-13-6"><a id="__codelineno-13-6" name="__codelineno-13-6" href="#__codelineno-13-6"></a><span class="sh">    FROM nodes</span>
-</span><span id="__span-13-7"><a id="__codelineno-13-7" name="__codelineno-13-7" href="#__codelineno-13-7"></a><span class="sh">    WHERE created_at BETWEEN $1 AND $2</span>
-</span><span id="__span-13-8"><a id="__codelineno-13-8" name="__codelineno-13-8" href="#__codelineno-13-8"></a><span class="sh">    ORDER BY distance ASC</span>
-</span><span id="__span-13-9"><a id="__codelineno-13-9" name="__codelineno-13-9" href="#__codelineno-13-9"></a><span class="sh">    LIMIT $4</span>
-</span><span id="__span-13-10"><a id="__codelineno-13-10" name="__codelineno-13-10" href="#__codelineno-13-10"></a><span class="dl">  SQL</span>
-</span><span id="__span-13-11"><a id="__codelineno-13-11" name="__codelineno-13-11" href="#__codelineno-13-11"></a>
-</span><span id="__span-13-12"><a id="__codelineno-13-12" name="__codelineno-13-12" href="#__codelineno-13-12"></a><span class="w">  </span><span class="n">result</span><span class="o">.</span><span class="n">to_a</span>
-</span><span id="__span-13-13"><a id="__codelineno-13-13" name="__codelineno-13-13" href="#__codelineno-13-13"></a><span class="k">end</span>
+<div class="language-ruby highlight"><pre><span></span><code><span id="__span-13-1"><a id="__codelineno-13-1" name="__codelineno-13-1" href="#__codelineno-13-1"></a><span class="c1"># HTM::LongTermMemory#search (called by recall(strategy: :vector))</span>
+</span><span id="__span-13-2"><a id="__codelineno-13-2" name="__codelineno-13-2" href="#__codelineno-13-2"></a><span class="n">ltm</span><span class="o">.</span><span class="n">search</span><span class="p">(</span><span class="ss">query</span><span class="p">:</span><span class="w"> </span><span class="s2">"database optimization"</span><span class="p">,</span><span class="w"> </span><span class="ss">limit</span><span class="p">:</span><span class="w"> </span><span class="mi">20</span><span class="p">,</span>
+</span><span id="__span-13-3"><a id="__codelineno-13-3" name="__codelineno-13-3" href="#__codelineno-13-3"></a><span class="w">           </span><span class="ss">embedding_service</span><span class="p">:</span><span class="w"> </span><span class="no">HTM</span><span class="o">::</span><span class="no">EmbeddingService</span><span class="p">,</span>
+</span><span id="__span-13-4"><a id="__codelineno-13-4" name="__codelineno-13-4" href="#__codelineno-13-4"></a><span class="w">           </span><span class="ss">filters</span><span class="p">:</span><span class="w"> </span><span class="no">HTM</span><span class="o">::</span><span class="no">SearchFilters</span><span class="o">.</span><span class="n">none</span><span class="p">)</span>
 </span></code></pre></div>
+<p>It embeds the query, then orders active nodes that have an embedding by cosine distance (<code>embedding &lt;=&gt; query</code>), applying the filters' timeframe (event time by default), metadata, <code>as_of</code> and status conditions. Results are cached, and each returned node's <code>access_count</code> is incremented.</p>
 <p><strong>Time Complexity:</strong> O(log n) with HNSW approximate nearest neighbor</p>
-<h4 id="hybrid-search-vector-full-text">Hybrid Search (Vector + Full-Text)<a class="headerlink" href="#hybrid-search-vector-full-text" title="Permanent link">&para;</a></h4>
-<p>Combines vector similarity and full-text search using Reciprocal Rank Fusion (RRF):</p>
-<div class="language-ruby highlight"><pre><span></span><code><span id="__span-14-1"><a id="__codelineno-14-1" name="__codelineno-14-1" href="#__codelineno-14-1"></a><span class="k">def</span><span class="w"> </span><span class="nf">search_hybrid</span><span class="p">(</span><span class="ss">timeframe</span><span class="p">:,</span><span class="w"> </span><span class="ss">query</span><span class="p">:,</span><span class="w"> </span><span class="ss">limit</span><span class="p">:,</span><span class="w"> </span><span class="ss">embedding_service</span><span class="p">:)</span>
-</span><span id="__span-14-2"><a id="__codelineno-14-2" name="__codelineno-14-2" href="#__codelineno-14-2"></a><span class="w">  </span><span class="n">query_embedding</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">embedding_service</span><span class="o">.</span><span class="n">embed</span><span class="p">(</span><span class="n">query</span><span class="p">)</span>
-</span><span id="__span-14-3"><a id="__codelineno-14-3" name="__codelineno-14-3" href="#__codelineno-14-3"></a>
-</span><span id="__span-14-4"><a id="__codelineno-14-4" name="__codelineno-14-4" href="#__codelineno-14-4"></a><span class="w">  </span><span class="c1"># Get both vector and full-text results</span>
-</span><span id="__span-14-5"><a id="__codelineno-14-5" name="__codelineno-14-5" href="#__codelineno-14-5"></a><span class="w">  </span><span class="n">vector_results</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">search</span><span class="p">(</span><span class="n">timeframe</span><span class="p">,</span><span class="w"> </span><span class="n">query</span><span class="p">,</span><span class="w"> </span><span class="n">limit</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="mi">2</span><span class="p">,</span><span class="w"> </span><span class="n">embedding_service</span><span class="p">)</span>
-</span><span id="__span-14-6"><a id="__codelineno-14-6" name="__codelineno-14-6" href="#__codelineno-14-6"></a><span class="w">  </span><span class="n">fulltext_results</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">search_fulltext</span><span class="p">(</span><span class="n">timeframe</span><span class="p">,</span><span class="w"> </span><span class="n">query</span><span class="p">,</span><span class="w"> </span><span class="n">limit</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="mi">2</span><span class="p">)</span>
-</span><span id="__span-14-7"><a id="__codelineno-14-7" name="__codelineno-14-7" href="#__codelineno-14-7"></a>
-</span><span id="__span-14-8"><a id="__codelineno-14-8" name="__codelineno-14-8" href="#__codelineno-14-8"></a><span class="w">  </span><span class="c1"># RRF scoring</span>
-</span><span id="__span-14-9"><a id="__codelineno-14-9" name="__codelineno-14-9" href="#__codelineno-14-9"></a><span class="w">  </span><span class="n">scores</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{}</span>
-</span><span id="__span-14-10"><a id="__codelineno-14-10" name="__codelineno-14-10" href="#__codelineno-14-10"></a>
-</span><span id="__span-14-11"><a id="__codelineno-14-11" name="__codelineno-14-11" href="#__codelineno-14-11"></a><span class="w">  </span><span class="n">vector_results</span><span class="o">.</span><span class="n">each_with_index</span><span class="w"> </span><span class="k">do</span><span class="w"> </span><span class="o">|</span><span class="n">node</span><span class="p">,</span><span class="w"> </span><span class="n">rank</span><span class="o">|</span>
-</span><span id="__span-14-12"><a id="__codelineno-14-12" name="__codelineno-14-12" href="#__codelineno-14-12"></a><span class="w">    </span><span class="n">scores</span><span class="o">[</span><span class="n">node</span><span class="o">[</span><span class="s1">'id'</span><span class="o">]]</span><span class="w"> </span><span class="o">||=</span><span class="w"> </span><span class="mi">0</span>
-</span><span id="__span-14-13"><a id="__codelineno-14-13" name="__codelineno-14-13" href="#__codelineno-14-13"></a><span class="w">    </span><span class="n">scores</span><span class="o">[</span><span class="n">node</span><span class="o">[</span><span class="s1">'id'</span><span class="o">]]</span><span class="w"> </span><span class="o">+=</span><span class="w"> </span><span class="mi">1</span><span class="o">.</span><span class="mi">0</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="p">(</span><span class="n">rank</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mi">60</span><span class="p">)</span><span class="w">  </span><span class="c1"># RRF constant: 60</span>
-</span><span id="__span-14-14"><a id="__codelineno-14-14" name="__codelineno-14-14" href="#__codelineno-14-14"></a><span class="w">  </span><span class="k">end</span>
-</span><span id="__span-14-15"><a id="__codelineno-14-15" name="__codelineno-14-15" href="#__codelineno-14-15"></a>
-</span><span id="__span-14-16"><a id="__codelineno-14-16" name="__codelineno-14-16" href="#__codelineno-14-16"></a><span class="w">  </span><span class="n">fulltext_results</span><span class="o">.</span><span class="n">each_with_index</span><span class="w"> </span><span class="k">do</span><span class="w"> </span><span class="o">|</span><span class="n">node</span><span class="p">,</span><span class="w"> </span><span class="n">rank</span><span class="o">|</span>
-</span><span id="__span-14-17"><a id="__codelineno-14-17" name="__codelineno-14-17" href="#__codelineno-14-17"></a><span class="w">    </span><span class="n">scores</span><span class="o">[</span><span class="n">node</span><span class="o">[</span><span class="s1">'id'</span><span class="o">]]</span><span class="w"> </span><span class="o">||=</span><span class="w"> </span><span class="mi">0</span>
-</span><span id="__span-14-18"><a id="__codelineno-14-18" name="__codelineno-14-18" href="#__codelineno-14-18"></a><span class="w">    </span><span class="n">scores</span><span class="o">[</span><span class="n">node</span><span class="o">[</span><span class="s1">'id'</span><span class="o">]]</span><span class="w"> </span><span class="o">+=</span><span class="w"> </span><span class="mi">1</span><span class="o">.</span><span class="mi">0</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="p">(</span><span class="n">rank</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mi">60</span><span class="p">)</span>
-</span><span id="__span-14-19"><a id="__codelineno-14-19" name="__codelineno-14-19" href="#__codelineno-14-19"></a><span class="w">  </span><span class="k">end</span>
-</span><span id="__span-14-20"><a id="__codelineno-14-20" name="__codelineno-14-20" href="#__codelineno-14-20"></a>
-</span><span id="__span-14-21"><a id="__codelineno-14-21" name="__codelineno-14-21" href="#__codelineno-14-21"></a><span class="w">  </span><span class="c1"># Sort by combined score</span>
-</span><span id="__span-14-22"><a id="__codelineno-14-22" name="__codelineno-14-22" href="#__codelineno-14-22"></a><span class="w">  </span><span class="n">all_nodes</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">(</span><span class="n">vector_results</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">fulltext_results</span><span class="p">)</span><span class="o">.</span><span class="n">uniq</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="o">|</span><span class="n">n</span><span class="o">|</span><span class="w"> </span><span class="n">n</span><span class="o">[</span><span class="s1">'id'</span><span class="o">]</span><span class="w"> </span><span class="p">}</span>
-</span><span id="__span-14-23"><a id="__codelineno-14-23" name="__codelineno-14-23" href="#__codelineno-14-23"></a><span class="w">  </span><span class="n">all_nodes</span><span class="o">.</span><span class="n">sort_by</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="o">|</span><span class="n">n</span><span class="o">|</span><span class="w"> </span><span class="o">-</span><span class="n">scores</span><span class="o">[</span><span class="n">n</span><span class="o">[</span><span class="s1">'id'</span><span class="o">]]</span><span class="w"> </span><span class="p">}</span><span class="o">.</span><span class="n">take</span><span class="p">(</span><span class="n">limit</span><span class="p">)</span>
-</span><span id="__span-14-24"><a id="__codelineno-14-24" name="__codelineno-14-24" href="#__codelineno-14-24"></a><span class="k">end</span>
+<h4 id="hybrid-search-vector-full-text-tags">Hybrid Search (Vector + Full-Text + Tags)<a class="headerlink" href="#hybrid-search-vector-full-text-tags" title="Permanent link">&para;</a></h4>
+<p><code>search_hybrid(query:, limit:, embedding_service:, candidate_limit: nil, filters:)</code> runs three independent searches over the whole corpus (vector nearest neighbours, full-text, and tags matching the query) and fuses them with Reciprocal Rank Fusion in one SQL statement:</p>
+<div class="language-text highlight"><pre><span></span><code><span id="__span-14-1"><a id="__codelineno-14-1" name="__codelineno-14-1" href="#__codelineno-14-1"></a>score(node) = Σ 1 / (60 + rank)   over each search that found the node
 </span></code></pre></div>
+<p>No search filters another, so a node that is semantically close but shares no keyword or tag is still found. Nodes found by more than one search rank higher.</p>
 <div class="admonition info">
 <p class="admonition-title">Related ADR</p>
 <p>See <a href="../../architecture/adrs/005-rag-retrieval/">ADR-005: RAG-Based Retrieval with Hybrid Search</a> for search strategy details.</p>
@@ -9313,7 +9269,7 @@
 </span><span id="__span-16-3"><a id="__codelineno-16-3" name="__codelineno-16-3" href="#__codelineno-16-3"></a><span class="n">memories</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">htm</span><span class="o">.</span><span class="n">recall</span><span class="p">(</span><span class="s2">"TimescaleDB compression"</span><span class="p">,</span><span class="w"> </span><span class="ss">timeframe</span><span class="p">:</span><span class="w"> </span><span class="s2">"last week"</span><span class="p">,</span><span class="w"> </span><span class="ss">strategy</span><span class="p">:</span><span class="w"> </span><span class="ss">:fulltext</span><span class="p">)</span>
 </span></code></pre></div>
 <h5 id="3-hybrid-search-hybrid-recommended">3. Hybrid Search (<code>:hybrid</code>) - <strong>Recommended</strong><a class="headerlink" href="#3-hybrid-search-hybrid-recommended" title="Permanent link">&para;</a></h5>
-<p>Combines vector and full-text with RRF scoring.</p>
+<p>Combines vector, full-text and tag rankings with RRF scoring.</p>
 <p><strong>Best For:</strong></p>
 <ul>
 <li>General-purpose retrieval</li>
@@ -9377,7 +9333,7 @@
 <p>With PostgreSQL TOAST compression:</p>
 <ul>
 <li>Text node: ~1KB (minimal overhead)</li>
-<li>Node with embedding: ~7KB (1536-dim float32 vector)</li>
+<li>Node with embedding: ~7KB (768-dim <code>sparsevec</code>: a 4-byte index and a 4-byte float per non-zero value)</li>
 <li>100,000 nodes: ~700MB typical storage</li>
 </ul>
 <h2 id="memory-flow-add-evict-recall">Memory Flow: Add → Evict → Recall<a class="headerlink" href="#memory-flow-add-evict-recall" title="Permanent link">&para;</a></h2>
@@ -9385,38 +9341,28 @@
 <p><img alt="Complete Memory Flow" src="../../assets/images/htm-complete-memory-flow.svg" /></p>
 <h3 id="example-adding-5000-token-memory-to-full-working-memory">Example: Adding 5000-Token Memory to Full Working Memory<a class="headerlink" href="#example-adding-5000-token-memory-to-full-working-memory" title="Permanent link">&para;</a></h3>
 <div class="language-ruby highlight"><pre><span></span><code><span id="__span-18-1"><a id="__codelineno-18-1" name="__codelineno-18-1" href="#__codelineno-18-1"></a><span class="c1"># Initial state</span>
-</span><span id="__span-18-2"><a id="__codelineno-18-2" name="__codelineno-18-2" href="#__codelineno-18-2"></a><span class="n">htm</span><span class="o">.</span><span class="n">memory_stats</span><span class="o">[</span><span class="ss">:working_memory</span><span class="o">]</span>
-</span><span id="__span-18-3"><a id="__codelineno-18-3" name="__codelineno-18-3" href="#__codelineno-18-3"></a><span class="c1"># =&gt; {</span>
-</span><span id="__span-18-4"><a id="__codelineno-18-4" name="__codelineno-18-4" href="#__codelineno-18-4"></a><span class="c1">#   current_tokens: 127_500,</span>
-</span><span id="__span-18-5"><a id="__codelineno-18-5" name="__codelineno-18-5" href="#__codelineno-18-5"></a><span class="c1">#   max_tokens: 128_000,</span>
-</span><span id="__span-18-6"><a id="__codelineno-18-6" name="__codelineno-18-6" href="#__codelineno-18-6"></a><span class="c1">#   utilization: 99.6%,</span>
-</span><span id="__span-18-7"><a id="__codelineno-18-7" name="__codelineno-18-7" href="#__codelineno-18-7"></a><span class="c1">#   node_count: 85</span>
-</span><span id="__span-18-8"><a id="__codelineno-18-8" name="__codelineno-18-8" href="#__codelineno-18-8"></a><span class="c1"># }</span>
-</span><span id="__span-18-9"><a id="__codelineno-18-9" name="__codelineno-18-9" href="#__codelineno-18-9"></a>
-</span><span id="__span-18-10"><a id="__codelineno-18-10" name="__codelineno-18-10" href="#__codelineno-18-10"></a><span class="c1"># Add large memory</span>
-</span><span id="__span-18-11"><a id="__codelineno-18-11" name="__codelineno-18-11" href="#__codelineno-18-11"></a><span class="n">htm</span><span class="o">.</span><span class="n">remember</span><span class="p">(</span><span class="n">large_documentation</span><span class="p">)</span>
-</span><span id="__span-18-12"><a id="__codelineno-18-12" name="__codelineno-18-12" href="#__codelineno-18-12"></a>
-</span><span id="__span-18-13"><a id="__codelineno-18-13" name="__codelineno-18-13" href="#__codelineno-18-13"></a><span class="c1"># HTM automatically:</span>
-</span><span id="__span-18-14"><a id="__codelineno-18-14" name="__codelineno-18-14" href="#__codelineno-18-14"></a><span class="c1"># 1. Generates embedding (LM Studio: ~50ms)</span>
-</span><span id="__span-18-15"><a id="__codelineno-18-15" name="__codelineno-18-15" href="#__codelineno-18-15"></a><span class="c1"># 2. Stores in long-term memory (PostgreSQL: ~30ms)</span>
-</span><span id="__span-18-16"><a id="__codelineno-18-16" name="__codelineno-18-16" href="#__codelineno-18-16"></a><span class="c1"># 3. Checks working memory space: 5000 + 127500 &gt; 128000 (no space!)</span>
-</span><span id="__span-18-17"><a id="__codelineno-18-17" name="__codelineno-18-17" href="#__codelineno-18-17"></a><span class="c1"># 4. Evicts low-importance old nodes to free 4500+ tokens</span>
-</span><span id="__span-18-18"><a id="__codelineno-18-18" name="__codelineno-18-18" href="#__codelineno-18-18"></a><span class="c1">#    - Evicts 3 nodes: (importance: 1.0, age: 3 days), (importance: 2.0, age: 1 day), etc.</span>
-</span><span id="__span-18-19"><a id="__codelineno-18-19" name="__codelineno-18-19" href="#__codelineno-18-19"></a><span class="c1"># 5. Adds new memory to working memory</span>
-</span><span id="__span-18-20"><a id="__codelineno-18-20" name="__codelineno-18-20" href="#__codelineno-18-20"></a><span class="c1"># 6. Total time: ~100ms</span>
-</span><span id="__span-18-21"><a id="__codelineno-18-21" name="__codelineno-18-21" href="#__codelineno-18-21"></a>
-</span><span id="__span-18-22"><a id="__codelineno-18-22" name="__codelineno-18-22" href="#__codelineno-18-22"></a><span class="c1"># New state</span>
-</span><span id="__span-18-23"><a id="__codelineno-18-23" name="__codelineno-18-23" href="#__codelineno-18-23"></a><span class="n">htm</span><span class="o">.</span><span class="n">memory_stats</span><span class="o">[</span><span class="ss">:working_memory</span><span class="o">]</span>
-</span><span id="__span-18-24"><a id="__codelineno-18-24" name="__codelineno-18-24" href="#__codelineno-18-24"></a><span class="c1"># =&gt; {</span>
-</span><span id="__span-18-25"><a id="__codelineno-18-25" name="__codelineno-18-25" href="#__codelineno-18-25"></a><span class="c1">#   current_tokens: 128_000,</span>
-</span><span id="__span-18-26"><a id="__codelineno-18-26" name="__codelineno-18-26" href="#__codelineno-18-26"></a><span class="c1">#   max_tokens: 128_000,</span>
-</span><span id="__span-18-27"><a id="__codelineno-18-27" name="__codelineno-18-27" href="#__codelineno-18-27"></a><span class="c1">#   utilization: 100.0%,</span>
-</span><span id="__span-18-28"><a id="__codelineno-18-28" name="__codelineno-18-28" href="#__codelineno-18-28"></a><span class="c1">#   node_count: 83  # Lost 3 nodes, gained 1</span>
-</span><span id="__span-18-29"><a id="__codelineno-18-29" name="__codelineno-18-29" href="#__codelineno-18-29"></a><span class="c1"># }</span>
-</span><span id="__span-18-30"><a id="__codelineno-18-30" name="__codelineno-18-30" href="#__codelineno-18-30"></a>
-</span><span id="__span-18-31"><a id="__codelineno-18-31" name="__codelineno-18-31" href="#__codelineno-18-31"></a><span class="c1"># Evicted nodes still in long-term memory!</span>
-</span><span id="__span-18-32"><a id="__codelineno-18-32" name="__codelineno-18-32" href="#__codelineno-18-32"></a><span class="c1"># Retrieve via recall with the original content</span>
-</span><span id="__span-18-33"><a id="__codelineno-18-33" name="__codelineno-18-33" href="#__codelineno-18-33"></a><span class="n">evicted_results</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">htm</span><span class="o">.</span><span class="n">recall</span><span class="p">(</span><span class="s2">"old_debug_log"</span><span class="p">,</span><span class="w"> </span><span class="ss">strategy</span><span class="p">:</span><span class="w"> </span><span class="ss">:fulltext</span><span class="p">)</span><span class="w">  </span><span class="c1"># Still works</span>
+</span><span id="__span-18-2"><a id="__codelineno-18-2" name="__codelineno-18-2" href="#__codelineno-18-2"></a><span class="n">wm</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">htm</span><span class="o">.</span><span class="n">working_memory</span>
+</span><span id="__span-18-3"><a id="__codelineno-18-3" name="__codelineno-18-3" href="#__codelineno-18-3"></a><span class="o">[</span><span class="n">wm</span><span class="o">.</span><span class="n">token_count</span><span class="p">,</span><span class="w"> </span><span class="n">wm</span><span class="o">.</span><span class="n">max_tokens</span><span class="p">,</span><span class="w"> </span><span class="n">wm</span><span class="o">.</span><span class="n">utilization_percentage</span><span class="p">,</span><span class="w"> </span><span class="n">wm</span><span class="o">.</span><span class="n">node_count</span><span class="o">]</span>
+</span><span id="__span-18-4"><a id="__codelineno-18-4" name="__codelineno-18-4" href="#__codelineno-18-4"></a><span class="c1"># =&gt; [127_500, 128_000, 99.61, 85]</span>
+</span><span id="__span-18-5"><a id="__codelineno-18-5" name="__codelineno-18-5" href="#__codelineno-18-5"></a>
+</span><span id="__span-18-6"><a id="__codelineno-18-6" name="__codelineno-18-6" href="#__codelineno-18-6"></a><span class="c1"># Add large memory</span>
+</span><span id="__span-18-7"><a id="__codelineno-18-7" name="__codelineno-18-7" href="#__codelineno-18-7"></a><span class="n">htm</span><span class="o">.</span><span class="n">remember</span><span class="p">(</span><span class="n">large_documentation</span><span class="p">)</span>
+</span><span id="__span-18-8"><a id="__codelineno-18-8" name="__codelineno-18-8" href="#__codelineno-18-8"></a>
+</span><span id="__span-18-9"><a id="__codelineno-18-9" name="__codelineno-18-9" href="#__codelineno-18-9"></a><span class="c1"># HTM:</span>
+</span><span id="__span-18-10"><a id="__codelineno-18-10" name="__codelineno-18-10" href="#__codelineno-18-10"></a><span class="c1"># 1. Stores the node in long-term memory (PostgreSQL: ~15ms)</span>
+</span><span id="__span-18-11"><a id="__codelineno-18-11" name="__codelineno-18-11" href="#__codelineno-18-11"></a><span class="c1"># 2. Enqueues background jobs for its embedding, tags and propositions</span>
+</span><span id="__span-18-12"><a id="__codelineno-18-12" name="__codelineno-18-12" href="#__codelineno-18-12"></a><span class="c1"># 3. Checks working memory space: 5000 + 127500 &gt; 128000 (no space!)</span>
+</span><span id="__span-18-13"><a id="__codelineno-18-13" name="__codelineno-18-13" href="#__codelineno-18-13"></a><span class="c1"># 4. Evicts the least used, longest untouched nodes until 4500+ tokens are freed</span>
+</span><span id="__span-18-14"><a id="__codelineno-18-14" name="__codelineno-18-14" href="#__codelineno-18-14"></a><span class="c1">#    and clears their robot_nodes.working_memory flags</span>
+</span><span id="__span-18-15"><a id="__codelineno-18-15" name="__codelineno-18-15" href="#__codelineno-18-15"></a><span class="c1"># 5. Adds the new memory to working memory</span>
+</span><span id="__span-18-16"><a id="__codelineno-18-16" name="__codelineno-18-16" href="#__codelineno-18-16"></a>
+</span><span id="__span-18-17"><a id="__codelineno-18-17" name="__codelineno-18-17" href="#__codelineno-18-17"></a><span class="c1"># New state</span>
+</span><span id="__span-18-18"><a id="__codelineno-18-18" name="__codelineno-18-18" href="#__codelineno-18-18"></a><span class="o">[</span><span class="n">wm</span><span class="o">.</span><span class="n">token_count</span><span class="p">,</span><span class="w"> </span><span class="n">wm</span><span class="o">.</span><span class="n">node_count</span><span class="o">]</span>
+</span><span id="__span-18-19"><a id="__codelineno-18-19" name="__codelineno-18-19" href="#__codelineno-18-19"></a><span class="c1"># =&gt; [~128_000, 83]  # Lost 3 nodes, gained 1</span>
+</span><span id="__span-18-20"><a id="__codelineno-18-20" name="__codelineno-18-20" href="#__codelineno-18-20"></a>
+</span><span id="__span-18-21"><a id="__codelineno-18-21" name="__codelineno-18-21" href="#__codelineno-18-21"></a><span class="c1"># Evicted nodes still in long-term memory!</span>
+</span><span id="__span-18-22"><a id="__codelineno-18-22" name="__codelineno-18-22" href="#__codelineno-18-22"></a><span class="c1"># Retrieve via recall with the original content</span>
+</span><span id="__span-18-23"><a id="__codelineno-18-23" name="__codelineno-18-23" href="#__codelineno-18-23"></a><span class="n">evicted_results</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">htm</span><span class="o">.</span><span class="n">recall</span><span class="p">(</span><span class="s2">"old_debug_log"</span><span class="p">,</span><span class="w"> </span><span class="ss">strategy</span><span class="p">:</span><span class="w"> </span><span class="ss">:fulltext</span><span class="p">)</span><span class="w">  </span><span class="c1"># Still works</span>
 </span></code></pre></div>
 <h2 id="context-assembly-strategies-in-detail">Context Assembly Strategies in Detail<a class="headerlink" href="#context-assembly-strategies-in-detail" title="Permanent link">&para;</a></h2>
 <h3 id="strategy-comparison">Strategy Comparison<a class="headerlink" href="#strategy-comparison" title="Permanent link">&para;</a></h3>
@@ -9444,7 +9390,7 @@
 </tr>
 <tr>
 <td><strong>Balanced</strong></td>
-<td><code>importance / (1 + hours)</code></td>
+<td><code>log(1 + access_count) / (1 + hours)</code></td>
 <td>General assistant</td>
 <td>Mix of recent + frequent</td>
 </tr>
@@ -9497,15 +9443,10 @@
 </span><span id="__span-22-4"><a id="__codelineno-22-4" name="__codelineno-22-4" href="#__codelineno-22-4"></a><span class="c1"># For longer context windows (e.g., Claude 3 with 200K tokens)</span>
 </span><span id="__span-22-5"><a id="__codelineno-22-5" name="__codelineno-22-5" href="#__codelineno-22-5"></a><span class="n">htm</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="no">HTM</span><span class="o">.</span><span class="n">new</span><span class="p">(</span><span class="ss">working_memory_size</span><span class="p">:</span><span class="w"> </span><span class="mi">128_000</span><span class="p">)</span><span class="w">  </span><span class="c1"># Default</span>
 </span></code></pre></div>
-<h4 id="2-adjust-importance-scores">2. Adjust Importance Scores<a class="headerlink" href="#2-adjust-importance-scores" title="Permanent link">&para;</a></h4>
-<div class="language-ruby highlight"><pre><span></span><code><span id="__span-23-1"><a id="__codelineno-23-1" name="__codelineno-23-1" href="#__codelineno-23-1"></a><span class="c1"># Store critical information</span>
-</span><span id="__span-23-2"><a id="__codelineno-23-2" name="__codelineno-23-2" href="#__codelineno-23-2"></a><span class="n">htm</span><span class="o">.</span><span class="n">remember</span><span class="p">(</span><span class="s2">"User prefers Vim keybindings"</span><span class="p">,</span><span class="w"> </span><span class="ss">metadata</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="ss">priority</span><span class="p">:</span><span class="w"> </span><span class="s2">"high"</span><span class="w"> </span><span class="p">})</span>
-</span><span id="__span-23-3"><a id="__codelineno-23-3" name="__codelineno-23-3" href="#__codelineno-23-3"></a>
-</span><span id="__span-23-4"><a id="__codelineno-23-4" name="__codelineno-23-4" href="#__codelineno-23-4"></a><span class="c1"># Store transient information</span>
-</span><span id="__span-23-5"><a id="__codelineno-23-5" name="__codelineno-23-5" href="#__codelineno-23-5"></a><span class="n">htm</span><span class="o">.</span><span class="n">remember</span><span class="p">(</span><span class="s2">"Temporary debug output"</span><span class="p">,</span><span class="w"> </span><span class="ss">metadata</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="ss">category</span><span class="p">:</span><span class="w"> </span><span class="s2">"debug"</span><span class="w"> </span><span class="p">})</span>
-</span><span id="__span-23-6"><a id="__codelineno-23-6" name="__codelineno-23-6" href="#__codelineno-23-6"></a>
-</span><span id="__span-23-7"><a id="__codelineno-23-7" name="__codelineno-23-7" href="#__codelineno-23-7"></a><span class="c1"># Store general context</span>
-</span><span id="__span-23-8"><a id="__codelineno-23-8" name="__codelineno-23-8" href="#__codelineno-23-8"></a><span class="n">htm</span><span class="o">.</span><span class="n">remember</span><span class="p">(</span><span class="s2">"Discussed API design patterns"</span><span class="p">)</span>
+<h4 id="2-keep-important-memories-in-use">2. Keep Important Memories in Use<a class="headerlink" href="#2-keep-important-memories-in-use" title="Permanent link">&para;</a></h4>
+<p>Eviction and the <code>:frequent</code> and <code>:balanced</code> strategies rank by <code>access_count</code> and last access, which grow as searches return a node. Tags, metadata and epistemic status do not change a node's place in working memory, so recalling a memory is what keeps it warm:</p>
+<div class="language-ruby highlight"><pre><span></span><code><span id="__span-23-1"><a id="__codelineno-23-1" name="__codelineno-23-1" href="#__codelineno-23-1"></a><span class="c1"># Recalled memories join working memory with their long-term access counts</span>
+</span><span id="__span-23-2"><a id="__codelineno-23-2" name="__codelineno-23-2" href="#__codelineno-23-2"></a><span class="n">htm</span><span class="o">.</span><span class="n">recall</span><span class="p">(</span><span class="s2">"user preferences"</span><span class="p">,</span><span class="w"> </span><span class="ss">strategy</span><span class="p">:</span><span class="w"> </span><span class="ss">:hybrid</span><span class="p">,</span><span class="w"> </span><span class="ss">limit</span><span class="p">:</span><span class="w"> </span><span class="mi">5</span><span class="p">)</span>
 </span></code></pre></div>
 <h4 id="3-use-appropriate-context-strategy">3. Use Appropriate Context Strategy<a class="headerlink" href="#3-use-appropriate-context-strategy" title="Permanent link">&para;</a></h4>
 <div class="language-ruby highlight"><pre><span></span><code><span id="__span-24-1"><a id="__codelineno-24-1" name="__codelineno-24-1" href="#__codelineno-24-1"></a><span class="c1"># For chat: recent strategy</span>
@@ -9514,7 +9455,7 @@
 </span><span id="__span-24-4"><a id="__codelineno-24-4" name="__codelineno-24-4" href="#__codelineno-24-4"></a><span class="c1"># For planning: frequent strategy</span>
 </span><span id="__span-24-5"><a id="__codelineno-24-5" name="__codelineno-24-5" href="#__codelineno-24-5"></a><span class="n">planning_context</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">htm</span><span class="o">.</span><span class="n">working_memory</span><span class="o">.</span><span class="n">assemble_context</span><span class="p">(</span><span class="ss">strategy</span><span class="p">:</span><span class="w"> </span><span class="ss">:frequent</span><span class="p">,</span><span class="w"> </span><span class="ss">max_tokens</span><span class="p">:</span><span class="w"> </span><span class="mi">4000</span><span class="p">)</span>
 </span><span id="__span-24-6"><a id="__codelineno-24-6" name="__codelineno-24-6" href="#__codelineno-24-6"></a>
-</span><span id="__span-24-7"><a id="__codelineno-24-7" name="__codelineno-24-7" href="#__codelineno-24-7"></a><span class="c1"># For general: balanced strategy (default)</span>
+</span><span id="__span-24-7"><a id="__codelineno-24-7" name="__codelineno-24-7" href="#__codelineno-24-7"></a><span class="c1"># For general: balanced strategy</span>
 </span><span id="__span-24-8"><a id="__codelineno-24-8" name="__codelineno-24-8" href="#__codelineno-24-8"></a><span class="n">general_context</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">htm</span><span class="o">.</span><span class="n">working_memory</span><span class="o">.</span><span class="n">assemble_context</span><span class="p">(</span><span class="ss">strategy</span><span class="p">:</span><span class="w"> </span><span class="ss">:balanced</span><span class="p">)</span>
 </span></code></pre></div>
 <h3 id="long-term-memory-optimization">Long-Term Memory Optimization<a class="headerlink" href="#long-term-memory-optimization" title="Permanent link">&para;</a></h3>
@@ -9534,7 +9475,7 @@
 </span><span id="__span-26-4"><a id="__codelineno-26-4" name="__codelineno-26-4" href="#__codelineno-26-4"></a><span class="c1"># For semantic similarity: vector</span>
 </span><span id="__span-26-5"><a id="__codelineno-26-5" name="__codelineno-26-5" href="#__codelineno-26-5"></a><span class="n">similar_concepts</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">htm</span><span class="o">.</span><span class="n">recall</span><span class="p">(</span><span class="s2">"database performance"</span><span class="p">,</span><span class="w"> </span><span class="ss">timeframe</span><span class="p">:</span><span class="w"> </span><span class="s2">"last month"</span><span class="p">,</span><span class="w"> </span><span class="ss">strategy</span><span class="p">:</span><span class="w"> </span><span class="ss">:vector</span><span class="p">)</span>
 </span><span id="__span-26-6"><a id="__codelineno-26-6" name="__codelineno-26-6" href="#__codelineno-26-6"></a>
-</span><span id="__span-26-7"><a id="__codelineno-26-7" name="__codelineno-26-7" href="#__codelineno-26-7"></a><span class="c1"># For best results: hybrid (default)</span>
+</span><span id="__span-26-7"><a id="__codelineno-26-7" name="__codelineno-26-7" href="#__codelineno-26-7"></a><span class="c1"># For best results: hybrid (recall defaults to :fulltext)</span>
 </span><span id="__span-26-8"><a id="__codelineno-26-8" name="__codelineno-26-8" href="#__codelineno-26-8"></a><span class="n">best_results</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">htm</span><span class="o">.</span><span class="n">recall</span><span class="p">(</span><span class="s2">"PostgreSQL performance"</span><span class="p">,</span><span class="w"> </span><span class="ss">timeframe</span><span class="p">:</span><span class="w"> </span><span class="s2">"last month"</span><span class="p">,</span><span class="w"> </span><span class="ss">strategy</span><span class="p">:</span><span class="w"> </span><span class="ss">:hybrid</span><span class="p">)</span>
 </span></code></pre></div>
 <h4 id="3-index-tuning">3. Index Tuning<a class="headerlink" href="#3-index-tuning" title="Permanent link">&para;</a></h4>
@@ -9547,9 +9488,9 @@
 </span><span id="__span-27-7"><a id="__codelineno-27-7" name="__codelineno-27-7" href="#__codelineno-27-7"></a><span class="c1">-- Analyze query plans</span>
 </span><span id="__span-27-8"><a id="__codelineno-27-8" name="__codelineno-27-8" href="#__codelineno-27-8"></a><span class="k">EXPLAIN</span><span class="w"> </span><span class="k">ANALYZE</span>
 </span><span id="__span-27-9"><a id="__codelineno-27-9" name="__codelineno-27-9" href="#__codelineno-27-9"></a><span class="k">SELECT</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="k">FROM</span><span class="w"> </span><span class="n">nodes</span>
-</span><span id="__span-27-10"><a id="__codelineno-27-10" name="__codelineno-27-10" href="#__codelineno-27-10"></a><span class="k">WHERE</span><span class="w"> </span><span class="n">created_at</span><span class="w"> </span><span class="o">&gt;</span><span class="w"> </span><span class="n">NOW</span><span class="p">()</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="nb">INTERVAL</span><span class="w"> </span><span class="s1">'7 days'</span>
-</span><span id="__span-27-11"><a id="__codelineno-27-11" name="__codelineno-27-11" href="#__codelineno-27-11"></a><span class="w">  </span><span class="k">AND</span><span class="w"> </span><span class="n">embedding</span><span class="w"> </span><span class="o">&lt;=&gt;</span><span class="w"> </span><span class="s1">'[...]'</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="mi">0</span><span class="p">.</span><span class="mi">5</span>
-</span><span id="__span-27-12"><a id="__codelineno-27-12" name="__codelineno-27-12" href="#__codelineno-27-12"></a><span class="k">ORDER</span><span class="w"> </span><span class="k">BY</span><span class="w"> </span><span class="n">embedding</span><span class="w"> </span><span class="o">&lt;=&gt;</span><span class="w"> </span><span class="s1">'[...]'</span>
+</span><span id="__span-27-10"><a id="__codelineno-27-10" name="__codelineno-27-10" href="#__codelineno-27-10"></a><span class="k">WHERE</span><span class="w"> </span><span class="n">occurred_at</span><span class="w"> </span><span class="o">&gt;</span><span class="w"> </span><span class="n">NOW</span><span class="p">()</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="nb">INTERVAL</span><span class="w"> </span><span class="s1">'7 days'</span>
+</span><span id="__span-27-11"><a id="__codelineno-27-11" name="__codelineno-27-11" href="#__codelineno-27-11"></a><span class="w">  </span><span class="k">AND</span><span class="w"> </span><span class="n">embedding</span><span class="w"> </span><span class="o">&lt;=&gt;</span><span class="w"> </span><span class="s1">'{...}/2000'</span><span class="p">::</span><span class="n">sparsevec</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="mi">0</span><span class="p">.</span><span class="mi">5</span>
+</span><span id="__span-27-12"><a id="__codelineno-27-12" name="__codelineno-27-12" href="#__codelineno-27-12"></a><span class="k">ORDER</span><span class="w"> </span><span class="k">BY</span><span class="w"> </span><span class="n">embedding</span><span class="w"> </span><span class="o">&lt;=&gt;</span><span class="w"> </span><span class="s1">'{...}/2000'</span><span class="p">::</span><span class="n">sparsevec</span>
 </span><span id="__span-27-13"><a id="__codelineno-27-13" name="__codelineno-27-13" href="#__codelineno-27-13"></a><span class="k">LIMIT</span><span class="w"> </span><span class="mi">20</span><span class="p">;</span>
 </span></code></pre></div>
 <h2 id="related-documentation">Related Documentation<a class="headerlink" href="#related-documentation" title="Permanent link">&para;</a></h2>

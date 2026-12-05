@@ -3287,6 +3287,17 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
+  <a href="#context_prefixeskeys" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        context_prefixes(keys)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#count_to_reachcounts-target" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -7886,6 +7897,17 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
+  <a href="#context_prefixeskeys" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        context_prefixes(keys)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#count_to_reachcounts-target" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -8259,6 +8281,10 @@ concurrent access from multiple threads. The node bookkeeping itself lives in
 <h3 id="max_tokens-r"><code>max_tokens</code> [R] <a id="attribute-i-max_tokens"></a> <a id="max_tokens-instance_method"></a><a class="headerlink" href="#max_tokens-r" title="Permanent link">&para;</a></h3>
 <p>Returns the value of attribute max_tokens.</p>
 <h2 id="public-class-methods">Public Class Methods<a class="headerlink" href="#public-class-methods" title="Permanent link">&para;</a></h2>
+<h3 id="context_prefixeskeys"><code>context_prefixes(keys)</code> <a id="method-c-context_prefixes"></a> <a id="context_prefixes-class_method"></a><a class="headerlink" href="#context_prefixeskeys" title="Permanent link">&para;</a></h3>
+<p>The notes assemble_context puts before each node's text
+- <strong><code>@param</code></strong> <code>keys</code> [Array] working-memory keys (node ids)
+- <strong><code>@return</code></strong> [Array<Hash>] knowledge_labels and retirement_notes for +keys+</p>
 <h3 id="count_to_reachcounts-target"><code>count_to_reach(counts, target)</code> <a id="method-c-count_to_reach"></a> <a id="count_to_reach-class_method"></a><a class="headerlink" href="#count_to_reachcounts-target" title="Permanent link">&para;</a></h3>
 <p>How many leading token counts it takes to reach a target. Counts are taken
 until their sum is at least the target.

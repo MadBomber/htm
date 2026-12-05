@@ -7586,7 +7586,7 @@
 <p>Distinct nodes carrying <code>tags</code> that pass <code>filters</code>
 - <strong><code>@param</code></strong> <code>tags</code> [Array<String>] Tag names
 - <strong><code>@param</code></strong> <code>match</code> [Symbol] :any (at least one of the tags) or :all (every tag)
-- <strong><code>@param</code></strong> <code>filters</code> [HTM::SearchFilters, nil] timeframe, metadata, axis, as_of; nil for none
+- <strong><code>@param</code></strong> <code>filters</code> [HTM::SearchFilters] timeframe, metadata, axis, as_of (SearchFilters.none for none)
 - <strong><code>@raise</code></strong> [KeyError] For a match mode other than :any or :all
 - <strong><code>@return</code></strong> [Sequel::Dataset]</p>
 <h3 id="rowsdataset"><code>rows(dataset)</code> <a id="method-c-rows"></a> <a id="rows-class_method"></a><a class="headerlink" href="#rowsdataset" title="Permanent link">&para;</a></h3>

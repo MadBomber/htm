@@ -7641,10 +7641,10 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#error-database-configuration-not-found" class="md-nav__link">
+  <a href="#error-no-database-configured-for-environment-development" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Error: "Database configuration not found"
+        Error: "No database configured for environment 'development'"
       
     </span>
   </a>
@@ -7928,10 +7928,10 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#error-database-configuration-not-found" class="md-nav__link">
+  <a href="#error-no-database-configured-for-environment-development" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Error: "Database configuration not found"
+        Error: "No database configured for environment 'development'"
       
     </span>
   </a>
@@ -8031,7 +8031,8 @@
 <h2 id="prerequisites">Prerequisites<a class="headerlink" href="#prerequisites" title="Permanent link">&para;</a></h2>
 <ul>
 <li>macOS with Homebrew installed</li>
-<li>PostgreSQL 14+ (PostgreSQL 17.6 recommended)</li>
+<li>PostgreSQL 17 (17.6 or later recommended)</li>
+<li>Ruby 4.0+ and the <code>htm</code> gem (or a checkout, using <code>bundle exec bin/htm</code>)</li>
 <li>LM Studio server running locally at <code>http://localhost:1234/v1</code> (<code>lms server start</code>), with <code>nomic-embed-text-v1.5</code> and <code>google/gemma-3-4b</code> downloaded (<code>lms get ...</code>)</li>
 </ul>
 <h2 id="why-local-database">Why Local Database?<a class="headerlink" href="#why-local-database" title="Permanent link">&para;</a></h2>
@@ -8052,7 +8053,7 @@
 <h3 id="22-pg_trgm-trigram-matching">2.2 pg_trgm (Trigram Matching)<a class="headerlink" href="#22-pg_trgm-trigram-matching" title="Permanent link">&para;</a></h3>
 <p>This extension is included with PostgreSQL, no installation needed.</p>
 <h2 id="step-3-configure-environment">Step 3: Configure Environment<a class="headerlink" href="#step-3-configure-environment" title="Permanent link">&para;</a></h2>
-<p>Update your <code>.envrc</code> file (already done):</p>
+<p>Add the settings to your <code>.envrc</code> file (read by <a href="https://direnv.net">direnv</a>) or your shell profile. The database name must be <code>{service_name}_{environment}</code>, so <code>htm_development</code> for the default service and environment:</p>
 <div class="language-bash highlight"><pre><span></span><code><span id="__span-3-1"><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="c1"># Database connection - Localhost PostgreSQL</span>
 </span><span id="__span-3-2"><a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a><span class="nb">export</span><span class="w"> </span><span class="nv">HTM_DATABASE__HOST</span><span class="o">=</span>localhost
 </span><span id="__span-3-3"><a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a><span class="nb">export</span><span class="w"> </span><span class="nv">HTM_DATABASE__PORT</span><span class="o">=</span><span class="m">5432</span>
@@ -8072,119 +8073,136 @@
 </span><span id="__span-4-2"><a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a>direnv<span class="w"> </span>allow
 </span></code></pre></div>
 <h2 id="step-4-create-database">Step 4: Create Database<a class="headerlink" href="#step-4-create-database" title="Permanent link">&para;</a></h2>
-<div class="language-bash highlight"><pre><span></span><code><span id="__span-5-1"><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a>createdb<span class="w"> </span>htm_development
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-5-1"><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a>htm<span class="w"> </span>db<span class="w"> </span>create<span class="w">     </span><span class="c1"># creates htm_development and enables vector and pg_trgm</span>
+</span></code></pre></div>
+<p>Or by hand:</p>
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-6-1"><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a>createdb<span class="w"> </span>htm_development
 </span></code></pre></div>
 <h2 id="step-5-enable-extensions">Step 5: Enable Extensions<a class="headerlink" href="#step-5-enable-extensions" title="Permanent link">&para;</a></h2>
-<div class="language-bash highlight"><pre><span></span><code><span id="__span-6-1"><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a><span class="c1"># Enable pgvector</span>
-</span><span id="__span-6-2"><a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a>psql<span class="w"> </span>-d<span class="w"> </span>htm_development<span class="w"> </span>-c<span class="w"> </span><span class="s2">"CREATE EXTENSION IF NOT EXISTS vector;"</span>
-</span><span id="__span-6-3"><a id="__codelineno-6-3" name="__codelineno-6-3" href="#__codelineno-6-3"></a>
-</span><span id="__span-6-4"><a id="__codelineno-6-4" name="__codelineno-6-4" href="#__codelineno-6-4"></a><span class="c1"># Enable pg_trgm (trigram matching)</span>
-</span><span id="__span-6-5"><a id="__codelineno-6-5" name="__codelineno-6-5" href="#__codelineno-6-5"></a>psql<span class="w"> </span>-d<span class="w"> </span>htm_development<span class="w"> </span>-c<span class="w"> </span><span class="s2">"CREATE EXTENSION IF NOT EXISTS pg_trgm;"</span>
+<p>Skip this if you used <code>htm db create</code>.</p>
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-7-1"><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a><span class="c1"># Enable pgvector</span>
+</span><span id="__span-7-2"><a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a>psql<span class="w"> </span>-d<span class="w"> </span>htm_development<span class="w"> </span>-c<span class="w"> </span><span class="s2">"CREATE EXTENSION IF NOT EXISTS vector;"</span>
+</span><span id="__span-7-3"><a id="__codelineno-7-3" name="__codelineno-7-3" href="#__codelineno-7-3"></a>
+</span><span id="__span-7-4"><a id="__codelineno-7-4" name="__codelineno-7-4" href="#__codelineno-7-4"></a><span class="c1"># Enable pg_trgm (trigram matching)</span>
+</span><span id="__span-7-5"><a id="__codelineno-7-5" name="__codelineno-7-5" href="#__codelineno-7-5"></a>psql<span class="w"> </span>-d<span class="w"> </span>htm_development<span class="w"> </span>-c<span class="w"> </span><span class="s2">"CREATE EXTENSION IF NOT EXISTS pg_trgm;"</span>
 </span></code></pre></div>
 <h2 id="step-6-run-htm-database-setup">Step 6: Run HTM Database Setup<a class="headerlink" href="#step-6-run-htm-database-setup" title="Permanent link">&para;</a></h2>
-<div class="language-bash highlight"><pre><span></span><code><span id="__span-7-1"><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a>htm<span class="w"> </span>db<span class="w"> </span>setup
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-8-1"><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a>htm<span class="w"> </span>db<span class="w"> </span>setup
 </span></code></pre></div>
-<p>This will:
-1. Verify extensions are available
-2. Create HTM schema (tables, indexes, triggers)
-3. Run any pending migrations</p>
+<p>This runs the Sequel migrations in <code>db/migrate/</code> (the first one enables the <code>vector</code> and <code>pg_trgm</code> extensions), creating the tables, indexes and triggers.</p>
 <p>Expected output:</p>
-<div class="language-text highlight"><pre><span></span><code><span id="__span-8-1"><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a>✓ pgvector version: X.X.X
-</span><span id="__span-8-2"><a id="__codelineno-8-2" name="__codelineno-8-2" href="#__codelineno-8-2"></a>✓ pg_trgm version: X.X.X
-</span><span id="__span-8-3"><a id="__codelineno-8-3" name="__codelineno-8-3" href="#__codelineno-8-3"></a>Creating HTM schema...
-</span><span id="__span-8-4"><a id="__codelineno-8-4" name="__codelineno-8-4" href="#__codelineno-8-4"></a>✓ Schema created
-</span><span id="__span-8-5"><a id="__codelineno-8-5" name="__codelineno-8-5" href="#__codelineno-8-5"></a>✓ HTM database schema created successfully
+<div class="language-text highlight"><pre><span></span><code><span id="__span-9-1"><a id="__codelineno-9-1" name="__codelineno-9-1" href="#__codelineno-9-1"></a>Running Sequel migrations...
+</span><span id="__span-9-2"><a id="__codelineno-9-2" name="__codelineno-9-2" href="#__codelineno-9-2"></a>Found 14 migration files
+</span><span id="__span-9-3"><a id="__codelineno-9-3" name="__codelineno-9-3" href="#__codelineno-9-3"></a>  --&gt; Running 00001_enable_extensions.rb...
+</span><span id="__span-9-4"><a id="__codelineno-9-4" name="__codelineno-9-4" href="#__codelineno-9-4"></a>      Completed
+</span><span id="__span-9-5"><a id="__codelineno-9-5" name="__codelineno-9-5" href="#__codelineno-9-5"></a>  ...
+</span><span id="__span-9-6"><a id="__codelineno-9-6" name="__codelineno-9-6" href="#__codelineno-9-6"></a>All migrations completed
+</span><span id="__span-9-7"><a id="__codelineno-9-7" name="__codelineno-9-7" href="#__codelineno-9-7"></a>HTM database schema created successfully
 </span></code></pre></div>
 <h2 id="step-7-test-with-sample-data">Step 7: Test with Sample Data<a class="headerlink" href="#step-7-test-with-sample-data" title="Permanent link">&para;</a></h2>
-<div class="language-bash highlight"><pre><span></span><code><span id="__span-9-1"><a id="__codelineno-9-1" name="__codelineno-9-1" href="#__codelineno-9-1"></a>htm<span class="w"> </span>db<span class="w"> </span>seed
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-10-1"><a id="__codelineno-10-1" name="__codelineno-10-1" href="#__codelineno-10-1"></a>htm<span class="w"> </span>db<span class="w"> </span>seed
 </span></code></pre></div>
-<p>This will:
-1. Initialize HTM with real EmbeddingService
-2. Create 6 sample conversation messages
-3. Generate embeddings client-side using your local LM Studio server</p>
-<p>Expected output:</p>
-<div class="language-text highlight"><pre><span></span><code><span id="__span-10-1"><a id="__codelineno-10-1" name="__codelineno-10-1" href="#__codelineno-10-1"></a>Seeding database with sample data...
-</span><span id="__span-10-2"><a id="__codelineno-10-2" name="__codelineno-10-2" href="#__codelineno-10-2"></a>Note: This requires LM Studio to be running locally for embedding generation.
-</span><span id="__span-10-3"><a id="__codelineno-10-3" name="__codelineno-10-3" href="#__codelineno-10-3"></a>
-</span><span id="__span-10-4"><a id="__codelineno-10-4" name="__codelineno-10-4" href="#__codelineno-10-4"></a>  Creating sample conversation...
-</span><span id="__span-10-5"><a id="__codelineno-10-5" name="__codelineno-10-5" href="#__codelineno-10-5"></a>✓ Database seeded with 6 conversation messages (3 exchanges)
+<p>This runs <code>db/seeds.rb</code>, which:
+1. Configures HTM from the <code>HTM_EMBEDDING__*</code>, <code>HTM_TAG__*</code> and <code>HTM_PROVIDERS__LMS__URL</code> variables
+2. Creates 6 sample conversation messages (3 exchanges)
+3. Loads the markdown files in <code>db/seed_data/</code> (US presidents and states)
+4. Generates embeddings and tags with your local LM Studio server</p>
+<p>The output begins:</p>
+<div class="language-text highlight"><pre><span></span><code><span id="__span-11-1"><a id="__codelineno-11-1" name="__codelineno-11-1" href="#__codelineno-11-1"></a>================================================================================
+</span><span id="__span-11-2"><a id="__codelineno-11-2" name="__codelineno-11-2" href="#__codelineno-11-2"></a>HTM Database Seeding
+</span><span id="__span-11-3"><a id="__codelineno-11-3" name="__codelineno-11-3" href="#__codelineno-11-3"></a>================================================================================
+</span><span id="__span-11-4"><a id="__codelineno-11-4" name="__codelineno-11-4" href="#__codelineno-11-4"></a>
+</span><span id="__span-11-5"><a id="__codelineno-11-5" name="__codelineno-11-5" href="#__codelineno-11-5"></a>Configuration:
+</span><span id="__span-11-6"><a id="__codelineno-11-6" name="__codelineno-11-6" href="#__codelineno-11-6"></a>  Embedding Provider: lms
+</span><span id="__span-11-7"><a id="__codelineno-11-7" name="__codelineno-11-7" href="#__codelineno-11-7"></a>  ...
+</span><span id="__span-11-8"><a id="__codelineno-11-8" name="__codelineno-11-8" href="#__codelineno-11-8"></a>Creating sample conversation...
+</span><span id="__span-11-9"><a id="__codelineno-11-9" name="__codelineno-11-9" href="#__codelineno-11-9"></a>✓ Created 6 conversation messages (3 exchanges)
 </span></code></pre></div>
 <h2 id="available-database-commands">Available Database Commands<a class="headerlink" href="#available-database-commands" title="Permanent link">&para;</a></h2>
-<div class="language-bash highlight"><pre><span></span><code><span id="__span-11-1"><a id="__codelineno-11-1" name="__codelineno-11-1" href="#__codelineno-11-1"></a>htm<span class="w"> </span>db<span class="w"> </span>setup<span class="w">      </span><span class="c1"># Set up database schema and run migrations</span>
-</span><span id="__span-11-2"><a id="__codelineno-11-2" name="__codelineno-11-2" href="#__codelineno-11-2"></a>htm<span class="w"> </span>db<span class="w"> </span>migrate<span class="w">    </span><span class="c1"># Run pending migrations</span>
-</span><span id="__span-11-3"><a id="__codelineno-11-3" name="__codelineno-11-3" href="#__codelineno-11-3"></a>htm<span class="w"> </span>db<span class="w"> </span>status<span class="w">     </span><span class="c1"># Show migration status</span>
-</span><span id="__span-11-4"><a id="__codelineno-11-4" name="__codelineno-11-4" href="#__codelineno-11-4"></a>htm<span class="w"> </span>db<span class="w"> </span>drop<span class="w">       </span><span class="c1"># Drop all HTM tables (WARNING: destructive!)</span>
-</span><span id="__span-11-5"><a id="__codelineno-11-5" name="__codelineno-11-5" href="#__codelineno-11-5"></a>htm<span class="w"> </span>db<span class="w"> </span>reset<span class="w">      </span><span class="c1"># Drop all tables and set up again</span>
-</span><span id="__span-11-6"><a id="__codelineno-11-6" name="__codelineno-11-6" href="#__codelineno-11-6"></a>htm<span class="w"> </span>db<span class="w"> </span>verify<span class="w">     </span><span class="c1"># Test database connection</span>
-</span><span id="__span-11-7"><a id="__codelineno-11-7" name="__codelineno-11-7" href="#__codelineno-11-7"></a>htm<span class="w"> </span>db<span class="w"> </span>console<span class="w">    </span><span class="c1"># Open PostgreSQL console</span>
-</span><span id="__span-11-8"><a id="__codelineno-11-8" name="__codelineno-11-8" href="#__codelineno-11-8"></a>htm<span class="w"> </span>db<span class="w"> </span>seed<span class="w">       </span><span class="c1"># Seed database with sample data</span>
-</span><span id="__span-11-9"><a id="__codelineno-11-9" name="__codelineno-11-9" href="#__codelineno-11-9"></a>htm<span class="w"> </span>db<span class="w"> </span>info<span class="w">       </span><span class="c1"># Show database info (size, tables, extensions)</span>
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-12-1"><a id="__codelineno-12-1" name="__codelineno-12-1" href="#__codelineno-12-1"></a>htm<span class="w"> </span>db<span class="w"> </span>create<span class="w">     </span><span class="c1"># Create the database with pgvector and pg_trgm</span>
+</span><span id="__span-12-2"><a id="__codelineno-12-2" name="__codelineno-12-2" href="#__codelineno-12-2"></a>htm<span class="w"> </span>db<span class="w"> </span>setup<span class="w">      </span><span class="c1"># Set up database schema and run migrations</span>
+</span><span id="__span-12-3"><a id="__codelineno-12-3" name="__codelineno-12-3" href="#__codelineno-12-3"></a>htm<span class="w"> </span>db<span class="w"> </span>migrate<span class="w">    </span><span class="c1"># Run pending migrations</span>
+</span><span id="__span-12-4"><a id="__codelineno-12-4" name="__codelineno-12-4" href="#__codelineno-12-4"></a>htm<span class="w"> </span>db<span class="w"> </span>status<span class="w">     </span><span class="c1"># Show migration status</span>
+</span><span id="__span-12-5"><a id="__codelineno-12-5" name="__codelineno-12-5" href="#__codelineno-12-5"></a>htm<span class="w"> </span>db<span class="w"> </span>drop<span class="w">       </span><span class="c1"># Drop all HTM tables (WARNING: destructive!)</span>
+</span><span id="__span-12-6"><a id="__codelineno-12-6" name="__codelineno-12-6" href="#__codelineno-12-6"></a>htm<span class="w"> </span>db<span class="w"> </span>reset<span class="w">      </span><span class="c1"># Drop all tables and set up again</span>
+</span><span id="__span-12-7"><a id="__codelineno-12-7" name="__codelineno-12-7" href="#__codelineno-12-7"></a>htm<span class="w"> </span>db<span class="w"> </span>verify<span class="w">     </span><span class="c1"># Test database connection</span>
+</span><span id="__span-12-8"><a id="__codelineno-12-8" name="__codelineno-12-8" href="#__codelineno-12-8"></a>htm<span class="w"> </span>db<span class="w"> </span>console<span class="w">    </span><span class="c1"># Open PostgreSQL console</span>
+</span><span id="__span-12-9"><a id="__codelineno-12-9" name="__codelineno-12-9" href="#__codelineno-12-9"></a>htm<span class="w"> </span>db<span class="w"> </span>seed<span class="w">       </span><span class="c1"># Seed database with sample data</span>
+</span><span id="__span-12-10"><a id="__codelineno-12-10" name="__codelineno-12-10" href="#__codelineno-12-10"></a>htm<span class="w"> </span>db<span class="w"> </span>info<span class="w">       </span><span class="c1"># Show database info (size, tables, extensions)</span>
+</span><span id="__span-12-11"><a id="__codelineno-12-11" name="__codelineno-12-11" href="#__codelineno-12-11"></a>htm<span class="w"> </span>db<span class="w"> </span>stats<span class="w">      </span><span class="c1"># Show record counts for all HTM tables</span>
 </span></code></pre></div>
 <p><code>htm help</code> lists every command; see the <a href="../guides/cli/">Command Line reference</a>.</p>
 <h2 id="troubleshooting">Troubleshooting<a class="headerlink" href="#troubleshooting" title="Permanent link">&para;</a></h2>
 <h3 id="error-type-vector-does-not-exist">Error: "type 'vector' does not exist"<a class="headerlink" href="#error-type-vector-does-not-exist" title="Permanent link">&para;</a></h3>
 <p><strong>Problem:</strong> pgvector extension not installed or not enabled.</p>
 <p><strong>Solution:</strong>
-<div class="language-bash highlight"><pre><span></span><code><span id="__span-12-1"><a id="__codelineno-12-1" name="__codelineno-12-1" href="#__codelineno-12-1"></a>brew<span class="w"> </span>install<span class="w"> </span>pgvector
-</span><span id="__span-12-2"><a id="__codelineno-12-2" name="__codelineno-12-2" href="#__codelineno-12-2"></a>psql<span class="w"> </span>-d<span class="w"> </span>htm_development<span class="w"> </span>-c<span class="w"> </span><span class="s2">"CREATE EXTENSION IF NOT EXISTS vector;"</span>
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-13-1"><a id="__codelineno-13-1" name="__codelineno-13-1" href="#__codelineno-13-1"></a>brew<span class="w"> </span>install<span class="w"> </span>pgvector
+</span><span id="__span-13-2"><a id="__codelineno-13-2" name="__codelineno-13-2" href="#__codelineno-13-2"></a>psql<span class="w"> </span>-d<span class="w"> </span>htm_development<span class="w"> </span>-c<span class="w"> </span><span class="s2">"CREATE EXTENSION IF NOT EXISTS vector;"</span>
 </span></code></pre></div></p>
 <h3 id="error-pg_trgm-extension-not-found">Error: "pg_trgm extension not found"<a class="headerlink" href="#error-pg_trgm-extension-not-found" title="Permanent link">&para;</a></h3>
 <p><strong>Problem:</strong> pg_trgm not enabled (it ships with PostgreSQL but needs to be enabled).</p>
 <p><strong>Solution:</strong>
-<div class="language-bash highlight"><pre><span></span><code><span id="__span-13-1"><a id="__codelineno-13-1" name="__codelineno-13-1" href="#__codelineno-13-1"></a>psql<span class="w"> </span>-d<span class="w"> </span>htm_development<span class="w"> </span>-c<span class="w"> </span><span class="s2">"CREATE EXTENSION IF NOT EXISTS pg_trgm;"</span>
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-14-1"><a id="__codelineno-14-1" name="__codelineno-14-1" href="#__codelineno-14-1"></a>psql<span class="w"> </span>-d<span class="w"> </span>htm_development<span class="w"> </span>-c<span class="w"> </span><span class="s2">"CREATE EXTENSION IF NOT EXISTS pg_trgm;"</span>
 </span></code></pre></div></p>
 <h3 id="error-connection-refused-to-lm-studio">Error: "Connection refused" to LM Studio<a class="headerlink" href="#error-connection-refused-to-lm-studio" title="Permanent link">&para;</a></h3>
 <p><strong>Problem:</strong> The LM Studio server is not running or not accessible.</p>
 <p><strong>Solution:</strong>
-<div class="language-bash highlight"><pre><span></span><code><span id="__span-14-1"><a id="__codelineno-14-1" name="__codelineno-14-1" href="#__codelineno-14-1"></a><span class="c1"># Check the LM Studio server is running</span>
-</span><span id="__span-14-2"><a id="__codelineno-14-2" name="__codelineno-14-2" href="#__codelineno-14-2"></a>curl<span class="w"> </span>http://localhost:1234/v1/models
-</span><span id="__span-14-3"><a id="__codelineno-14-3" name="__codelineno-14-3" href="#__codelineno-14-3"></a>
-</span><span id="__span-14-4"><a id="__codelineno-14-4" name="__codelineno-14-4" href="#__codelineno-14-4"></a><span class="c1"># Start it if not running</span>
-</span><span id="__span-14-5"><a id="__codelineno-14-5" name="__codelineno-14-5" href="#__codelineno-14-5"></a>lms<span class="w"> </span>server<span class="w"> </span>start
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-15-1"><a id="__codelineno-15-1" name="__codelineno-15-1" href="#__codelineno-15-1"></a><span class="c1"># Check the LM Studio server is running</span>
+</span><span id="__span-15-2"><a id="__codelineno-15-2" name="__codelineno-15-2" href="#__codelineno-15-2"></a>curl<span class="w"> </span>http://localhost:1234/v1/models
+</span><span id="__span-15-3"><a id="__codelineno-15-3" name="__codelineno-15-3" href="#__codelineno-15-3"></a>
+</span><span id="__span-15-4"><a id="__codelineno-15-4" name="__codelineno-15-4" href="#__codelineno-15-4"></a><span class="c1"># Start it if not running</span>
+</span><span id="__span-15-5"><a id="__codelineno-15-5" name="__codelineno-15-5" href="#__codelineno-15-5"></a>lms<span class="w"> </span>server<span class="w"> </span>start
 </span></code></pre></div></p>
-<h3 id="error-database-configuration-not-found">Error: "Database configuration not found"<a class="headerlink" href="#error-database-configuration-not-found" title="Permanent link">&para;</a></h3>
-<p><strong>Problem:</strong> Environment variables not loaded.</p>
+<h3 id="error-no-database-configured-for-environment-development">Error: "No database configured for environment 'development'"<a class="headerlink" href="#error-no-database-configured-for-environment-development" title="Permanent link">&para;</a></h3>
+<p><strong>Problem:</strong> Environment variables not loaded (neither <code>HTM_DATABASE__URL</code> nor <code>HTM_DATABASE__NAME</code> is set).</p>
 <p><strong>Solution:</strong>
-<div class="language-bash highlight"><pre><span></span><code><span id="__span-15-1"><a id="__codelineno-15-1" name="__codelineno-15-1" href="#__codelineno-15-1"></a>direnv<span class="w"> </span>allow
-</span><span id="__span-15-2"><a id="__codelineno-15-2" name="__codelineno-15-2" href="#__codelineno-15-2"></a><span class="nb">echo</span><span class="w"> </span><span class="nv">$HTM_DATABASE__URL</span><span class="w">  </span><span class="c1"># Verify it's set</span>
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-16-1"><a id="__codelineno-16-1" name="__codelineno-16-1" href="#__codelineno-16-1"></a>direnv<span class="w"> </span>allow
+</span><span id="__span-16-2"><a id="__codelineno-16-2" name="__codelineno-16-2" href="#__codelineno-16-2"></a><span class="nb">echo</span><span class="w"> </span><span class="nv">$HTM_DATABASE__URL</span><span class="w">  </span><span class="c1"># Verify it's set</span>
 </span></code></pre></div></p>
 <h2 id="switching-to-a-remote-database">Switching to a Remote Database<a class="headerlink" href="#switching-to-a-remote-database" title="Permanent link">&para;</a></h2>
-<p>To switch to a remote PostgreSQL database (e.g. production), update your environment:</p>
-<div class="language-bash highlight"><pre><span></span><code><span id="__span-16-1"><a id="__codelineno-16-1" name="__codelineno-16-1" href="#__codelineno-16-1"></a><span class="nb">export</span><span class="w"> </span><span class="nv">HTM_DATABASE__URL</span><span class="o">=</span><span class="s2">"postgresql://user:password@remote-host:5432/htm_production"</span>
+<p>To switch to a remote PostgreSQL database (e.g. production), update your environment. The database name must match the environment, so set <code>HTM_ENV</code> too:</p>
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-17-1"><a id="__codelineno-17-1" name="__codelineno-17-1" href="#__codelineno-17-1"></a><span class="nb">export</span><span class="w"> </span><span class="nv">HTM_ENV</span><span class="o">=</span>production
+</span><span id="__span-17-2"><a id="__codelineno-17-2" name="__codelineno-17-2" href="#__codelineno-17-2"></a><span class="nb">export</span><span class="w"> </span><span class="nv">HTM_DATABASE__URL</span><span class="o">=</span><span class="s2">"postgresql://user:password@remote-host:5432/htm_production"</span>
 </span></code></pre></div>
 <p>Then reload:
-<div class="language-bash highlight"><pre><span></span><code><span id="__span-17-1"><a id="__codelineno-17-1" name="__codelineno-17-1" href="#__codelineno-17-1"></a>direnv<span class="w"> </span>allow
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-18-1"><a id="__codelineno-18-1" name="__codelineno-18-1" href="#__codelineno-18-1"></a>direnv<span class="w"> </span>allow
 </span></code></pre></div></p>
 <h2 id="verifying-setup">Verifying Setup<a class="headerlink" href="#verifying-setup" title="Permanent link">&para;</a></h2>
 <p>Check database info:</p>
-<div class="language-bash highlight"><pre><span></span><code><span id="__span-18-1"><a id="__codelineno-18-1" name="__codelineno-18-1" href="#__codelineno-18-1"></a>htm<span class="w"> </span>db<span class="w"> </span>info
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-19-1"><a id="__codelineno-19-1" name="__codelineno-19-1" href="#__codelineno-19-1"></a>htm<span class="w"> </span>db<span class="w"> </span>info
 </span></code></pre></div>
 <p>Should show:</p>
-<div class="language-text highlight"><pre><span></span><code><span id="__span-19-1"><a id="__codelineno-19-1" name="__codelineno-19-1" href="#__codelineno-19-1"></a>HTM Database Information
-</span><span id="__span-19-2"><a id="__codelineno-19-2" name="__codelineno-19-2" href="#__codelineno-19-2"></a>================================================================================
-</span><span id="__span-19-3"><a id="__codelineno-19-3" name="__codelineno-19-3" href="#__codelineno-19-3"></a>
-</span><span id="__span-19-4"><a id="__codelineno-19-4" name="__codelineno-19-4" href="#__codelineno-19-4"></a>Connection:
-</span><span id="__span-19-5"><a id="__codelineno-19-5" name="__codelineno-19-5" href="#__codelineno-19-5"></a>  Host: localhost
-</span><span id="__span-19-6"><a id="__codelineno-19-6" name="__codelineno-19-6" href="#__codelineno-19-6"></a>  Port: 5432
-</span><span id="__span-19-7"><a id="__codelineno-19-7" name="__codelineno-19-7" href="#__codelineno-19-7"></a>  Database: htm_development
-</span><span id="__span-19-8"><a id="__codelineno-19-8" name="__codelineno-19-8" href="#__codelineno-19-8"></a>  User: dewayne
-</span><span id="__span-19-9"><a id="__codelineno-19-9" name="__codelineno-19-9" href="#__codelineno-19-9"></a>
-</span><span id="__span-19-10"><a id="__codelineno-19-10" name="__codelineno-19-10" href="#__codelineno-19-10"></a>PostgreSQL Version:
-</span><span id="__span-19-11"><a id="__codelineno-19-11" name="__codelineno-19-11" href="#__codelineno-19-11"></a>  PostgreSQL 17.6
-</span><span id="__span-19-12"><a id="__codelineno-19-12" name="__codelineno-19-12" href="#__codelineno-19-12"></a>
-</span><span id="__span-19-13"><a id="__codelineno-19-13" name="__codelineno-19-13" href="#__codelineno-19-13"></a>Extensions:
-</span><span id="__span-19-14"><a id="__codelineno-19-14" name="__codelineno-19-14" href="#__codelineno-19-14"></a>  pg_trgm (X.X.X)
-</span><span id="__span-19-15"><a id="__codelineno-19-15" name="__codelineno-19-15" href="#__codelineno-19-15"></a>  plpgsql (X.X.X)
-</span><span id="__span-19-16"><a id="__codelineno-19-16" name="__codelineno-19-16" href="#__codelineno-19-16"></a>  vector (X.X.X)
-</span><span id="__span-19-17"><a id="__codelineno-19-17" name="__codelineno-19-17" href="#__codelineno-19-17"></a>
-</span><span id="__span-19-18"><a id="__codelineno-19-18" name="__codelineno-19-18" href="#__codelineno-19-18"></a>HTM Tables:
-</span><span id="__span-19-19"><a id="__codelineno-19-19" name="__codelineno-19-19" href="#__codelineno-19-19"></a>  nodes: X rows
-</span><span id="__span-19-20"><a id="__codelineno-19-20" name="__codelineno-19-20" href="#__codelineno-19-20"></a>  tags: X rows
-</span><span id="__span-19-21"><a id="__codelineno-19-21" name="__codelineno-19-21" href="#__codelineno-19-21"></a>  robots: X rows
-</span><span id="__span-19-22"><a id="__codelineno-19-22" name="__codelineno-19-22" href="#__codelineno-19-22"></a>  schema_migrations: X rows
-</span><span id="__span-19-23"><a id="__codelineno-19-23" name="__codelineno-19-23" href="#__codelineno-19-23"></a>
-</span><span id="__span-19-24"><a id="__codelineno-19-24" name="__codelineno-19-24" href="#__codelineno-19-24"></a>Database Size: XX MB
-</span><span id="__span-19-25"><a id="__codelineno-19-25" name="__codelineno-19-25" href="#__codelineno-19-25"></a>================================================================================
+<div class="language-text highlight"><pre><span></span><code><span id="__span-20-1"><a id="__codelineno-20-1" name="__codelineno-20-1" href="#__codelineno-20-1"></a>HTM Database Information (development)
+</span><span id="__span-20-2"><a id="__codelineno-20-2" name="__codelineno-20-2" href="#__codelineno-20-2"></a>================================================================================
+</span><span id="__span-20-3"><a id="__codelineno-20-3" name="__codelineno-20-3" href="#__codelineno-20-3"></a>
+</span><span id="__span-20-4"><a id="__codelineno-20-4" name="__codelineno-20-4" href="#__codelineno-20-4"></a>Connection:
+</span><span id="__span-20-5"><a id="__codelineno-20-5" name="__codelineno-20-5" href="#__codelineno-20-5"></a>  Environment: development
+</span><span id="__span-20-6"><a id="__codelineno-20-6" name="__codelineno-20-6" href="#__codelineno-20-6"></a>  Host: localhost
+</span><span id="__span-20-7"><a id="__codelineno-20-7" name="__codelineno-20-7" href="#__codelineno-20-7"></a>  Port: 5432
+</span><span id="__span-20-8"><a id="__codelineno-20-8" name="__codelineno-20-8" href="#__codelineno-20-8"></a>  Database: htm_development
+</span><span id="__span-20-9"><a id="__codelineno-20-9" name="__codelineno-20-9" href="#__codelineno-20-9"></a>  User: dewayne
+</span><span id="__span-20-10"><a id="__codelineno-20-10" name="__codelineno-20-10" href="#__codelineno-20-10"></a>
+</span><span id="__span-20-11"><a id="__codelineno-20-11" name="__codelineno-20-11" href="#__codelineno-20-11"></a>PostgreSQL Version:
+</span><span id="__span-20-12"><a id="__codelineno-20-12" name="__codelineno-20-12" href="#__codelineno-20-12"></a>  PostgreSQL 17.6
+</span><span id="__span-20-13"><a id="__codelineno-20-13" name="__codelineno-20-13" href="#__codelineno-20-13"></a>
+</span><span id="__span-20-14"><a id="__codelineno-20-14" name="__codelineno-20-14" href="#__codelineno-20-14"></a>Extensions:
+</span><span id="__span-20-15"><a id="__codelineno-20-15" name="__codelineno-20-15" href="#__codelineno-20-15"></a>  pg_trgm (X.X.X)
+</span><span id="__span-20-16"><a id="__codelineno-20-16" name="__codelineno-20-16" href="#__codelineno-20-16"></a>  plpgsql (X.X.X)
+</span><span id="__span-20-17"><a id="__codelineno-20-17" name="__codelineno-20-17" href="#__codelineno-20-17"></a>  vector (X.X.X)
+</span><span id="__span-20-18"><a id="__codelineno-20-18" name="__codelineno-20-18" href="#__codelineno-20-18"></a>
+</span><span id="__span-20-19"><a id="__codelineno-20-19" name="__codelineno-20-19" href="#__codelineno-20-19"></a>HTM Tables:
+</span><span id="__span-20-20"><a id="__codelineno-20-20" name="__codelineno-20-20" href="#__codelineno-20-20"></a>  nodes: X rows
+</span><span id="__span-20-21"><a id="__codelineno-20-21" name="__codelineno-20-21" href="#__codelineno-20-21"></a>  node_tags: X rows
+</span><span id="__span-20-22"><a id="__codelineno-20-22" name="__codelineno-20-22" href="#__codelineno-20-22"></a>  node_relationships: X rows
+</span><span id="__span-20-23"><a id="__codelineno-20-23" name="__codelineno-20-23" href="#__codelineno-20-23"></a>  node_links: X rows
+</span><span id="__span-20-24"><a id="__codelineno-20-24" name="__codelineno-20-24" href="#__codelineno-20-24"></a>  tags: X rows
+</span><span id="__span-20-25"><a id="__codelineno-20-25" name="__codelineno-20-25" href="#__codelineno-20-25"></a>  robots: X rows
+</span><span id="__span-20-26"><a id="__codelineno-20-26" name="__codelineno-20-26" href="#__codelineno-20-26"></a>  robot_nodes: X rows
+</span><span id="__span-20-27"><a id="__codelineno-20-27" name="__codelineno-20-27" href="#__codelineno-20-27"></a>  file_sources: X rows
+</span><span id="__span-20-28"><a id="__codelineno-20-28" name="__codelineno-20-28" href="#__codelineno-20-28"></a>  schema_migrations: X rows
+</span><span id="__span-20-29"><a id="__codelineno-20-29" name="__codelineno-20-29" href="#__codelineno-20-29"></a>
+</span><span id="__span-20-30"><a id="__codelineno-20-30" name="__codelineno-20-30" href="#__codelineno-20-30"></a>Database Size: XX MB
+</span><span id="__span-20-31"><a id="__codelineno-20-31" name="__codelineno-20-31" href="#__codelineno-20-31"></a>================================================================================
 </span></code></pre></div>
 <h2 id="next-steps">Next Steps<a class="headerlink" href="#next-steps" title="Permanent link">&para;</a></h2>
 <p>Once your local database is set up:</p>
@@ -8192,7 +8210,7 @@
 <li>Run tests: <code>asgard test</code></li>
 <li>Start using HTM in your application</li>
 <li>Embeddings will be generated client-side using LM Studio</li>
-<li>Check operations_log table to see all HTM operations</li>
+<li>Check <code>htm db stats</code> and <code>htm enrich stats</code> to see what has been stored and enriched</li>
 </ol>
 <h2 id="architecture-notes">Architecture Notes<a class="headerlink" href="#architecture-notes" title="Permanent link">&para;</a></h2>
 <p>With this setup:</p>

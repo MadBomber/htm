@@ -2275,10 +2275,10 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#relationships" class="md-nav__link">
+  <a href="#robot_nodes" class="md-nav__link">
     <span class="md-ellipsis">
       
-        relationships
+        robot_nodes
       
     </span>
   </a>
@@ -2286,10 +2286,10 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#tags" class="md-nav__link">
+  <a href="#tags-and-node_tags" class="md-nav__link">
     <span class="md-ellipsis">
       
-        tags
+        tags and node_tags
       
     </span>
   </a>
@@ -2297,10 +2297,32 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#operations_log" class="md-nav__link">
+  <a href="#node_relationships" class="md-nav__link">
     <span class="md-ellipsis">
       
-        operations_log
+        node_relationships
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#node_links" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        node_links
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#file_sources" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        file_sources
       
     </span>
   </a>
@@ -8429,10 +8451,10 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#relationships" class="md-nav__link">
+  <a href="#robot_nodes" class="md-nav__link">
     <span class="md-ellipsis">
       
-        relationships
+        robot_nodes
       
     </span>
   </a>
@@ -8440,10 +8462,10 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#tags" class="md-nav__link">
+  <a href="#tags-and-node_tags" class="md-nav__link">
     <span class="md-ellipsis">
       
-        tags
+        tags and node_tags
       
     </span>
   </a>
@@ -8451,10 +8473,32 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#operations_log" class="md-nav__link">
+  <a href="#node_relationships" class="md-nav__link">
     <span class="md-ellipsis">
       
-        operations_log
+        node_relationships
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#node_links" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        node_links
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#file_sources" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        file_sources
       
     </span>
   </a>
@@ -8739,7 +8783,7 @@
 <h4 id="coordination-layer">Coordination Layer<a class="headerlink" href="#coordination-layer" title="Permanent link">&para;</a></h4>
 <ul>
 <li><strong>Robot Management</strong>: Registration, activity tracking, metadata</li>
-<li><strong>Embedding Coordination</strong>: Generate embeddings for new memories and search queries</li>
+<li><strong>Enrichment</strong>: Enqueue embedding, tag, proposition and relationship jobs for new memories; embed search queries</li>
 <li><strong>Memory Orchestration</strong>: Coordinate between working and long-term memory</li>
 <li><strong>Context Assembly</strong>: Build LLM context strings from working memory</li>
 <li><strong>Token Management</strong>: Count tokens and enforce limits</li>
@@ -8749,41 +8793,38 @@
 <ul>
 <li><strong>In-Memory Store</strong>: Fast Ruby Hash-based storage</li>
 <li><strong>Token Budget</strong>: Enforce maximum token limit (default 128K)</li>
-<li><strong>Eviction Policy</strong>: Hybrid importance + recency eviction</li>
-<li><strong>Access Tracking</strong>: LRU-style access order for recency</li>
-<li><strong>Context Assembly</strong>: Three strategies (recent, important, balanced)</li>
+<li><strong>Eviction Policy</strong>: Least frequently and least recently accessed first</li>
+<li><strong>Access Tracking</strong>: Access order and access counts</li>
+<li><strong>Context Assembly</strong>: Three strategies (<code>:recent</code>, <code>:frequent</code>, <code>:balanced</code>)</li>
 </ul>
 <h5 id="long-term-memory">Long-Term Memory<a class="headerlink" href="#long-term-memory" title="Permanent link">&para;</a></h5>
 <ul>
 <li><strong>Persistence</strong>: Write all memories to PostgreSQL</li>
-<li><strong>RAG Search</strong>: Vector + temporal + full-text search</li>
-<li><strong>Relationship Management</strong>: Store and query node relationships</li>
+<li><strong>RAG Search</strong>: Vector, full-text and hybrid (RRF) search, filtered by event time, metadata and epistemic status</li>
+<li><strong>Relationship Management</strong>: Tag co-occurrence edges and history links (<code>node_links</code>)</li>
 <li><strong>Robot Registry</strong>: Track all robots using the system</li>
 <li><strong>Eviction Marking</strong>: Mark which nodes are in working memory</li>
 </ul>
 <h4 id="services-layer">Services Layer<a class="headerlink" href="#services-layer" title="Permanent link">&para;</a></h4>
 <h5 id="embedding-service">Embedding Service<a class="headerlink" href="#embedding-service" title="Permanent link">&para;</a></h5>
 <ul>
-<li><strong>Client-Side Generation</strong>: Generate embeddings before database insertion</li>
-<li><strong>Token Counting</strong>: Estimate token counts for strings</li>
+<li><strong>Client-Side Generation</strong>: Generate embeddings in Ruby (from <code>GenerateEmbeddingJob</code>, and for search queries)</li>
+<li><strong>Validation</strong>: Reject malformed responses; store at most 2,000 dimensions as <code>sparsevec</code>, rejecting vectors with more than 1,000 non-zero values</li>
 <li><strong>Model Management</strong>: Handle different models per provider</li>
-<li><strong>Multi-Provider Support</strong>: LM Studio (<code>:lms</code>, default), OpenAI, Gemini, Azure, Bedrock, DeepSeek and others via RubyLLM</li>
+<li><strong>Multi-Provider Support</strong>: LM Studio (<code>:lms</code>, default), Gemini, Azure, Bedrock and others via RubyLLM</li>
 </ul>
-<div class="admonition info">
-<p class="admonition-title">Architecture Change (October 2025)</p>
-<p>Embeddings are generated client-side in Ruby before database insertion. This provides reliable, cross-platform operation without complex database extension dependencies.</p>
-</div>
+<p>Token counting is separate (<code>HTM.count_tokens</code>, Tiktoken). Tag and proposition extraction run through <code>TagService</code> and <code>PropositionService</code>, which also accept the chat-only providers (<code>:apfel</code>, <code>:claude_code</code>, <code>:codex</code>, <code>:copilot</code>).</p>
 <h5 id="database-service">Database Service<a class="headerlink" href="#database-service" title="Permanent link">&para;</a></h5>
 <ul>
-<li><strong>Connection Pooling</strong>: Manage PostgreSQL connections</li>
+<li><strong>Connection Pooling</strong>: One process-wide Sequel pool (<code>HTM::SequelConfig</code>; <code>database.pool_size</code>, <code>database.statement_timeout</code>)</li>
 <li><strong>Query Execution</strong>: Execute parameterized queries safely</li>
 <li><strong>Transaction Management</strong>: ACID guarantees for operations</li>
-<li><strong>Error Handling</strong>: Retry logic and failure recovery</li>
+<li><strong>Migrations</strong>: Sequel migrations in <code>db/migrate/</code> (<code>htm db migrate</code>)</li>
 </ul>
 <h4 id="data-layer">Data Layer<a class="headerlink" href="#data-layer" title="Permanent link">&para;</a></h4>
 <ul>
 <li><strong>PostgreSQL</strong>: Relational storage with ACID guarantees</li>
-<li><strong>pgvector</strong>: Vector similarity search with HNSW</li>
+<li><strong>pgvector</strong>: Vector similarity search on <code>sparsevec</code> with HNSW</li>
 <li><strong>pg_trgm</strong>: Fuzzy text matching for search</li>
 <li><strong>Sequel</strong>: Ruby ORM for database access</li>
 </ul>
@@ -8792,11 +8833,7 @@
 <p><img alt="HTM Core Components" src="../../assets/images/htm-core-components.svg" /></p>
 <h2 id="data-flow-diagrams">Data Flow Diagrams<a class="headerlink" href="#data-flow-diagrams" title="Permanent link">&para;</a></h2>
 <h3 id="memory-addition-flow">Memory Addition Flow<a class="headerlink" href="#memory-addition-flow" title="Permanent link">&para;</a></h3>
-<p>This diagram shows the complete flow of adding a new memory node to HTM with <strong>client-side embedding generation</strong>.</p>
-<div class="admonition info">
-<p class="admonition-title">Architecture Note</p>
-<p>With client-side generation (October 2025), embeddings are generated in Ruby before database insertion. This provides reliable, cross-platform operation.</p>
-</div>
+<p>This diagram shows the complete flow of adding a new memory node to HTM. The node is saved first; <code>GenerateEmbeddingJob</code>, <code>GenerateTagsJob</code> and (when enabled) <code>GeneratePropositionsJob</code> then enrich it through the configured job backend, and <code>GenerateTagsJob</code> enqueues <code>GenerateRelationshipsJob</code>.</p>
 <p><img alt="Memory Addition Flow" src="../../assets/images/htm-memory-addition-flow.svg" /></p>
 <h3 id="memory-recall-flow">Memory Recall Flow<a class="headerlink" href="#memory-recall-flow" title="Permanent link">&para;</a></h3>
 <p>This diagram illustrates the RAG-based retrieval process with <strong>client-side query embeddings</strong>.</p>
@@ -8819,8 +8856,9 @@
 <h3 id="entity-relationship-diagram">Entity-Relationship Diagram<a class="headerlink" href="#entity-relationship-diagram" title="Permanent link">&para;</a></h3>
 <p><img alt="HTM Database Schema" src="../../assets/images/htm-database-schema.svg" /></p>
 <h3 id="table-details">Table Details<a class="headerlink" href="#table-details" title="Permanent link">&para;</a></h3>
+<p>The generated per-table reference lives in <a href="../../database/INDEX/">Database Tables</a>; <code>db/schema.sql</code> is the authoritative schema. The tables in summary:</p>
 <h4 id="nodes">nodes<a class="headerlink" href="#nodes" title="Permanent link">&para;</a></h4>
-<p>The main table storing all memory nodes with vector embeddings, metadata, and timestamps.</p>
+<p>The main table storing all memory nodes with embeddings, metadata, event time and epistemic status.</p>
 <table>
 <thead>
 <tr>
@@ -8833,78 +8871,98 @@
 <tr>
 <td><code>id</code></td>
 <td>BIGSERIAL</td>
-<td>Primary key, auto-incrementing</td>
+<td>Primary key</td>
 </tr>
 <tr>
-<td><code>key</code></td>
-<td>TEXT</td>
-<td>Unique identifier for node (user-defined)</td>
-</tr>
-<tr>
-<td><code>value</code></td>
+<td><code>content</code></td>
 <td>TEXT</td>
 <td>Content of the memory</td>
 </tr>
 <tr>
-<td><code>type</code></td>
-<td>TEXT</td>
-<td>Memory type (fact, context, code, preference, decision, question)</td>
-</tr>
-<tr>
-<td><code>category</code></td>
-<td>TEXT</td>
-<td>Optional category for organization</td>
-</tr>
-<tr>
-<td><code>importance</code></td>
-<td>REAL</td>
-<td>Importance score (0.0-10.0, default 1.0)</td>
-</tr>
-<tr>
-<td><code>created_at</code></td>
-<td>TIMESTAMP</td>
-<td>Creation timestamp</td>
-</tr>
-<tr>
-<td><code>updated_at</code></td>
-<td>TIMESTAMP</td>
-<td>Last update timestamp</td>
-</tr>
-<tr>
-<td><code>last_accessed</code></td>
-<td>TIMESTAMP</td>
-<td>Last access timestamp</td>
+<td><code>content_hash</code></td>
+<td>VARCHAR(64)</td>
+<td>SHA-256 of the content; unique among active nodes (deduplication)</td>
 </tr>
 <tr>
 <td><code>token_count</code></td>
 <td>INTEGER</td>
-<td>Number of tokens in value</td>
-</tr>
-<tr>
-<td><code>in_working_memory</code></td>
-<td>BOOLEAN</td>
-<td>Whether currently in working memory</td>
-</tr>
-<tr>
-<td><code>robot_id</code></td>
-<td>TEXT</td>
-<td>Foreign key to robots table</td>
+<td>Number of tokens in the content</td>
 </tr>
 <tr>
 <td><code>embedding</code></td>
-<td>vector(1536)</td>
-<td>Vector embedding for semantic search</td>
+<td>sparsevec(2000)</td>
+<td>Embedding for semantic search (no padding)</td>
+</tr>
+<tr>
+<td><code>embedding_dimension</code></td>
+<td>INTEGER</td>
+<td>Real dimension of the embedding</td>
+</tr>
+<tr>
+<td><code>metadata</code></td>
+<td>JSONB</td>
+<td>Arbitrary key-value data</td>
+</tr>
+<tr>
+<td><code>access_count</code></td>
+<td>INTEGER</td>
+<td>How often the node has been recalled</td>
+</tr>
+<tr>
+<td><code>last_accessed</code></td>
+<td>TIMESTAMPTZ</td>
+<td>Last access timestamp</td>
+</tr>
+<tr>
+<td><code>occurred_at</code> / <code>occurred_until</code></td>
+<td>TIMESTAMPTZ</td>
+<td>When the memory happened (never null; defaults to <code>created_at</code>)</td>
+</tr>
+<tr>
+<td><code>valid_from</code> / <code>valid_until</code></td>
+<td>TIMESTAMPTZ</td>
+<td>When the stated state was true</td>
+</tr>
+<tr>
+<td><code>time_source</code></td>
+<td>TEXT</td>
+<td>Where <code>occurred_at</code> came from (<code>recorded</code>, <code>stated</code>, <code>inferred</code>, <code>derived</code>, <code>frontmatter</code>, <code>file</code>)</td>
+</tr>
+<tr>
+<td><code>epistemic_status</code></td>
+<td>TEXT</td>
+<td><code>asserted</code>, <code>extracted</code>, <code>inferred</code> or <code>hypothesis</code></td>
+</tr>
+<tr>
+<td><code>confidence</code></td>
+<td>REAL</td>
+<td>Optional confidence, 0 to 1</td>
+</tr>
+<tr>
+<td><code>source_id</code> / <code>chunk_position</code></td>
+<td>BIGINT / INTEGER</td>
+<td>File source and chunk order for loaded files</td>
+</tr>
+<tr>
+<td><code>created_at</code> / <code>updated_at</code></td>
+<td>TIMESTAMPTZ</td>
+<td>Record timestamps</td>
+</tr>
+<tr>
+<td><code>deleted_at</code></td>
+<td>TIMESTAMPTZ</td>
+<td>Soft delete timestamp (null = active)</td>
 </tr>
 </tbody>
 </table>
 <p><strong>Indexes:</strong></p>
 <ul>
-<li>Primary key on <code>id</code></li>
-<li>Unique index on <code>key</code></li>
-<li>B-tree indexes on <code>created_at</code>, <code>updated_at</code>, <code>last_accessed</code>, <code>type</code>, <code>category</code>, <code>robot_id</code></li>
-<li>HNSW index on <code>embedding</code> for vector similarity</li>
-<li>GIN indexes on <code>to_tsvector('english', value)</code> for full-text search</li>
-<li>GIN trigram index on <code>value</code> for fuzzy matching</li>
+<li>HNSW index on <code>embedding</code> (<code>sparsevec_cosine_ops</code>; at most 1,000 non-zero values per vector)</li>
+<li>GIN index on <code>to_tsvector('english', content)</code> for full-text search</li>
+<li>GIN trigram index on <code>content</code> for fuzzy matching</li>
+<li>GIN index on <code>metadata</code> for <code>@&gt;</code> containment queries</li>
+<li>Unique index on <code>content_hash</code> where <code>deleted_at IS NULL</code></li>
+<li>B-tree indexes on <code>created_at</code>, <code>updated_at</code>, <code>last_accessed</code>, <code>access_count</code>, <code>occurred_at</code>, <code>valid_until</code>, <code>epistemic_status</code>, <code>source_id</code>, <code>deleted_at</code></li>
 </ul>
 <h4 id="robots">robots<a class="headerlink" href="#robots" title="Permanent link">&para;</a></h4>
 <p>Registry of all robots using the HTM system.</p>
@@ -8919,33 +8977,28 @@
 <tbody>
 <tr>
 <td><code>id</code></td>
-<td>TEXT</td>
-<td>Primary key, UUID v4</td>
+<td>BIGSERIAL</td>
+<td>Primary key</td>
 </tr>
 <tr>
 <td><code>name</code></td>
 <td>TEXT</td>
-<td>Human-readable robot name</td>
+<td>Robot name</td>
 </tr>
 <tr>
 <td><code>created_at</code></td>
-<td>TIMESTAMP</td>
+<td>TIMESTAMPTZ</td>
 <td>Registration timestamp</td>
 </tr>
 <tr>
 <td><code>last_active</code></td>
-<td>TIMESTAMP</td>
+<td>TIMESTAMPTZ</td>
 <td>Last activity timestamp</td>
 </tr>
-<tr>
-<td><code>metadata</code></td>
-<td>JSONB</td>
-<td>Flexible robot configuration</td>
-</tr>
 </tbody>
 </table>
-<h4 id="relationships">relationships<a class="headerlink" href="#relationships" title="Permanent link">&para;</a></h4>
-<p>Graph edges connecting related nodes.</p>
+<h4 id="robot_nodes">robot_nodes<a class="headerlink" href="#robot_nodes" title="Permanent link">&para;</a></h4>
+<p>Which robot remembered which node (the hive mind's attribution), and whether the node is in that robot's working memory.</p>
 <table>
 <thead>
 <tr>
@@ -8956,44 +9009,54 @@
 </thead>
 <tbody>
 <tr>
-<td><code>id</code></td>
-<td>BIGSERIAL</td>
-<td>Primary key</td>
-</tr>
-<tr>
-<td><code>from_node_id</code></td>
+<td><code>robot_id</code> / <code>node_id</code></td>
 <td>BIGINT</td>
-<td>Source node foreign key</td>
+<td>The robot and the node (unique pair)</td>
 </tr>
 <tr>
-<td><code>to_node_id</code></td>
-<td>BIGINT</td>
-<td>Target node foreign key</td>
+<td><code>first_remembered_at</code> / <code>last_remembered_at</code></td>
+<td>TIMESTAMPTZ</td>
+<td>First and latest time the robot remembered it</td>
 </tr>
 <tr>
-<td><code>relationship_type</code></td>
-<td>TEXT</td>
-<td>Type of relationship (e.g., "related_to", "follows")</td>
+<td><code>remember_count</code></td>
+<td>INTEGER</td>
+<td>How many times the robot remembered it</td>
 </tr>
 <tr>
-<td><code>strength</code></td>
-<td>REAL</td>
-<td>Relationship strength (0.0-1.0)</td>
+<td><code>working_memory</code></td>
+<td>BOOLEAN</td>
+<td>Whether the node is in the robot's working memory</td>
 </tr>
 <tr>
-<td><code>created_at</code></td>
-<td>TIMESTAMP</td>
-<td>Creation timestamp</td>
+<td><code>deleted_at</code></td>
+<td>TIMESTAMPTZ</td>
+<td>Soft delete timestamp</td>
 </tr>
 </tbody>
 </table>
-<p><strong>Indexes:</strong></p>
-<ul>
-<li>B-tree indexes on <code>from_node_id</code> and <code>to_node_id</code></li>
-<li>Unique constraint on <code>(from_node_id, to_node_id, relationship_type)</code></li>
-</ul>
-<h4 id="tags">tags<a class="headerlink" href="#tags" title="Permanent link">&para;</a></h4>
-<p>Flexible categorization system for nodes.</p>
+<h4 id="tags-and-node_tags">tags and node_tags<a class="headerlink" href="#tags-and-node_tags" title="Permanent link">&para;</a></h4>
+<p>Hierarchical tags (<code>database:postgresql:extensions</code>) and the many-to-many link to nodes.</p>
+<table>
+<thead>
+<tr>
+<th>Table</th>
+<th>Columns</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>tags</code></td>
+<td><code>id</code>, <code>name</code> (unique; B-tree pattern and trigram indexes), <code>created_at</code>, <code>deleted_at</code></td>
+</tr>
+<tr>
+<td><code>node_tags</code></td>
+<td><code>id</code>, <code>node_id</code>, <code>tag_id</code> (unique pair), <code>created_at</code>, <code>deleted_at</code></td>
+</tr>
+</tbody>
+</table>
+<h4 id="node_relationships">node_relationships<a class="headerlink" href="#node_relationships" title="Permanent link">&para;</a></h4>
+<p>Weighted graph edges between nodes, written by <code>GenerateRelationshipsJob</code> from tag co-occurrence (Jaccard similarity of the two nodes' tags).</p>
 <table>
 <thead>
 <tr>
@@ -9004,35 +9067,29 @@
 </thead>
 <tbody>
 <tr>
-<td><code>id</code></td>
-<td>BIGSERIAL</td>
-<td>Primary key</td>
-</tr>
-<tr>
-<td><code>node_id</code></td>
+<td><code>source_id</code> / <code>target_id</code></td>
 <td>BIGINT</td>
-<td>Foreign key to nodes</td>
+<td>The two nodes (both directions are stored)</td>
 </tr>
 <tr>
-<td><code>tag</code></td>
+<td><code>rel_type</code></td>
 <td>TEXT</td>
-<td>Tag name</td>
+<td>Relationship type (default <code>related_to</code>)</td>
 </tr>
 <tr>
-<td><code>created_at</code></td>
-<td>TIMESTAMP</td>
-<td>Creation timestamp</td>
+<td><code>origin</code></td>
+<td>TEXT</td>
+<td>How the edge was found (default <code>tag_cooccurrence</code>)</td>
+</tr>
+<tr>
+<td><code>weight</code></td>
+<td>DOUBLE PRECISION</td>
+<td>Edge weight, 0.0-1.0</td>
 </tr>
 </tbody>
 </table>
-<p><strong>Indexes:</strong></p>
-<ul>
-<li>B-tree index on <code>node_id</code></li>
-<li>B-tree index on <code>tag</code></li>
-<li>Unique constraint on <code>(node_id, tag)</code></li>
-</ul>
-<h4 id="operations_log">operations_log<a class="headerlink" href="#operations_log" title="Permanent link">&para;</a></h4>
-<p>Audit trail of all memory operations for debugging and replay.</p>
+<h4 id="node_links">node_links<a class="headerlink" href="#node_links" title="Permanent link">&para;</a></h4>
+<p>Typed history and provenance links, walked by <code>HTM::Timeline</code>.</p>
 <table>
 <thead>
 <tr>
@@ -9043,41 +9100,39 @@
 </thead>
 <tbody>
 <tr>
-<td><code>id</code></td>
-<td>BIGSERIAL</td>
-<td>Primary key</td>
-</tr>
-<tr>
-<td><code>timestamp</code></td>
-<td>TIMESTAMP</td>
-<td>Operation timestamp</td>
-</tr>
-<tr>
-<td><code>operation</code></td>
-<td>TEXT</td>
-<td>Operation type (add, retrieve, recall, forget, evict)</td>
-</tr>
-<tr>
-<td><code>node_id</code></td>
+<td><code>from_node_id</code> / <code>to_node_id</code></td>
 <td>BIGINT</td>
-<td>Foreign key to nodes (nullable)</td>
+<td>The linked nodes</td>
+</tr>
+<tr>
+<td><code>kind</code></td>
+<td>TEXT</td>
+<td><code>supersedes</code>, <code>merged_into</code>, <code>archived_into</code>, <code>derived_from</code>, <code>refers_to</code>, <code>confirms</code> or <code>contradicts</code></td>
+</tr>
+<tr>
+<td><code>transition</code></td>
+<td>TEXT</td>
+<td><code>removed</code>, <code>restored</code> or <code>changed</code></td>
+</tr>
+<tr>
+<td><code>reason</code></td>
+<td>TEXT</td>
+<td>Why the link was made</td>
 </tr>
 <tr>
 <td><code>robot_id</code></td>
-<td>TEXT</td>
-<td>Foreign key to robots</td>
+<td>BIGINT</td>
+<td>Robot that made it</td>
 </tr>
 <tr>
-<td><code>details</code></td>
-<td>JSONB</td>
-<td>Flexible operation metadata</td>
+<td><code>process</code> / <code>prior_status</code></td>
+<td>TEXT</td>
+<td>Process that made it and the node's earlier epistemic status</td>
 </tr>
 </tbody>
 </table>
-<p><strong>Indexes:</strong></p>
-<ul>
-<li>B-tree indexes on <code>timestamp</code>, <code>robot_id</code>, <code>operation</code></li>
-</ul>
+<h4 id="file_sources">file_sources<a class="headerlink" href="#file_sources" title="Permanent link">&para;</a></h4>
+<p>Source files loaded into memory: <code>file_path</code> (unique), <code>file_hash</code>, <code>mtime</code>, <code>file_size</code>, <code>frontmatter</code> (JSONB), <code>last_synced_at</code>. Chunk nodes point here through <code>nodes.source_id</code>.</p>
 <h2 id="technology-stack">Technology Stack<a class="headerlink" href="#technology-stack" title="Permanent link">&para;</a></h2>
 <h3 id="core-technologies">Core Technologies<a class="headerlink" href="#core-technologies" title="Permanent link">&para;</a></h3>
 <table>
@@ -9092,19 +9147,19 @@
 <tbody>
 <tr>
 <td><strong>Ruby</strong></td>
-<td>3.2+</td>
+<td>4.0+</td>
 <td>Implementation language</td>
 <td>Readable, expressive, mature ecosystem</td>
 </tr>
 <tr>
 <td><strong>PostgreSQL</strong></td>
-<td>16+</td>
+<td>17</td>
 <td>Relational database</td>
 <td>ACID guarantees, rich extensions, production-proven</td>
 </tr>
 <tr>
 <td><strong>pgvector</strong></td>
-<td>0.5+</td>
+<td>0.7+ (<code>sparsevec</code>)</td>
 <td>Vector similarity</td>
 <td>HNSW indexing, PostgreSQL-native, fast approximate search</td>
 </tr>
@@ -9117,19 +9172,24 @@
 </tbody>
 </table>
 <h3 id="ruby-dependencies">Ruby Dependencies<a class="headerlink" href="#ruby-dependencies" title="Permanent link">&para;</a></h3>
-<div class="language-ruby highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="c1"># Core dependencies</span>
-</span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a><span class="n">gem</span><span class="w"> </span><span class="s1">'pg'</span><span class="p">,</span><span class="w"> </span><span class="s1">'~&gt; 1.5'</span><span class="w">                    </span><span class="c1"># PostgreSQL client</span>
-</span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a><span class="n">gem</span><span class="w"> </span><span class="s1">'pgvector'</span><span class="p">,</span><span class="w"> </span><span class="s1">'~&gt; 0.2'</span><span class="w">              </span><span class="c1"># Vector operations</span>
-</span><span id="__span-0-4"><a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a><span class="n">gem</span><span class="w"> </span><span class="s1">'connection_pool'</span><span class="p">,</span><span class="w"> </span><span class="s1">'~&gt; 2.4'</span><span class="w">      </span><span class="c1"># Connection pooling</span>
-</span><span id="__span-0-5"><a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a><span class="n">gem</span><span class="w"> </span><span class="s1">'faraday'</span><span class="p">,</span><span class="w"> </span><span class="s1">'~&gt; 2.7'</span><span class="w">              </span><span class="c1"># HTTP client (for embedding APIs)</span>
-</span><span id="__span-0-6"><a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a>
-</span><span id="__span-0-7"><a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a><span class="c1"># Optional dependencies</span>
-</span><span id="__span-0-8"><a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a><span class="n">gem</span><span class="w"> </span><span class="s1">'tiktoken_ruby'</span><span class="p">,</span><span class="w"> </span><span class="s1">'~&gt; 0.0.6'</span><span class="w">      </span><span class="c1"># Token counting (OpenAI-compatible)</span>
+<p>Main runtime dependencies (see <code>htm.gemspec</code> for the full list):</p>
+<div class="language-ruby highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="n">gem</span><span class="w"> </span><span class="s1">'pg'</span><span class="p">,</span><span class="w"> </span><span class="s1">'&gt;= 1.5.0'</span><span class="w">                 </span><span class="c1"># PostgreSQL client</span>
+</span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a><span class="n">gem</span><span class="w"> </span><span class="s1">'sequel'</span><span class="p">,</span><span class="w"> </span><span class="s1">'&gt;= 5.0'</span><span class="w">               </span><span class="c1"># ORM, migrations, connection pool</span>
+</span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a><span class="n">gem</span><span class="w"> </span><span class="s1">'sequel_pg'</span><span class="w">                      </span><span class="c1"># Faster Sequel on PostgreSQL</span>
+</span><span id="__span-0-4"><a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a><span class="n">gem</span><span class="w"> </span><span class="s1">'ruby_llm'</span><span class="p">,</span><span class="w"> </span><span class="s1">'&gt;= 2.2.3'</span><span class="p">,</span><span class="w"> </span><span class="s1">'&lt; 3'</span><span class="w">    </span><span class="c1"># Multi-provider LLM client</span>
+</span><span id="__span-0-5"><a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a><span class="n">gem</span><span class="w"> </span><span class="s1">'ruby_llm-providers-lms'</span><span class="w">         </span><span class="c1"># LM Studio (default provider); also -apfel, -claude_code, -codex, -copilot</span>
+</span><span id="__span-0-6"><a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a><span class="n">gem</span><span class="w"> </span><span class="s1">'tiktoken_ruby'</span><span class="w">                  </span><span class="c1"># Token counting</span>
+</span><span id="__span-0-7"><a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a><span class="n">gem</span><span class="w"> </span><span class="s1">'async'</span><span class="p">,</span><span class="w"> </span><span class="s1">'~&gt; 2.0'</span><span class="w">                </span><span class="c1"># Fiber job backend</span>
+</span><span id="__span-0-8"><a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a><span class="n">gem</span><span class="w"> </span><span class="s1">'robot_lab'</span><span class="p">,</span><span class="w"> </span><span class="s1">'&gt;= 0.6.2'</span><span class="w">          </span><span class="c1"># Background robot teams</span>
+</span><span id="__span-0-9"><a id="__codelineno-0-9" name="__codelineno-0-9" href="#__codelineno-0-9"></a><span class="n">gem</span><span class="w"> </span><span class="s1">'fast-mcp'</span><span class="w">                       </span><span class="c1"># MCP server</span>
+</span><span id="__span-0-10"><a id="__codelineno-0-10" name="__codelineno-0-10" href="#__codelineno-0-10"></a><span class="n">gem</span><span class="w"> </span><span class="s1">'thor'</span><span class="p">,</span><span class="w"> </span><span class="s1">'~&gt; 1.3'</span><span class="w">                 </span><span class="c1"># The htm command line</span>
+</span><span id="__span-0-11"><a id="__codelineno-0-11" name="__codelineno-0-11" href="#__codelineno-0-11"></a><span class="n">gem</span><span class="w"> </span><span class="s1">'myway_config'</span><span class="p">,</span><span class="w"> </span><span class="s1">'&gt;= 0.1.2'</span><span class="w">       </span><span class="c1"># Layered configuration</span>
+</span><span id="__span-0-12"><a id="__codelineno-0-12" name="__codelineno-0-12" href="#__codelineno-0-12"></a><span class="n">gem</span><span class="w"> </span><span class="s1">'chronic'</span><span class="w">                        </span><span class="c1"># Natural-language times</span>
 </span></code></pre></div>
 <h3 id="embedding-providers">Embedding Providers<a class="headerlink" href="#embedding-providers" title="Permanent link">&para;</a></h3>
 <div class="admonition info">
 <p class="admonition-title">Multi-Provider Support via RubyLLM</p>
-<p>HTM uses RubyLLM for embedding generation, supporting multiple providers. Choose based on your requirements for privacy, cost, and quality.</p>
+<p>HTM uses RubyLLM for embedding generation, supporting multiple providers. Choose based on your requirements for privacy, cost, and quality. Models with more than 1,000 dimensions are rejected (the <code>sparsevec</code> HNSW index allows at most 1,000 non-zero values).</p>
 </div>
 <table>
 <thead>
@@ -9150,13 +9210,6 @@
 <td>Free</td>
 </tr>
 <tr>
-<td><strong>OpenAI</strong></td>
-<td>text-embedding-3-small, text-embedding-3-large</td>
-<td>1536-3072</td>
-<td>Fast (API)</td>
-<td>$0.0001/1K tokens</td>
-</tr>
-<tr>
 <td><strong>Gemini</strong></td>
 <td>text-embedding-004</td>
 <td>768</td>
@@ -9165,8 +9218,8 @@
 </tr>
 <tr>
 <td><strong>Azure</strong></td>
-<td>OpenAI models via Azure</td>
-<td>1536</td>
+<td>Embedding deployments of 1,000 dimensions or fewer</td>
+<td>Varies</td>
 <td>Fast (API)</td>
 <td>Enterprise pricing</td>
 </tr>
@@ -9177,13 +9230,6 @@
 <td>Fast (API)</td>
 <td>AWS pricing</td>
 </tr>
-<tr>
-<td><strong>DeepSeek</strong></td>
-<td>DeepSeek embeddings</td>
-<td>Varies</td>
-<td>Fast (API)</td>
-<td>Competitive</td>
-</tr>
 </tbody>
 </table>
 <h2 id="performance-characteristics">Performance Characteristics<a class="headerlink" href="#performance-characteristics" title="Permanent link">&para;</a></h2>
@@ -9191,7 +9237,7 @@
 <p>Based on typical production workloads with 10,000 nodes in long-term memory (client-side embeddings):</p>
 <div class="admonition info">
 <p class="admonition-title">Performance Characteristics</p>
-<p>Client-side embedding generation provides reliable, debuggable operation. Latency includes HTTP call to LM Studio/OpenAI for embedding generation.</p>
+<p><code>remember()</code> saves the node and returns; embedding and tag generation happen in background jobs (with the <code>:inline</code> backend, before <code>remember</code> returns). Vector and hybrid recall include an HTTP call to the embedding provider for the query.</p>
 </div>
 <table>
 <thead>
@@ -9205,11 +9251,11 @@
 </thead>
 <tbody>
 <tr>
-<td><code>add_message()</code></td>
-<td>50ms</td>
-<td>110ms</td>
-<td>190ms</td>
-<td>Client-side embedding generation + insert</td>
+<td><code>remember()</code></td>
+<td>15ms</td>
+<td>30ms</td>
+<td>60ms</td>
+<td>Insert; embedding and tags follow in background jobs</td>
 </tr>
 <tr>
 <td><code>recall()</code> (vector)</td>
@@ -9251,7 +9297,7 @@
 <td>10ms</td>
 <td>20ms</td>
 <td>40ms</td>
-<td>DELETE with cascades</td>
+<td>Soft delete (UPDATE <code>deleted_at</code>)</td>
 </tr>
 </tbody>
 </table>
@@ -9313,7 +9359,7 @@
 </tr>
 <tr>
 <td>Node (with embedding)</td>
-<td>~7KB (1536 dims × 4 bytes)</td>
+<td>~7KB (768 non-zero values × 8 bytes as <code>sparsevec</code>)</td>
 <td>TOAST (auto)</td>
 </tr>
 <tr>
@@ -9386,7 +9432,7 @@
 <h4 id="read-scaling">Read Scaling<a class="headerlink" href="#read-scaling" title="Permanent link">&para;</a></h4>
 <ul>
 <li>Add PostgreSQL read replicas</li>
-<li>Route <code>recall()</code> and <code>retrieve()</code> to replicas</li>
+<li>Route <code>recall()</code> to replicas</li>
 <li>Primary handles writes only</li>
 <li>PostgreSQL native replication support</li>
 </ul>
@@ -9396,12 +9442,11 @@
 </div>
 <h3 id="future-scaling-enhancements">Future Scaling Enhancements<a class="headerlink" href="#future-scaling-enhancements" title="Permanent link">&para;</a></h3>
 <ol>
-<li><strong>Redis-backed Working Memory</strong>: Share working memory across processes</li>
 <li><strong>Horizontal Partitioning</strong>: Shard <code>nodes</code> table by <code>robot_id</code> or time ranges</li>
 <li><strong>Caching Layer</strong>: Add Redis cache for hot nodes</li>
-<li><strong>Async Embedding Generation</strong>: Queue embedding jobs for batch processing</li>
 <li><strong>Vector Database Migration</strong>: Consider specialized vector DB (Pinecone, Weaviate) at massive scale</li>
 </ol>
+<p>Redis-backed working memory was considered and rejected (<a href="../adrs/010-redis-working-memory-rejected/">ADR-010</a>); robot groups share working memory through PostgreSQL LISTEN/NOTIFY instead.</p>
 <h2 id="related-documentation">Related Documentation<a class="headerlink" href="#related-documentation" title="Permanent link">&para;</a></h2>
 <ul>
 <li><a href="../">Architecture Index</a> - Architecture overview and component summary</li>

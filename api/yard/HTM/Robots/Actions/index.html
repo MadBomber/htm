@@ -7506,6 +7506,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#archive_intodigest_id-nodes-robot_id" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        archive_into(digest_id, nodes, robot_id)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#archive_nodeshtm-node_ids-summary-confidence-nil" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -7532,6 +7543,17 @@
     <span class="md-ellipsis">
       
         confidence!(value)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#drop_idskeep_id-drop_ids" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        drop_ids!(keep_id, drop_ids)
       
     </span>
   </a>
@@ -7605,6 +7627,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#refuse_clashcontent_hash-keep_id" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        refuse_clash!(content_hash, keep_id)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#refuse_weakerstale-current" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -7631,6 +7664,17 @@
     <span class="md-ellipsis">
       
         relink_nodes(old_tag, targets)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#remember_digesthtm-nodes-summary-confidence" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        remember_digest(htm, nodes, summary, confidence)
       
     </span>
   </a>
@@ -7693,10 +7737,21 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#supersede_nodestale_id-current_id-reason-transition-nil-robot_id-nil-allow_weaker-true" class="md-nav__link">
+  <a href="#strict_supersede_node" class="md-nav__link">
     <span class="md-ellipsis">
       
-        supersede_node(stale_id:, current_id:, reason:, transition: nil, robot_id: nil, allow_weaker: true)
+        strict_supersede_node()
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#supersede_nodestale_id-current_id-reason-transition-nil-robot_id-nil" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        supersede_node(stale_id:, current_id:, reason:, transition: nil, robot_id: nil)
       
     </span>
   </a>
@@ -7797,6 +7852,9 @@ purge_deleted work on what the robots remove.</p>
 <p>Moves <code>drop</code>'s tags, robot links and access count onto <code>keep</code></p>
 <h3 id="active_nodeid"><code>active_node!(id)</code> <a id="method-c-active_node-21"></a> <a id="active_node!-class_method"></a><a class="headerlink" href="#active_nodeid" title="Permanent link">&para;</a></h3>
 <p>Not documented.</p>
+<h3 id="archive_intodigest_id-nodes-robot_id"><code>archive_into(digest_id, nodes, robot_id)</code> <a id="method-c-archive_into"></a> <a id="archive_into-class_method"></a><a class="headerlink" href="#archive_intodigest_id-nodes-robot_id" title="Permanent link">&para;</a></h3>
+<p>Retires <code>nodes</code> into digest <code>digest_id</code>, which rests on them; returns their
+ids</p>
 <h3 id="archive_nodeshtm-node_ids-summary-confidence-nil"><code>archive_nodes(htm:, node_ids:, summary:, confidence: nil)</code> <a id="method-c-archive_nodes"></a> <a id="archive_nodes-class_method"></a><a class="headerlink" href="#archive_nodeshtm-node_ids-summary-confidence-nil" title="Permanent link">&para;</a></h3>
 <p>Replaces cold nodes with one digest node that summarizes them</p>
 <p>The digest's event span runs from the earliest archived event to the latest,
@@ -7815,6 +7873,11 @@ began and <code>stale</code> has no end yet</p>
 <ul>
 <li><strong><code>@raise</code></strong> [ArgumentError] for anything but nil or a number from 0 to 1</li>
 <li><strong><code>@return</code></strong> [Float, nil] a valid confidence</li>
+</ul>
+<h3 id="drop_idskeep_id-drop_ids"><code>drop_ids!(keep_id, drop_ids)</code> <a id="method-c-drop_ids-21"></a> <a id="drop_ids!-class_method"></a><a class="headerlink" href="#drop_idskeep_id-drop_ids" title="Permanent link">&para;</a></h3>
+<ul>
+<li><strong><code>@raise</code></strong> [ArgumentError] when that leaves none</li>
+<li><strong><code>@return</code></strong> [Array<Integer>] +drop_ids+ as Integers, less +keep_id+</li>
 </ul>
 <h3 id="fold_nodekeep-drop-robot_id"><code>fold_node(keep, drop, robot_id)</code> <a id="method-c-fold_node"></a> <a id="fold_node-class_method"></a><a class="headerlink" href="#fold_nodekeep-drop-robot_id" title="Permanent link">&para;</a></h3>
 <p>Moves <code>drop</code> into <code>keep</code>, then retires it, linked merged_into <code>keep</code></p>
@@ -7838,7 +7901,6 @@ the kept node.
 - <strong><code>@param</code></strong> <code>drop_ids</code> [Array<Integer>] Nodes folded into it
 - <strong><code>@param</code></strong> <code>content</code> [String, nil] Rewritten content for the kept node
 - <strong><code>@param</code></strong> <code>robot_id</code> [Integer, nil] Robot recording the links
-- <strong><code>@raise</code></strong> [ArgumentError]
 - <strong><code>@return</code></strong> [Hash] :kept and :dropped node ids</p>
 <h3 id="merge_tagsfrom-into"><code>merge_tags(from:, into:)</code> <a id="method-c-merge_tags"></a> <a id="merge_tags-class_method"></a><a class="headerlink" href="#merge_tagsfrom-into" title="Permanent link">&para;</a></h3>
 <p>Folds tag <code>from</code> (and its descendants) into tag <code>into</code></p>
@@ -7862,6 +7924,10 @@ node_links kind contradicts.
 - <strong><code>@param</code></strong> <code>process</code> [String, Symbol] what found it (NodeLink::PROCESSES)
 - <strong><code>@raise</code></strong> [ArgumentError] unless there are two distinct active nodes
 - <strong><code>@return</code></strong> [Hash] :conflict with the two node ids</p>
+<h3 id="refuse_clashcontent_hash-keep_id"><code>refuse_clash!(content_hash, keep_id)</code> <a id="method-c-refuse_clash-21"></a> <a id="refuse_clash!-class_method"></a><a class="headerlink" href="#refuse_clashcontent_hash-keep_id" title="Permanent link">&para;</a></h3>
+<ul>
+<li><strong><code>@raise</code></strong> [ArgumentError] when a node other than +keep_id+ already holds +content_hash+</li>
+</ul>
 <h3 id="refuse_weakerstale-current"><code>refuse_weaker!(stale, current)</code> <a id="method-c-refuse_weaker-21"></a> <a id="refuse_weaker!-class_method"></a><a class="headerlink" href="#refuse_weakerstale-current" title="Permanent link">&para;</a></h3>
 <ul>
 <li><strong><code>@raise</code></strong> [ArgumentError] when +current+ is less directly known than +stale+</li>
@@ -7870,6 +7936,9 @@ node_links kind contradicts.
 <p>Links <code>link</code>'s node to each tag in <code>targets</code>, then soft-deletes <code>link</code></p>
 <h3 id="relink_nodesold_tag-targets"><code>relink_nodes(old_tag, targets)</code> <a id="method-c-relink_nodes"></a> <a id="relink_nodes-class_method"></a><a class="headerlink" href="#relink_nodesold_tag-targets" title="Permanent link">&para;</a></h3>
 <p>Links every node tagged <code>old_tag</code> to the <code>targets</code> chain; returns links moved</p>
+<h3 id="remember_digesthtm-nodes-summary-confidence"><code>remember_digest(htm, nodes, summary, confidence)</code> <a id="method-c-remember_digest"></a> <a id="remember_digest-class_method"></a><a class="headerlink" href="#remember_digesthtm-nodes-summary-confidence" title="Permanent link">&para;</a></h3>
+<p>Remembers <code>summary</code> through <code>htm</code> as an inferred digest of <code>nodes</code>, spanning
+their event times; returns its id</p>
 <h3 id="retire_nodenode-link"><code>retire_node(node, **link)</code> <a id="method-c-retire_node"></a> <a id="retire_node-class_method"></a><a class="headerlink" href="#retire_nodenode-link" title="Permanent link">&para;</a></h3>
 <p>Records the history link (see HTM::Models::NodeLink.link) and soft-deletes the
 node it retires</p>
@@ -7879,14 +7948,25 @@ moved</p>
 <h3 id="rewrite_contentkeep-content-robot_id-nil-sources"><code>rewrite_content(keep, content, robot_id: nil, sources: [])</code> <a id="method-c-rewrite_content"></a> <a id="rewrite_content-class_method"></a><a class="headerlink" href="#rewrite_contentkeep-content-robot_id-nil-sources" title="Permanent link">&para;</a></h3>
 <p>New content means a new hash, embedding and tag set; the old wording survives
 as a soft-deleted version node <code>keep</code> supersedes. The new wording is inferred
-from the version and <code>sources</code>.
-- <strong><code>@raise</code></strong> [ArgumentError]</p>
+from the version and <code>sources</code>.</p>
 <h3 id="save_versionid"><code>save_version(id)</code> <a id="method-c-save_version"></a> <a id="save_version-class_method"></a><a class="headerlink" href="#save_versionid" title="Permanent link">&para;</a></h3>
 <p>Copies node <code>id</code> as it stands into a soft-deleted node whose validity ends
 now; returns the copy's id</p>
 <h3 id="shared_tagsnodes"><code>shared_tags(nodes)</code> <a id="method-c-shared_tags"></a> <a id="shared_tags-class_method"></a><a class="headerlink" href="#shared_tagsnodes" title="Permanent link">&para;</a></h3>
 <p>Tag names every node carries</p>
-<h3 id="supersede_nodestale_id-current_id-reason-transition-nil-robot_id-nil-allow_weaker-true"><code>supersede_node(stale_id:, current_id:, reason:, transition: nil, robot_id: nil, allow_weaker: true)</code> <a id="method-c-supersede_node"></a> <a id="supersede_node-class_method"></a><a class="headerlink" href="#supersede_nodestale_id-current_id-reason-transition-nil-robot_id-nil-allow_weaker-true" title="Permanent link">&para;</a></h3>
+<h3 id="strict_supersede_node"><code>strict_supersede_node()</code> <a id="method-c-strict_supersede_node"></a> <a id="strict_supersede_node-class_method"></a><a class="headerlink" href="#strict_supersede_node" title="Permanent link">&para;</a></h3>
+<p>Retires a node a newer one contradicts, as supersede_node does, unless the
+newer node is less directly known: an inferred or hypothesis node may not
+retire an asserted or extracted one (record a conflict instead). The
+contradiction detector's robots supersede through this.
+- <strong><code>@param</code></strong> <code>stale_id</code> [Integer] Node holding the outdated statement
+- <strong><code>@param</code></strong> <code>current_id</code> [Integer] Node holding the current statement
+- <strong><code>@param</code></strong> <code>reason</code> [String] Why the stale node is wrong now
+- <strong><code>@param</code></strong> <code>transition</code> [String, Symbol, nil] removed, restored or changed
+- <strong><code>@param</code></strong> <code>robot_id</code> [Integer, nil] Robot recording the change
+- <strong><code>@raise</code></strong> [ArgumentError] as supersede_node does, and for a weaker node retiring a stronger one
+- <strong><code>@return</code></strong> [Hash] :superseded and :by node ids</p>
+<h3 id="supersede_nodestale_id-current_id-reason-transition-nil-robot_id-nil"><code>supersede_node(stale_id:, current_id:, reason:, transition: nil, robot_id: nil)</code> <a id="method-c-supersede_node"></a> <a id="supersede_node-class_method"></a><a class="headerlink" href="#supersede_nodestale_id-current_id-reason-transition-nil-robot_id-nil" title="Permanent link">&para;</a></h3>
 <p>Retires a node whose facts a newer node contradicts</p>
 <p>The stale node's state stops being valid when the current one starts (its
 valid_until is set), so recall(as_of:) before that moment still finds it once
@@ -7897,11 +7977,10 @@ node_links row: current supersedes stale.
 - <strong><code>@param</code></strong> <code>reason</code> [String] Why the stale node is wrong now
 - <strong><code>@param</code></strong> <code>transition</code> [String, Symbol, nil] removed, restored or changed
 - <strong><code>@param</code></strong> <code>robot_id</code> [Integer, nil] Robot recording the change
-- <strong><code>@param</code></strong> <code>allow_weaker</code> [Boolean] when false, an inferred or hypothesis node
-may not retire a directly known (asserted or extracted) one
-- <strong><code>@raise</code></strong> [ArgumentError] for a self-supersede, an inactive node, an unknown
-transition, or a weaker node retiring a stronger one without allow_weaker
-- <strong><code>@return</code></strong> [Hash] :superseded and :by node ids</p>
+- <strong><code>@raise</code></strong> [ArgumentError] for a self-supersede, an inactive node or an unknown transition
+- <strong><code>@return</code></strong> [Hash] :superseded and :by node ids
+- <strong><code>@yield</code></strong> [Array(HTM::Models::Node, HTM::Models::Node)] optional guard, handed
+[stale, current] inside the transaction before anything changes; it raises to refuse</p>
 <h3 id="validate_archivenodes-summary"><code>validate_archive!(nodes, summary)</code> <a id="method-c-validate_archive-21"></a> <a id="validate_archive!-class_method"></a><a class="headerlink" href="#validate_archivenodes-summary" title="Permanent link">&para;</a></h3>
 <ul>
 <li><strong><code>@raise</code></strong> [ArgumentError] unless there are two nodes and a summary</li>

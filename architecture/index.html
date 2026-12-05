@@ -7633,10 +7633,10 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#5-importance-weighted-eviction" class="md-nav__link">
+  <a href="#5-frequency-and-recency-weighted-eviction" class="md-nav__link">
     <span class="md-ellipsis">
       
-        5. Importance-Weighted Eviction
+        5. Frequency- and Recency-Weighted Eviction
       
     </span>
   </a>
@@ -7845,7 +7845,7 @@
   <text x="150" y="235" text-anchor="middle" fill="#E0E0E0" font-size="14" font-weight="bold">Working Memory</text>
   <text x="150" y="255" text-anchor="middle" fill="#B0B0B0" font-size="11">Token-Limited</text>
   <text x="150" y="275" text-anchor="middle" fill="#B0B0B0" font-size="11">In-Memory</text>
-  <text x="150" y="295" text-anchor="middle" fill="#B0B0B0" font-size="11">LRU Eviction</text></p>
+  <text x="150" y="295" text-anchor="middle" fill="#B0B0B0" font-size="11">Frequency + Recency Eviction</text></p>
 <!-- Long-Term Memory -->
 <p><rect x="300" y="200" width="200" height="120" fill="rgba(156, 39, 176, 0.2)" stroke="#9C27B0" stroke-width="2" rx="5"/>
   <text x="400" y="235" text-anchor="middle" fill="#E0E0E0" font-size="14" font-weight="bold">Long-Term Memory</text>
@@ -7861,7 +7861,7 @@
 <!-- Database -->
 <p><rect x="300" y="380" width="200" height="120" fill="rgba(244, 67, 54, 0.2)" stroke="#F44336" stroke-width="2" rx="5"/>
   <text x="400" y="415" text-anchor="middle" fill="#E0E0E0" font-size="14" font-weight="bold">Database</text>
-  <text x="400" y="435" text-anchor="middle" fill="#B0B0B0" font-size="11">PostgreSQL 16+</text>
+  <text x="400" y="435" text-anchor="middle" fill="#B0B0B0" font-size="11">PostgreSQL 17</text>
   <text x="400" y="455" text-anchor="middle" fill="#B0B0B0" font-size="11">Sequel ORM</text>
   <text x="400" y="475" text-anchor="middle" fill="#B0B0B0" font-size="11">pgvector + pg_trgm</text></p>
 <!-- Connections -->
@@ -7891,19 +7891,19 @@
 <ul>
 <li>Initialize and coordinate all memory subsystems</li>
 <li>Manage robot identification and registration</li>
-<li>Generate embeddings for new memories</li>
+<li>Store new memories and enqueue the background jobs that add embeddings, tags and propositions</li>
 <li>Orchestrate recall operations with RAG-based retrieval</li>
 <li>Assemble context for LLM consumption</li>
 <li>Track memory statistics and robot activity</li>
 </ul>
 <p><strong>Related ADRs:</strong> <a href="adrs/002-two-tier-memory/">ADR-002</a>, <a href="adrs/008-robot-identification/">ADR-008</a></p>
 <h3 id="working-memory">Working Memory<a class="headerlink" href="#working-memory" title="Permanent link">&para;</a></h3>
-<p>Token-limited, in-memory storage for active conversation context. Working memory acts as a fast cache for recently accessed or highly important memories that the LLM needs immediate access to.</p>
+<p>Token-limited, in-memory storage for active conversation context. Working memory acts as a fast cache for the recently and frequently accessed memories that the LLM needs immediate access to.</p>
 <p><strong>Characteristics:</strong></p>
 <ul>
 <li><strong>Capacity:</strong> Token-limited (default: 128,000 tokens)</li>
 <li><strong>Storage:</strong> Ruby Hash (in-memory)</li>
-<li><strong>Eviction:</strong> Hybrid importance + recency (LRU-based)</li>
+<li><strong>Eviction:</strong> Least frequently and least recently accessed first</li>
 <li><strong>Lifetime:</strong> Process lifetime</li>
 <li><strong>Access Time:</strong> O(1) hash lookups</li>
 </ul>
@@ -7914,8 +7914,8 @@
 <ul>
 <li><strong>Capacity:</strong> Effectively unlimited</li>
 <li><strong>Storage:</strong> PostgreSQL with pgvector and pg_trgm extensions</li>
-<li><strong>Retention:</strong> Permanent (explicit deletion only)</li>
-<li><strong>Access Pattern:</strong> RAG-based retrieval (semantic + temporal)</li>
+<li><strong>Retention:</strong> Permanent (soft delete by default; permanent deletion only on explicit confirmation)</li>
+<li><strong>Access Pattern:</strong> RAG-based retrieval (semantic, full-text and tag search, filtered by event time)</li>
 <li><strong>Lifetime:</strong> Forever</li>
 </ul>
 <p><strong>Related ADRs:</strong> <a href="adrs/001-postgresql-timescaledb/">ADR-001</a>, <a href="adrs/005-rag-retrieval/">ADR-005</a></p>
@@ -7923,19 +7923,18 @@
 <p>Generates vector embeddings for semantic search and manages token counting for memory management.</p>
 <p><strong>Supported Providers (via RubyLLM):</strong></p>
 <ul>
-<li><strong>LM Studio</strong> (<code>:lms</code>, default): Local embedding models (text-embedding-nomic-embed-text-v1.5)</li>
-<li><strong>OpenAI</strong>: text-embedding-3-small, text-embedding-3-large</li>
+<li><strong>LM Studio</strong> (<code>:lms</code>, default): Local embedding models (text-embedding-nomic-embed-text-v1.5, 768 dimensions)</li>
 <li><strong>Gemini</strong>: text-embedding-004</li>
 <li><strong>Azure</strong>: Azure OpenAI Service</li>
 <li><strong>Bedrock</strong>: Amazon Titan, Cohere models</li>
-<li><strong>DeepSeek</strong>: DeepSeek embeddings</li>
 </ul>
+<p>Embeddings are stored as <code>sparsevec(2000)</code> without padding. The HNSW index allows at most 1,000 non-zero values, so models with more than 1,000 dimensions (such as OpenAI's <code>text-embedding-3-small</code>) are rejected.</p>
 <p><strong>Related ADRs:</strong> <a href="adrs/003-ollama-embeddings/">ADR-003</a></p>
 <h3 id="database">Database<a class="headerlink" href="#database" title="Permanent link">&para;</a></h3>
-<p>PostgreSQL 16+ with extensions for vector similarity search, full-text search, and fuzzy matching.</p>
+<p>PostgreSQL 17 with extensions for vector similarity search, full-text search, and fuzzy matching. HTM talks to it through Sequel (<code>HTM::SequelConfig</code>, models in <code>HTM::Models</code>).</p>
 <p><strong>Key Extensions:</strong></p>
 <ul>
-<li><strong>pgvector</strong>: Vector similarity search with HNSW indexing</li>
+<li><strong>pgvector</strong>: Vector similarity search on <code>sparsevec</code> embeddings with HNSW indexing</li>
 <li><strong>pg_trgm</strong>: Trigram-based fuzzy text matching</li>
 </ul>
 <p><strong>Related ADRs:</strong> <a href="adrs/001-postgresql-timescaledb/">ADR-001</a></p>
@@ -7944,24 +7943,22 @@
 <pre class="mermaid"><code>sequenceDiagram
     participant User
     participant HTM
-    participant EmbeddingService
     participant LongTermMemory
     participant WorkingMemory
+    participant Jobs as Background Jobs
     participant Database
 
-    User-&gt;&gt;HTM: add_node(key, value, ...)
-    HTM-&gt;&gt;EmbeddingService: embed(value)
-    EmbeddingService--&gt;&gt;HTM: embedding vector
-    HTM-&gt;&gt;EmbeddingService: count_tokens(value)
-    EmbeddingService--&gt;&gt;HTM: token_count
-    HTM-&gt;&gt;LongTermMemory: add(key, value, embedding, ...)
-    LongTermMemory-&gt;&gt;Database: INSERT INTO nodes
+    User-&gt;&gt;HTM: remember(content, tags:, metadata:, ...)
+    HTM-&gt;&gt;HTM: count tokens, resolve event time
+    HTM-&gt;&gt;LongTermMemory: add(content:, robot_id:, ...)
+    LongTermMemory-&gt;&gt;Database: INSERT INTO nodes (or reuse by content_hash)
     Database--&gt;&gt;LongTermMemory: node_id
     LongTermMemory--&gt;&gt;HTM: node_id
-    HTM-&gt;&gt;WorkingMemory: add(key, value, token_count, ...)
+    HTM-&gt;&gt;WorkingMemory: add(node_id, content, token_count:)
     Note over WorkingMemory: Evict if needed
-    WorkingMemory--&gt;&gt;HTM: success
-    HTM--&gt;&gt;User: node_id</code></pre>
+    HTM-&gt;&gt;Jobs: enqueue embedding, tags, propositions
+    HTM--&gt;&gt;User: node_id
+    Jobs-&gt;&gt;Database: UPDATE embedding, INSERT tags and relationships</code></pre>
 <h3 id="recalling-memories">Recalling Memories<a class="headerlink" href="#recalling-memories" title="Permanent link">&para;</a></h3>
 <pre class="mermaid"><code>sequenceDiagram
     participant User
@@ -7971,11 +7968,11 @@
     participant Database
     participant WorkingMemory
 
-    User-&gt;&gt;HTM: recall(timeframe, topic, ...)
-    HTM-&gt;&gt;EmbeddingService: embed(topic)
-    EmbeddingService--&gt;&gt;HTM: query_embedding
-    HTM-&gt;&gt;LongTermMemory: search(timeframe, embedding, ...)
-    LongTermMemory-&gt;&gt;Database: SELECT with vector similarity
+    User-&gt;&gt;HTM: recall(topic, timeframe:, strategy:, ...)
+    HTM-&gt;&gt;LongTermMemory: search / search_fulltext / search_hybrid
+    LongTermMemory-&gt;&gt;EmbeddingService: generate(topic) (vector and hybrid only)
+    EmbeddingService--&gt;&gt;LongTermMemory: query_embedding
+    LongTermMemory-&gt;&gt;Database: SELECT with vector, full-text and tag ranking
     Database--&gt;&gt;LongTermMemory: matching nodes
     LongTermMemory--&gt;&gt;HTM: recalled_memories
     loop For each recalled memory
@@ -7985,14 +7982,14 @@
     HTM--&gt;&gt;User: recalled_memories</code></pre>
 <h2 id="key-architectural-principles">Key Architectural Principles<a class="headerlink" href="#key-architectural-principles" title="Permanent link">&para;</a></h2>
 <h3 id="1-never-forget-unless-told">1. Never Forget (Unless Told)<a class="headerlink" href="#1-never-forget-unless-told" title="Permanent link">&para;</a></h3>
-<p>HTM implements a "never forget" philosophy. Eviction from working memory moves data to long-term storage, it doesn't delete it. Only explicit <code>forget(key, confirm: :confirmed)</code> operations delete data.</p>
+<p>HTM implements a "never forget" philosophy. Eviction from working memory moves data to long-term storage, it doesn't delete it. <code>forget(node_id)</code> is a soft delete that <code>restore(node_id)</code> undoes; only <code>forget(node_id, soft: false, confirm: :confirmed)</code> deletes data permanently.</p>
 <div class="admonition info">
 <p class="admonition-title">Design Principle</p>
 <p>Memory eviction is about managing working memory tokens, not data deletion. All evicted memories remain searchable and recallable from long-term storage.</p>
 </div>
 <p><strong>Related ADRs:</strong> <a href="adrs/009-never-forget/">ADR-009</a></p>
 <h3 id="2-two-tier-memory-hierarchy">2. Two-Tier Memory Hierarchy<a class="headerlink" href="#2-two-tier-memory-hierarchy" title="Permanent link">&para;</a></h3>
-<p>Working memory provides fast O(1) access to recent/important context, while long-term memory provides unlimited durable storage with RAG-based retrieval.</p>
+<p>Working memory provides fast O(1) access to recent and frequently used context, while long-term memory provides unlimited durable storage with RAG-based retrieval.</p>
 <div class="admonition success">
 <p class="admonition-title">Performance Benefit</p>
 <p>This architecture balances the competing needs of fast access (working memory) and unlimited retention (long-term memory).</p>
@@ -8006,26 +8003,26 @@
 </div>
 <p><strong>Related ADRs:</strong> <a href="adrs/004-hive-mind/">ADR-004</a></p>
 <h3 id="4-rag-based-retrieval">4. RAG-Based Retrieval<a class="headerlink" href="#4-rag-based-retrieval" title="Permanent link">&para;</a></h3>
-<p>HTM uses Retrieval-Augmented Generation patterns with hybrid search strategies combining semantic similarity (vector search) and temporal relevance (time-range filtering).</p>
+<p>HTM uses Retrieval-Augmented Generation patterns with hybrid search strategies combining semantic similarity (vector search), keywords (full-text) and tags, filtered by when memories happened (event time).</p>
 <div class="admonition note">
 <p class="admonition-title">Search Strategies</p>
 <ul>
 <li><strong>Vector</strong>: Pure semantic similarity</li>
 <li><strong>Full-text</strong>: Keyword-based search</li>
-<li><strong>Hybrid</strong>: Combines both with RRF scoring</li>
+<li><strong>Hybrid</strong>: Fuses vector, full-text and tag rankings with Reciprocal Rank Fusion (RRF)</li>
 </ul>
 </div>
 <p><strong>Related ADRs:</strong> <a href="adrs/005-rag-retrieval/">ADR-005</a></p>
-<h3 id="5-importance-weighted-eviction">5. Importance-Weighted Eviction<a class="headerlink" href="#5-importance-weighted-eviction" title="Permanent link">&para;</a></h3>
-<p>Working memory eviction prioritizes low-importance older memories first, preserving critical context even if it's old.</p>
+<h3 id="5-frequency-and-recency-weighted-eviction">5. Frequency- and Recency-Weighted Eviction<a class="headerlink" href="#5-frequency-and-recency-weighted-eviction" title="Permanent link">&para;</a></h3>
+<p>Working memory eviction removes the least frequently and least recently accessed memories first, so context the robot keeps using stays even if it is old.</p>
 <div class="admonition warning">
 <p class="admonition-title">Token Budget Management</p>
-<p>Eviction is inevitable with finite token limits. The hybrid importance + recency strategy ensures the most valuable memories stay in working memory.</p>
+<p>Eviction is inevitable with finite token limits. Ranking by access frequency and recency keeps the memories in active use in working memory.</p>
 </div>
 <p><strong>Related ADRs:</strong> <a href="adrs/007-eviction-strategy/">ADR-007</a></p>
 <h2 id="memory-lifecycle">Memory Lifecycle<a class="headerlink" href="#memory-lifecycle" title="Permanent link">&para;</a></h2>
 <pre class="mermaid"><code>stateDiagram-v2
-    [*] --&gt; Created: add_node()
+    [*] --&gt; Created: remember()
     Created --&gt; InWorkingMemory: Add to WM
     Created --&gt; InLongTermMemory: Persist to LTM
 
@@ -8036,8 +8033,9 @@
     Recalled --&gt; InWorkingMemory: Add back to WM
 
     InWorkingMemory --&gt; [*]: Process ends
-    InLongTermMemory --&gt; Forgotten: forget(confirm: :confirmed)
-    Forgotten --&gt; [*]: Permanently deleted
+    InLongTermMemory --&gt; SoftDeleted: forget()
+    SoftDeleted --&gt; InLongTermMemory: restore()
+    InLongTermMemory --&gt; [*]: forget(soft: false, confirm: :confirmed)
 
     note right of InWorkingMemory
         Fast O(1) access
@@ -8069,33 +8067,43 @@
 <tbody>
 <tr>
 <td><strong>Language</strong></td>
-<td>Ruby 3.2+</td>
+<td>Ruby 4.0+</td>
 <td>Core implementation</td>
 </tr>
 <tr>
 <td><strong>Database</strong></td>
-<td>PostgreSQL 16+</td>
+<td>PostgreSQL 17</td>
 <td>Relational storage with soft delete</td>
+</tr>
+<tr>
+<td><strong>ORM</strong></td>
+<td>Sequel</td>
+<td>Models, migrations and the process-wide connection pool</td>
 </tr>
 <tr>
 <td><strong>Vector Search</strong></td>
 <td>pgvector</td>
-<td>Semantic similarity (HNSW)</td>
+<td>Semantic similarity (<code>sparsevec</code>, HNSW)</td>
 </tr>
 <tr>
 <td><strong>Full-Text</strong></td>
-<td>pg_trgm</td>
-<td>Fuzzy text matching</td>
+<td>PostgreSQL tsvector + pg_trgm</td>
+<td>Keyword search and fuzzy text matching</td>
 </tr>
 <tr>
-<td><strong>Embeddings</strong></td>
-<td>RubyLLM (multi-provider)</td>
-<td>Vector generation</td>
+<td><strong>Embeddings and tags</strong></td>
+<td>RubyLLM 2.x (multi-provider)</td>
+<td>Vector generation, tag and proposition extraction</td>
 </tr>
 <tr>
-<td><strong>Connection Pool</strong></td>
-<td>connection_pool gem</td>
-<td>Database connection management</td>
+<td><strong>Background jobs</strong></td>
+<td>async (default <code>:fiber</code>), ActiveJob, Sidekiq</td>
+<td>Embedding, tag, proposition and relationship jobs</td>
+</tr>
+<tr>
+<td><strong>Command line</strong></td>
+<td>Thor</td>
+<td>The <code>htm</code> executable</td>
 </tr>
 <tr>
 <td><strong>Testing</strong></td>
@@ -8122,7 +8130,7 @@
 </ul>
 <h3 id="overall-system">Overall System<a class="headerlink" href="#overall-system" title="Permanent link">&para;</a></h3>
 <ul>
-<li><strong>Memory Addition</strong>: &lt; 100ms (including embedding generation)</li>
+<li><strong>Memory Addition</strong>: ~15ms to save the node; embedding and tags follow from background jobs</li>
 <li><strong>Recall Operation</strong>: &lt; 200ms (typical hybrid search)</li>
 <li><strong>Context Assembly</strong>: &lt; 10ms (working memory sort)</li>
 <li><strong>Eviction</strong>: &lt; 10ms (rare, only when working memory full)</li>

@@ -7528,6 +7528,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#deriving-the-name" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Deriving the Name
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#no-bypass-option" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -7810,14 +7821,12 @@
 </span><span id="__span-1-5"><a id="__codelineno-1-5" name="__codelineno-1-5" href="#__codelineno-1-5"></a>htm<span class="w"> </span>db<span class="w"> </span>drop<span class="w">  </span><span class="c1"># DISASTER: Drops production database!</span>
 </span></code></pre></div>
 <p>With the naming convention enforced, this command fails immediately:</p>
-<div class="language-text highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>Error: Database name does not follow naming convention!
-</span><span id="__span-2-2"><a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a>
-</span><span id="__span-2-3"><a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a>  Database names must be: {service_name}_{environment}
-</span><span id="__span-2-4"><a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a>
-</span><span id="__span-2-5"><a id="__codelineno-2-5" name="__codelineno-2-5" href="#__codelineno-2-5"></a>  Service name: htm
-</span><span id="__span-2-6"><a id="__codelineno-2-6" name="__codelineno-2-6" href="#__codelineno-2-6"></a>  Environment:  test
-</span><span id="__span-2-7"><a id="__codelineno-2-7" name="__codelineno-2-7" href="#__codelineno-2-7"></a>  Expected:     htm_test
-</span><span id="__span-2-8"><a id="__codelineno-2-8" name="__codelineno-2-8" href="#__codelineno-2-8"></a>  Actual:       htm_production
+<div class="language-text highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>Database name 'htm_production' does not match expected 'htm_test'.
+</span><span id="__span-2-2"><a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a>Database names must follow the convention: {service_name}_{environment}
+</span><span id="__span-2-3"><a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a>  Service name: htm
+</span><span id="__span-2-4"><a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a>  Environment:  test
+</span><span id="__span-2-5"><a id="__codelineno-2-5" name="__codelineno-2-5" href="#__codelineno-2-5"></a>  Expected:     htm_test
+</span><span id="__span-2-6"><a id="__codelineno-2-6" name="__codelineno-2-6" href="#__codelineno-2-6"></a>  Actual:       htm_production
 </span></code></pre></div>
 <h3 id="scenario-2-service-mismatch">Scenario 2: Service Mismatch<a class="headerlink" href="#scenario-2-service-mismatch" title="Permanent link">&para;</a></h3>
 <div class="language-bash highlight"><pre><span></span><code><span id="__span-3-1"><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="c1"># HTM configured to use another application's database</span>
@@ -7828,8 +7837,8 @@
 </span><span id="__span-3-6"><a id="__codelineno-3-6" name="__codelineno-3-6" href="#__codelineno-3-6"></a>htm<span class="w"> </span>db<span class="w"> </span>setup<span class="w">  </span><span class="c1"># DISASTER: Corrupts payroll application's data!</span>
 </span></code></pre></div>
 <p>With enforcement, this fails:</p>
-<div class="language-text highlight"><pre><span></span><code><span id="__span-4-1"><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a>Error: Database name does not follow naming convention!
-</span><span id="__span-4-2"><a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a>
+<div class="language-text highlight"><pre><span></span><code><span id="__span-4-1"><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a>Database name 'payroll_production' does not match expected 'htm_production'.
+</span><span id="__span-4-2"><a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a>Database names must follow the convention: {service_name}_{environment}
 </span><span id="__span-4-3"><a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a>  Service name: htm
 </span><span id="__span-4-4"><a id="__codelineno-4-4" name="__codelineno-4-4" href="#__codelineno-4-4"></a>  Environment:  production
 </span><span id="__span-4-5"><a id="__codelineno-4-5" name="__codelineno-4-5" href="#__codelineno-4-5"></a>  Expected:     htm_production
@@ -7837,11 +7846,15 @@
 </span></code></pre></div>
 <h2 id="how-enforcement-works">How Enforcement Works<a class="headerlink" href="#how-enforcement-works" title="Permanent link">&para;</a></h2>
 <h3 id="validation-points">Validation Points<a class="headerlink" href="#validation-points" title="Permanent link">&para;</a></h3>
-<p>The naming convention is validated at these points:</p>
+<p>The name is checked before HTM opens any connection, so nothing is read or written first:</p>
 <ol>
-<li><strong>Every database command</strong> (<code>htm db setup</code>, <code>migrate</code>, <code>drop</code>, ...): loading HTM's configuration validates it</li>
-<li><strong>Programmatic access</strong> via <code>HTM.config.validate_database_name!</code></li>
+<li><strong>Every connection from the configuration</strong>: <code>HTM.config.database_config</code>, which <code>HTM.new</code>, the <code>htm</code> commands, the MCP server and robot groups all connect through</li>
+<li><strong>Every <code>HTM::Database</code> method given an explicit URL</strong> (<code>HTM::Database.drop(url)</code>, <code>info(url)</code>, ...)</li>
+<li><strong>Programmatic access</strong> via <code>HTM.config.validate_database_name!</code> (or <code>validate_database_name!(name)</code> to check a given name)</li>
 </ol>
+<h3 id="deriving-the-name">Deriving the Name<a class="headerlink" href="#deriving-the-name" title="Permanent link">&para;</a></h3>
+<p>With no URL and no <code>database.name</code> configured, HTM derives the name from the rule, so <code>HTM_ENV=test</code> connects to <code>htm_test</code> and <code>HTM_ENV=examples</code> to <code>htm_examples</code>.</p>
+<p>A <code>database.name</code> or <code>database.url</code> at the top level of a config file that applies everywhere, such as <code>~/.config/htm/htm.yml</code>, is used in every environment. With the rule enforced, that file then works only in the environment its name matches. Leave the name out of such a file and let HTM derive it, or put it under an environment section.</p>
 <h3 id="no-bypass-option">No Bypass Option<a class="headerlink" href="#no-bypass-option" title="Permanent link">&para;</a></h3>
 <p>There is no way to skip this validation. If your database name doesn't match the convention, you must either:</p>
 <ol>
@@ -7872,11 +7885,8 @@
 <li><code>RACK_ENV</code></li>
 <li>Default: <code>development</code></li>
 </ol>
-<p><strong>Valid environments:</strong>
-- <code>development</code>
-- <code>test</code>
-- <code>production</code></p>
-<p>These correspond to the top-level keys in <code>config/defaults.yml</code>.</p>
+<p>The environment must be one with a section in the bundled <code>lib/htm/config/defaults.yml</code>: <code>development</code>, <code>test</code>, <code>production</code> or <code>examples</code> (<code>htm_examples</code>). The <code>htm</code> commands refuse any other.</p>
+<p>Inside a Rails app <code>HTM_ENV</code> still comes first, so a Rails app in development can use <code>HTM_ENV=examples</code>.</p>
 <h2 id="validation-methods">Validation Methods<a class="headerlink" href="#validation-methods" title="Permanent link">&para;</a></h2>
 <h3 id="check-if-database-name-is-valid">Check if Database Name is Valid<a class="headerlink" href="#check-if-database-name-is-valid" title="Permanent link">&para;</a></h3>
 <div class="language-ruby highlight"><pre><span></span><code><span id="__span-8-1"><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a><span class="n">config</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="no">HTM</span><span class="o">.</span><span class="n">config</span>
@@ -7935,7 +7945,7 @@
 </span></code></pre></div>
 <h2 id="error-messages">Error Messages<a class="headerlink" href="#error-messages" title="Permanent link">&para;</a></h2>
 <p>When validation fails, you'll see a clear error message:</p>
-<div class="language-text highlight"><pre><span></span><code><span id="__span-16-1"><a id="__codelineno-16-1" name="__codelineno-16-1" href="#__codelineno-16-1"></a>Error: Database name 'wrong_db' does not match expected 'htm_test'.
+<div class="language-text highlight"><pre><span></span><code><span id="__span-16-1"><a id="__codelineno-16-1" name="__codelineno-16-1" href="#__codelineno-16-1"></a>Database name 'wrong_db' does not match expected 'htm_test'.
 </span><span id="__span-16-2"><a id="__codelineno-16-2" name="__codelineno-16-2" href="#__codelineno-16-2"></a>Database names must follow the convention: {service_name}_{environment}
 </span><span id="__span-16-3"><a id="__codelineno-16-3" name="__codelineno-16-3" href="#__codelineno-16-3"></a>  Service name: htm
 </span><span id="__span-16-4"><a id="__codelineno-16-4" name="__codelineno-16-4" href="#__codelineno-16-4"></a>  Environment:  test
@@ -7946,6 +7956,7 @@
 </span><span id="__span-16-9"><a id="__codelineno-16-9" name="__codelineno-16-9" href="#__codelineno-16-9"></a>  - Set HTM_DATABASE__URL to point to 'htm_test'
 </span><span id="__span-16-10"><a id="__codelineno-16-10" name="__codelineno-16-10" href="#__codelineno-16-10"></a>  - Set HTM_DATABASE__NAME=htm_test
 </span><span id="__span-16-11"><a id="__codelineno-16-11" name="__codelineno-16-11" href="#__codelineno-16-11"></a>  - Change HTM_ENV to match the database suffix
+</span><span id="__span-16-12"><a id="__codelineno-16-12" name="__codelineno-16-12" href="#__codelineno-16-12"></a>  - Remove database.name/url from a config file that applies to every environment (such as ~/.config/htm/htm.yml), so the name is derived
 </span></code></pre></div>
 <h2 id="summary">Summary<a class="headerlink" href="#summary" title="Permanent link">&para;</a></h2>
 <p>The strict database naming convention:</p>

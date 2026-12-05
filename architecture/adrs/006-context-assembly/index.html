@@ -8698,10 +8698,14 @@
 
 
 <h1 id="adr-006-context-assembly-strategies">ADR-006: Context Assembly Strategies<a class="headerlink" href="#adr-006-context-assembly-strategies" title="Permanent link">&para;</a></h1>
-<p><strong>Status</strong>: Accepted</p>
+<p><strong>Status</strong>: Accepted (amended: the <code>:important</code> strategy was replaced by <code>:frequent</code>)</p>
 <p><strong>Date</strong>: 2025-10-25</p>
 <p><strong>Decision Makers</strong>: Dewayne VanHoozer, Claude (Anthropic)</p>
 <hr />
+<div class="admonition warning">
+<p class="admonition-title">Implementation has moved on (0.1.0, December 2026)</p>
+<p>HTM no longer has importance scores. <code>WorkingMemory#assemble_context(strategy:, max_tokens:)</code> takes <strong><code>:recent</code></strong> (most recently accessed first), <strong><code>:frequent</code></strong> (most often accessed first) or <strong><code>:balanced</code></strong> (log of access count × recency). Each memory in the assembled context is prefixed with its epistemic label (e.g. <code>[stated 2026-11-21]</code>). The <code>:important</code> strategy and importance-based scoring below are historical.</p>
+</div>
 <h2 id="quick-summary">Quick Summary<a class="headerlink" href="#quick-summary" title="Permanent link">&para;</a></h2>
 <p>HTM implements <strong>three context assembly strategies</strong>: recent (newest first), important (highest priority first), and balanced (importance weighted by time decay). Users choose the strategy based on their use case when preparing context for LLMs.</p>
 <p><strong>Why</strong>: Different tasks need different context. Chat needs recency, strategic planning needs importance, and general assistance benefits from a balanced approach.</p>

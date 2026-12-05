@@ -7969,7 +7969,7 @@
 <li>Example tasks (<code>asgard examples ...</code>) - run the examples against <code>htm_examples</code></li>
 <li>Documentation tasks (<code>asgard doc ...</code>) - YARD, MkDocs, database docs</li>
 <li>Shared development tasks - build, install, release, quality gates</li>
-<li>The rake-to-asgard/<code>htm</code> command mapping</li>
+<li>Parallel test databases (<code>asgard test_check</code>, <code>asgard test_dbs</code>)</li>
 </ul>
 <h3 id="database-schema"><a href="schema/">Database Schema</a><a class="headerlink" href="#database-schema" title="Permanent link">&para;</a></h3>
 <p>Deep dive into HTM's database architecture, tables, indexes, and PostgreSQL optimization strategies.</p>
@@ -7978,9 +7978,8 @@
 <li>Complete schema reference</li>
 <li>Entity-Relationship diagrams</li>
 <li>Table definitions and column details</li>
-<li>Indexes and constraints</li>
-<li>Views and functions</li>
-<li>Migration strategies</li>
+<li>Indexes, check constraints and the event-time trigger</li>
+<li>Sequel migrations</li>
 </ul>
 <h2 id="quick-start-for-contributors">Quick Start for Contributors<a class="headerlink" href="#quick-start-for-contributors" title="Permanent link">&para;</a></h2>
 <p>Want to jump right in? Here's the fastest path to contributing:</p>
@@ -7993,33 +7992,43 @@
 </span><span id="__span-0-6"><a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a>bundle<span class="w"> </span>install
 </span><span id="__span-0-7"><a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a>
 </span><span id="__span-0-8"><a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a><span class="c1"># Configure database (see setup guide)</span>
-</span><span id="__span-0-9"><a id="__codelineno-0-9" name="__codelineno-0-9" href="#__codelineno-0-9"></a><span class="nb">source</span><span class="w"> </span>~/.bashrc__tiger
-</span><span id="__span-0-10"><a id="__codelineno-0-10" name="__codelineno-0-10" href="#__codelineno-0-10"></a>
-</span><span id="__span-0-11"><a id="__codelineno-0-11" name="__codelineno-0-11" href="#__codelineno-0-11"></a><span class="c1"># Verify setup</span>
-</span><span id="__span-0-12"><a id="__codelineno-0-12" name="__codelineno-0-12" href="#__codelineno-0-12"></a>bundle<span class="w"> </span><span class="nb">exec</span><span class="w"> </span>bin/htm<span class="w"> </span>db<span class="w"> </span>verify
+</span><span id="__span-0-9"><a id="__codelineno-0-9" name="__codelineno-0-9" href="#__codelineno-0-9"></a><span class="nb">export</span><span class="w"> </span><span class="nv">HTM_DATABASE__URL</span><span class="o">=</span><span class="s2">"postgresql://</span><span class="k">$(</span>whoami<span class="k">)</span><span class="s2">@localhost:5432/htm_development"</span>
+</span><span id="__span-0-10"><a id="__codelineno-0-10" name="__codelineno-0-10" href="#__codelineno-0-10"></a>bundle<span class="w"> </span><span class="nb">exec</span><span class="w"> </span>bin/htm<span class="w"> </span>db<span class="w"> </span>create
+</span><span id="__span-0-11"><a id="__codelineno-0-11" name="__codelineno-0-11" href="#__codelineno-0-11"></a>bundle<span class="w"> </span><span class="nb">exec</span><span class="w"> </span>bin/htm<span class="w"> </span>db<span class="w"> </span>setup
+</span><span id="__span-0-12"><a id="__codelineno-0-12" name="__codelineno-0-12" href="#__codelineno-0-12"></a>
+</span><span id="__span-0-13"><a id="__codelineno-0-13" name="__codelineno-0-13" href="#__codelineno-0-13"></a><span class="c1"># Verify setup</span>
+</span><span id="__span-0-14"><a id="__codelineno-0-14" name="__codelineno-0-14" href="#__codelineno-0-14"></a>bundle<span class="w"> </span><span class="nb">exec</span><span class="w"> </span>bin/htm<span class="w"> </span>db<span class="w"> </span>verify
+</span><span id="__span-0-15"><a id="__codelineno-0-15" name="__codelineno-0-15" href="#__codelineno-0-15"></a>
+</span><span id="__span-0-16"><a id="__codelineno-0-16" name="__codelineno-0-16" href="#__codelineno-0-16"></a><span class="c1"># Create the test database</span>
+</span><span id="__span-0-17"><a id="__codelineno-0-17" name="__codelineno-0-17" href="#__codelineno-0-17"></a><span class="nv">HTM_ENV</span><span class="o">=</span><span class="nb">test</span><span class="w"> </span>bundle<span class="w"> </span><span class="nb">exec</span><span class="w"> </span>bin/htm<span class="w"> </span>db<span class="w"> </span>create
+</span><span id="__span-0-18"><a id="__codelineno-0-18" name="__codelineno-0-18" href="#__codelineno-0-18"></a><span class="nv">HTM_ENV</span><span class="o">=</span><span class="nb">test</span><span class="w"> </span>bundle<span class="w"> </span><span class="nb">exec</span><span class="w"> </span>bin/htm<span class="w"> </span>db<span class="w"> </span>setup
 </span></code></pre></div>
 <h3 id="2-run-the-tests">2. Run the Tests<a class="headerlink" href="#2-run-the-tests" title="Permanent link">&para;</a></h3>
 <div class="language-bash highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="c1"># Run all tests</span>
 </span><span id="__span-1-2"><a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a>asgard<span class="w"> </span><span class="nb">test</span>
 </span><span id="__span-1-3"><a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a>
 </span><span id="__span-1-4"><a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a><span class="c1"># Run specific test file</span>
-</span><span id="__span-1-5"><a id="__codelineno-1-5" name="__codelineno-1-5" href="#__codelineno-1-5"></a>ruby<span class="w"> </span>test/htm_test.rb
+</span><span id="__span-1-5"><a id="__codelineno-1-5" name="__codelineno-1-5" href="#__codelineno-1-5"></a>asgard<span class="w"> </span><span class="nb">test</span><span class="w"> </span>test/working_memory_test.rb
 </span><span id="__span-1-6"><a id="__codelineno-1-6" name="__codelineno-1-6" href="#__codelineno-1-6"></a>
 </span><span id="__span-1-7"><a id="__codelineno-1-7" name="__codelineno-1-7" href="#__codelineno-1-7"></a><span class="c1"># Run integration tests</span>
-</span><span id="__span-1-8"><a id="__codelineno-1-8" name="__codelineno-1-8" href="#__codelineno-1-8"></a>ruby<span class="w"> </span>test/integration_test.rb
+</span><span id="__span-1-8"><a id="__codelineno-1-8" name="__codelineno-1-8" href="#__codelineno-1-8"></a>asgard<span class="w"> </span><span class="nb">test</span><span class="w"> </span>test/integration_test.rb
+</span><span id="__span-1-9"><a id="__codelineno-1-9" name="__codelineno-1-9" href="#__codelineno-1-9"></a>
+</span><span id="__span-1-10"><a id="__codelineno-1-10" name="__codelineno-1-10" href="#__codelineno-1-10"></a><span class="c1"># Run every quality gate</span>
+</span><span id="__span-1-11"><a id="__codelineno-1-11" name="__codelineno-1-11" href="#__codelineno-1-11"></a>asgard<span class="w"> </span>quality
 </span></code></pre></div>
 <h3 id="3-make-your-changes">3. Make Your Changes<a class="headerlink" href="#3-make-your-changes" title="Permanent link">&para;</a></h3>
-<div class="language-bash highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="c1"># Create a feature branch</span>
-</span><span id="__span-2-2"><a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a>git<span class="w"> </span>checkout<span class="w"> </span>-b<span class="w"> </span>feature/your-feature-name
-</span><span id="__span-2-3"><a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a>
-</span><span id="__span-2-4"><a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a><span class="c1"># Make your changes</span>
-</span><span id="__span-2-5"><a id="__codelineno-2-5" name="__codelineno-2-5" href="#__codelineno-2-5"></a><span class="c1"># ... edit files ...</span>
-</span><span id="__span-2-6"><a id="__codelineno-2-6" name="__codelineno-2-6" href="#__codelineno-2-6"></a>
-</span><span id="__span-2-7"><a id="__codelineno-2-7" name="__codelineno-2-7" href="#__codelineno-2-7"></a><span class="c1"># Run tests to verify</span>
-</span><span id="__span-2-8"><a id="__codelineno-2-8" name="__codelineno-2-8" href="#__codelineno-2-8"></a>asgard<span class="w"> </span><span class="nb">test</span>
-</span><span id="__span-2-9"><a id="__codelineno-2-9" name="__codelineno-2-9" href="#__codelineno-2-9"></a>
-</span><span id="__span-2-10"><a id="__codelineno-2-10" name="__codelineno-2-10" href="#__codelineno-2-10"></a><span class="c1"># Commit with descriptive message</span>
-</span><span id="__span-2-11"><a id="__codelineno-2-11" name="__codelineno-2-11" href="#__codelineno-2-11"></a>git<span class="w"> </span>commit<span class="w"> </span>-m<span class="w"> </span><span class="s2">"Add feature: your feature description"</span>
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="c1"># Create a feature branch from develop</span>
+</span><span id="__span-2-2"><a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a>git<span class="w"> </span>checkout<span class="w"> </span>develop
+</span><span id="__span-2-3"><a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a>git<span class="w"> </span>checkout<span class="w"> </span>-b<span class="w"> </span>feature/your-feature-name
+</span><span id="__span-2-4"><a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a>
+</span><span id="__span-2-5"><a id="__codelineno-2-5" name="__codelineno-2-5" href="#__codelineno-2-5"></a><span class="c1"># Make your changes</span>
+</span><span id="__span-2-6"><a id="__codelineno-2-6" name="__codelineno-2-6" href="#__codelineno-2-6"></a><span class="c1"># ... edit files ...</span>
+</span><span id="__span-2-7"><a id="__codelineno-2-7" name="__codelineno-2-7" href="#__codelineno-2-7"></a>
+</span><span id="__span-2-8"><a id="__codelineno-2-8" name="__codelineno-2-8" href="#__codelineno-2-8"></a><span class="c1"># Run tests to verify</span>
+</span><span id="__span-2-9"><a id="__codelineno-2-9" name="__codelineno-2-9" href="#__codelineno-2-9"></a>asgard<span class="w"> </span><span class="nb">test</span>
+</span><span id="__span-2-10"><a id="__codelineno-2-10" name="__codelineno-2-10" href="#__codelineno-2-10"></a>
+</span><span id="__span-2-11"><a id="__codelineno-2-11" name="__codelineno-2-11" href="#__codelineno-2-11"></a><span class="c1"># Commit with a Conventional Commits message</span>
+</span><span id="__span-2-12"><a id="__codelineno-2-12" name="__codelineno-2-12" href="#__codelineno-2-12"></a>git<span class="w"> </span>commit<span class="w"> </span>-m<span class="w"> </span><span class="s2">"feat: your feature description"</span>
 </span></code></pre></div>
 <h3 id="4-submit-a-pull-request">4. Submit a Pull Request<a class="headerlink" href="#4-submit-a-pull-request" title="Permanent link">&para;</a></h3>
 <div class="language-bash highlight"><pre><span></span><code><span id="__span-3-1"><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="c1"># Push to your fork</span>
@@ -8033,7 +8042,8 @@
 <p>HTM follows a streamlined development workflow:</p>
 <h3 id="branch-strategy">Branch Strategy<a class="headerlink" href="#branch-strategy" title="Permanent link">&para;</a></h3>
 <ul>
-<li><strong><code>main</code></strong>: Stable, production-ready code</li>
+<li><strong><code>main</code></strong>: Released code; <code>asgard release</code> runs only here</li>
+<li><strong><code>develop</code></strong>: Integration branch; feature branches merge here, and <code>develop</code> merges into <code>main</code> for a release</li>
 <li><strong>Feature branches</strong>: <code>feature/description</code> for new features</li>
 <li><strong>Bug fix branches</strong>: <code>fix/description</code> for bug fixes</li>
 <li><strong>Documentation branches</strong>: <code>docs/description</code> for documentation updates</li>
@@ -8041,9 +8051,9 @@
 <h3 id="pull-request-process">Pull Request Process<a class="headerlink" href="#pull-request-process" title="Permanent link">&para;</a></h3>
 <ol>
 <li><strong>Fork and clone</strong> the repository</li>
-<li><strong>Create a branch</strong> from <code>main</code></li>
+<li><strong>Create a branch</strong> from <code>develop</code></li>
 <li><strong>Make your changes</strong> with tests</li>
-<li><strong>Run the test suite</strong> to verify</li>
+<li><strong>Run the test suite and quality gates</strong> (<code>asgard test</code>, <code>asgard quality</code>) to verify</li>
 <li><strong>Push to your fork</strong> and create a PR</li>
 <li><strong>Respond to review feedback</strong> and iterate</li>
 <li><strong>Merge</strong> after approval</li>
@@ -8053,7 +8063,7 @@
 <ul>
 <li>Pass the test suite (100% pass rate)</li>
 <li>Maintain or improve test coverage</li>
-<li>Follow Ruby style guidelines</li>
+<li>Pass <code>asgard quality</code> (RuboCop and the other gates)</li>
 <li>Include documentation updates</li>
 <li>Have clear commit messages</li>
 <li>Be reviewed by at least one maintainer</li>
@@ -8069,13 +8079,13 @@
 <ul>
 <li><strong>GitHub Issues</strong>: <a href="https://github.com/madbomber/htm/issues">https://github.com/madbomber/htm/issues</a></li>
 <li><strong>GitHub Discussions</strong>: Ask questions and share ideas</li>
-<li><strong>Planning Document</strong>: See <code>htm_teamwork.md</code> for design decisions and rationale</li>
+<li><strong>Architecture Decision Records</strong>: See <code>.architecture/decisions/adrs/</code> for design decisions and rationale</li>
 </ul>
 <h3 id="common-questions">Common Questions<a class="headerlink" href="#common-questions" title="Permanent link">&para;</a></h3>
 <p><strong>Q: Where do I start if I'm new to the project?</strong></p>
 <p>A: Check out issues labeled <code>good-first-issue</code> on GitHub. These are specifically chosen to be approachable for new contributors.</p>
 <p><strong>Q: How do I run tests without a database?</strong></p>
-<p>A: Unit tests (like <code>test/htm_test.rb</code>) don't require a database. Integration tests require PostgreSQL with pgvector. See the <a href="testing/">Testing Guide</a> for details.</p>
+<p>A: Unit tests (like <code>test/working_memory_test.rb</code>) don't require a database. Tests that do call <code>skip_without_database</code> and skip when <code>htm_test</code> is unavailable. No test needs a running LLM: <code>test/test_helper.rb</code> mocks embeddings, tags and propositions. See the <a href="testing/">Testing Guide</a> for details.</p>
 <p><strong>Q: What's the preferred debugging approach?</strong></p>
 <p>A: HTM uses the <code>debug_me</code> gem for debugging. See examples in the codebase and avoid using <code>puts</code> for debugging.</p>
 <p><strong>Q: How do I add new database columns or tables?</strong></p>
@@ -8095,10 +8105,9 @@
 <h3 id="never-forget-but-evolve">Never Forget (But Evolve)<a class="headerlink" href="#never-forget-but-evolve" title="Permanent link">&para;</a></h3>
 <p>Just like HTM's memory philosophy, we preserve development history and context. However, we're not afraid to evolve and improve:</p>
 <ul>
-<li>Git history is sacred - no force pushes to <code>main</code></li>
-<li>Deprecate before removing - give users time to adapt</li>
-<li>Document breaking changes clearly</li>
-<li>Maintain backward compatibility when possible</li>
+<li>Git history is sacred - no force pushes to <code>main</code> or <code>develop</code></li>
+<li>Breaking changes are allowed; HTM does not keep backward compatibility</li>
+<li>Document breaking changes clearly in <code>CHANGELOG.md</code> and mark the commit with <code>!</code></li>
 </ul>
 <h3 id="test-everything">Test Everything<a class="headerlink" href="#test-everything" title="Permanent link">&para;</a></h3>
 <p>Every feature must have comprehensive tests:</p>
@@ -8131,27 +8140,32 @@
 <p>HTM is built with modern Ruby tools:</p>
 <h3 id="core-technologies">Core Technologies<a class="headerlink" href="#core-technologies" title="Permanent link">&para;</a></h3>
 <ul>
-<li><strong>Ruby 3.2+</strong>: Modern Ruby with pattern matching and better performance</li>
+<li><strong>Ruby 4.0+</strong>: The repository pins <code>4.1.0-preview1</code> in <code>.ruby-version</code></li>
 <li><strong>PostgreSQL 17</strong>: Robust relational database with pgvector and pg_trgm</li>
 <li><strong>pgvector</strong>: Vector similarity search</li>
-<li><strong>RubyLLM</strong>: LLM client library for embeddings</li>
+<li><strong>Sequel</strong>: ORM and migrations (<code>HTM::SequelConfig</code>, <code>HTM::Models::*</code>)</li>
+<li><strong>RubyLLM</strong> (2.x): LLM client library for embeddings, tags and propositions</li>
+<li><strong>robot_lab</strong>: Background memory-maintenance robot teams</li>
+<li><strong>Thor</strong>: The <code>htm</code> command line</li>
 <li><strong>LM Studio</strong>: Local embedding generation and tag extraction (default <code>:lms</code> provider)</li>
 </ul>
 <h3 id="development-tools">Development Tools<a class="headerlink" href="#development-tools" title="Permanent link">&para;</a></h3>
 <ul>
 <li><strong>Minitest</strong>: Testing framework</li>
-<li><strong>Minitest Reporters</strong>: Beautiful test output</li>
+<li><strong>parallel_tests</strong>: Parallel test runs, one database per worker</li>
+<li><strong>SimpleCov</strong>: Code coverage (<code>coverage/index.html</code>)</li>
 <li><strong>asgard</strong>: Task runner (<code>.loki</code> task files)</li>
 <li><strong>Bundler</strong>: Dependency management</li>
 <li><strong>debug_me</strong>: Debugging utility</li>
-<li><strong>MkDocs</strong>: Documentation generation</li>
+<li><strong>MkDocs</strong>: Documentation site</li>
+<li><strong>YARD</strong>: API reference (<code>asgard doc yard</code>)</li>
+<li><strong>pgdd</strong>: Database reference (<code>asgard doc db</code>)</li>
+<li><strong>RuboCop, Reek, Flay, Flog, SCRAP, Typos, Bundler Audit</strong>: Quality gates (<code>asgard quality</code>)</li>
 </ul>
 <h3 id="optional-tools">Optional Tools<a class="headerlink" href="#optional-tools" title="Permanent link">&para;</a></h3>
 <ul>
 <li><strong>VSCode</strong>: Popular editor with Ruby extensions</li>
-<li><strong>RuboCop</strong>: Ruby style checker (future)</li>
-<li><strong>SimpleCov</strong>: Code coverage (future)</li>
-<li><strong>YARD</strong>: Documentation generator (future)</li>
+<li><strong>Graphviz</strong>: Needed by <code>asgard doc db</code> to draw the schema diagrams</li>
 </ul>
 <h2 id="next-steps">Next Steps<a class="headerlink" href="#next-steps" title="Permanent link">&para;</a></h2>
 <p>Ready to contribute? Here's where to go next:</p>

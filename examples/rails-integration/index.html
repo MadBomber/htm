@@ -1758,6 +1758,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#chat-with-htm-context" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Chat with HTM Context
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#tag-visualization" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -7757,6 +7768,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#chat-with-htm-context" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Chat with HTM Context
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#tag-visualization" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -7906,42 +7928,57 @@
 
 
 <h1 id="rails-integration-example">Rails Integration Example<a class="headerlink" href="#rails-integration-example" title="Permanent link">&para;</a></h1>
-<p>A full-stack Rails application demonstrating HTM integration with a compelling UI/UX for exploring and managing semantic memories.</p>
-<p><strong>Source:</strong> <a href="https://github.com/madbomber/htm/tree/main/examples/rails_app"><code>examples/rails_app/</code></a></p>
+<p>A full-stack Rails application demonstrating HTM integration: a chatbot that draws on HTM memories (RAG), and a UI for exploring and managing them.</p>
+<p><strong>Source:</strong> <a href="https://github.com/madbomber/htm/tree/main/examples/12_rails_app"><code>examples/12_rails_app/</code></a> (see its <a href="https://github.com/madbomber/htm/blob/main/examples/12_rails_app/README.md">README</a>)</p>
 <h2 id="overview">Overview<a class="headerlink" href="#overview" title="Permanent link">&para;</a></h2>
-<p>The HTM Memory Explorer is a Rails 7.1 application that demonstrates:</p>
+<p>The HTM Memory Explorer is a Rails 8.1 application with two sections.</p>
+<p>The chatbot (<code>/app</code>):</p>
+<ul>
+<li><strong>Chats</strong> - Conversations persisted by RubyLLM 2.2's <code>acts_as_chat</code> / <code>acts_as_message</code> in the Rails database</li>
+<li><strong>RAG</strong> - Each question recalls HTM memories and puts them in the system prompt; the chat page sets the recall strategy and limit, or turns HTM context off</li>
+<li><strong>Providers and models</strong> - Switch provider and model per chat (LM Studio by default)</li>
+</ul>
+<p>The HTM management section (<code>/htm</code>):</p>
 <ul>
 <li><strong>Dashboard</strong> - Overview of memory statistics, recent memories, top tags, and active robots</li>
-<li><strong>Memories Browser</strong> - Full CRUD for memories with search, filtering, soft delete, and restore</li>
-<li><strong>Tag Visualization</strong> - View tags as a list, text tree, or SVG hierarchy diagram</li>
+<li><strong>Memories Browser</strong> - Full CRUD for memories with search, filtering, soft delete, and restore; each memory shows when it happened, its time source and validity beside when it was stored</li>
+<li><strong>Tag Visualization</strong> - View tags as a list, a text tree with an SVG hierarchy diagram, or Mermaid</li>
 <li><strong>Robots Management</strong> - Manage LLM agents in the hive mind architecture</li>
-<li><strong>Semantic Search</strong> - Compare vector, full-text, and hybrid search strategies</li>
+<li><strong>Semantic Search</strong> - Compare vector, full-text, and hybrid search strategies, with timeframe, time axis and <code>as_of</code></li>
 <li><strong>File Loading</strong> - Load markdown files with automatic chunking and re-sync</li>
 </ul>
 <h2 id="tech-stack">Tech Stack<a class="headerlink" href="#tech-stack" title="Permanent link">&para;</a></h2>
 <ul>
-<li>Rails 7.1 with Hotwire (Turbo + Stimulus)</li>
-<li>Tailwind CSS for dark-themed UI</li>
+<li>Rails 8.1</li>
+<li>Tailwind CSS via CDN (no build step)</li>
+<li>Vanilla JavaScript for auto-refresh (no Turbo/Hotwire)</li>
 <li>PostgreSQL with pgvector</li>
-<li>HTM gem for semantic memory management</li>
+<li>RubyLLM 2.2 for chat persistence</li>
+<li>HTM from the repository checkout (<code>gem 'htm', path: '../..'</code>)</li>
 </ul>
 <h2 id="setup">Setup<a class="headerlink" href="#setup" title="Permanent link">&para;</a></h2>
-<div class="language-bash highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nb">cd</span><span class="w"> </span>examples/rails_app
+<p>The app uses two databases: <code>chatbot_development</code> (the Rails database, holding the chat transcripts) and <code>htm_examples</code> (HTM's memories).</p>
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nb">cd</span><span class="w"> </span>examples/12_rails_app
 </span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>
 </span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a><span class="c1"># Install dependencies</span>
 </span><span id="__span-0-4"><a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a>bundle<span class="w"> </span>install
 </span><span id="__span-0-5"><a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a>
-</span><span id="__span-0-6"><a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a><span class="c1"># Ensure HTM database is set up</span>
-</span><span id="__span-0-7"><a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a><span class="nb">export</span><span class="w"> </span><span class="nv">HTM_DATABASE__URL</span><span class="o">=</span><span class="s2">"postgresql://localhost/htm_development"</span>
+</span><span id="__span-0-6"><a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a><span class="c1"># Create the Rails app database and the RubyLLM chat tables (chats, messages, ruby_llm_*)</span>
+</span><span id="__span-0-7"><a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a>bin/rails<span class="w"> </span>db:prepare
 </span><span id="__span-0-8"><a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a>
-</span><span id="__span-0-9"><a id="__codelineno-0-9" name="__codelineno-0-9" href="#__codelineno-0-9"></a><span class="c1"># Install frontend dependencies</span>
-</span><span id="__span-0-10"><a id="__codelineno-0-10" name="__codelineno-0-10" href="#__codelineno-0-10"></a>rails<span class="w"> </span>tailwindcss:install
-</span><span id="__span-0-11"><a id="__codelineno-0-11" name="__codelineno-0-11" href="#__codelineno-0-11"></a>rails<span class="w"> </span>importmap:install
-</span><span id="__span-0-12"><a id="__codelineno-0-12" name="__codelineno-0-12" href="#__codelineno-0-12"></a>rails<span class="w"> </span>turbo:install
-</span><span id="__span-0-13"><a id="__codelineno-0-13" name="__codelineno-0-13" href="#__codelineno-0-13"></a>rails<span class="w"> </span>stimulus:install
+</span><span id="__span-0-9"><a id="__codelineno-0-9" name="__codelineno-0-9" href="#__codelineno-0-9"></a><span class="c1"># Create and set up the HTM examples database (or `asgard examples setup` from the repo root)</span>
+</span><span id="__span-0-10"><a id="__codelineno-0-10" name="__codelineno-0-10" href="#__codelineno-0-10"></a>createdb<span class="w"> </span>htm_examples
+</span><span id="__span-0-11"><a id="__codelineno-0-11" name="__codelineno-0-11" href="#__codelineno-0-11"></a>psql<span class="w"> </span>htm_examples<span class="w"> </span>-c<span class="w"> </span><span class="s2">"CREATE EXTENSION IF NOT EXISTS vector; CREATE EXTENSION IF NOT EXISTS pg_trgm;"</span>
+</span><span id="__span-0-12"><a id="__codelineno-0-12" name="__codelineno-0-12" href="#__codelineno-0-12"></a><span class="nv">HTM_ENV</span><span class="o">=</span>examples<span class="w"> </span>bundle<span class="w"> </span><span class="nb">exec</span><span class="w"> </span>htm<span class="w"> </span>db<span class="w"> </span>setup
+</span><span id="__span-0-13"><a id="__codelineno-0-13" name="__codelineno-0-13" href="#__codelineno-0-13"></a>
+</span><span id="__span-0-14"><a id="__codelineno-0-14" name="__codelineno-0-14" href="#__codelineno-0-14"></a><span class="c1"># LM Studio for embeddings, tags and chat</span>
+</span><span id="__span-0-15"><a id="__codelineno-0-15" name="__codelineno-0-15" href="#__codelineno-0-15"></a>lms<span class="w"> </span>server<span class="w"> </span>start
+</span><span id="__span-0-16"><a id="__codelineno-0-16" name="__codelineno-0-16" href="#__codelineno-0-16"></a>lms<span class="w"> </span>get<span class="w"> </span>nomic-embed-text-v1.5
+</span><span id="__span-0-17"><a id="__codelineno-0-17" name="__codelineno-0-17" href="#__codelineno-0-17"></a>lms<span class="w"> </span>get<span class="w"> </span>google/gemma-3-4b
 </span></code></pre></div>
+<p><code>config/initializers/htm.rb</code> points HTM at <code>htm_examples</code> (override with <code>HTM_CHATBOT_DATABASE_URL</code>). HTM's naming convention then requires <code>HTM_ENV=examples</code>; <code>examples/.envrc</code> sets it (with <code>HTM_DATABASE__URL</code>) when you use <a href="https://direnv.net/">direnv</a>, otherwise export it yourself. The chat model defaults to <code>CHAT_MODEL</code>, else <code>google/gemma-3-4b</code>.</p>
 <h2 id="running">Running<a class="headerlink" href="#running" title="Permanent link">&para;</a></h2>
-<div class="language-bash highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="c1"># Start the Rails server with Tailwind CSS watching</span>
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="c1"># Start the Rails server (Procfile.dev)</span>
 </span><span id="__span-1-2"><a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a>./bin/dev
 </span><span id="__span-1-3"><a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a>
 </span><span id="__span-1-4"><a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a><span class="c1"># Or start manually</span>
@@ -7959,34 +7996,42 @@
 <tbody>
 <tr>
 <td><code>/</code></td>
+<td>Landing page</td>
+</tr>
+<tr>
+<td><code>/app</code></td>
+<td>Chats with HTM context</td>
+</tr>
+<tr>
+<td><code>/htm</code></td>
 <td>Dashboard with stats and overview</td>
 </tr>
 <tr>
-<td><code>/memories</code></td>
+<td><code>/htm/memories</code></td>
 <td>Browse, search, and filter memories</td>
 </tr>
 <tr>
-<td><code>/memories/new</code></td>
+<td><code>/htm/memories/new</code></td>
 <td>Add a new memory</td>
 </tr>
 <tr>
-<td><code>/memories/deleted</code></td>
+<td><code>/htm/memories/deleted</code></td>
 <td>View and restore deleted memories</td>
 </tr>
 <tr>
-<td><code>/tags</code></td>
-<td>Browse tags (list, tree, or diagram view)</td>
+<td><code>/htm/tags</code></td>
+<td>Browse tags (list, tree, or Mermaid view)</td>
 </tr>
 <tr>
-<td><code>/robots</code></td>
+<td><code>/htm/robots</code></td>
 <td>Manage robots and switch active robot</td>
 </tr>
 <tr>
-<td><code>/search</code></td>
+<td><code>/htm/search</code></td>
 <td>Semantic search playground</td>
 </tr>
 <tr>
-<td><code>/files</code></td>
+<td><code>/htm/files</code></td>
 <td>File loading and management</td>
 </tr>
 </tbody>
@@ -7999,62 +8044,93 @@
 <li>Sets job backend to <code>:active_job</code> (or <code>:inline</code> in test env)</li>
 <li>Verifies database connection in development</li>
 </ol>
+<p>This app's <code>config/initializers/htm.rb</code> then sets the <code>:fiber</code> job backend and the <code>htm_examples</code> database:</p>
+<div class="language-ruby highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="no">HTM</span><span class="o">.</span><span class="n">configure</span><span class="w"> </span><span class="k">do</span><span class="w"> </span><span class="o">|</span><span class="n">config</span><span class="o">|</span>
+</span><span id="__span-2-2"><a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a><span class="w">  </span><span class="n">config</span><span class="o">.</span><span class="n">database</span><span class="o">.</span><span class="n">url</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="no">ENV</span><span class="o">.</span><span class="n">fetch</span><span class="p">(</span><span class="s1">'HTM_CHATBOT_DATABASE_URL'</span><span class="p">,</span><span class="w"> </span><span class="s1">'postgresql://localhost:5432/htm_examples'</span><span class="p">)</span>
+</span><span id="__span-2-3"><a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a>
+</span><span id="__span-2-4"><a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a><span class="w">  </span><span class="c1"># Use fiber-based async jobs for better responsiveness</span>
+</span><span id="__span-2-5"><a id="__codelineno-2-5" name="__codelineno-2-5" href="#__codelineno-2-5"></a><span class="w">  </span><span class="n">config</span><span class="o">.</span><span class="n">job</span><span class="o">.</span><span class="n">backend</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="ss">:fiber</span>
+</span><span id="__span-2-6"><a id="__codelineno-2-6" name="__codelineno-2-6" href="#__codelineno-2-6"></a><span class="k">end</span>
+</span></code></pre></div>
 <p>HTM's maintenance commands (<code>htm db setup</code>, <code>htm db migrate</code>, ...) come from the <code>htm</code> executable rather than Rake tasks; run them with <code>bundle exec htm ...</code> from the application. See the <a href="../../guides/cli/">Command Line reference</a>.</p>
 <h3 id="controller-helper">Controller Helper<a class="headerlink" href="#controller-helper" title="Permanent link">&para;</a></h3>
-<p>The <code>ApplicationController</code> provides a <code>htm</code> helper method:</p>
-<div class="language-ruby highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="k">class</span><span class="w"> </span><span class="nc">ApplicationController</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="no">ActionController</span><span class="o">::</span><span class="no">Base</span>
-</span><span id="__span-2-2"><a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a><span class="w">  </span><span class="kp">private</span>
-</span><span id="__span-2-3"><a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a>
-</span><span id="__span-2-4"><a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a><span class="w">  </span><span class="k">def</span><span class="w"> </span><span class="nf">htm</span>
-</span><span id="__span-2-5"><a id="__codelineno-2-5" name="__codelineno-2-5" href="#__codelineno-2-5"></a><span class="w">    </span><span class="vi">@htm</span><span class="w"> </span><span class="o">||=</span><span class="w"> </span><span class="no">HTM</span><span class="o">.</span><span class="n">new</span><span class="p">(</span>
-</span><span id="__span-2-6"><a id="__codelineno-2-6" name="__codelineno-2-6" href="#__codelineno-2-6"></a><span class="w">      </span><span class="ss">robot_name</span><span class="p">:</span><span class="w"> </span><span class="n">session</span><span class="o">[</span><span class="ss">:robot_name</span><span class="o">]</span><span class="w"> </span><span class="o">||</span><span class="w"> </span><span class="s2">"web_user_</span><span class="si">#{</span><span class="n">session</span><span class="o">.</span><span class="n">id</span><span class="si">}</span><span class="s2">"</span>
-</span><span id="__span-2-7"><a id="__codelineno-2-7" name="__codelineno-2-7" href="#__codelineno-2-7"></a><span class="w">    </span><span class="p">)</span>
-</span><span id="__span-2-8"><a id="__codelineno-2-8" name="__codelineno-2-8" href="#__codelineno-2-8"></a><span class="w">  </span><span class="k">end</span>
-</span><span id="__span-2-9"><a id="__codelineno-2-9" name="__codelineno-2-9" href="#__codelineno-2-9"></a><span class="w">  </span><span class="n">helper_method</span><span class="w"> </span><span class="ss">:htm</span>
-</span><span id="__span-2-10"><a id="__codelineno-2-10" name="__codelineno-2-10" href="#__codelineno-2-10"></a><span class="k">end</span>
+<p>The <code>ApplicationController</code> provides a <code>htm</code> helper method, scoped to the robot chosen on the Robots page:</p>
+<div class="language-ruby highlight"><pre><span></span><code><span id="__span-3-1"><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="k">class</span><span class="w"> </span><span class="nc">ApplicationController</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="no">ActionController</span><span class="o">::</span><span class="no">Base</span>
+</span><span id="__span-3-2"><a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a><span class="w">  </span><span class="k">def</span><span class="w"> </span><span class="nf">htm</span>
+</span><span id="__span-3-3"><a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a><span class="w">    </span><span class="vi">@htm</span><span class="w"> </span><span class="o">||=</span><span class="w"> </span><span class="no">HTM</span><span class="o">.</span><span class="n">new</span><span class="p">(</span><span class="ss">robot_name</span><span class="p">:</span><span class="w"> </span><span class="n">current_robot_name</span><span class="p">)</span>
+</span><span id="__span-3-4"><a id="__codelineno-3-4" name="__codelineno-3-4" href="#__codelineno-3-4"></a><span class="w">  </span><span class="k">end</span>
+</span><span id="__span-3-5"><a id="__codelineno-3-5" name="__codelineno-3-5" href="#__codelineno-3-5"></a><span class="w">  </span><span class="n">helper_method</span><span class="w"> </span><span class="ss">:htm</span>
+</span><span id="__span-3-6"><a id="__codelineno-3-6" name="__codelineno-3-6" href="#__codelineno-3-6"></a>
+</span><span id="__span-3-7"><a id="__codelineno-3-7" name="__codelineno-3-7" href="#__codelineno-3-7"></a><span class="w">  </span><span class="c1"># Allow switching robots via session</span>
+</span><span id="__span-3-8"><a id="__codelineno-3-8" name="__codelineno-3-8" href="#__codelineno-3-8"></a><span class="w">  </span><span class="k">def</span><span class="w"> </span><span class="nf">current_robot_name</span>
+</span><span id="__span-3-9"><a id="__codelineno-3-9" name="__codelineno-3-9" href="#__codelineno-3-9"></a><span class="w">    </span><span class="n">session</span><span class="o">[</span><span class="ss">:robot_name</span><span class="o">]</span><span class="w"> </span><span class="o">||</span><span class="w"> </span><span class="s1">'explorer'</span>
+</span><span id="__span-3-10"><a id="__codelineno-3-10" name="__codelineno-3-10" href="#__codelineno-3-10"></a><span class="w">  </span><span class="k">end</span>
+</span><span id="__span-3-11"><a id="__codelineno-3-11" name="__codelineno-3-11" href="#__codelineno-3-11"></a><span class="w">  </span><span class="n">helper_method</span><span class="w"> </span><span class="ss">:current_robot_name</span>
+</span><span id="__span-3-12"><a id="__codelineno-3-12" name="__codelineno-3-12" href="#__codelineno-3-12"></a><span class="k">end</span>
 </span></code></pre></div>
 <h3 id="using-htm-in-controllers">Using HTM in Controllers<a class="headerlink" href="#using-htm-in-controllers" title="Permanent link">&para;</a></h3>
-<div class="language-ruby highlight"><pre><span></span><code><span id="__span-3-1"><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="k">class</span><span class="w"> </span><span class="nc">MemoriesController</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="no">ApplicationController</span>
-</span><span id="__span-3-2"><a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a><span class="w">  </span><span class="k">def</span><span class="w"> </span><span class="nf">create</span>
-</span><span id="__span-3-3"><a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a><span class="w">    </span><span class="n">node_id</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">htm</span><span class="o">.</span><span class="n">remember</span><span class="p">(</span>
-</span><span id="__span-3-4"><a id="__codelineno-3-4" name="__codelineno-3-4" href="#__codelineno-3-4"></a><span class="w">      </span><span class="n">params</span><span class="o">[</span><span class="ss">:content</span><span class="o">]</span><span class="p">,</span>
-</span><span id="__span-3-5"><a id="__codelineno-3-5" name="__codelineno-3-5" href="#__codelineno-3-5"></a><span class="w">      </span><span class="ss">tags</span><span class="p">:</span><span class="w"> </span><span class="n">params</span><span class="o">[</span><span class="ss">:tags</span><span class="o">]&amp;.</span><span class="n">split</span><span class="p">(</span><span class="s1">','</span><span class="p">),</span>
-</span><span id="__span-3-6"><a id="__codelineno-3-6" name="__codelineno-3-6" href="#__codelineno-3-6"></a><span class="w">      </span><span class="ss">metadata</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="ss">category</span><span class="p">:</span><span class="w"> </span><span class="n">params</span><span class="o">[</span><span class="ss">:category</span><span class="o">]</span><span class="w"> </span><span class="p">}</span>
-</span><span id="__span-3-7"><a id="__codelineno-3-7" name="__codelineno-3-7" href="#__codelineno-3-7"></a><span class="w">    </span><span class="p">)</span>
-</span><span id="__span-3-8"><a id="__codelineno-3-8" name="__codelineno-3-8" href="#__codelineno-3-8"></a><span class="w">    </span><span class="n">redirect_to</span><span class="w"> </span><span class="n">memories_path</span><span class="p">,</span><span class="w"> </span><span class="ss">notice</span><span class="p">:</span><span class="w"> </span><span class="s2">"Memory created (ID: </span><span class="si">#{</span><span class="n">node_id</span><span class="si">}</span><span class="s2">)"</span>
-</span><span id="__span-3-9"><a id="__codelineno-3-9" name="__codelineno-3-9" href="#__codelineno-3-9"></a><span class="w">  </span><span class="k">end</span>
-</span><span id="__span-3-10"><a id="__codelineno-3-10" name="__codelineno-3-10" href="#__codelineno-3-10"></a>
-</span><span id="__span-3-11"><a id="__codelineno-3-11" name="__codelineno-3-11" href="#__codelineno-3-11"></a><span class="w">  </span><span class="k">def</span><span class="w"> </span><span class="nf">index</span>
-</span><span id="__span-3-12"><a id="__codelineno-3-12" name="__codelineno-3-12" href="#__codelineno-3-12"></a><span class="w">    </span><span class="vi">@memories</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">if</span><span class="w"> </span><span class="n">params</span><span class="o">[</span><span class="ss">:search</span><span class="o">].</span><span class="n">present?</span>
-</span><span id="__span-3-13"><a id="__codelineno-3-13" name="__codelineno-3-13" href="#__codelineno-3-13"></a><span class="w">      </span><span class="n">htm</span><span class="o">.</span><span class="n">recall</span><span class="p">(</span><span class="n">params</span><span class="o">[</span><span class="ss">:search</span><span class="o">]</span><span class="p">,</span><span class="w"> </span><span class="ss">strategy</span><span class="p">:</span><span class="w"> </span><span class="ss">:hybrid</span><span class="p">,</span><span class="w"> </span><span class="ss">limit</span><span class="p">:</span><span class="w"> </span><span class="mi">50</span><span class="p">,</span><span class="w"> </span><span class="ss">raw</span><span class="p">:</span><span class="w"> </span><span class="kp">true</span><span class="p">)</span>
-</span><span id="__span-3-14"><a id="__codelineno-3-14" name="__codelineno-3-14" href="#__codelineno-3-14"></a><span class="w">    </span><span class="k">else</span>
-</span><span id="__span-3-15"><a id="__codelineno-3-15" name="__codelineno-3-15" href="#__codelineno-3-15"></a><span class="w">      </span><span class="no">HTM</span><span class="o">::</span><span class="no">Models</span><span class="o">::</span><span class="no">Node</span><span class="o">.</span><span class="n">order</span><span class="p">(</span><span class="ss">created_at</span><span class="p">:</span><span class="w"> </span><span class="ss">:desc</span><span class="p">)</span><span class="o">.</span><span class="n">limit</span><span class="p">(</span><span class="mi">50</span><span class="p">)</span>
-</span><span id="__span-3-16"><a id="__codelineno-3-16" name="__codelineno-3-16" href="#__codelineno-3-16"></a><span class="w">    </span><span class="k">end</span>
-</span><span id="__span-3-17"><a id="__codelineno-3-17" name="__codelineno-3-17" href="#__codelineno-3-17"></a><span class="w">  </span><span class="k">end</span>
-</span><span id="__span-3-18"><a id="__codelineno-3-18" name="__codelineno-3-18" href="#__codelineno-3-18"></a>
-</span><span id="__span-3-19"><a id="__codelineno-3-19" name="__codelineno-3-19" href="#__codelineno-3-19"></a><span class="w">  </span><span class="k">def</span><span class="w"> </span><span class="nf">destroy</span>
-</span><span id="__span-3-20"><a id="__codelineno-3-20" name="__codelineno-3-20" href="#__codelineno-3-20"></a><span class="w">    </span><span class="n">htm</span><span class="o">.</span><span class="n">forget</span><span class="p">(</span><span class="n">params</span><span class="o">[</span><span class="ss">:id</span><span class="o">]</span><span class="p">)</span><span class="w">  </span><span class="c1"># Soft delete by default</span>
-</span><span id="__span-3-21"><a id="__codelineno-3-21" name="__codelineno-3-21" href="#__codelineno-3-21"></a><span class="w">    </span><span class="n">redirect_to</span><span class="w"> </span><span class="n">memories_path</span><span class="p">,</span><span class="w"> </span><span class="ss">notice</span><span class="p">:</span><span class="w"> </span><span class="s2">"Memory deleted"</span>
-</span><span id="__span-3-22"><a id="__codelineno-3-22" name="__codelineno-3-22" href="#__codelineno-3-22"></a><span class="w">  </span><span class="k">end</span>
-</span><span id="__span-3-23"><a id="__codelineno-3-23" name="__codelineno-3-23" href="#__codelineno-3-23"></a>
-</span><span id="__span-3-24"><a id="__codelineno-3-24" name="__codelineno-3-24" href="#__codelineno-3-24"></a><span class="w">  </span><span class="k">def</span><span class="w"> </span><span class="nf">restore</span>
-</span><span id="__span-3-25"><a id="__codelineno-3-25" name="__codelineno-3-25" href="#__codelineno-3-25"></a><span class="w">    </span><span class="n">htm</span><span class="o">.</span><span class="n">restore</span><span class="p">(</span><span class="n">params</span><span class="o">[</span><span class="ss">:id</span><span class="o">]</span><span class="p">)</span>
-</span><span id="__span-3-26"><a id="__codelineno-3-26" name="__codelineno-3-26" href="#__codelineno-3-26"></a><span class="w">    </span><span class="n">redirect_to</span><span class="w"> </span><span class="n">memories_path</span><span class="p">,</span><span class="w"> </span><span class="ss">notice</span><span class="p">:</span><span class="w"> </span><span class="s2">"Memory restored"</span>
-</span><span id="__span-3-27"><a id="__codelineno-3-27" name="__codelineno-3-27" href="#__codelineno-3-27"></a><span class="w">  </span><span class="k">end</span>
-</span><span id="__span-3-28"><a id="__codelineno-3-28" name="__codelineno-3-28" href="#__codelineno-3-28"></a><span class="k">end</span>
+<div class="language-ruby highlight"><pre><span></span><code><span id="__span-4-1"><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="k">class</span><span class="w"> </span><span class="nc">MemoriesController</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="no">ApplicationController</span>
+</span><span id="__span-4-2"><a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a><span class="w">  </span><span class="k">def</span><span class="w"> </span><span class="nf">create</span>
+</span><span id="__span-4-3"><a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a><span class="w">    </span><span class="c1"># Optional: when it happened ("yesterday", "2026-03-03"). Left blank, HTM</span>
+</span><span id="__span-4-4"><a id="__codelineno-4-4" name="__codelineno-4-4" href="#__codelineno-4-4"></a><span class="w">    </span><span class="c1"># reads a time from the content, else uses now.</span>
+</span><span id="__span-4-5"><a id="__codelineno-4-5" name="__codelineno-4-5" href="#__codelineno-4-5"></a><span class="w">    </span><span class="n">node_id</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">htm</span><span class="o">.</span><span class="n">remember</span><span class="p">(</span><span class="n">content</span><span class="p">,</span><span class="w"> </span><span class="ss">tags</span><span class="p">:</span><span class="w"> </span><span class="n">tag_array</span><span class="p">,</span><span class="w"> </span><span class="ss">metadata</span><span class="p">:</span><span class="w"> </span><span class="n">metadata_hash</span><span class="p">,</span>
+</span><span id="__span-4-6"><a id="__codelineno-4-6" name="__codelineno-4-6" href="#__codelineno-4-6"></a><span class="w">                                    </span><span class="ss">occurred_at</span><span class="p">:</span><span class="w"> </span><span class="n">params</span><span class="o">[</span><span class="ss">:occurred_at</span><span class="o">].</span><span class="n">presence</span><span class="p">)</span>
+</span><span id="__span-4-7"><a id="__codelineno-4-7" name="__codelineno-4-7" href="#__codelineno-4-7"></a><span class="w">    </span><span class="n">redirect_to</span><span class="w"> </span><span class="n">memory_path</span><span class="p">(</span><span class="n">node_id</span><span class="p">)</span>
+</span><span id="__span-4-8"><a id="__codelineno-4-8" name="__codelineno-4-8" href="#__codelineno-4-8"></a><span class="w">  </span><span class="k">end</span>
+</span><span id="__span-4-9"><a id="__codelineno-4-9" name="__codelineno-4-9" href="#__codelineno-4-9"></a>
+</span><span id="__span-4-10"><a id="__codelineno-4-10" name="__codelineno-4-10" href="#__codelineno-4-10"></a><span class="w">  </span><span class="k">def</span><span class="w"> </span><span class="nf">destroy</span>
+</span><span id="__span-4-11"><a id="__codelineno-4-11" name="__codelineno-4-11" href="#__codelineno-4-11"></a><span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="n">params</span><span class="o">[</span><span class="ss">:permanent</span><span class="o">]</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="s1">'true'</span>
+</span><span id="__span-4-12"><a id="__codelineno-4-12" name="__codelineno-4-12" href="#__codelineno-4-12"></a><span class="w">      </span><span class="n">htm</span><span class="o">.</span><span class="n">forget</span><span class="p">(</span><span class="vi">@memory</span><span class="o">.</span><span class="n">id</span><span class="p">)</span><span class="w">                                    </span><span class="c1"># soft delete</span>
+</span><span id="__span-4-13"><a id="__codelineno-4-13" name="__codelineno-4-13" href="#__codelineno-4-13"></a><span class="w">    </span><span class="k">else</span>
+</span><span id="__span-4-14"><a id="__codelineno-4-14" name="__codelineno-4-14" href="#__codelineno-4-14"></a><span class="w">      </span><span class="n">htm</span><span class="o">.</span><span class="n">forget</span><span class="p">(</span><span class="vi">@memory</span><span class="o">.</span><span class="n">id</span><span class="p">,</span><span class="w"> </span><span class="ss">soft</span><span class="p">:</span><span class="w"> </span><span class="kp">false</span><span class="p">,</span><span class="w"> </span><span class="ss">confirm</span><span class="p">:</span><span class="w"> </span><span class="ss">:confirmed</span><span class="p">)</span><span class="w">  </span><span class="c1"># permanent</span>
+</span><span id="__span-4-15"><a id="__codelineno-4-15" name="__codelineno-4-15" href="#__codelineno-4-15"></a><span class="w">    </span><span class="k">end</span>
+</span><span id="__span-4-16"><a id="__codelineno-4-16" name="__codelineno-4-16" href="#__codelineno-4-16"></a><span class="w">    </span><span class="n">redirect_to</span><span class="w"> </span><span class="n">memories_path</span>
+</span><span id="__span-4-17"><a id="__codelineno-4-17" name="__codelineno-4-17" href="#__codelineno-4-17"></a><span class="w">  </span><span class="k">end</span>
+</span><span id="__span-4-18"><a id="__codelineno-4-18" name="__codelineno-4-18" href="#__codelineno-4-18"></a>
+</span><span id="__span-4-19"><a id="__codelineno-4-19" name="__codelineno-4-19" href="#__codelineno-4-19"></a><span class="w">  </span><span class="k">def</span><span class="w"> </span><span class="nf">restore</span>
+</span><span id="__span-4-20"><a id="__codelineno-4-20" name="__codelineno-4-20" href="#__codelineno-4-20"></a><span class="w">    </span><span class="n">htm</span><span class="o">.</span><span class="n">restore</span><span class="p">(</span><span class="vi">@memory</span><span class="o">.</span><span class="n">id</span><span class="p">)</span>
+</span><span id="__span-4-21"><a id="__codelineno-4-21" name="__codelineno-4-21" href="#__codelineno-4-21"></a><span class="w">    </span><span class="n">redirect_to</span><span class="w"> </span><span class="n">memory_path</span><span class="p">(</span><span class="vi">@memory</span><span class="o">.</span><span class="n">id</span><span class="p">)</span>
+</span><span id="__span-4-22"><a id="__codelineno-4-22" name="__codelineno-4-22" href="#__codelineno-4-22"></a><span class="w">  </span><span class="k">end</span>
+</span><span id="__span-4-23"><a id="__codelineno-4-23" name="__codelineno-4-23" href="#__codelineno-4-23"></a><span class="k">end</span>
+</span><span id="__span-4-24"><a id="__codelineno-4-24" name="__codelineno-4-24" href="#__codelineno-4-24"></a>
+</span><span id="__span-4-25"><a id="__codelineno-4-25" name="__codelineno-4-25" href="#__codelineno-4-25"></a><span class="k">class</span><span class="w"> </span><span class="nc">SearchController</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="no">ApplicationController</span>
+</span><span id="__span-4-26"><a id="__codelineno-4-26" name="__codelineno-4-26" href="#__codelineno-4-26"></a><span class="w">  </span><span class="k">def</span><span class="w"> </span><span class="nf">index</span>
+</span><span id="__span-4-27"><a id="__codelineno-4-27" name="__codelineno-4-27" href="#__codelineno-4-27"></a><span class="w">    </span><span class="c1"># ...</span>
+</span><span id="__span-4-28"><a id="__codelineno-4-28" name="__codelineno-4-28" href="#__codelineno-4-28"></a><span class="w">    </span><span class="n">time_options</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="ss">timeframe</span><span class="p">:</span><span class="w"> </span><span class="n">timeframe_param</span><span class="p">,</span><span class="w"> </span><span class="ss">time_axis</span><span class="p">:</span><span class="w"> </span><span class="vi">@time_axis</span><span class="p">,</span><span class="w"> </span><span class="ss">as_of</span><span class="p">:</span><span class="w"> </span><span class="vi">@as_of</span><span class="w"> </span><span class="p">}</span>
+</span><span id="__span-4-29"><a id="__codelineno-4-29" name="__codelineno-4-29" href="#__codelineno-4-29"></a><span class="w">    </span><span class="vi">@results</span><span class="o">[</span><span class="vi">@selected_strategy</span><span class="o">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">htm</span><span class="o">.</span><span class="n">recall</span><span class="p">(</span><span class="vi">@query</span><span class="p">,</span><span class="w"> </span><span class="ss">limit</span><span class="p">:</span><span class="w"> </span><span class="vi">@limit</span><span class="p">,</span><span class="w"> </span><span class="ss">strategy</span><span class="p">:</span><span class="w"> </span><span class="vi">@selected_strategy</span><span class="p">,</span>
+</span><span id="__span-4-30"><a id="__codelineno-4-30" name="__codelineno-4-30" href="#__codelineno-4-30"></a><span class="w">                                              </span><span class="ss">raw</span><span class="p">:</span><span class="w"> </span><span class="kp">true</span><span class="p">,</span><span class="w"> </span><span class="o">**</span><span class="n">time_options</span><span class="p">)</span>
+</span><span id="__span-4-31"><a id="__codelineno-4-31" name="__codelineno-4-31" href="#__codelineno-4-31"></a><span class="w">  </span><span class="k">end</span>
+</span><span id="__span-4-32"><a id="__codelineno-4-32" name="__codelineno-4-32" href="#__codelineno-4-32"></a><span class="k">end</span>
+</span></code></pre></div>
+<p>The memories list itself is a Sequel query (<code>HTM::Models::Node.eager(:tags).order(Sequel.desc(:created_at))</code>) filtered by tag and content, with offset/limit pagination.</p>
+<h3 id="chat-with-htm-context">Chat with HTM Context<a class="headerlink" href="#chat-with-htm-context" title="Permanent link">&para;</a></h3>
+<div class="language-ruby highlight"><pre><span></span><code><span id="__span-5-1"><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a><span class="k">class</span><span class="w"> </span><span class="nc">Chat</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="no">ApplicationRecord</span>
+</span><span id="__span-5-2"><a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a><span class="w">  </span><span class="n">acts_as_chat</span>
+</span><span id="__span-5-3"><a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a><span class="k">end</span>
+</span><span id="__span-5-4"><a id="__codelineno-5-4" name="__codelineno-5-4" href="#__codelineno-5-4"></a>
+</span><span id="__span-5-5"><a id="__codelineno-5-5" name="__codelineno-5-5" href="#__codelineno-5-5"></a><span class="k">class</span><span class="w"> </span><span class="nc">Message</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="no">ApplicationRecord</span>
+</span><span id="__span-5-6"><a id="__codelineno-5-6" name="__codelineno-5-6" href="#__codelineno-5-6"></a><span class="w">  </span><span class="n">acts_as_message</span>
+</span><span id="__span-5-7"><a id="__codelineno-5-7" name="__codelineno-5-7" href="#__codelineno-5-7"></a><span class="k">end</span>
+</span><span id="__span-5-8"><a id="__codelineno-5-8" name="__codelineno-5-8" href="#__codelineno-5-8"></a>
+</span><span id="__span-5-9"><a id="__codelineno-5-9" name="__codelineno-5-9" href="#__codelineno-5-9"></a><span class="c1"># MessagesController#create: recall memories, put them in the system prompt, ask</span>
+</span><span id="__span-5-10"><a id="__codelineno-5-10" name="__codelineno-5-10" href="#__codelineno-5-10"></a><span class="n">results</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">htm</span><span class="o">.</span><span class="n">recall</span><span class="p">(</span><span class="n">query</span><span class="p">,</span><span class="w"> </span><span class="ss">strategy</span><span class="p">:</span><span class="w"> </span><span class="n">settings</span><span class="o">[</span><span class="ss">:strategy</span><span class="o">].</span><span class="n">to_sym</span><span class="p">,</span><span class="w"> </span><span class="ss">limit</span><span class="p">:</span><span class="w"> </span><span class="n">settings</span><span class="o">[</span><span class="ss">:limit</span><span class="o">].</span><span class="n">to_i</span><span class="p">)</span>
+</span><span id="__span-5-11"><a id="__codelineno-5-11" name="__codelineno-5-11" href="#__codelineno-5-11"></a><span class="vi">@chat</span><span class="o">.</span><span class="n">with_instructions</span><span class="p">(</span><span class="n">build_system_prompt</span><span class="p">(</span><span class="n">format_context</span><span class="p">(</span><span class="n">results</span><span class="p">)),</span><span class="w"> </span><span class="ss">persist</span><span class="p">:</span><span class="w"> </span><span class="kp">false</span><span class="p">)</span>
+</span><span id="__span-5-12"><a id="__codelineno-5-12" name="__codelineno-5-12" href="#__codelineno-5-12"></a><span class="vi">@chat</span><span class="o">.</span><span class="n">ask</span><span class="p">(</span><span class="n">user_content</span><span class="p">)</span>
 </span></code></pre></div>
 <h3 id="tag-visualization">Tag Visualization<a class="headerlink" href="#tag-visualization" title="Permanent link">&para;</a></h3>
-<div class="language-ruby highlight"><pre><span></span><code><span id="__span-4-1"><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="k">class</span><span class="w"> </span><span class="nc">TagsController</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="no">ApplicationController</span>
-</span><span id="__span-4-2"><a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a><span class="w">  </span><span class="k">def</span><span class="w"> </span><span class="nf">index</span>
-</span><span id="__span-4-3"><a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a><span class="w">    </span><span class="vi">@tags</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="no">HTM</span><span class="o">::</span><span class="no">Models</span><span class="o">::</span><span class="no">Tag</span><span class="o">.</span><span class="n">all</span>
-</span><span id="__span-4-4"><a id="__codelineno-4-4" name="__codelineno-4-4" href="#__codelineno-4-4"></a>
-</span><span id="__span-4-5"><a id="__codelineno-4-5" name="__codelineno-4-5" href="#__codelineno-4-5"></a><span class="w">    </span><span class="n">respond_to</span><span class="w"> </span><span class="k">do</span><span class="w"> </span><span class="o">|</span><span class="nb">format</span><span class="o">|</span>
-</span><span id="__span-4-6"><a id="__codelineno-4-6" name="__codelineno-4-6" href="#__codelineno-4-6"></a><span class="w">      </span><span class="nb">format</span><span class="o">.</span><span class="n">html</span>
-</span><span id="__span-4-7"><a id="__codelineno-4-7" name="__codelineno-4-7" href="#__codelineno-4-7"></a><span class="w">      </span><span class="nb">format</span><span class="o">.</span><span class="n">text</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">render</span><span class="w"> </span><span class="ss">plain</span><span class="p">:</span><span class="w"> </span><span class="no">HTM</span><span class="o">::</span><span class="no">Models</span><span class="o">::</span><span class="no">Tag</span><span class="o">.</span><span class="n">tree_string</span><span class="p">(</span><span class="vi">@tags</span><span class="p">)</span><span class="w"> </span><span class="p">}</span>
-</span><span id="__span-4-8"><a id="__codelineno-4-8" name="__codelineno-4-8" href="#__codelineno-4-8"></a><span class="w">      </span><span class="nb">format</span><span class="o">.</span><span class="n">svg</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">render</span><span class="w"> </span><span class="ss">plain</span><span class="p">:</span><span class="w"> </span><span class="no">HTM</span><span class="o">::</span><span class="no">Models</span><span class="o">::</span><span class="no">Tag</span><span class="o">.</span><span class="n">tree_svg</span><span class="p">(</span><span class="ss">title</span><span class="p">:</span><span class="w"> </span><span class="s2">"Tags"</span><span class="p">,</span><span class="w"> </span><span class="ss">dataset</span><span class="p">:</span><span class="w"> </span><span class="vi">@tags</span><span class="p">)</span><span class="w"> </span><span class="p">}</span>
-</span><span id="__span-4-9"><a id="__codelineno-4-9" name="__codelineno-4-9" href="#__codelineno-4-9"></a><span class="w">    </span><span class="k">end</span>
-</span><span id="__span-4-10"><a id="__codelineno-4-10" name="__codelineno-4-10" href="#__codelineno-4-10"></a><span class="w">  </span><span class="k">end</span>
-</span><span id="__span-4-11"><a id="__codelineno-4-11" name="__codelineno-4-11" href="#__codelineno-4-11"></a><span class="k">end</span>
+<div class="language-ruby highlight"><pre><span></span><code><span id="__span-6-1"><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a><span class="k">class</span><span class="w"> </span><span class="nc">TagsController</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="no">ApplicationController</span>
+</span><span id="__span-6-2"><a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a><span class="w">  </span><span class="k">def</span><span class="w"> </span><span class="nf">index</span>
+</span><span id="__span-6-3"><a id="__codelineno-6-3" name="__codelineno-6-3" href="#__codelineno-6-3"></a><span class="w">    </span><span class="k">case</span><span class="w"> </span><span class="n">params</span><span class="o">[</span><span class="ss">:view</span><span class="o">]</span><span class="w"> </span><span class="o">||</span><span class="w"> </span><span class="s1">'list'</span>
+</span><span id="__span-6-4"><a id="__codelineno-6-4" name="__codelineno-6-4" href="#__codelineno-6-4"></a><span class="w">    </span><span class="k">when</span><span class="w"> </span><span class="s1">'tree'</span>
+</span><span id="__span-6-5"><a id="__codelineno-6-5" name="__codelineno-6-5" href="#__codelineno-6-5"></a><span class="w">      </span><span class="vi">@tree_string</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="no">HTM</span><span class="o">::</span><span class="no">Models</span><span class="o">::</span><span class="no">Tag</span><span class="o">.</span><span class="n">tree_string</span>
+</span><span id="__span-6-6"><a id="__codelineno-6-6" name="__codelineno-6-6" href="#__codelineno-6-6"></a><span class="w">      </span><span class="vi">@tree_svg</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="no">HTM</span><span class="o">::</span><span class="no">Models</span><span class="o">::</span><span class="no">Tag</span><span class="o">.</span><span class="n">tree_svg</span><span class="p">(</span><span class="ss">title</span><span class="p">:</span><span class="w"> </span><span class="s1">'HTM Tag Hierarchy'</span><span class="p">)</span>
+</span><span id="__span-6-7"><a id="__codelineno-6-7" name="__codelineno-6-7" href="#__codelineno-6-7"></a><span class="w">    </span><span class="k">when</span><span class="w"> </span><span class="s1">'mermaid'</span>
+</span><span id="__span-6-8"><a id="__codelineno-6-8" name="__codelineno-6-8" href="#__codelineno-6-8"></a><span class="w">      </span><span class="vi">@tree_mermaid</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="no">HTM</span><span class="o">::</span><span class="no">Models</span><span class="o">::</span><span class="no">Tag</span><span class="o">.</span><span class="n">tree_mermaid</span>
+</span><span id="__span-6-9"><a id="__codelineno-6-9" name="__codelineno-6-9" href="#__codelineno-6-9"></a><span class="w">    </span><span class="k">else</span>
+</span><span id="__span-6-10"><a id="__codelineno-6-10" name="__codelineno-6-10" href="#__codelineno-6-10"></a><span class="w">      </span><span class="c1"># tags with node counts, optionally filtered by params[:prefix]</span>
+</span><span id="__span-6-11"><a id="__codelineno-6-11" name="__codelineno-6-11" href="#__codelineno-6-11"></a><span class="w">    </span><span class="k">end</span>
+</span><span id="__span-6-12"><a id="__codelineno-6-12" name="__codelineno-6-12" href="#__codelineno-6-12"></a><span class="w">  </span><span class="k">end</span>
+</span><span id="__span-6-13"><a id="__codelineno-6-13" name="__codelineno-6-13" href="#__codelineno-6-13"></a><span class="k">end</span>
 </span></code></pre></div>
 <h2 id="features-demonstrated">Features Demonstrated<a class="headerlink" href="#features-demonstrated" title="Permanent link">&para;</a></h2>
 <table>
@@ -8067,15 +8143,15 @@
 <tbody>
 <tr>
 <td><code>htm.remember()</code></td>
-<td>Memories &gt; New form</td>
+<td>Memories &gt; New form, with an optional "when did it happen" (<code>occurred_at:</code>)</td>
 </tr>
 <tr>
 <td><code>htm.recall()</code></td>
-<td>Search page with strategy selector</td>
+<td>Search page (strategy, timeframe, <code>time_axis:</code>, <code>as_of:</code>) and the chat's context</td>
 </tr>
 <tr>
 <td><code>htm.forget()</code></td>
-<td>Delete button (soft delete)</td>
+<td>Delete button (soft or permanent)</td>
 </tr>
 <tr>
 <td><code>htm.restore()</code></td>
@@ -8083,11 +8159,11 @@
 </tr>
 <tr>
 <td><code>htm.load_file()</code></td>
-<td>Files page with file browser</td>
+<td>Files page with file browser and uploads</td>
 </tr>
 <tr>
 <td>Tag hierarchy</td>
-<td>Tags page with tree/SVG views</td>
+<td>Tags page with tree/SVG and Mermaid views</td>
 </tr>
 <tr>
 <td>Robot management</td>
@@ -8098,18 +8174,18 @@
 <h2 id="development-notes">Development Notes<a class="headerlink" href="#development-notes" title="Permanent link">&para;</a></h2>
 <p>The app uses:</p>
 <ul>
-<li><code>propshaft</code> for asset pipeline</li>
-<li><code>importmap-rails</code> for JavaScript</li>
-<li><code>tailwindcss-rails</code> for styling</li>
-<li><code>kaminari</code> for pagination</li>
-<li><code>turbo-rails</code> for SPA-like navigation</li>
+<li><code>propshaft</code> for the asset pipeline (CSS/images only)</li>
+<li>Tailwind CSS via CDN</li>
+<li>Vanilla JavaScript for auto-refresh</li>
+<li>Manual offset/limit pagination</li>
 </ul>
-<p>No JavaScript build step required.</p>
+<p>No JavaScript build step required. Files uploaded through the Files page are kept in <code>tmp/uploads/</code> so that "Sync" can re-read them.</p>
 <h2 id="see-also">See Also<a class="headerlink" href="#see-also" title="Permanent link">&para;</a></h2>
 <ul>
 <li><a href="../../guides/getting-started/">Getting Started Guide</a></li>
 <li><a href="../../robots/multi-robot/">Multi-Robot Systems</a></li>
 <li><a href="../../guides/search-strategies/">Search Strategies</a></li>
+<li><a href="../../guides/event-time/">Event Time Guide</a></li>
 </ul>
 
 

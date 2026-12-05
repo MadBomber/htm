@@ -8705,6 +8705,7 @@
 <div class="admonition warning">
 <p class="admonition-title">Update (December 2026)</p>
 <p>Hybrid search no longer pre-filters by keyword (2026-12-04, issue <a class="magiclink magiclink-github magiclink-issue" href="https://github.com/madbomber/htm/issues/13" title="GitHub Issue: madbomber/htm #13">#13</a>): full-text, tag and vector searches each run over the whole corpus and Reciprocal Rank Fusion merges them. <code>prefilter_limit</code> is now <code>candidate_limit</code>. The pre-filter design below is historical.</p>
+<p>TimescaleDB is not used (see ADR-001's note), embeddings are <code>sparsevec(2000)</code>, and <code>recall(timeframe:)</code> filters on event time (<code>occurred_at</code>/<code>occurred_until</code>, ADR-017) unless <code>time_axis: :recorded</code> is given. <code>recall</code> defaults to <code>strategy: :fulltext</code>.</p>
 </div>
 <div class="admonition info">
 <p class="admonition-title">Architecture Update (October 2025)</p>

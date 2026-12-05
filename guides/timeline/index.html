@@ -7850,7 +7850,7 @@
 </tr>
 </tbody>
 </table>
-<p>Propositions use a fourth kind, <code>derived_from</code> (proposition → source). It records provenance, not history, so the timeline does not follow it.</p>
+<p><code>node_links</code> also holds <code>derived_from</code> (a proposition or inferred memory → what it rests on), <code>confirms</code> (evidence → the memory it confirmed), <code>contradicts</code> (two conflicting memories that were both kept) and <code>refers_to</code>. They record provenance and evidence, not history, so the timeline does not follow them; see <a href="../epistemic-status/">Epistemic Status</a>.</p>
 <h2 id="recording-a-change">Recording a change<a class="headerlink" href="#recording-a-change" title="Permanent link">&para;</a></h2>
 <p>Pass the ids of the memories the new one replaces:</p>
 <div class="language-ruby highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="n">paris</span><span class="w">  </span><span class="o">=</span><span class="w"> </span><span class="n">htm</span><span class="o">.</span><span class="n">remember</span><span class="p">(</span><span class="s2">"Alice lives in Paris"</span><span class="p">,</span><span class="w"> </span><span class="ss">valid_from</span><span class="p">:</span><span class="w"> </span><span class="s2">"2025-01-01"</span><span class="p">)</span>
@@ -7859,7 +7859,7 @@
 </span><span id="__span-0-4"><a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a><span class="w">                      </span><span class="ss">supersedes</span><span class="p">:</span><span class="w"> </span><span class="n">paris</span><span class="p">,</span><span class="w"> </span><span class="ss">reason</span><span class="p">:</span><span class="w"> </span><span class="s2">"moved for work"</span><span class="p">,</span><span class="w"> </span><span class="ss">transition</span><span class="p">:</span><span class="w"> </span><span class="ss">:changed</span><span class="p">)</span>
 </span></code></pre></div>
 <p>Storing the new node and retiring the old one happen in one transaction, so a bad id leaves nothing behind. Only active nodes can be superseded.</p>
-<p>Remembering text identical to a retired state creates a <strong>new</strong> node, so a sequence like "has a cat → has no cat → has a cat" keeps all three states. Remembering text identical to a plainly forgotten node (no history link) still revives that node, as before. <code>restore</code> refuses to bring back a node whose content is active again in another node.</p>
+<p>Remembering text identical to a retired state creates a <strong>new</strong> node, so a sequence like "has a cat → has no cat → has a cat" keeps all three states. Remembering text identical to a plainly forgotten node (no history link) revives that node. <code>restore</code> refuses to bring back a node whose content is active again in another node.</p>
 <h2 id="reading-history">Reading history<a class="headerlink" href="#reading-history" title="Permanent link">&para;</a></h2>
 <h3 id="timeline">Timeline<a class="headerlink" href="#timeline" title="Permanent link">&para;</a></h3>
 <p><code>timeline</code> takes a node id (any state in the history, retired or not) or a query:</p>

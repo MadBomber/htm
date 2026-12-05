@@ -7561,10 +7561,10 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#memory-types" class="md-nav__link">
+  <a href="#epistemic-status" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Memory Types
+        Epistemic Status
       
     </span>
   </a>
@@ -7688,10 +7688,20 @@
 <li><a href="../robots/multi-robot/"><strong>Multi-Robot Usage</strong></a> - Building hive mind systems with multiple robots</li>
 <li><a href="search-strategies/"><strong>Search Strategies</strong></a> - Vector, full-text, and hybrid search</li>
 <li><a href="context-assembly/"><strong>Context Assembly</strong></a> - Creating optimized context for LLMs</li>
+<li><a href="tags/"><strong>Hierarchical Tags</strong></a> - LLM-extracted colon-separated tags</li>
+<li><a href="propositions/"><strong>Propositions</strong></a> - Atomic facts extracted from memories</li>
+<li><a href="file-loading/"><strong>File Loading</strong></a> - Loading markdown files into memory</li>
+<li><a href="event-time/"><strong>Event Time</strong></a> - When a memory happened, not only when it was stored</li>
+<li><a href="timeline/"><strong>Memory Timelines</strong></a> - How a memory changed over time</li>
+<li><a href="epistemic-status/"><strong>Epistemic Status</strong></a> - How a memory is known, and how confidently</li>
+<li><a href="robot-teams/"><strong>Robot Teams</strong></a> - Background memory maintenance</li>
+<li><a href="telemetry/"><strong>Telemetry</strong></a> - OpenTelemetry metrics</li>
+<li><a href="configuration/"><strong>Configuration</strong></a> - Configuration files, environment variables and providers</li>
 </ul>
 <h3 id="integrations">Integrations<a class="headerlink" href="#integrations" title="Permanent link">&para;</a></h3>
 <p>Connect HTM to external tools and services.</p>
 <ul>
+<li><a href="cli/"><strong>Command Line</strong></a> - The <code>htm</code> command</li>
 <li><a href="mcp-server/"><strong>MCP Server</strong></a> - Use HTM with Claude Desktop, Claude Code, and AIA</li>
 </ul>
 <h2 id="learning-path">Learning Path<a class="headerlink" href="#learning-path" title="Permanent link">&para;</a></h2>
@@ -7735,46 +7745,36 @@
 <li><strong>Multi-robot setup</strong>: See <a href="../robots/multi-robot/#setting-up-multiple-robots">Multi-Robot Usage</a></li>
 <li><strong>Use with Claude/AIA</strong>: See <a href="mcp-server/#client-configuration">MCP Server</a></li>
 </ul>
-<h3 id="memory-types">Memory Types<a class="headerlink" href="#memory-types" title="Permanent link">&para;</a></h3>
-<p>HTM supports six memory types, each optimized for different use cases:</p>
+<h3 id="epistemic-status">Epistemic Status<a class="headerlink" href="#epistemic-status" title="Permanent link">&para;</a></h3>
+<p>Every memory records how it is known (see <a href="epistemic-status/">Epistemic Status</a>):</p>
 <table>
 <thead>
 <tr>
-<th>Type</th>
-<th>Purpose</th>
+<th>Status</th>
+<th>Meaning</th>
 <th>Example</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td><code>:fact</code></td>
-<td>Immutable facts</td>
+<td><code>asserted</code></td>
+<td>Stated directly (the default for <code>remember</code>)</td>
 <td>"User's name is Alice"</td>
 </tr>
 <tr>
-<td><code>:context</code></td>
-<td>Conversation state</td>
-<td>"Discussing database architecture"</td>
+<td><code>extracted</code></td>
+<td>A proposition taken from another memory</td>
+<td>"The project uses PostgreSQL."</td>
 </tr>
 <tr>
-<td><code>:code</code></td>
-<td>Code snippets</td>
-<td>"Ruby function for parsing dates"</td>
+<td><code>inferred</code></td>
+<td>Concluded from other memories</td>
+<td>"Alice probably prefers dark themes"</td>
 </tr>
 <tr>
-<td><code>:preference</code></td>
-<td>User preferences</td>
-<td>"Prefers dark theme"</td>
-</tr>
-<tr>
-<td><code>:decision</code></td>
-<td>Design decisions</td>
-<td>"Chose PostgreSQL for storage"</td>
-</tr>
-<tr>
-<td><code>:question</code></td>
-<td>Unresolved questions</td>
-<td>"Should we add caching?"</td>
+<td><code>hypothesis</code></td>
+<td>A guess still to be confirmed</td>
+<td>"The cache may cause the slowdown"</td>
 </tr>
 </tbody>
 </table>

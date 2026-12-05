@@ -8546,6 +8546,10 @@
 <p><strong>Date</strong>: 2025-10-25</p>
 <p><strong>Decision Makers</strong>: Dewayne VanHoozer, Claude (Anthropic)</p>
 <hr />
+<div class="admonition info">
+<p class="admonition-title">Implementation note (0.1.0, December 2026)</p>
+<p>The shared-memory decision stands. Attribution no longer lives in a <code>robot_id</code> column on <code>nodes</code>: the <code>robot_nodes</code> join table records which robots remembered each node (with <code>remember_count</code> and a <code>working_memory</code> flag), and robot ids are integer database ids assigned from the robot's name. The <code>add_node(key, value, ...)</code> examples below are historical; the current API is <code>remember</code>/<code>recall</code>.</p>
+</div>
 <h2 id="quick-summary">Quick Summary<a class="headerlink" href="#quick-summary" title="Permanent link">&para;</a></h2>
 <p>HTM implements a <strong>hive mind architecture</strong> where all robots share a single global memory database with attribution tracking. This enables seamless context continuity across robots, cross-robot learning, and unified knowledge management without requiring users to repeat information.</p>
 <p><strong>Why</strong>: Users often interact with multiple AI agents over time. Shared memory eliminates context fragmentation and enables robots to benefit from each other's experiences.</p>

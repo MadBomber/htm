@@ -2974,10 +2974,10 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#openai-recommended-for-production" class="md-nav__link">
+  <a href="#openai" class="md-nav__link">
     <span class="md-ellipsis">
       
-        OpenAI (Recommended for Production)
+        OpenAI
       
     </span>
   </a>
@@ -8087,10 +8087,10 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#openai-recommended-for-production" class="md-nav__link">
+  <a href="#openai" class="md-nav__link">
     <span class="md-ellipsis">
       
-        OpenAI (Recommended for Production)
+        OpenAI
       
     </span>
   </a>
@@ -8337,8 +8337,8 @@
 <p>Embedding providers available through RubyLLM:</p>
 <ul>
 <li><strong>LM Studio</strong> (<code>:lms</code>) - Local OpenAI-compatible server (default)</li>
-<li><strong>OpenAI</strong> - OpenAI's embedding models</li>
 <li><strong>Gemini</strong> - Google's embedding models</li>
+<li><strong>OpenAI</strong> - reachable, but its embedding models have more than 1,000 dimensions and are rejected (see below)</li>
 <li><strong>Azure</strong> - Azure OpenAI deployments</li>
 <li><strong>Bedrock</strong> - AWS Bedrock models</li>
 <li><strong>HuggingFace</strong>, <strong>OpenRouter</strong>, <strong>DeepSeek</strong> - Hosted embedding APIs</li>
@@ -8366,14 +8366,16 @@
 <div class="language-ruby highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="no">HTM</span><span class="o">.</span><span class="n">configure</span><span class="w"> </span><span class="k">do</span><span class="w"> </span><span class="o">|</span><span class="n">config</span><span class="o">|</span>
 </span><span id="__span-1-2"><a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a><span class="w">  </span><span class="n">config</span><span class="o">.</span><span class="n">embedding</span><span class="o">.</span><span class="n">provider</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="ss">:lms</span><span class="w">                                  </span><span class="c1"># default</span>
 </span><span id="__span-1-3"><a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a><span class="w">  </span><span class="n">config</span><span class="o">.</span><span class="n">embedding</span><span class="o">.</span><span class="n">model</span><span class="w">    </span><span class="o">=</span><span class="w"> </span><span class="s1">'text-embedding-nomic-embed-text-v1.5'</span><span class="w"> </span><span class="c1"># default, 768 dimensions</span>
-</span><span id="__span-1-4"><a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a><span class="w">  </span><span class="n">config</span><span class="o">.</span><span class="n">embedding</span><span class="o">.</span><span class="n">dimensions</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">768</span>
-</span><span id="__span-1-5"><a id="__codelineno-1-5" name="__codelineno-1-5" href="#__codelineno-1-5"></a><span class="k">end</span>
+</span><span id="__span-1-4"><a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a><span class="w">  </span><span class="n">config</span><span class="o">.</span><span class="n">embedding</span><span class="o">.</span><span class="n">dimensions</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">768</span><span class="w">                                </span><span class="c1"># informational; not sent to the provider</span>
+</span><span id="__span-1-5"><a id="__codelineno-1-5" name="__codelineno-1-5" href="#__codelineno-1-5"></a><span class="w">  </span><span class="n">config</span><span class="o">.</span><span class="n">embedding</span><span class="o">.</span><span class="n">max_dimension</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">2000</span><span class="w">                            </span><span class="c1"># default; truncation limit</span>
+</span><span id="__span-1-6"><a id="__codelineno-1-6" name="__codelineno-1-6" href="#__codelineno-1-6"></a><span class="k">end</span>
 </span></code></pre></div>
 <p>Or via environment variables:</p>
-<div class="language-bash highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="nb">export</span><span class="w"> </span><span class="nv">HTM_EMBEDDING__PROVIDER</span><span class="o">=</span>openai
-</span><span id="__span-2-2"><a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a><span class="nb">export</span><span class="w"> </span><span class="nv">HTM_EMBEDDING__MODEL</span><span class="o">=</span>text-embedding-3-small
-</span><span id="__span-2-3"><a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a><span class="nb">export</span><span class="w"> </span><span class="nv">HTM_EMBEDDING__DIMENSIONS</span><span class="o">=</span><span class="m">1536</span>
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="nb">export</span><span class="w"> </span><span class="nv">HTM_EMBEDDING__PROVIDER</span><span class="o">=</span>gemini
+</span><span id="__span-2-2"><a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a><span class="nb">export</span><span class="w"> </span><span class="nv">HTM_EMBEDDING__MODEL</span><span class="o">=</span>text-embedding-004
+</span><span id="__span-2-3"><a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a><span class="nb">export</span><span class="w"> </span><span class="nv">HTM_EMBEDDING__DIMENSIONS</span><span class="o">=</span><span class="m">768</span>
 </span></code></pre></div>
+<p>The model's own output size decides the dimension; <code>embedding.dimensions</code> records it (the MCP config resource shows it) but is not passed to the provider.</p>
 <hr />
 <h2 id="class-methods">Class Methods<a class="headerlink" href="#class-methods" title="Permanent link">&para;</a></h2>
 <h3 id="generate"><code>generate(text)</code><a class="headerlink" href="#generate" title="Permanent link">&para;</a></h3>
@@ -8428,7 +8430,7 @@
 <h4 id="raises">Raises<a class="headerlink" href="#raises" title="Permanent link">&para;</a></h4>
 <ul>
 <li><code>HTM::EmbeddingError</code> - If the provider call fails, the response is invalid, or it has more than 1,000 non-zero values</li>
-<li><code>HTM::CircuitBreakerOpenError</code> - If too many recent calls have failed</li>
+<li><code>HTM::CircuitBreakerOpenError</code> - If the circuit breaker is open (after <code>circuit_breaker.failure_threshold</code> failures, default 5; it retries after <code>reset_timeout</code>, default 60 seconds)</li>
 </ul>
 <h4 id="examples">Examples<a class="headerlink" href="#examples" title="Permanent link">&para;</a></h4>
 <div class="language-ruby highlight"><pre><span></span><code><span id="__span-4-1"><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="n">result</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="no">HTM</span><span class="o">::</span><span class="no">EmbeddingService</span><span class="o">.</span><span class="n">generate</span><span class="p">(</span><span class="s2">"PostgreSQL with TimescaleDB"</span><span class="p">)</span>
@@ -8454,9 +8456,9 @@
 <h3 id="format_for_storage"><code>format_for_storage(embedding)</code><a class="headerlink" href="#format_for_storage" title="Permanent link">&para;</a></h3>
 <p>Formats an embedding as a pgvector sparsevec literal with 1-based positions and zeros dropped, e.g. <code>[0.1, 0.0, 0.3]</code> becomes <code>"{1:0.1,3:0.3}/2000"</code>. Delegates to <code>HTM::SqlBuilder.sanitize_embedding</code>, raising <code>HTM::EmbeddingError</code> instead of <code>ArgumentError</code>.</p>
 <h3 id="max_dimension"><code>max_dimension</code><a class="headerlink" href="#max_dimension" title="Permanent link">&para;</a></h3>
-<p>Returns <code>HTM.configuration.max_embedding_dimension</code> (default 2000), capped at the column's declared dimension (<code>HTM::SqlBuilder::MAX_EMBEDDING_DIMENSION</code>).</p>
+<p>Returns <code>HTM.configuration.max_embedding_dimension</code> (<code>embedding.max_dimension</code>, default 2000), capped at the column's declared dimension (<code>HTM::SqlBuilder::MAX_EMBEDDING_DIMENSION</code>).</p>
 <h3 id="circuit_breaker"><code>circuit_breaker</code> / <code>reset_circuit_breaker!</code><a class="headerlink" href="#circuit_breaker" title="Permanent link">&para;</a></h3>
-<p>Access or reset the shared circuit breaker that guards embedding calls. Thresholds come from the <code>circuit_breaker</code> config section.</p>
+<p>Access or reset the circuit breaker that guards embedding calls. Thresholds come from the <code>circuit_breaker</code> config section (<code>failure_threshold: 5</code>, <code>reset_timeout: 60</code>, <code>half_open_max_calls: 3</code>).</p>
 <hr />
 <h2 id="embedding-providers">Embedding Providers<a class="headerlink" href="#embedding-providers" title="Permanent link">&para;</a></h2>
 <p>HTM uses RubyLLM which supports multiple providers. Choose based on your requirements for privacy, cost, and quality.</p>
@@ -8509,49 +8511,37 @@
 - Requires local installation
 - Uses local compute resources</p>
 <hr />
-<h3 id="openai-recommended-for-production">OpenAI (Recommended for Production)<a class="headerlink" href="#openai-recommended-for-production" title="Permanent link">&para;</a></h3>
-<p>Uses OpenAI's embedding API.</p>
-<p><strong>Configuration:</strong></p>
-<div class="language-bash highlight"><pre><span></span><code><span id="__span-8-1"><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a><span class="nb">export</span><span class="w"> </span><span class="nv">OPENAI_API_KEY</span><span class="o">=</span><span class="s2">"sk-..."</span>
-</span></code></pre></div>
-<div class="language-ruby highlight"><pre><span></span><code><span id="__span-9-1"><a id="__codelineno-9-1" name="__codelineno-9-1" href="#__codelineno-9-1"></a><span class="no">HTM</span><span class="o">.</span><span class="n">configure</span><span class="w"> </span><span class="k">do</span><span class="w"> </span><span class="o">|</span><span class="n">config</span><span class="o">|</span>
-</span><span id="__span-9-2"><a id="__codelineno-9-2" name="__codelineno-9-2" href="#__codelineno-9-2"></a><span class="w">  </span><span class="n">config</span><span class="o">.</span><span class="n">embedding</span><span class="o">.</span><span class="n">provider</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="ss">:openai</span>
-</span><span id="__span-9-3"><a id="__codelineno-9-3" name="__codelineno-9-3" href="#__codelineno-9-3"></a><span class="w">  </span><span class="n">config</span><span class="o">.</span><span class="n">embedding</span><span class="o">.</span><span class="n">model</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s1">'text-embedding-3-small'</span>
-</span><span id="__span-9-4"><a id="__codelineno-9-4" name="__codelineno-9-4" href="#__codelineno-9-4"></a><span class="k">end</span>
-</span></code></pre></div>
-<p><strong>Models:</strong></p>
+<h3 id="openai">OpenAI<a class="headerlink" href="#openai" title="Permanent link">&para;</a></h3>
+<p>OpenAI's embedding models cannot be used for HTM embeddings:</p>
 <table>
 <thead>
 <tr>
 <th>Model</th>
 <th>Dimensions</th>
-<th>Speed</th>
-<th>Cost</th>
+<th>Result</th>
 </tr>
 </thead>
 <tbody>
 <tr>
 <td><code>text-embedding-3-small</code></td>
 <td>1536</td>
-<td>Fast</td>
-<td>$0.0001/1K tokens</td>
+<td>Rejected: more than 1,000 non-zero values</td>
 </tr>
 <tr>
 <td><code>text-embedding-3-large</code></td>
 <td>3072</td>
-<td>Fast</td>
-<td>$0.00013/1K tokens</td>
+<td>Truncated to <code>max_dimension</code> (2000), then rejected for the same reason</td>
 </tr>
 </tbody>
 </table>
-<p><strong>Advantages:</strong>
-- High quality embeddings
-- No local installation required
-- Managed service</p>
-<p><strong>Disadvantages:</strong>
-- API costs
-- Requires internet connection
-- Data sent to cloud</p>
+<p><code>generate</code> raises <code>HTM::EmbeddingError</code> for them, and <code>GenerateEmbeddingJob</code> leaves the node without an embedding. HTM does not ask the provider for shortened embeddings. OpenAI chat models still work for tag and proposition extraction:</p>
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-8-1"><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a><span class="nb">export</span><span class="w"> </span><span class="nv">OPENAI_API_KEY</span><span class="o">=</span><span class="s2">"sk-..."</span>
+</span></code></pre></div>
+<div class="language-ruby highlight"><pre><span></span><code><span id="__span-9-1"><a id="__codelineno-9-1" name="__codelineno-9-1" href="#__codelineno-9-1"></a><span class="no">HTM</span><span class="o">.</span><span class="n">configure</span><span class="w"> </span><span class="k">do</span><span class="w"> </span><span class="o">|</span><span class="n">config</span><span class="o">|</span>
+</span><span id="__span-9-2"><a id="__codelineno-9-2" name="__codelineno-9-2" href="#__codelineno-9-2"></a><span class="w">  </span><span class="n">config</span><span class="o">.</span><span class="n">tag</span><span class="o">.</span><span class="n">provider</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="ss">:openai</span>
+</span><span id="__span-9-3"><a id="__codelineno-9-3" name="__codelineno-9-3" href="#__codelineno-9-3"></a><span class="w">  </span><span class="n">config</span><span class="o">.</span><span class="n">tag</span><span class="o">.</span><span class="n">model</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s1">'gpt-4o-mini'</span>
+</span><span id="__span-9-4"><a id="__codelineno-9-4" name="__codelineno-9-4" href="#__codelineno-9-4"></a><span class="k">end</span>
+</span></code></pre></div>
 <hr />
 <h3 id="other-providers">Other Providers<a class="headerlink" href="#other-providers" title="Permanent link">&para;</a></h3>
 <p><strong>Gemini:</strong>
@@ -8562,6 +8552,7 @@
 </span><span id="__span-11-3"><a id="__codelineno-11-3" name="__codelineno-11-3" href="#__codelineno-11-3"></a><span class="w">  </span><span class="n">config</span><span class="o">.</span><span class="n">embedding</span><span class="o">.</span><span class="n">model</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s1">'text-embedding-004'</span>
 </span><span id="__span-11-4"><a id="__codelineno-11-4" name="__codelineno-11-4" href="#__codelineno-11-4"></a><span class="k">end</span>
 </span></code></pre></div></p>
+<p>Use a model with at most 1,000 dimensions with any provider.</p>
 <p><strong>Azure OpenAI:</strong>
 <div class="language-bash highlight"><pre><span></span><code><span id="__span-12-1"><a id="__codelineno-12-1" name="__codelineno-12-1" href="#__codelineno-12-1"></a><span class="nb">export</span><span class="w"> </span><span class="nv">AZURE_OPENAI_API_KEY</span><span class="o">=</span><span class="s2">"..."</span>
 </span><span id="__span-12-2"><a id="__codelineno-12-2" name="__codelineno-12-2" href="#__codelineno-12-2"></a><span class="nb">export</span><span class="w"> </span><span class="nv">AZURE_OPENAI_ENDPOINT</span><span class="o">=</span><span class="s2">"https://your-resource.openai.azure.com"</span>
@@ -8620,13 +8611,6 @@
 <td>Free</td>
 </tr>
 <tr>
-<td>OpenAI</td>
-<td>text-embedding-3-small</td>
-<td>40ms</td>
-<td>80ms</td>
-<td>$0.10</td>
-</tr>
-<tr>
 <td>Gemini</td>
 <td>text-embedding-004</td>
 <td>50ms</td>
@@ -8645,11 +8629,11 @@
 <div class="language-ruby highlight"><pre><span></span><code><span id="__span-18-1"><a id="__codelineno-18-1" name="__codelineno-18-1" href="#__codelineno-18-1"></a><span class="c1"># Local - LM Studio (default, recommended for development)</span>
 </span><span id="__span-18-2"><a id="__codelineno-18-2" name="__codelineno-18-2" href="#__codelineno-18-2"></a><span class="no">HTM</span><span class="o">.</span><span class="n">configure</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="o">|</span><span class="n">c</span><span class="o">|</span><span class="w"> </span><span class="n">c</span><span class="o">.</span><span class="n">embedding</span><span class="o">.</span><span class="n">model</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s1">'text-embedding-nomic-embed-text-v1.5'</span><span class="w"> </span><span class="p">}</span>
 </span><span id="__span-18-3"><a id="__codelineno-18-3" name="__codelineno-18-3" href="#__codelineno-18-3"></a>
-</span><span id="__span-18-4"><a id="__codelineno-18-4" name="__codelineno-18-4" href="#__codelineno-18-4"></a><span class="c1"># High quality - OpenAI (recommended for production)</span>
+</span><span id="__span-18-4"><a id="__codelineno-18-4" name="__codelineno-18-4" href="#__codelineno-18-4"></a><span class="c1"># Hosted - Gemini (768 dimensions)</span>
 </span><span id="__span-18-5"><a id="__codelineno-18-5" name="__codelineno-18-5" href="#__codelineno-18-5"></a><span class="no">HTM</span><span class="o">.</span><span class="n">configure</span><span class="w"> </span><span class="k">do</span><span class="w"> </span><span class="o">|</span><span class="n">c</span><span class="o">|</span>
-</span><span id="__span-18-6"><a id="__codelineno-18-6" name="__codelineno-18-6" href="#__codelineno-18-6"></a><span class="w">  </span><span class="n">c</span><span class="o">.</span><span class="n">embedding</span><span class="o">.</span><span class="n">provider</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="ss">:openai</span>
-</span><span id="__span-18-7"><a id="__codelineno-18-7" name="__codelineno-18-7" href="#__codelineno-18-7"></a><span class="w">  </span><span class="n">c</span><span class="o">.</span><span class="n">embedding</span><span class="o">.</span><span class="n">model</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s1">'text-embedding-3-small'</span>
-</span><span id="__span-18-8"><a id="__codelineno-18-8" name="__codelineno-18-8" href="#__codelineno-18-8"></a><span class="w">  </span><span class="n">c</span><span class="o">.</span><span class="n">embedding</span><span class="o">.</span><span class="n">dimensions</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">1536</span>
+</span><span id="__span-18-6"><a id="__codelineno-18-6" name="__codelineno-18-6" href="#__codelineno-18-6"></a><span class="w">  </span><span class="n">c</span><span class="o">.</span><span class="n">embedding</span><span class="o">.</span><span class="n">provider</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="ss">:gemini</span>
+</span><span id="__span-18-7"><a id="__codelineno-18-7" name="__codelineno-18-7" href="#__codelineno-18-7"></a><span class="w">  </span><span class="n">c</span><span class="o">.</span><span class="n">embedding</span><span class="o">.</span><span class="n">model</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s1">'text-embedding-004'</span>
+</span><span id="__span-18-8"><a id="__codelineno-18-8" name="__codelineno-18-8" href="#__codelineno-18-8"></a><span class="w">  </span><span class="n">c</span><span class="o">.</span><span class="n">embedding</span><span class="o">.</span><span class="n">dimensions</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">768</span>
 </span><span id="__span-18-9"><a id="__codelineno-18-9" name="__codelineno-18-9" href="#__codelineno-18-9"></a><span class="k">end</span>
 </span></code></pre></div>
 <hr />
@@ -8681,7 +8665,7 @@
 </span><span id="__span-19-5"><a id="__codelineno-19-5" name="__codelineno-19-5" href="#__codelineno-19-5"></a><span class="p">)</span>
 </span><span id="__span-19-6"><a id="__codelineno-19-6" name="__codelineno-19-6" href="#__codelineno-19-6"></a>
 </span><span id="__span-19-7"><a id="__codelineno-19-7" name="__codelineno-19-7" href="#__codelineno-19-7"></a><span class="c1"># Internally:</span>
-</span><span id="__span-19-8"><a id="__codelineno-19-8" name="__codelineno-19-8" href="#__codelineno-19-8"></a><span class="c1"># 1. EmbeddingService.generate("database performance")</span>
+</span><span id="__span-19-8"><a id="__codelineno-19-8" name="__codelineno-19-8" href="#__codelineno-19-8"></a><span class="c1"># 1. HTM.embed("database performance") -&gt; EmbeddingService.generate</span>
 </span><span id="__span-19-9"><a id="__codelineno-19-9" name="__codelineno-19-9" href="#__codelineno-19-9"></a><span class="c1"># 2. SQL vector search using the embedding</span>
 </span><span id="__span-19-10"><a id="__codelineno-19-10" name="__codelineno-19-10" href="#__codelineno-19-10"></a><span class="c1"># 3. Return similar nodes</span>
 </span></code></pre></div>
@@ -8703,11 +8687,11 @@
 </span><span id="__span-21-4"><a id="__codelineno-21-4" name="__codelineno-21-4" href="#__codelineno-21-4"></a><span class="w">  </span><span class="n">config</span><span class="o">.</span><span class="n">embedding</span><span class="o">.</span><span class="n">model</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s1">'text-embedding-nomic-embed-text-v1.5'</span>
 </span><span id="__span-21-5"><a id="__codelineno-21-5" name="__codelineno-21-5" href="#__codelineno-21-5"></a><span class="k">end</span>
 </span><span id="__span-21-6"><a id="__codelineno-21-6" name="__codelineno-21-6" href="#__codelineno-21-6"></a>
-</span><span id="__span-21-7"><a id="__codelineno-21-7" name="__codelineno-21-7" href="#__codelineno-21-7"></a><span class="c1"># Production (OpenAI)</span>
+</span><span id="__span-21-7"><a id="__codelineno-21-7" name="__codelineno-21-7" href="#__codelineno-21-7"></a><span class="c1"># Hosted (Gemini)</span>
 </span><span id="__span-21-8"><a id="__codelineno-21-8" name="__codelineno-21-8" href="#__codelineno-21-8"></a><span class="no">HTM</span><span class="o">.</span><span class="n">configure</span><span class="w"> </span><span class="k">do</span><span class="w"> </span><span class="o">|</span><span class="n">config</span><span class="o">|</span>
-</span><span id="__span-21-9"><a id="__codelineno-21-9" name="__codelineno-21-9" href="#__codelineno-21-9"></a><span class="w">  </span><span class="n">config</span><span class="o">.</span><span class="n">embedding</span><span class="o">.</span><span class="n">provider</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="ss">:openai</span>
-</span><span id="__span-21-10"><a id="__codelineno-21-10" name="__codelineno-21-10" href="#__codelineno-21-10"></a><span class="w">  </span><span class="n">config</span><span class="o">.</span><span class="n">embedding</span><span class="o">.</span><span class="n">model</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s1">'text-embedding-3-small'</span>
-</span><span id="__span-21-11"><a id="__codelineno-21-11" name="__codelineno-21-11" href="#__codelineno-21-11"></a><span class="w">  </span><span class="n">config</span><span class="o">.</span><span class="n">embedding</span><span class="o">.</span><span class="n">dimensions</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">1536</span>
+</span><span id="__span-21-9"><a id="__codelineno-21-9" name="__codelineno-21-9" href="#__codelineno-21-9"></a><span class="w">  </span><span class="n">config</span><span class="o">.</span><span class="n">embedding</span><span class="o">.</span><span class="n">provider</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="ss">:gemini</span>
+</span><span id="__span-21-10"><a id="__codelineno-21-10" name="__codelineno-21-10" href="#__codelineno-21-10"></a><span class="w">  </span><span class="n">config</span><span class="o">.</span><span class="n">embedding</span><span class="o">.</span><span class="n">model</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s1">'text-embedding-004'</span>
+</span><span id="__span-21-11"><a id="__codelineno-21-11" name="__codelineno-21-11" href="#__codelineno-21-11"></a><span class="w">  </span><span class="n">config</span><span class="o">.</span><span class="n">embedding</span><span class="o">.</span><span class="n">dimensions</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">768</span>
 </span><span id="__span-21-12"><a id="__codelineno-21-12" name="__codelineno-21-12" href="#__codelineno-21-12"></a><span class="k">end</span>
 </span><span id="__span-21-13"><a id="__codelineno-21-13" name="__codelineno-21-13" href="#__codelineno-21-13"></a>
 </span><span id="__span-21-14"><a id="__codelineno-21-14" name="__codelineno-21-14" href="#__codelineno-21-14"></a><span class="c1"># Same interface regardless of provider</span>
@@ -8726,7 +8710,6 @@
 <li><a href="../../architecture/adrs/003-ollama-embeddings/">ADR-003: Default Embedding Provider</a> - Original (historical) decision for defaults</li>
 <li><a href="https://rubyllm.com/">RubyLLM Documentation</a> - Multi-provider LLM interface</li>
 <li><a href="https://lmstudio.ai/docs">LM Studio Documentation</a> - Local LLM provider</li>
-<li><a href="https://platform.openai.com/docs/guides/embeddings">OpenAI Embeddings</a> - Cloud embeddings</li>
 </ul>
 
 

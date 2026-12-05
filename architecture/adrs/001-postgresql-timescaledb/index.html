@@ -8198,10 +8198,14 @@
 
 
 <h1 id="adr-001-postgresql-with-timescaledb-for-storage">ADR-001: PostgreSQL with TimescaleDB for Storage<a class="headerlink" href="#adr-001-postgresql-with-timescaledb-for-storage" title="Permanent link">&para;</a></h1>
-<p><strong>Status</strong>: Accepted</p>
+<p><strong>Status</strong>: Accepted (amended: TimescaleDB is not used)</p>
 <p><strong>Date</strong>: 2025-10-25</p>
 <p><strong>Decision Makers</strong>: Dewayne VanHoozer, Claude (Anthropic)</p>
 <hr />
+<div class="admonition warning">
+<p class="admonition-title">Implementation has moved on (0.1.0, December 2026)</p>
+<p>PostgreSQL remains the storage backend, but <strong>TimescaleDB is not used</strong>: HTM runs on plain PostgreSQL 17 with the pgvector and pg_trgm extensions. Database access is through <strong>Sequel</strong> (<code>HTM::SequelConfig</code>, Sequel migrations in <code>db/migrate/</code>), not hand-written <code>PG</code> calls or ActiveRecord. Embeddings are stored as <strong><code>sparsevec(2000)</code></strong> (no padding; at most 1,000 non-zero values for the HNSW index), not <code>vector(1536)</code>, and the <code>nodes</code> table has <code>content</code> rather than <code>key</code>/<code>value</code>. The schema and SQL below are historical; see <code>db/schema.sql</code>.</p>
+</div>
 <h2 id="quick-summary">Quick Summary<a class="headerlink" href="#quick-summary" title="Permanent link">&para;</a></h2>
 <p>HTM uses <strong>PostgreSQL with TimescaleDB</strong> as its primary storage backend, providing time-series optimization, vector embeddings (pgvector), full-text search, and ACID compliance in a single, production-proven database system.</p>
 <p><strong>Why</strong>: Consolidates time-series data, vector search, and full-text capabilities in one system rather than maintaining multiple specialized databases.</p>

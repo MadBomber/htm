@@ -8332,13 +8332,13 @@
 
 
 <h1 id="adr-003-default-embedding-provider-selection">ADR-003: Default Embedding Provider Selection<a class="headerlink" href="#adr-003-default-embedding-provider-selection" title="Permanent link">&para;</a></h1>
-<p><strong>Status</strong>: Accepted (Updated for Multi-Provider Support)</p>
+<p><strong>Status</strong>: Superseded (LM Studio replaced Ollama as the default provider in 0.1.0)</p>
 <p><strong>Date</strong>: 2025-10-25 (Updated: 2025-12-21)</p>
 <p><strong>Decision Makers</strong>: Dewayne VanHoozer, Claude (Anthropic)</p>
 <hr />
-<div class="admonition success">
-<p class="admonition-title">Architecture Status</p>
-<p>HTM uses RubyLLM for embedding generation, supporting multiple providers. <strong>Ollama is the default</strong> for local development, but users can configure any supported provider (OpenAI, Anthropic, Gemini, Azure, Bedrock, DeepSeek) based on their requirements.</p>
+<div class="admonition warning">
+<p class="admonition-title">Superseded (0.1.0, December 2026)</p>
+<p><strong>Ollama is no longer supported.</strong> LM Studio (<code>:lms</code>, from the <code>ruby_llm-providers-lms</code> gem, served at <code>http://localhost:1234/v1</code>) replaced it as the default provider. The default embedding model is <code>text-embedding-nomic-embed-text-v1.5</code> (768 dimensions) and the default tag and proposition model is <code>google/gemma-3-4b</code>, through RubyLLM 2.2.3. The local-first, multi-provider reasoning below still applies; the Ollama specifics are historical. Embeddings are stored as <code>sparsevec(2000)</code>, so models with more than 1,000 dimensions (such as OpenAI's <code>text-embedding-3-small</code>) are rejected.</p>
 </div>
 <h2 id="quick-summary">Quick Summary<a class="headerlink" href="#quick-summary" title="Permanent link">&para;</a></h2>
 <p>HTM uses <strong>Ollama with the nomic-embed-text model</strong> as the <strong>default</strong> embedding provider for local development, prioritizing local-first, privacy-preserving operation with zero API costs. However, <strong>HTM fully supports multiple providers</strong> through RubyLLM, allowing users to choose OpenAI, Gemini, Azure, Bedrock, or other providers for production deployments.</p>

@@ -7444,6 +7444,34 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
+  <a href="#constants" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Constants
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Constants">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#defaults" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        DEFAULTS
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#attributes" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -7616,10 +7644,10 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
-  <a href="#buildtopic-timeframe-nil-limit-20-strategy-fulltext-with_relevance-false-query_tags-raw-false-metadata-time_axis-event-as_of-nil-include_history-false-status-nil-min_confidence-nil" class="md-nav__link">
+  <a href="#buildtopic-options" class="md-nav__link">
     <span class="md-ellipsis">
       
-        build(topic, timeframe: nil, limit: 20, strategy: :fulltext, with_relevance: false, query_tags: [], raw: false, metadata: {}, time_axis: :event, as_of: nil, include_history: false, status: nil, min_confidence: nil)
+        build(topic, **options)
       
     </span>
   </a>
@@ -7818,6 +7846,9 @@
 </table>
 <p>The topic and keyword arguments HTM#recall was given. Knows which
 LongTermMemory search to run and with what.</p>
+<h2 id="constants">Constants<a class="headerlink" href="#constants" title="Permanent link">&para;</a></h2>
+<h3 id="defaults"><code>DEFAULTS</code> <a id="constant-DEFAULTS"></a> <a id="DEFAULTS-constant"></a><a class="headerlink" href="#defaults" title="Permanent link">&para;</a></h3>
+<p>HTM#recall's options and their defaults</p>
 <h2 id="attributes">Attributes<a class="headerlink" href="#attributes" title="Permanent link">&para;</a></h2>
 <h3 id="as_of-r"><code>as_of</code> [R] <a id="attribute-i-as_of"></a> <a id="as_of-instance_method"></a><a class="headerlink" href="#as_of-r" title="Permanent link">&para;</a></h3>
 <p>Returns the value of attribute as_of
@@ -7859,10 +7890,10 @@ LongTermMemory search to run and with what.</p>
 <p>Returns the value of attribute with_relevance
 - <strong><code>@return</code></strong> [Object] the current value of with_relevance</p>
 <h2 id="public-class-methods">Public Class Methods<a class="headerlink" href="#public-class-methods" title="Permanent link">&para;</a></h2>
-<h3 id="buildtopic-timeframe-nil-limit-20-strategy-fulltext-with_relevance-false-query_tags-raw-false-metadata-time_axis-event-as_of-nil-include_history-false-status-nil-min_confidence-nil"><code>build(topic, timeframe: nil, limit: 20, strategy: :fulltext, with_relevance: false, query_tags: [], raw: false, metadata: {}, time_axis: :event, as_of: nil, include_history: false, status: nil, min_confidence: nil)</code> <a id="method-c-build"></a> <a id="build-class_method"></a><a class="headerlink" href="#buildtopic-timeframe-nil-limit-20-strategy-fulltext-with_relevance-false-query_tags-raw-false-metadata-time_axis-event-as_of-nil-include_history-false-status-nil-min_confidence-nil" title="Permanent link">&para;</a></h3>
+<h3 id="buildtopic-options"><code>build(topic, **options)</code> <a id="method-c-build"></a> <a id="build-class_method"></a><a class="headerlink" href="#buildtopic-options" title="Permanent link">&para;</a></h3>
 <ul>
 <li><strong><code>@param</code></strong> <code>topic</code> [String] Topic to search for</li>
-<li><strong><code>@param</code></strong> <code>options</code> [Hash] Keyword options given to HTM#recall</li>
+<li><strong><code>@param</code></strong> <code>options</code> [Hash] Keyword options given to HTM#recall (see DEFAULTS)</li>
 <li><strong><code>@raise</code></strong> [ValidationError] for an invalid option value</li>
 <li><strong><code>@raise</code></strong> [ArgumentError] for an unknown option</li>
 <li><strong><code>@return</code></strong> [RecallQuery]</li>

@@ -8996,10 +8996,14 @@
 
 
 <h1 id="adr-009-never-forget-philosophy-with-explicit-deletion">ADR-009: Never-Forget Philosophy with Explicit Deletion<a class="headerlink" href="#adr-009-never-forget-philosophy-with-explicit-deletion" title="Permanent link">&para;</a></h1>
-<p><strong>Status</strong>: Accepted</p>
+<p><strong>Status</strong>: Accepted (amended: forget is a soft delete by default)</p>
 <p><strong>Date</strong>: 2025-10-25</p>
 <p><strong>Decision Makers</strong>: Dewayne VanHoozer, Claude (Anthropic)</p>
 <hr />
+<div class="admonition warning">
+<p class="admonition-title">Implementation has moved on (0.1.0, December 2026)</p>
+<p><code>htm.forget(node_id)</code> is now a <strong>soft delete</strong> (sets <code>deleted_at</code>), undone by <code>htm.restore(node_id)</code>. Permanent deletion requires <code>htm.forget(node_id, soft: false, confirm: :confirmed)</code>; <code>purge_deleted(older_than:, confirm: :confirmed)</code> removes old soft-deleted nodes. There is no <code>operations_log</code> table; superseded, merged and archived states are kept as <code>node_links</code> history (ADR-018). Eviction still never deletes.</p>
+</div>
 <h2 id="quick-summary">Quick Summary<a class="headerlink" href="#quick-summary" title="Permanent link">&para;</a></h2>
 <p>HTM implements a <strong>never-forget philosophy</strong> where memories are never automatically deleted. Eviction only moves memories from working to long-term storage. Deletion requires explicit confirmation (<code>:confirmed</code> symbol) and is permanently logged for audit trails.</p>
 <p><strong>Why</strong>: LLMs need persistent, never-forgetting memory for long-term context. Automatic deletion causes surprise, debugging difficulties, and lost knowledge.</p>

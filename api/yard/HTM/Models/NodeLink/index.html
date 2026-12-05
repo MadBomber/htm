@@ -7517,10 +7517,21 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
-  <a href="#linkfrom-to-kind-reason-nil-transition-nil-robot_id-nil-process-nil-prior_status-nil" class="md-nav__link">
+  <a href="#linkfrom-to-kind-details" class="md-nav__link">
     <span class="md-ellipsis">
       
-        link(from:, to:, kind:, reason: nil, transition: nil, robot_id: nil, process: nil, prior_status: nil)
+        link(from:, to:, kind:, **details)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#link_valuesreason-nil-transition-nil-robot_id-nil-process-nil-prior_status-nil" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        link_values(reason: nil, transition: nil, robot_id: nil, process: nil, prior_status: nil)
       
     </span>
   </a>
@@ -7674,19 +7685,24 @@ PROCESSES).</p>
 <h3 id="transitions"><code>TRANSITIONS</code> <a id="constant-TRANSITIONS"></a> <a id="TRANSITIONS-constant"></a><a class="headerlink" href="#transitions" title="Permanent link">&para;</a></h3>
 <p>Not documented.</p>
 <h2 id="public-class-methods">Public Class Methods<a class="headerlink" href="#public-class-methods" title="Permanent link">&para;</a></h2>
-<h3 id="linkfrom-to-kind-reason-nil-transition-nil-robot_id-nil-process-nil-prior_status-nil"><code>link(from:, to:, kind:, reason: nil, transition: nil, robot_id: nil, process: nil, prior_status: nil)</code> <a id="method-c-link"></a> <a id="link-class_method"></a><a class="headerlink" href="#linkfrom-to-kind-reason-nil-transition-nil-robot_id-nil-process-nil-prior_status-nil" title="Permanent link">&para;</a></h3>
+<h3 id="linkfrom-to-kind-details"><code>link(from:, to:, kind:, **details)</code> <a id="method-c-link"></a> <a id="link-class_method"></a><a class="headerlink" href="#linkfrom-to-kind-details" title="Permanent link">&para;</a></h3>
 <p>Records a link, or updates the reason, transition, robot, process and prior
 status of the one already there
 - <strong><code>@param</code></strong> <code>from</code> [Integer] node id the link starts at
 - <strong><code>@param</code></strong> <code>to</code> [Integer] node id it points to
 - <strong><code>@param</code></strong> <code>kind</code> [String, Symbol] one of KINDS
-- <strong><code>@param</code></strong> <code>reason</code> [String, nil] why the change was made
+- <strong><code>@param</code></strong> <code>details</code> [Hash] reason:, transition:, robot_id:, process:, prior_status: (see .link_values)
+- <strong><code>@raise</code></strong> [ArgumentError] for an unknown kind, transition, process or detail, or a self-link
+- <strong><code>@return</code></strong> [NodeLink]</p>
+<h3 id="link_valuesreason-nil-transition-nil-robot_id-nil-process-nil-prior_status-nil"><code>link_values(reason: nil, transition: nil, robot_id: nil, process: nil, prior_status: nil)</code> <a id="method-c-link_values"></a> <a id="link_values-class_method"></a><a class="headerlink" href="#link_valuesreason-nil-transition-nil-robot_id-nil-process-nil-prior_status-nil" title="Permanent link">&para;</a></h3>
+<p>The column values .link records besides the link's ends
+- <strong><code>@param</code></strong> <code>reason</code> [String, nil] why the change was made (blank becomes nil)
 - <strong><code>@param</code></strong> <code>transition</code> [String, Symbol, nil] removed, restored or changed (supersedes only)
 - <strong><code>@param</code></strong> <code>robot_id</code> [Integer, nil] robot recording the link
 - <strong><code>@param</code></strong> <code>process</code> [String, Symbol, nil] what made the link (one of PROCESSES)
 - <strong><code>@param</code></strong> <code>prior_status</code> [String, nil] for confirms: the node's status before
-- <strong><code>@raise</code></strong> [ArgumentError] for an unknown kind, transition or process, or a self-link
-- <strong><code>@return</code></strong> [NodeLink]</p>
+- <strong><code>@raise</code></strong> [ArgumentError] for an unknown keyword
+- <strong><code>@return</code></strong> [Hash] { reason:, transition:, robot_id:, process:, prior_status: }</p>
 <h2 id="public-instance-methods">Public Instance Methods<a class="headerlink" href="#public-instance-methods" title="Permanent link">&para;</a></h2>
 <h3 id="newer_id"><code>newer_id()</code> <a id="method-i-newer_id"></a> <a id="newer_id-instance_method"></a><a class="headerlink" href="#newer_id" title="Permanent link">&para;</a></h3>
 <p>The node that holds the newer state: from for supersedes, to for merged_into

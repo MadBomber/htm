@@ -3699,6 +3699,17 @@
   
 </li>
         
+          <li class="md-nav__item">
+  <a href="#id" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        ID
+      
+    </span>
+  </a>
+  
+</li>
+        
       </ul>
     </nav>
   
@@ -3715,6 +3726,17 @@
   
     <nav class="md-nav" aria-label="Public Class Methods">
       <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#create_propositiontext-source-robot_id" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        create_proposition(text, source:, robot_id:)
+      
+    </span>
+  </a>
+  
+</li>
         
           <li class="md-nav__item">
   <a href="#find_by_contentcontent" class="md-nav__link">
@@ -7823,6 +7845,17 @@
   
 </li>
         
+          <li class="md-nav__item">
+  <a href="#id" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        ID
+      
+    </span>
+  </a>
+  
+</li>
+        
       </ul>
     </nav>
   
@@ -7839,6 +7872,17 @@
   
     <nav class="md-nav" aria-label="Public Class Methods">
       <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#create_propositiontext-source-robot_id" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        create_proposition(text, source:, robot_id:)
+      
+    </span>
+  </a>
+  
+</li>
         
           <li class="md-nav__item">
   <a href="#find_by_contentcontent" class="md-nav__link">
@@ -8222,7 +8266,18 @@ multiple robots through the robot_nodes join table.</p>
 <h2 id="constants">Constants<a class="headerlink" href="#constants" title="Permanent link">&para;</a></h2>
 <h3 id="distance_operators"><code>DISTANCE_OPERATORS</code> <a id="constant-DISTANCE_OPERATORS"></a> <a id="DISTANCE_OPERATORS-constant"></a><a class="headerlink" href="#distance_operators" title="Permanent link">&para;</a></h3>
 <p>pgvector distance operators by metric name; anything else is cosine (&lt;=&gt;)</p>
+<h3 id="id"><code>ID</code> <a id="constant-ID"></a> <a id="ID-constant"></a><a class="headerlink" href="#id" title="Permanent link">&para;</a></h3>
+<p>nodes.id, qualified so it stays unambiguous in joins</p>
 <h2 id="public-class-methods">Public Class Methods<a class="headerlink" href="#public-class-methods" title="Permanent link">&para;</a></h2>
+<h3 id="create_propositiontext-source-robot_id"><code>create_proposition(text, source:, robot_id:)</code> <a id="method-c-create_proposition"></a> <a id="create_proposition-class_method"></a><a class="headerlink" href="#create_propositiontext-source-robot_id" title="Permanent link">&para;</a></h3>
+<p>Stores <code>text</code> as a proposition extracted from <code>source</code>: an extracted node that
+takes the source's event time (unless the text states its own), rests
+derived_from on the source and is linked to robot <code>robot_id</code>. Embedding and
+tags are left to the caller.
+- <strong><code>@param</code></strong> <code>text</code> [String] the proposition
+- <strong><code>@param</code></strong> <code>source</code> [Node] the node it was extracted from
+- <strong><code>@param</code></strong> <code>robot_id</code> [Integer] the robot it is linked to
+- <strong><code>@return</code></strong> [Node] the new proposition node</p>
 <h3 id="find_by_contentcontent"><code>find_by_content(content)</code> <a id="method-c-find_by_content"></a> <a id="find_by_content-class_method"></a><a class="headerlink" href="#find_by_contentcontent" title="Permanent link">&para;</a></h3>
 <p>Find a node by content hash, or return nil
 - <strong><code>@param</code></strong> <code>content</code> [String] The content to search for

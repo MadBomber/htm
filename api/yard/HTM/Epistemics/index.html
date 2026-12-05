@@ -7583,6 +7583,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#earlier_thannodes-time" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        earlier_than(nodes, time)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#evidenceids" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -7605,10 +7616,32 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#known_asids" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        known_as(ids)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#labelnode-evidence_ids-file_path-nil" class="md-nav__link">
     <span class="md-ellipsis">
       
         label(node, evidence_ids = [], file_path = nil)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#label_datenode" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        label_date(node)
       
     </span>
   </a>
@@ -7682,10 +7715,10 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#weakera-b" class="md-nav__link">
+  <a href="#weakerstatus-other" class="md-nav__link">
     <span class="md-ellipsis">
       
-        weaker?(a, b)
+        weaker?(status, other)
       
     </span>
   </a>
@@ -7815,6 +7848,10 @@ confirms link from each evidence node that keeps the prior status
 <li><strong><code>@return</code></strong> [Boolean] true when the node is direct evidence: asserted or
 extracted, with an event time that was not guessed from its text</li>
 </ul>
+<h3 id="earlier_thannodes-time"><code>earlier_than(nodes, time)</code> <a id="method-c-earlier_than"></a> <a id="earlier_than-class_method"></a><a class="headerlink" href="#earlier_thannodes-time" title="Permanent link">&para;</a></h3>
+<ul>
+<li><strong><code>@return</code></strong> [Array] the +nodes+ that happened before +time+ (all of them when time is nil)</li>
+</ul>
 <h3 id="evidenceids"><code>evidence(ids)</code> <a id="method-c-evidence"></a> <a id="evidence-class_method"></a><a class="headerlink" href="#evidenceids" title="Permanent link">&para;</a></h3>
 <p>The nodes each of <code>ids</code> rests on (derived_from links), lowest id first
 - <strong><code>@param</code></strong> <code>ids</code> [Array<Integer>]
@@ -7828,6 +7865,10 @@ evidence points earlier than the earliest direct one.
 - <strong><code>@return</code></strong> [Hash] { established:, earliest_direct:, earlier_indirect:, earliest_known:, matches: }
 where earliest_direct is an entry (or nil), earlier_indirect a list of
 entries, earliest_known the earliest event time among all matches</p>
+<h3 id="known_asids"><code>known_as(ids)</code> <a id="method-c-known_as"></a> <a id="known_as-class_method"></a><a class="headerlink" href="#known_asids" title="Permanent link">&para;</a></h3>
+<ul>
+<li><strong><code>@return</code></strong> [Hash{Integer =&gt; Array}] [epistemic_status, confidence] of each of +ids+</li>
+</ul>
 <h3 id="labelnode-evidence_ids-file_path-nil"><code>label(node, evidence_ids = [], file_path = nil)</code> <a id="method-c-label"></a> <a id="label-class_method"></a><a class="headerlink" href="#labelnode-evidence_ids-file_path-nil" title="Permanent link">&para;</a></h3>
 <ul>
 <li><strong><code>@param</code></strong> <code>node</code> [HTM::Models::Node]</li>
@@ -7835,6 +7876,8 @@ entries, earliest_known the earliest event time among all matches</p>
 <li><strong><code>@param</code></strong> <code>file_path</code> [String, nil] the file a chunk came from</li>
 <li><strong><code>@return</code></strong> [String]</li>
 </ul>
+<h3 id="label_datenode"><code>label_date(node)</code> <a id="method-c-label_date"></a> <a id="label_date-class_method"></a><a class="headerlink" href="#label_datenode" title="Permanent link">&para;</a></h3>
+<p>A node's event date, with a tilde when it was read from the content</p>
 <h3 id="labelsids"><code>labels(ids)</code> <a id="method-c-labels"></a> <a id="labels-class_method"></a><a class="headerlink" href="#labelsids" title="Permanent link">&para;</a></h3>
 <p>Context labels for <code>ids</code>, e.g. "[stated 2026-11-21]" or "[inferred from <a class="magiclink magiclink-github magiclink-issue" href="https://github.com/madbomber/htm/issues/88" title="GitHub Issue: madbomber/htm #88">#88</a>,
 2026-11-22, confidence 0.60]". A date read from the content is marked with a
@@ -7869,9 +7912,9 @@ tilde ("~2026-11-22").
 <li><strong><code>@raise</code></strong> [ValidationError] for an unknown status</li>
 <li><strong><code>@return</code></strong> [Array<String>, nil] nil when there is no filter</li>
 </ul>
-<h3 id="weakera-b"><code>weaker?(a, b)</code> <a id="method-c-weaker-3F"></a> <a id="weaker?-class_method"></a><a class="headerlink" href="#weakera-b" title="Permanent link">&para;</a></h3>
+<h3 id="weakerstatus-other"><code>weaker?(status, other)</code> <a id="method-c-weaker-3F"></a> <a id="weaker?-class_method"></a><a class="headerlink" href="#weakerstatus-other" title="Permanent link">&para;</a></h3>
 <ul>
-<li><strong><code>@return</code></strong> [Boolean] true when status +a+ is weaker than +b+ (inferred is weaker than asserted)</li>
+<li><strong><code>@return</code></strong> [Boolean] true when +status+ is weaker than +other+ (inferred is weaker than asserted)</li>
 </ul>
 
 

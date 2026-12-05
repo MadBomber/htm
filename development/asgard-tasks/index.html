@@ -6869,6 +6869,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#shared-tasks-devloki" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Shared tasks (../dev/.loki)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#examples-examplesloki" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -6884,17 +6895,6 @@
     <span class="md-ellipsis">
       
         Documentation (doc.loki)
-      
-    </span>
-  </a>
-  
-</li>
-      
-        <li class="md-nav__item">
-  <a href="#from-rake" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        From Rake
       
     </span>
   </a>
@@ -7592,6 +7592,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#shared-tasks-devloki" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Shared tasks (../dev/.loki)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#examples-examplesloki" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -7607,17 +7618,6 @@
     <span class="md-ellipsis">
       
         Documentation (doc.loki)
-      
-    </span>
-  </a>
-  
-</li>
-      
-        <li class="md-nav__item">
-  <a href="#from-rake" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        From Rake
       
     </span>
   </a>
@@ -7687,7 +7687,7 @@
 <tbody>
 <tr>
 <td><code>test.loki</code></td>
-<td><code>test</code>, <code>test_check</code>, <code>test_verbose</code>, <code>stats</code></td>
+<td><code>test</code>, <code>test_verbose</code>, <code>test_check</code>, <code>test_dbs</code>, <code>stats</code></td>
 </tr>
 <tr>
 <td><code>examples.loki</code></td>
@@ -7736,7 +7736,11 @@
 </tr>
 <tr>
 <td><code>test_check</code></td>
-<td>The suite as a <code>quality</code> gate</td>
+<td>The suite as a <code>quality</code> gate, run in parallel with <code>parallel_tests</code></td>
+</tr>
+<tr>
+<td><code>test_dbs [COUNT]</code></td>
+<td>Create or migrate the worker databases <code>htm2_test</code> .. <code>htmCOUNT_test</code></td>
 </tr>
 <tr>
 <td><code>stats</code></td>
@@ -7746,7 +7750,48 @@
 </table>
 <div class="language-bash highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>asgard<span class="w"> </span><span class="nb">test</span>
 </span><span id="__span-2-2"><a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a>asgard<span class="w"> </span><span class="nb">test</span><span class="w"> </span>test/tag_service_test.rb<span class="w"> </span>-n<span class="w"> </span>/parent/
+</span><span id="__span-2-3"><a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a>asgard<span class="w"> </span>test_dbs
 </span></code></pre></div>
+<p><code>test_check</code> runs one process per worker (<code>PARALLEL_TEST_PROCESSORS</code>, else the CPU count capped at 8). Worker 1 uses <code>htm_test</code>; worker N uses <code>htmN_test</code>, because <code>test/test_helper.rb</code> sets its service name to <code>htmN</code> so the <code>{service}_{environment}</code> naming rule holds. Before each run <code>test_check</code> creates a missing worker database and migrates one whose schema is behind <code>htm_test</code>'s; <code>test_dbs</code> does the same on demand.</p>
+<h2 id="shared-tasks-devloki">Shared tasks (<code>../dev/.loki</code>)<a class="headerlink" href="#shared-tasks-devloki" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>Task</th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>quality</code></td>
+<td>Run every <code>*_check</code> gate in parallel: <code>rubocop_check</code>, <code>reek_check</code> (against <code>.quality/reek_baseline.txt</code>), <code>flay_check</code>, <code>flog_check</code>, <code>scrap_check</code>, <code>typos_check</code>, <code>bundler_audit_check</code>, <code>fasterer_check</code>, <code>erb_lint_check</code>, <code>archspec_check</code>, <code>exhale_check</code>, <code>jscpd_check</code> and <code>test_check</code></td>
+</tr>
+<tr>
+<td><code>rubocop_fix</code> / <code>typos_fix</code></td>
+<td>Auto-correct RuboCop offenses / spelling</td>
+</tr>
+<tr>
+<td><code>reek_baseline</code></td>
+<td>Regenerate <code>.quality/reek_baseline.txt</code></td>
+</tr>
+<tr>
+<td><code>build</code></td>
+<td><code>quality</code>, then build <code>pkg/htm-VERSION.gem</code></td>
+</tr>
+<tr>
+<td><code>install</code></td>
+<td><code>build</code>, then install the gem locally</td>
+</tr>
+<tr>
+<td><code>release</code></td>
+<td>From the release branch only: <code>build</code>, tag, push and <code>gem push</code></td>
+</tr>
+<tr>
+<td><code>console</code></td>
+<td>IRB with the gem loaded</td>
+</tr>
+</tbody>
+</table>
 <h2 id="examples-examplesloki">Examples (<code>examples.loki</code>)<a class="headerlink" href="#examples-examplesloki" title="Permanent link">&para;</a></h2>
 <p>Every examples task uses the <code>htm_examples</code> database.</p>
 <table>
@@ -7820,106 +7865,6 @@
 <tr>
 <td><code>doc all</code></td>
 <td><code>doc db</code>, <code>doc yard</code>, then build and serve the site</td>
-</tr>
-</tbody>
-</table>
-<hr />
-<h2 id="from-rake">From Rake<a class="headerlink" href="#from-rake" title="Permanent link">&para;</a></h2>
-<table>
-<thead>
-<tr>
-<th>Rake</th>
-<th>Now</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td><code>rake htm:db:create</code></td>
-<td><code>htm db create</code></td>
-</tr>
-<tr>
-<td><code>DUMP_SCHEMA=true rake htm:db:setup</code></td>
-<td><code>htm db setup --dump-schema</code></td>
-</tr>
-<tr>
-<td><code>rake htm:db:migrate</code> / <code>status</code> / <code>verify</code> / <code>info</code> / <code>stats</code> / <code>console</code> / <code>seed</code></td>
-<td><code>htm db migrate</code> / <code>status</code> / <code>verify</code> / <code>info</code> / <code>stats</code> / <code>console</code> / <code>seed</code></td>
-</tr>
-<tr>
-<td><code>CONFIRM=yes rake htm:db:drop</code> / <code>reset</code></td>
-<td><code>htm db drop --yes</code> / <code>reset --yes</code></td>
-</tr>
-<tr>
-<td><code>rake htm:db:schema:dump</code> / <code>schema:load</code></td>
-<td><code>htm db schema_dump</code> / <code>schema_load</code></td>
-</tr>
-<tr>
-<td><code>rake htm:db:rebuild:embeddings</code> / <code>rebuild:propositions</code></td>
-<td><code>htm db rebuild_embeddings</code> / <code>rebuild_propositions</code></td>
-</tr>
-<tr>
-<td><code>rake htm:db:purge_all</code></td>
-<td><code>htm db purge_all</code></td>
-</tr>
-<tr>
-<td><code>rake htm:db:tags:cleanup</code></td>
-<td><code>htm tags cleanup</code></td>
-</tr>
-<tr>
-<td><code>rake htm:jobs:&lt;task&gt;</code></td>
-<td><code>htm enrich &lt;task&gt;</code></td>
-</tr>
-<tr>
-<td><code>rake 'htm:tags:tree[database]'</code> (and <code>mermaid</code>, <code>svg</code>, <code>export</code>)</td>
-<td><code>htm tags tree database</code></td>
-</tr>
-<tr>
-<td><code>rake htm:tags:rebuild</code></td>
-<td><code>htm tags rebuild</code></td>
-</tr>
-<tr>
-<td><code>rake 'htm:files:load[x.md]'</code>, <code>FORCE=true ...</code></td>
-<td><code>htm files load x.md</code>, <code>... --force</code></td>
-</tr>
-<tr>
-<td><code>rake 'htm:files:load_dir[dir,**/*.md]'</code></td>
-<td><code>htm files load_dir dir "**/*.md"</code></td>
-</tr>
-<tr>
-<td><code>rake htm:files:&lt;list/info/unload/sync/stats&gt;</code></td>
-<td><code>htm files &lt;list/info/unload/sync/stats&gt;</code></td>
-</tr>
-<tr>
-<td><code>rake htm:doc:db</code> / <code>yard</code> / <code>all</code> / <code>clean</code> / <code>fix_anchors</code></td>
-<td><code>asgard doc db</code> / <code>yard</code> / <code>all</code> / <code>clean</code> / <code>fix_anchors</code></td>
-</tr>
-<tr>
-<td><code>rake htm:doc:build</code> / <code>serve</code></td>
-<td><code>asgard doc build</code> / <code>serve</code> (shared <code>doc</code> group)</td>
-</tr>
-<tr>
-<td><code>rake htm:doc:server[port]</code> / <code>htm:doc:stats</code></td>
-<td><code>asgard doc yard_server PORT</code> / <code>asgard doc yard_stats</code></td>
-</tr>
-<tr>
-<td><code>rake test</code></td>
-<td><code>asgard test</code></td>
-</tr>
-<tr>
-<td><code>rake examples:&lt;task&gt;</code>, <code>rake example</code>, <code>rake timeframe_demo</code></td>
-<td><code>asgard examples &lt;task&gt;</code>, <code>asgard examples</code>, <code>asgard examples timeframe_demo</code></td>
-</tr>
-<tr>
-<td><code>rake stats</code></td>
-<td><code>asgard stats</code></td>
-</tr>
-<tr>
-<td><code>rake rubocop</code> / <code>rubocop_fix</code> / <code>flog_check</code> / <code>quality</code></td>
-<td><code>asgard rubocop_check</code> / <code>rubocop_fix</code> / <code>flog_check</code> / <code>quality</code> (shared)</td>
-</tr>
-<tr>
-<td><code>rake build</code> / <code>install</code> / <code>release</code></td>
-<td><code>asgard build</code> / <code>install</code> / <code>release</code> (shared)</td>
 </tr>
 </tbody>
 </table>

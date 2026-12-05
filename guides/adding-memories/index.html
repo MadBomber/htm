@@ -2805,10 +2805,10 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#job-chain" class="md-nav__link">
+  <a href="#background-jobs" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Job Chain
+        Background Jobs
       
     </span>
   </a>
@@ -8276,10 +8276,10 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#job-chain" class="md-nav__link">
+  <a href="#background-jobs" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Job Chain
+        Background Jobs
       
     </span>
   </a>
@@ -8435,7 +8435,9 @@
 <h2 id="basic-usage">Basic Usage<a class="headerlink" href="#basic-usage" title="Permanent link">&para;</a></h2>
 <p>The primary method for adding memories is <code>remember</code>:</p>
 <div class="language-ruby highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="n">node_id</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">htm</span><span class="o">.</span><span class="n">remember</span><span class="p">(</span><span class="n">content</span><span class="p">,</span><span class="w"> </span><span class="ss">tags</span><span class="p">:</span><span class="w"> </span><span class="o">[]</span><span class="p">,</span><span class="w"> </span><span class="ss">metadata</span><span class="p">:</span><span class="w"> </span><span class="p">{},</span>
-</span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a><span class="w">                       </span><span class="ss">occurred_at</span><span class="p">:</span><span class="w"> </span><span class="kp">nil</span><span class="p">,</span><span class="w"> </span><span class="ss">occurred_until</span><span class="p">:</span><span class="w"> </span><span class="kp">nil</span><span class="p">,</span><span class="w"> </span><span class="ss">valid_from</span><span class="p">:</span><span class="w"> </span><span class="kp">nil</span><span class="p">,</span><span class="w"> </span><span class="ss">valid_until</span><span class="p">:</span><span class="w"> </span><span class="kp">nil</span><span class="p">)</span>
+</span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a><span class="w">                       </span><span class="ss">occurred_at</span><span class="p">:</span><span class="w"> </span><span class="kp">nil</span><span class="p">,</span><span class="w"> </span><span class="ss">occurred_until</span><span class="p">:</span><span class="w"> </span><span class="kp">nil</span><span class="p">,</span><span class="w"> </span><span class="ss">valid_from</span><span class="p">:</span><span class="w"> </span><span class="kp">nil</span><span class="p">,</span><span class="w"> </span><span class="ss">valid_until</span><span class="p">:</span><span class="w"> </span><span class="kp">nil</span><span class="p">,</span>
+</span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a><span class="w">                       </span><span class="ss">supersedes</span><span class="p">:</span><span class="w"> </span><span class="kp">nil</span><span class="p">,</span><span class="w"> </span><span class="ss">reason</span><span class="p">:</span><span class="w"> </span><span class="kp">nil</span><span class="p">,</span><span class="w"> </span><span class="ss">transition</span><span class="p">:</span><span class="w"> </span><span class="kp">nil</span><span class="p">,</span>
+</span><span id="__span-0-4"><a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a><span class="w">                       </span><span class="ss">status</span><span class="p">:</span><span class="w"> </span><span class="ss">:asserted</span><span class="p">,</span><span class="w"> </span><span class="ss">confidence</span><span class="p">:</span><span class="w"> </span><span class="kp">nil</span><span class="p">,</span><span class="w"> </span><span class="ss">evidence</span><span class="p">:</span><span class="w"> </span><span class="kp">nil</span><span class="p">)</span>
 </span></code></pre></div>
 <p><strong>Parameters:</strong></p>
 <table>
@@ -8470,7 +8472,7 @@
 <td><code>occurred_at</code></td>
 <td>Time, Date, String</td>
 <td><code>nil</code></td>
-<td>When it happened. Default: a time the content states ("yesterday", "March 3, 2025"), else now</td>
+<td>When it happened. Default: a time the content states ("yesterday", "March 3, 2025") when <code>event_time.infer</code> is on (the default), else now</td>
 </tr>
 <tr>
 <td><code>occurred_until</code></td>
@@ -8493,7 +8495,7 @@
 <tr>
 <td><code>supersedes</code></td>
 <td>Integer, Array\&lt;Integer&gt;</td>
-<td><code>[]</code></td>
+<td><code>nil</code></td>
 <td>Active memories this one replaces; they are retired in the same transaction</td>
 </tr>
 <tr>
@@ -8510,8 +8512,8 @@
 </tr>
 <tr>
 <td><code>evidence</code></td>
-<td>Array\&lt;Integer&gt;</td>
-<td><code>[]</code></td>
+<td>Integer, Array\&lt;Integer&gt;</td>
+<td><code>nil</code></td>
 <td>Memories it rests on (linked <code>derived_from</code>)</td>
 </tr>
 <tr>
@@ -8528,15 +8530,16 @@
 </tr>
 </tbody>
 </table>
-<p>The method returns the database ID of the created node. Times are ISO8601 or natural language; see <a href="../event-time/">Event Time</a>. To update a fact, remember the new statement with <code>supersedes:</code>. The old one stays in its <a href="../timeline/">timeline</a>. To record an inference or a guess, pass <code>status:</code>, <code>confidence:</code> and <code>evidence:</code>; see <a href="../epistemic-status/">Epistemic Status</a>.</p>
+<p>The method returns the database ID of the node: a new one, or the existing node when the same content is already stored. Times are ISO8601 or natural language; see <a href="../event-time/">Event Time</a>. To update a fact, remember the new statement with <code>supersedes:</code>. The old one stays in its <a href="../timeline/">timeline</a>. To record an inference or a guess, pass <code>status:</code>, <code>confidence:</code> and <code>evidence:</code>; see <a href="../epistemic-status/">Epistemic Status</a>.</p>
 <h2 id="how-remember-works">How Remember Works<a class="headerlink" href="#how-remember-works" title="Permanent link">&para;</a></h2>
 <p>When you call <code>remember()</code>:</p>
 <ol>
+<li><strong>Validation</strong>: Content, tags, metadata, times, status and confidence are checked (<code>HTM::ValidationError</code> on bad input)</li>
 <li><strong>Content hashing</strong>: A SHA-256 hash of the content is computed</li>
-<li><strong>Deduplication check</strong>: If a node with the same hash exists, reuse it</li>
-<li><strong>Node creation/linking</strong>: Create new node OR link robot to existing node</li>
+<li><strong>Deduplication check</strong>: If an active node has the same hash, it is reused. A forgotten (soft-deleted) node with the same hash is restored and reused, unless a supersede, merge or archive retired it; restating a retired state creates a new node</li>
+<li><strong>Node creation/linking</strong>: Create a new node (with its event time, status and confidence) OR link the robot to the existing node; manual <code>tags:</code> are linked either way</li>
 <li><strong>Working memory</strong>: Add node to working memory (evict if needed)</li>
-<li><strong>Background jobs</strong>: Enqueue embedding and tag generation (async)</li>
+<li><strong>Background jobs</strong>: For a new node, enqueue embedding, tag and (when enabled) proposition extraction (async)</li>
 </ol>
 <div class="language-ruby highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="c1"># First robot remembers something</span>
 </span><span id="__span-1-2"><a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a><span class="n">node_id</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">htm</span><span class="o">.</span><span class="n">remember</span><span class="p">(</span><span class="s2">"PostgreSQL supports vector similarity search"</span><span class="p">)</span>
@@ -8544,7 +8547,7 @@
 </span><span id="__span-1-4"><a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a>
 </span><span id="__span-1-5"><a id="__codelineno-1-5" name="__codelineno-1-5" href="#__codelineno-1-5"></a><span class="c1"># Same content remembered again (by same or different robot)</span>
 </span><span id="__span-1-6"><a id="__codelineno-1-6" name="__codelineno-1-6" href="#__codelineno-1-6"></a><span class="n">node_id</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">htm</span><span class="o">.</span><span class="n">remember</span><span class="p">(</span><span class="s2">"PostgreSQL supports vector similarity search"</span><span class="p">)</span>
-</span><span id="__span-1-7"><a id="__codelineno-1-7" name="__codelineno-1-7" href="#__codelineno-1-7"></a><span class="c1"># =&gt; 123 (same node_id returned, just updates remember_count)</span>
+</span><span id="__span-1-7"><a id="__codelineno-1-7" name="__codelineno-1-7" href="#__codelineno-1-7"></a><span class="c1"># =&gt; 123 (same node_id returned; the robot's remember_count goes up)</span>
 </span></code></pre></div>
 <h2 id="content-types">Content Types<a class="headerlink" href="#content-types" title="Permanent link">&para;</a></h2>
 <p>HTM doesn't enforce content types - just store meaningful text that stands alone:</p>
@@ -8616,8 +8619,11 @@
 <div class="language-ruby highlight"><pre><span></span><code><span id="__span-7-1"><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a><span class="c1"># Good: Consistent, lowercase, hierarchical</span>
 </span><span id="__span-7-2"><a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a><span class="ss">tags</span><span class="p">:</span><span class="w"> </span><span class="o">[</span><span class="s2">"database:postgresql"</span><span class="p">,</span><span class="w"> </span><span class="s2">"architecture:api"</span><span class="p">,</span><span class="w"> </span><span class="s2">"security:authentication"</span><span class="o">]</span>
 </span><span id="__span-7-3"><a id="__codelineno-7-3" name="__codelineno-7-3" href="#__codelineno-7-3"></a>
-</span><span id="__span-7-4"><a id="__codelineno-7-4" name="__codelineno-7-4" href="#__codelineno-7-4"></a><span class="c1"># Avoid: Inconsistent casing, flat tags, vague terms</span>
-</span><span id="__span-7-5"><a id="__codelineno-7-5" name="__codelineno-7-5" href="#__codelineno-7-5"></a><span class="ss">tags</span><span class="p">:</span><span class="w"> </span><span class="o">[</span><span class="s2">"PostgreSQL"</span><span class="p">,</span><span class="w"> </span><span class="s2">"stuff"</span><span class="p">,</span><span class="w"> </span><span class="s2">"misc"</span><span class="o">]</span>
+</span><span id="__span-7-4"><a id="__codelineno-7-4" name="__codelineno-7-4" href="#__codelineno-7-4"></a><span class="c1"># Avoid: flat or vague terms</span>
+</span><span id="__span-7-5"><a id="__codelineno-7-5" name="__codelineno-7-5" href="#__codelineno-7-5"></a><span class="ss">tags</span><span class="p">:</span><span class="w"> </span><span class="o">[</span><span class="s2">"stuff"</span><span class="p">,</span><span class="w"> </span><span class="s2">"misc"</span><span class="o">]</span>
+</span><span id="__span-7-6"><a id="__codelineno-7-6" name="__codelineno-7-6" href="#__codelineno-7-6"></a>
+</span><span id="__span-7-7"><a id="__codelineno-7-7" name="__codelineno-7-7" href="#__codelineno-7-7"></a><span class="c1"># Rejected: tags must be lowercase letters, digits and hyphens, levels separated by colons</span>
+</span><span id="__span-7-8"><a id="__codelineno-7-8" name="__codelineno-7-8" href="#__codelineno-7-8"></a><span class="ss">tags</span><span class="p">:</span><span class="w"> </span><span class="o">[</span><span class="s2">"PostgreSQL"</span><span class="o">]</span><span class="w">  </span><span class="c1"># raises HTM::ValidationError</span>
 </span></code></pre></div>
 <h3 id="common-tag-patterns">Common Tag Patterns<a class="headerlink" href="#common-tag-patterns" title="Permanent link">&para;</a></h3>
 <div class="language-ruby highlight"><pre><span></span><code><span id="__span-8-1"><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a><span class="c1"># Domain tags</span>
@@ -8633,7 +8639,7 @@
 </span><span id="__span-8-11"><a id="__codelineno-8-11" name="__codelineno-8-11" href="#__codelineno-8-11"></a><span class="ss">tags</span><span class="p">:</span><span class="w"> </span><span class="o">[</span><span class="s2">"project:alpha"</span><span class="p">,</span><span class="w"> </span><span class="s2">"project:beta"</span><span class="o">]</span>
 </span></code></pre></div>
 <h3 id="automatic-tag-extraction">Automatic Tag Extraction<a class="headerlink" href="#automatic-tag-extraction" title="Permanent link">&para;</a></h3>
-<p>When a node is created, a background job (GenerateTagsJob) automatically extracts hierarchical tags from the content using an LLM. This happens asynchronously.</p>
+<p>When a node is created, a background job (GenerateTagsJob) automatically extracts hierarchical tags from the content using the configured tag LLM, with the existing tags as context. This happens asynchronously. Linking a tag such as <code>database:redis</code> also links its ancestors (<code>database</code>).</p>
 <div class="language-ruby highlight"><pre><span></span><code><span id="__span-9-1"><a id="__codelineno-9-1" name="__codelineno-9-1" href="#__codelineno-9-1"></a><span class="c1"># Just provide content, tags are auto-extracted</span>
 </span><span id="__span-9-2"><a id="__codelineno-9-2" name="__codelineno-9-2" href="#__codelineno-9-2"></a><span class="n">htm</span><span class="o">.</span><span class="n">remember</span><span class="p">(</span><span class="s2">"We're using Redis for session caching with a 24-hour TTL"</span><span class="p">)</span>
 </span><span id="__span-9-3"><a id="__codelineno-9-3" name="__codelineno-9-3" href="#__codelineno-9-3"></a><span class="c1"># Background job might extract: ["database:redis", "caching:session", "performance"]</span>
@@ -8807,19 +8813,23 @@
 </span><span id="__span-19-6"><a id="__codelineno-19-6" name="__codelineno-19-6" href="#__codelineno-19-6"></a><span class="c1"># - GenerateEmbeddingJob runs (~100ms)</span>
 </span><span id="__span-19-7"><a id="__codelineno-19-7" name="__codelineno-19-7" href="#__codelineno-19-7"></a><span class="c1"># - GenerateTagsJob runs (~1 second)</span>
 </span><span id="__span-19-8"><a id="__codelineno-19-8" name="__codelineno-19-8" href="#__codelineno-19-8"></a><span class="c1"># - GenerateRelationshipsJob runs after tags (~1-2 seconds total)</span>
-</span><span id="__span-19-9"><a id="__codelineno-19-9" name="__codelineno-19-9" href="#__codelineno-19-9"></a>
-</span><span id="__span-19-10"><a id="__codelineno-19-10" name="__codelineno-19-10" href="#__codelineno-19-10"></a><span class="c1"># 3. Node is eventually enriched</span>
-</span><span id="__span-19-11"><a id="__codelineno-19-11" name="__codelineno-19-11" href="#__codelineno-19-11"></a><span class="c1"># - embedding field populated (enables vector search)</span>
-</span><span id="__span-19-12"><a id="__codelineno-19-12" name="__codelineno-19-12" href="#__codelineno-19-12"></a><span class="c1"># - tags associated (enables tag navigation and boosting)</span>
-</span><span id="__span-19-13"><a id="__codelineno-19-13" name="__codelineno-19-13" href="#__codelineno-19-13"></a><span class="c1"># - relationship edges computed (enables graph traversal)</span>
+</span><span id="__span-19-9"><a id="__codelineno-19-9" name="__codelineno-19-9" href="#__codelineno-19-9"></a><span class="c1"># - GeneratePropositionsJob runs when proposition extraction is enabled</span>
+</span><span id="__span-19-10"><a id="__codelineno-19-10" name="__codelineno-19-10" href="#__codelineno-19-10"></a>
+</span><span id="__span-19-11"><a id="__codelineno-19-11" name="__codelineno-19-11" href="#__codelineno-19-11"></a><span class="c1"># 3. Node is eventually enriched</span>
+</span><span id="__span-19-12"><a id="__codelineno-19-12" name="__codelineno-19-12" href="#__codelineno-19-12"></a><span class="c1"># - embedding field populated (enables vector search)</span>
+</span><span id="__span-19-13"><a id="__codelineno-19-13" name="__codelineno-19-13" href="#__codelineno-19-13"></a><span class="c1"># - tags associated (enables tag navigation and hybrid tag matching)</span>
+</span><span id="__span-19-14"><a id="__codelineno-19-14" name="__codelineno-19-14" href="#__codelineno-19-14"></a><span class="c1"># - relationship edges computed (enables graph traversal)</span>
+</span><span id="__span-19-15"><a id="__codelineno-19-15" name="__codelineno-19-15" href="#__codelineno-19-15"></a><span class="c1"># - proposition nodes created, each with its own embedding and tags</span>
 </span></code></pre></div>
-<h3 id="job-chain">Job Chain<a class="headerlink" href="#job-chain" title="Permanent link">&para;</a></h3>
-<p>The three background jobs run in a chain so each job can depend on prior results:</p>
+<h3 id="background-jobs">Background Jobs<a class="headerlink" href="#background-jobs" title="Permanent link">&para;</a></h3>
+<p><code>remember</code> enqueues these jobs for a new node (an existing node gets none) through the configured job backend (<code>job.backend</code>, <code>:fiber</code> by default, <code>:inline</code> in the test environment):</p>
 <ol>
 <li><strong><code>GenerateEmbeddingJob</code></strong> — generates a vector embedding for the node</li>
-<li><strong><code>GenerateTagsJob</code></strong> — extracts hierarchical tags using an LLM; on success, enqueues step 3</li>
+<li><strong><code>GenerateTagsJob</code></strong> — extracts hierarchical tags using an LLM; on success, enqueues <code>GenerateRelationshipsJob</code></li>
 <li><strong><code>GenerateRelationshipsJob</code></strong> — computes Jaccard-weighted edges to all tag-sharing nodes and upserts both directions (A→B and B→A) into <code>node_relationships</code></li>
+<li><strong><code>GeneratePropositionsJob</code></strong> — when <code>proposition.enabled</code> is true (the bundled default), breaks the content into atomic propositions stored as their own nodes; see <a href="../propositions/">Propositions</a>. Propositions themselves get no proposition job; file chunks do.</li>
 </ol>
+<p>The embedding and tag jobs are enqueued together and run independently. A failed job is logged and leaves the node without that enrichment; <code>htm enrich process_all</code> retries pending nodes.</p>
 <p>Edges below <code>MIN_WEIGHT_THRESHOLD</code> (0.1) are skipped; at most <code>MAX_EDGES_PER_NODE</code> (50) edges are stored per node.</p>
 <h3 id="immediate-vs-eventual-capabilities">Immediate vs Eventual Capabilities<a class="headerlink" href="#immediate-vs-eventual-capabilities" title="Permanent link">&para;</a></h3>
 <table>

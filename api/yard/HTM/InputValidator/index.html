@@ -7506,6 +7506,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#known_nodesids-scope-message" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        known_nodes!(ids, scope, message)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#metadatametadata" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -7715,6 +7726,14 @@ colons</p>
 - <strong><code>@param</code></strong> <code>times</code> [Hash] occurred_at:, occurred_until:, valid_from:, valid_until:
 - <strong><code>@raise</code></strong> [ValidationError] for a value that is not a time, or a span that ends before it starts
 - <strong><code>@return</code></strong> [Hash] the same keys with Time (or nil) values</p>
+<h3 id="known_nodesids-scope-message"><code>known_nodes!(ids, scope, message)</code> <a id="method-c-known_nodes-21"></a> <a id="known_nodes!-class_method"></a><a class="headerlink" href="#known_nodesids-scope-message" title="Permanent link">&para;</a></h3>
+<ul>
+<li><strong><code>@param</code></strong> <code>ids</code> [Array<Integer>] node ids</li>
+<li><strong><code>@param</code></strong> <code>scope</code> [Sequel::Dataset] the nodes they must be among</li>
+<li><strong><code>@param</code></strong> <code>message</code> [String] error message, followed by the missing ids</li>
+<li><strong><code>@raise</code></strong> [ValidationError] when any id has no node in +scope+</li>
+<li><strong><code>@return</code></strong> [Array<Integer>] the ids</li>
+</ul>
 <h3 id="metadatametadata"><code>metadata!(metadata)</code> <a id="method-c-metadata-21"></a> <a id="metadata!-class_method"></a><a class="headerlink" href="#metadatametadata" title="Permanent link">&para;</a></h3>
 <ul>
 <li><strong><code>@param</code></strong> <code>metadata</code> [Object] Metadata that must be a Hash with String or Symbol keys</li>

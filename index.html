@@ -7584,10 +7584,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#memory-types" class="md-nav__link">
+  <a href="#organizing-memories" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Memory Types
+        Organizing Memories
       
     </span>
   </a>
@@ -7700,14 +7700,15 @@
 <li><strong>Working Memory</strong>: Token-limited active context optimized for immediate LLM consumption</li>
 <li><strong>Long-term Memory</strong>: Durable PostgreSQL storage that persists forever</li>
 </ul>
-<p>The two tiers work seamlessly together - working memory pulls from long-term storage as needed, and automatically evicts less important memories back to long-term storage when space is limited.</p>
+<p>The two tiers work seamlessly together - working memory pulls from long-term storage as needed, and when space is limited it evicts the least frequently and least recently used memories (they stay in long-term storage).</p>
 <h3 id="never-forget-philosophy">Never-Forget Philosophy<a class="headerlink" href="#never-forget-philosophy" title="Permanent link">&para;</a></h3>
 <p>HTM follows a "never forget unless explicitly told" principle:</p>
 <ul>
 <li>All memories persist in long-term storage indefinitely</li>
 <li>Working memory evictions move data to long-term storage, never delete it</li>
-<li>Only explicit <code>forget()</code> commands with confirmation actually delete data</li>
-<li>Complete audit trail of all memory operations</li>
+<li><code>forget()</code> is a soft delete by default; <code>restore()</code> brings a memory back</li>
+<li>Permanent deletion requires <code>soft: false, confirm: :confirmed</code></li>
+<li>Superseded, merged and archived memories keep their history in <code>node_links</code> (see <code>timeline</code>)</li>
 </ul>
 <h3 id="rag-based-retrieval">RAG-Based Retrieval<a class="headerlink" href="#rag-based-retrieval" title="Permanent link">&para;</a></h3>
 <p>HTM uses advanced Retrieval-Augmented Generation techniques:</p>
@@ -7715,8 +7716,8 @@
 <li><strong>Vector Similarity Search</strong>: Semantic search using pgvector with embeddings via RubyLLM (multiple providers supported)</li>
 <li><strong>Full-Text Search</strong>: PostgreSQL full-text search for keyword matching</li>
 <li><strong>Hybrid Search</strong>: Combines both vector and full-text for best results</li>
-<li><strong>Temporal Filtering</strong>: Natural language time queries like "last week" or "yesterday"</li>
-<li><strong>Importance Scoring</strong>: Prioritize critical memories over trivial ones</li>
+<li><strong>Temporal Filtering</strong>: Natural language time queries like "last week" or "yesterday", matched against when a memory happened (or, with <code>time_axis: :recorded</code>, when it was stored)</li>
+<li><strong>Relevance Scoring</strong>: Optional composite score from semantic similarity, tag overlap, recency and access frequency (<code>with_relevance: true</code>)</li>
 </ul>
 <h3 id="multi-robot-hive-mind">Multi-Robot Hive Mind<a class="headerlink" href="#multi-robot-hive-mind" title="Permanent link">&para;</a></h3>
 <p>HTM enables multiple AI robots to share a collective memory:</p>
@@ -7729,9 +7730,9 @@
 <h3 id="pseudo-knowledge-graph">Pseudo Knowledge Graph<a class="headerlink" href="#pseudo-knowledge-graph" title="Permanent link">&para;</a></h3>
 <p>Build rich relationship networks between memories using a hierarchical taxonomy:</p>
 <ul>
-<li>Link related memories together</li>
 <li>Tag-based categorization with up to four levels of abstraction</li>
-<li>Importance scoring for prioritization</li>
+<li>Weighted relationship edges between memories that share tags</li>
+<li>History links between a memory and the states it replaced</li>
 <li>Navigate memory relationship abstractions</li>
 </ul>
 <h2 id="quick-example">Quick Example<a class="headerlink" href="#quick-example" title="Permanent link">&para;</a></h2>
@@ -7802,20 +7803,18 @@
 <li><strong>HTM API</strong>: Main interface for all memory operations</li>
 <li><strong>WorkingMemory</strong>: Token-limited in-memory cache for immediate LLM use</li>
 <li><strong>LongTermMemory</strong>: PostgreSQL-backed durable storage</li>
-<li><strong>EmbeddingService</strong>: Generates vector embeddings via RubyLLM (supports LM Studio, OpenAI, Gemini, Azure, Bedrock, DeepSeek, and more)</li>
-<li><strong>Database</strong>: Schema management and connection pooling</li>
+<li><strong>EmbeddingService</strong>: Generates vector embeddings via RubyLLM (supports LM Studio, Gemini, Azure, Bedrock, DeepSeek, and more)</li>
+<li><strong>TagService</strong> / <strong>PropositionService</strong>: Extract hierarchical tags and atomic propositions via RubyLLM chat</li>
+<li><strong>Database</strong> / <strong>SequelConfig</strong>: Schema management, migrations and the Sequel connection pool</li>
 </ul>
-<h2 id="memory-types">Memory Types<a class="headerlink" href="#memory-types" title="Permanent link">&para;</a></h2>
-<p>HTM supports different categories of memories:</p>
+<h2 id="organizing-memories">Organizing Memories<a class="headerlink" href="#organizing-memories" title="Permanent link">&para;</a></h2>
+<p>HTM has no fixed memory types. Each memory carries:</p>
 <ul>
-<li><strong><code>:fact</code></strong>: Immutable facts ("User's name is Dewayne")</li>
-<li><strong><code>:context</code></strong>: Conversation state and context</li>
-<li><strong><code>:code</code></strong>: Code snippets and programming patterns</li>
-<li><strong><code>:preference</code></strong>: User preferences and settings</li>
-<li><strong><code>:decision</code></strong>: Architectural and design decisions</li>
-<li><strong><code>:question</code></strong>: Unresolved questions needing answers</li>
+<li><strong>Tags</strong>: hierarchical, colon-separated (<code>database:postgresql</code>), given by you or extracted by the LLM</li>
+<li><strong>Metadata</strong>: any JSON you choose, e.g. <code>metadata: { category: "decision" }</code>, filterable in <code>recall</code></li>
+<li><strong>Event time</strong>: when it happened (<code>occurred_at</code>) and when its state was true (<code>valid_from</code>/<code>valid_until</code>)</li>
+<li><strong>Epistemic status</strong>: <code>asserted</code>, <code>extracted</code>, <code>inferred</code> or <code>hypothesis</code>, with optional confidence and evidence</li>
 </ul>
-<p>Each type can have custom importance scores, tags, and relationships.</p>
 <h2 id="getting-started">Getting Started<a class="headerlink" href="#getting-started" title="Permanent link">&para;</a></h2>
 <p>Ready to add intelligent memory to your LLM application? Follow these steps:</p>
 <ol>

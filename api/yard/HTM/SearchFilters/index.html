@@ -7444,6 +7444,34 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
+  <a href="#constants" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Constants
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Constants">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#defaults" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        DEFAULTS
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#attributes" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -7539,10 +7567,10 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
-  <a href="#buildtimeframe-nil-metadata-time_axis-event-as_of-nil-statuses-nil-min_confidence-nil" class="md-nav__link">
+  <a href="#buildoptions" class="md-nav__link">
     <span class="md-ellipsis">
       
-        build(timeframe: nil, metadata: {}, time_axis: :event, as_of: nil, statuses: nil, min_confidence: nil)
+        build(**options)
       
     </span>
   </a>
@@ -7700,6 +7728,9 @@ keeps nodes rated at least that confident (an unrated node counts as 1.0).</p>
 <div class="language-ruby highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="n">filters</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="no">HTM</span><span class="o">::</span><span class="no">SearchFilters</span><span class="o">.</span><span class="n">build</span><span class="p">(</span><span class="ss">timeframe</span><span class="p">:</span><span class="w"> </span><span class="n">range</span><span class="p">,</span><span class="w"> </span><span class="ss">as_of</span><span class="p">:</span><span class="w"> </span><span class="no">Time</span><span class="o">.</span><span class="n">utc</span><span class="p">(</span><span class="mi">2026</span><span class="p">,</span><span class="w"> </span><span class="mi">3</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span><span class="p">))</span>
 </span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a><span class="n">filters</span><span class="o">.</span><span class="n">conditions</span><span class="p">(</span><span class="ss">table_alias</span><span class="p">:</span><span class="w"> </span><span class="s1">'n'</span><span class="p">)</span><span class="w"> </span><span class="c1"># =&gt; ["(...)", "(...)"]</span>
 </span></code></pre></div></p>
+<h2 id="constants">Constants<a class="headerlink" href="#constants" title="Permanent link">&para;</a></h2>
+<h3 id="defaults"><code>DEFAULTS</code> <a id="constant-DEFAULTS"></a> <a id="DEFAULTS-constant"></a><a class="headerlink" href="#defaults" title="Permanent link">&para;</a></h3>
+<p>build's options and their defaults</p>
 <h2 id="attributes">Attributes<a class="headerlink" href="#attributes" title="Permanent link">&para;</a></h2>
 <h3 id="as_of-r"><code>as_of</code> [R] <a id="attribute-i-as_of"></a> <a id="as_of-instance_method"></a><a class="headerlink" href="#as_of-r" title="Permanent link">&para;</a></h3>
 <p>Returns the value of attribute as_of
@@ -7720,8 +7751,9 @@ keeps nodes rated at least that confident (an unrated node counts as 1.0).</p>
 <p>Returns the value of attribute timeframe
 - <strong><code>@return</code></strong> [Object] the current value of timeframe</p>
 <h2 id="public-class-methods">Public Class Methods<a class="headerlink" href="#public-class-methods" title="Permanent link">&para;</a></h2>
-<h3 id="buildtimeframe-nil-metadata-time_axis-event-as_of-nil-statuses-nil-min_confidence-nil"><code>build(timeframe: nil, metadata: {}, time_axis: :event, as_of: nil, statuses: nil, min_confidence: nil)</code> <a id="method-c-build"></a> <a id="build-class_method"></a><a class="headerlink" href="#buildtimeframe-nil-metadata-time_axis-event-as_of-nil-statuses-nil-min_confidence-nil" title="Permanent link">&para;</a></h3>
+<h3 id="buildoptions"><code>build(**options)</code> <a id="method-c-build"></a> <a id="build-class_method"></a><a class="headerlink" href="#buildoptions" title="Permanent link">&para;</a></h3>
 <ul>
+<li><strong><code>@param</code></strong> <code>options</code> [Hash] any of:</li>
 <li><strong><code>@param</code></strong> <code>timeframe</code> [nil, Range, Array<Range>] normalized time range(s)</li>
 <li><strong><code>@param</code></strong> <code>metadata</code> [Hash, nil] metadata the node must contain</li>
 <li><strong><code>@param</code></strong> <code>time_axis</code> [Symbol, String] :event or :recorded</li>

@@ -8974,10 +8974,14 @@
 
 
 <h1 id="adr-008-robot-identification-system">ADR-008: Robot Identification System<a class="headerlink" href="#adr-008-robot-identification-system" title="Permanent link">&para;</a></h1>
-<p><strong>Status</strong>: Accepted</p>
+<p><strong>Status</strong>: Accepted (amended: integer robot ids replaced UUIDs)</p>
 <p><strong>Date</strong>: 2025-10-25</p>
 <p><strong>Decision Makers</strong>: Dewayne VanHoozer, Claude (Anthropic)</p>
 <hr />
+<div class="admonition warning">
+<p class="admonition-title">Implementation has moved on (0.1.0, December 2026)</p>
+<p><code>HTM.new</code> identifies a robot only by <code>robot_name:</code>; there is no <code>robot_id:</code> argument and no UUID. <code>register_robot(robot_name)</code> finds or creates the row in <code>robots</code> by name, and <code>htm.robot_id</code> is that row's <strong>integer</strong> id. An omitted name becomes <code>robot_&lt;8 hex characters&gt;</code>, so a robot that needs a stable identity must pass the same name each time. The <code>operations_log</code> table referenced below does not exist. The UUID design below is historical.</p>
+</div>
 <h2 id="quick-summary">Quick Summary<a class="headerlink" href="#quick-summary" title="Permanent link">&para;</a></h2>
 <p>HTM uses a <strong>dual-identifier system</strong> with mandatory unique <code>robot_id</code> (UUID) and optional human-readable <code>robot_name</code>. Both are auto-generated if not provided, with automatic robot registration and activity tracking in the database.</p>
 <p><strong>Why</strong>: Unique robot identification enables memory attribution, cross-robot analytics, debugging, and future features like permissions and groups while maintaining developer-friendly names.</p>

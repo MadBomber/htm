@@ -7599,10 +7599,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#memory-types" class="md-nav__link">
+  <a href="#epistemic-status" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Memory Types
+        Epistemic Status
       
     </span>
   </a>
@@ -7744,12 +7744,12 @@
   <line x1="310" y1="55" x2="490" y2="55" stroke="#4a9eff" stroke-width="1"/>
   <text x="310" y="75" class="class-method">+ remember()</text>
   <text x="310" y="90" class="class-method">+ recall()</text>
-  <text x="310" y="105" class="class-method">+ restore()</text>
-  <text x="310" y="120" class="class-method">+ forget()</text>
-  <text x="310" y="135" class="class-method">+ working_memory()</text>
-  <text x="310" y="150" class="class-method">+ memory_stats()</text>
-  <text x="310" y="165" class="class-method">+ which_robot_said()</text>
-  <text x="310" y="180" class="class-method">+ conversation_timeline()</text></p>
+  <text x="310" y="105" class="class-method">+ forget() / restore()</text>
+  <text x="310" y="120" class="class-method">+ timeline()</text>
+  <text x="310" y="135" class="class-method">+ confirm()</text>
+  <text x="310" y="150" class="class-method">+ first_mention()</text>
+  <text x="310" y="165" class="class-method">+ load_file()</text>
+  <text x="310" y="180" class="class-method">+ working_memory()</text></p>
 <!-- WorkingMemory -->
 <p><rect x="50" y="250" width="180" height="150" class="class-box" rx="5"/>
   <text x="140" y="275" text-anchor="middle" class="class-title">WorkingMemory</text>
@@ -7769,7 +7769,7 @@
   <text x="270" y="335" class="class-method">+ search()</text>
   <text x="270" y="350" class="class-method">+ search_fulltext()</text>
   <text x="270" y="365" class="class-method">+ search_hybrid()</text>
-  <text x="270" y="380" class="class-method">+ add_relationship()</text>
+  <text x="270" y="380" class="class-method">+ search_by_tags()</text>
   <text x="270" y="395" class="class-method">+ add_tag()</text>
   <text x="270" y="410" class="class-method">+ stats()</text></p>
 <!-- EmbeddingService -->
@@ -7810,7 +7810,7 @@
 <tr>
 <td><a href="htm/">HTM</a></td>
 <td>Main interface for memory management</td>
-<td><code>remember</code>, <code>recall</code>, <code>forget</code>, <code>restore</code>, <code>working_memory</code></td>
+<td><code>remember</code>, <code>recall</code>, <code>forget</code>, <code>restore</code>, <code>timeline</code>, <code>working_memory</code></td>
 </tr>
 <tr>
 <td><a href="working-memory/">WorkingMemory</a></td>
@@ -7825,12 +7825,12 @@
 <tr>
 <td><a href="embedding-service/">EmbeddingService</a></td>
 <td>Vector embedding generation</td>
-<td><code>embed</code>, <code>count_tokens</code></td>
+<td><code>generate</code>, <code>format_for_storage</code></td>
 </tr>
 <tr>
 <td><a href="database/">Database</a></td>
 <td>Schema setup and configuration</td>
-<td><code>setup</code>, <code>default_config</code></td>
+<td><code>setup</code>, <code>migrate</code>, <code>default_config</code></td>
 </tr>
 </tbody>
 </table>
@@ -7865,9 +7865,19 @@
 <td>Weighted directed edges between nodes; Jaccard-similarity scores from tag co-occurrence</td>
 </tr>
 <tr>
+<td><code>HTM::Models::NodeLink</code></td>
+<td>node_links</td>
+<td>Typed history and provenance links (<code>supersedes</code>, <code>derived_from</code>, ...)</td>
+</tr>
+<tr>
 <td><code>HTM::Models::Robot</code></td>
 <td>robots</td>
 <td>Robot registry</td>
+</tr>
+<tr>
+<td><code>HTM::Models::RobotNode</code></td>
+<td>robot_nodes</td>
+<td>Robot ↔ node join (remember counts, working memory flag)</td>
 </tr>
 <tr>
 <td><code>HTM::Models::FileSource</code></td>
@@ -7881,9 +7891,9 @@
 <div class="language-ruby highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="c1"># Initialize HTM</span>
 </span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a><span class="n">htm</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="no">HTM</span><span class="o">.</span><span class="n">new</span><span class="p">(</span><span class="ss">robot_name</span><span class="p">:</span><span class="w"> </span><span class="s2">"Assistant"</span><span class="p">)</span>
 </span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>
-</span><span id="__span-0-4"><a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a><span class="c1"># Add memories</span>
-</span><span id="__span-0-5"><a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a><span class="n">htm</span><span class="o">.</span><span class="n">remember</span><span class="p">(</span><span class="s2">"PostgreSQL is our database"</span><span class="p">,</span>
-</span><span id="__span-0-6"><a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a><span class="w">  </span><span class="ss">type</span><span class="p">:</span><span class="w"> </span><span class="ss">:fact</span><span class="p">,</span><span class="w"> </span><span class="ss">tags</span><span class="p">:</span><span class="w"> </span><span class="o">[</span><span class="s2">"database"</span><span class="o">]</span><span class="p">)</span>
+</span><span id="__span-0-4"><a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a><span class="c1"># Add memories (returns the node id)</span>
+</span><span id="__span-0-5"><a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a><span class="n">node_id</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">htm</span><span class="o">.</span><span class="n">remember</span><span class="p">(</span><span class="s2">"PostgreSQL is our database"</span><span class="p">,</span>
+</span><span id="__span-0-6"><a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a><span class="w">  </span><span class="ss">tags</span><span class="p">:</span><span class="w"> </span><span class="o">[</span><span class="s2">"database"</span><span class="o">]</span><span class="p">)</span>
 </span><span id="__span-0-7"><a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a>
 </span><span id="__span-0-8"><a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a><span class="c1"># Recall memories</span>
 </span><span id="__span-0-9"><a id="__codelineno-0-9" name="__codelineno-0-9" href="#__codelineno-0-9"></a><span class="n">memories</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">htm</span><span class="o">.</span><span class="n">recall</span><span class="p">(</span><span class="s2">"PostgreSQL"</span><span class="p">,</span><span class="w"> </span><span class="ss">timeframe</span><span class="p">:</span><span class="w"> </span><span class="s2">"last week"</span><span class="p">)</span>
@@ -7892,18 +7902,22 @@
 </span><span id="__span-0-12"><a id="__codelineno-0-12" name="__codelineno-0-12" href="#__codelineno-0-12"></a><span class="n">context</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">htm</span><span class="o">.</span><span class="n">working_memory</span><span class="o">.</span><span class="n">assemble_context</span><span class="p">(</span><span class="ss">strategy</span><span class="p">:</span><span class="w"> </span><span class="ss">:balanced</span><span class="p">)</span>
 </span></code></pre></div>
 <h4 id="multi-robot-collaboration">Multi-Robot Collaboration<a class="headerlink" href="#multi-robot-collaboration" title="Permanent link">&para;</a></h4>
-<div class="language-ruby highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="c1"># Find who discussed a topic</span>
-</span><span id="__span-1-2"><a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a><span class="n">robots</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">htm</span><span class="o">.</span><span class="n">which_robot_said</span><span class="p">(</span><span class="s2">"deployment"</span><span class="p">)</span>
-</span><span id="__span-1-3"><a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a><span class="c1"># =&gt; {"robot-123" =&gt; 5, "robot-456" =&gt; 3}</span>
+<div class="language-ruby highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="c1"># Every robot shares the same long-term memory</span>
+</span><span id="__span-1-2"><a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a><span class="n">planner</span><span class="w">  </span><span class="o">=</span><span class="w"> </span><span class="no">HTM</span><span class="o">.</span><span class="n">new</span><span class="p">(</span><span class="ss">robot_name</span><span class="p">:</span><span class="w"> </span><span class="s2">"planner"</span><span class="p">)</span>
+</span><span id="__span-1-3"><a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a><span class="n">deployer</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="no">HTM</span><span class="o">.</span><span class="n">new</span><span class="p">(</span><span class="ss">robot_name</span><span class="p">:</span><span class="w"> </span><span class="s2">"deployer"</span><span class="p">)</span>
 </span><span id="__span-1-4"><a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a>
-</span><span id="__span-1-5"><a id="__codelineno-1-5" name="__codelineno-1-5" href="#__codelineno-1-5"></a><span class="c1"># Get conversation timeline</span>
-</span><span id="__span-1-6"><a id="__codelineno-1-6" name="__codelineno-1-6" href="#__codelineno-1-6"></a><span class="n">timeline</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">htm</span><span class="o">.</span><span class="n">conversation_timeline</span><span class="p">(</span><span class="s2">"deployment"</span><span class="p">,</span><span class="w"> </span><span class="ss">limit</span><span class="p">:</span><span class="w"> </span><span class="mi">20</span><span class="p">)</span>
+</span><span id="__span-1-5"><a id="__codelineno-1-5" name="__codelineno-1-5" href="#__codelineno-1-5"></a><span class="n">planner</span><span class="o">.</span><span class="n">remember</span><span class="p">(</span><span class="s2">"Deploy v2 on Friday"</span><span class="p">)</span>
+</span><span id="__span-1-6"><a id="__codelineno-1-6" name="__codelineno-1-6" href="#__codelineno-1-6"></a><span class="n">deployer</span><span class="o">.</span><span class="n">recall</span><span class="p">(</span><span class="s2">"deploy"</span><span class="p">)</span>
+</span><span id="__span-1-7"><a id="__codelineno-1-7" name="__codelineno-1-7" href="#__codelineno-1-7"></a><span class="c1"># =&gt; includes "Deploy v2 on Friday"</span>
+</span><span id="__span-1-8"><a id="__codelineno-1-8" name="__codelineno-1-8" href="#__codelineno-1-8"></a>
+</span><span id="__span-1-9"><a id="__codelineno-1-9" name="__codelineno-1-9" href="#__codelineno-1-9"></a><span class="c1"># How a memory changed over time</span>
+</span><span id="__span-1-10"><a id="__codelineno-1-10" name="__codelineno-1-10" href="#__codelineno-1-10"></a><span class="n">history</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">htm</span><span class="o">.</span><span class="n">timeline</span><span class="p">(</span><span class="s2">"deployment"</span><span class="p">,</span><span class="w"> </span><span class="ss">limit</span><span class="p">:</span><span class="w"> </span><span class="mi">5</span><span class="p">)</span>
 </span></code></pre></div>
 <h4 id="advanced-retrieval">Advanced Retrieval<a class="headerlink" href="#advanced-retrieval" title="Permanent link">&para;</a></h4>
 <div class="language-ruby highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="c1"># Vector similarity search</span>
 </span><span id="__span-2-2"><a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a><span class="n">memories</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">htm</span><span class="o">.</span><span class="n">recall</span><span class="p">(</span>
 </span><span id="__span-2-3"><a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a><span class="w">  </span><span class="s2">"API design decisions"</span><span class="p">,</span>
-</span><span id="__span-2-4"><a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a><span class="w">  </span><span class="ss">timeframe</span><span class="p">:</span><span class="w"> </span><span class="s2">"last 30 days"</span><span class="p">,</span>
+</span><span id="__span-2-4"><a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a><span class="w">  </span><span class="ss">timeframe</span><span class="p">:</span><span class="w"> </span><span class="s2">"in the last 30 days"</span><span class="p">,</span>
 </span><span id="__span-2-5"><a id="__codelineno-2-5" name="__codelineno-2-5" href="#__codelineno-2-5"></a><span class="w">  </span><span class="ss">strategy</span><span class="p">:</span><span class="w"> </span><span class="ss">:vector</span><span class="p">,</span>
 </span><span id="__span-2-6"><a id="__codelineno-2-6" name="__codelineno-2-6" href="#__codelineno-2-6"></a><span class="w">  </span><span class="ss">limit</span><span class="p">:</span><span class="w"> </span><span class="mi">10</span>
 </span><span id="__span-2-7"><a id="__codelineno-2-7" name="__codelineno-2-7" href="#__codelineno-2-7"></a><span class="p">)</span>
@@ -7918,14 +7932,18 @@
 </span></code></pre></div>
 <h4 id="memory-management">Memory Management<a class="headerlink" href="#memory-management" title="Permanent link">&para;</a></h4>
 <div class="language-ruby highlight"><pre><span></span><code><span id="__span-3-1"><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="c1"># Get statistics</span>
-</span><span id="__span-3-2"><a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a><span class="n">stats</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">htm</span><span class="o">.</span><span class="n">memory_stats</span>
-</span><span id="__span-3-3"><a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a><span class="c1"># =&gt; { total_nodes: 1234, working_memory: { current_tokens: 45000, ... }, ... }</span>
-</span><span id="__span-3-4"><a id="__codelineno-3-4" name="__codelineno-3-4" href="#__codelineno-3-4"></a>
-</span><span id="__span-3-5"><a id="__codelineno-3-5" name="__codelineno-3-5" href="#__codelineno-3-5"></a><span class="c1"># Explicitly forget</span>
-</span><span id="__span-3-6"><a id="__codelineno-3-6" name="__codelineno-3-6" href="#__codelineno-3-6"></a><span class="n">htm</span><span class="o">.</span><span class="n">forget</span><span class="p">(</span><span class="s2">"temp_note"</span><span class="p">,</span><span class="w"> </span><span class="ss">confirm</span><span class="p">:</span><span class="w"> </span><span class="ss">:confirmed</span><span class="p">)</span>
+</span><span id="__span-3-2"><a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a><span class="n">stats</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">htm</span><span class="o">.</span><span class="n">long_term_memory</span><span class="o">.</span><span class="n">stats</span>
+</span><span id="__span-3-3"><a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a><span class="c1"># =&gt; { total_nodes: 1234, total_tags: 890, active_robots: 3, ... }</span>
+</span><span id="__span-3-4"><a id="__codelineno-3-4" name="__codelineno-3-4" href="#__codelineno-3-4"></a><span class="n">htm</span><span class="o">.</span><span class="n">working_memory</span><span class="o">.</span><span class="n">utilization_percentage</span><span class="w">  </span><span class="c1"># =&gt; 35.2</span>
+</span><span id="__span-3-5"><a id="__codelineno-3-5" name="__codelineno-3-5" href="#__codelineno-3-5"></a>
+</span><span id="__span-3-6"><a id="__codelineno-3-6" name="__codelineno-3-6" href="#__codelineno-3-6"></a><span class="c1"># Forget (soft delete; htm.restore(node_id) brings it back)</span>
+</span><span id="__span-3-7"><a id="__codelineno-3-7" name="__codelineno-3-7" href="#__codelineno-3-7"></a><span class="n">htm</span><span class="o">.</span><span class="n">forget</span><span class="p">(</span><span class="n">node_id</span><span class="p">)</span>
+</span><span id="__span-3-8"><a id="__codelineno-3-8" name="__codelineno-3-8" href="#__codelineno-3-8"></a>
+</span><span id="__span-3-9"><a id="__codelineno-3-9" name="__codelineno-3-9" href="#__codelineno-3-9"></a><span class="c1"># Permanent delete</span>
+</span><span id="__span-3-10"><a id="__codelineno-3-10" name="__codelineno-3-10" href="#__codelineno-3-10"></a><span class="n">htm</span><span class="o">.</span><span class="n">forget</span><span class="p">(</span><span class="n">node_id</span><span class="p">,</span><span class="w"> </span><span class="ss">soft</span><span class="p">:</span><span class="w"> </span><span class="kp">false</span><span class="p">,</span><span class="w"> </span><span class="ss">confirm</span><span class="p">:</span><span class="w"> </span><span class="ss">:confirmed</span><span class="p">)</span>
 </span></code></pre></div>
 <h2 id="search-strategies">Search Strategies<a class="headerlink" href="#search-strategies" title="Permanent link">&para;</a></h2>
-<p>HTM supports three search strategies for <code>recall</code>:</p>
+<p>HTM supports three search strategies for <code>recall</code> (default <code>:fulltext</code>):</p>
 <table>
 <thead>
 <tr>
@@ -7947,47 +7965,40 @@
 </tr>
 <tr>
 <td><code>:hybrid</code></td>
-<td>Combines fulltext + vector</td>
-<td>Best of both worlds - accurate and semantic</td>
+<td>Fulltext + vector + tag rankings merged by Reciprocal Rank Fusion</td>
+<td>Keyword precision and semantic recall together</td>
 </tr>
 </tbody>
 </table>
-<h2 id="memory-types">Memory Types<a class="headerlink" href="#memory-types" title="Permanent link">&para;</a></h2>
-<p>When adding nodes, you can specify a type:</p>
+<h2 id="epistemic-status">Epistemic Status<a class="headerlink" href="#epistemic-status" title="Permanent link">&para;</a></h2>
+<p><code>remember(status:)</code> records how a memory is known (see <a href="../guides/epistemic-status/">Epistemic Status</a>):</p>
 <table>
 <thead>
 <tr>
-<th>Type</th>
-<th>Purpose</th>
+<th>Status</th>
+<th>Meaning</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td><code>:fact</code></td>
-<td>Factual information</td>
+<td><code>:asserted</code></td>
+<td>Stated directly (default)</td>
 </tr>
 <tr>
-<td><code>:context</code></td>
-<td>Contextual background</td>
+<td><code>:extracted</code></td>
+<td>Derived from a source by extraction (propositions)</td>
 </tr>
 <tr>
-<td><code>:code</code></td>
-<td>Code snippets</td>
+<td><code>:inferred</code></td>
+<td>A conclusion drawn from other memories</td>
 </tr>
 <tr>
-<td><code>:preference</code></td>
-<td>User preferences</td>
-</tr>
-<tr>
-<td><code>:decision</code></td>
-<td>Architectural decisions</td>
-</tr>
-<tr>
-<td><code>:question</code></td>
-<td>Questions and answers</td>
+<td><code>:hypothesis</code></td>
+<td>A guess to be confirmed</td>
 </tr>
 </tbody>
 </table>
+<p>Use <code>metadata:</code> and <code>tags:</code> to classify memories by kind (fact, decision, preference, ...).</p>
 <h2 id="context-assembly-strategies">Context Assembly Strategies<a class="headerlink" href="#context-assembly-strategies" title="Permanent link">&para;</a></h2>
 <p>When creating context with <code>working_memory.assemble_context</code>:</p>
 <table>
@@ -8008,7 +8019,7 @@
 </tr>
 <tr>
 <td><code>:balanced</code></td>
-<td>Weighted by access frequency and recency</td>
+<td>Access frequency × recency</td>
 </tr>
 </tbody>
 </table>
@@ -8021,26 +8032,29 @@
 <li><a href="database/">Database</a> - Schema and configuration</li>
 </ul>
 <h2 id="error-handling">Error Handling<a class="headerlink" href="#error-handling" title="Permanent link">&para;</a></h2>
-<p>HTM raises standard Ruby exceptions:</p>
-<div class="language-ruby highlight"><pre><span></span><code><span id="__span-4-1"><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="c1"># ArgumentError for invalid parameters</span>
+<p>HTM raises its own errors (<code>HTM::ValidationError</code>, <code>HTM::NotFoundError</code>, <code>HTM::EmbeddingError</code>, ...) plus standard Ruby exceptions:</p>
+<div class="language-ruby highlight"><pre><span></span><code><span id="__span-4-1"><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="c1"># ArgumentError for a permanent delete without confirmation</span>
 </span><span id="__span-4-2"><a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a><span class="n">htm</span><span class="o">.</span><span class="n">forget</span><span class="p">(</span><span class="n">node_id</span><span class="p">,</span><span class="w"> </span><span class="ss">soft</span><span class="p">:</span><span class="w"> </span><span class="kp">false</span><span class="p">)</span><span class="w">  </span><span class="c1"># Raises: Permanent deletion requires confirm: :confirmed</span>
 </span><span id="__span-4-3"><a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a>
-</span><span id="__span-4-4"><a id="__codelineno-4-4" name="__codelineno-4-4" href="#__codelineno-4-4"></a><span class="c1"># Sequel::DatabaseError for database issues</span>
-</span><span id="__span-4-5"><a id="__codelineno-4-5" name="__codelineno-4-5" href="#__codelineno-4-5"></a><span class="n">htm</span><span class="o">.</span><span class="n">remember</span><span class="p">(</span><span class="s2">"value"</span><span class="p">)</span><span class="w">  </span><span class="c1"># May raise database connection errors</span>
-</span><span id="__span-4-6"><a id="__codelineno-4-6" name="__codelineno-4-6" href="#__codelineno-4-6"></a>
-</span><span id="__span-4-7"><a id="__codelineno-4-7" name="__codelineno-4-7" href="#__codelineno-4-7"></a><span class="c1"># Invalid timeframe</span>
-</span><span id="__span-4-8"><a id="__codelineno-4-8" name="__codelineno-4-8" href="#__codelineno-4-8"></a><span class="n">htm</span><span class="o">.</span><span class="n">recall</span><span class="p">(</span><span class="ss">timeframe</span><span class="p">:</span><span class="w"> </span><span class="s2">"invalid"</span><span class="p">)</span><span class="w">  </span><span class="c1"># Raises ArgumentError</span>
+</span><span id="__span-4-4"><a id="__codelineno-4-4" name="__codelineno-4-4" href="#__codelineno-4-4"></a><span class="c1"># HTM::ValidationError for invalid arguments</span>
+</span><span id="__span-4-5"><a id="__codelineno-4-5" name="__codelineno-4-5" href="#__codelineno-4-5"></a><span class="n">htm</span><span class="o">.</span><span class="n">remember</span><span class="p">(</span><span class="s2">""</span><span class="p">)</span><span class="w">                     </span><span class="c1"># Content cannot be empty</span>
+</span><span id="__span-4-6"><a id="__codelineno-4-6" name="__codelineno-4-6" href="#__codelineno-4-6"></a><span class="n">htm</span><span class="o">.</span><span class="n">recall</span><span class="p">(</span><span class="s2">"test"</span><span class="p">,</span><span class="w"> </span><span class="ss">timeframe</span><span class="p">:</span><span class="w"> </span><span class="mi">123</span><span class="p">)</span><span class="w">   </span><span class="c1"># Invalid timeframe type: Integer ...</span>
+</span><span id="__span-4-7"><a id="__codelineno-4-7" name="__codelineno-4-7" href="#__codelineno-4-7"></a>
+</span><span id="__span-4-8"><a id="__codelineno-4-8" name="__codelineno-4-8" href="#__codelineno-4-8"></a><span class="c1"># HTM::NotFoundError for an unknown node</span>
+</span><span id="__span-4-9"><a id="__codelineno-4-9" name="__codelineno-4-9" href="#__codelineno-4-9"></a><span class="n">htm</span><span class="o">.</span><span class="n">forget</span><span class="p">(</span><span class="mi">999_999</span><span class="p">)</span>
+</span><span id="__span-4-10"><a id="__codelineno-4-10" name="__codelineno-4-10" href="#__codelineno-4-10"></a>
+</span><span id="__span-4-11"><a id="__codelineno-4-11" name="__codelineno-4-11" href="#__codelineno-4-11"></a><span class="c1"># Sequel::DatabaseError for database issues</span>
+</span><span id="__span-4-12"><a id="__codelineno-4-12" name="__codelineno-4-12" href="#__codelineno-4-12"></a><span class="n">htm</span><span class="o">.</span><span class="n">remember</span><span class="p">(</span><span class="s2">"value"</span><span class="p">)</span><span class="w">  </span><span class="c1"># May raise database connection errors</span>
 </span></code></pre></div>
 <h2 id="thread-safety">Thread Safety<a class="headerlink" href="#thread-safety" title="Permanent link">&para;</a></h2>
-<p>HTM is <strong>not thread-safe</strong> by default. Each instance maintains its own working memory state. For multi-threaded applications:</p>
+<p>Each HTM instance keeps its own working memory, whose methods are guarded by a mutex. Database access goes through one process-wide Sequel connection pool (<code>database.pool_size</code>, default 10), which is thread-safe. For multi-threaded applications:</p>
 <ul>
-<li>Use separate HTM instances per thread</li>
-<li>Or implement external synchronization</li>
-<li>Database connections are created per operation (safe)</li>
+<li>Prefer separate HTM instances per thread (they share long-term memory)</li>
+<li>Synchronize externally if threads share one instance and depend on the order of its operations</li>
 </ul>
 <h2 id="performance-considerations">Performance Considerations<a class="headerlink" href="#performance-considerations" title="Permanent link">&para;</a></h2>
 <ul>
-<li><strong>Working Memory</strong>: O(n) for eviction, O(1) for add/remove</li>
+<li><strong>Working Memory</strong>: O(n log n) for eviction, O(n) for add/remove</li>
 <li><strong>Vector Search</strong>: O(log n) with proper indexing</li>
 <li><strong>Fulltext Search</strong>: O(log n) with GIN indexes</li>
 <li><strong>Hybrid Search</strong>: Combines both overhead</li>

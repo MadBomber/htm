@@ -1561,10 +1561,10 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#date-object" class="md-nav__link">
+  <a href="#date-datetime-or-time" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Date Object
+        Date, DateTime or Time
       
     </span>
   </a>
@@ -1634,6 +1634,17 @@
         
       </ul>
     </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#event-time" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Event Time
+      
+    </span>
+  </a>
   
 </li>
       
@@ -7717,10 +7728,10 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#date-object" class="md-nav__link">
+  <a href="#date-datetime-or-time" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Date Object
+        Date, DateTime or Time
       
     </span>
   </a>
@@ -7790,6 +7801,17 @@
         
       </ul>
     </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#event-time" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Event Time
+      
+    </span>
+  </a>
   
 </li>
       
@@ -7920,36 +7942,45 @@
 
 
 <h1 id="timeframe-demo">Timeframe Demo<a class="headerlink" href="#timeframe-demo" title="Permanent link">&para;</a></h1>
-<p>This example demonstrates the flexible timeframe options for filtering memories by time in HTM recall queries.</p>
-<p><strong>Source:</strong> <a href="https://github.com/madbomber/htm/blob/main/examples/timeframe_demo.rb"><code>examples/timeframe_demo.rb</code></a></p>
+<p>This example demonstrates the timeframe options for filtering memories by time in HTM recall queries, and the event time that a timeframe filters on.</p>
+<p><strong>Source:</strong> <a href="https://github.com/madbomber/htm/blob/main/examples/05_timeframe_demo.rb"><code>examples/05_timeframe_demo.rb</code></a></p>
 <h2 id="overview">Overview<a class="headerlink" href="#overview" title="Permanent link">&para;</a></h2>
-<p>HTM supports natural language time expressions for filtering memories. This example shows:</p>
+<p>Every memory carries two clocks: recorded time (<code>created_at</code>, when HTM stored it) and event time (<code>occurred_at</code> .. <code>occurred_until</code>, when it happened). A timeframe filters on event time by default. The example has two parts.</p>
+<p>Part 1 shows every input <code>recall</code>'s <code>timeframe:</code> accepts and what <code>HTM::Timeframe.normalize</code> turns it into:</p>
 <ul>
-<li>Date and Time object filtering</li>
+<li>No filter (<code>nil</code>)</li>
+<li>Date, DateTime and Time objects (the whole day)</li>
 <li>Range-based precise filtering</li>
 <li>Natural language expressions ("yesterday", "last week")</li>
 <li>Automatic timeframe extraction from queries (<code>:auto</code>)</li>
 <li>Multiple time windows</li>
 </ul>
+<p>Part 2 stores six memories with event times and recalls them:</p>
+<ul>
+<li>Event time that is stated (<code>occurred_at:</code>), inferred from the text ("Yesterday ..."), or recorded (neither)</li>
+<li>Span overlap: an event spanning several days is found by a search for any day in it</li>
+<li><code>time_axis: :recorded</code> to filter on when HTM stored the memory</li>
+<li><code>as_of:</code> with <code>valid_from</code>/<code>valid_until</code> to recall what was true at a moment</li>
+</ul>
 <h2 id="running-the-example">Running the Example<a class="headerlink" href="#running-the-example" title="Permanent link">&para;</a></h2>
-<div class="language-bash highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nb">export</span><span class="w"> </span><span class="nv">HTM_DATABASE__URL</span><span class="o">=</span><span class="s2">"postgresql://user@localhost:5432/htm_development"</span>
-</span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>ruby<span class="w"> </span>examples/timeframe_demo.rb
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>asgard<span class="w"> </span>examples<span class="w"> </span>timeframe_demo
+</span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a><span class="c1"># or</span>
+</span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>ruby<span class="w"> </span>examples/05_timeframe_demo.rb<span class="w"> </span><span class="o">[</span>--reset<span class="o">]</span>
 </span></code></pre></div>
+<p>Part 2's memories carry <code>metadata: { demo: "05_timeframe_demo" }</code>, and each run deletes the previous run's. Enrichment runs inline, so LM Studio (or your configured provider) must be serving the embedding and tag models. The demo turns proposition extraction off so it stores only the memories it shows.</p>
 <h2 id="timeframe-options">Timeframe Options<a class="headerlink" href="#timeframe-options" title="Permanent link">&para;</a></h2>
 <h3 id="no-filter-nil">No Filter (nil)<a class="headerlink" href="#no-filter-nil" title="Permanent link">&para;</a></h3>
 <div class="language-ruby highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="c1"># Search all memories regardless of time</span>
 </span><span id="__span-1-2"><a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a><span class="n">htm</span><span class="o">.</span><span class="n">recall</span><span class="p">(</span><span class="s2">"PostgreSQL"</span><span class="p">,</span><span class="w"> </span><span class="ss">timeframe</span><span class="p">:</span><span class="w"> </span><span class="kp">nil</span><span class="p">)</span>
 </span></code></pre></div>
-<h3 id="date-object">Date Object<a class="headerlink" href="#date-object" title="Permanent link">&para;</a></h3>
-<p>A Date is expanded to cover the entire day (00:00:00 to 23:59:59):</p>
+<h3 id="date-datetime-or-time">Date, DateTime or Time<a class="headerlink" href="#date-datetime-or-time" title="Permanent link">&para;</a></h3>
+<p>Each is expanded to cover the entire day containing it:</p>
 <div class="language-ruby highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="n">htm</span><span class="o">.</span><span class="n">recall</span><span class="p">(</span><span class="s2">"meetings"</span><span class="p">,</span><span class="w"> </span><span class="ss">timeframe</span><span class="p">:</span><span class="w"> </span><span class="no">Date</span><span class="o">.</span><span class="n">today</span><span class="p">)</span>
-</span><span id="__span-2-2"><a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a><span class="n">htm</span><span class="o">.</span><span class="n">recall</span><span class="p">(</span><span class="s2">"notes"</span><span class="p">,</span><span class="w"> </span><span class="ss">timeframe</span><span class="p">:</span><span class="w"> </span><span class="no">Date</span><span class="o">.</span><span class="n">new</span><span class="p">(</span><span class="mi">2025</span><span class="p">,</span><span class="w"> </span><span class="mi">11</span><span class="p">,</span><span class="w"> </span><span class="mi">15</span><span class="p">))</span>
+</span><span id="__span-2-2"><a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a><span class="n">htm</span><span class="o">.</span><span class="n">recall</span><span class="p">(</span><span class="s2">"events"</span><span class="p">,</span><span class="w">   </span><span class="ss">timeframe</span><span class="p">:</span><span class="w"> </span><span class="no">DateTime</span><span class="o">.</span><span class="n">now</span><span class="p">)</span>
+</span><span id="__span-2-3"><a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a><span class="n">htm</span><span class="o">.</span><span class="n">recall</span><span class="p">(</span><span class="s2">"logs"</span><span class="p">,</span><span class="w">     </span><span class="ss">timeframe</span><span class="p">:</span><span class="w"> </span><span class="no">Time</span><span class="o">.</span><span class="n">now</span><span class="p">)</span>
 </span></code></pre></div>
 <h3 id="range-precise-control">Range (Precise Control)<a class="headerlink" href="#range-precise-control" title="Permanent link">&para;</a></h3>
-<div class="language-ruby highlight"><pre><span></span><code><span id="__span-3-1"><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="n">start_time</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="no">Time</span><span class="o">.</span><span class="n">now</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="p">(</span><span class="mi">7</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="mi">24</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="mi">60</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="mi">60</span><span class="p">)</span><span class="w">  </span><span class="c1"># 7 days ago</span>
-</span><span id="__span-3-2"><a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a><span class="n">end_time</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="no">Time</span><span class="o">.</span><span class="n">now</span>
-</span><span id="__span-3-3"><a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a>
-</span><span id="__span-3-4"><a id="__codelineno-3-4" name="__codelineno-3-4" href="#__codelineno-3-4"></a><span class="n">htm</span><span class="o">.</span><span class="n">recall</span><span class="p">(</span><span class="s2">"updates"</span><span class="p">,</span><span class="w"> </span><span class="ss">timeframe</span><span class="p">:</span><span class="w"> </span><span class="n">start_time</span><span class="o">..</span><span class="n">end_time</span><span class="p">)</span>
+<div class="language-ruby highlight"><pre><span></span><code><span id="__span-3-1"><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="n">htm</span><span class="o">.</span><span class="n">recall</span><span class="p">(</span><span class="s2">"updates"</span><span class="p">,</span><span class="w"> </span><span class="ss">timeframe</span><span class="p">:</span><span class="w"> </span><span class="p">(</span><span class="no">Time</span><span class="o">.</span><span class="n">now</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="mi">7</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="mi">86_400</span><span class="p">)</span><span class="o">..</span><span class="no">Time</span><span class="o">.</span><span class="n">now</span><span class="p">)</span>
 </span></code></pre></div>
 <h3 id="natural-language">Natural Language<a class="headerlink" href="#natural-language" title="Permanent link">&para;</a></h3>
 <p>HTM uses the Chronic gem for parsing natural language time expressions:</p>
@@ -7973,63 +8004,129 @@
 </tr>
 <tr>
 <td><code>"last week"</code></td>
-<td>Previous 7 days</td>
+<td>Previous calendar week (starting on <code>week_start</code>)</td>
 </tr>
 <tr>
 <td><code>"last month"</code></td>
-<td>Previous 30 days</td>
+<td>Previous calendar month</td>
 </tr>
 <tr>
 <td><code>"today"</code></td>
-<td>Current day</td>
+<td>Start of today until now</td>
 </tr>
 <tr>
 <td><code>"this morning"</code></td>
-<td>Today before noon</td>
+<td>Today, 06:00 to noon</td>
 </tr>
 <tr>
-<td><code>"few days ago"</code></td>
-<td>3 days ago</td>
+<td><code>"last 30 days"</code>, <code>"past 24 hours"</code>, <code>"past week"</code></td>
+<td>A window ending now (<code>"in the"</code> is optional)</td>
+</tr>
+<tr>
+<td><code>"few days ago"</code>, <code>"3 days ago"</code></td>
+<td>That whole day (3 days back)</td>
+</tr>
+<tr>
+<td><code>"an hour ago"</code>, <code>"2 weeks ago"</code>, <code>"a month ago"</code></td>
+<td>That clock hour, week (from <code>week_start</code>) or calendar month</td>
+</tr>
+<tr>
+<td><code>"2026-03-01"</code>, <code>"2026-03-01..2026-03-31"</code></td>
+<td>That day; an ISO8601 range</td>
+</tr>
+<tr>
+<td><code>"this weekend"</code></td>
+<td>The weekend in progress (Saturday 00:00 to Sunday 23:59:59); on a weekday, the one that just ended</td>
 </tr>
 <tr>
 <td><code>"last weekend"</code></td>
-<td>Previous Saturday-Monday</td>
+<td>The latest weekend that has ended (on a Saturday or Sunday, the one before)</td>
 </tr>
 <tr>
-<td><code>"2 weekends ago"</code></td>
-<td>Two weekends back</td>
+<td><code>"weekend before last"</code>, <code>"2 weekends ago"</code></td>
+<td>The weekend before that</td>
 </tr>
 </tbody>
 </table>
+<p>A string HTM does not recognize (<code>"all time"</code>) raises <code>HTM::ValidationError</code>; leave <code>timeframe</code> out to search all time.</p>
 <h3 id="automatic-extraction-auto">Automatic Extraction (<code>:auto</code>)<a class="headerlink" href="#automatic-extraction-auto" title="Permanent link">&para;</a></h3>
-<p>Extract timeframe from the query text automatically:</p>
+<p>Extract the timeframe from the query text automatically:</p>
 <div class="language-ruby highlight"><pre><span></span><code><span id="__span-5-1"><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a><span class="c1"># The timeframe is extracted and removed from the search query</span>
 </span><span id="__span-5-2"><a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a><span class="n">htm</span><span class="o">.</span><span class="n">recall</span><span class="p">(</span><span class="s2">"what did we discuss last week about databases"</span><span class="p">,</span><span class="w"> </span><span class="ss">timeframe</span><span class="p">:</span><span class="w"> </span><span class="ss">:auto</span><span class="p">)</span>
 </span><span id="__span-5-3"><a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a><span class="c1"># Searches for: "what did we discuss about databases"</span>
 </span><span id="__span-5-4"><a id="__codelineno-5-4" name="__codelineno-5-4" href="#__codelineno-5-4"></a><span class="c1"># Timeframe: last week's date range</span>
 </span><span id="__span-5-5"><a id="__codelineno-5-5" name="__codelineno-5-5" href="#__codelineno-5-5"></a>
 </span><span id="__span-5-6"><a id="__codelineno-5-6" name="__codelineno-5-6" href="#__codelineno-5-6"></a><span class="n">htm</span><span class="o">.</span><span class="n">recall</span><span class="p">(</span><span class="s2">"show me notes from yesterday about PostgreSQL"</span><span class="p">,</span><span class="w"> </span><span class="ss">timeframe</span><span class="p">:</span><span class="w"> </span><span class="ss">:auto</span><span class="p">)</span>
-</span><span id="__span-5-7"><a id="__codelineno-5-7" name="__codelineno-5-7" href="#__codelineno-5-7"></a><span class="c1"># Searches for: "show me notes about PostgreSQL"</span>
+</span><span id="__span-5-7"><a id="__codelineno-5-7" name="__codelineno-5-7" href="#__codelineno-5-7"></a><span class="c1"># Searches for: "show me notes from about PostgreSQL"</span>
 </span><span id="__span-5-8"><a id="__codelineno-5-8" name="__codelineno-5-8" href="#__codelineno-5-8"></a><span class="c1"># Timeframe: yesterday's date range</span>
+</span><span id="__span-5-9"><a id="__codelineno-5-9" name="__codelineno-5-9" href="#__codelineno-5-9"></a>
+</span><span id="__span-5-10"><a id="__codelineno-5-10" name="__codelineno-5-10" href="#__codelineno-5-10"></a><span class="n">htm</span><span class="o">.</span><span class="n">recall</span><span class="p">(</span><span class="s2">"recent discussions about embeddings"</span><span class="p">,</span><span class="w"> </span><span class="ss">timeframe</span><span class="p">:</span><span class="w"> </span><span class="ss">:auto</span><span class="p">)</span>
+</span><span id="__span-5-11"><a id="__codelineno-5-11" name="__codelineno-5-11" href="#__codelineno-5-11"></a><span class="c1"># Searches for: "discussions about embeddings"</span>
+</span><span id="__span-5-12"><a id="__codelineno-5-12" name="__codelineno-5-12" href="#__codelineno-5-12"></a><span class="c1"># Timeframe: the last 3 days</span>
 </span></code></pre></div>
+<p><code>HTM::Timeframe.normalize(:auto, query: ...)</code> returns the timeframe, the cleaned query and the extracted expression; the demo prints all three.</p>
 <h3 id="multiple-time-windows">Multiple Time Windows<a class="headerlink" href="#multiple-time-windows" title="Permanent link">&para;</a></h3>
 <p>Search across multiple date ranges (OR'd together):</p>
 <div class="language-ruby highlight"><pre><span></span><code><span id="__span-6-1"><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a><span class="n">today</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="no">Date</span><span class="o">.</span><span class="n">today</span>
-</span><span id="__span-6-2"><a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a><span class="n">last_friday</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">today</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="p">((</span><span class="n">today</span><span class="o">.</span><span class="n">wday</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mi">2</span><span class="p">)</span><span class="w"> </span><span class="o">%</span><span class="w"> </span><span class="mi">7</span><span class="p">)</span>
-</span><span id="__span-6-3"><a id="__codelineno-6-3" name="__codelineno-6-3" href="#__codelineno-6-3"></a><span class="n">two_fridays_ago</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">last_friday</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="mi">7</span>
-</span><span id="__span-6-4"><a id="__codelineno-6-4" name="__codelineno-6-4" href="#__codelineno-6-4"></a>
-</span><span id="__span-6-5"><a id="__codelineno-6-5" name="__codelineno-6-5" href="#__codelineno-6-5"></a><span class="n">htm</span><span class="o">.</span><span class="n">recall</span><span class="p">(</span><span class="s2">"standup notes"</span><span class="p">,</span><span class="w"> </span><span class="ss">timeframe</span><span class="p">:</span><span class="w"> </span><span class="o">[</span><span class="n">last_friday</span><span class="p">,</span><span class="w"> </span><span class="n">two_fridays_ago</span><span class="o">]</span><span class="p">)</span>
+</span><span id="__span-6-2"><a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a><span class="n">days_since_friday</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">(</span><span class="n">today</span><span class="o">.</span><span class="n">wday</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mi">2</span><span class="p">)</span><span class="w"> </span><span class="o">%</span><span class="w"> </span><span class="mi">7</span>
+</span><span id="__span-6-3"><a id="__codelineno-6-3" name="__codelineno-6-3" href="#__codelineno-6-3"></a><span class="n">days_since_friday</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">7</span><span class="w"> </span><span class="k">if</span><span class="w"> </span><span class="n">days_since_friday</span><span class="o">.</span><span class="n">zero?</span>
+</span><span id="__span-6-4"><a id="__codelineno-6-4" name="__codelineno-6-4" href="#__codelineno-6-4"></a><span class="n">last_friday</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">today</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="n">days_since_friday</span>
+</span><span id="__span-6-5"><a id="__codelineno-6-5" name="__codelineno-6-5" href="#__codelineno-6-5"></a>
+</span><span id="__span-6-6"><a id="__codelineno-6-6" name="__codelineno-6-6" href="#__codelineno-6-6"></a><span class="n">htm</span><span class="o">.</span><span class="n">recall</span><span class="p">(</span><span class="s2">"standup notes"</span><span class="p">,</span><span class="w"> </span><span class="ss">timeframe</span><span class="p">:</span><span class="w"> </span><span class="o">[</span><span class="n">last_friday</span><span class="p">,</span><span class="w"> </span><span class="n">last_friday</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="mi">7</span><span class="o">]</span><span class="p">)</span>
 </span></code></pre></div>
-<p>SQL equivalent:
-<div class="language-sql highlight"><pre><span></span><code><span id="__span-7-1"><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a><span class="k">WHERE</span><span class="w"> </span><span class="p">(</span><span class="n">created_at</span><span class="w"> </span><span class="k">BETWEEN</span><span class="w"> </span><span class="s1">'...'</span><span class="w"> </span><span class="k">AND</span><span class="w"> </span><span class="s1">'...'</span><span class="p">)</span>
-</span><span id="__span-7-2"><a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a><span class="w">   </span><span class="k">OR</span><span class="w"> </span><span class="p">(</span><span class="n">created_at</span><span class="w"> </span><span class="k">BETWEEN</span><span class="w"> </span><span class="s1">'...'</span><span class="w"> </span><span class="k">AND</span><span class="w"> </span><span class="s1">'...'</span><span class="p">)</span>
+<p>SQL equivalent on the event axis (a node's span overlaps any window):
+<div class="language-sql highlight"><pre><span></span><code><span id="__span-7-1"><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a><span class="k">WHERE</span><span class="w"> </span><span class="p">(</span><span class="n">occurred_at</span><span class="w"> </span><span class="o">&lt;=</span><span class="w"> </span><span class="n">w1_end</span><span class="w"> </span><span class="k">AND</span><span class="w"> </span><span class="k">COALESCE</span><span class="p">(</span><span class="n">occurred_until</span><span class="p">,</span><span class="w"> </span><span class="n">occurred_at</span><span class="p">)</span><span class="w"> </span><span class="o">&gt;=</span><span class="w"> </span><span class="n">w1_start</span><span class="p">)</span>
+</span><span id="__span-7-2"><a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a><span class="w">   </span><span class="k">OR</span><span class="w"> </span><span class="p">(</span><span class="n">occurred_at</span><span class="w"> </span><span class="o">&lt;=</span><span class="w"> </span><span class="n">w2_end</span><span class="w"> </span><span class="k">AND</span><span class="w"> </span><span class="k">COALESCE</span><span class="p">(</span><span class="n">occurred_until</span><span class="p">,</span><span class="w"> </span><span class="n">occurred_at</span><span class="p">)</span><span class="w"> </span><span class="o">&gt;=</span><span class="w"> </span><span class="n">w2_start</span><span class="p">)</span>
 </span></code></pre></div></p>
-<h2 id="configuration">Configuration<a class="headerlink" href="#configuration" title="Permanent link">&para;</a></h2>
-<div class="language-ruby highlight"><pre><span></span><code><span id="__span-8-1"><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a><span class="no">HTM</span><span class="o">.</span><span class="n">configure</span><span class="w"> </span><span class="k">do</span><span class="w"> </span><span class="o">|</span><span class="n">config</span><span class="o">|</span>
-</span><span id="__span-8-2"><a id="__codelineno-8-2" name="__codelineno-8-2" href="#__codelineno-8-2"></a><span class="w">  </span><span class="c1"># Configure week start for "last weekend" calculations</span>
-</span><span id="__span-8-3"><a id="__codelineno-8-3" name="__codelineno-8-3" href="#__codelineno-8-3"></a><span class="w">  </span><span class="n">config</span><span class="o">.</span><span class="n">week_start</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="ss">:sunday</span><span class="w">  </span><span class="c1"># or :monday</span>
-</span><span id="__span-8-4"><a id="__codelineno-8-4" name="__codelineno-8-4" href="#__codelineno-8-4"></a><span class="k">end</span>
+<h2 id="event-time">Event Time<a class="headerlink" href="#event-time" title="Permanent link">&para;</a></h2>
+<p>Part 2 stores these memories (all tagged with the demo's metadata mark):</p>
+<div class="language-ruby highlight"><pre><span></span><code><span id="__span-8-1"><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a><span class="c1"># stated: the caller says when it happened</span>
+</span><span id="__span-8-2"><a id="__codelineno-8-2" name="__codelineno-8-2" href="#__codelineno-8-2"></a><span class="n">htm</span><span class="o">.</span><span class="n">remember</span><span class="p">(</span><span class="s2">"Deployed version 2 of the billing service to production"</span><span class="p">,</span>
+</span><span id="__span-8-3"><a id="__codelineno-8-3" name="__codelineno-8-3" href="#__codelineno-8-3"></a><span class="w">             </span><span class="ss">occurred_at</span><span class="p">:</span><span class="w"> </span><span class="no">TimeframeDemo</span><span class="o">.</span><span class="n">days_ago</span><span class="p">(</span><span class="mi">45</span><span class="p">),</span><span class="w"> </span><span class="ss">metadata</span><span class="p">:</span><span class="w"> </span><span class="n">mark</span><span class="p">)</span>
+</span><span id="__span-8-4"><a id="__codelineno-8-4" name="__codelineno-8-4" href="#__codelineno-8-4"></a><span class="c1"># inferred: HTM reads "Yesterday" from the text</span>
+</span><span id="__span-8-5"><a id="__codelineno-8-5" name="__codelineno-8-5" href="#__codelineno-8-5"></a><span class="n">htm</span><span class="o">.</span><span class="n">remember</span><span class="p">(</span><span class="s2">"Yesterday the billing team rolled back the invoice cache change"</span><span class="p">,</span><span class="w"> </span><span class="ss">metadata</span><span class="p">:</span><span class="w"> </span><span class="n">mark</span><span class="p">)</span>
+</span><span id="__span-8-6"><a id="__codelineno-8-6" name="__codelineno-8-6" href="#__codelineno-8-6"></a><span class="c1"># a span: an event with a start and an end</span>
+</span><span id="__span-8-7"><a id="__codelineno-8-7" name="__codelineno-8-7" href="#__codelineno-8-7"></a><span class="n">htm</span><span class="o">.</span><span class="n">remember</span><span class="p">(</span><span class="s2">"Billing team planning offsite in Denver"</span><span class="p">,</span>
+</span><span id="__span-8-8"><a id="__codelineno-8-8" name="__codelineno-8-8" href="#__codelineno-8-8"></a><span class="w">             </span><span class="ss">occurred_at</span><span class="p">:</span><span class="w"> </span><span class="no">TimeframeDemo</span><span class="o">.</span><span class="n">days_ago</span><span class="p">(</span><span class="mi">10</span><span class="p">),</span><span class="w"> </span><span class="ss">occurred_until</span><span class="p">:</span><span class="w"> </span><span class="no">TimeframeDemo</span><span class="o">.</span><span class="n">days_ago</span><span class="p">(</span><span class="mi">8</span><span class="p">),</span>
+</span><span id="__span-8-9"><a id="__codelineno-8-9" name="__codelineno-8-9" href="#__codelineno-8-9"></a><span class="w">             </span><span class="ss">metadata</span><span class="p">:</span><span class="w"> </span><span class="n">mark</span><span class="p">)</span>
+</span><span id="__span-8-10"><a id="__codelineno-8-10" name="__codelineno-8-10" href="#__codelineno-8-10"></a><span class="c1"># recorded: no time stated or written, so it happened when it was stored</span>
+</span><span id="__span-8-11"><a id="__codelineno-8-11" name="__codelineno-8-11" href="#__codelineno-8-11"></a><span class="n">htm</span><span class="o">.</span><span class="n">remember</span><span class="p">(</span><span class="s2">"Bob joined the billing on-call rotation"</span><span class="p">,</span><span class="w"> </span><span class="ss">metadata</span><span class="p">:</span><span class="w"> </span><span class="n">mark</span><span class="p">)</span>
+</span><span id="__span-8-12"><a id="__codelineno-8-12" name="__codelineno-8-12" href="#__codelineno-8-12"></a><span class="c1"># states with a validity window</span>
+</span><span id="__span-8-13"><a id="__codelineno-8-13" name="__codelineno-8-13" href="#__codelineno-8-13"></a><span class="n">htm</span><span class="o">.</span><span class="n">remember</span><span class="p">(</span><span class="s2">"Alice lived in Austin"</span><span class="p">,</span>
+</span><span id="__span-8-14"><a id="__codelineno-8-14" name="__codelineno-8-14" href="#__codelineno-8-14"></a><span class="w">             </span><span class="ss">valid_from</span><span class="p">:</span><span class="w"> </span><span class="no">TimeframeDemo</span><span class="o">.</span><span class="n">days_ago</span><span class="p">(</span><span class="mi">730</span><span class="p">),</span><span class="w"> </span><span class="ss">valid_until</span><span class="p">:</span><span class="w"> </span><span class="no">TimeframeDemo</span><span class="o">.</span><span class="n">days_ago</span><span class="p">(</span><span class="mi">180</span><span class="p">),</span><span class="w"> </span><span class="ss">metadata</span><span class="p">:</span><span class="w"> </span><span class="n">mark</span><span class="p">)</span>
+</span><span id="__span-8-15"><a id="__codelineno-8-15" name="__codelineno-8-15" href="#__codelineno-8-15"></a><span class="n">htm</span><span class="o">.</span><span class="n">remember</span><span class="p">(</span><span class="s2">"Alice lives in Berlin"</span><span class="p">,</span><span class="w"> </span><span class="ss">valid_from</span><span class="p">:</span><span class="w"> </span><span class="no">TimeframeDemo</span><span class="o">.</span><span class="n">days_ago</span><span class="p">(</span><span class="mi">180</span><span class="p">),</span><span class="w"> </span><span class="ss">metadata</span><span class="p">:</span><span class="w"> </span><span class="n">mark</span><span class="p">)</span>
 </span></code></pre></div>
+<p>It prints each node's <code>time_source</code>, recorded time, occurred span and validity window, then recalls them:</p>
+<div class="language-ruby highlight"><pre><span></span><code><span id="__span-9-1"><a id="__codelineno-9-1" name="__codelineno-9-1" href="#__codelineno-9-1"></a><span class="c1"># Event time (the default time_axis: :event): every memory was stored today,</span>
+</span><span id="__span-9-2"><a id="__codelineno-9-2" name="__codelineno-9-2" href="#__codelineno-9-2"></a><span class="c1"># yet each timeframe finds it by when it happened</span>
+</span><span id="__span-9-3"><a id="__codelineno-9-3" name="__codelineno-9-3" href="#__codelineno-9-3"></a><span class="n">htm</span><span class="o">.</span><span class="n">recall</span><span class="p">(</span><span class="s2">"billing"</span><span class="p">,</span><span class="w"> </span><span class="ss">timeframe</span><span class="p">:</span><span class="w"> </span><span class="mi">60</span><span class="o">.</span><span class="n">days</span><span class="o">.</span><span class="n">ago</span><span class="o">..</span><span class="mi">30</span><span class="o">.</span><span class="n">days</span><span class="o">.</span><span class="n">ago</span><span class="p">)</span><span class="w">   </span><span class="c1"># the deploy</span>
+</span><span id="__span-9-4"><a id="__codelineno-9-4" name="__codelineno-9-4" href="#__codelineno-9-4"></a><span class="n">htm</span><span class="o">.</span><span class="n">recall</span><span class="p">(</span><span class="s2">"billing"</span><span class="p">,</span><span class="w"> </span><span class="ss">timeframe</span><span class="p">:</span><span class="w"> </span><span class="s2">"yesterday"</span><span class="p">)</span><span class="w">                </span><span class="c1"># the rollback</span>
+</span><span id="__span-9-5"><a id="__codelineno-9-5" name="__codelineno-9-5" href="#__codelineno-9-5"></a><span class="n">htm</span><span class="o">.</span><span class="n">recall</span><span class="p">(</span><span class="s2">"what did billing do yesterday"</span><span class="p">,</span><span class="w"> </span><span class="ss">timeframe</span><span class="p">:</span><span class="w"> </span><span class="ss">:auto</span><span class="p">)</span>
+</span><span id="__span-9-6"><a id="__codelineno-9-6" name="__codelineno-9-6" href="#__codelineno-9-6"></a>
+</span><span id="__span-9-7"><a id="__codelineno-9-7" name="__codelineno-9-7" href="#__codelineno-9-7"></a><span class="c1"># Spans overlap: the offsite ran from 10 to 8 days ago; the middle day finds it</span>
+</span><span id="__span-9-8"><a id="__codelineno-9-8" name="__codelineno-9-8" href="#__codelineno-9-8"></a><span class="n">htm</span><span class="o">.</span><span class="n">recall</span><span class="p">(</span><span class="s2">"billing"</span><span class="p">,</span><span class="w"> </span><span class="ss">timeframe</span><span class="p">:</span><span class="w"> </span><span class="no">Date</span><span class="o">.</span><span class="n">today</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="mi">9</span><span class="p">)</span>
+</span><span id="__span-9-9"><a id="__codelineno-9-9" name="__codelineno-9-9" href="#__codelineno-9-9"></a>
+</span><span id="__span-9-10"><a id="__codelineno-9-10" name="__codelineno-9-10" href="#__codelineno-9-10"></a><span class="c1"># Recorded time: reads created_at instead</span>
+</span><span id="__span-9-11"><a id="__codelineno-9-11" name="__codelineno-9-11" href="#__codelineno-9-11"></a><span class="n">htm</span><span class="o">.</span><span class="n">recall</span><span class="p">(</span><span class="s2">"billing"</span><span class="p">,</span><span class="w"> </span><span class="ss">timeframe</span><span class="p">:</span><span class="w"> </span><span class="mi">60</span><span class="o">.</span><span class="n">days</span><span class="o">.</span><span class="n">ago</span><span class="o">..</span><span class="mi">30</span><span class="o">.</span><span class="n">days</span><span class="o">.</span><span class="n">ago</span><span class="p">,</span><span class="w"> </span><span class="ss">time_axis</span><span class="p">:</span><span class="w"> </span><span class="ss">:recorded</span><span class="p">)</span><span class="w">  </span><span class="c1"># nothing</span>
+</span><span id="__span-9-12"><a id="__codelineno-9-12" name="__codelineno-9-12" href="#__codelineno-9-12"></a><span class="n">htm</span><span class="o">.</span><span class="n">recall</span><span class="p">(</span><span class="s2">"billing"</span><span class="p">,</span><span class="w"> </span><span class="ss">timeframe</span><span class="p">:</span><span class="w"> </span><span class="s2">"today"</span><span class="p">,</span><span class="w"> </span><span class="ss">time_axis</span><span class="p">:</span><span class="w"> </span><span class="ss">:recorded</span><span class="p">)</span><span class="w">                   </span><span class="c1"># everything</span>
+</span><span id="__span-9-13"><a id="__codelineno-9-13" name="__codelineno-9-13" href="#__codelineno-9-13"></a>
+</span><span id="__span-9-14"><a id="__codelineno-9-14" name="__codelineno-9-14" href="#__codelineno-9-14"></a><span class="c1"># What was true then: valid_from (else occurred_at) at or before the moment,</span>
+</span><span id="__span-9-15"><a id="__codelineno-9-15" name="__codelineno-9-15" href="#__codelineno-9-15"></a><span class="c1"># and valid_until unset or after it</span>
+</span><span id="__span-9-16"><a id="__codelineno-9-16" name="__codelineno-9-16" href="#__codelineno-9-16"></a><span class="n">htm</span><span class="o">.</span><span class="n">recall</span><span class="p">(</span><span class="s2">"Alice"</span><span class="p">,</span><span class="w"> </span><span class="ss">as_of</span><span class="p">:</span><span class="w"> </span><span class="mi">1</span><span class="o">.</span><span class="n">year</span><span class="o">.</span><span class="n">ago</span><span class="p">)</span><span class="w">     </span><span class="c1"># Austin</span>
+</span><span id="__span-9-17"><a id="__codelineno-9-17" name="__codelineno-9-17" href="#__codelineno-9-17"></a><span class="n">htm</span><span class="o">.</span><span class="n">recall</span><span class="p">(</span><span class="s2">"Alice"</span><span class="p">,</span><span class="w"> </span><span class="ss">as_of</span><span class="p">:</span><span class="w"> </span><span class="no">Time</span><span class="o">.</span><span class="n">now</span><span class="p">)</span><span class="w">       </span><span class="c1"># Berlin</span>
+</span><span id="__span-9-18"><a id="__codelineno-9-18" name="__codelineno-9-18" href="#__codelineno-9-18"></a><span class="n">htm</span><span class="o">.</span><span class="n">recall</span><span class="p">(</span><span class="s2">"Alice"</span><span class="p">,</span><span class="w"> </span><span class="ss">as_of</span><span class="p">:</span><span class="w"> </span><span class="s2">"3 years ago"</span><span class="p">)</span><span class="w">  </span><span class="c1"># neither</span>
+</span></code></pre></div>
+<p>(The <code>60.days.ago</code> style is the demo's shorthand in its printed output; the code computes those times with its <code>days_ago</code> helper.) The same filters are on the command line:</p>
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-10-1"><a id="__codelineno-10-1" name="__codelineno-10-1" href="#__codelineno-10-1"></a>htm<span class="w"> </span>recall<span class="w"> </span>billing<span class="w"> </span>-t<span class="w"> </span><span class="s2">"last month"</span><span class="w"> </span>--time-axis<span class="w"> </span>recorded
+</span><span id="__span-10-2"><a id="__codelineno-10-2" name="__codelineno-10-2" href="#__codelineno-10-2"></a>htm<span class="w"> </span>recall<span class="w"> </span>Alice<span class="w"> </span>--as-of<span class="w"> </span><span class="m">2024</span>-12-31
+</span></code></pre></div>
+<h2 id="configuration">Configuration<a class="headerlink" href="#configuration" title="Permanent link">&para;</a></h2>
+<div class="language-ruby highlight"><pre><span></span><code><span id="__span-11-1"><a id="__codelineno-11-1" name="__codelineno-11-1" href="#__codelineno-11-1"></a><span class="no">HTM</span><span class="o">.</span><span class="n">configure</span><span class="w"> </span><span class="k">do</span><span class="w"> </span><span class="o">|</span><span class="n">config</span><span class="o">|</span>
+</span><span id="__span-11-2"><a id="__codelineno-11-2" name="__codelineno-11-2" href="#__codelineno-11-2"></a><span class="w">  </span><span class="c1"># Configure week start for "last week" and weekend calculations</span>
+</span><span id="__span-11-3"><a id="__codelineno-11-3" name="__codelineno-11-3" href="#__codelineno-11-3"></a><span class="w">  </span><span class="n">config</span><span class="o">.</span><span class="n">week_start</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="ss">:sunday</span><span class="w">  </span><span class="c1"># or :monday</span>
+</span><span id="__span-11-4"><a id="__codelineno-11-4" name="__codelineno-11-4" href="#__codelineno-11-4"></a><span class="k">end</span>
+</span></code></pre></div>
+<p>The demo prints <code>week_start</code> and <code>infer_event_time</code> (whether HTM reads times stated in the text; <code>HTM_EVENT_TIME__INFER</code>, default true).</p>
 <h2 id="summary-table">Summary Table<a class="headerlink" href="#summary-table" title="Permanent link">&para;</a></h2>
 <table>
 <thead>
@@ -8048,12 +8145,8 @@
 <td>Entire day (00:00:00 to 23:59:59)</td>
 </tr>
 <tr>
-<td><code>DateTime</code></td>
-<td>Entire day (same as Date)</td>
-</tr>
-<tr>
-<td><code>Time</code></td>
-<td>Entire day (same as Date)</td>
+<td><code>DateTime</code> / <code>Time</code></td>
+<td>Entire day containing that moment</td>
 </tr>
 <tr>
 <td><code>Range</code></td>
@@ -8068,8 +8161,48 @@
 <td>Extract from query, return cleaned query</td>
 </tr>
 <tr>
-<td><code>Array&lt;Range&gt;</code></td>
+<td><code>Array</code></td>
 <td>Multiple time windows OR'd together</td>
+</tr>
+</tbody>
+</table>
+<table>
+<thead>
+<tr>
+<th><code>time_axis:</code></th>
+<th>Filters on</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>:event</code> (default)</td>
+<td><code>occurred_at .. occurred_until</code> overlaps the timeframe</td>
+</tr>
+<tr>
+<td><code>:recorded</code></td>
+<td><code>created_at</code> falls in the timeframe</td>
+</tr>
+</tbody>
+</table>
+<table>
+<thead>
+<tr>
+<th><code>time_source</code></th>
+<th>How <code>remember</code> set it</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>stated</code></td>
+<td><code>remember(text, occurred_at: ..., occurred_until: ...)</code></td>
+</tr>
+<tr>
+<td><code>inferred</code></td>
+<td>the text says it ("yesterday", "3 days ago", ...)</td>
+</tr>
+<tr>
+<td><code>recorded</code></td>
+<td>nothing better known: <code>occurred_at = created_at</code></td>
 </tr>
 </tbody>
 </table>
@@ -8092,16 +8225,17 @@
 </tr>
 <tr>
 <td><code>weekend before last</code></td>
-<td>2 weekends ago (Sat-Mon)</td>
+<td>2 weekends ago (Saturday 00:00 to Sunday 23:59:59)</td>
 </tr>
 <tr>
 <td><code>N weekends ago</code></td>
-<td>N weekends back (Sat-Mon range)</td>
+<td>N weekends back, counting <code>last weekend</code> as 1</td>
 </tr>
 </tbody>
 </table>
 <h2 id="see-also">See Also<a class="headerlink" href="#see-also" title="Permanent link">&para;</a></h2>
 <ul>
+<li><a href="../../guides/event-time/">Event Time Guide</a></li>
 <li><a href="../../guides/recalling-memories/">Recalling Memories Guide</a></li>
 <li><a href="../../guides/search-strategies/">Search Strategies Guide</a></li>
 <li><a href="../../api/yard/HTM/Timeframe/">Timeframe API Reference</a></li>
