@@ -218,23 +218,32 @@ class HTM
     end
 
     # Extract +node+'s propositions and store each as a proposition node
-    # linked to +robot+, with its own embedding. An embedding failure is
+    # linked to +robot+, with its own embedding; text already stored is
+    # skipped as the background job skips it
+    # (GeneratePropositionsJob.store_proposition). An embedding failure is
     # reported through +warn+ and does not stop the rest.
     #
     # @param node [HTM::Models::Node] The source node
     # @param robot [HTM::Models::Robot] Robot the proposition nodes are linked to
     # @param warn [#call] Receives a warning message
-    # @return [Integer] Proposition nodes created
+    # @return [Integer] Proposition nodes created or revived
     #
     def extract_propositions!(node, robot, warn: ->(_message) {})
-      HTM::PropositionService.extract(node.content).each do |text|
-        proposition = HTM::Models::Node.create_proposition(text, source: node, robot_id: robot.id)
-        begin
-          embed!(proposition)
-        rescue StandardError => e
-          warn.call("  Warning: Embedding failed for proposition #{proposition.id}: #{e.message}")
-        end
-      end.size
+      job = HTM::Jobs::GeneratePropositionsJob
+      embed = ->(proposition) { embed_reporting!(proposition, warn) }
+      HTM::PropositionService.extract(node.content).uniq.count do |text|
+        job.store_proposition(text, source: node, robot_id: robot.id, &embed)
+      end
+    end
+
+    # Embed +node+, reporting a failure through +warn+ instead of raising
+    #
+    # @param node [HTM::Models::Node]
+    # @param warn [#call] Receives a warning message
+    def embed_reporting!(node, warn)
+      embed!(node)
+    rescue StandardError => e
+      warn.call("  Warning: Embedding failed for proposition #{node.id}: #{e.message}")
     end
 
     # The robot proposition nodes are linked to: the first robot, or a new one named +name+

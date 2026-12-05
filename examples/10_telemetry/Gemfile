@@ -1,0 +1,10 @@
+# frozen_string_literal: true
+
+source 'https://rubygems.org'
+
+# HTM (use local development version)
+gem 'htm', path: '../..'
+
+# The demo's Prometheus metrics endpoint
+gem 'prometheus-client'
+gem 'webrick'

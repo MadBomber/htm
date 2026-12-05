@@ -9,11 +9,12 @@
 # Prerequisites:
 #   1. Set up examples database: asgard examples setup
 #   2. brew install grafana prometheus
-#   3. gem install prometheus-client webrick
+#   3. cd examples/10_telemetry && bundle install
+#      (this demo's Gemfile adds prometheus-client and webrick)
 #
 # Usage:
 #   cd examples/10_telemetry
-#   ruby demo.rb
+#   bundle exec ruby demo.rb
 #
 # The demo will:
 #   1. Check/start Prometheus and Grafana
@@ -69,7 +70,7 @@ class TelemetryDemo
 
     missing = []
 
-    # Check for prometheus-client (installed as system gem)
+    # Check for prometheus-client (in this demo's Gemfile)
     begin
       gem 'prometheus-client'
       require 'prometheus/client'
@@ -79,7 +80,7 @@ class TelemetryDemo
       missing << 'prometheus-client'
     end
 
-    # Check for webrick (installed as system gem)
+    # Check for webrick (in this demo's Gemfile)
     begin
       gem 'webrick'
       require 'webrick'
@@ -90,8 +91,8 @@ class TelemetryDemo
 
     unless missing.empty?
       puts
-      puts "  Missing gems. Install with:"
-      puts "    gem install #{missing.join(' ')}"
+      puts "  Missing gems: #{missing.join(', ')}. Run the demo through its bundle:"
+      puts "    cd examples/10_telemetry && bundle install && bundle exec ruby demo.rb"
       puts
       exit 1
     end
@@ -379,7 +380,7 @@ class TelemetryDemo
     HTM.configure do |config|
       config.logger = Logger.new(File::NULL)
     end
-    RubyLLM.logger = Logger.new(File::NULL) if defined?(RubyLLM)
+    RubyLLM.configure { |config| config.logger = Logger.new(File::NULL) } if defined?(RubyLLM)
 
     htm = HTM.new(robot_name: ROBOT_NAME)
     iteration = 0

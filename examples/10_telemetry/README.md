@@ -10,12 +10,12 @@ This demo shows HTM metrics in a **live Grafana dashboard** using locally instal
 # 1. Install Prometheus and Grafana via Homebrew
 brew install prometheus grafana
 
-# 2. Install required Ruby gems
-gem install prometheus-client webrick
+# 2. Install the demo's gems (its Gemfile adds prometheus-client and webrick)
+cd examples/10_telemetry
+bundle install
 
 # 3. Run the demo
-cd examples/10_telemetry
-ruby demo.rb
+bundle exec ruby demo.rb
 ```
 
 The demo will automatically:

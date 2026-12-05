@@ -23,8 +23,8 @@ The demo does not go through HTM's OpenTelemetry instrumentation (`examples_help
 # Install Prometheus and Grafana
 brew install prometheus grafana
 
-# Install Ruby gems (system gems, not bundled)
-gem install prometheus-client webrick
+# Install the demo's gems (its Gemfile: htm from this checkout, prometheus-client, webrick)
+cd examples/10_telemetry && bundle install
 
 # The htm_examples database (the demo loads examples_helper.rb)
 asgard examples setup
@@ -34,7 +34,7 @@ asgard examples setup
 
 ```bash
 cd examples/10_telemetry
-ruby demo.rb
+bundle exec ruby demo.rb
 ```
 
 The demo will:

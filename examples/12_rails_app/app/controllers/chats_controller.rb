@@ -22,7 +22,7 @@ class ChatsController < ApplicationController
     # Use remembered model for default provider, or fall back to env default
     default_provider = 'lms'
     remembered_model = provider_model_memory[default_provider]
-    default_model = remembered_model || ENV.fetch('CHAT_MODEL', 'google/gemma-3-4b')
+    default_model = remembered_model || RubyLLM.config.default_model
 
     # Local models are not in RubyLLM's registry, so skip its check
     @chat = Chat.create!(model: default_model, provider: default_provider, assume_model_exists: true)

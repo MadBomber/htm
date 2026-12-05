@@ -126,25 +126,19 @@ class HTM
 
     def embedding_state(dimension) = { embedding_dimension: dimension, has_embedding: !dimension.nil? }
 
-    # Converts a timeframe argument to what HTM#recall accepts: "auto"
-    # extracts it from the query, "start..end" is an ISO8601 range, an
-    # ISO8601 date or time means since then, anything else is natural
-    # language ("today", "last week", "few days ago", ...)
+    # Converts a timeframe argument to what HTM#recall accepts: blank is
+    # no filter, "auto" extracts it from the query, and anything else is
+    # read by HTM::Timeframe as the Ruby API reads it ("last week", an
+    # ISO8601 date for that whole day, "start..end" through the end day)
     #
-    # @raise [ArgumentError] for an unparseable ISO8601 value
+    # @param text [String, nil]
+    # @return [String, Symbol, nil]
     def timeframe_input(text)
       text = text.to_s.strip
       return if text.empty?
       return :auto if text.casecmp?('auto')
-      return iso_range(text) if text.include?('..')
-      return Time.parse(text)..Time.now if text.match?(/\A\d{4}-\d{2}-\d{2}/)
 
       text
-    end
-
-    def iso_range(text)
-      first, last = text.split('..', 2)
-      Time.parse(first)..Time.parse(last)
     end
 
     # A timeframe argument for a search without a query, normalized to nil,

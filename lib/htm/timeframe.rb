@@ -41,8 +41,7 @@ class HTM
           normalize_auto(query)
 
         when Range
-          validate_range!(input)
-          input
+          checked_range(input)
 
         when Array
           normalize_array(input)
@@ -111,8 +110,7 @@ class HTM
         array.map do |item|
           case item
           when Range
-            validate_range!(item)
-            item
+            checked_range(item)
           when Date
             normalize_date(item)
           when DateTime
@@ -225,15 +223,22 @@ class HTM
         value.is_a?(Time) ? normalize_time(value) : value
       end
 
-      # Validate that a Range has Time-compatible begin/end
+      # A Range input, checked and made inclusive: searches include a
+      # range's end, so an exclusive range (a...b) ends a microsecond
+      # (PostgreSQL's resolution) before b
       #
-      # @param range [Range] Range to validate
-      # @raise [ArgumentError] If range is invalid
-      #
-      def validate_range!(range)
-        return if time_compatible?(range.begin) && time_compatible?(range.end)
+      # @param range [Range]
+      # @return [Range] +range+ itself unless it excludes its end
+      # @raise [ArgumentError] unless both ends convert to a Time
+      def checked_range(range)
+        first = range.begin
+        last  = range.end
+        unless time_compatible?(first) && time_compatible?(last)
+          raise ArgumentError, "Range must have Time-compatible begin and end values"
+        end
+        return range unless range.exclude_end?
 
-        raise ArgumentError, "Range must have Time-compatible begin and end values"
+        first..(last.to_time - 0.000001)
       end
 
       # @param value [Object]

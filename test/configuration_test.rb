@@ -101,6 +101,25 @@ class ConfigurationTest < Minitest::Test
     assert_equal 11, config.chunking.chunk_overlap
   end
 
+  def test_flat_project_file_applies_and_is_credited
+    Dir.mktmpdir('htm_project') do |dir|
+      FileUtils.mkdir_p(File.join(dir, 'config'))
+      File.write(File.join(dir, 'config', 'htm.yml'), "chunking:\n  chunk_size: 555\n")
+      config = Dir.chdir(dir) { with_xdg_config('') { HTM::Config.new } }
+
+      assert_equal 555, config.chunking.chunk_size
+      assert_equal :yml, config.to_source_trace.dig('chunking', 'chunk_size', :source, :type)
+    end
+  end
+
+  def test_source_trace_credits_the_xdg_file
+    config = with_xdg_config("defaults:\n  chunking:\n    chunk_overlap: 13\n") { HTM::Config.new }
+    entry = config.to_source_trace.dig('chunking', 'chunk_overlap')
+
+    assert_equal 13, entry[:value]
+    assert_equal :xdg, entry.dig(:source, :type)
+  end
+
   def test_project_file_defaults_section_applies
     Dir.mktmpdir("htm_project") do |dir|
       FileUtils.mkdir_p(File.join(dir, "config"))
@@ -110,7 +129,6 @@ class ConfigurationTest < Minitest::Test
 
       assert_equal 444, config.chunking.chunk_size
       assert_equal 12, config.chunking.chunk_overlap
-      assert_nil Anyway::Settings.default_environmental_key, "restored after loading"
     end
   end
 

@@ -231,7 +231,7 @@ Search and retrieve memories from HTM using semantic, full-text, or hybrid searc
 - `query` (String, required): Search query (natural language or keywords)
 - `limit` (Integer, optional): Maximum results (default: 10)
 - `strategy` (String, optional): Search strategy - `"vector"`, `"fulltext"`, or `"hybrid"` (default: `"hybrid"`)
-- `timeframe` (String, optional): Time filter. `"auto"` extracts it from the query ("what did we decide last week"); natural language (`"today"`, `"yesterday"`, `"last week"`, `"this month"`, `"since monday"`) is parsed by `HTM::Timeframe`; `"2024-01-01T00:00:00Z..2024-02-01T00:00:00Z"` is an ISO8601 range; a lone ISO8601 date means "since then"
+- `timeframe` (String, optional): Time filter. `"auto"` extracts it from the query ("what did we decide last week"); natural language (`"today"`, `"yesterday"`, `"last week"`, `"this month"`, `"since monday"`) is parsed by `HTM::Timeframe`; `"2024-01-01..2024-01-31"` is an ISO8601 range through the whole end day; a lone ISO8601 date is that whole day (the same as `HTM#recall`)
 - `metadata` (Hash, optional): Only memories whose metadata contains these pairs (JSONB `@>`)
 - `time_axis` (String, optional): What `timeframe` reads: `"event"` (default: when the memory happened) or `"recorded"` (when it was stored)
 - `as_of` (String, optional): Only memories whose state was true at this time

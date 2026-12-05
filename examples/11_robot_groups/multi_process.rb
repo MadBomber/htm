@@ -96,8 +96,10 @@ class RobotProcess
     # Already dead
   end
 
+  # The process-waiter thread sleeps while the child runs (stop? is true
+  # then too), so ask whether it is still alive
   def alive?
-    @wait_thread && !@wait_thread.stop?
+    @wait_thread&.alive?
   end
 
   private

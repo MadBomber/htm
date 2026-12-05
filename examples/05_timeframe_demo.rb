@@ -320,7 +320,7 @@ print <<~WRAPUP
 
   Special keywords: few, a few, several => #{HTM::TimeframeExtractor::FEW};
   recently => last #{HTM::TimeframeExtractor::FEW} days;
-  N weekends ago / weekend before last => Sat-Mon ranges
+  this weekend, last weekend, N weekends ago, weekend before last => Sat-Sun
 
   CLI: htm recall billing -t "last month" --time-axis recorded
        htm recall Alice --as-of 2024-12-31

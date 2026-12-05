@@ -46,6 +46,27 @@ class HTM
           !HTM::Models::NodeLink.where(from_node_id: node.id, kind: 'derived_from', process: 'proposition_job').empty?
         end
 
+        # Store +text+ as a proposition of +source+, linked derived_from it.
+        # Text already stored (an earlier extraction, or another node) is
+        # skipped, except a proposition soft-deleted with its old chunk,
+        # which is revived and linked to +source+. Each proposition takes the
+        # source's event time, unless it states its own (read relative to
+        # when the source was recorded).
+        #
+        # @param text [String]
+        # @param source [HTM::Models::Node]
+        # @param robot_id [Integer]
+        # @yieldparam node [HTM::Models::Node] a new proposition node, to enrich
+        # @return [HTM::Models::Node, nil] the node created or revived; nil
+        #   when the text was already stored
+        #
+        def store_proposition(text, source:, robot_id:)
+          existing = stored_proposition(text)
+          return (existing if revived?(existing, source.id)) if existing
+
+          HTM::Models::Node.create_proposition(text, source:, robot_id:).tap { yield it }
+        end
+
         private
 
         # Extract the node's propositions and store each as a node
@@ -59,23 +80,20 @@ class HTM
           HTM.logger.info "GeneratePropositionsJob: Created #{created} proposition nodes from node #{node_id}"
         end
 
-        # Store each new proposition as a node linked derived_from its
-        # source. Text already stored (an earlier extraction, or repeated in
-        # this one) is skipped, except a proposition soft-deleted with its
-        # old chunk, which is revived and linked to the new source.
-        # Each proposition takes the source's event time, unless it states
-        # its own (read relative to when the source was recorded)
+        # Store each proposition (see .store_proposition) and enqueue the
+        # enrichment of the new ones
+        #
+        # @return [Integer] propositions created or revived
         def create_proposition_nodes(propositions, source:, robot_id:)
-          source_node_id = source.id
-          propositions.uniq.count do |text|
-            existing = stored_proposition(text)
-            next revived?(existing, source_node_id) if existing
+          enrich = method(:enqueue_enrichment)
+          propositions.uniq.count { |text| store_proposition(text, source:, robot_id:, &enrich) }
+        end
 
-            prop_node_id = HTM::Models::Node.create_proposition(text, source:, robot_id:).id
-            HTM::JobAdapter.enqueue(HTM::Jobs::GenerateEmbeddingJob, node_id: prop_node_id)
-            HTM::JobAdapter.enqueue(HTM::Jobs::GenerateTagsJob, node_id: prop_node_id)
-            true
-          end
+        # Enqueue the embedding and tag jobs of a new proposition node
+        def enqueue_enrichment(proposition)
+          node_id = proposition.id
+          HTM::JobAdapter.enqueue(HTM::Jobs::GenerateEmbeddingJob, node_id:)
+          HTM::JobAdapter.enqueue(HTM::Jobs::GenerateTagsJob, node_id:)
         end
 
         # The active node holding +text+, else the newest soft-deleted one

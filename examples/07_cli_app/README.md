@@ -26,7 +26,8 @@ This example demonstrates using HTM in a command-line application with synchrono
    # Install LM Studio from https://lmstudio.ai (it ships the `lms` CLI)
    lms server start                      # serves http://localhost:1234/v1
    lms get nomic-embed-text-v1.5         # For embeddings
-   lms get google/gemma-3-4b             # For tag extraction
+   lms get google/gemma-3-4b             # Tag extraction, and the chat after each recall
+                                         # (the CLI uses whatever HTM_TAG__MODEL names)
    ```
 
 3. **Ruby Dependencies**

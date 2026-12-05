@@ -164,18 +164,25 @@ HTM.configure do |config|
     puts "  → Tagging: #{text[0..40]}..."
     ['example:ruby:gem', 'memory:llm']
   }
+
+  # Keep this demo to embedding and tags (no proposition nodes to clean up)
+  config.proposition.enabled = false
 end
 
 htm = HTM.new(robot_name: "IntegrationBot")
 
-# Remember information - will use custom LLM configuration
+# Remember information - will use custom LLM configuration. The text is new
+# on every run (remembering stored text again reuses its node and runs no
+# jobs), and the node is deleted at the end.
 puts "\nRemembering information in HTM..."
 node_id = htm.remember(
-  "PostgreSQL with pgvector enables efficient vector similarity search"
+  "PostgreSQL with pgvector enables efficient vector similarity search (run #{Time.now.strftime('%Y%m%d%H%M%S')})"
 )
 
 puts "✓ Information remembered with node_id: #{node_id}"
-puts "  Note: Embedding and LLM-generated tags will be processed asynchronously"
+puts "  Tags: #{HTM::Models::Node[node_id].tag_names.sort.join(', ')}"
+puts "  The inline job backend ran the custom embedding and tag callables above before remember returned"
+htm.forget(node_id, soft: false, confirm: :confirmed)
 
 # The async jobs will call:
 # - HTM.embed(content) for embedding generation

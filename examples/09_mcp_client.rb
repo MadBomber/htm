@@ -465,11 +465,15 @@ class HTMMcpClient
   end
 
 
-  # A fresh chat with the MCP server's tools attached and tool call logging.
-  # LM Studio is a local provider, so RubyLLM accepts any model id and
-  # LM Studio just-in-time loads the model on the first request.
+  # A fresh chat with the MCP server's tools attached and tool call logging,
+  # told how to use its memory (HTM's startup prompt) and today's date, so
+  # it can tell how old a memory is. LM Studio is a local provider, so
+  # RubyLLM accepts any model id and LM Studio just-in-time loads the model
+  # on the first request.
   def build_chat
     chat = RubyLLM.chat(model: CHAT_MODEL, provider: CHAT_PROVIDER)
+    chat.with_instructions("#{HTM::StartupPrompt.render(robot_name: @robot_name, channel: :mcp)}\n" \
+                           "Today is #{Time.now.strftime('%A, %B %-d, %Y')}.")
     chat.with_mcp(@mcp_client)
     setup_tool_callbacks(chat)
     chat

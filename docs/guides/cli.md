@@ -72,7 +72,7 @@ Every memory command also takes:
 |--------|---------|
 | `-s`, `--strategy` | `hybrid` (default: vector similarity and full-text ranking combined), `vector` (by meaning; needs embeddings) or `fulltext` (keywords; works without an LLM) |
 | `-l`, `--limit N` | Maximum results (default 10) |
-| `-t`, `--timeframe` | `today`, `yesterday`, `last week`, `few days ago`, `last month`, ...; an ISO8601 date (since then); an ISO8601 range `START..END`; or `auto` to take it from the query |
+| `-t`, `--timeframe` | `today`, `yesterday`, `last week`, `few days ago`, `last month`, ...; an ISO8601 date (that whole day); an ISO8601 range `START..END` (through the whole END day); or `auto` to take it from the query |
 | `-m`, `--metadata KEY:VALUE...` | Only memories whose metadata contains every pair; values that read as JSON (`2`, `true`) match that type |
 | `--time-axis` | What `--timeframe` reads: `event` (default: when the memory happened) or `recorded` (when it was stored) |
 | `--as-of TIME` | Only memories whose state was true at TIME |

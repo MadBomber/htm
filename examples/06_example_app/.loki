@@ -13,24 +13,35 @@
 
 class Tasks
   HTM_BIN = File.expand_path("../../bin/htm", __dir__)
+  APP     = File.expand_path("app.rb", __dir__)
+
+  # Every task works on the examples database, never the one your shell
+  # points HTM at (asgard itself runs outside the repo bundle, so each
+  # command runs as its own process under it)
+  EXAMPLES_ENV = {
+    "HTM_ENV" => "examples",
+    "HTM_DATABASE__URL" => "postgresql://#{ENV.fetch("USER")}@localhost:5432/" \
+                           "#{ENV.fetch("HTM_SERVICE__NAME", "htm")}_examples"
+  }.freeze
 
   default_task :start
 
   desc "Start the example application"
-  def start
-    require_relative "app"
-    ExampleApp.run
-  end
+  def start = examples("bundle", "exec", "ruby", APP)
 
-  desc "Set up the HTM database schema, then start the application"
+  desc "Set up the HTM schema in the examples database, then start the application"
   def bootstrap
-    sh "#{HTM_BIN} db setup"
+    examples(HTM_BIN, "db", "setup")
     start
   end
 
-  desc "Reset the database for development: drop, set up and seed (destructive)"
+  desc "Reset the examples database: drop, set up and seed (destructive)"
   def dev_reset
-    sh "#{HTM_BIN} db reset"
-    sh "#{HTM_BIN} db seed"
+    examples(HTM_BIN, "db", "reset")
+    examples(HTM_BIN, "db", "seed")
   end
+
+  private
+
+  def examples(*command) = system(EXAMPLES_ENV, *command, exception: true)
 end

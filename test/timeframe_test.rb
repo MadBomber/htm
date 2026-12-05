@@ -286,4 +286,21 @@ class TimeframeTest < Minitest::Test
     assert_nil result.timeframe
     assert_equal "show me the billing notes", result.query
   end
+
+  def test_chronic_spans_end_before_the_next_period
+    Time.stub(:now, Time.new(2026, 12, 5, 12)) do
+      assert_equal Time.new(2026, 12, 4)..Time.new(2026, 12, 4, 23, 59, 59), HTM::Timeframe.normalize("yesterday")
+      assert_equal Time.new(2026, 11, 30, 23, 59, 59), HTM::Timeframe.normalize("last month").end
+    end
+  end
+
+  def test_exclusive_range_excludes_its_end
+    stop  = Time.new(2026, 12, 1)
+    range = HTM::Timeframe.normalize(Time.new(2026, 11, 1)...stop)
+
+    refute_predicate range, :exclude_end?
+    assert_operator range.end, :<, stop
+    assert_in_delta stop.to_f, range.end.to_f, 0.001
+    assert_equal [range], HTM::Timeframe.normalize([Time.new(2026, 11, 1)...stop])
+  end
 end

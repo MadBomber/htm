@@ -12,8 +12,12 @@ brew install prometheus grafana
 
 ### 2. Install Required Ruby Gems
 
+The demo has its own Gemfile (htm from this checkout, prometheus-client, webrick):
+
 ```bash
-gem install prometheus-client webrick
+cd examples/10_telemetry
+bundle install
+bundle exec ruby demo.rb
 ```
 
 ## Starting the Services

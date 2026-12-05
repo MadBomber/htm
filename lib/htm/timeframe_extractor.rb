@@ -218,13 +218,15 @@ class HTM
 
       # Recall looks backwards, so Chronic is parsed in past context.
       # Periods that are still in progress ("today", "this month",
-      # "since monday") run from their start through now.
+      # "since monday") run from their start through now. Chronic's span
+      # ends where the next period begins and searches include a range's
+      # end, so the range stops a second earlier ("yesterday" ends 23:59:59).
       def chronic_parse_expression(expr)
         options = { week_start: fetch_week_start, context: :past }
         result  = Chronic.parse(expr, guess: false, **options)
 
         if result.is_a?(Range)
-          range_end = expr.match?(Patterns::THROUGH_NOW) ? Time.now : result.end
+          range_end = expr.match?(Patterns::THROUGH_NOW) ? Time.now : result.end - 1
           return result.begin..range_end
         end
 

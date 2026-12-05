@@ -97,11 +97,16 @@ class MCPToolSupportTest < Minitest::Test
     assert_equal :auto, @host.timeframe_input("AUTO")
     assert_equal "last week", @host.timeframe_input("last week")
 
-    range = @host.timeframe_input("2026-01-01T00:00:00Z..2026-02-01T00:00:00Z")
-    assert_equal [Time.utc(2026, 1, 1), Time.utc(2026, 2, 1)], [range.begin, range.end]
+    assert_equal "2026-01-01", @host.timeframe_input("2026-01-01")
+  end
 
-    since = @host.timeframe_input("2026-01-01")
-    assert_equal Time.parse("2026-01-01"), since.begin
+  # MCP and the CLI read a date and a range as HTM#recall does
+  def test_iso_dates_mean_whole_days
+    day = HTM::Timeframe.normalize(@host.timeframe_input("2026-01-01"))
+    assert_equal Time.new(2026, 1, 1)..Time.new(2026, 1, 1, 23, 59, 59), day
+
+    range = HTM::Timeframe.normalize(@host.timeframe_input("2026-01-01..2026-01-31"))
+    assert_equal Time.new(2026, 1, 31, 23, 59, 59), range.end
   end
 
   def test_only_the_exact_word_confirms

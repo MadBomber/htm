@@ -191,7 +191,8 @@ Run the included telemetry demo:
 
 ```bash
 cd examples/10_telemetry
-ruby demo.rb
+bundle install
+bundle exec ruby demo.rb
 ```
 
 This will:

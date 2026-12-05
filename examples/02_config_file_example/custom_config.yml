@@ -5,15 +5,21 @@
 # This demonstrates loading config from an arbitrary file path
 # using the HTM_CONF environment variable.
 
+# Database names must be {service}_{environment}: this file names the
+# development database of a service called custom
+service:
+  name: custom
+
 database:
   host: custom-db.example.com
   port: 5433
-  name: htm_custom
+  name: custom_development
 
+# At most 1,000 dimensions (sparsevec index limit)
 embedding:
-  provider: openai
-  model: text-embedding-3-small
-  dimensions: 1536
+  provider: gemini
+  model: text-embedding-004
+  dimensions: 768
 
 tag:
   provider: anthropic

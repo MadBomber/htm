@@ -122,11 +122,11 @@ class HTM
 
       arguments do
         required(:content).filled(:string).description("The content to remember")
-        optional(:tags).array(:string).description("Optional tags for categorization (e.g., ['database:postgresql', 'config'])")
+        optional(:tags).array(:string).description("Optional lowercase tags, levels split by colons (e.g., ['database:postgresql'])")
         optional(:metadata).hash.description("Optional metadata key-value pairs")
         optional(:occurred_at).filled(:string).description(
-          "When it happened (ISO8601 or natural language like 'yesterday'). Default: a time the content " \
-          "states ('3 days ago', 'March 3, 2025'), else now"
+          "When it happened (ISO8601 or 'yesterday'). Leave it out when the content says when ('last Friday', " \
+          "'March 3, 2025'): HTM reads that against today's date, else uses now"
         )
         optional(:occurred_until).filled(:string).description("When it stopped happening, for an event span")
         optional(:valid_from).filled(:string).description("When the stated state became true (default: occurred_at)")
@@ -191,7 +191,7 @@ class HTM
         optional(:strategy).filled(:string).description("Search strategy: 'vector', 'fulltext', or 'hybrid' (default: 'hybrid')")
         optional(:timeframe).filled(:string).description(
           "Time filter: natural language ('today', 'yesterday', 'last week', 'few days ago', 'last month'), " \
-          "'auto' to extract it from the query, an ISO8601 range 'start..end', or an ISO8601 date (since then)"
+          "'auto' to extract it from the query, an ISO8601 date (that day), or a range 'start..end' (through the end day)"
         )
         optional(:metadata).hash.description("Only memories whose metadata contains these key-value pairs")
         optional(:time_axis).filled(:string).description(

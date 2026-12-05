@@ -31,24 +31,23 @@ A full-stack Rails application demonstrating HTM integration with a compelling U
 
 ### Environment Variables (via direnv)
 
-This project uses [direnv](https://direnv.net/) to automatically configure environment variables. When you `cd` into this directory, direnv loads settings from `examples/.envrc` (which inherits from the root `.envrc`).
+This project uses [direnv](https://direnv.net/) to set environment variables. This app's `.envrc` loads `examples/.envrc`, which loads the repository's root `.envrc`, then sets what this app needs.
 
-**Key environment variables set automatically:**
+**Variables you end up with:**
 
-| Variable | Value | Purpose |
-|----------|-------|---------|
-| `HTM_ENV` | `examples` | HTM environment name |
-| `HTM_DATABASE__URL` | `postgresql://...htm_examples` | HTM database connection |
-| `HTM_EMBEDDING__PROVIDER` | `lms` | Embedding provider (LM Studio) |
-| `HTM_EMBEDDING__MODEL` | `text-embedding-nomic-embed-text-v1.5` | Embedding model |
-| `HTM_TAG__PROVIDER` | `lms` | Tag extraction provider (LM Studio) |
-| `HTM_TAG__MODEL` | `google/gemma-3-4b` | Tag extraction model |
-| `HTM_PROVIDERS__LMS__URL` | `http://localhost:1234/v1` | LM Studio server URL |
-| `HTM_PROPOSITION__ENABLED` | `true` | Enable proposition extraction |
+| Variable | Value | Set by | Purpose |
+|----------|-------|--------|---------|
+| `HTM_ENV` | `examples` | this app's `.envrc` | HTM environment (the database must be `htm_examples`) |
+| `HTM_DATABASE__URL` | unset | this app's `.envrc` | `config/initializers/htm.rb` connects to `htm_examples` (override with `HTM_CHATBOT_DATABASE_URL`) |
+| `RAILS_ENV` | `development` | this app's `.envrc` | Rails environment |
+| `HTM_EMBEDDING__PROVIDER` / `__MODEL` | `lms` / `text-embedding-nomic-embed-text-v1.5` | root `.envrc` | Embeddings (LM Studio) |
+| `HTM_TAG__PROVIDER` / `__MODEL` | `lms` / `openai/gpt-oss-20b` | root `.envrc` | Tag extraction, and the default chat model |
+| `HTM_PROPOSITION__ENABLED` | `true` | root `.envrc` | Proposition extraction |
+| `CHAT_MODEL` | (optional) | you | Model a new chat starts with (default: the tag model) |
 
 To verify your environment is configured:
 ```bash
-# Should show HTM_ENV=examples and HTM_DATABASE__URL pointing to htm_examples
+# Should show HTM_ENV=examples and no HTM_DATABASE__URL
 env | grep HTM
 ```
 
@@ -74,7 +73,7 @@ HTM_ENV=examples bundle exec htm db setup
 # Ensure LM Studio models are available
 lms server start
 lms get nomic-embed-text-v1.5
-lms get google/gemma-3-4b
+lms get openai/gpt-oss-20b   # the root .envrc's tag and chat model
 ```
 
 **Note:** This app uses two databases:

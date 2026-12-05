@@ -31,7 +31,7 @@ $LOAD_PATH.unshift File.expand_path("../lib", __dir__)
 
 # Set examples environment BEFORE loading HTM
 # This is critical because HTM::Config reads environment at load time
-# Note: 'examples' is not in the gem's defaults.yml - it's configured here
+# ('examples' has its own section in the bundled defaults.yml)
 ENV['HTM_ENV'] = 'examples'
 
 # Build examples database name from service name + environment
@@ -65,8 +65,8 @@ ENV['HTM_DATABASE__URL'] = examples_db_url
 require "uri"
 require "htm"
 
-# Configure HTM for examples environment
-# This keeps the 'examples' environment configuration out of the gem's bundled defaults
+# Configure HTM for the examples environment, so the examples behave the
+# same whatever a user or project config file says
 HTM.configure do |config|
   # Use inline job backend for CLI examples (clearer console output)
   # Rails/Sinatra apps should override this in their initializers to use :fiber or :active_job

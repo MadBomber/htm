@@ -11,8 +11,8 @@ RubyLLM.configure do |config|
   config.logger = Rails.logger
   config.log_level = Rails.env.development? ? Logger::INFO : Logger::WARN
 
-  # Default chat model
-  config.default_model = ENV.fetch('CHAT_MODEL', 'google/gemma-3-4b')
+  # Default chat model: CHAT_MODEL, else HTM's tag model
+  config.default_model = ENV.fetch('CHAT_MODEL', HTM.config.tag_model)
 
   # Share of the context window a tool result or a whole request may use
   config.context_budget = { per_result: 0.25, per_request: 0.7 }

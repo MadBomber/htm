@@ -40,7 +40,8 @@ class HTM
       - get_working_memory: restore what you were working on in a previous session.
       - recall: search memory (strategy "hybrid" finds both keyword and meaning matches).
       - find_by_topic and search_tags: browse memory by tag.
-      - remember: store a new memory, with tags.
+      - remember: store a new memory, with lowercase tags. Leave occurred_at out when
+        the text says when it happened ("last Friday"): HTM dates it from that.
     PROMPT
 
     # Guidance added for each way a robot reaches HTM

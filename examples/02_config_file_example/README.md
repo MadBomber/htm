@@ -52,12 +52,12 @@ User-wide configuration following the [XDG Base Directory Specification](https:/
 ```yaml
 # ~/.config/htm/htm.yml
 embedding:
-  provider: openai
-  model: text-embedding-3-small
+  provider: gemini
+  model: text-embedding-004   # 768 dimensions; HTM allows at most 1,000
 
 providers:
-  openai:
-    api_key: sk-your-api-key
+  gemini:
+    api_key: your-gemini-api-key
 ```
 
 ### 3. Project Config (`./config/htm.yml`)
@@ -106,9 +106,11 @@ HTM_CONF=./custom_config.yml ruby show_config.rb
 # Absolute path
 HTM_CONF=/etc/htm/production.yml ruby show_config.rb
 
-# Different config per environment
-HTM_CONF=./config/staging.yml HTM_ENV=staging ruby show_config.rb
+# A file for one environment (HTM_ENV must be development, test, production or examples)
+HTM_CONF=./config/production.yml HTM_ENV=production ruby show_config.rb
 ```
+
+An `HTM_CONF` file is read like every config file: a `defaults:` section with the current environment's section merged over it, or flat settings when it has neither (as `custom_config.yml` does).
 
 This is useful for:
 - Testing different configurations
@@ -125,12 +127,12 @@ export HTM_DATABASE__URL="postgresql://user:pass@host:5432/dbname"
 export HTM_DATABASE__POOL_SIZE=25
 
 # Embedding configuration
-export HTM_EMBEDDING__PROVIDER=openai
-export HTM_EMBEDDING__MODEL=text-embedding-3-small
-export HTM_EMBEDDING__DIMENSIONS=1536
+export HTM_EMBEDDING__PROVIDER=gemini
+export HTM_EMBEDDING__MODEL=text-embedding-004
+export HTM_EMBEDDING__DIMENSIONS=768
 
 # Provider credentials
-export HTM_PROVIDERS__OPENAI__API_KEY=sk-your-key
+export HTM_PROVIDERS__GEMINI__API_KEY=your-gemini-key
 export HTM_PROVIDERS__LMS__URL=http://localhost:1234/v1
 
 # General settings
@@ -148,19 +150,19 @@ require 'htm'
 HTM.configure do |config|
   # Database
   config.database.host = 'localhost'
-  config.database.name = 'my_database'
+  config.database.name = 'htm_development'   # {service}_{environment}
 
   # Embedding provider
-  config.embedding.provider = :openai
-  config.embedding.model = 'text-embedding-3-small'
-  config.embedding.dimensions = 1536
+  config.embedding.provider = :gemini
+  config.embedding.model = 'text-embedding-004'
+  config.embedding.dimensions = 768
 
   # Tag extraction
   config.tag.provider = :anthropic
   config.tag.model = 'claude-3-haiku-20240307'
 
   # Provider credentials
-  config.providers.openai.api_key = ENV['OPENAI_API_KEY']
+  config.providers.gemini.api_key = ENV['GEMINI_API_KEY']
 
   # General settings
   config.log_level = :debug

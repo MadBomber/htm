@@ -24,11 +24,12 @@ require_relative '../examples_helper'
 require 'io/console'
 require 'ruby_llm'
 
-PROVIDER = :lms
-MODEL    = 'google/gemma-3-4b'
+# Chat with the configured tag model (HTM_TAG__PROVIDER / HTM_TAG__MODEL)
+PROVIDER = HTM.config.tag_provider.to_sym
+MODEL    = HTM.config.tag_model
 
-# Configure RubyLLM for the LM Studio provider exactly as HTM does
-# (loads the provider gems and sets lms_api_base from HTM.config.lms_url)
+# Configure RubyLLM for that provider exactly as HTM does (loads the
+# provider gems and, for LM Studio, sets lms_api_base from HTM.config.lms_url)
 HTM.config.configure_ruby_llm(PROVIDER)
 
 # LM Studio is a local provider: RubyLLM assumes any model id exists and

@@ -2,6 +2,7 @@
 
 require 'myway_config'
 require 'yaml'
+require 'erb'
 require 'logger'
 
 # Define Config class first to establish superclass
@@ -225,14 +226,15 @@ class HTM
     #
     # @param base_config [Hash]
     # @return [Hash] base_config
-    def self.merge_sources(base_config, **)
+    def self.merge_sources(base_config, **options)
       source_filter = configuration_sources
       current = env
       with_environment(current) do
         Anyway.loaders.each do |(id, loader)|
           next if source_filter && !source_filter.include?(id)
 
-          values = id == :xdg ? xdg_settings(current) : loader.call(**)
+          reader = FILE_SOURCES[id]
+          values = reader ? send(reader, current, options) : loader.call(**options)
           Anyway::Utils.deep_merge!(base_config, symbolize_keys_deep(values))
         end
       end
@@ -240,30 +242,60 @@ class HTM
     end
 
     # Runs the block with Anyway::Settings.current_environment set to +env+
-    # and the project file's `defaults:` section merged under its +env+
-    # section (anyway_config's default_environmental_key); both are restored
-    # afterwards, so other anyway_config users in the process are untouched
     #
     # @param env [String]
     # @return [Object] the block's value
     def self.with_environment(env)
-      settings = Anyway::Settings
-      saved = [settings.current_environment, settings.default_environmental_key]
-      settings.current_environment = env
-      settings.default_environmental_key = 'defaults'
+      saved = Anyway::Settings.current_environment
+      Anyway::Settings.current_environment = env
       yield
     ensure
-      settings.current_environment, settings.default_environmental_key = saved
+      Anyway::Settings.current_environment = saved
     end
 
-    # The XDG user file's settings for +env+ (see .file_settings); {} without one
+    # HTM reads its own config files, the XDG file and the project file
+    # (./config/htm.yml or HTM_CONF), so both follow .file_settings; the
+    # other sources are read by their loaders
+    FILE_SOURCES = { xdg: :xdg_settings, yml: :project_settings }.freeze
+
+    # The XDG user file's settings for +env+
     #
     # @param env [String]
+    # @param _options [Hash] the loader options (unused)
     # @return [Hash]
-    def self.xdg_settings(env)
-      path = active_xdg_config_file or return {}
+    def self.xdg_settings(env, _options = {}) = file_source(:xdg, active_xdg_config_file, env)
 
-      file_settings(YAML.load_file(path, aliases: true, permitted_classes: [Symbol]) || {}, env)
+    # The project file (options[:config_path]), with its .local.yml beside
+    # it when anyway_config's use_local_files is on
+    #
+    # @param env [String]
+    # @param options [Hash] the loader options (config_path:)
+    # @return [Hash]
+    def self.project_settings(env, options)
+      path = options[:config_path]
+      settings = file_source(:yml, path, env)
+      return settings unless path && Anyway::Settings.use_local_files
+
+      Anyway::Utils.deep_merge!(settings, file_source(:yml, path.to_s.sub(/\.yml\z/, '.local.yml'), env))
+    end
+
+    # A config file's settings for +env+, recorded as source +type+ so
+    # to_source_trace credits the file; {} when there is no such file
+    #
+    # @param type [Symbol] :xdg or :yml
+    # @param path [String, nil]
+    # @param env [String]
+    # @return [Hash]
+    def self.file_source(type, path, env)
+      return {} unless path && File.file?(path)
+
+      Anyway::Tracing.trace!(type, path: path.to_s) { file_settings(read_yaml(path), env) }
+    end
+
+    # @param path [String] a YAML file, ERB allowed
+    # @return [Hash] its contents ({} for an empty file)
+    def self.read_yaml(path)
+      YAML.safe_load(ERB.new(File.read(path)).result, aliases: true, permitted_classes: [Symbol]) || {}
     end
 
     # A config file's settings for +env+, read the same way for every file:

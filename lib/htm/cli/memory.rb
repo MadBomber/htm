@@ -38,8 +38,9 @@ class HTM
       matches keywords and works without an LLM.
 
       --timeframe: natural language ("today", "last week", "few days ago",
-      "last month"), an ISO8601 date (since then), an ISO8601 range
-      "2026-01-01..2026-02-01", or "auto" to take it from the query
+      "last month"), an ISO8601 date (that whole day), an ISO8601 range
+      "2026-01-01..2026-01-31" (through the end day), or "auto" to take
+      it from the query
       ("what did we decide last week about postgres").
 
       --metadata key:value ...: only memories whose metadata contains every

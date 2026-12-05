@@ -367,11 +367,12 @@ A complete telemetry demo using Homebrew-installed Prometheus and Grafana to vis
 
 ```bash
 cd examples/10_telemetry
-ruby demo.rb
+bundle install          # its own Gemfile: htm, prometheus-client, webrick
+bundle exec ruby demo.rb
 ```
 
 The demo automatically:
-- Checks/installs Prometheus and Grafana via Homebrew
+- Checks that Prometheus and Grafana are installed via Homebrew
 - Starts both services if not running
 - Configures Prometheus to scrape the demo's metrics
 - Cleans up previous demo data
@@ -385,7 +386,6 @@ The demo automatically:
 **Dependencies:**
 ```bash
 brew install prometheus grafana
-gem install prometheus-client webrick
 ```
 
 See [10_telemetry/README.md](10_telemetry/README.md) for detailed setup instructions.
