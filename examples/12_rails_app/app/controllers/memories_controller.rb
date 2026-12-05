@@ -9,15 +9,15 @@ class MemoriesController < ApplicationController
                                  .order(Sequel.desc(:created_at))
 
     if params[:tag].present?
-      tag_node_ids = HTM::Models::NodeTag
-        .join(:tags, id: :tag_id)
-        .where(Sequel[:tags][:name] => params[:tag])
-        .select_map(:node_id)
-      @memories = @memories.where(id: tag_node_ids) if tag_node_ids.any?
+      tag_node_ids = HTM::Models::NodeTag.join(:tags, id: :tag_id)
+                                         .where(Sequel[:tags][:name] => params[:tag])
+                                         .select_map(:node_id)
+      # An unknown tag matches nothing (where(id: []) is false), not everything
+      @memories = @memories.where(id: tag_node_ids)
     end
 
     if params[:search].present?
-      search_pattern = "%#{Sequel.like_escape(params[:search])}%"
+      search_pattern = "%#{@memories.escape_like(params[:search])}%"
       @memories = @memories.where(Sequel.ilike(:content, search_pattern))
     end
 
