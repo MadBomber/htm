@@ -78,8 +78,8 @@ Accessor for neighbor_distance, the column both nearest_neighbors methods add
 to the SELECT
 
 ### `proposition?()` <a id="method-i-proposition-3F"></a> <a id="proposition?-instance_method"></a>
-Check if node is a proposition (extracted atomic fact)
-- **`@return`** [Boolean] true if metadata['is_proposition'] is true
+Check if node is a proposition (an atomic fact extracted from another node)
+- **`@return`** [Boolean] true for an extracted node that is not a file chunk
 
 ### `remove_tag(tag_name)` <a id="method-i-remove_tag"></a> <a id="remove_tag-instance_method"></a>
 Remove a tag from this node

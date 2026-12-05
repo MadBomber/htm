@@ -37,6 +37,12 @@ first entry that would exceed it.
 - **`@param`** `budget` [Integer] Maximum total tokens
 - **`@return`** [Array<String>] Entry values
 
+### `knowledge_labels(keys)` <a id="method-c-knowledge_labels"></a> <a id="knowledge_labels-class_method"></a>
+Epistemic labels for the nodes among `keys` (node ids); empty when there are
+none or the database cannot be read
+- **`@param`** `keys` [Array] working memory keys
+- **`@return`** [Hash{Integer => String}]
+
 ### `restorable_entries(robot_id)` <a id="method-c-restorable_entries"></a> <a id="restorable_entries-class_method"></a>
 The nodes a robot's working memory held, as add_from_sync arguments, least
 recently remembered first
@@ -83,9 +89,12 @@ Assemble context string for LLM
 - :frequent - Most frequently accessed (LFU)
 - :balanced - Combines frequency × recency
 - **`@param`** `max_tokens` [Integer] Optional token limit (default: this memory's limit)
-- **`@return`** [String] Assembled context. A node retired since it entered
-working memory (superseded, merged, archived) is prefixed with a note
-saying so, e.g. "(superseded by #41 on 2026-03-03: moved)".
+- **`@return`** [String] Assembled context. Each node is prefixed with how it
+is known and when, e.g. "[stated 2026-11-21]" or
+"[inferred from #88, 2026-11-22, confidence 0.60]" (see
+HTM::Epistemics.labels). A node retired since it entered working
+memory (superseded, merged, archived) also gets a note saying so,
+e.g. "(superseded by #41 on 2026-03-03: moved)".
 
 ### `clear()` <a id="method-i-clear"></a> <a id="clear-instance_method"></a>
 Clear all nodes from working memory

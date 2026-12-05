@@ -51,7 +51,8 @@ Ids of the nodes the propositions in this dataset were extracted from
 - **`@return`** [Array<Integer>] distinct derived_from targets
 
 ### `propositions()` <a id="method-i-propositions"></a> <a id="propositions-instance_method"></a>
-Proposition scopes
+Proposition scopes: a proposition is an extracted node that is not a file
+chunk
 
 ### `recent()` <a id="method-i-recent"></a> <a id="recent-instance_method"></a>
 Not documented.
@@ -65,6 +66,9 @@ Not documented.
 
 ### `with_embeddings()` <a id="method-i-with_embeddings"></a> <a id="with_embeddings-instance_method"></a>
 Not documented.
+
+### `with_status(*statuses)` <a id="method-i-with_status"></a> <a id="with_status-instance_method"></a>
+Nodes with any of the given epistemic statuses (see HTM::Epistemics::STATUSES)
 
 ### `with_tags()` <a id="method-i-with_tags"></a> <a id="with_tags-instance_method"></a>
 Nodes with at least one active (not soft-deleted) tag link

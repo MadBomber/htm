@@ -137,14 +137,23 @@ class HTM
         )
         optional(:reason).filled(:string).description("Why the superseded memories are wrong now")
         optional(:transition).filled(:string).description("Kind of change: 'removed', 'restored' or 'changed'")
+        optional(:status).filled(:string).description(
+          "How it is known: 'asserted' (default; stated directly), 'extracted' (copied from a source), " \
+          "'inferred' (concluded from other memories) or 'hypothesis' (unconfirmed)"
+        )
+        optional(:confidence).filled(:float).description("Confidence in it, 0.0-1.0 (default: unrated)")
+        optional(:evidence).array(:integer).description(
+          "IDs of memories it rests on (give them for inferred memories and hypotheses)"
+        )
       end
 
-      def call(content:, tags: [], metadata: {}, supersedes: [], **event_time)
+      def call(content:, tags: [], metadata: {}, supersedes: [], status: 'asserted', confidence: nil, evidence: [],
+               **event_time)
         log_info "RememberTool called: content=#{content[0..50].inspect}..."
 
         guarded do
           htm     = session_htm
-          node_id = htm.remember(content, tags:, metadata:, supersedes:, **event_time)
+          node_id = htm.remember(content, tags:, metadata:, supersedes:, status:, confidence:, evidence:, **event_time)
           node    = HTM::Models::Node.eager(:tags).first!(id: node_id)
           names   = tag_names(node)
 
@@ -156,6 +165,7 @@ class HTM
             **robot_identity(htm),
             content:     node.content,
             superseded:  supersedes,
+            **knowledge(node).except(:conflicts),
             tags:        names,
             occurred_at: node.occurred_at&.iso8601,
             time_source: node.time_source,
@@ -167,6 +177,10 @@ class HTM
 
     # Tool: Recall memories
     class RecallTool < Tool
+      STATUS_FILTER = "Only memories known these ways: any of 'asserted', 'extracted', 'inferred', 'hypothesis' " \
+                      "(['asserted', 'extracted'] keeps direct evidence only). Each result carries its " \
+                      'epistemic_status, confidence, evidence and conflicts'
+
       read_only!
       description "Search and retrieve memories from HTM using semantic (vector), full-text, or hybrid search, " \
                   "optionally filtered by time and metadata. Found memories join the robot's working memory."
@@ -195,6 +209,8 @@ class HTM
           "Follow each result with the earlier states it replaced (superseded, merged or archived), each with " \
           "a status and a history_note saying what changed and when (default: false)"
         )
+        optional(:status).array(:string).description(STATUS_FILTER)
+        optional(:min_confidence).filled(:float).description("Only memories at least this confident, 0.0-1.0 (unrated = 1.0)")
       end
 
       def call(query:, limit: 10, strategy: 'hybrid', **)

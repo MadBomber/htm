@@ -21,7 +21,8 @@ class HTM
         # @param strategy [String] vector, fulltext or hybrid
         # @param filters [Hash] limit:, timeframe:, metadata:, query_tags:, with_relevance:,
         #   time_axis: (event or recorded), as_of: (a moment the memories were true at),
-        #   include_history: (follow each result with the states it replaced)
+        #   include_history: (follow each result with the states it replaced),
+        #   status: (epistemic statuses to keep), min_confidence:
         # @return [Hash] { query:, strategy:, robot_name:, count:, results: }
         # @raise [ArgumentError] for an unknown strategy or a bad timeframe
         #
@@ -56,6 +57,24 @@ class HTM
             out.puts "No memories for #{subject.inspect}" if count.zero?
             histories.each_with_index { |history, idx| print_history(history, idx + 1) }
           end
+        end
+
+        # When was +query+ first mentioned, and can memory establish it?
+        #
+        # @param query [String]
+        # @param strategy [String] vector, fulltext or hybrid
+        # @param limit [Integer] matches to judge
+        # @param timeframe [String, nil] as for recall
+        # @return [Hash] see HTM#first_mention, times as ISO8601
+        # @raise [ArgumentError] for an unknown strategy
+        #
+        def first_mention(query, strategy: 'fulltext', limit: 50, timeframe: nil)
+          raise ArgumentError, "strategy must be one of: #{STRATEGIES.join(', ')}" unless STRATEGIES.include?(strategy)
+
+          answer = NodeView.first_mention_view(
+            memory.first_mention(query, strategy: strategy.to_sym, limit:, timeframe: NodeView.timeframe_input(timeframe))
+          )
+          report(answer) { print_first_mention(answer) }
         end
 
         # Print one node in full, soft-deleted or not
@@ -98,7 +117,7 @@ class HTM
         #
         def remember_propositions(text)
           found = HTM.extract_propositions(text)
-          report_propositions(found, found.map { memory.remember(it, metadata: { is_proposition: true }) })
+          report_propositions(found, found.map { memory.remember(it, status: :extracted) })
         end
 
         # Counts across all of memory (NodeView.memory_statistics)
@@ -149,6 +168,26 @@ class HTM
           out.puts '', detail[:content]
         end
 
+        def print_first_mention(answer)
+          direct, earlier = answer.values_at(:earliest_direct, :earlier_indirect)
+          out.puts "#{answer[:matches]} #{answer[:matches] == 1 ? 'memory' : 'memories'} for #{answer[:topic].inspect}"
+          return out.puts('Nothing in memory mentions it.') if answer[:matches].zero?
+
+          out.puts(answer[:established] ? 'First mention established:' : 'First mention NOT established.')
+          out.puts direct ? "  earliest direct:  #{mention_line(direct)}" : '  no direct evidence'
+          earlier.each { out.puts "  earlier indirect: #{mention_line(it)}" }
+          out.puts "  earliest known:   #{MemoryCommands.short_time(answer[:earliest_known])}" unless answer[:established]
+        end
+
+        # "2026-03-01 09:00  [12] stated  content"
+        def mention_line(entry)
+          at = MemoryCommands.short_time(entry[:at])
+          at = "~#{at}" if entry[:time_source] == 'inferred'
+          from = entry[:evidence].any? ? " (from #{MemoryCommands.id_list(entry[:evidence])})" : ''
+          "#{at}  [#{entry[:node_id]}] #{MemoryCommands.knowledge(entry[:epistemic_status], entry[:confidence])}" \
+            "#{from}  #{MemoryCommands.preview(entry[:content])}"
+        end
+
         def print_history(history, number)
           out.puts '' if number > 1
           out.puts "History #{number} (#{MemoryCommands.plural(history[:node_ids].size, 'state')})"
@@ -160,7 +199,8 @@ class HTM
         def timeline_line(entry)
           at = MemoryCommands.short_time(entry[:at])
           if entry[:type] == 'state'
-            return "#{at}  [#{entry[:node_id]}] #{entry[:status].ljust(10)}  #{MemoryCommands.preview(entry[:content])}"
+            known = MemoryCommands.knowledge(entry[:epistemic_status], entry[:confidence])
+            return "#{at}  [#{entry[:node_id]}] #{entry[:status].ljust(10)}  #{known}  #{MemoryCommands.preview(entry[:content])}"
           end
 
           change = entry[:transition] ? " (#{entry[:transition]})" : ''
@@ -195,6 +235,9 @@ class HTM
             'Proposition' => detail[:proposition] ? 'yes' : 'no',
             'Source' => file && "#{file} (chunk #{detail[:chunk_position]})",
             'Deleted' => detail[:deleted_at], 'Status' => detail[:status],
+            'Known' => MemoryCommands.knowledge(detail[:epistemic_status], detail[:confidence]),
+            'Evidence' => (MemoryCommands.id_list(detail[:evidence]) if detail[:evidence]&.any?),
+            'Conflicts' => (MemoryCommands.id_list(detail[:conflicts]) if detail[:conflicts]&.any?),
             'Links' => (link_lines(detail[:links]) if detail[:links]&.any?), 'Tags' => detail[:tags].join(', '),
             'Metadata' => detail[:metadata].to_json
           }.compact

@@ -64,6 +64,9 @@ class HTM
       # counts, and its event span widens to cover theirs; with +content+ it
       # is rewritten and re-embedded and re-tagged, and its old wording is
       # kept as a soft-deleted version node it supersedes (transition changed).
+      # Rewritten content is the robot's own conclusion: the kept node becomes
+      # inferred, takes the lowest confidence among the merged nodes and
+      # rests (derived_from) on the version node and the dropped nodes.
       # Dropped nodes are soft-deleted and linked merged_into the kept node.
       #
       # @param keep_id [Integer] Node that survives
@@ -81,7 +84,7 @@ class HTM
           drops = drop_ids.map { active_node!(it) }
           drops.each { fold_node(keep, it, robot_id) }
           widen_span(keep, drops)
-          rewrite_content(keep.refresh, content, robot_id:) if content && content.strip != keep.content
+          rewrite_content(keep.refresh, content, robot_id:, sources: drops) if content && content.strip != keep.content
           { kept: keep.id, dropped: drop_ids }
         end
       end
@@ -98,42 +101,72 @@ class HTM
       # @param reason [String] Why the stale node is wrong now
       # @param transition [String, Symbol, nil] removed, restored or changed
       # @param robot_id [Integer, nil] Robot recording the change
+      # @param allow_weaker [Boolean] when false, an inferred or hypothesis node
+      #   may not retire a directly known (asserted or extracted) one
       # @return [Hash] :superseded and :by node ids
-      # @raise [ArgumentError] for a self-supersede, an inactive node or an unknown transition
+      # @raise [ArgumentError] for a self-supersede, an inactive node, an unknown
+      #   transition, or a weaker node retiring a stronger one without allow_weaker
       #
-      def supersede_node(stale_id:, current_id:, reason:, transition: nil, robot_id: nil)
+      def supersede_node(stale_id:, current_id:, reason:, transition: nil, robot_id: nil, allow_weaker: true)
         raise ArgumentError, 'a node cannot supersede itself' if stale_id.to_i == current_id.to_i
 
         HTM.db.transaction do
           stale   = active_node!(stale_id)
           current = active_node!(current_id)
+          refuse_weaker!(stale, current) unless allow_weaker
           close_validity(stale, current)
           retire_node(stale, from: current.id, to: stale.id, kind: 'supersedes', reason:, transition:, robot_id:)
           { superseded: stale.id, by: current.id }
         end
       end
 
+      # Records that two memories conflict and both stay: neither is clearly
+      # newer or more directly known, so a person (or later evidence) decides.
+      # The link is node_links kind contradicts.
+      #
+      # @param node_ids [Array<Integer>] the two conflicting nodes
+      # @param reason [String] what they disagree about
+      # @param robot_id [Integer, nil] Robot recording the conflict
+      # @param process [String, Symbol] what found it (NodeLink::PROCESSES)
+      # @return [Hash] :conflict with the two node ids
+      # @raise [ArgumentError] unless there are two distinct active nodes
+      #
+      def record_conflict(node_ids:, reason:, robot_id: nil, process: :contradiction_detector)
+        ids = Array(node_ids).map(&:to_i).uniq
+        raise ArgumentError, 'record_conflict needs exactly two different nodes' unless ids.size == 2
+
+        first, second = ids.map { active_node!(it).id }
+        HTM::Models::NodeLink.link(from: first, to: second, kind: 'contradicts', reason:, process:, robot_id:)
+        { conflict: [first, second] }
+      end
+
       # Replaces cold nodes with one digest node that summarizes them
       #
       # The digest's event span runs from the earliest archived event to the
       # latest, so a timeframe search still finds what it summarizes. Each
-      # archived node is linked archived_into the digest.
+      # archived node is linked archived_into the digest. The digest is
+      # inferred (the robot's summary) and rests (derived_from) on the nodes
+      # it archives.
       #
       # @param htm [HTM] Instance the digest is remembered through (its robot owns the digest)
       # @param node_ids [Array<Integer>] Nodes to archive
       # @param summary [String] The digest's content
+      # @param confidence [Float, nil] How sure the robot is the digest is faithful (0 to 1)
       # @return [Hash] :digest node id and :archived ids
       #
-      def archive_nodes(htm:, node_ids:, summary:)
+      def archive_nodes(htm:, node_ids:, summary:, confidence: nil)
         nodes = Array(node_ids).map { active_node!(it) }
         validate_archive!(nodes, summary)
 
         ids       = nodes.map(&:id)
         span      = HTM::EventTime.derived_from(nodes)
-        digest_id = htm.remember(summary, tags: shared_tags(nodes), **span.slice(:occurred_at, :occurred_until))
+        digest_id = htm.remember(summary, tags: shared_tags(nodes), status: :inferred,
+                                          confidence: confidence!(confidence), **span.slice(:occurred_at, :occurred_until))
         HTM.db[:nodes].where(id: digest_id).update(time_source: 'derived')
+        robot_id = htm.robot_id
         HTM.db.transaction do
-          nodes.each { retire_node(it, from: it.id, to: digest_id, kind: 'archived_into', robot_id: htm.robot_id) }
+          HTM::Epistemics.record_evidence(digest_id, ids, process: :archivist, robot_id:)
+          nodes.each { retire_node(it, from: it.id, to: digest_id, kind: 'archived_into', robot_id:) }
         end
         { digest: digest_id, archived: ids }
       end
@@ -169,6 +202,22 @@ class HTM
         return if stale.valid_until || boundary.nil? || (start && boundary < start)
 
         HTM.db[:nodes].where(id: stale.id).update(valid_until: boundary)
+      end
+
+      # @raise [ArgumentError] when +current+ is less directly known than +stale+
+      def refuse_weaker!(stale, current)
+        return unless HTM::Epistemics.weaker?(current.epistemic_status, stale.epistemic_status)
+
+        raise ArgumentError, "memory #{current.id} (#{current.epistemic_status}) cannot retire memory #{stale.id} " \
+                             "(#{stale.epistemic_status}); record a conflict instead"
+      end
+
+      # @return [Float, nil] a valid confidence
+      # @raise [ArgumentError] for anything but nil or a number from 0 to 1
+      def confidence!(value)
+        HTM::Epistemics.confidence!(value)
+      rescue HTM::ValidationError => e
+        raise ArgumentError, e.message
       end
 
       # @raise [ArgumentError] unless there are two nodes and a summary
@@ -234,20 +283,24 @@ class HTM
 
       # Columns a version node copies from the node it records
       VERSION_COLUMNS = %i[content content_hash token_count embedding embedding_dimension metadata
-                           occurred_at occurred_until valid_from time_source created_at updated_at].freeze
+                           occurred_at occurred_until valid_from time_source epistemic_status confidence
+                           created_at updated_at].freeze
 
       # New content means a new hash, embedding and tag set; the old wording
-      # survives as a soft-deleted version node +keep+ supersedes
-      def rewrite_content(keep, content, robot_id: nil)
+      # survives as a soft-deleted version node +keep+ supersedes. The new
+      # wording is inferred from the version and +sources+.
+      def rewrite_content(keep, content, robot_id: nil, sources: [])
         keep_id      = keep.id
         content_hash = HTM::Models::Node.generate_content_hash(content)
         clash = HTM::Models::Node.where(content_hash:).exclude(Sequel[:nodes][:id] => keep_id).get(Sequel[:nodes][:id])
         raise ArgumentError, "merged content already exists as node #{clash}" if clash
 
         version_id = save_version(keep_id)
-        keep.update(content:, content_hash:, embedding: nil, embedding_dimension: nil)
+        keep.update(content:, content_hash:, embedding: nil, embedding_dimension: nil, epistemic_status: 'inferred',
+                    confidence: [keep, *sources].filter_map(&:confidence).min)
         HTM::Models::NodeLink.link(from: keep_id, to: version_id, kind: 'supersedes', transition: 'changed',
                                    reason: 'rewritten by merge', robot_id:)
+        HTM::Epistemics.record_evidence(keep_id, [version_id, *sources.map(&:id)], process: :consolidator, robot_id:)
         # After commit: the jobs may run on another connection
         HTM.db.after_commit do
           HTM::JobAdapter.enqueue(HTM::Jobs::GenerateEmbeddingJob, node_id: keep_id)

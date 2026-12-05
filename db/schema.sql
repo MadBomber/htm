@@ -148,7 +148,9 @@ CREATE TABLE public.node_links (
     reason text,
     robot_id bigint,
     created_at timestamp with time zone DEFAULT CURRENT_TIMESTAMP NOT NULL,
-    CONSTRAINT chk_node_links_kind CHECK ((kind = ANY (ARRAY['supersedes'::text, 'merged_into'::text, 'archived_into'::text, 'derived_from'::text, 'refers_to'::text]))),
+    process text,
+    prior_status text,
+    CONSTRAINT chk_node_links_kind CHECK ((kind = ANY (ARRAY['supersedes'::text, 'merged_into'::text, 'archived_into'::text, 'derived_from'::text, 'refers_to'::text, 'confirms'::text, 'contradicts'::text]))),
     CONSTRAINT chk_node_links_no_self_loop CHECK ((from_node_id <> to_node_id)),
     CONSTRAINT chk_node_links_transition CHECK (((transition IS NULL) OR (transition = ANY (ARRAY['removed'::text, 'restored'::text, 'changed'::text]))))
 );
@@ -175,7 +177,7 @@ COMMENT ON COLUMN public.node_links.to_node_id IS 'Node the link points to';
 -- Name: COLUMN node_links.kind; Type: COMMENT; Schema: public; Owner: -
 --
 
-COMMENT ON COLUMN public.node_links.kind IS 'supersedes, merged_into, archived_into, derived_from or refers_to';
+COMMENT ON COLUMN public.node_links.kind IS 'supersedes, merged_into, archived_into, derived_from, refers_to, confirms or contradicts';
 
 --
 -- Name: COLUMN node_links.transition; Type: COMMENT; Schema: public; Owner: -
@@ -194,6 +196,18 @@ COMMENT ON COLUMN public.node_links.reason IS 'Why the change was made';
 --
 
 COMMENT ON COLUMN public.node_links.robot_id IS 'Robot that recorded the link (NULL when unknown)';
+
+--
+-- Name: COLUMN node_links.process; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.node_links.process IS 'What made the link: caller, proposition_job, archivist, consolidator, contradiction_detector';
+
+--
+-- Name: COLUMN node_links.prior_status; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.node_links.prior_status IS 'For confirms: the node''s epistemic_status before it was confirmed';
 
 --
 -- Name: node_links_id_seq; Type: SEQUENCE; Schema: public; Owner: -
@@ -363,7 +377,11 @@ CREATE TABLE public.nodes (
     valid_from timestamp with time zone,
     valid_until timestamp with time zone,
     time_source text DEFAULT 'recorded'::text NOT NULL,
+    epistemic_status text DEFAULT 'asserted'::text NOT NULL,
+    confidence real,
     CONSTRAINT check_embedding_dimension CHECK (((embedding_dimension IS NULL) OR ((embedding_dimension > 0) AND (embedding_dimension <= 2000)))),
+    CONSTRAINT chk_nodes_confidence CHECK (((confidence IS NULL) OR ((confidence >= (0)::double precision) AND (confidence <= (1)::double precision)))),
+    CONSTRAINT chk_nodes_epistemic_status CHECK ((epistemic_status = ANY (ARRAY['asserted'::text, 'extracted'::text, 'inferred'::text, 'hypothesis'::text]))),
     CONSTRAINT chk_nodes_occurred_span CHECK (((occurred_until IS NULL) OR (occurred_until >= occurred_at))),
     CONSTRAINT chk_nodes_time_source CHECK ((time_source = ANY (ARRAY['recorded'::text, 'stated'::text, 'inferred'::text, 'derived'::text, 'frontmatter'::text, 'file'::text]))),
     CONSTRAINT chk_nodes_valid_span CHECK (((valid_until IS NULL) OR (valid_until >= COALESCE(valid_from, occurred_at))))
@@ -484,6 +502,18 @@ COMMENT ON COLUMN public.nodes.valid_until IS 'When the state stopped being true
 --
 
 COMMENT ON COLUMN public.nodes.time_source IS 'Origin of occurred_at: recorded, stated, inferred, derived, frontmatter, file';
+
+--
+-- Name: COLUMN nodes.epistemic_status; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.nodes.epistemic_status IS 'How the content is known: asserted, extracted, inferred or hypothesis';
+
+--
+-- Name: COLUMN nodes.confidence; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.nodes.confidence IS 'Optional confidence in the content, 0.0 to 1.0 (NULL when unrated)';
 
 --
 -- Name: nodes_id_seq; Type: SEQUENCE; Schema: public; Owner: -
@@ -940,6 +970,12 @@ CREATE INDEX idx_nodes_deleted_at ON public.nodes USING btree (deleted_at);
 CREATE INDEX idx_nodes_embedding ON public.nodes USING hnsw (embedding public.sparsevec_cosine_ops) WITH (m='16', ef_construction='64');
 
 --
+-- Name: idx_nodes_epistemic_status; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX idx_nodes_epistemic_status ON public.nodes USING btree (epistemic_status);
+
+--
 -- Name: idx_nodes_last_accessed; Type: INDEX; Schema: public; Owner: -
 --
 
@@ -1127,4 +1163,4 @@ ALTER TABLE ONLY public.robot_nodes
 -- PostgreSQL database dump complete
 --
 
-\unrestrict JkkYEVcwoiVfqNAzMIGmsu6oj0eiE8tk5Yf7m58rGe8kzD6qZFLhOFfkQ1imQxJ
+\unrestrict 5c0TmLX6efiYUxsSXCHHEZhh1noyVCBS49My2tOI27gPzpvo0MK9yeVqZZYvuIm

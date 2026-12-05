@@ -19,7 +19,9 @@ class HTM
           decisions, preferences) and drops chatter, repetition and anything
           only of momentary interest. Archive only memories the digest fully covers;
           leave out any memory whose facts are still unique and important by not
-          listing its id. Pass when the memories should stay as they are.
+          listing its id. The digest is recorded as inferred from the memories it
+          archives; give your confidence that it is faithful to them. Pass when the
+          memories should stay as they are.
         TEXT
 
         def tool_classes = [Tools::ArchiveNodes]
@@ -75,7 +77,7 @@ class HTM
               AND n.access_count <= ?
               AND n.source_id IS NULL
               AND NOT EXISTS (SELECT 1 FROM node_links l WHERE l.kind = 'archived_into' AND l.to_node_id = n.id)
-              AND COALESCE(n.metadata->>'is_proposition', 'false') <> 'true'
+              AND n.epistemic_status <> 'extracted'
               AND #{db.literal(unreviewed_sql)}
           SQL
           self.class.group_by_deepest_tag(rows, max_group: setting(:max_group).to_i)

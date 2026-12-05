@@ -43,7 +43,7 @@ class GeneratePropositionsJobTest < Minitest::Test
   def test_revives_a_proposition_deleted_with_its_old_chunk
     text = "#{@prefix} revived."
     old_source = HTM::Models::Node.create(content: "#{@prefix} old chunk", token_count: 3)
-    old = HTM::Models::Node.create(content: text, token_count: 3, metadata: { is_proposition: true })
+    old = HTM::Models::Node.create(content: text, token_count: 3, epistemic_status: 'extracted')
     HTM::Models::NodeLink.link(from: old.id, to: old_source.id, kind: 'derived_from')
     old.soft_delete!
 

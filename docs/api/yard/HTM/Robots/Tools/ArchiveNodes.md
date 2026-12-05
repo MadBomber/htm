@@ -8,5 +8,5 @@
 The archivist's tool: replaces cold memories with one digest memory
 
 ## Public Instance Methods
-### `execute(node_ids:, summary:)` <a id="method-i-execute"></a> <a id="execute-instance_method"></a>
+### `execute(node_ids:, summary:, confidence: nil)` <a id="method-i-execute"></a> <a id="execute-instance_method"></a>
 Not documented.

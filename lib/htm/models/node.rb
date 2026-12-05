@@ -57,13 +57,18 @@ class HTM
           where(source_id: source_id).order(:chunk_position)
         end
 
-        # Proposition scopes
+        # Proposition scopes: a proposition is an extracted node that is not a file chunk
         def propositions
-          where(Sequel.lit("metadata->>'is_proposition' = 'true'"))
+          where(epistemic_status: 'extracted', source_id: nil)
         end
 
         def non_propositions
-          where(Sequel.lit("metadata IS NULL OR metadata->>'is_proposition' IS NULL OR metadata->>'is_proposition' != 'true'"))
+          exclude(epistemic_status: 'extracted', source_id: nil)
+        end
+
+        # Nodes with any of the given epistemic statuses (see HTM::Epistemics::STATUSES)
+        def with_status(*statuses)
+          where(epistemic_status: statuses.flatten.map(&:to_s))
         end
 
         # Nodes extracted from any of the given source nodes (derived_from links)
@@ -394,12 +399,12 @@ class HTM
         node_tags_dataset.where(tag_id: tag.id).delete
       end
 
-      # Check if node is a proposition (extracted atomic fact)
+      # Check if node is a proposition (an atomic fact extracted from another node)
       #
-      # @return [Boolean] true if metadata['is_proposition'] is true
+      # @return [Boolean] true for an extracted node that is not a file chunk
       #
       def proposition?
-        metadata&.dig('is_proposition') == true
+        epistemic_status == 'extracted' && source_id.nil?
       end
 
       # Convert to hash (for compatibility with existing code)

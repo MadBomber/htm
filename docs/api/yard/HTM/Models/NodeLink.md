@@ -12,11 +12,18 @@ Read a row as "from KIND to":
 *   supersedes:    from is the newer state, to the state it replaced
 *   merged_into:   from is a duplicate folded into to
 *   archived_into: from is a cold node the digest to replaced
-*   derived_from:  from is a proposition extracted from to
+*   derived_from:  from rests on to (its evidence): a proposition on its
+        source, a digest on what it archives
+
 *   refers_to:     from mentions to
+*   confirms:      from is evidence that upgraded to to asserted
+        (prior_status keeps what to was before)
+
+*   contradicts:   from and to conflict and both were kept
 
 The first three are a node's history (HTM#timeline walks them through
-soft-deleted nodes); derived_from and refers_to are not.
+soft-deleted nodes); the others are not. process names what made the link (see
+PROCESSES).
 
 ## Constants
 ### `HISTORY_KINDS` <a id="constant-HISTORY_KINDS"></a> <a id="HISTORY_KINDS-constant"></a>
@@ -25,20 +32,25 @@ Not documented.
 ### `KINDS` <a id="constant-KINDS"></a> <a id="KINDS-constant"></a>
 Not documented.
 
+### `PROCESSES` <a id="constant-PROCESSES"></a> <a id="PROCESSES-constant"></a>
+Not documented.
+
 ### `TRANSITIONS` <a id="constant-TRANSITIONS"></a> <a id="TRANSITIONS-constant"></a>
 Not documented.
 
 ## Public Class Methods
-### `link(from:, to:, kind:, reason: nil, transition: nil, robot_id: nil)` <a id="method-c-link"></a> <a id="link-class_method"></a>
-Records a link, or updates the reason, transition and robot of the one already
-there
+### `link(from:, to:, kind:, reason: nil, transition: nil, robot_id: nil, process: nil, prior_status: nil)` <a id="method-c-link"></a> <a id="link-class_method"></a>
+Records a link, or updates the reason, transition, robot, process and prior
+status of the one already there
 - **`@param`** `from` [Integer] node id the link starts at
 - **`@param`** `to` [Integer] node id it points to
 - **`@param`** `kind` [String, Symbol] one of KINDS
 - **`@param`** `reason` [String, nil] why the change was made
 - **`@param`** `transition` [String, Symbol, nil] removed, restored or changed (supersedes only)
 - **`@param`** `robot_id` [Integer, nil] robot recording the link
-- **`@raise`** [ArgumentError] for an unknown kind or transition, or a self-link
+- **`@param`** `process` [String, Symbol, nil] what made the link (one of PROCESSES)
+- **`@param`** `prior_status` [String, nil] for confirms: the node's status before
+- **`@raise`** [ArgumentError] for an unknown kind, transition or process, or a self-link
 - **`@return`** [NodeLink]
 
 ## Public Instance Methods

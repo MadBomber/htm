@@ -21,6 +21,15 @@ One line of the robots table
 Not documented.
 
 ## Public Instance Methods
+### `first_mention(query, strategy: 'fulltext', limit: 50, timeframe: nil)` <a id="method-i-first_mention"></a> <a id="first_mention-instance_method"></a>
+When was `query` first mentioned, and can memory establish it?
+- **`@param`** `query` [String]
+- **`@param`** `strategy` [String] vector, fulltext or hybrid
+- **`@param`** `limit` [Integer] matches to judge
+- **`@param`** `timeframe` [String, nil] as for recall
+- **`@raise`** [ArgumentError] for an unknown strategy
+- **`@return`** [Hash] see HTM#first_mention, times as ISO8601
+
 ### `propositions(text)` <a id="method-i-propositions"></a> <a id="propositions-instance_method"></a>
 Break `text` into atomic propositions with the configured LLM
 - **`@return`** [Hash] { count:, propositions:, node_ids: [] }
@@ -31,7 +40,8 @@ Search memory. Found memories join the robot's working memory.
 - **`@param`** `strategy` [String] vector, fulltext or hybrid
 - **`@param`** `filters` [Hash] limit:, timeframe:, metadata:, query_tags:, with_relevance:,
 time_axis: (event or recorded), as_of: (a moment the memories were true at),
-include_history: (follow each result with the states it replaced)
+include_history: (follow each result with the states it replaced),
+status: (epistemic statuses to keep), min_confidence:
 - **`@raise`** [ArgumentError] for an unknown strategy or a bad timeframe
 - **`@return`** [Hash] { query:, strategy:, robot_name:, count:, results: }
 

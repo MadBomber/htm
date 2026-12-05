@@ -43,7 +43,7 @@ class PropositionSourceIdsTest < Minitest::Test
   def test_admin_commands_share_it
     source = node('source')
     linked = proposition('fact', source)
-    orphan = node('orphan fact', 'is_proposition' => true)
+    orphan = node('orphan fact', epistemic_status: 'extracted')
     require 'htm/admin'
 
     assert_includes HTM::Admin::EnrichCommands.proposition_source_ids, source.id
@@ -65,12 +65,12 @@ class PropositionSourceIdsTest < Minitest::Test
   private
 
   def proposition(content, source)
-    node(content, 'is_proposition' => true).tap do |fact|
+    node(content, epistemic_status: 'extracted').tap do |fact|
       HTM::Models::NodeLink.link(from: fact.id, to: source.id, kind: 'derived_from')
     end
   end
 
-  def node(content, metadata = {})
-    HTM::Models::Node.create(content: "#{content} #{SecureRandom.hex(8)}", token_count: 2, metadata:).tap { @nodes << it }
+  def node(content, **columns)
+    HTM::Models::Node.create(content: "#{content} #{SecureRandom.hex(8)}", token_count: 2, **columns).tap { @nodes << it }
   end
 end

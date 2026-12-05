@@ -156,6 +156,8 @@ See [Event Time](event-time.md).
 
 Superseded, merged and archived states are left out of results. Pass `include_history: true` to follow each result with the earlier states it replaced, each prefixed with a note such as `(superseded by #41 on 2026-03-03, changed: moved)`, or call `htm.timeline(id_or_query)` for the full history. See [Memory Timelines](timeline.md).
 
+`status:` keeps only memories known certain ways (`status: [:asserted, :extracted]` keeps direct evidence), and `min_confidence:` drops less confident ones. Raw rows carry `epistemic_status`, `confidence`, `evidence` and `conflicts`. `htm.first_mention(topic)` says when something was first mentioned and whether memory can establish it. See [Epistemic Status](epistemic-status.md).
+
 ### Natural Language Timeframes
 
 ```ruby

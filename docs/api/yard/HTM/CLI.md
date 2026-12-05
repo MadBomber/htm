@@ -17,14 +17,24 @@ lib/htm/config/defaults.yml (test/cli_test.rb checks).
 ### `EVENT_TIME_OPTIONS` <a id="constant-EVENT_TIME_OPTIONS"></a> <a id="EVENT_TIME_OPTIONS-constant"></a>
 htm remember's event-time options, passed on to HTM#remember
 
+### `STATUSES` <a id="constant-STATUSES"></a> <a id="STATUSES-constant"></a>
+Epistemic statuses (HTM::Epistemics::STATUSES; a literal, the CLI loads before
+HTM)
+
 ## Public Instance Methods
 ### `config()` <a id="method-i-config"></a> <a id="config-instance_method"></a>
+Not documented.
+
+### `confirm(id)` <a id="method-i-confirm"></a> <a id="confirm-instance_method"></a>
 Not documented.
 
 ### `deleted()` <a id="method-i-deleted"></a> <a id="deleted-instance_method"></a>
 Not documented.
 
 ### `env()` <a id="method-i-env"></a> <a id="env-instance_method"></a>
+Not documented.
+
+### `first_mention(*words)` <a id="method-i-first_mention"></a> <a id="first_mention-instance_method"></a>
 Not documented.
 
 ### `forget(*ids)` <a id="method-i-forget"></a> <a id="forget-instance_method"></a>

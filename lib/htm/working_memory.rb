@@ -111,15 +111,38 @@ class HTM
     #   - :frequent - Most frequently accessed (LFU)
     #   - :balanced - Combines frequency × recency
     # @param max_tokens [Integer] Optional token limit (default: this memory's limit)
-    # @return [String] Assembled context. A node retired since it entered
-    #   working memory (superseded, merged, archived) is prefixed with a note
-    #   saying so, e.g. "(superseded by #41 on 2026-03-03: moved)".
+    # @return [String] Assembled context. Each node is prefixed with how it
+    #   is known and when, e.g. "[stated 2026-11-21]" or
+    #   "[inferred from #88, 2026-11-22, confidence 0.60]" (see
+    #   HTM::Epistemics.labels). A node retired since it entered working
+    #   memory (superseded, merged, archived) also gets a note saying so,
+    #   e.g. "(superseded by #41 on 2026-03-03: moved)".
     #
     def assemble_context(strategy:, max_tokens: @max_tokens)
       pairs = @mutex.synchronize { @store.ordered_pairs(strategy) }
-      notes = self.class.retirement_notes(pairs.map(&:first))
-      entries = pairs.map { |key, entry| notes[key] ? entry.with(value: "#{notes[key]} #{entry.value}") : entry }
+      keys = pairs.map(&:first)
+      prefixes = [self.class.knowledge_labels(keys), self.class.retirement_notes(keys)]
+      entries = pairs.map do |key, entry|
+        prefix = prefixes.filter_map { it[key] }
+        prefix.empty? ? entry : entry.with(value: [*prefix, entry.value].join(' '))
+      end
       self.class.fit_to_budget(entries, max_tokens).join("\n\n")
+    end
+
+    # Epistemic labels for the nodes among +keys+ (node ids); empty when
+    # there are none or the database cannot be read
+    #
+    # @param keys [Array] working memory keys
+    # @return [Hash{Integer => String}]
+    #
+    def self.knowledge_labels(keys)
+      ids = keys.grep(Integer)
+      return {} if ids.empty?
+
+      HTM::Epistemics.labels(ids)
+    rescue StandardError => e
+      HTM.logger.debug "WorkingMemory: no knowledge labels (#{e.class}: #{e.message})"
+      {}
     end
 
     # Timeline notes for the retired nodes among +keys+ (node ids); empty

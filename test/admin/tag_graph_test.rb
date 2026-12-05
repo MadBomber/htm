@@ -130,10 +130,10 @@ class TagGraphTest < Minitest::Test
   def sample_rows
     {
       nodes: [
-        { id: 1, content: 'x' * 900, metadata: {}, source_id: nil },
-        { id: 2, content: 'chunk', metadata: {}, source_id: 7 },
-        { id: 3, content: 'fact', metadata: { 'is_proposition' => true }, source_id: nil },
-        { id: 4, content: 'bare', metadata: {}, source_id: nil }
+        { id: 1, content: 'x' * 900, epistemic_status: 'asserted', source_id: nil },
+        { id: 2, content: 'chunk', epistemic_status: 'extracted', source_id: 7 },
+        { id: 3, content: 'fact', epistemic_status: 'extracted', source_id: nil },
+        { id: 4, content: 'bare', epistemic_status: 'asserted', source_id: nil }
       ],
       tags: {
         1 => %w[med med:cardiology], 2 => %w[med med:genetics], 3 => %w[med med:genetics:gata1], 4 => %w[med]

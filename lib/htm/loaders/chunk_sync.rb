@@ -131,7 +131,7 @@ class HTM
         chunk_metadata = cursor ? { 'cursor' => cursor } : {}
 
         # Use remember to get proper embedding/tag processing
-        node = HTM::Models::Node[@htm.remember(content, metadata: chunk_metadata)]
+        node = HTM::Models::Node[@htm.remember(content, metadata: chunk_metadata, status: :extracted)]
         node.update(source_id: @source.id, chunk_position: chunk.position,
                     **(node.time_source == 'recorded' ? @file_time : {}))
         node

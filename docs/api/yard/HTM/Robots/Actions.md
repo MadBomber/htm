@@ -22,20 +22,26 @@ Moves `drop`'s tags, robot links and access count onto `keep`
 ### `active_node!(id)` <a id="method-c-active_node-21"></a> <a id="active_node!-class_method"></a>
 Not documented.
 
-### `archive_nodes(htm:, node_ids:, summary:)` <a id="method-c-archive_nodes"></a> <a id="archive_nodes-class_method"></a>
+### `archive_nodes(htm:, node_ids:, summary:, confidence: nil)` <a id="method-c-archive_nodes"></a> <a id="archive_nodes-class_method"></a>
 Replaces cold nodes with one digest node that summarizes them
 
 The digest's event span runs from the earliest archived event to the latest,
 so a timeframe search still finds what it summarizes. Each archived node is
-linked archived_into the digest.
+linked archived_into the digest. The digest is inferred (the robot's summary)
+and rests (derived_from) on the nodes it archives.
 - **`@param`** `htm` [HTM] Instance the digest is remembered through (its robot owns the digest)
 - **`@param`** `node_ids` [Array<Integer>] Nodes to archive
 - **`@param`** `summary` [String] The digest's content
+- **`@param`** `confidence` [Float, nil] How sure the robot is the digest is faithful (0 to 1)
 - **`@return`** [Hash] :digest node id and :archived ids
 
 ### `close_validity(stale, current)` <a id="method-c-close_validity"></a> <a id="close_validity-class_method"></a>
 Ends `stale`'s validity where `current`'s begins, when that is after `stale`
 began and `stale` has no end yet
+
+### `confidence!(value)` <a id="method-c-confidence-21"></a> <a id="confidence!-class_method"></a>
+- **`@raise`** [ArgumentError] for anything but nil or a number from 0 to 1
+- **`@return`** [Float, nil] a valid confidence
 
 ### `fold_node(keep, drop, robot_id)` <a id="method-c-fold_node"></a> <a id="fold_node-class_method"></a>
 Moves `drop` into `keep`, then retires it, linked merged_into `keep`
@@ -53,8 +59,11 @@ Merges duplicate nodes into one
 The kept node takes the dropped nodes' tags, robot links and access counts,
 and its event span widens to cover theirs; with `content` it is rewritten and
 re-embedded and re-tagged, and its old wording is kept as a soft-deleted
-version node it supersedes (transition changed). Dropped nodes are
-soft-deleted and linked merged_into the kept node.
+version node it supersedes (transition changed). Rewritten content is the
+robot's own conclusion: the kept node becomes inferred, takes the lowest
+confidence among the merged nodes and rests (derived_from) on the version node
+and the dropped nodes. Dropped nodes are soft-deleted and linked merged_into
+the kept node.
 - **`@param`** `keep_id` [Integer] Node that survives
 - **`@param`** `drop_ids` [Array<Integer>] Nodes folded into it
 - **`@param`** `content` [String, nil] Rewritten content for the kept node
@@ -77,6 +86,20 @@ soft-deleted.
 Points `link` at node `keep_id`, folding it into the robot's existing link to
 that node when there is one
 
+### `record_conflict(node_ids:, reason:, robot_id: nil, process: :contradiction_detector)` <a id="method-c-record_conflict"></a> <a id="record_conflict-class_method"></a>
+Records that two memories conflict and both stay: neither is clearly newer or
+more directly known, so a person (or later evidence) decides. The link is
+node_links kind contradicts.
+- **`@param`** `node_ids` [Array<Integer>] the two conflicting nodes
+- **`@param`** `reason` [String] what they disagree about
+- **`@param`** `robot_id` [Integer, nil] Robot recording the conflict
+- **`@param`** `process` [String, Symbol] what found it (NodeLink::PROCESSES)
+- **`@raise`** [ArgumentError] unless there are two distinct active nodes
+- **`@return`** [Hash] :conflict with the two node ids
+
+### `refuse_weaker!(stale, current)` <a id="method-c-refuse_weaker-21"></a> <a id="refuse_weaker!-class_method"></a>
+- **`@raise`** [ArgumentError] when +current+ is less directly known than +stale+
+
 ### `relink(link, targets)` <a id="method-c-relink"></a> <a id="relink-class_method"></a>
 Links `link`'s node to each tag in `targets`, then soft-deletes `link`
 
@@ -91,9 +114,10 @@ node it retires
 Relinks `old_tag`'s nodes to its new name and soft-deletes it; returns links
 moved
 
-### `rewrite_content(keep, content, robot_id: nil)` <a id="method-c-rewrite_content"></a> <a id="rewrite_content-class_method"></a>
+### `rewrite_content(keep, content, robot_id: nil, sources: [])` <a id="method-c-rewrite_content"></a> <a id="rewrite_content-class_method"></a>
 New content means a new hash, embedding and tag set; the old wording survives
-as a soft-deleted version node `keep` supersedes
+as a soft-deleted version node `keep` supersedes. The new wording is inferred
+from the version and `sources`.
 - **`@raise`** [ArgumentError]
 
 ### `save_version(id)` <a id="method-c-save_version"></a> <a id="save_version-class_method"></a>
@@ -103,7 +127,7 @@ now; returns the copy's id
 ### `shared_tags(nodes)` <a id="method-c-shared_tags"></a> <a id="shared_tags-class_method"></a>
 Tag names every node carries
 
-### `supersede_node(stale_id:, current_id:, reason:, transition: nil, robot_id: nil)` <a id="method-c-supersede_node"></a> <a id="supersede_node-class_method"></a>
+### `supersede_node(stale_id:, current_id:, reason:, transition: nil, robot_id: nil, allow_weaker: true)` <a id="method-c-supersede_node"></a> <a id="supersede_node-class_method"></a>
 Retires a node whose facts a newer node contradicts
 
 The stale node's state stops being valid when the current one starts (its
@@ -115,7 +139,10 @@ node_links row: current supersedes stale.
 - **`@param`** `reason` [String] Why the stale node is wrong now
 - **`@param`** `transition` [String, Symbol, nil] removed, restored or changed
 - **`@param`** `robot_id` [Integer, nil] Robot recording the change
-- **`@raise`** [ArgumentError] for a self-supersede, an inactive node or an unknown transition
+- **`@param`** `allow_weaker` [Boolean] when false, an inferred or hypothesis node
+may not retire a directly known (asserted or extracted) one
+- **`@raise`** [ArgumentError] for a self-supersede, an inactive node, an unknown
+transition, or a weaker node retiring a stronger one without allow_weaker
 - **`@return`** [Hash] :superseded and :by node ids
 
 ### `validate_archive!(nodes, summary)` <a id="method-c-validate_archive-21"></a> <a id="validate_archive!-class_method"></a>

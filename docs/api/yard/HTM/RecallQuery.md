@@ -25,6 +25,10 @@ Returns the value of attribute limit
 Returns the value of attribute metadata
 - **`@return`** [Object] the current value of metadata
 
+### `min_confidence` [R] <a id="attribute-i-min_confidence"></a> <a id="min_confidence-instance_method"></a>
+Returns the value of attribute min_confidence
+- **`@return`** [Object] the current value of min_confidence
+
 ### `query_tags` [R] <a id="attribute-i-query_tags"></a> <a id="query_tags-instance_method"></a>
 Returns the value of attribute query_tags
 - **`@return`** [Object] the current value of query_tags
@@ -32,6 +36,10 @@ Returns the value of attribute query_tags
 ### `raw` [R] <a id="attribute-i-raw"></a> <a id="raw-instance_method"></a>
 Returns the value of attribute raw
 - **`@return`** [Object] the current value of raw
+
+### `status` [R] <a id="attribute-i-status"></a> <a id="status-instance_method"></a>
+Returns the value of attribute status
+- **`@return`** [Object] the current value of status
 
 ### `strategy` [R] <a id="attribute-i-strategy"></a> <a id="strategy-instance_method"></a>
 Returns the value of attribute strategy
@@ -54,7 +62,7 @@ Returns the value of attribute with_relevance
 - **`@return`** [Object] the current value of with_relevance
 
 ## Public Class Methods
-### `build(topic, timeframe: nil, limit: 20, strategy: :fulltext, with_relevance: false, query_tags: [], raw: false, metadata: {}, time_axis: :event, as_of: nil, include_history: false)` <a id="method-c-build"></a> <a id="build-class_method"></a>
+### `build(topic, timeframe: nil, limit: 20, strategy: :fulltext, with_relevance: false, query_tags: [], raw: false, metadata: {}, time_axis: :event, as_of: nil, include_history: false, status: nil, min_confidence: nil)` <a id="method-c-build"></a> <a id="build-class_method"></a>
 - **`@param`** `topic` [String] Topic to search for
 - **`@param`** `options` [Hash] Keyword options given to HTM#recall
 - **`@raise`** [ValidationError] for an invalid option value
@@ -62,6 +70,11 @@ Returns the value of attribute with_relevance
 - **`@return`** [RecallQuery]
 
 ## Public Instance Methods
+### `annotate(nodes)` <a id="method-i-annotate"></a> <a id="annotate-instance_method"></a>
+- **`@param`** `nodes` [Array<Hash>] Nodes found by {#search}
+- **`@return`** [Array<Hash>] the nodes with epistemic_status, confidence,
+evidence and conflicts (raw results only; see HTM::Epistemics.annotate)
+
 ### `embedding_service()` <a id="method-i-embedding_service"></a> <a id="embedding_service-instance_method"></a>
 - **`@return`** [Module, nil] HTM for semantic strategies, otherwise nil
 

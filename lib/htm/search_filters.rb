@@ -14,11 +14,15 @@ class HTM
   # as_of keeps only nodes whose state was true at that moment:
   # COALESCE(valid_from, occurred_at) <= as_of, and valid_until NULL or later.
   #
+  # statuses keeps only nodes with one of those epistemic statuses;
+  # min_confidence keeps nodes rated at least that confident (an unrated
+  # node counts as 1.0).
+  #
   # @example
   #   filters = HTM::SearchFilters.build(timeframe: range, as_of: Time.utc(2026, 3, 1))
   #   filters.conditions(table_alias: 'n') # => ["(...)", "(...)"]
   #
-  SearchFilters = Data.define(:timeframe, :metadata, :time_axis, :as_of) do
+  SearchFilters = Data.define(:timeframe, :metadata, :time_axis, :as_of, :statuses, :min_confidence) do
     # @return [SearchFilters] filters that keep every active node
     def self.none = build
 
@@ -26,10 +30,13 @@ class HTM
     # @param metadata [Hash, nil] metadata the node must contain
     # @param time_axis [Symbol, String] :event or :recorded
     # @param as_of [Time, nil] moment the node's state must have been valid
+    # @param statuses [Array<String>, nil] epistemic statuses to keep (nil keeps all)
+    # @param min_confidence [Float, nil] lowest confidence to keep
     # @return [SearchFilters]
     # @raise [ArgumentError] for an unknown time axis
-    def self.build(timeframe: nil, metadata: {}, time_axis: :event, as_of: nil)
-      new(timeframe:, metadata: metadata || {}, time_axis: HTM::EventTime.axis!(time_axis), as_of:)
+    def self.build(timeframe: nil, metadata: {}, time_axis: :event, as_of: nil, statuses: nil, min_confidence: nil)
+      new(timeframe:, metadata: metadata || {}, time_axis: HTM::EventTime.axis!(time_axis), as_of:,
+          statuses: statuses&.map(&:to_s), min_confidence:)
     end
 
     # SQL conditions to AND into a WHERE clause
@@ -40,7 +47,9 @@ class HTM
       [
         timeframe_condition(table_alias),
         HTM::SqlBuilder.metadata_condition(metadata, table_alias:),
-        as_of_condition(table_alias)
+        as_of_condition(table_alias),
+        status_condition(table_alias),
+        confidence_condition(table_alias)
       ].compact
     end
 
@@ -54,7 +63,7 @@ class HTM
     def time_column = time_axis == :recorded ? 'created_at' : 'occurred_at'
 
     # @return [Array] values identifying these filters in a cache key
-    def cache_key = [timeframe, metadata, time_axis, as_of]
+    def cache_key = [timeframe, metadata, time_axis, as_of, statuses, min_confidence]
 
     private
 
@@ -84,6 +93,18 @@ class HTM
       from   = "COALESCE(#{column(table_alias, 'valid_from')}, #{column(table_alias, 'occurred_at')})"
       until_ = column(table_alias, 'valid_until')
       "(#{from} <= #{moment} AND (#{until_} IS NULL OR #{until_} > #{moment}))"
+    end
+
+    def status_condition(table_alias)
+      return if statuses.nil? || statuses.empty?
+
+      "#{column(table_alias, 'epistemic_status')} IN (#{statuses.map { HTM.db.literal(it) }.join(', ')})"
+    end
+
+    def confidence_condition(table_alias)
+      return if min_confidence.nil?
+
+      "COALESCE(#{column(table_alias, 'confidence')}, 1.0) >= #{HTM.db.literal(min_confidence.to_f)}"
     end
   end
 end

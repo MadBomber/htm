@@ -16,13 +16,14 @@ class HTM
     # Enrichment for a newly created node
     #
     # @param tags [Array<String>] Manual tags to link now
-    # @param metadata [Hash] Node metadata; proposition nodes get no proposition job
+    # @param status [String] the node's epistemic status; extracted nodes
+    #   (propositions, file chunks) get no proposition job
     # @return [void]
     #
-    def enrich_new(tags:, metadata:)
+    def enrich_new(tags:, status: 'asserted')
       enqueue_embedding_job
       enqueue_tags_job(tags)
-      enqueue_propositions_job if HTM.config.extract_propositions && !metadata[:is_proposition]
+      enqueue_propositions_job if HTM.config.extract_propositions && status.to_s != 'extracted'
     end
 
     # Links manual tags to a node that already existed

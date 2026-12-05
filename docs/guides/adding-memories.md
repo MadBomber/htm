@@ -23,10 +23,13 @@ node_id = htm.remember(content, tags: [], metadata: {},
 | `valid_from` | Time, Date, String | `nil` | When the stated state became true |
 | `valid_until` | Time, Date, String | `nil` | When the stated state stopped being true |
 | `supersedes` | Integer, Array\<Integer\> | `[]` | Active memories this one replaces; they are retired in the same transaction |
+| `status` | Symbol | `:asserted` | How it is known: `:asserted`, `:extracted`, `:inferred` or `:hypothesis` |
+| `confidence` | Float | `nil` | Confidence in it, 0 to 1 |
+| `evidence` | Array\<Integer\> | `[]` | Memories it rests on (linked `derived_from`) |
 | `reason` | String | `nil` | Why the superseded memories are wrong now |
 | `transition` | String, Symbol | `nil` | `removed`, `restored` or `changed` |
 
-The method returns the database ID of the created node. Times are ISO8601 or natural language; see [Event Time](event-time.md). To update a fact, remember the new statement with `supersedes:`. The old one stays in its [timeline](timeline.md).
+The method returns the database ID of the created node. Times are ISO8601 or natural language; see [Event Time](event-time.md). To update a fact, remember the new statement with `supersedes:`. The old one stays in its [timeline](timeline.md). To record an inference or a guess, pass `status:`, `confidence:` and `evidence:`; see [Epistemic Status](epistemic-status.md).
 
 ## How Remember Works
 

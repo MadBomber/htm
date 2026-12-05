@@ -119,9 +119,15 @@ class HTM
 
       def node_lines(ids)
         HTM::Models::Node.where(id: ids).order(:id).all.map do |node|
-          "- id #{node.id} (#{time_label(node)}, used #{node.access_count}x, " \
+          "- id #{node.id} (#{knowledge_label(node)}, #{time_label(node)}, used #{node.access_count}x, " \
             "tags: #{node.tag_names.sort.join(', ')})\n  #{node.content.to_s.strip.gsub(/\s+/, ' ')[0, 800]}"
         end.join("\n")
+      end
+
+      # How the node is known: "stated", "inferred, confidence 0.60", ...
+      def knowledge_label(node)
+        word = HTM::Epistemics::WORDS.fetch(node.epistemic_status)
+        node.confidence ? format('%<word>s, confidence %<confidence>.2f', word:, confidence: node.confidence) : word
       end
 
       # When the node's event happened and, when different, when it was recorded

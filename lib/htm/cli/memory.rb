@@ -6,6 +6,8 @@
 #   htm remember "We chose PostgreSQL" --tags database:postgresql decision
 #   htm show 42
 #   htm timeline "where does Alice live"
+#   htm first_mention "Alice moved to Berlin"
+#   htm confirm 88 --evidence 91
 #   htm forget 42 43            # soft delete; htm restore 42 43 brings them back
 
 require_relative "group"
@@ -21,6 +23,9 @@ class HTM
 
     # htm remember's event-time options, passed on to HTM#remember
     EVENT_TIME_OPTIONS = %w[occurred_at occurred_until valid_from valid_until].freeze
+
+    # Epistemic statuses (HTM::Epistemics::STATUSES; a literal, the CLI loads before HTM)
+    STATUSES = %w[asserted extracted inferred hypothesis].freeze
 
     desc "recall QUERY...", "Search memory by meaning, keywords or both (alias: search)"
     long_desc <<~DESC, wrap: false
@@ -55,6 +60,13 @@ class HTM
       merged or archived memories), each labelled with what changed and when.
       Those earlier states do not join working memory.
 
+      --status STATUS ...: only memories known that way: asserted (stated
+      directly), extracted (copied from a source: propositions, file
+      chunks), inferred (concluded from other memories) or hypothesis.
+      --status asserted extracted keeps direct evidence only.
+      --min-confidence N keeps memories at least N confident (0 to 1; an
+      unrated memory counts as 1).
+
       Examples:
 
         htm recall pgvector
@@ -64,6 +76,7 @@ class HTM
         htm recall deploys -t "last week" --time-axis recorded
         htm recall "where does Alice live" --as-of 2025-01-01
         htm recall "where does Alice live" --history
+        htm recall "Alice" --status asserted extracted --min-confidence 0.8
         htm recall postgres --json | jq '.results[].id'
     DESC
     memory_options
@@ -77,13 +90,16 @@ class HTM
     option :relevance, type: :boolean, desc: "Rank by composite relevance and show the score"
     option :boost, type: :array, banner: "TAG ...", desc: "Tags that raise relevance (with --relevance)"
     option :history, type: :boolean, desc: "Follow each result with the states it replaced"
+    option :status, type: :array, banner: "STATUS ...", desc: "Only memories known this way (#{STATUSES.join(', ')})"
+    option :min_confidence, type: :numeric, banner: "N", desc: "Only memories at least N confident (0-1)"
     def recall(*words)
       memory_console(:Search) do |console|
         console.recall(text_from(words), strategy: options[:strategy], limit: options[:limit],
                                          timeframe: options[:timeframe], metadata: metadata_option,
                                          query_tags: options[:boost], with_relevance: options[:relevance],
                                          time_axis: options[:time_axis], as_of: options[:as_of],
-                                         include_history: options[:history] == true)
+                                         include_history: options[:history] == true, status: options[:status],
+                                         min_confidence: options[:min_confidence])
       end
     end
 
@@ -103,6 +119,13 @@ class HTM
       stays in the new memory's timeline. --reason says why; --transition
       says what kind of change it was: removed, restored or changed.
 
+      How it is known: --status asserted (default: stated directly),
+      extracted (copied from a source), inferred (concluded from other
+      memories) or hypothesis (unconfirmed). --confidence N rates it from 0
+      to 1. --evidence ID ... names the memories it rests on; each is linked
+      and shown in recall and working-memory context. Confirm a hypothesis
+      or inference later with `htm confirm`.
+
       Examples:
 
         htm remember "The API rate limit is 1000 requests a minute" -t api:rate-limiting
@@ -111,6 +134,7 @@ class HTM
         htm remember "Deployed v2 to production" --occurred-at 2026-03-03
         htm remember "Alice lives in Berlin" --valid-from 2025-06-01
         htm remember "Alice lives in Berlin" --supersedes 41 --reason "moved" --transition changed
+        htm remember "Alice probably moved to Berlin" --status inferred --confidence 0.6 --evidence 12 15
     DESC
     memory_options
     option :tags, aliases: "-t", type: :array, default: [], banner: "TAG ...", desc: "Tags to add (e.g. database:postgresql)"
@@ -122,16 +146,70 @@ class HTM
     option :supersedes, type: :array, banner: "ID ...", desc: "Memories this one replaces (kept in its timeline)"
     option :reason, banner: "TEXT", desc: "Why the superseded memories are wrong now"
     option :transition, enum: %w[removed restored changed], desc: "Kind of change (with --supersedes)"
+    option :status, default: "asserted", enum: STATUSES, desc: "How it is known"
+    option :confidence, type: :numeric, banner: "N", desc: "Confidence in it, 0 to 1"
+    option :evidence, type: :array, banner: "ID ...", desc: "Memories it rests on"
     def remember(*words)
       supersedes = Array(options[:supersedes]).map { node_id(it) }
+      evidence = Array(options[:evidence]).map { node_id(it) }
       memory_console(:Edit) do |console|
         console.remember(text_from(words), tags: options[:tags], metadata: metadata_option,
                                            supersedes:, reason: options[:reason], transition: options[:transition],
+                                           status: options[:status], confidence: options[:confidence], evidence:,
                                            **options.slice(*EVENT_TIME_OPTIONS).transform_keys(&:to_sym))
       end
     end
 
-    desc "show ID", "Show one memory in full: content, tags, metadata, status, links, timestamps, embedding, source"
+    desc "confirm ID --evidence ID...", "Confirm a memory: mark it asserted on the strength of other memories"
+    long_desc <<~DESC, wrap: false
+      Upgrade an inferred memory or hypothesis (or an extracted fact) to
+      asserted. Each --evidence memory is linked as confirming it, keeping
+      the status it had before, so `htm show ID` explains the change.
+      --confidence N sets its new confidence (0 to 1).
+
+      Examples:
+
+        htm confirm 88 --evidence 91 --reason "Alice said so herself"
+        htm confirm 88 -e 91 92 --confidence 0.95
+    DESC
+    memory_options
+    option :evidence, aliases: "-e", type: :array, required: true, banner: "ID ...", desc: "Memories that confirm it"
+    option :reason, banner: "TEXT", desc: "Why the evidence settles it"
+    option :confidence, type: :numeric, banner: "N", desc: "Its new confidence, 0 to 1"
+    def confirm(id)
+      evidence = Array(options[:evidence]).map { node_id(it) }
+      memory_console(:Edit) do |console|
+        console.confirm(node_id(id), evidence:, reason: options[:reason], confidence: options[:confidence])
+      end
+    end
+
+    desc "first_mention QUERY...", "When was something first mentioned, and can memory establish it?"
+    long_desc <<~DESC, wrap: false
+      Search for QUERY (every argument joined by spaces, or stdin) and judge
+      the matches. Direct evidence is a memory stated (asserted) or
+      extracted from a source, with a known event time; inferred memories,
+      hypotheses and memories whose date was read from their text are
+      indirect. The first mention is established only when no indirect
+      evidence points earlier than the earliest direct match; otherwise the
+      earlier indirect matches are listed so you can see what is uncertain.
+
+      Examples:
+
+        htm first_mention "Alice moved to Berlin"
+        htm first_mention rate limit -s hybrid -t "last year" --json
+    DESC
+    memory_options
+    limit_option 50
+    option :strategy, aliases: "-s", default: "fulltext", enum: %w[hybrid vector fulltext], desc: "Search strategy"
+    option :timeframe, aliases: "-t", desc: "Only memories from this time (as for recall)"
+    def first_mention(*words)
+      memory_console(:Search) do |console|
+        console.first_mention(text_from(words), strategy: options[:strategy], limit: options[:limit],
+                                                timeframe: options[:timeframe])
+      end
+    end
+
+    desc "show ID", "Show one memory in full: content, tags, metadata, status, how it is known, links, timestamps, source"
     memory_options
     def show(id) = memory_console(:Search) { it.show(node_id(id)) }
 
