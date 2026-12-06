@@ -1,0 +1,22 @@
+#!/usr/bin/env ruby
+# frozen_string_literal: true
+
+# An IRB session with the htm library loaded, from anywhere: it runs in
+# the repository root under the repository's bundle, so IRB reads the
+# root .irbrc, which loads HTM, connects to the database and defines the
+# console helpers (type htm_help).
+#
+#   bin/console
+#   HTM_ENV=test bin/console
+
+root = File.expand_path("..", __dir__)
+
+# BUNDLE_GEMFILE names the Gemfile (Gemfile or Gemfile.local), often
+# relative to the repository root
+ENV["BUNDLE_GEMFILE"] = File.expand_path(ENV.fetch("BUNDLE_GEMFILE", "Gemfile"), root)
+Dir.chdir(root)
+
+require "bundler/setup"
+require "irb"
+
+IRB.start(__FILE__)

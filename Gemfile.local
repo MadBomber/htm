@@ -27,6 +27,7 @@ group :development do
   gem "activerecord" # only for pgdd's schema inspection (asgard doc db)
   gem "aigcm"
   gem "flog"
+  gem "irb"          # bin/console (a bundled gem, not a default one, as of Ruby 4.0)
   gem "pgdd"         # as-built database docs in docs/database/
   gem "pry"
   gem "pry-byebug"
