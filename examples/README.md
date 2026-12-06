@@ -270,37 +270,6 @@ See [07_cli_app/README.md](07_cli_app/README.md) for detailed documentation.
 
 ---
 
-### 08_sinatra_app/
-
-**Web application with Sidekiq background processing.**
-
-A Sinatra-based web application demonstrating HTM in a multi-user web context with async job processing.
-
-```bash
-cd examples/08_sinatra_app
-bundle install
-bundle exec ruby app.rb
-```
-
-**Features:**
-- Sidekiq integration for background jobs
-- Session-based robot identification
-- RESTful API endpoints:
-  - `POST /api/remember` - Store information, with an optional `occurred_at` ("yesterday", "2026-03-03")
-  - `GET /api/recall` - Search memories; `timeframe` (natural language or `auto`), `time_axis` (`event` or `recorded`), `as_of`
-  - `GET /api/stats` - Memory statistics
-  - `GET /api/tags` - Tag tree structure
-  - `GET /api/health` - Health check
-- Interactive HTML UI with hybrid search scoring display
-- Tag tree visualization
-
-**Environment Variables:**
-- `HTM_DATABASE__URL` - PostgreSQL connection (required)
-- `REDIS_URL` - Redis for Sidekiq (default: redis://localhost:6379/0)
-- `SESSION_SECRET` - Session encryption key
-
----
-
 ### 09_mcp_client.rb
 
 **Model Context Protocol (MCP) client for AI assistants.**
@@ -459,23 +428,6 @@ ruby examples/11_robot_groups/multi_process.rb
 
 ---
 
-### 12_rails_app/
-
-**Rails integration example.**
-
-A complete Rails application demonstrating HTM integration with Rails controllers, views, and background jobs.
-
-```bash
-cd examples/12_rails_app
-bundle install
-bin/rails db:create db:migrate
-bin/dev
-```
-
-See [12_rails_app/README.md](12_rails_app/README.md) for detailed documentation.
-
----
-
 ### 13_entities_demo.rb
 
 **Named entities: who and what memory is about.**
@@ -524,10 +476,6 @@ examples/
 ├── 07_cli_app/
 │   ├── htm_cli.rb                      # Interactive CLI
 │   └── README.md                       # Detailed CLI documentation
-├── 08_sinatra_app/
-│   ├── app.rb                          # Sinatra web application
-│   ├── Gemfile
-│   └── Gemfile.lock
 ├── 09_mcp_client.rb                    # MCP client with chat interface
 ├── 10_telemetry/
 │   ├── demo.rb                         # Live Grafana metrics dashboard
@@ -539,11 +487,6 @@ examples/
 │   ├── multi_process.rb                # Multi-process coordination
 │   └── lib/
 │       └── robot_worker.rb             # Worker process for multi_process.rb
-├── 12_rails_app/
-│   ├── app/                            # Rails application files
-│   ├── config/                         # Rails configuration
-│   ├── Gemfile
-│   └── README.md
 └── 13_entities_demo.rb                 # Named entities: extraction, recall, merge, timeline
 ```
 
@@ -562,9 +505,7 @@ examples/
 | Time-based queries | `05_timeframe_demo.rb` |
 | Full-featured demo | `06_example_app/` |
 | CLI tool | `07_cli_app/` |
-| Web application | `08_sinatra_app/` |
 | MCP client with chat | `09_mcp_client.rb` |
 | Production observability | `10_telemetry/` |
 | Multi-robot coordination | `11_robot_groups/` |
-| Rails integration | `12_rails_app/` |
 | People, organizations and other named entities | `13_entities_demo.rb` |

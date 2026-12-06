@@ -13,6 +13,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - The repository's own tasks (`asgard test_dbs`, `asgard examples setup`, `asgard doc db`) take the command and `HTM::Admin` from htm-cli, a development dependency; `Gemfile.local` uses the sibling checkout `../htm-cli`.
   - Their documentation moved too: `docs/guides/cli.md`, `docs/guides/mcp-server.md` and `docs/examples/mcp-client.md` are now the htm-cli site, and links to them point there.
   - `HTM::Admin::YardDocs`, the logic behind `asgard doc yard`, stays here as `HTM::YardDocs` (`lib/htm/yard_docs.rb`).
+  - The named-entity shell-script walkthrough (`examples/ner_cli_script_examples`) moved to `examples/` in the htm-cli repository: every script in it runs the `htm` command.
 
 ### Fixed
 - `HTM::Models::Tag.popular_tags` raised `PG::AmbiguousColumn` (its `GROUP BY id` matched both `tags` and `node_tags`).

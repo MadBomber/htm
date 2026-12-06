@@ -143,7 +143,7 @@ Nothing is committed. Untracked `temp.txt` (a gem-name list, not created by the 
 
 ### After manual testing (2026-12-05/06)
 
-Found by running `examples/ner_cli_script_examples/` and loading a PubMed paper with gpt-oss-20b.
+Found by running the named-entity shell scripts (then `examples/ner_cli_script_examples/`, now `examples/` in the htm-cli repository) and loading a PubMed paper with gpt-oss-20b.
 
 | # | Decision | Why |
 |---|----------|-----|
