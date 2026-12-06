@@ -280,6 +280,8 @@ An interactive chat client that connects to an MCP server via STDIO using RubyLL
 ruby examples/09_mcp_client.rb
 ```
 
+The MCP server it starts (`htm mcp`) is part of the [htm-cli](https://github.com/MadBomber/htm-cli) gem, a development dependency of this repository; the example stops with a hint when the gem is not installed.
+
 **Features:**
 - Prompts for robot name on startup (or uses `HTM_ROBOT_NAME` env var)
 - Calls the server's `SetRobotTool` (exposed as `HTMMCPSetRobotTool`) to establish robot identity
@@ -450,6 +452,8 @@ ruby examples/13_entities_demo.rb
 
 Its memories carry `metadata: { demo: "13_entities_demo" }`; each run deletes the previous run's, and the entities left with no mention. Enrichment runs inline, so LM Studio must be serving; if the entity model cannot be reached, the demo says so and stops. What the model finds can differ a little from run to run.
 
+The same features from the command line (`htm entities`, `htm recall --entity`, `htm timeline --entity`, merges, the entity curator) are a set of shell scripts in the [htm-cli](https://github.com/MadBomber/htm-cli) repository's `examples/` directory. They were `examples/ner_cli_script_examples` here until the `htm` command moved to that gem.
+
 ---
 
 ## Directory Structure
@@ -509,3 +513,4 @@ examples/
 | Production observability | `10_telemetry/` |
 | Multi-robot coordination | `11_robot_groups/` |
 | People, organizations and other named entities | `13_entities_demo.rb` |
+| Named entities from the `htm` command line | `examples/` in the [htm-cli](https://github.com/MadBomber/htm-cli) repository |
