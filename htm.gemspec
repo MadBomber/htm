@@ -26,11 +26,17 @@ Gem::Specification.new do |spec|
   spec.metadata['rubygems_mfa_required'] = 'true'
 
   # Specify which files should be added to the gem when it is released.
-  # The repo-root *.loki task files are for developing htm only.
+  # The gem carries the library, its migrations (db/), the examples and the
+  # top-level documents. Dotfiles, the repo-root *.loki task files, the docs
+  # site and the tool configs are for developing htm only.
   spec.files = Dir.chdir(__dir__) do
     `git ls-files -z`.split("\x0").reject do |f|
       (File.expand_path(f) == __FILE__) ||
-        f.start_with?(*%w[bin/ test/ spec/ features/ .git .github appveyor Gemfile Archspec.rb archspec_todo.yml]) ||
+        f.start_with?(".") ||
+        f.start_with?(*%w[
+                        bin/ test/ spec/ features/ docs/ scripts/ appveyor Gemfile
+                        Archspec.rb archspec_todo.yml COMMITS.md mkdocs.yml _typos.toml
+                      ]) ||
         (!f.include?("/") && f.end_with?(".loki"))
     end
   end
