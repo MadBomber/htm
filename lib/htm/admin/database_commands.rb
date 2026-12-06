@@ -125,6 +125,10 @@ class HTM
       # (see Console#rebuild_propositions)
       def rebuild_propositions = Console.new.rebuild_propositions
 
+      # Delete the edges GenerateRelationshipsJob wrote and compute them again
+      # for every active node (see Console#rebuild_relationships)
+      def rebuild_relationships = Console.new.rebuild_relationships
+
       # Row counts per HTM table, with a note for nodes
       #
       # @return [Array<Array(String, Integer, String)>] [table, count, note]
@@ -364,7 +368,8 @@ class HTM
           purge
         end
 
-        # Clear every embedding and regenerate them all, after confirmation
+        # Clear every embedding and regenerate them all, after confirmation,
+        # then rebuild the relationship edges the new embeddings give
         #
         # @return [Hash, nil] { ok:, failed: } or nil when aborted
         #
@@ -377,7 +382,7 @@ class HTM
 
           out.puts "\nClearing existing embeddings..."
           out.puts "  Cleared #{embedded.update(embedding: nil)} embeddings"
-          regenerate_embeddings(total, embedded)
+          regenerate_embeddings(total, embedded).tap { rebuild_relationships }
         end
 
         # Delete every proposition node and extract them all again, after confirmation
@@ -395,6 +400,23 @@ class HTM
 
           delete_propositions(propositions, existing)
           regenerate_propositions(sources, source_count, propositions)
+        end
+
+        # Delete the edges GenerateRelationshipsJob wrote and compute them
+        # again for every active node. No LLM is called (the edges come from
+        # the stored embeddings and entity mentions), so it does not ask first.
+        #
+        # @return [Hash] { ok:, failed: } nodes processed
+        #
+        def rebuild_relationships
+          Admin.connect!
+          job = HTM::Jobs::GenerateRelationshipsJob
+          edges = HTM::Models::NodeRelationship.where(origin: job::ORIGINS)
+          heading("HTM Relationships Rebuild")
+          out.puts "Deleted #{edges.delete} edges"
+          counts = each_with_progress(HTM::Models::Node.dataset, 'Relationships') { |node, _bar| job.relate(node.id) }
+          print_counts("\nRebuild complete!", { 'Nodes processed' => counts[:ok], 'Errors' => counts[:failed], 'Edges' => edges.count })
+          counts
         end
 
         private

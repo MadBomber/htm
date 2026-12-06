@@ -94,7 +94,13 @@ class HTM
       #
       def process_embeddings(out: $stdout)
         prepare!
-        process(nodes_without_embeddings, 'Embeddings', "embedding", out) { |node, _bar| Admin.embed!(node) }
+        process(nodes_without_embeddings, 'Embeddings', "embedding", out) { |node, _bar| embed!(node) }
+      end
+
+      # Embed +node+ and link it to its nearest neighbors, as GenerateEmbeddingJob does
+      def embed!(node)
+        Admin.embed!(node)
+        HTM::Jobs::GenerateRelationshipsJob.relate(node.id)
       end
 
       # Extract tags for nodes that have none
@@ -106,13 +112,11 @@ class HTM
         process(nodes_without_tags, 'Tags', "tag extraction", out) { |node, _bar| tag!(node) }
       end
 
-      # Extract tags for +node+ (with recent tags as ontology context), link
-      # them, and rebuild the node's tag co-occurrence links as
-      # GenerateTagsJob does
+      # Extract tags for +node+ (with recent tags as ontology context) and
+      # link them, as GenerateTagsJob does
       def tag!(node)
         ontology = HTM::Models::Tag.order(Sequel.desc(:created_at)).limit(ONTOLOGY_SIZE).select_map(:name)
         node.add_tags(HTM::TagService.extract(node.content, existing_ontology: ontology))
-        HTM::Jobs::GenerateRelationshipsJob.perform(node_id: node.id)
       end
 
       # Extract entities for the nodes that mention none and have not been

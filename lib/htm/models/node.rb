@@ -431,14 +431,14 @@ class HTM
         tags_dataset.select_map(:name)
       end
 
-      # Add tags to this node (creates tags and all parent tags if they don't exist)
+      # Add tags to this node, creating the tags that don't exist. Only the
+      # most specific names are linked, never their ancestors.
       #
       # @param tag_names [Array<String>, String] Tag name(s) to add
       # @return [void]
       #
       def add_tags(tag_names)
-        tags = Array(tag_names).flat_map { HTM::Models::Tag.find_or_create_with_ancestors(it) }
-        tags.each { HTM::Models::NodeTag.link(node_id: id, tag_id: it.id) }
+        HTM::Models::NodeTag.link_names(node_id: id, names: Array(tag_names))
       end
 
       # Remove a tag from this node

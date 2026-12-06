@@ -43,14 +43,14 @@ class RestoreTest < Minitest::Test
     assert HTM::Models::Tag.first(id: tag.id)
   end
 
-  def test_find_or_create_with_ancestors_restores_soft_deleted_tags
-    original = HTM::Models::Tag.find_or_create_with_ancestors(@tag_name)
-    original.each(&:soft_delete!)
+  def test_find_or_create_by_name_restores_a_soft_deleted_tag
+    original = HTM::Models::Tag.find_or_create_by_name(@tag_name)
+    original.soft_delete!
 
-    tags = HTM::Models::Tag.find_or_create_with_ancestors(@tag_name)
+    tag = HTM::Models::Tag.find_or_create_by_name(@tag_name)
 
-    assert_equal original.map(&:id), tags.map(&:id)
-    assert(tags.none?(&:deleted?))
-    assert_equal 2, HTM::Models::Tag.where(id: tags.map(&:id)).count
+    assert_equal original.id, tag.id
+    refute tag.deleted?
+    assert_equal 1, HTM::Models::Tag.where(id: tag.id).count
   end
 end

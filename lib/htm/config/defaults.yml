@@ -313,6 +313,16 @@ defaults:
     recency_half_life_hours: 168.0
 
   # ---------------------------------------------------------------------------
+  # Relationship Edges (node_relationships, written by GenerateRelationshipsJob)
+  # Access: HTM.config.relationships.max_neighbors, etc.
+  # A node is linked to its nearest neighbors by embedding, and to the nodes
+  # that mention the same entities.
+  # ---------------------------------------------------------------------------
+  relationships:
+    max_neighbors: 10       # nearest neighbors by embedding linked to each node
+    min_similarity: 0.7     # cosine similarity a neighbor needs to be linked
+
+  # ---------------------------------------------------------------------------
   # Job Backend Configuration
   # Access: HTM.config.job.backend
   # ---------------------------------------------------------------------------

@@ -402,7 +402,7 @@ CREATE TABLE public.node_relationships (
     source_id bigint NOT NULL,
     target_id bigint NOT NULL,
     rel_type text DEFAULT 'related_to'::text NOT NULL,
-    origin text DEFAULT 'tag_cooccurrence'::text NOT NULL,
+    origin text DEFAULT 'embedding_similarity'::text NOT NULL,
     weight double precision DEFAULT 1.0 NOT NULL,
     created_at timestamp with time zone DEFAULT CURRENT_TIMESTAMP,
     updated_at timestamp with time zone DEFAULT CURRENT_TIMESTAMP,
@@ -438,13 +438,13 @@ COMMENT ON COLUMN public.node_relationships.rel_type IS 'Semantic label: related
 -- Name: COLUMN node_relationships.origin; Type: COMMENT; Schema: public; Owner: -
 --
 
-COMMENT ON COLUMN public.node_relationships.origin IS 'How created: tag_cooccurrence, tag_hierarchy, explicit';
+COMMENT ON COLUMN public.node_relationships.origin IS 'How created: embedding_similarity, entity_cooccurrence, explicit';
 
 --
 -- Name: COLUMN node_relationships.weight; Type: COMMENT; Schema: public; Owner: -
 --
 
-COMMENT ON COLUMN public.node_relationships.weight IS 'Relationship strength 0.0-1.0 (Jaccard similarity for tag_cooccurrence)';
+COMMENT ON COLUMN public.node_relationships.weight IS 'Relationship strength 0.0-1.0 (cosine similarity for embedding_similarity, Jaccard similarity for entity_cooccurrence)';
 
 --
 -- Name: COLUMN node_relationships.updated_at; Type: COMMENT; Schema: public; Owner: -

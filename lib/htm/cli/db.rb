@@ -70,6 +70,9 @@ class HTM
       desc "rebuild_propositions", "Delete every proposition node and extract them again via the LLM (asks first)"
       def rebuild_propositions = htm_task { it::DatabaseCommands.rebuild_propositions }
 
+      desc "rebuild_relationships", "Delete the related-memory edges and compute them again (no LLM calls)"
+      def rebuild_relationships = htm_task { it::DatabaseCommands.rebuild_relationships }
+
       desc "purge_all", "Permanently delete soft-deleted and orphaned records (irreversible; asks first)"
       def purge_all = htm_task { it::DatabaseCommands.purge_all }
     end

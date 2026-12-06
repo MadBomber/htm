@@ -4,34 +4,29 @@ require_relative 'test_helper'
 require_relative 'entity_test_support'
 
 # HTM::Jobs::GenerateRelationshipsJob: edges from shared entities, and how
-# they combine with edges from shared tags
+# they combine with edges from similar embeddings
 class EntityRelationshipsTest < Minitest::Test
   include EntityTestSupport
 
   JOB = HTM::Jobs::GenerateRelationshipsJob
 
-  def teardown
-    HTM::Models::Tag.dataset.unfiltered.where(Sequel.like(:name, "#{tag_prefix}%")).delete if @marker && database_available?
-    super
-  end
-
   # combine (no database)
 
   def test_combine_keeps_the_higher_score_and_its_origin
-    edges = JOB.combine({ 'tag_cooccurrence' => [{ target_id: 1, weight: 0.2 }, { target_id: 2, weight: 0.9 }],
+    edges = JOB.combine({ 'embedding_similarity' => [{ target_id: 1, weight: 0.2 }, { target_id: 2, weight: 0.9 }],
                           'entity_cooccurrence' => [{ target_id: 1, weight: 0.5 }, { target_id: 3, weight: 0.4 }] })
 
-    assert_equal [{ target_id: 2, weight: 0.9, origin: 'tag_cooccurrence' },
+    assert_equal [{ target_id: 2, weight: 0.9, origin: 'embedding_similarity' },
                   { target_id: 1, weight: 0.5, origin: 'entity_cooccurrence' },
                   { target_id: 3, weight: 0.4, origin: 'entity_cooccurrence' }], edges
   end
 
   def test_combine_gives_a_tie_to_the_first_source_and_honours_the_limit
-    scored = { 'tag_cooccurrence' => [{ target_id: 1, weight: 0.5 }, { target_id: 2, weight: 0.3 }],
+    scored = { 'embedding_similarity' => [{ target_id: 1, weight: 0.5 }, { target_id: 2, weight: 0.3 }],
                'entity_cooccurrence' => [{ target_id: 1, weight: 0.5 }] }
 
-    assert_equal [{ target_id: 1, weight: 0.5, origin: 'tag_cooccurrence' }], JOB.combine(scored, limit: 1)
-    assert_empty JOB.combine({ 'tag_cooccurrence' => [], 'entity_cooccurrence' => [] })
+    assert_equal [{ target_id: 1, weight: 0.5, origin: 'embedding_similarity' }], JOB.combine(scored, limit: 1)
+    assert_empty JOB.combine({ 'embedding_similarity' => [], 'entity_cooccurrence' => [] })
   end
 
   # entity edges
@@ -97,7 +92,7 @@ class EntityRelationshipsTest < Minitest::Test
     assert_equal 0, HTM::Models::NodeRelationship.where(source_id: first.id).count
   end
 
-  def test_a_node_without_entities_or_tags_gets_no_edges
+  def test_a_node_without_entities_or_an_embedding_gets_no_edges
     lonely = node('Nothing in common')
 
     JOB.perform(node_id: lonely.id)
@@ -105,38 +100,48 @@ class EntityRelationshipsTest < Minitest::Test
     assert_equal 0, HTM::Models::NodeRelationship.where(source_id: lonely.id).count
   end
 
-  # tags and entities together
+  # embeddings and entities together
 
   def test_the_stronger_source_gives_the_edge_its_weight_and_origin
     globex = entity('Globex', type: 'organization')
-    first = node('First')
-    by_tags = node('Second')
-    by_entity = node('Third')
-    [first, by_tags, by_entity].each { mention(it, globex) }
-    mention(by_tags, entity('Alice Chen'))
-    tag(first, 'shared')
-    tag(by_tags, 'shared')
-    tag(by_entity, 'shared', 'other')
+    first = node('First', **embedded([1.0, 0.0]))
+    by_embedding = node('Second', **embedded([1.0, 0.0]))
+    by_entity = node('Third', **embedded([0.8, 0.6]))
+    [first, by_embedding, by_entity].each { mention(it, globex) }
+    mention(by_embedding, entity('Alice Chen'))
 
     JOB.perform(node_id: first.id)
 
-    assert_equal [['tag_cooccurrence', 1.0, 'related_to']], edge(first, by_tags)
+    assert_in_delta 1.0, edge(first, by_embedding).first[1], 0.001
+    assert_equal 'embedding_similarity', edge(first, by_embedding).first[0]
     assert_equal [['entity_cooccurrence', 1.0, 'related_to']], edge(first, by_entity)
+  end
+
+  def test_a_node_gets_its_embedding_neighbors_and_its_entity_edges
+    globex = entity('Globex', type: 'organization')
+    first = node('First', **embedded([1.0, 0.0]))
+    similar = node('Similar', **embedded([0.8, 0.6]))
+    sharing = Array.new(3) { node("Sharing #{it}") }
+    [first, *sharing].each { mention(it, globex) }
+
+    HTM.configuration.stub(:relationship_max_neighbors, 1) { JOB.perform(node_id: first.id) }
+
+    assert_equal 'embedding_similarity', edge(first, similar).first[0]
+    assert_equal 4, HTM::Models::NodeRelationship.where(source_id: first.id).count
   end
 
   def test_a_rerun_refreshes_the_origin_of_an_edge
     globex = entity('Globex', type: 'organization')
-    first = node('First')
-    second = node('Second')
-    [first, second].each { tag(it, 'shared') }
-    tag(second, 'other')
+    first = node('First', **embedded([1.0, 0.0]))
+    second = node('Second', **embedded([0.8, 0.6]))
     JOB.perform(node_id: first.id)
     before = edge(first, second)
 
     [first, second].each { mention(it, globex) }
     JOB.perform(node_id: first.id)
 
-    assert_equal [['tag_cooccurrence', 0.5, 'related_to']], before
+    assert_equal 'embedding_similarity', before.first[0]
+    assert_in_delta 0.8, before.first[1], 0.001
     assert_equal [['entity_cooccurrence', 1.0, 'related_to']], edge(first, second)
   end
 
@@ -147,13 +152,9 @@ class EntityRelationshipsTest < Minitest::Test
 
   private
 
-  def tag_prefix = "entrel#{@marker.downcase}"
-
-  def tag(memory, *names)
-    names.each do |name|
-      found = HTM::Models::Tag.find_or_create(name: "#{tag_prefix}:#{name}")
-      HTM::Models::NodeTag.create(node_id: memory.id, tag_id: found.id)
-    end
+  # Node attributes for an embedding in dimensions no other test's embedding uses
+  def embedded(values)
+    { embedding: HTM::SqlBuilder.sanitize_embedding(Array.new(1980, 0.0) + values), embedding_dimension: 1980 + values.size }
   end
 
   # [origin, weight, rel_type] of each edge from one node to another

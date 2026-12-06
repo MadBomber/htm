@@ -59,7 +59,7 @@ HTM enables multiple AI robots to share a collective memory:
 Build rich relationship networks between memories using a hierarchical taxonomy:
 
 - Tag-based categorization with up to four levels of abstraction
-- Weighted relationship edges between memories that share tags
+- Weighted relationship edges between memories with similar embeddings or shared entities
 - History links between a memory and the states it replaced
 - Navigate memory relationship abstractions
 

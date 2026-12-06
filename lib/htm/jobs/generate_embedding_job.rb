@@ -41,13 +41,17 @@ class HTM
       class << self
         private
 
-        # Generate and store the node's embedding, then record success
+        # Generate and store the node's embedding, record success, then queue
+        # relationships: its nearest neighbors can be found now
         def embed(node, timer)
           result = HTM::EmbeddingService.generate(node.content)
           dimension = result[:dimension]
+          node_id = node.id
           node.update(embedding: result[:storage_embedding], embedding_dimension: dimension)
           timer.success
-          HTM.logger.info "GenerateEmbeddingJob: Generated embedding for node #{node.id} (#{dimension} dimensions)"
+          HTM.logger.info "GenerateEmbeddingJob: Generated embedding for node #{node_id} (#{dimension} dimensions)"
+
+          HTM::JobAdapter.enqueue(HTM::Jobs::GenerateRelationshipsJob, node_id:)
         end
       end
     end

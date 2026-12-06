@@ -58,6 +58,8 @@ class HTM
         relevance_recency_weight: [:relevance, :recency_weight, TO_F],
         relevance_access_weight: [:relevance, :access_weight, TO_F],
         relevance_recency_half_life_hours: [:relevance, :recency_half_life_hours, TO_F],
+        relationship_max_neighbors: [:relationships, :max_neighbors, TO_I],
+        relationship_min_similarity: [:relationships, :min_similarity, TO_F],
         job_backend: [:job, :backend, TO_SYM],
         service_name: %i[service name]
       }.freeze

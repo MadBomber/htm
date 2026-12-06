@@ -124,7 +124,8 @@ class SearchLayerUnitsTest < Minitest::Test
     tag_search = HTM::LongTermMemory::RelevanceScorer::TagSearch
 
     refute_includes tag_search.query(%w[a b], :any, HTM::SearchFilters.none).sql, 'HAVING'
-    assert_match(/HAVING \(count\(DISTINCT "tags"\."name"\) = 2\)/, tag_search.query(%w[a b], :all, HTM::SearchFilters.none).sql)
+    assert_match(/HAVING \(count\(DISTINCT "wanted"\."name"\) = 2\)/, tag_search.query(%w[a b b], :all, HTM::SearchFilters.none).sql)
+    assert_includes tag_search.query(%w[a], :any, HTM::SearchFilters.none).sql, "starts_with(tags.name, wanted.name || ':')"
     assert_includes tag_search.query(%w[a], :any, HTM::SearchFilters.build(timeframe: Time.at(0)..Time.at(1))).sql,
                     'nodes.occurred_at <='
     assert_raises(KeyError) { tag_search.query(%w[a], :some, HTM::SearchFilters.none) }

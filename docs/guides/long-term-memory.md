@@ -10,7 +10,7 @@ Long-term memory provides:
 - **Vector embeddings** via pgvector (`sparsevec(2000)` column, HNSW cosine index)
 - **Full-text search** via PostgreSQL's tsvector, plus pg_trgm trigram matching for typos
 - **Temporal filtering** on event time (`occurred_at`/`occurred_until`), recording time (`created_at`) and validity (`valid_from`/`valid_until`); natural language timeframes are parsed with the Chronic gem
-- **Relationship graphs**: tag co-occurrence edges (`node_relationships`) and history/provenance links (`node_links`)
+- **Relationship graphs**: embedding-similarity and entity edges (`node_relationships`) and history/provenance links (`node_links`)
 - **Shared memory**: every robot reads and writes the same nodes; `robot_nodes` records which robot remembered what
 
 ![Long-term Memory Architecture](../assets/images/htm-long-term-memory-architecture.svg)
@@ -47,7 +47,7 @@ Main indexes: `idx_nodes_embedding` (HNSW, `sparsevec_cosine_ops`), `idx_nodes_c
 
 ### Relationship Tables
 
-- **`node_relationships`**: weighted `related_to` edges between nodes that share tags (`source_id`, `target_id`, `rel_type`, `origin`, `weight` 0-1), written by `GenerateRelationshipsJob`
+- **`node_relationships`**: weighted `related_to` edges between nodes with similar embeddings or shared entities (`source_id`, `target_id`, `rel_type`, `origin`, `weight` 0-1), written by `GenerateRelationshipsJob`
 - **`node_links`**: typed history and provenance links (`from_node_id`, `to_node_id`, `kind`, `transition`, `reason`, `robot_id`); kinds include `supersedes`, `merged_into`, `archived_into` and `derived_from`. See [Memory Timelines](timeline.md)
 
 ### Tag Tables
@@ -209,7 +209,7 @@ end
 ### Query Relationships
 
 ```ruby
-# Find all nodes related to a specific node by shared tags
+# Find all nodes related to a specific node
 rows = HTM.db.fetch(<<~SQL, node_id).all
   SELECT n.id, n.content, r.weight
   FROM node_relationships r

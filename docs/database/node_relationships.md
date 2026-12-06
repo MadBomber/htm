@@ -23,8 +23,8 @@ Solid edges are database foreign keys; dashed edges are polymorphic associations
 | source_id  | bigint                   | NO   |                   | FK → nodes | Starting node of the relationship                                       |
 | target_id  | bigint                   | NO   |                   | FK → nodes | Ending node of the relationship                                         |
 | rel_type   | text                     | NO   | related_to        |            | Semantic label: related_to, supports, contradicts, derived_from         |
-| origin     | text                     | NO   | tag_cooccurrence  |            | How created: tag_cooccurrence, tag_hierarchy, explicit                  |
-| weight     | double precision         | NO   | 1.0               |            | Relationship strength 0.0-1.0 (Jaccard similarity for tag_cooccurrence) |
+| origin     | text                     | NO   | embedding_similarity |            | How created: embedding_similarity, entity_cooccurrence, explicit                  |
+| weight     | double precision         | NO   | 1.0               |            | Relationship strength 0.0-1.0 (cosine similarity for embedding_similarity, Jaccard similarity for entity_cooccurrence) |
 | created_at | timestamp with time zone | YES  | CURRENT_TIMESTAMP |            |                                                                         |
 | updated_at | timestamp with time zone | YES  | CURRENT_TIMESTAMP |            | When weight was last recalculated                                       |
 

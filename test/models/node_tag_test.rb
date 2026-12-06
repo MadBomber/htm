@@ -61,21 +61,21 @@ class NodeTagTest < Minitest::Test
 
   def test_node_add_tags_relinks_soft_deleted_tags
     @node.add_tags(@tag_name)
-    assert_equal 2, active_links
+    assert_equal 1, active_links
     soft_delete_links
 
     @node.add_tags(@tag_name)
 
-    assert_equal 2, active_links
-    assert_equal 2, all_links
+    assert_equal 1, active_links
+    assert_equal 1, all_links
   end
 
   def test_node_add_tags_twice_is_idempotent
     @node.add_tags(@tag_name)
     @node.add_tags(@tag_name)
 
-    assert_equal 2, active_links
-    assert_equal 2, all_links
+    assert_equal 1, active_links
+    assert_equal 1, all_links
   end
 
   def test_long_term_memory_add_tag_relinks_soft_deleted_tags
@@ -85,7 +85,7 @@ class NodeTagTest < Minitest::Test
 
     ltm.add_tag(node_id: @node.id, tag: @tag_name)
 
-    assert_equal 2, active_links
-    assert_equal 2, all_links
+    assert_equal 1, active_links
+    assert_equal 1, all_links
   end
 end

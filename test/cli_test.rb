@@ -11,7 +11,7 @@ class CLITest < Minitest::Test
   def test_each_group_has_its_commands
     expected = {
       "db" => %w[create setup migrate status drop reset verify console seed info stats
-                 schema_dump schema_load rebuild_embeddings rebuild_propositions purge_all],
+                 schema_dump schema_load rebuild_embeddings rebuild_propositions rebuild_relationships purge_all],
       "enrich" => %w[stats process_embeddings process_tags process_entities process_propositions process_all
                      reprocess_embeddings failed clear_all],
       "entities" => %w[list show nodes related report add remove merge unmerge alias delete graph rebuild],

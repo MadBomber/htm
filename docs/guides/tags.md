@@ -116,11 +116,11 @@ The result still passes through `HTM::TagService`, which validates and singulari
 # Via remember
 htm.remember("Content here", tags: ["topic:subtopic"])
 
-# Via long-term memory directly (also links the ancestors "new")
+# Via long-term memory directly
 htm.long_term_memory.add_tag(node_id: node_id, tag: "new:tag")
 ```
 
-Adding `a:b:c` to a node also creates and links its ancestors `a` and `a:b`. From the shell: `htm tag ID TAG...` and `htm untag ID TAG`.
+A node is linked only to the tags it was given, never to their ancestors: adding `a:b:c` links `a:b:c`, and `a` and `a:b` are implied by its name. Given `a` and `a:b:c` together, only `a:b:c` is linked. Asking by a higher level still finds the node (`search_by_tags(tags: ["a"])`, `nodes_by_topic("a")`, `htm tags nodes a`), because tags are matched by prefix. Tags are for browsing and scoping; they do not relate memories to each other (see `node_relationships`). From the shell: `htm tag ID TAG...` and `htm untag ID TAG`.
 
 ### Querying Tags
 

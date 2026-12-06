@@ -7,17 +7,18 @@ class HTM
     # Edges are stored in both directions so the CTE traversal only needs
     # WHERE source_id IN (seeds) rather than an OR across both columns.
     #
-    # Weights are Jaccard similarity scores, of the two nodes' tags for
-    # tag_cooccurrence edges and of their entities for entity_cooccurrence:
-    #   weight = |tags(A) ∩ tags(B)| / |tags(A) ∪ tags(B)|
+    # A weight is the cosine similarity of the two nodes' embeddings for an
+    # embedding_similarity edge, and the Jaccard similarity of the entities
+    # they mention for an entity_cooccurrence edge:
+    #   weight = |entities(A) ∩ entities(B)| / |entities(A) ∪ entities(B)|
     #
-    # There is one related_to edge per pair of nodes: when they share both
-    # tags and entities the edge carries the higher score, and its origin
-    # names the source of that score (see HTM::Jobs::GenerateRelationshipsJob).
+    # There is one related_to edge per pair of nodes: when both scores apply
+    # the edge carries the higher one, and its origin names the source of
+    # that score (see HTM::Jobs::GenerateRelationshipsJob).
     #
     class NodeRelationship < Sequel::Model(:node_relationships)
       REL_TYPES = %w[related_to supports contradicts derived_from].freeze
-      ORIGINS   = %w[tag_cooccurrence entity_cooccurrence tag_hierarchy explicit].freeze
+      ORIGINS   = %w[embedding_similarity entity_cooccurrence explicit].freeze
 
       # Associations
       many_to_one :source_node, class: 'HTM::Models::Node', key: :source_id

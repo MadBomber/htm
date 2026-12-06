@@ -82,10 +82,10 @@ class MCPMemoryToolsTest < Minitest::Test
     node_id = remember("tagged #{@marker}", metadata: { source: "test" })
 
     tagged = call(HTM::MCP::TagNodeTool, node_id:, tags: ["mcp:test"])
-    assert_equal ["mcp", "mcp:test"], tagged["tags"]
+    assert_equal ["mcp:test"], tagged["tags"]
 
     untagged = call(HTM::MCP::UntagNodeTool, node_id:, tag: "mcp:test")
-    assert_equal ["mcp"], untagged["tags"]
+    assert_empty untagged["tags"]
 
     node = call(HTM::MCP::GetNodeTool, node_id:)["node"]
     assert_equal({ "source" => "test" }, node["metadata"])

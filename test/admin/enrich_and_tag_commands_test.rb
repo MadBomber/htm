@@ -75,7 +75,7 @@ class EnrichProcessTagsTest < Minitest::Test
     HTM::Models::Tag.where(Sequel.like(:name, "#{@prefix}%")).delete
   end
 
-  def test_process_tags_links_parent_tags
+  def test_process_tags_links_the_extracted_tag_without_its_ancestors
     leaf = "#{@prefix}:b:c"
     only_this_node = HTM::Models::Node.where(id: @node.id)
 
@@ -84,22 +84,22 @@ class EnrichProcessTagsTest < Minitest::Test
     end
 
     assert_equal({ ok: 1, failed: 0 }, counts)
-    assert_equal [@prefix, "#{@prefix}:b", leaf], @node.reload.tag_names.sort
+    assert_equal [leaf], @node.reload.tag_names
   end
 
-  def test_process_tags_rebuilds_the_node_tag_links
+  def test_process_embeddings_links_the_node_to_its_neighbors
     related = []
     only_this_node = HTM::Models::Node.where(id: @node.id)
 
-    HTM::Admin::EnrichCommands.stub(:nodes_without_tags, ->(*) { only_this_node }) do
-      HTM::TagService.stub(:extract, ["#{@prefix}:b"]) do
-        HTM::Jobs::GenerateRelationshipsJob.stub(:perform, ->(node_id:) { related << node_id }) do
-          HTM::Admin::EnrichCommands.process_tags(out: StringIO.new)
-        end
+    counts = HTM::Admin::EnrichCommands.stub(:nodes_without_embeddings, ->(*) { only_this_node }) do
+      HTM::Jobs::GenerateRelationshipsJob.stub(:relate, ->(node_id) { related << node_id }) do
+        HTM::Admin::EnrichCommands.process_embeddings(out: StringIO.new)
       end
     end
 
+    assert_equal({ ok: 1, failed: 0 }, counts)
     assert_equal [@node.id], related
+    refute_nil @node.reload.embedding
   end
 
   def test_process_tags_reports_nothing_pending
@@ -122,7 +122,7 @@ class TagCommandsTest < Minitest::Test
     configure_htm_with_mocks
 
     @prefix = "tc#{SecureRandom.hex(4)}"
-    HTM::Models::Tag.find_or_create_with_ancestors("#{@prefix}:db:postgresql")
+    %W[#{@prefix} #{@prefix}:db #{@prefix}:db:postgresql].each { HTM::Models::Tag.find_or_create_by_name(it) }
     @dir = Dir.mktmpdir('htm_tag_commands_test')
   end
 

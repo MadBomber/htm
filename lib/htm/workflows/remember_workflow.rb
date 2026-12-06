@@ -49,7 +49,7 @@ class HTM
         def generate_tags
           return add_tags_to_existing_node unless is_new
 
-          tags.each { link_tag(it) }
+          HTM::Models::NodeTag.link_names(node_id:, names: tags)
           perform(HTM::Jobs::GenerateTagsJob, 'Tag generation', node_id:)
         end
 
@@ -81,13 +81,6 @@ class HTM
 
         def add_tags_to_existing_node
           HTM::Models::Node[node_id].add_tags(tags) if tags.any?
-        end
-
-        # Link the node to a tag and every ancestor of the tag
-        def link_tag(tag_name)
-          HTM::Models::Tag.find_or_create_with_ancestors(tag_name).each do |tag|
-            HTM::Models::NodeTag.link(node_id:, tag_id: tag.id)
-          end
         end
 
         def evict_to_fit(working_memory)

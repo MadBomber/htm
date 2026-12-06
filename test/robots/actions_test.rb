@@ -51,16 +51,25 @@ class RobotsActionsTest < Minitest::Test
   end
 
   def test_merge_tags_retags_nodes_and_retires_the_old_subtree
-    node = make_node(tags: ["#{PREFIX}:llms", "#{PREFIX}:llms:embedding"])
+    parent = make_node(tags: ["#{PREFIX}:llms"])
+    child = make_node(tags: ["#{PREFIX}:llms:embedding"])
 
     result = HTM::Robots::Actions.merge_tags(from: "#{PREFIX}:llms", into: "#{PREFIX}:llm")
 
-    assert_equal 2, result[:tags_retired]
-    names = node.refresh.tag_names
-    assert_includes names, "#{PREFIX}:llm"
-    assert_includes names, "#{PREFIX}:llm:embedding"
-    refute_includes names, "#{PREFIX}:llms"
+    assert_equal({ tags_retired: 2, links_moved: 2 }, result)
+    assert_equal ["#{PREFIX}:llm"], parent.refresh.tag_names
+    assert_equal ["#{PREFIX}:llm:embedding"], child.refresh.tag_names
     assert HTM::Models::Tag.with_deleted.first(name: "#{PREFIX}:llms").deleted?
+  end
+
+  def test_merge_tags_moves_the_subtree_of_a_level_no_tag_stands_for
+    node = make_node(tags: ["#{PREFIX}:llms:embedding"])
+
+    result = HTM::Robots::Actions.merge_tags(from: "#{PREFIX}:llms", into: "#{PREFIX}:llm")
+
+    assert_equal({ tags_retired: 1, links_moved: 1 }, result)
+    assert_equal ["#{PREFIX}:llm:embedding"], node.refresh.tag_names
+    assert_raises(ArgumentError) { HTM::Robots::Actions.merge_tags(from: "#{PREFIX}:nothing", into: "#{PREFIX}:llm") }
   end
 
   def test_merge_tags_refuses_merging_into_a_descendant

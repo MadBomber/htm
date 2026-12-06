@@ -64,7 +64,7 @@ These commands search, store and change memories as a robot, the same operations
 | `first_mention QUERY... [-s STRATEGY] [-l N] [-t TIMEFRAME]` | When something was first mentioned, and whether memory can establish it: the earliest direct match, and any indirect matches that point earlier |
 | `timeline QUERY...\|ID [-l N] [-s STRATEGY] [--depth N]` | How a memory changed: every state and each change between them, oldest first. An ID shows its history; a query (default `fulltext`, 5 matches) shows the history of each match |
 | `timeline --entity NAME [--entity-type TYPE] [--depth N]` | One history of the latest 200 memories mentioning an entity and the states they replaced, in time order. It takes the place of QUERY; `--strategy` and `--limit` do not apply |
-| `related ID [-l N] [--min-weight W]` | Memories linked through shared tags, strongest link first |
+| `related ID [-l N] [--min-weight W]` | Memories linked by similar embeddings or shared entities, strongest link first |
 | `forget ID... [--permanent] [-y]` | Soft delete memories (`htm restore` brings them back); `--permanent` deletes them for good (asks first unless `--yes`) |
 | `forget --matching TEXT [--permanent] [-y]` | Forget every memory whose content contains TEXT (case-insensitive) |
 | `forget --entity NAME [--entity-type TYPE] [-y]` | Soft delete every memory mentioning an entity. It shows the count and asks first; `htm restore ID` brings each one back and the entity itself stays known. `--permanent` is refused: use `htm purge` later. IDs, `--matching` and `--entity` are three ways to name the memories: give one of them, two together is an error |
@@ -229,6 +229,7 @@ htm db info
 | `db reset [--yes]` | Drop all HTM tables, set the schema up again and dump it to `db/schema.sql`; asks first unless `--yes` (`-y`) |
 | `db rebuild_embeddings` | Clear every embedding and regenerate them through the LLM (asks first) |
 | `db rebuild_propositions` | Delete every proposition node and extract them again through the LLM (asks first) |
+| `db rebuild_relationships` | Delete the related-memory edges and compute them again from the stored embeddings and entity mentions (no LLM calls) |
 | `db purge_all` | Permanently delete soft-deleted nodes, node_tags and robot_nodes, plus orphaned propositions, join rows and robots (asks first; irreversible) |
 
 ### Setup

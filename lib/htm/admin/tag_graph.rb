@@ -6,7 +6,7 @@ require 'json'
 class HTM
   module Admin
     # `htm tags graph`: write an interactive force-directed graph of the
-    # nodes under a tag prefix and the tag co-occurrence links between them
+    # nodes under a tag prefix and the relationship links between them
     # (node_relationships, written by GenerateRelationshipsJob) as one HTML
     # file. The data and d3 are embedded, so the file opens from disk.
     #

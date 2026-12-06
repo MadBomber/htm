@@ -471,9 +471,10 @@ puts HTM::Models::Tag.tree_string
 #       └── postgresql
 #           └── features
 
-# Find all memories with a specific tag (parent tags are linked too,
-# so this includes the postgresql memories)
-nodes = HTM::Models::Tag.first(name: 'knowledge:databases')&.nodes
+# Find all memories under a tag. A memory is linked only to its most
+# specific tags; the levels above are matched by prefix, so this
+# includes the postgresql memories.
+nodes = htm.long_term_memory.search_by_tags(tags: ['knowledge:databases'])
 ```
 
 ## Forget (Explicit Deletion)

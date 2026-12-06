@@ -115,7 +115,7 @@ HTM is a two-tier intelligent memory management system for LLM-based robots:
 | `HTM::Models::Node` | nodes | Core memory storage |
 | `HTM::Models::Tag` | tags | Hierarchical tag names |
 | `HTM::Models::NodeTag` | node_tags | Node ↔ tag join |
-| `HTM::Models::NodeRelationship` | node_relationships | Weighted directed edges between nodes; Jaccard-similarity scores from tag co-occurrence |
+| `HTM::Models::NodeRelationship` | node_relationships | Weighted directed edges between nodes; weighted by embedding similarity or shared entities |
 | `HTM::Models::NodeLink` | node_links | Typed history and provenance links (`supersedes`, `derived_from`, ...) |
 | `HTM::Models::Robot` | robots | Robot registry |
 | `HTM::Models::RobotNode` | robot_nodes | Robot ↔ node join (remember counts, working memory flag) |

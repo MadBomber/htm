@@ -23,7 +23,7 @@ class HTM
           raise ArgumentError, 'cannot merge a tag into itself' if from == into
           raise ArgumentError, "cannot merge #{from} into its own descendant #{into}" if into.start_with?("#{from}:")
           raise ArgumentError, "invalid tag name: #{into}" unless into.match?(HTM::Models::Tag::TAG_FORMAT)
-          raise ArgumentError, "unknown tag: #{from}" unless HTM::Models::Tag.first(name: from)
+          raise ArgumentError, "unknown tag: #{from}" if subtree_tags.empty?
         end
 
         # Tag +from+ and its descendants
@@ -31,8 +31,8 @@ class HTM
           HTM::Models::Tag.where(Sequel.|({ name: from }, Sequel.like(:name, "#{from}:%"))).all
         end
 
-        # The tag chain (with ancestors) +old_name+ moves to
-        def target_for(old_name) = HTM::Models::Tag.find_or_create_with_ancestors(rename(old_name))
+        # The tag +old_name+ moves to
+        def target_for(old_name) = HTM::Models::Tag.find_or_create_by_name(rename(old_name))
       end
 
       module_function
@@ -40,8 +40,8 @@ class HTM
       # Folds tag +from+ (and its descendants) into tag +into+
       #
       # from:a:b becomes into:a:b; every node tagged with a moved tag is
-      # tagged with its new name (and that name's ancestors), and the old
-      # tags and their links are soft-deleted.
+      # tagged with its new name, and the old tags and their links are
+      # soft-deleted.
       #
       # @param from [String] Tag name to retire
       # @param into [String] Tag name that replaces it
@@ -273,17 +273,16 @@ class HTM
         moved
       end
 
-      # Links every node tagged +old_tag+ to the +targets+ chain; returns links moved
-      def relink_nodes(old_tag, targets)
+      # Links every node tagged +old_tag+ to +target+; returns links moved
+      def relink_nodes(old_tag, target)
         links = HTM::Models::NodeTag.where(tag_id: old_tag.id).all
-        links.each { relink(it, targets) }
+        links.each { relink(it, target) }
         links.size
       end
 
-      # Links +link+'s node to each tag in +targets+, then soft-deletes +link+
-      def relink(link, targets)
-        node_id = link.node_id
-        targets.each { HTM::Models::NodeTag.link(node_id:, tag_id: it.id) }
+      # Links +link+'s node to the tag +target+, then soft-deletes +link+
+      def relink(link, target)
+        HTM::Models::NodeTag.link(node_id: link.node_id, tag_id: target.id)
         link.soft_delete!
       end
 

@@ -186,11 +186,11 @@ class HTM
       end
     end
 
-    # Tool: Nodes related through shared tags
+    # Tool: Nodes related through the relationship graph
     class RelatedNodesTool < Tool
       read_only!
       description "Find memories related to a node through the relationship graph " \
-                  "(edges weighted by how many tags the nodes share), strongest first"
+                  "(edges weighted by embedding similarity or shared entities), strongest first"
 
       arguments do
         required(:node_id).filled(:integer).description("The ID of the node")

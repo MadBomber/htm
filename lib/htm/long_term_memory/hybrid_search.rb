@@ -185,8 +185,10 @@ class HTM
             SQL
           end
 
-          # The nodes carrying the most query tags (live links and tags only),
-          # best first, so the LIMIT keeps the strongest tag matches
+          # The nodes under the most query tags (live links and tags only),
+          # best first, so the LIMIT keeps the strongest tag matches. A node
+          # is under a query tag when it carries that tag or one below it, so
+          # a deeper match counts once for each level of the query tag it shares.
           #
           # @return [String, nil] the tag_candidates CTE; nil without tags
           def tag_candidates_cte
@@ -194,14 +196,15 @@ class HTM
 
             <<~SQL.chomp
               tag_candidates AS (
-                SELECT n.id, array_agg(t.name) as matched_tags, count(t.name) as tag_match_count
+                SELECT n.id, array_agg(DISTINCT w.name) as matched_tags, count(DISTINCT w.name) as tag_match_count
                 FROM nodes n
                 JOIN node_tags nt ON nt.node_id = n.id
                 JOIN tags t ON t.id = nt.tag_id
+                JOIN unnest(ARRAY[#{tag_literals}]::text[]) AS w(name)
+                  ON #{HTM::Models::Tag.under_sql('t.name', 'w.name')}
                 WHERE n.deleted_at IS NULL
                 AND nt.deleted_at IS NULL
                 AND t.deleted_at IS NULL
-                AND t.name IN (#{tag_literals})
                 #{additional_sql_n}
                 GROUP BY n.id
                 ORDER BY tag_match_count DESC, n.id
@@ -348,14 +351,16 @@ class HTM
 
       # @param query [String] Search query
       # @return [Hash] search_tags: (the stored tags matching the query's
-      #   extracted tags, else the extracted tags), tag_depth_map: (see #build_tag_depth_map)
+      #   extracted tags, plus the extracted tags and their ancestors, which
+      #   need not be stored: nodes carry only their most specific tags),
+      #   tag_depth_map: (see #build_tag_depth_map)
       #
       def extract_rrf_tag_info(query)
         extraction      = query_tag_matches(query)
         extracted_tags  = extraction[:extracted] || []
         matched_db_tags = extraction[:matched]   || []
         {
-          search_tags:   matched_db_tags.any? ? matched_db_tags : extracted_tags,
+          search_tags:   (matched_db_tags + extracted_tags.flat_map { HTM::Models::Tag.expand_hierarchy(it) }).uniq,
           tag_depth_map: build_tag_depth_map(extracted_tags)
         }
       end

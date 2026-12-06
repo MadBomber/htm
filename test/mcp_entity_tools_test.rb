@@ -401,7 +401,7 @@ class MCPEntityToolsTest < Minitest::Test
     assert_equal [@both.id, @alice_only.id], ids(result["nodes"])
     assert_equal [nil, nil, "2024-01-01..2024-12-31"], [*result.values_at("as_of", "timeframe"), recent["timeframe"]]
     assert_equal([alice.id], result["nodes"].last["entities"].map { it["id"] })
-    assert_equal ["mcpentity", "mcpentity:#{@marker.downcase}"], result["nodes"].first["tags"].sort
+    assert_equal ["mcpentity:#{@marker.downcase}"], result["nodes"].first["tags"]
     assert_equal 2, result["nodes"].first["entities"].size
     assert_equal [@both.id], ids(recent["nodes"])
   ensure

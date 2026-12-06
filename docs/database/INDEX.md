@@ -106,7 +106,7 @@ Each table name links to that table's page.
 | node_id             | [robot_nodes](robot_nodes.md)               | bigint                   | NO   | ID of the node being remembered                                                                          |
 | occurred_at         | [nodes](nodes.md)                           | timestamp with time zone | NO   | Event time: when it happened (start of the span for digests and merges); defaults to created_at          |
 | occurred_until      | [nodes](nodes.md)                           | timestamp with time zone | YES  | End of the event span (digests, merged nodes); NULL for a single moment                                  |
-| origin              | [node_relationships](node_relationships.md) | text                     | NO   | How created: tag_cooccurrence, tag_hierarchy, explicit                                                   |
+| origin              | [node_relationships](node_relationships.md) | text                     | NO   | How created: embedding_similarity, entity_cooccurrence, explicit                                                   |
 | prior_status        | [node_links](node_links.md)                 | text                     | YES  | For confirms: the node's epistemic_status before it was confirmed                                        |
 | process             | [node_links](node_links.md)                 | text                     | YES  | What made the link: caller, proposition_job, archivist, consolidator, contradiction_detector             |
 | reason              | [node_links](node_links.md)                 | text                     | YES  | Why the change was made                                                                                  |
@@ -133,5 +133,5 @@ Each table name links to that table's page.
 | valid_from          | [nodes](nodes.md)                           | timestamp with time zone | YES  | When the state became true; NULL means from occurred_at                                                  |
 | valid_until         | [nodes](nodes.md)                           | timestamp with time zone | YES  | When the state stopped being true (superseded); NULL means still true                                    |
 | version             | [schema_migrations](schema_migrations.md)   | character varying        | NO   |                                                                                                          |
-| weight              | [node_relationships](node_relationships.md) | double precision         | NO   | Relationship strength 0.0-1.0 (Jaccard similarity for tag_cooccurrence)                                  |
+| weight              | [node_relationships](node_relationships.md) | double precision         | NO   | Relationship strength 0.0-1.0 (cosine similarity for embedding_similarity, Jaccard similarity for entity_cooccurrence)                                  |
 | working_memory      | [robot_nodes](robot_nodes.md)               | boolean                  | NO   | True if this node is currently in the robot working memory                                               |

@@ -98,7 +98,7 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--acc);outline-of
   </div>
   <aside class="panel" id="panel" aria-live="polite"></aside>
 </section>
-<footer class="band foot">Snapshot of <code>{{DATABASE}}</code> taken {{GENERATED}}. <span id="note">Link weight is the Jaccard overlap of two nodes' tags, as computed by <code>GenerateRelationshipsJob</code>; links under 0.1 are never stored. Drag to pan, scroll or pinch to zoom, click a node for its details. Regenerate with <code>htm tags graph</code>.</span></footer>
+<footer class="band foot">Snapshot of <code>{{DATABASE}}</code> taken {{GENERATED}}. <span id="note">Link weight is the cosine similarity of two nodes' embeddings, or the Jaccard overlap of the entities they mention when that is higher, as computed by <code>GenerateRelationshipsJob</code>. A node is linked to its nearest neighbors only, and never to its own source or sibling propositions. Drag to pan, scroll or pinch to zoom, click a node for its details. Regenerate with <code>htm tags graph</code>.</span></footer>
 <script type="application/json" id="graph-data">{{DATA}}</script>
 {{D3}}
 <script>

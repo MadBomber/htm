@@ -46,7 +46,7 @@ For detailed table definitions, columns, indexes, and constraints, see the auto-
 |-------|-------------|---------|
 | [robot_nodes](../database/robot_nodes.md) | Links robots to nodes (many-to-many) | Enables "hive mind" shared memory; includes `working_memory` boolean for per-robot working memory state |
 | [node_tags](../database/node_tags.md) | Links nodes to tags (many-to-many) | Flexible multi-tag categorization |
-| [node_relationships](../database/node_relationships.md) | Weighted directed edges between related nodes | Stores Jaccard-similarity edges in both directions (A→B and B→A) for CTE graph traversal; populated by `GenerateRelationshipsJob` |
+| [node_relationships](../database/node_relationships.md) | Weighted directed edges between related nodes | Stores embedding-similarity and entity edges in both directions (A→B and B→A) for CTE graph traversal; populated by `GenerateRelationshipsJob` |
 | [node_links](../database/node_links.md) | Typed history and provenance links between nodes | `supersedes`, `merged_into`, `archived_into` (a memory's [timeline](../guides/timeline.md)), `derived_from` (evidence: proposition → source, inference → what it rests on), `refers_to`, `confirms` and `contradicts` ([epistemic status](../guides/epistemic-status.md)), with `reason`, `transition`, `process`, `prior_status` and the acting `robot_id` |
 | [node_entities](../database/node_entities.md) | Mentions: links nodes to entities (many-to-many) | The text as written (`surface_text`), character offsets and confidence; unique on `(node_id, entity_id, surface_text)` |
 | [entity_aliases](../database/entity_aliases.md) | Other spellings of an entity | Unique per entity regardless of case; trigram-indexed |
@@ -234,7 +234,7 @@ ORDER BY n.chunk_position;
 
 ### Node Relationships (Graph Edges)
 
-The `node_relationships` table stores weighted directed edges between nodes. Edges are created automatically by `GenerateRelationshipsJob` after tags are assigned and after a node gains [entity](#named-entities) mentions.
+The `node_relationships` table stores weighted directed edges between nodes. Edges are created automatically by `GenerateRelationshipsJob` after a node is embedded and after it gains [entity](#named-entities) mentions.
 
 | Column | Type | Description |
 |--------|------|-------------|
@@ -242,8 +242,8 @@ The `node_relationships` table stores weighted directed edges between nodes. Edg
 | `source_id` | bigint | FK → nodes.id (ON DELETE CASCADE) |
 | `target_id` | bigint | FK → nodes.id (ON DELETE CASCADE) |
 | `rel_type` | text | Edge type: `related_to`, `supports`, `contradicts`, `derived_from` |
-| `origin` | text | How the edge was created: `tag_cooccurrence`, `entity_cooccurrence`, `tag_hierarchy`, `explicit` |
-| `weight` | double precision | Jaccard similarity score [0.0 – 1.0], enforced by a CHECK constraint |
+| `origin` | text | How the edge was created: `embedding_similarity`, `entity_cooccurrence`, `explicit` |
+| `weight` | double precision | Cosine similarity (`embedding_similarity`) or Jaccard similarity (`entity_cooccurrence`), [0.0 – 1.0], enforced by a CHECK constraint |
 | `created_at` | timestamptz | When edge was first created |
 | `updated_at` | timestamptz | When edge weight was last refreshed |
 
@@ -251,8 +251,10 @@ The `node_relationships` table stores weighted directed edges between nodes. Edg
 - Both directions stored explicitly (A→B and B→A) so traversal only needs `WHERE source_id IN (seeds)` — no OR across columns
 - Unique constraint on `(source_id, target_id, rel_type)` — re-running the job refreshes weights via upsert
 - Self-loops rejected by a DB CHECK constraint
-- Edges with Jaccard weight < 0.1 are skipped; at most 50 edges per source node
-- A pair is scored twice, by shared tags and by shared canonical entities (active nodes only). The one `related_to` edge keeps the higher score, and `origin` names its source (`tag_cooccurrence` on a tie)
+- A node is linked to its `relationships.max_neighbors` (10) nearest neighbors by embedding whose cosine similarity reaches `relationships.min_similarity` (0.7); a proposition is not linked to its source or to its sibling propositions
+- Entity edges with Jaccard weight < 0.1 are skipped; at most 50 entity edges per source node
+- A pair can be scored twice, by embedding and by shared canonical entities (active nodes only). The one `related_to` edge keeps the higher score, and `origin` names its source (`embedding_similarity` on a tie)
+- Tags are not a source of edges. `htm db rebuild_relationships` deletes the job's edges and computes them again
 
 **Ruby model:** `HTM::Models::NodeRelationship`
 
@@ -353,7 +355,7 @@ ORDER BY n.created_at DESC;
 ### Finding Related Nodes via Relationship Graph
 
 ```sql
--- Direct neighbors (1 hop), ordered by Jaccard weight
+-- Direct neighbors (1 hop), ordered by weight
 SELECT nr.target_id, nr.weight, n.content
 FROM node_relationships nr
 JOIN nodes n ON n.id = nr.target_id

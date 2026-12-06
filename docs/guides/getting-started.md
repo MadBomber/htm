@@ -472,7 +472,7 @@ htm.remember(
   metadata: { category: "code", language: "ruby" }
 )
 
-# Find related by shared tags
+# Find memories under both tags
 htm.long_term_memory.search_by_tags(tags: ["database:postgresql", "decision:database"], match: :all, limit: 10)
 ```
 

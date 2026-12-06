@@ -41,19 +41,6 @@ class HTM
       HTM.logger.info "Added #{tags.length} manual tags to existing node #{@node_id}"
     end
 
-    # Links a tag and all its ancestors to the node. For
-    # "database:postgresql:extensions" that is "database",
-    # "database:postgresql" and "database:postgresql:extensions".
-    #
-    # @param tag_name [String] Hierarchical tag name
-    # @return [void]
-    #
-    def link_tag_with_ancestors(tag_name)
-      HTM::Models::Tag.find_or_create_with_ancestors(tag_name).each do |tag|
-        HTM::Models::NodeTag.link(node_id: @node_id, tag_id: tag.id)
-      end
-    end
-
     private
 
     def enqueue_embedding_job
@@ -61,7 +48,7 @@ class HTM
     end
 
     def enqueue_tags_job(manual_tags)
-      manual_tags.each { link_tag_with_ancestors(it) }
+      HTM::Models::NodeTag.link_names(node_id: @node_id, names: manual_tags)
       enqueue(HTM::Jobs::GenerateTagsJob, 'tags')
     rescue StandardError => e
       HTM.logger.error "Failed to enqueue tags job for node #{@node_id}: #{e.message}"

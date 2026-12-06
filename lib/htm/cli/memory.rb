@@ -349,7 +349,7 @@ class HTM
     memory_options
     def untag(id, tag) = memory_console(:Edit) { it.untag(node_id(id), tag) }
 
-    desc "related ID", "Memories linked to one through shared tags, strongest link first"
+    desc "related ID", "Memories linked to one by similar embeddings or shared entities, strongest link first"
     memory_options
     full_option
     limit_option 10

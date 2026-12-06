@@ -44,14 +44,16 @@ class RestorePluralsApplyTest < Minitest::Test
     @root = "rp#{SecureRandom.hex(4)}x0"
     content = "restore plurals test #{SecureRandom.hex(8)}"
     @node = HTM::Models::Node.create(content: content, content_hash: Digest::SHA256.hexdigest(content))
-    @node.add_tags(["#{@root}:ruby-on-rail", "#{@root}:ruby-on-rail:turbo"])
+    @node.add_tags(["#{@root}:ruby-on-rail"])
+    @child = HTM::Models::Node.create(content: "#{content} child", content_hash: Digest::SHA256.hexdigest("#{content} child"))
+    @child.add_tags(["#{@root}:ruby-on-rail:turbo"])
   end
 
   def teardown
     return unless database_available?
 
     HTM::Models::Tag.dataset.unfiltered.where(Sequel.like(:name, "#{@root}%")).delete
-    @node&.then { HTM::Models::Node.dataset.unfiltered.where(id: it.id).delete }
+    HTM::Models::Node.dataset.unfiltered.where(id: [@node, @child].compact.map(&:id)).delete
   end
 
   def test_renames_a_parent_and_its_subtree_once
@@ -60,7 +62,7 @@ class RestorePluralsApplyTest < Minitest::Test
 
     assert_includes repairs, ["#{@root}:ruby-on-rail", "#{@root}:ruby-on-rails"]
     names = HTM::Models::Tag.where(Sequel.like(:name, "#{@root}%")).select_map(:name).sort
-    assert_equal [@root, "#{@root}:ruby-on-rails", "#{@root}:ruby-on-rails:turbo"], names
-    assert_equal names, @node.reload.tags.map(&:name).grep(/\A#{@root}/).sort
+    assert_equal ["#{@root}:ruby-on-rails", "#{@root}:ruby-on-rails:turbo"], names
+    assert_equal(names, [@node, @child].flat_map { it.reload.tags.map(&:name) })
   end
 end

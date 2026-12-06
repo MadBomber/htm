@@ -349,7 +349,7 @@ A memory without mentions is handled exactly as it was before entities existed.
 
 ## Relationship edges
 
-`GenerateRelationshipsJob` scores each pair of memories twice: by the tags they share and by the canonical entities they mention (Jaccard similarity both times). The `related_to` edge between two memories keeps the higher score, and its `origin` says which one it was: `tag_cooccurrence` or `entity_cooccurrence`.
+`GenerateRelationshipsJob` scores a pair of memories two ways: by the cosine similarity of their embeddings (for a node's nearest neighbors) and by the canonical entities they mention (Jaccard similarity). The `related_to` edge between two memories keeps the higher score, and its `origin` says which one it was: `embedding_similarity` or `entity_cooccurrence`.
 
 ```ruby
 HTM::Models::NodeRelationship.by_origin("entity_cooccurrence").count

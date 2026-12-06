@@ -598,7 +598,7 @@ Each node in `context` is prefixed with how it is known and when (e.g. `[stated 
 
 ### related_nodes
 
-Follow the node relationship graph (edges weighted by shared tags), strongest first.
+Follow the node relationship graph (edges weighted by embedding similarity or shared entities), strongest first.
 
 **Parameters:**
 - `node_id` (Integer, required)

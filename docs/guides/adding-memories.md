@@ -171,7 +171,7 @@ tags: ["project:alpha", "project:beta"]
 
 ### Automatic Tag Extraction
 
-When a node is created, a background job (GenerateTagsJob) automatically extracts hierarchical tags from the content using the configured tag LLM, with the existing tags as context. This happens asynchronously. Linking a tag such as `database:redis` also links its ancestors (`database`).
+When a node is created, a background job (GenerateTagsJob) automatically extracts hierarchical tags from the content using the configured tag LLM, with the existing tags as context. This happens asynchronously. A node is linked only to its most specific tags: `database:redis` is not also linked to `database`, which is implied by the name and matched by prefix.
 
 ```ruby
 # Just provide content, tags are auto-extracted
@@ -372,7 +372,7 @@ node_id = htm.remember("Important fact about databases")
 # 2. Background jobs enqueue (async)
 # - GenerateEmbeddingJob runs (~100ms)
 # - GenerateTagsJob runs (~1 second)
-# - GenerateRelationshipsJob runs after tags (~1-2 seconds total)
+# - GenerateRelationshipsJob runs after the embedding
 # - GeneratePropositionsJob runs when proposition extraction is enabled
 # - GenerateEntitiesJob runs when entity extraction is enabled
 
@@ -387,15 +387,15 @@ node_id = htm.remember("Important fact about databases")
 
 `remember` enqueues these jobs for a new node (an existing node gets none) through the configured job backend (`job.backend`, `:fiber` by default, `:inline` in the test environment):
 
-1. **`GenerateEmbeddingJob`** — generates a vector embedding for the node
-2. **`GenerateTagsJob`** — extracts hierarchical tags using an LLM; on success, enqueues `GenerateRelationshipsJob`
-3. **`GenerateRelationshipsJob`** — computes Jaccard-weighted edges to all tag-sharing nodes and upserts both directions (A→B and B→A) into `node_relationships`
+1. **`GenerateEmbeddingJob`** — generates a vector embedding for the node; on success, enqueues `GenerateRelationshipsJob`
+2. **`GenerateTagsJob`** — extracts hierarchical tags using an LLM
+3. **`GenerateRelationshipsJob`** — links the node to its nearest neighbors by embedding (cosine similarity) and upserts both directions (A→B and B→A) into `node_relationships`. Tags are not a source of edges.
 4. **`GeneratePropositionsJob`** — when `proposition.enabled` is true (the bundled default), breaks the content into atomic propositions stored as their own nodes; see [Propositions](propositions.md). Propositions themselves get no proposition job; file chunks do.
 5. **`GenerateEntitiesJob`** — when `entity.enabled` is true (off by default), finds the named entities the content mentions and links the node to them; see [Named Entities](entities.md). A proposition gets no extraction call: it inherits its source's entities. A node that gained mentions gets `GenerateRelationshipsJob` again, which also scores entity co-occurrence.
 
 The embedding and tag jobs are enqueued together and run independently. A failed job is logged and leaves the node without that enrichment; `htm enrich process_all` retries pending nodes.
 
-Edges below `MIN_WEIGHT_THRESHOLD` (0.1) are skipped; at most `MAX_EDGES_PER_NODE` (50) edges are stored per node.
+A node is linked to at most `relationships.max_neighbors` (10) neighbors whose cosine similarity reaches `relationships.min_similarity` (0.7). A proposition is never linked this way to its source or to another proposition of the same source; `node_links` already records that. Entity edges below `MIN_WEIGHT_THRESHOLD` (0.1) are skipped, and at most `MAX_EDGES_PER_NODE` (50) are stored per node. `htm db rebuild_relationships` deletes these edges and computes them again without calling an LLM.
 
 ### Immediate vs Eventual Capabilities
 

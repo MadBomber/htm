@@ -7,7 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+- **Nodes carry only their most specific tags.** A node tagged `medicine:genetics:trisomy` is no longer also linked to `medicine` and `medicine:genetics`. Those links said nothing the name does not, and they made every memory of a broad subject share a tag with every other one.
+  - `HTM::Models::NodeTag.link_names` links the most specific of the names given (`Tag.most_specific`); `remember(tags:)`, `Node#add_tags`, `add_tag`, `GenerateTagsJob` and `htm tag` all go through it. `Tag.find_or_create_with_ancestors` is removed.
+  - A higher level still finds what is under it: `search_by_tags` (`recall` by tag, `htm tags nodes`, the MCP tag search) and hybrid search's tag source match by prefix. `nodes_by_topic(..., exact: true)` matches only the tag itself.
+  - `merge_tags` moves the subtree of a level no tag row stands for. The robots' shared-tag count compares tag paths, so nodes tagged `a:b` and `a:c` still share `a`.
+  - Tag counts (`htm tags list`, `popular_tags`) count the memories that carry a tag, not those under it.
+- **Relationship edges come from embeddings and entities, not from tags.** `GenerateRelationshipsJob` links a node to its nearest neighbors by embedding (`origin: embedding_similarity`, weight: cosine similarity), up to `relationships.max_neighbors` (10) that reach `relationships.min_similarity` (0.7), and still to the memories that mention the same entities. A proposition is not linked this way to its source or its sibling propositions. The job now runs after `GenerateEmbeddingJob` (and after `GenerateEntitiesJob`), no longer after `GenerateTagsJob`. The origins `tag_cooccurrence` and `tag_hierarchy` are gone.
+- Migration `00016` deletes the implied tag links, the tags left without links and the tag edges, and changes the default of `node_relationships.origin`. Run `htm db migrate`, then `htm db rebuild_relationships`.
+
 ### Added
+- `htm db rebuild_relationships` deletes the edges the job wrote and computes them again from the stored embeddings and entity mentions, with no LLM calls. `htm db rebuild_embeddings` runs it when it finishes, and `htm enrich process_embeddings` links each node it embeds.
 - **Named entity recognition** (#121, ADR-020). HTM can record who and what each memory is about.
   - Migration `00015` creates `entities` (one row per person, organization, location, product, event or custom type), `entity_aliases` and `node_entities` (mentions with the text as written, character offsets and confidence). Run `htm db migrate`.
   - Extraction is off by default. With `entity.enabled` (`HTM_ENTITY__ENABLED=true`), `GenerateEntitiesJob` makes one more LLM call per new node through `HTM::EntityService`; provider and model default to the tag settings. `entity.custom_types` adds types. `config.entity_extractor` replaces the LLM.

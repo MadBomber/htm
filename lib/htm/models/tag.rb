@@ -155,15 +155,49 @@ class HTM
         (1..levels.size).map { |i| levels[0, i].join(':') }
       end
 
-      # Find or create a tag and all its ancestor tags
+      # The names that have no descendant in the list
       #
-      # @param name [String] Hierarchical tag name (e.g., "database:postgresql:extensions")
-      # @return [Array<Tag>] All created/found tags from root to leaf
+      # A tag implies its ancestors ("database:postgresql" is under "database"),
+      # so a node is linked only to the most specific tags it was given.
       #
-      def self.find_or_create_with_ancestors(name)
-        expand_hierarchy(name).map do |tag_name|
-          find_or_create_by_name(tag_name)
-        end
+      # @param names [Array<String>] Hierarchical tag names
+      # @return [Array<String>] the names, without duplicates and without any
+      #   name another one is under, in the order given
+      #
+      def self.most_specific(names)
+        names = names.uniq
+        names.reject { |name| names.any? { it.start_with?("#{name}:") } }
+      end
+
+      # SQL condition: the tag name +name_sql+ is the tag +wanted_sql+ or one
+      # under it ("database:postgresql" is under "database")
+      #
+      # Nodes are linked only to their most specific tags, so anything that
+      # asks "is this node under tag X" compares names this way.
+      #
+      # @param name_sql [String] SQL expression of a stored tag name
+      # @param wanted_sql [String] SQL expression of the tag asked for
+      # @return [String]
+      #
+      def self.under_sql(name_sql, wanted_sql)
+        "(#{name_sql} = #{wanted_sql} OR starts_with(#{name_sql}, #{wanted_sql} || ':'))"
+      end
+
+      # SQL selecting every path of a node's live tags: each tag and each of
+      # its ancestors, once ("a:b" and "a:c" give "a", "a:b", "a:c")
+      #
+      # @param node_id_sql [String] SQL expression of the node id
+      # @return [String] a SELECT of one text column, path
+      #
+      def self.paths_sql(node_id_sql)
+        <<~SQL.chomp
+          SELECT DISTINCT array_to_string(levels[1:depth], ':') AS path
+          FROM node_tags path_links
+          JOIN tags path_tags ON path_tags.id = path_links.tag_id AND path_tags.deleted_at IS NULL
+          CROSS JOIN LATERAL string_to_array(path_tags.name, ':') AS levels
+          CROSS JOIN LATERAL generate_series(1, cardinality(levels)) AS depth
+          WHERE path_links.node_id = #{node_id_sql} AND path_links.deleted_at IS NULL
+        SQL
       end
 
       # Returns a nested hash tree structure of the tags in +dataset+

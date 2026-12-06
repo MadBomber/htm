@@ -153,11 +153,12 @@ class HTM
         attr_reader :popular_tag_names
       end
 
-      # Add a tag to a node (creates tag and all parent tags)
+      # Add a tag to a node, creating the tag when it does not exist
       #
-      # When adding a hierarchical tag like "database:postgresql:extensions",
-      # this also creates and associates the parent tags "database" and
-      # "database:postgresql" with the node.
+      # Only the tag itself is linked. Its ancestors are implied by its name:
+      # a node tagged "database:postgresql:extensions" is found under
+      # "database" and "database:postgresql" by prefix (see #nodes_by_topic
+      # and RelevanceScorer#search_by_tags).
       #
       # @param node_id [Integer] Node database ID
       # @param tag [String] Tag name
@@ -165,19 +166,11 @@ class HTM
       #
       # @example
       #   add_tag(node_id: 123, tag: "database:postgresql:extensions")
-      #   # Creates tags: "database", "database:postgresql", "database:postgresql:extensions"
-      #   # Associates all three with node 123
       #
       def add_tag(node_id:, tag:)
-        # Create tag and all ancestor tags, then associate each with the node
-        HTM::Models::Tag.find_or_create_with_ancestors(tag).each do |tag_record|
-          HTM::Models::NodeTag.link(
-            node_id: node_id,
-            tag_id: tag_record.id
-          )
-        rescue Sequel::UniqueConstraintViolation
-          # Tag association already exists, ignore
-        end
+        HTM::Models::NodeTag.link_names(node_id:, names: [tag])
+      rescue Sequel::UniqueConstraintViolation
+        # Tag association already exists, ignore
       end
 
       # Retrieve nodes by ontological topic
