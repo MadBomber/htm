@@ -28,6 +28,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Migration `00016` deletes the implied tag links, the tags left without links and the tag edges, and changes the default of `node_relationships.origin`. Run `htm db migrate`, then `htm db rebuild_relationships`.
 
 ### Added
+- `Archspec.rb` states the library's designed architecture (layers and what each may use, no reference to htm-cli's classes, robot_lab only in `HTM::Robots`, the `perform` protocol of the enrichment jobs) and the ArchSpec gate of `asgard quality` checks it. The two existing exceptions are in `archspec_todo.yml`.
 - `htm db rebuild_relationships` deletes the edges the job wrote and computes them again from the stored embeddings and entity mentions, with no LLM calls. `htm db rebuild_embeddings` runs it when it finishes, and `htm enrich process_embeddings` links each node it embeds.
 - **Named entity recognition** (#121, ADR-020). HTM can record who and what each memory is about.
   - Migration `00015` creates `entities` (one row per person, organization, location, product, event or custom type), `entity_aliases` and `node_entities` (mentions with the text as written, character offsets and confidence). Run `htm db migrate`.

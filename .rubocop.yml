@@ -73,6 +73,10 @@ Layout/FirstHashElementIndentation:
 Layout/EmptyLineAfterGuardClause:
   Enabled: false
 
+Naming/FileName:
+  Exclude:
+    - 'Archspec.rb' # the name ArchSpec looks for
+
 # ── Naming ─────────────────────────────────────────────────────────────────
 Naming/MethodParameterName:
   Enabled: false

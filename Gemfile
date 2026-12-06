@@ -21,6 +21,7 @@ end
 group :development do
   gem "activerecord" # only for pgdd's schema inspection (asgard doc db)
   gem "aigcm"
+  gem "archspec"      # quality gate: the architecture in Archspec.rb
   gem "bundler-audit" # quality gate: known vulnerabilities in the bundle
   gem "exhale"        # quality gate: code that repeats what is already there
   gem "flog"
