@@ -2,10 +2,12 @@
 
 # htm — Hierarchical Temporal Memory for LLM robots (PostgreSQL + pgvector).
 #
-# Shared development tasks (gem lifecycle, quality gates, git, docs) come
-# from the sibling dev repository; import_up walks up until it finds it.
+# The shared component tasks (quality gates, gem lifecycle, git, docs) come
+# from the HTM project's repo_dev.loki, one directory up, which imports them
+# from the dev repository; import_up walks up until it finds it. This
+# repository's own tasks are its other root *.loki files.
 
-import_up "dev/.loki"
+import_up "repo_dev.loki"
 import    "*.loki"
 
 class Tasks

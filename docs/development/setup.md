@@ -49,11 +49,18 @@ cd htm
 
 ### Clone the Shared Development Tasks
 
-HTM's `.loki` imports the shared build, install, release, quality-gate and documentation tasks from the [`dev`](https://github.com/MadBomber/dev) repository, which it finds by walking up from the checkout (`import_up "dev/.loki"`). Clone it beside `htm`:
+HTM's `.loki` imports the shared build, install, release, quality-gate and documentation tasks with `import_up "repo_dev.loki"`: a file in a directory above the checkout that imports them from the [`dev`](https://github.com/MadBomber/dev) repository, so htm and htm-cli share one list. Clone `dev` beside `htm` and create that file:
 
 ```bash
 cd ..
 git clone https://github.com/MadBomber/dev.git
+cat > repo_dev.loki <<'LOKI'
+import_up "dev/quality.loki"
+import_up "dev/git.loki"
+import_up "dev/iterm_tasks.loki"
+import_up "dev/doc_tasks.loki"
+import_up "dev/gem_tasks.loki"
+LOKI
 cd htm
 ```
 

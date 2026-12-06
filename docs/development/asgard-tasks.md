@@ -2,7 +2,7 @@
 
 Working on HTM itself uses [asgard](https://github.com/MadBomber/asgard) tasks defined in `.loki` files at the repository root. There is no Rakefile. These tasks are for developing HTM only; they are not shipped in the gem.
 
-HTM's operational commands (`db`, `enrich`, `files`, `robots`, `tags`) are not asgard tasks. They are subcommands of the `htm` executable, defined in `lib/htm/cli/*.rb` with their logic in `HTM::Admin` (`lib/htm/admin/*.rb`). From a checkout, run them as `bundle exec bin/htm db setup`, `bundle exec bin/htm tags tree`, and so on. See the [Command Line reference](https://madbomber.github.io/htm-cli/).
+HTM's operational commands (`db`, `enrich`, `files`, `robots`, `tags`) are not asgard tasks. They are subcommands of the `htm` executable, which is the htm-cli gem, a development dependency here. From a checkout, run them as `bundle exec htm db setup`, `bundle exec htm tags tree`, and so on. See the [Command Line reference](https://madbomber.github.io/htm-cli/).
 
 | File | Tasks |
 |------|-------|
@@ -11,7 +11,7 @@ HTM's operational commands (`db`, `enrich`, `files`, `robots`, `tags`) are not a
 | `doc.loki` | HTM's additions to the shared `doc` group |
 | `htm_cli.loki` | No tasks: makes htm-cli loadable by the two above |
 
-The repository's `.loki` imports every `*.loki` file at the repository root (`import "*.loki"`; the glob skips `.loki` itself), so adding a task file needs no change to `.loki`: create a new root `*.loki` file and it loads. A file that needs another's helpers imports it directly, as `examples.loki` does `test.loki`, because the glob loads them alphabetically. `.loki` also imports the shared development tasks from the sibling [`dev`](https://github.com/MadBomber/dev) repository (gem `build`/`install`/`release`, `quality` and its `*_check` gates, `rubocop_fix`, git helpers, and the MkDocs `doc` group) when that repository sits beside this one. `examples.loki` and `doc.loki` reach HTM through `HTM::CLI::Support`, from the [htm-cli](https://github.com/MadBomber/htm-cli) gem, which provides the `htm_task` and `htm_admin` helpers. `htm_cli.loki` puts htm-cli on the load path for them (the sibling `../htm-cli` checkout when there is one, else the installed gem) instead of activating the gem, so a plain `asgard` works as well as `bundle exec asgard`.
+The repository's `.loki` imports every `*.loki` file at the repository root (`import "*.loki"`; the glob skips `.loki` itself), so adding a task file needs no change to `.loki`: create a new root `*.loki` file and it loads. A file that needs another's helpers imports it directly, as `examples.loki` does `test.loki`, because the glob loads them alphabetically. `.loki` also imports the shared development tasks (gem `build`/`install`/`release`, `quality` and its `*_check` gates, `rubocop_fix`, git helpers, and the MkDocs `doc` group) through `repo_dev.loki`, a file in the directory above this repository that every HTM repository (htm, htm-cli) imports with `import_up "repo_dev.loki"`. It in turn imports the task files of the [`dev`](https://github.com/MadBomber/dev) repository, found by walking up from there. `examples.loki` and `doc.loki` reach HTM through `HTM::CLI::Support`, from the [htm-cli](https://github.com/MadBomber/htm-cli) gem, which provides the `htm_task` and `htm_admin` helpers. `htm_cli.loki` puts htm-cli on the load path for them (the sibling `../htm-cli` checkout when there is one, else the installed gem) instead of activating the gem, so a plain `asgard` works as well as `bundle exec asgard`.
 
 ## Quick Reference
 
@@ -57,7 +57,7 @@ asgard test_dbs
 
 `test_check` runs one process per worker (`PARALLEL_TEST_PROCESSORS`, else the CPU count capped at 8). Worker 1 uses `htm_test`; worker N uses `htmN_test`, because `test/test_helper.rb` sets its service name to `htmN` so the `{service}_{environment}` naming rule holds. Before each run `test_check` creates a missing worker database and migrates one whose schema is behind `htm_test`'s; `test_dbs` does the same on demand.
 
-## Shared tasks (`../dev/.loki`)
+## Shared tasks (`../repo_dev.loki`)
 
 | Task | What it does |
 |------|--------------|
