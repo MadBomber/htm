@@ -493,7 +493,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../../../guides/cli/" class="md-nav__link">
+      <a href="https://madbomber.github.io/htm-cli/" class="md-nav__link">
         
   
   
@@ -577,7 +577,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../../../guides/mcp-server/" class="md-nav__link">
+      <a href="https://madbomber.github.io/htm-cli/mcp/server/" class="md-nav__link">
         
   
   
@@ -605,7 +605,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../../../examples/mcp-client/" class="md-nav__link">
+      <a href="https://madbomber.github.io/htm-cli/mcp/client-example/" class="md-nav__link">
         
   
   
@@ -2869,8 +2869,6 @@
       
         
       
-        
-      
     
     
     
@@ -3911,10 +3909,21 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#find_or_create_with_ancestorsname" class="md-nav__link">
+  <a href="#most_specificnames" class="md-nav__link">
     <span class="md-ellipsis">
       
-        find_or_create_with_ancestors(name)
+        most_specific(names)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#paths_sqlnode_id_sql" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        paths_sql(node_id_sql)
       
     </span>
   </a>
@@ -3981,6 +3990,17 @@
     <span class="md-ellipsis">
       
         tree_svg(title: 'HTM Tag Hierarchy', dataset: self.dataset)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#under_sqlname_sql-wanted_sql" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        under_sql(name_sql, wanted_sql)
       
     </span>
   </a>
@@ -5051,50 +5071,6 @@
       
         
       
-        
-      
-        
-      
-        
-      
-        
-      
-        
-      
-        
-      
-        
-      
-        
-      
-        
-      
-        
-      
-        
-      
-        
-      
-        
-      
-        
-      
-        
-      
-        
-      
-        
-      
-        
-      
-        
-      
-        
-      
-        
-      
-        
-      
     
     
     
@@ -5116,7 +5092,7 @@
   <span class="md-ellipsis">
     
   
-    MCP
+    Utilities
   
 
     
@@ -5129,952 +5105,6 @@
         
         <nav class="md-nav" data-md-level="3" aria-labelledby="__nav_5_7_9_label" aria-expanded="false">
           <label class="md-nav__title" for="__nav_5_7_9">
-            <span class="md-nav__icon md-icon"></span>
-            
-  
-    MCP
-  
-
-          </label>
-          <ul class="md-nav__list" data-md-scrollfix>
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../../MCP/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    MCP
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../../MCP/CreateGroupTool/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    CreateGroupTool
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../../MCP/FailoverTool/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    FailoverTool
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../../MCP/FindByTopicTool/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    FindByTopicTool
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../../MCP/ForgetTool/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    ForgetTool
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../../MCP/GetGroupStatusTool/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    GetGroupStatusTool
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../../MCP/GetGroupWorkingMemoryTool/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    GetGroupWorkingMemoryTool
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../../MCP/GetRobotTool/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    GetRobotTool
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../../MCP/GetWorkingMemoryTool/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    GetWorkingMemoryTool
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../../MCP/GroupRecallTool/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    GroupRecallTool
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../../MCP/GroupRememberTool/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    GroupRememberTool
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../../MCP/GroupSession/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    GroupSession
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../../MCP/JoinGroupTool/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    JoinGroupTool
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../../MCP/LeaveGroupTool/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    LeaveGroupTool
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../../MCP/ListGroupsTool/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    ListGroupsTool
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../../MCP/ListTagsTool/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    ListTagsTool
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../../MCP/MemoryStatsResource/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    MemoryStatsResource
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../../MCP/PromoteRobotTool/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    PromoteRobotTool
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../../MCP/RecallTool/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    RecallTool
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../../MCP/RecentMemoriesResource/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    RecentMemoriesResource
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../../MCP/RememberTool/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    RememberTool
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../../MCP/RestoreTool/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    RestoreTool
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../../MCP/RobotGroupsResource/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    RobotGroupsResource
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../../MCP/SearchTagsTool/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    SearchTagsTool
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../../MCP/Server/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Server
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../../MCP/Session/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Session
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../../MCP/SetRobotTool/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    SetRobotTool
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../../MCP/ShutdownGroupTool/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    ShutdownGroupTool
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../../MCP/StatsTool/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    StatsTool
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../../MCP/SyncGroupTool/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    SyncGroupTool
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../../MCP/TagHierarchyResource/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    TagHierarchyResource
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-          </ul>
-        </nav>
-      
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    
-    
-      
-        
-      
-        
-      
-        
-      
-        
-      
-        
-      
-        
-      
-        
-      
-        
-      
-        
-      
-    
-    
-    
-      
-      
-    
-    
-    <li class="md-nav__item md-nav__item--nested">
-      
-        
-        
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5_7_10" >
-        
-          
-          <label class="md-nav__link" for="__nav_5_7_10" id="__nav_5_7_10_label" tabindex="0">
-            
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Utilities
-  
-
-    
-  </span>
-  
-  
-
-            <span class="md-nav__icon md-icon"></span>
-          </label>
-        
-        <nav class="md-nav" data-md-level="3" aria-labelledby="__nav_5_7_10_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_5_7_10">
             <span class="md-nav__icon md-icon"></span>
             
   
@@ -6374,10 +5404,10 @@
       
         
         
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5_7_11" >
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5_7_10" >
         
           
-          <label class="md-nav__link" for="__nav_5_7_11" id="__nav_5_7_11_label" tabindex="0">
+          <label class="md-nav__link" for="__nav_5_7_10" id="__nav_5_7_10_label" tabindex="0">
             
   
   
@@ -6395,8 +5425,8 @@
             <span class="md-nav__icon md-icon"></span>
           </label>
         
-        <nav class="md-nav" data-md-level="3" aria-labelledby="__nav_5_7_11_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_5_7_11">
+        <nav class="md-nav" data-md-level="3" aria-labelledby="__nav_5_7_10_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_5_7_10">
             <span class="md-nav__icon md-icon"></span>
             
   
@@ -6578,10 +5608,10 @@
       
         
         
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5_7_12" >
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5_7_11" >
         
           
-          <label class="md-nav__link" for="__nav_5_7_12" id="__nav_5_7_12_label" tabindex="0">
+          <label class="md-nav__link" for="__nav_5_7_11" id="__nav_5_7_11_label" tabindex="0">
             
   
   
@@ -6599,8 +5629,8 @@
             <span class="md-nav__icon md-icon"></span>
           </label>
         
-        <nav class="md-nav" data-md-level="3" aria-labelledby="__nav_5_7_12_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_5_7_12">
+        <nav class="md-nav" data-md-level="3" aria-labelledby="__nav_5_7_11_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_5_7_11">
             <span class="md-nav__icon md-icon"></span>
             
   
@@ -6718,10 +5748,10 @@
       
         
         
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5_7_13" >
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5_7_12" >
         
           
-          <label class="md-nav__link" for="__nav_5_7_13" id="__nav_5_7_13_label" tabindex="0">
+          <label class="md-nav__link" for="__nav_5_7_12" id="__nav_5_7_12_label" tabindex="0">
             
   
   
@@ -6739,8 +5769,8 @@
             <span class="md-nav__icon md-icon"></span>
           </label>
         
-        <nav class="md-nav" data-md-level="3" aria-labelledby="__nav_5_7_13_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_5_7_13">
+        <nav class="md-nav" data-md-level="3" aria-labelledby="__nav_5_7_12_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_5_7_12">
             <span class="md-nav__icon md-icon"></span>
             
   
@@ -7118,10 +6148,10 @@
       
         
         
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5_7_14" >
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5_7_13" >
         
           
-          <label class="md-nav__link" for="__nav_5_7_14" id="__nav_5_7_14_label" tabindex="0">
+          <label class="md-nav__link" for="__nav_5_7_13" id="__nav_5_7_13_label" tabindex="0">
             
   
   
@@ -7139,8 +6169,8 @@
             <span class="md-nav__icon md-icon"></span>
           </label>
         
-        <nav class="md-nav" data-md-level="3" aria-labelledby="__nav_5_7_14_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_5_7_14">
+        <nav class="md-nav" data-md-level="3" aria-labelledby="__nav_5_7_13_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_5_7_13">
             <span class="md-nav__icon md-icon"></span>
             
   
@@ -8275,10 +7305,21 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#find_or_create_with_ancestorsname" class="md-nav__link">
+  <a href="#most_specificnames" class="md-nav__link">
     <span class="md-ellipsis">
       
-        find_or_create_with_ancestors(name)
+        most_specific(names)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#paths_sqlnode_id_sql" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        paths_sql(node_id_sql)
       
     </span>
   </a>
@@ -8345,6 +7386,17 @@
     <span class="md-ellipsis">
       
         tree_svg(title: 'HTM Tag Hierarchy', dataset: self.dataset)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#under_sqlname_sql-wanted_sql" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        under_sql(name_sql, wanted_sql)
       
     </span>
   </a>
@@ -8626,10 +7678,18 @@ with nodes through node_tags</p>
 since the unique index on name still covers deleted rows.
 - <strong><code>@param</code></strong> <code>name</code> [String] Hierarchical tag name (e.g., "database:postgresql")
 - <strong><code>@return</code></strong> [Tag] The found, restored or created tag</p>
-<h3 id="find_or_create_with_ancestorsname"><code>find_or_create_with_ancestors(name)</code> <a id="method-c-find_or_create_with_ancestors"></a> <a id="find_or_create_with_ancestors-class_method"></a><a class="headerlink" href="#find_or_create_with_ancestorsname" title="Permanent link">&para;</a></h3>
-<p>Find or create a tag and all its ancestor tags
-- <strong><code>@param</code></strong> <code>name</code> [String] Hierarchical tag name (e.g., "database:postgresql:extensions")
-- <strong><code>@return</code></strong> [Array<Tag>] All created/found tags from root to leaf</p>
+<h3 id="most_specificnames"><code>most_specific(names)</code> <a id="method-c-most_specific"></a> <a id="most_specific-class_method"></a><a class="headerlink" href="#most_specificnames" title="Permanent link">&para;</a></h3>
+<p>The names that have no descendant in the list</p>
+<p>A tag implies its ancestors ("database:postgresql" is under "database"), so a
+node is linked only to the most specific tags it was given.
+- <strong><code>@param</code></strong> <code>names</code> [Array<String>] Hierarchical tag names
+- <strong><code>@return</code></strong> [Array<String>] the names, without duplicates and without any
+name another one is under, in the order given</p>
+<h3 id="paths_sqlnode_id_sql"><code>paths_sql(node_id_sql)</code> <a id="method-c-paths_sql"></a> <a id="paths_sql-class_method"></a><a class="headerlink" href="#paths_sqlnode_id_sql" title="Permanent link">&para;</a></h3>
+<p>SQL selecting every path of a node's live tags: each tag and each of its
+ancestors, once ("a:b" and "a:c" give "a", "a:b", "a:c")
+- <strong><code>@param</code></strong> <code>node_id_sql</code> [String] SQL expression of the node id
+- <strong><code>@return</code></strong> [String] a SELECT of one text column, path</p>
 <h3 id="popular_tagslimit-10"><code>popular_tags(limit = 10)</code> <a id="method-c-popular_tags"></a> <a id="popular_tags-class_method"></a><a class="headerlink" href="#popular_tagslimit-10" title="Permanent link">&para;</a></h3>
 <p>Get the most frequently used tags
 - <strong><code>@param</code></strong> <code>limit</code> [Integer] Maximum number of tags to return (default: 10)
@@ -8657,6 +7717,14 @@ since the unique index on name still covers deleted rows.
 - <strong><code>@param</code></strong> <code>title</code> [String] Optional title for the SVG
 - <strong><code>@param</code></strong> <code>dataset</code> [Sequel::Dataset] Tags to include (default: every active tag)
 - <strong><code>@return</code></strong> [String] SVG markup</p>
+<h3 id="under_sqlname_sql-wanted_sql"><code>under_sql(name_sql, wanted_sql)</code> <a id="method-c-under_sql"></a> <a id="under_sql-class_method"></a><a class="headerlink" href="#under_sqlname_sql-wanted_sql" title="Permanent link">&para;</a></h3>
+<p>SQL condition: the tag name <code>name_sql</code> is the tag <code>wanted_sql</code> or one under it
+("database:postgresql" is under "database")</p>
+<p>Nodes are linked only to their most specific tags, so anything that asks "is
+this node under tag X" compares names this way.
+- <strong><code>@param</code></strong> <code>name_sql</code> [String] SQL expression of a stored tag name
+- <strong><code>@param</code></strong> <code>wanted_sql</code> [String] SQL expression of the tag asked for
+- <strong><code>@return</code></strong> [String]</p>
 <h2 id="public-instance-methods">Public Instance Methods<a class="headerlink" href="#public-instance-methods" title="Permanent link">&para;</a></h2>
 <h3 id="before_create"><code>before_create()</code> <a id="method-i-before_create"></a> <a id="before_create-instance_method"></a><a class="headerlink" href="#before_create" title="Permanent link">&para;</a></h3>
 <p>Hooks</p>
