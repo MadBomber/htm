@@ -7,7 +7,8 @@
 #   asgard doc yard         # YARD API reference in docs/api/yard/
 #   asgard doc all          # db + yard, then build and serve the site
 
-require "htm/cli/support" # HTM::CLI::Support, from the htm-cli gem
+import "htm_cli.loki"                  # htm-cli on the load path, without activating the gem
+require "htm/cli/support" # HTM::CLI::Support, from htm-cli
 require_relative "lib/htm/yard_docs"
 
 class DocCommands < Tasks

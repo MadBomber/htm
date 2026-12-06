@@ -6,7 +6,8 @@
 #   asgard examples          # run examples/01_basic_usage.rb
 #   asgard examples all
 
-require "htm/cli/support" # HTM::CLI::Support, from the htm-cli gem
+import "htm_cli.loki"                  # htm-cli on the load path, without activating the gem
+require "htm/cli/support" # HTM::CLI::Support, from htm-cli
 import "test.loki"                     # htm_env_for, env_prefix
 
 class ExamplesCommands < Tasks
