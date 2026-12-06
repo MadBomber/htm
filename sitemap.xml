@@ -2,1374 +2,1662 @@
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
     <url>
          <loc>https://madbomber.github.io/htm/</loc>
-         <lastmod>2026-12-05</lastmod>
+         <lastmod>2026-12-06</lastmod>
     </url>
     <url>
          <loc>https://madbomber.github.io/htm/multi_framework_support/</loc>
-         <lastmod>2026-12-05</lastmod>
+         <lastmod>2026-12-06</lastmod>
     </url>
     <url>
          <loc>https://madbomber.github.io/htm/setup_local_database/</loc>
-         <lastmod>2026-12-05</lastmod>
+         <lastmod>2026-12-06</lastmod>
     </url>
     <url>
          <loc>https://madbomber.github.io/htm/api/</loc>
-         <lastmod>2026-12-05</lastmod>
+         <lastmod>2026-12-06</lastmod>
     </url>
     <url>
          <loc>https://madbomber.github.io/htm/api/database/</loc>
-         <lastmod>2026-12-05</lastmod>
+         <lastmod>2026-12-06</lastmod>
     </url>
     <url>
          <loc>https://madbomber.github.io/htm/api/embedding-service/</loc>
-         <lastmod>2026-12-05</lastmod>
+         <lastmod>2026-12-06</lastmod>
     </url>
     <url>
          <loc>https://madbomber.github.io/htm/api/htm/</loc>
-         <lastmod>2026-12-05</lastmod>
+         <lastmod>2026-12-06</lastmod>
     </url>
     <url>
          <loc>https://madbomber.github.io/htm/api/long-term-memory/</loc>
-         <lastmod>2026-12-05</lastmod>
+         <lastmod>2026-12-06</lastmod>
     </url>
     <url>
          <loc>https://madbomber.github.io/htm/api/working-memory/</loc>
-         <lastmod>2026-12-05</lastmod>
+         <lastmod>2026-12-06</lastmod>
     </url>
     <url>
          <loc>https://madbomber.github.io/htm/api/yard-reference/</loc>
-         <lastmod>2026-12-05</lastmod>
+         <lastmod>2026-12-06</lastmod>
     </url>
     <url>
          <loc>https://madbomber.github.io/htm/api/yard/</loc>
-         <lastmod>2026-12-05</lastmod>
+         <lastmod>2026-12-06</lastmod>
     </url>
     <url>
          <loc>https://madbomber.github.io/htm/api/yard/HTM/</loc>
-         <lastmod>2026-12-05</lastmod>
+         <lastmod>2026-12-06</lastmod>
     </url>
     <url>
          <loc>https://madbomber.github.io/htm/api/yard/Sinatra/</loc>
-         <lastmod>2026-12-05</lastmod>
+         <lastmod>2026-12-06</lastmod>
     </url>
     <url>
          <loc>https://madbomber.github.io/htm/api/yard/HTM/Admin/</loc>
-         <lastmod>2026-12-05</lastmod>
+         <lastmod>2026-12-06</lastmod>
     </url>
     <url>
          <loc>https://madbomber.github.io/htm/api/yard/HTM/AuthorizationError/</loc>
-         <lastmod>2026-12-05</lastmod>
+         <lastmod>2026-12-06</lastmod>
     </url>
     <url>
          <loc>https://madbomber.github.io/htm/api/yard/HTM/CLI/</loc>
-         <lastmod>2026-12-05</lastmod>
+         <lastmod>2026-12-06</lastmod>
     </url>
     <url>
          <loc>https://madbomber.github.io/htm/api/yard/HTM/CircuitBreaker/</loc>
-         <lastmod>2026-12-05</lastmod>
+         <lastmod>2026-12-06</lastmod>
     </url>
     <url>
          <loc>https://madbomber.github.io/htm/api/yard/HTM/CircuitBreakerOpenError/</loc>
-         <lastmod>2026-12-05</lastmod>
+         <lastmod>2026-12-06</lastmod>
     </url>
     <url>
          <loc>https://madbomber.github.io/htm/api/yard/HTM/Config/</loc>
-         <lastmod>2026-12-05</lastmod>
+         <lastmod>2026-12-06</lastmod>
     </url>
     <url>
          <loc>https://madbomber.github.io/htm/api/yard/HTM/ConfigurationError/</loc>
-         <lastmod>2026-12-05</lastmod>
+         <lastmod>2026-12-06</lastmod>
     </url>
     <url>
          <loc>https://madbomber.github.io/htm/api/yard/HTM/Confirmation/</loc>
-         <lastmod>2026-12-05</lastmod>
+         <lastmod>2026-12-06</lastmod>
     </url>
     <url>
          <loc>https://madbomber.github.io/htm/api/yard/HTM/Database/</loc>
-         <lastmod>2026-12-05</lastmod>
+         <lastmod>2026-12-06</lastmod>
     </url>
     <url>
          <loc>https://madbomber.github.io/htm/api/yard/HTM/DatabaseDocs/</loc>
-         <lastmod>2026-12-05</lastmod>
+         <lastmod>2026-12-06</lastmod>
     </url>
     <url>
          <loc>https://madbomber.github.io/htm/api/yard/HTM/DatabaseError/</loc>
-         <lastmod>2026-12-05</lastmod>
+         <lastmod>2026-12-06</lastmod>
     </url>
     <url>
          <loc>https://madbomber.github.io/htm/api/yard/HTM/Deletion/</loc>
-         <lastmod>2026-12-05</lastmod>
+         <lastmod>2026-12-06</lastmod>
     </url>
     <url>
          <loc>https://madbomber.github.io/htm/api/yard/HTM/EmbeddingError/</loc>
-         <lastmod>2026-12-05</lastmod>
+         <lastmod>2026-12-06</lastmod>
     </url>
     <url>
          <loc>https://madbomber.github.io/htm/api/yard/HTM/EmbeddingService/</loc>
-         <lastmod>2026-12-05</lastmod>
+         <lastmod>2026-12-06</lastmod>
+    </url>
+    <url>
+         <loc>https://madbomber.github.io/htm/api/yard/HTM/EnrichmentStamp/</loc>
+         <lastmod>2026-12-06</lastmod>
+    </url>
+    <url>
+         <loc>https://madbomber.github.io/htm/api/yard/HTM/EntityDisambiguator/</loc>
+         <lastmod>2026-12-06</lastmod>
+    </url>
+    <url>
+         <loc>https://madbomber.github.io/htm/api/yard/HTM/EntityError/</loc>
+         <lastmod>2026-12-06</lastmod>
+    </url>
+    <url>
+         <loc>https://madbomber.github.io/htm/api/yard/HTM/EntityLookup/</loc>
+         <lastmod>2026-12-06</lastmod>
+    </url>
+    <url>
+         <loc>https://madbomber.github.io/htm/api/yard/HTM/EntityMemory/</loc>
+         <lastmod>2026-12-06</lastmod>
+    </url>
+    <url>
+         <loc>https://madbomber.github.io/htm/api/yard/HTM/EntityPropagation/</loc>
+         <lastmod>2026-12-06</lastmod>
+    </url>
+    <url>
+         <loc>https://madbomber.github.io/htm/api/yard/HTM/EntityResolver/</loc>
+         <lastmod>2026-12-06</lastmod>
+    </url>
+    <url>
+         <loc>https://madbomber.github.io/htm/api/yard/HTM/EntityScope/</loc>
+         <lastmod>2026-12-06</lastmod>
+    </url>
+    <url>
+         <loc>https://madbomber.github.io/htm/api/yard/HTM/EntityService/</loc>
+         <lastmod>2026-12-06</lastmod>
+    </url>
+    <url>
+         <loc>https://madbomber.github.io/htm/api/yard/HTM/EntityText/</loc>
+         <lastmod>2026-12-06</lastmod>
     </url>
     <url>
          <loc>https://madbomber.github.io/htm/api/yard/HTM/Epistemics/</loc>
-         <lastmod>2026-12-05</lastmod>
+         <lastmod>2026-12-06</lastmod>
     </url>
     <url>
          <loc>https://madbomber.github.io/htm/api/yard/HTM/Error/</loc>
-         <lastmod>2026-12-05</lastmod>
+         <lastmod>2026-12-06</lastmod>
     </url>
     <url>
          <loc>https://madbomber.github.io/htm/api/yard/HTM/EventTime/</loc>
-         <lastmod>2026-12-05</lastmod>
+         <lastmod>2026-12-06</lastmod>
     </url>
     <url>
          <loc>https://madbomber.github.io/htm/api/yard/HTM/FileMemory/</loc>
-         <lastmod>2026-12-05</lastmod>
+         <lastmod>2026-12-06</lastmod>
     </url>
     <url>
          <loc>https://madbomber.github.io/htm/api/yard/HTM/InputValidator/</loc>
-         <lastmod>2026-12-05</lastmod>
+         <lastmod>2026-12-06</lastmod>
     </url>
     <url>
          <loc>https://madbomber.github.io/htm/api/yard/HTM/JobAdapter/</loc>
-         <lastmod>2026-12-05</lastmod>
+         <lastmod>2026-12-06</lastmod>
     </url>
     <url>
          <loc>https://madbomber.github.io/htm/api/yard/HTM/Jobs/</loc>
-         <lastmod>2026-12-05</lastmod>
+         <lastmod>2026-12-06</lastmod>
     </url>
     <url>
          <loc>https://madbomber.github.io/htm/api/yard/HTM/KnowledgeMemory/</loc>
-         <lastmod>2026-12-05</lastmod>
+         <lastmod>2026-12-06</lastmod>
     </url>
     <url>
          <loc>https://madbomber.github.io/htm/api/yard/HTM/Loaders/</loc>
-         <lastmod>2026-12-05</lastmod>
+         <lastmod>2026-12-06</lastmod>
     </url>
     <url>
          <loc>https://madbomber.github.io/htm/api/yard/HTM/LongTermMemory/</loc>
-         <lastmod>2026-12-05</lastmod>
+         <lastmod>2026-12-06</lastmod>
     </url>
     <url>
          <loc>https://madbomber.github.io/htm/api/yard/HTM/MCP/</loc>
-         <lastmod>2026-12-05</lastmod>
+         <lastmod>2026-12-06</lastmod>
     </url>
     <url>
          <loc>https://madbomber.github.io/htm/api/yard/HTM/Migration/</loc>
-         <lastmod>2026-12-05</lastmod>
+         <lastmod>2026-12-06</lastmod>
     </url>
     <url>
          <loc>https://madbomber.github.io/htm/api/yard/HTM/Models/</loc>
-         <lastmod>2026-12-05</lastmod>
+         <lastmod>2026-12-06</lastmod>
     </url>
     <url>
          <loc>https://madbomber.github.io/htm/api/yard/HTM/NodeEnrichment/</loc>
-         <lastmod>2026-12-05</lastmod>
+         <lastmod>2026-12-06</lastmod>
     </url>
     <url>
          <loc>https://madbomber.github.io/htm/api/yard/HTM/NodeView/</loc>
-         <lastmod>2026-12-05</lastmod>
+         <lastmod>2026-12-06</lastmod>
     </url>
     <url>
          <loc>https://madbomber.github.io/htm/api/yard/HTM/NotFoundError/</loc>
-         <lastmod>2026-12-05</lastmod>
+         <lastmod>2026-12-06</lastmod>
     </url>
     <url>
          <loc>https://madbomber.github.io/htm/api/yard/HTM/Observability/</loc>
-         <lastmod>2026-12-05</lastmod>
+         <lastmod>2026-12-06</lastmod>
     </url>
     <url>
          <loc>https://madbomber.github.io/htm/api/yard/HTM/PropositionError/</loc>
-         <lastmod>2026-12-05</lastmod>
+         <lastmod>2026-12-06</lastmod>
     </url>
     <url>
          <loc>https://madbomber.github.io/htm/api/yard/HTM/PropositionService/</loc>
-         <lastmod>2026-12-05</lastmod>
+         <lastmod>2026-12-06</lastmod>
     </url>
     <url>
          <loc>https://madbomber.github.io/htm/api/yard/HTM/QueryCache/</loc>
-         <lastmod>2026-12-05</lastmod>
+         <lastmod>2026-12-06</lastmod>
     </url>
     <url>
          <loc>https://madbomber.github.io/htm/api/yard/HTM/QueryTimeoutError/</loc>
-         <lastmod>2026-12-05</lastmod>
+         <lastmod>2026-12-06</lastmod>
     </url>
     <url>
          <loc>https://madbomber.github.io/htm/api/yard/HTM/Railtie/</loc>
-         <lastmod>2026-12-05</lastmod>
+         <lastmod>2026-12-06</lastmod>
     </url>
     <url>
          <loc>https://madbomber.github.io/htm/api/yard/HTM/RecallQuery/</loc>
-         <lastmod>2026-12-05</lastmod>
+         <lastmod>2026-12-06</lastmod>
     </url>
     <url>
          <loc>https://madbomber.github.io/htm/api/yard/HTM/ResourceExhaustedError/</loc>
-         <lastmod>2026-12-05</lastmod>
+         <lastmod>2026-12-06</lastmod>
     </url>
     <url>
          <loc>https://madbomber.github.io/htm/api/yard/HTM/RobotGroup/</loc>
-         <lastmod>2026-12-05</lastmod>
+         <lastmod>2026-12-06</lastmod>
     </url>
     <url>
          <loc>https://madbomber.github.io/htm/api/yard/HTM/Robots/</loc>
-         <lastmod>2026-12-05</lastmod>
+         <lastmod>2026-12-06</lastmod>
     </url>
     <url>
          <loc>https://madbomber.github.io/htm/api/yard/HTM/SearchFilters/</loc>
-         <lastmod>2026-12-05</lastmod>
+         <lastmod>2026-12-06</lastmod>
     </url>
     <url>
          <loc>https://madbomber.github.io/htm/api/yard/HTM/SequelConfig/</loc>
-         <lastmod>2026-12-05</lastmod>
+         <lastmod>2026-12-06</lastmod>
     </url>
     <url>
          <loc>https://madbomber.github.io/htm/api/yard/HTM/Settings/</loc>
-         <lastmod>2026-12-05</lastmod>
+         <lastmod>2026-12-06</lastmod>
     </url>
     <url>
          <loc>https://madbomber.github.io/htm/api/yard/HTM/Sinatra/</loc>
-         <lastmod>2026-12-05</lastmod>
+         <lastmod>2026-12-06</lastmod>
     </url>
     <url>
          <loc>https://madbomber.github.io/htm/api/yard/HTM/SqlBuilder/</loc>
-         <lastmod>2026-12-05</lastmod>
+         <lastmod>2026-12-06</lastmod>
     </url>
     <url>
          <loc>https://madbomber.github.io/htm/api/yard/HTM/StartupPrompt/</loc>
-         <lastmod>2026-12-05</lastmod>
+         <lastmod>2026-12-06</lastmod>
     </url>
     <url>
          <loc>https://madbomber.github.io/htm/api/yard/HTM/TagError/</loc>
-         <lastmod>2026-12-05</lastmod>
+         <lastmod>2026-12-06</lastmod>
     </url>
     <url>
          <loc>https://madbomber.github.io/htm/api/yard/HTM/TagService/</loc>
-         <lastmod>2026-12-05</lastmod>
+         <lastmod>2026-12-06</lastmod>
     </url>
     <url>
          <loc>https://madbomber.github.io/htm/api/yard/HTM/TagTree/</loc>
-         <lastmod>2026-12-05</lastmod>
+         <lastmod>2026-12-06</lastmod>
     </url>
     <url>
          <loc>https://madbomber.github.io/htm/api/yard/HTM/Telemetry/</loc>
-         <lastmod>2026-12-05</lastmod>
+         <lastmod>2026-12-06</lastmod>
     </url>
     <url>
          <loc>https://madbomber.github.io/htm/api/yard/HTM/Timeframe/</loc>
-         <lastmod>2026-12-05</lastmod>
+         <lastmod>2026-12-06</lastmod>
     </url>
     <url>
          <loc>https://madbomber.github.io/htm/api/yard/HTM/TimeframeExtractor/</loc>
-         <lastmod>2026-12-05</lastmod>
+         <lastmod>2026-12-06</lastmod>
     </url>
     <url>
          <loc>https://madbomber.github.io/htm/api/yard/HTM/Timeline/</loc>
-         <lastmod>2026-12-05</lastmod>
+         <lastmod>2026-12-06</lastmod>
     </url>
     <url>
          <loc>https://madbomber.github.io/htm/api/yard/HTM/ValidationError/</loc>
-         <lastmod>2026-12-05</lastmod>
+         <lastmod>2026-12-06</lastmod>
     </url>
     <url>
          <loc>https://madbomber.github.io/htm/api/yard/HTM/Workflows/</loc>
-         <lastmod>2026-12-05</lastmod>
+         <lastmod>2026-12-06</lastmod>
     </url>
     <url>
          <loc>https://madbomber.github.io/htm/api/yard/HTM/WorkingMemory/</loc>
-         <lastmod>2026-12-05</lastmod>
+         <lastmod>2026-12-06</lastmod>
     </url>
     <url>
          <loc>https://madbomber.github.io/htm/api/yard/HTM/WorkingMemoryChannel/</loc>
-         <lastmod>2026-12-05</lastmod>
+         <lastmod>2026-12-06</lastmod>
     </url>
     <url>
          <loc>https://madbomber.github.io/htm/api/yard/HTM/Admin/Console/</loc>
-         <lastmod>2026-12-05</lastmod>
+         <lastmod>2026-12-06</lastmod>
     </url>
     <url>
          <loc>https://madbomber.github.io/htm/api/yard/HTM/Admin/DatabaseCommands/</loc>
-         <lastmod>2026-12-05</lastmod>
+         <lastmod>2026-12-06</lastmod>
     </url>
     <url>
          <loc>https://madbomber.github.io/htm/api/yard/HTM/Admin/EnrichCommands/</loc>
-         <lastmod>2026-12-05</lastmod>
+         <lastmod>2026-12-06</lastmod>
+    </url>
+    <url>
+         <loc>https://madbomber.github.io/htm/api/yard/HTM/Admin/EntityCommands/</loc>
+         <lastmod>2026-12-06</lastmod>
+    </url>
+    <url>
+         <loc>https://madbomber.github.io/htm/api/yard/HTM/Admin/EntityGraph/</loc>
+         <lastmod>2026-12-06</lastmod>
     </url>
     <url>
          <loc>https://madbomber.github.io/htm/api/yard/HTM/Admin/Error/</loc>
-         <lastmod>2026-12-05</lastmod>
+         <lastmod>2026-12-06</lastmod>
     </url>
     <url>
          <loc>https://madbomber.github.io/htm/api/yard/HTM/Admin/FileCommands/</loc>
-         <lastmod>2026-12-05</lastmod>
+         <lastmod>2026-12-06</lastmod>
     </url>
     <url>
          <loc>https://madbomber.github.io/htm/api/yard/HTM/Admin/MemoryCommands/</loc>
-         <lastmod>2026-12-05</lastmod>
+         <lastmod>2026-12-06</lastmod>
     </url>
     <url>
          <loc>https://madbomber.github.io/htm/api/yard/HTM/Admin/TagCommands/</loc>
-         <lastmod>2026-12-05</lastmod>
+         <lastmod>2026-12-06</lastmod>
     </url>
     <url>
          <loc>https://madbomber.github.io/htm/api/yard/HTM/Admin/TagGraph/</loc>
-         <lastmod>2026-12-05</lastmod>
+         <lastmod>2026-12-06</lastmod>
     </url>
     <url>
          <loc>https://madbomber.github.io/htm/api/yard/HTM/Admin/YardDocs/</loc>
-         <lastmod>2026-12-05</lastmod>
+         <lastmod>2026-12-06</lastmod>
     </url>
     <url>
          <loc>https://madbomber.github.io/htm/api/yard/HTM/Admin/DatabaseCommands/Console/</loc>
-         <lastmod>2026-12-05</lastmod>
+         <lastmod>2026-12-06</lastmod>
+    </url>
+    <url>
+         <loc>https://madbomber.github.io/htm/api/yard/HTM/Admin/EntityCommands/Console/</loc>
+         <lastmod>2026-12-06</lastmod>
+    </url>
+    <url>
+         <loc>https://madbomber.github.io/htm/api/yard/HTM/Admin/EntityGraph/Focus/</loc>
+         <lastmod>2026-12-06</lastmod>
+    </url>
+    <url>
+         <loc>https://madbomber.github.io/htm/api/yard/HTM/Admin/EntityGraph/Overview/</loc>
+         <lastmod>2026-12-06</lastmod>
+    </url>
+    <url>
+         <loc>https://madbomber.github.io/htm/api/yard/HTM/Admin/EntityGraph/Shape/</loc>
+         <lastmod>2026-12-06</lastmod>
     </url>
     <url>
          <loc>https://madbomber.github.io/htm/api/yard/HTM/Admin/FileCommands/Console/</loc>
-         <lastmod>2026-12-05</lastmod>
+         <lastmod>2026-12-06</lastmod>
     </url>
     <url>
          <loc>https://madbomber.github.io/htm/api/yard/HTM/Admin/MemoryCommands/Base/</loc>
-         <lastmod>2026-12-05</lastmod>
+         <lastmod>2026-12-06</lastmod>
     </url>
     <url>
          <loc>https://madbomber.github.io/htm/api/yard/HTM/Admin/MemoryCommands/Edit/</loc>
-         <lastmod>2026-12-05</lastmod>
+         <lastmod>2026-12-06</lastmod>
+    </url>
+    <url>
+         <loc>https://madbomber.github.io/htm/api/yard/HTM/Admin/MemoryCommands/Entities/</loc>
+         <lastmod>2026-12-06</lastmod>
+    </url>
+    <url>
+         <loc>https://madbomber.github.io/htm/api/yard/HTM/Admin/MemoryCommands/EntityLines/</loc>
+         <lastmod>2026-12-06</lastmod>
     </url>
     <url>
          <loc>https://madbomber.github.io/htm/api/yard/HTM/Admin/MemoryCommands/Search/</loc>
-         <lastmod>2026-12-05</lastmod>
+         <lastmod>2026-12-06</lastmod>
     </url>
     <url>
          <loc>https://madbomber.github.io/htm/api/yard/HTM/Admin/MemoryCommands/TagSearch/</loc>
-         <lastmod>2026-12-05</lastmod>
+         <lastmod>2026-12-06</lastmod>
     </url>
     <url>
          <loc>https://madbomber.github.io/htm/api/yard/HTM/Admin/MemoryCommands/Text/</loc>
-         <lastmod>2026-12-05</lastmod>
+         <lastmod>2026-12-06</lastmod>
     </url>
     <url>
          <loc>https://madbomber.github.io/htm/api/yard/HTM/Admin/MemoryCommands/WorkingMemory/</loc>
-         <lastmod>2026-12-05</lastmod>
+         <lastmod>2026-12-06</lastmod>
     </url>
     <url>
          <loc>https://madbomber.github.io/htm/api/yard/HTM/Admin/TagCommands/Console/</loc>
-         <lastmod>2026-12-05</lastmod>
+         <lastmod>2026-12-06</lastmod>
     </url>
     <url>
          <loc>https://madbomber.github.io/htm/api/yard/HTM/CLI/ConfigFile/</loc>
-         <lastmod>2026-12-05</lastmod>
+         <lastmod>2026-12-06</lastmod>
     </url>
     <url>
          <loc>https://madbomber.github.io/htm/api/yard/HTM/CLI/Db/</loc>
-         <lastmod>2026-12-05</lastmod>
+         <lastmod>2026-12-06</lastmod>
     </url>
     <url>
          <loc>https://madbomber.github.io/htm/api/yard/HTM/CLI/Enrich/</loc>
-         <lastmod>2026-12-05</lastmod>
+         <lastmod>2026-12-06</lastmod>
+    </url>
+    <url>
+         <loc>https://madbomber.github.io/htm/api/yard/HTM/CLI/Entities/</loc>
+         <lastmod>2026-12-06</lastmod>
     </url>
     <url>
          <loc>https://madbomber.github.io/htm/api/yard/HTM/CLI/ErrorSuggestion/</loc>
-         <lastmod>2026-12-05</lastmod>
+         <lastmod>2026-12-06</lastmod>
     </url>
     <url>
          <loc>https://madbomber.github.io/htm/api/yard/HTM/CLI/Files/</loc>
-         <lastmod>2026-12-05</lastmod>
+         <lastmod>2026-12-06</lastmod>
     </url>
     <url>
          <loc>https://madbomber.github.io/htm/api/yard/HTM/CLI/Group/</loc>
-         <lastmod>2026-12-05</lastmod>
+         <lastmod>2026-12-06</lastmod>
     </url>
     <url>
          <loc>https://madbomber.github.io/htm/api/yard/HTM/CLI/MemoryCommand/</loc>
-         <lastmod>2026-12-05</lastmod>
+         <lastmod>2026-12-06</lastmod>
     </url>
     <url>
          <loc>https://madbomber.github.io/htm/api/yard/HTM/CLI/Robots/</loc>
-         <lastmod>2026-12-05</lastmod>
+         <lastmod>2026-12-06</lastmod>
     </url>
     <url>
          <loc>https://madbomber.github.io/htm/api/yard/HTM/CLI/Support/</loc>
-         <lastmod>2026-12-05</lastmod>
+         <lastmod>2026-12-06</lastmod>
     </url>
     <url>
          <loc>https://madbomber.github.io/htm/api/yard/HTM/CLI/Tags/</loc>
-         <lastmod>2026-12-05</lastmod>
+         <lastmod>2026-12-06</lastmod>
     </url>
     <url>
          <loc>https://madbomber.github.io/htm/api/yard/HTM/CLI/WorkingMemory/</loc>
-         <lastmod>2026-12-05</lastmod>
+         <lastmod>2026-12-06</lastmod>
     </url>
     <url>
          <loc>https://madbomber.github.io/htm/api/yard/HTM/CLI/Group/ClassMethods/</loc>
-         <lastmod>2026-12-05</lastmod>
+         <lastmod>2026-12-06</lastmod>
     </url>
     <url>
          <loc>https://madbomber.github.io/htm/api/yard/HTM/CLI/MemoryCommand/ClassMethods/</loc>
-         <lastmod>2026-12-05</lastmod>
+         <lastmod>2026-12-06</lastmod>
     </url>
     <url>
          <loc>https://madbomber.github.io/htm/api/yard/HTM/CircuitBreaker/Guarded/</loc>
-         <lastmod>2026-12-05</lastmod>
+         <lastmod>2026-12-06</lastmod>
     </url>
     <url>
          <loc>https://madbomber.github.io/htm/api/yard/HTM/CircuitBreaker/Settings/</loc>
-         <lastmod>2026-12-05</lastmod>
+         <lastmod>2026-12-06</lastmod>
     </url>
     <url>
          <loc>https://madbomber.github.io/htm/api/yard/HTM/CircuitBreaker/Status/</loc>
-         <lastmod>2026-12-05</lastmod>
+         <lastmod>2026-12-06</lastmod>
     </url>
     <url>
          <loc>https://madbomber.github.io/htm/api/yard/HTM/Config/Builder/</loc>
-         <lastmod>2026-12-05</lastmod>
+         <lastmod>2026-12-06</lastmod>
     </url>
     <url>
          <loc>https://madbomber.github.io/htm/api/yard/HTM/Config/Coercion/</loc>
-         <lastmod>2026-12-05</lastmod>
+         <lastmod>2026-12-06</lastmod>
     </url>
     <url>
          <loc>https://madbomber.github.io/htm/api/yard/HTM/Config/Database/</loc>
-         <lastmod>2026-12-05</lastmod>
+         <lastmod>2026-12-06</lastmod>
     </url>
     <url>
          <loc>https://madbomber.github.io/htm/api/yard/HTM/Config/Readers/</loc>
-         <lastmod>2026-12-05</lastmod>
+         <lastmod>2026-12-06</lastmod>
     </url>
     <url>
          <loc>https://madbomber.github.io/htm/api/yard/HTM/Config/RubyLlmSettings/</loc>
-         <lastmod>2026-12-05</lastmod>
+         <lastmod>2026-12-06</lastmod>
     </url>
     <url>
          <loc>https://madbomber.github.io/htm/api/yard/HTM/Config/Validator/</loc>
-         <lastmod>2026-12-05</lastmod>
+         <lastmod>2026-12-06</lastmod>
+    </url>
+    <url>
+         <loc>https://madbomber.github.io/htm/api/yard/HTM/Config/Coercion/TypedSetting/</loc>
+         <lastmod>2026-12-06</lastmod>
     </url>
     <url>
          <loc>https://madbomber.github.io/htm/api/yard/HTM/Database/Connection/</loc>
-         <lastmod>2026-12-05</lastmod>
+         <lastmod>2026-12-06</lastmod>
     </url>
     <url>
          <loc>https://madbomber.github.io/htm/api/yard/HTM/Database/Migrations/</loc>
-         <lastmod>2026-12-05</lastmod>
+         <lastmod>2026-12-06</lastmod>
     </url>
     <url>
          <loc>https://madbomber.github.io/htm/api/yard/HTM/Database/Report/</loc>
-         <lastmod>2026-12-05</lastmod>
+         <lastmod>2026-12-06</lastmod>
     </url>
     <url>
          <loc>https://madbomber.github.io/htm/api/yard/HTM/Database/SchemaFile/</loc>
-         <lastmod>2026-12-05</lastmod>
+         <lastmod>2026-12-06</lastmod>
     </url>
     <url>
          <loc>https://madbomber.github.io/htm/api/yard/HTM/Database/Teardown/</loc>
-         <lastmod>2026-12-05</lastmod>
+         <lastmod>2026-12-06</lastmod>
+    </url>
+    <url>
+         <loc>https://madbomber.github.io/htm/api/yard/HTM/EntityLookup/ByName/</loc>
+         <lastmod>2026-12-06</lastmod>
+    </url>
+    <url>
+         <loc>https://madbomber.github.io/htm/api/yard/HTM/EntityLookup/Grams/</loc>
+         <lastmod>2026-12-06</lastmod>
+    </url>
+    <url>
+         <loc>https://madbomber.github.io/htm/api/yard/HTM/EntityLookup/Phrases/</loc>
+         <lastmod>2026-12-06</lastmod>
+    </url>
+    <url>
+         <loc>https://madbomber.github.io/htm/api/yard/HTM/EntityMemory/Facts/</loc>
+         <lastmod>2026-12-06</lastmod>
+    </url>
+    <url>
+         <loc>https://madbomber.github.io/htm/api/yard/HTM/EntityPropagation/Candidate/</loc>
+         <lastmod>2026-12-06</lastmod>
+    </url>
+    <url>
+         <loc>https://madbomber.github.io/htm/api/yard/HTM/EntityService/Reply/</loc>
+         <lastmod>2026-12-06</lastmod>
     </url>
     <url>
          <loc>https://madbomber.github.io/htm/api/yard/HTM/JobAdapter/Job/</loc>
-         <lastmod>2026-12-05</lastmod>
+         <lastmod>2026-12-06</lastmod>
+    </url>
+    <url>
+         <loc>https://madbomber.github.io/htm/api/yard/HTM/Jobs/ActiveJobRunner/</loc>
+         <lastmod>2026-12-06</lastmod>
     </url>
     <url>
          <loc>https://madbomber.github.io/htm/api/yard/HTM/Jobs/FailureLogging/</loc>
-         <lastmod>2026-12-05</lastmod>
+         <lastmod>2026-12-06</lastmod>
     </url>
     <url>
          <loc>https://madbomber.github.io/htm/api/yard/HTM/Jobs/GenerateEmbeddingJob/</loc>
-         <lastmod>2026-12-05</lastmod>
+         <lastmod>2026-12-06</lastmod>
+    </url>
+    <url>
+         <loc>https://madbomber.github.io/htm/api/yard/HTM/Jobs/GenerateEntitiesJob/</loc>
+         <lastmod>2026-12-06</lastmod>
     </url>
     <url>
          <loc>https://madbomber.github.io/htm/api/yard/HTM/Jobs/GeneratePropositionsJob/</loc>
-         <lastmod>2026-12-05</lastmod>
+         <lastmod>2026-12-06</lastmod>
     </url>
     <url>
          <loc>https://madbomber.github.io/htm/api/yard/HTM/Jobs/GenerateRelationshipsJob/</loc>
-         <lastmod>2026-12-05</lastmod>
+         <lastmod>2026-12-06</lastmod>
     </url>
     <url>
          <loc>https://madbomber.github.io/htm/api/yard/HTM/Jobs/GenerateTagsJob/</loc>
-         <lastmod>2026-12-05</lastmod>
+         <lastmod>2026-12-06</lastmod>
     </url>
     <url>
          <loc>https://madbomber.github.io/htm/api/yard/HTM/Jobs/LlmCallTimer/</loc>
-         <lastmod>2026-12-05</lastmod>
+         <lastmod>2026-12-06</lastmod>
     </url>
     <url>
          <loc>https://madbomber.github.io/htm/api/yard/HTM/Jobs/NodeLookup/</loc>
-         <lastmod>2026-12-05</lastmod>
+         <lastmod>2026-12-06</lastmod>
+    </url>
+    <url>
+         <loc>https://madbomber.github.io/htm/api/yard/HTM/Jobs/Runner/</loc>
+         <lastmod>2026-12-06</lastmod>
+    </url>
+    <url>
+         <loc>https://madbomber.github.io/htm/api/yard/HTM/Jobs/SidekiqRunner/</loc>
+         <lastmod>2026-12-06</lastmod>
     </url>
     <url>
          <loc>https://madbomber.github.io/htm/api/yard/HTM/Loaders/ChunkSync/</loc>
-         <lastmod>2026-12-05</lastmod>
+         <lastmod>2026-12-06</lastmod>
     </url>
     <url>
          <loc>https://madbomber.github.io/htm/api/yard/HTM/Loaders/MarkdownChunker/</loc>
-         <lastmod>2026-12-05</lastmod>
+         <lastmod>2026-12-06</lastmod>
     </url>
     <url>
          <loc>https://madbomber.github.io/htm/api/yard/HTM/Loaders/MarkdownLoader/</loc>
-         <lastmod>2026-12-05</lastmod>
+         <lastmod>2026-12-06</lastmod>
     </url>
     <url>
          <loc>https://madbomber.github.io/htm/api/yard/HTM/Loaders/ChunkSync/Chunk/</loc>
-         <lastmod>2026-12-05</lastmod>
+         <lastmod>2026-12-06</lastmod>
     </url>
     <url>
          <loc>https://madbomber.github.io/htm/api/yard/HTM/Loaders/MarkdownChunker/Coalescer/</loc>
-         <lastmod>2026-12-05</lastmod>
+         <lastmod>2026-12-06</lastmod>
     </url>
     <url>
          <loc>https://madbomber.github.io/htm/api/yard/HTM/Loaders/MarkdownChunker/Packer/</loc>
-         <lastmod>2026-12-05</lastmod>
+         <lastmod>2026-12-06</lastmod>
     </url>
     <url>
          <loc>https://madbomber.github.io/htm/api/yard/HTM/Loaders/MarkdownChunker/Splitter/</loc>
-         <lastmod>2026-12-05</lastmod>
+         <lastmod>2026-12-06</lastmod>
     </url>
     <url>
          <loc>https://madbomber.github.io/htm/api/yard/HTM/Loaders/MarkdownLoader/Document/</loc>
-         <lastmod>2026-12-05</lastmod>
+         <lastmod>2026-12-06</lastmod>
     </url>
     <url>
          <loc>https://madbomber.github.io/htm/api/yard/HTM/LongTermMemory/FulltextSearch/</loc>
-         <lastmod>2026-12-05</lastmod>
+         <lastmod>2026-12-06</lastmod>
     </url>
     <url>
          <loc>https://madbomber.github.io/htm/api/yard/HTM/LongTermMemory/HybridSearch/</loc>
-         <lastmod>2026-12-05</lastmod>
+         <lastmod>2026-12-06</lastmod>
     </url>
     <url>
          <loc>https://madbomber.github.io/htm/api/yard/HTM/LongTermMemory/NodeOperations/</loc>
-         <lastmod>2026-12-05</lastmod>
+         <lastmod>2026-12-06</lastmod>
     </url>
     <url>
          <loc>https://madbomber.github.io/htm/api/yard/HTM/LongTermMemory/RelevanceScorer/</loc>
-         <lastmod>2026-12-05</lastmod>
+         <lastmod>2026-12-06</lastmod>
     </url>
     <url>
          <loc>https://madbomber.github.io/htm/api/yard/HTM/LongTermMemory/RobotOperations/</loc>
-         <lastmod>2026-12-05</lastmod>
+         <lastmod>2026-12-06</lastmod>
     </url>
     <url>
          <loc>https://madbomber.github.io/htm/api/yard/HTM/LongTermMemory/TagOperations/</loc>
-         <lastmod>2026-12-05</lastmod>
+         <lastmod>2026-12-06</lastmod>
     </url>
     <url>
          <loc>https://madbomber.github.io/htm/api/yard/HTM/LongTermMemory/VectorSearch/</loc>
-         <lastmod>2026-12-05</lastmod>
+         <lastmod>2026-12-06</lastmod>
+    </url>
+    <url>
+         <loc>https://madbomber.github.io/htm/api/yard/HTM/LongTermMemory/HybridSearch/EntitySignal/</loc>
+         <lastmod>2026-12-06</lastmod>
     </url>
     <url>
          <loc>https://madbomber.github.io/htm/api/yard/HTM/LongTermMemory/HybridSearch/RrfMerger/</loc>
-         <lastmod>2026-12-05</lastmod>
+         <lastmod>2026-12-06</lastmod>
     </url>
     <url>
          <loc>https://madbomber.github.io/htm/api/yard/HTM/LongTermMemory/HybridSearch/RrfRows/</loc>
-         <lastmod>2026-12-05</lastmod>
+         <lastmod>2026-12-06</lastmod>
     </url>
     <url>
          <loc>https://madbomber.github.io/htm/api/yard/HTM/LongTermMemory/HybridSearch/RrfSql/</loc>
-         <lastmod>2026-12-05</lastmod>
+         <lastmod>2026-12-06</lastmod>
     </url>
     <url>
          <loc>https://madbomber.github.io/htm/api/yard/HTM/LongTermMemory/HybridSearch/TagDepth/</loc>
-         <lastmod>2026-12-05</lastmod>
+         <lastmod>2026-12-06</lastmod>
     </url>
     <url>
          <loc>https://madbomber.github.io/htm/api/yard/HTM/LongTermMemory/HybridSearch/RrfSql/Query/</loc>
-         <lastmod>2026-12-05</lastmod>
+         <lastmod>2026-12-06</lastmod>
     </url>
     <url>
          <loc>https://madbomber.github.io/htm/api/yard/HTM/LongTermMemory/HybridSearch/RrfSql/Source/</loc>
-         <lastmod>2026-12-05</lastmod>
+         <lastmod>2026-12-06</lastmod>
     </url>
     <url>
          <loc>https://madbomber.github.io/htm/api/yard/HTM/LongTermMemory/RelevanceScorer/HierarchicalJaccard/</loc>
-         <lastmod>2026-12-05</lastmod>
+         <lastmod>2026-12-06</lastmod>
     </url>
     <url>
          <loc>https://madbomber.github.io/htm/api/yard/HTM/LongTermMemory/RelevanceScorer/TagSearch/</loc>
-         <lastmod>2026-12-05</lastmod>
+         <lastmod>2026-12-06</lastmod>
     </url>
     <url>
          <loc>https://madbomber.github.io/htm/api/yard/HTM/LongTermMemory/TagOperations/ExpiringValue/</loc>
-         <lastmod>2026-12-05</lastmod>
+         <lastmod>2026-12-06</lastmod>
     </url>
     <url>
          <loc>https://madbomber.github.io/htm/api/yard/HTM/LongTermMemory/TagOperations/TagMatchSql/</loc>
-         <lastmod>2026-12-05</lastmod>
+         <lastmod>2026-12-06</lastmod>
+    </url>
+    <url>
+         <loc>https://madbomber.github.io/htm/api/yard/HTM/MCP/AddEntityTool/</loc>
+         <lastmod>2026-12-06</lastmod>
+    </url>
+    <url>
+         <loc>https://madbomber.github.io/htm/api/yard/HTM/MCP/AliasEntityTool/</loc>
+         <lastmod>2026-12-06</lastmod>
     </url>
     <url>
          <loc>https://madbomber.github.io/htm/api/yard/HTM/MCP/AssembleContextTool/</loc>
-         <lastmod>2026-12-05</lastmod>
+         <lastmod>2026-12-06</lastmod>
     </url>
     <url>
          <loc>https://madbomber.github.io/htm/api/yard/HTM/MCP/ClearGroupWorkingMemoryTool/</loc>
-         <lastmod>2026-12-05</lastmod>
+         <lastmod>2026-12-06</lastmod>
     </url>
     <url>
          <loc>https://madbomber.github.io/htm/api/yard/HTM/MCP/ClearWorkingMemoryTool/</loc>
-         <lastmod>2026-12-05</lastmod>
+         <lastmod>2026-12-06</lastmod>
     </url>
     <url>
          <loc>https://madbomber.github.io/htm/api/yard/HTM/MCP/ConfigResource/</loc>
-         <lastmod>2026-12-05</lastmod>
+         <lastmod>2026-12-06</lastmod>
     </url>
     <url>
          <loc>https://madbomber.github.io/htm/api/yard/HTM/MCP/ConfirmTool/</loc>
-         <lastmod>2026-12-05</lastmod>
+         <lastmod>2026-12-06</lastmod>
     </url>
     <url>
          <loc>https://madbomber.github.io/htm/api/yard/HTM/MCP/CreateGroupTool/</loc>
-         <lastmod>2026-12-05</lastmod>
+         <lastmod>2026-12-06</lastmod>
+    </url>
+    <url>
+         <loc>https://madbomber.github.io/htm/api/yard/HTM/MCP/DeleteEntityTool/</loc>
+         <lastmod>2026-12-06</lastmod>
     </url>
     <url>
          <loc>https://madbomber.github.io/htm/api/yard/HTM/MCP/EnrichPendingTool/</loc>
-         <lastmod>2026-12-05</lastmod>
+         <lastmod>2026-12-06</lastmod>
+    </url>
+    <url>
+         <loc>https://madbomber.github.io/htm/api/yard/HTM/MCP/EntitiesResource/</loc>
+         <lastmod>2026-12-06</lastmod>
+    </url>
+    <url>
+         <loc>https://madbomber.github.io/htm/api/yard/HTM/MCP/EntitiesTool/</loc>
+         <lastmod>2026-12-06</lastmod>
+    </url>
+    <url>
+         <loc>https://madbomber.github.io/htm/api/yard/HTM/MCP/EntityNodesTool/</loc>
+         <lastmod>2026-12-06</lastmod>
+    </url>
+    <url>
+         <loc>https://madbomber.github.io/htm/api/yard/HTM/MCP/EntityReportTool/</loc>
+         <lastmod>2026-12-06</lastmod>
+    </url>
+    <url>
+         <loc>https://madbomber.github.io/htm/api/yard/HTM/MCP/EntitySearch/</loc>
+         <lastmod>2026-12-06</lastmod>
+    </url>
+    <url>
+         <loc>https://madbomber.github.io/htm/api/yard/HTM/MCP/EntityTool/</loc>
+         <lastmod>2026-12-06</lastmod>
     </url>
     <url>
          <loc>https://madbomber.github.io/htm/api/yard/HTM/MCP/ExtractPropositionsTool/</loc>
-         <lastmod>2026-12-05</lastmod>
+         <lastmod>2026-12-06</lastmod>
     </url>
     <url>
          <loc>https://madbomber.github.io/htm/api/yard/HTM/MCP/FailoverTool/</loc>
-         <lastmod>2026-12-05</lastmod>
+         <lastmod>2026-12-06</lastmod>
     </url>
     <url>
          <loc>https://madbomber.github.io/htm/api/yard/HTM/MCP/FileInfoTool/</loc>
-         <lastmod>2026-12-05</lastmod>
+         <lastmod>2026-12-06</lastmod>
     </url>
     <url>
          <loc>https://madbomber.github.io/htm/api/yard/HTM/MCP/FileSourcesResource/</loc>
-         <lastmod>2026-12-05</lastmod>
+         <lastmod>2026-12-06</lastmod>
     </url>
     <url>
          <loc>https://madbomber.github.io/htm/api/yard/HTM/MCP/FileSupport/</loc>
-         <lastmod>2026-12-05</lastmod>
+         <lastmod>2026-12-06</lastmod>
     </url>
     <url>
          <loc>https://madbomber.github.io/htm/api/yard/HTM/MCP/FindByTopicTool/</loc>
-         <lastmod>2026-12-05</lastmod>
+         <lastmod>2026-12-06</lastmod>
     </url>
     <url>
          <loc>https://madbomber.github.io/htm/api/yard/HTM/MCP/FirstMentionTool/</loc>
-         <lastmod>2026-12-05</lastmod>
+         <lastmod>2026-12-06</lastmod>
     </url>
     <url>
          <loc>https://madbomber.github.io/htm/api/yard/HTM/MCP/ForgetContentTool/</loc>
-         <lastmod>2026-12-05</lastmod>
+         <lastmod>2026-12-06</lastmod>
+    </url>
+    <url>
+         <loc>https://madbomber.github.io/htm/api/yard/HTM/MCP/ForgetEntityTool/</loc>
+         <lastmod>2026-12-06</lastmod>
     </url>
     <url>
          <loc>https://madbomber.github.io/htm/api/yard/HTM/MCP/ForgetTool/</loc>
-         <lastmod>2026-12-05</lastmod>
+         <lastmod>2026-12-06</lastmod>
     </url>
     <url>
          <loc>https://madbomber.github.io/htm/api/yard/HTM/MCP/GetGroupStatusTool/</loc>
-         <lastmod>2026-12-05</lastmod>
+         <lastmod>2026-12-06</lastmod>
     </url>
     <url>
          <loc>https://madbomber.github.io/htm/api/yard/HTM/MCP/GetGroupWorkingMemoryTool/</loc>
-         <lastmod>2026-12-05</lastmod>
+         <lastmod>2026-12-06</lastmod>
     </url>
     <url>
          <loc>https://madbomber.github.io/htm/api/yard/HTM/MCP/GetNodeTool/</loc>
-         <lastmod>2026-12-05</lastmod>
+         <lastmod>2026-12-06</lastmod>
     </url>
     <url>
          <loc>https://madbomber.github.io/htm/api/yard/HTM/MCP/GetRobotTool/</loc>
-         <lastmod>2026-12-05</lastmod>
+         <lastmod>2026-12-06</lastmod>
     </url>
     <url>
          <loc>https://madbomber.github.io/htm/api/yard/HTM/MCP/GetWorkingMemoryTool/</loc>
-         <lastmod>2026-12-05</lastmod>
+         <lastmod>2026-12-06</lastmod>
     </url>
     <url>
          <loc>https://madbomber.github.io/htm/api/yard/HTM/MCP/GroupRecallTool/</loc>
-         <lastmod>2026-12-05</lastmod>
+         <lastmod>2026-12-06</lastmod>
     </url>
     <url>
          <loc>https://madbomber.github.io/htm/api/yard/HTM/MCP/GroupRememberTool/</loc>
-         <lastmod>2026-12-05</lastmod>
+         <lastmod>2026-12-06</lastmod>
     </url>
     <url>
          <loc>https://madbomber.github.io/htm/api/yard/HTM/MCP/GroupSession/</loc>
-         <lastmod>2026-12-05</lastmod>
+         <lastmod>2026-12-06</lastmod>
     </url>
     <url>
          <loc>https://madbomber.github.io/htm/api/yard/HTM/MCP/JoinGroupTool/</loc>
-         <lastmod>2026-12-05</lastmod>
+         <lastmod>2026-12-06</lastmod>
     </url>
     <url>
          <loc>https://madbomber.github.io/htm/api/yard/HTM/MCP/LeaveGroupTool/</loc>
-         <lastmod>2026-12-05</lastmod>
+         <lastmod>2026-12-06</lastmod>
     </url>
     <url>
          <loc>https://madbomber.github.io/htm/api/yard/HTM/MCP/ListDeletedTool/</loc>
-         <lastmod>2026-12-05</lastmod>
+         <lastmod>2026-12-06</lastmod>
     </url>
     <url>
          <loc>https://madbomber.github.io/htm/api/yard/HTM/MCP/ListFilesTool/</loc>
-         <lastmod>2026-12-05</lastmod>
+         <lastmod>2026-12-06</lastmod>
     </url>
     <url>
          <loc>https://madbomber.github.io/htm/api/yard/HTM/MCP/ListGroupsTool/</loc>
-         <lastmod>2026-12-05</lastmod>
+         <lastmod>2026-12-06</lastmod>
     </url>
     <url>
          <loc>https://madbomber.github.io/htm/api/yard/HTM/MCP/ListRobotsTool/</loc>
-         <lastmod>2026-12-05</lastmod>
+         <lastmod>2026-12-06</lastmod>
     </url>
     <url>
          <loc>https://madbomber.github.io/htm/api/yard/HTM/MCP/ListTagsTool/</loc>
-         <lastmod>2026-12-05</lastmod>
+         <lastmod>2026-12-06</lastmod>
     </url>
     <url>
          <loc>https://madbomber.github.io/htm/api/yard/HTM/MCP/LoadDirectoryTool/</loc>
-         <lastmod>2026-12-05</lastmod>
+         <lastmod>2026-12-06</lastmod>
     </url>
     <url>
          <loc>https://madbomber.github.io/htm/api/yard/HTM/MCP/LoadFileTool/</loc>
-         <lastmod>2026-12-05</lastmod>
+         <lastmod>2026-12-06</lastmod>
     </url>
     <url>
          <loc>https://madbomber.github.io/htm/api/yard/HTM/MCP/MemoryStatsResource/</loc>
-         <lastmod>2026-12-05</lastmod>
+         <lastmod>2026-12-06</lastmod>
+    </url>
+    <url>
+         <loc>https://madbomber.github.io/htm/api/yard/HTM/MCP/MergeEntitiesTool/</loc>
+         <lastmod>2026-12-06</lastmod>
     </url>
     <url>
          <loc>https://madbomber.github.io/htm/api/yard/HTM/MCP/PopularTagsTool/</loc>
-         <lastmod>2026-12-05</lastmod>
+         <lastmod>2026-12-06</lastmod>
     </url>
     <url>
          <loc>https://madbomber.github.io/htm/api/yard/HTM/MCP/PromoteRobotTool/</loc>
-         <lastmod>2026-12-05</lastmod>
+         <lastmod>2026-12-06</lastmod>
     </url>
     <url>
          <loc>https://madbomber.github.io/htm/api/yard/HTM/MCP/PurgeDeletedTool/</loc>
-         <lastmod>2026-12-05</lastmod>
+         <lastmod>2026-12-06</lastmod>
     </url>
     <url>
          <loc>https://madbomber.github.io/htm/api/yard/HTM/MCP/RecallTool/</loc>
-         <lastmod>2026-12-05</lastmod>
+         <lastmod>2026-12-06</lastmod>
     </url>
     <url>
          <loc>https://madbomber.github.io/htm/api/yard/HTM/MCP/RecentMemoriesResource/</loc>
-         <lastmod>2026-12-05</lastmod>
+         <lastmod>2026-12-06</lastmod>
+    </url>
+    <url>
+         <loc>https://madbomber.github.io/htm/api/yard/HTM/MCP/RelatedEntitiesTool/</loc>
+         <lastmod>2026-12-06</lastmod>
     </url>
     <url>
          <loc>https://madbomber.github.io/htm/api/yard/HTM/MCP/RelatedNodesTool/</loc>
-         <lastmod>2026-12-05</lastmod>
+         <lastmod>2026-12-06</lastmod>
     </url>
     <url>
          <loc>https://madbomber.github.io/htm/api/yard/HTM/MCP/RememberTool/</loc>
-         <lastmod>2026-12-05</lastmod>
+         <lastmod>2026-12-06</lastmod>
+    </url>
+    <url>
+         <loc>https://madbomber.github.io/htm/api/yard/HTM/MCP/RemoveEntityTool/</loc>
+         <lastmod>2026-12-06</lastmod>
     </url>
     <url>
          <loc>https://madbomber.github.io/htm/api/yard/HTM/MCP/RestoreTool/</loc>
-         <lastmod>2026-12-05</lastmod>
+         <lastmod>2026-12-06</lastmod>
     </url>
     <url>
          <loc>https://madbomber.github.io/htm/api/yard/HTM/MCP/RobotGroupsResource/</loc>
-         <lastmod>2026-12-05</lastmod>
+         <lastmod>2026-12-06</lastmod>
     </url>
     <url>
          <loc>https://madbomber.github.io/htm/api/yard/HTM/MCP/RobotTeamsStatusTool/</loc>
-         <lastmod>2026-12-05</lastmod>
+         <lastmod>2026-12-06</lastmod>
     </url>
     <url>
          <loc>https://madbomber.github.io/htm/api/yard/HTM/MCP/RunRobotTeamsTool/</loc>
-         <lastmod>2026-12-05</lastmod>
+         <lastmod>2026-12-06</lastmod>
     </url>
     <url>
          <loc>https://madbomber.github.io/htm/api/yard/HTM/MCP/SearchByTagsTool/</loc>
-         <lastmod>2026-12-05</lastmod>
+         <lastmod>2026-12-06</lastmod>
     </url>
     <url>
          <loc>https://madbomber.github.io/htm/api/yard/HTM/MCP/SearchTagsTool/</loc>
-         <lastmod>2026-12-05</lastmod>
+         <lastmod>2026-12-06</lastmod>
     </url>
     <url>
          <loc>https://madbomber.github.io/htm/api/yard/HTM/MCP/Server/</loc>
-         <lastmod>2026-12-05</lastmod>
+         <lastmod>2026-12-06</lastmod>
     </url>
     <url>
          <loc>https://madbomber.github.io/htm/api/yard/HTM/MCP/Session/</loc>
-         <lastmod>2026-12-05</lastmod>
+         <lastmod>2026-12-06</lastmod>
     </url>
     <url>
          <loc>https://madbomber.github.io/htm/api/yard/HTM/MCP/SetRobotTool/</loc>
-         <lastmod>2026-12-05</lastmod>
+         <lastmod>2026-12-06</lastmod>
     </url>
     <url>
          <loc>https://madbomber.github.io/htm/api/yard/HTM/MCP/ShutdownGroupTool/</loc>
-         <lastmod>2026-12-05</lastmod>
+         <lastmod>2026-12-06</lastmod>
     </url>
     <url>
          <loc>https://madbomber.github.io/htm/api/yard/HTM/MCP/StartupPromptResource/</loc>
-         <lastmod>2026-12-05</lastmod>
+         <lastmod>2026-12-06</lastmod>
     </url>
     <url>
          <loc>https://madbomber.github.io/htm/api/yard/HTM/MCP/StatsTool/</loc>
-         <lastmod>2026-12-05</lastmod>
+         <lastmod>2026-12-06</lastmod>
     </url>
     <url>
          <loc>https://madbomber.github.io/htm/api/yard/HTM/MCP/SyncFilesTool/</loc>
-         <lastmod>2026-12-05</lastmod>
+         <lastmod>2026-12-06</lastmod>
     </url>
     <url>
          <loc>https://madbomber.github.io/htm/api/yard/HTM/MCP/SyncGroupTool/</loc>
-         <lastmod>2026-12-05</lastmod>
+         <lastmod>2026-12-06</lastmod>
     </url>
     <url>
          <loc>https://madbomber.github.io/htm/api/yard/HTM/MCP/TagHierarchyResource/</loc>
-         <lastmod>2026-12-05</lastmod>
+         <lastmod>2026-12-06</lastmod>
     </url>
     <url>
          <loc>https://madbomber.github.io/htm/api/yard/HTM/MCP/TagNodeTool/</loc>
-         <lastmod>2026-12-05</lastmod>
+         <lastmod>2026-12-06</lastmod>
     </url>
     <url>
          <loc>https://madbomber.github.io/htm/api/yard/HTM/MCP/TagTreeTool/</loc>
-         <lastmod>2026-12-05</lastmod>
+         <lastmod>2026-12-06</lastmod>
     </url>
     <url>
          <loc>https://madbomber.github.io/htm/api/yard/HTM/MCP/TeamNames/</loc>
-         <lastmod>2026-12-05</lastmod>
+         <lastmod>2026-12-06</lastmod>
     </url>
     <url>
          <loc>https://madbomber.github.io/htm/api/yard/HTM/MCP/TimelineTool/</loc>
-         <lastmod>2026-12-05</lastmod>
+         <lastmod>2026-12-06</lastmod>
     </url>
     <url>
          <loc>https://madbomber.github.io/htm/api/yard/HTM/MCP/Tool/</loc>
-         <lastmod>2026-12-05</lastmod>
+         <lastmod>2026-12-06</lastmod>
     </url>
     <url>
          <loc>https://madbomber.github.io/htm/api/yard/HTM/MCP/ToolSupport/</loc>
-         <lastmod>2026-12-05</lastmod>
+         <lastmod>2026-12-06</lastmod>
     </url>
     <url>
          <loc>https://madbomber.github.io/htm/api/yard/HTM/MCP/TopicRelationshipsTool/</loc>
-         <lastmod>2026-12-05</lastmod>
+         <lastmod>2026-12-06</lastmod>
     </url>
     <url>
          <loc>https://madbomber.github.io/htm/api/yard/HTM/MCP/TransferWorkingMemoryTool/</loc>
-         <lastmod>2026-12-05</lastmod>
+         <lastmod>2026-12-06</lastmod>
     </url>
     <url>
          <loc>https://madbomber.github.io/htm/api/yard/HTM/MCP/UnloadFileTool/</loc>
-         <lastmod>2026-12-05</lastmod>
+         <lastmod>2026-12-06</lastmod>
+    </url>
+    <url>
+         <loc>https://madbomber.github.io/htm/api/yard/HTM/MCP/UnmergeEntityTool/</loc>
+         <lastmod>2026-12-06</lastmod>
     </url>
     <url>
          <loc>https://madbomber.github.io/htm/api/yard/HTM/MCP/UntagNodeTool/</loc>
-         <lastmod>2026-12-05</lastmod>
+         <lastmod>2026-12-06</lastmod>
+    </url>
+    <url>
+         <loc>https://madbomber.github.io/htm/api/yard/HTM/Models/Entity/</loc>
+         <lastmod>2026-12-06</lastmod>
+    </url>
+    <url>
+         <loc>https://madbomber.github.io/htm/api/yard/HTM/Models/EntityAlias/</loc>
+         <lastmod>2026-12-06</lastmod>
     </url>
     <url>
          <loc>https://madbomber.github.io/htm/api/yard/HTM/Models/FileSource/</loc>
-         <lastmod>2026-12-05</lastmod>
+         <lastmod>2026-12-06</lastmod>
     </url>
     <url>
          <loc>https://madbomber.github.io/htm/api/yard/HTM/Models/Node/</loc>
-         <lastmod>2026-12-05</lastmod>
+         <lastmod>2026-12-06</lastmod>
+    </url>
+    <url>
+         <loc>https://madbomber.github.io/htm/api/yard/HTM/Models/NodeEntity/</loc>
+         <lastmod>2026-12-06</lastmod>
     </url>
     <url>
          <loc>https://madbomber.github.io/htm/api/yard/HTM/Models/NodeLink/</loc>
-         <lastmod>2026-12-05</lastmod>
+         <lastmod>2026-12-06</lastmod>
     </url>
     <url>
          <loc>https://madbomber.github.io/htm/api/yard/HTM/Models/NodeRelationship/</loc>
-         <lastmod>2026-12-05</lastmod>
+         <lastmod>2026-12-06</lastmod>
     </url>
     <url>
          <loc>https://madbomber.github.io/htm/api/yard/HTM/Models/NodeTag/</loc>
-         <lastmod>2026-12-05</lastmod>
+         <lastmod>2026-12-06</lastmod>
     </url>
     <url>
          <loc>https://madbomber.github.io/htm/api/yard/HTM/Models/Robot/</loc>
-         <lastmod>2026-12-05</lastmod>
+         <lastmod>2026-12-06</lastmod>
     </url>
     <url>
          <loc>https://madbomber.github.io/htm/api/yard/HTM/Models/RobotNode/</loc>
-         <lastmod>2026-12-05</lastmod>
+         <lastmod>2026-12-06</lastmod>
     </url>
     <url>
          <loc>https://madbomber.github.io/htm/api/yard/HTM/Models/Tag/</loc>
-         <lastmod>2026-12-05</lastmod>
+         <lastmod>2026-12-06</lastmod>
+    </url>
+    <url>
+         <loc>https://madbomber.github.io/htm/api/yard/HTM/Models/Entity/Families/</loc>
+         <lastmod>2026-12-06</lastmod>
+    </url>
+    <url>
+         <loc>https://madbomber.github.io/htm/api/yard/HTM/Models/Entity/Mentions/</loc>
+         <lastmod>2026-12-06</lastmod>
+    </url>
+    <url>
+         <loc>https://madbomber.github.io/htm/api/yard/HTM/Models/Entity/Merging/</loc>
+         <lastmod>2026-12-06</lastmod>
+    </url>
+    <url>
+         <loc>https://madbomber.github.io/htm/api/yard/HTM/Models/Entity/Scopes/</loc>
+         <lastmod>2026-12-06</lastmod>
+    </url>
+    <url>
+         <loc>https://madbomber.github.io/htm/api/yard/HTM/Models/Entity/SoftDeletion/</loc>
+         <lastmod>2026-12-06</lastmod>
     </url>
     <url>
          <loc>https://madbomber.github.io/htm/api/yard/HTM/Models/Node/Scopes/</loc>
-         <lastmod>2026-12-05</lastmod>
+         <lastmod>2026-12-06</lastmod>
     </url>
     <url>
          <loc>https://madbomber.github.io/htm/api/yard/HTM/Models/Node/SoftDeletion/</loc>
-         <lastmod>2026-12-05</lastmod>
+         <lastmod>2026-12-06</lastmod>
     </url>
     <url>
          <loc>https://madbomber.github.io/htm/api/yard/HTM/Models/Node/VectorSimilarity/</loc>
-         <lastmod>2026-12-05</lastmod>
+         <lastmod>2026-12-06</lastmod>
     </url>
     <url>
          <loc>https://madbomber.github.io/htm/api/yard/HTM/Models/Tag/Scopes/</loc>
-         <lastmod>2026-12-05</lastmod>
+         <lastmod>2026-12-06</lastmod>
     </url>
     <url>
          <loc>https://madbomber.github.io/htm/api/yard/HTM/QueryCache/KeyNormalizer/</loc>
-         <lastmod>2026-12-05</lastmod>
+         <lastmod>2026-12-06</lastmod>
     </url>
     <url>
          <loc>https://madbomber.github.io/htm/api/yard/HTM/QueryCache/NullStore/</loc>
-         <lastmod>2026-12-05</lastmod>
+         <lastmod>2026-12-06</lastmod>
     </url>
     <url>
          <loc>https://madbomber.github.io/htm/api/yard/HTM/QueryCache/Store/</loc>
-         <lastmod>2026-12-05</lastmod>
+         <lastmod>2026-12-06</lastmod>
     </url>
     <url>
          <loc>https://madbomber.github.io/htm/api/yard/HTM/RobotGroup/CacheSync/</loc>
-         <lastmod>2026-12-05</lastmod>
+         <lastmod>2026-12-06</lastmod>
     </url>
     <url>
          <loc>https://madbomber.github.io/htm/api/yard/HTM/RobotGroup/Membership/</loc>
-         <lastmod>2026-12-05</lastmod>
+         <lastmod>2026-12-06</lastmod>
     </url>
     <url>
          <loc>https://madbomber.github.io/htm/api/yard/HTM/RobotGroup/TransferOptions/</loc>
-         <lastmod>2026-12-05</lastmod>
+         <lastmod>2026-12-06</lastmod>
     </url>
     <url>
          <loc>https://madbomber.github.io/htm/api/yard/HTM/RobotGroup/WorkingMemoryLedger/</loc>
-         <lastmod>2026-12-05</lastmod>
+         <lastmod>2026-12-06</lastmod>
     </url>
     <url>
          <loc>https://madbomber.github.io/htm/api/yard/HTM/Robots/Actions/</loc>
-         <lastmod>2026-12-05</lastmod>
+         <lastmod>2026-12-06</lastmod>
+    </url>
+    <url>
+         <loc>https://madbomber.github.io/htm/api/yard/HTM/Robots/EntityAgreement/</loc>
+         <lastmod>2026-12-06</lastmod>
+    </url>
+    <url>
+         <loc>https://madbomber.github.io/htm/api/yard/HTM/Robots/EntityBrief/</loc>
+         <lastmod>2026-12-06</lastmod>
+    </url>
+    <url>
+         <loc>https://madbomber.github.io/htm/api/yard/HTM/Robots/EntityNames/</loc>
+         <lastmod>2026-12-06</lastmod>
     </url>
     <url>
          <loc>https://madbomber.github.io/htm/api/yard/HTM/Robots/Neighbors/</loc>
-         <lastmod>2026-12-05</lastmod>
+         <lastmod>2026-12-06</lastmod>
     </url>
     <url>
          <loc>https://madbomber.github.io/htm/api/yard/HTM/Robots/NodeBrief/</loc>
-         <lastmod>2026-12-05</lastmod>
+         <lastmod>2026-12-06</lastmod>
+    </url>
+    <url>
+         <loc>https://madbomber.github.io/htm/api/yard/HTM/Robots/NodeReviews/</loc>
+         <lastmod>2026-12-06</lastmod>
     </url>
     <url>
          <loc>https://madbomber.github.io/htm/api/yard/HTM/Robots/Supervisor/</loc>
-         <lastmod>2026-12-05</lastmod>
+         <lastmod>2026-12-06</lastmod>
     </url>
     <url>
          <loc>https://madbomber.github.io/htm/api/yard/HTM/Robots/Team/</loc>
-         <lastmod>2026-12-05</lastmod>
+         <lastmod>2026-12-06</lastmod>
     </url>
     <url>
          <loc>https://madbomber.github.io/htm/api/yard/HTM/Robots/Teams/</loc>
-         <lastmod>2026-12-05</lastmod>
+         <lastmod>2026-12-06</lastmod>
     </url>
     <url>
          <loc>https://madbomber.github.io/htm/api/yard/HTM/Robots/Tools/</loc>
-         <lastmod>2026-12-05</lastmod>
+         <lastmod>2026-12-06</lastmod>
+    </url>
+    <url>
+         <loc>https://madbomber.github.io/htm/api/yard/HTM/Robots/Actions/EntityPair/</loc>
+         <lastmod>2026-12-06</lastmod>
     </url>
     <url>
          <loc>https://madbomber.github.io/htm/api/yard/HTM/Robots/Actions/TagMove/</loc>
-         <lastmod>2026-12-05</lastmod>
+         <lastmod>2026-12-06</lastmod>
+    </url>
+    <url>
+         <loc>https://madbomber.github.io/htm/api/yard/HTM/Robots/EntityAgreement/Pair/</loc>
+         <lastmod>2026-12-06</lastmod>
+    </url>
+    <url>
+         <loc>https://madbomber.github.io/htm/api/yard/HTM/Robots/EntityNames/Pair/</loc>
+         <lastmod>2026-12-06</lastmod>
+    </url>
+    <url>
+         <loc>https://madbomber.github.io/htm/api/yard/HTM/Robots/EntityNames/Spelling/</loc>
+         <lastmod>2026-12-06</lastmod>
     </url>
     <url>
          <loc>https://madbomber.github.io/htm/api/yard/HTM/Robots/Supervisor/Idler/</loc>
-         <lastmod>2026-12-05</lastmod>
+         <lastmod>2026-12-06</lastmod>
     </url>
     <url>
          <loc>https://madbomber.github.io/htm/api/yard/HTM/Robots/Supervisor/Roster/</loc>
-         <lastmod>2026-12-05</lastmod>
+         <lastmod>2026-12-06</lastmod>
     </url>
     <url>
          <loc>https://madbomber.github.io/htm/api/yard/HTM/Robots/Teams/Archivist/</loc>
-         <lastmod>2026-12-05</lastmod>
+         <lastmod>2026-12-06</lastmod>
     </url>
     <url>
          <loc>https://madbomber.github.io/htm/api/yard/HTM/Robots/Teams/Consolidator/</loc>
-         <lastmod>2026-12-05</lastmod>
+         <lastmod>2026-12-06</lastmod>
     </url>
     <url>
          <loc>https://madbomber.github.io/htm/api/yard/HTM/Robots/Teams/ContradictionDetector/</loc>
-         <lastmod>2026-12-05</lastmod>
+         <lastmod>2026-12-06</lastmod>
+    </url>
+    <url>
+         <loc>https://madbomber.github.io/htm/api/yard/HTM/Robots/Teams/EntityCurator/</loc>
+         <lastmod>2026-12-06</lastmod>
     </url>
     <url>
          <loc>https://madbomber.github.io/htm/api/yard/HTM/Robots/Teams/TagCurator/</loc>
-         <lastmod>2026-12-05</lastmod>
+         <lastmod>2026-12-06</lastmod>
+    </url>
+    <url>
+         <loc>https://madbomber.github.io/htm/api/yard/HTM/Robots/Tools/AliasEntity/</loc>
+         <lastmod>2026-12-06</lastmod>
     </url>
     <url>
          <loc>https://madbomber.github.io/htm/api/yard/HTM/Robots/Tools/ArchiveNodes/</loc>
-         <lastmod>2026-12-05</lastmod>
+         <lastmod>2026-12-06</lastmod>
     </url>
     <url>
          <loc>https://madbomber.github.io/htm/api/yard/HTM/Robots/Tools/Base/</loc>
-         <lastmod>2026-12-05</lastmod>
+         <lastmod>2026-12-06</lastmod>
+    </url>
+    <url>
+         <loc>https://madbomber.github.io/htm/api/yard/HTM/Robots/Tools/KeepEntitiesSeparate/</loc>
+         <lastmod>2026-12-06</lastmod>
+    </url>
+    <url>
+         <loc>https://madbomber.github.io/htm/api/yard/HTM/Robots/Tools/MergeEntities/</loc>
+         <lastmod>2026-12-06</lastmod>
     </url>
     <url>
          <loc>https://madbomber.github.io/htm/api/yard/HTM/Robots/Tools/MergeNodes/</loc>
-         <lastmod>2026-12-05</lastmod>
+         <lastmod>2026-12-06</lastmod>
     </url>
     <url>
          <loc>https://madbomber.github.io/htm/api/yard/HTM/Robots/Tools/MergeTags/</loc>
-         <lastmod>2026-12-05</lastmod>
+         <lastmod>2026-12-06</lastmod>
     </url>
     <url>
          <loc>https://madbomber.github.io/htm/api/yard/HTM/Robots/Tools/Pass/</loc>
-         <lastmod>2026-12-05</lastmod>
+         <lastmod>2026-12-06</lastmod>
     </url>
     <url>
          <loc>https://madbomber.github.io/htm/api/yard/HTM/Robots/Tools/RecordConflict/</loc>
-         <lastmod>2026-12-05</lastmod>
+         <lastmod>2026-12-06</lastmod>
     </url>
     <url>
          <loc>https://madbomber.github.io/htm/api/yard/HTM/Robots/Tools/SupersedeNode/</loc>
-         <lastmod>2026-12-05</lastmod>
+         <lastmod>2026-12-06</lastmod>
     </url>
     <url>
          <loc>https://madbomber.github.io/htm/api/yard/HTM/Sinatra/Helpers/</loc>
-         <lastmod>2026-12-05</lastmod>
+         <lastmod>2026-12-06</lastmod>
     </url>
     <url>
          <loc>https://madbomber.github.io/htm/api/yard/HTM/Sinatra/Middleware/</loc>
-         <lastmod>2026-12-05</lastmod>
+         <lastmod>2026-12-06</lastmod>
     </url>
     <url>
          <loc>https://madbomber.github.io/htm/api/yard/HTM/SqlBuilder/Sparsevec/</loc>
-         <lastmod>2026-12-05</lastmod>
+         <lastmod>2026-12-06</lastmod>
     </url>
     <url>
          <loc>https://madbomber.github.io/htm/api/yard/HTM/TagTree/Branch/</loc>
-         <lastmod>2026-12-05</lastmod>
+         <lastmod>2026-12-06</lastmod>
     </url>
     <url>
          <loc>https://madbomber.github.io/htm/api/yard/HTM/TagTree/SvgRenderer/</loc>
-         <lastmod>2026-12-05</lastmod>
+         <lastmod>2026-12-06</lastmod>
     </url>
     <url>
          <loc>https://madbomber.github.io/htm/api/yard/HTM/TagTree/SvgRenderer/Layout/</loc>
-         <lastmod>2026-12-05</lastmod>
+         <lastmod>2026-12-06</lastmod>
     </url>
     <url>
          <loc>https://madbomber.github.io/htm/api/yard/HTM/Telemetry/NullInstrument/</loc>
-         <lastmod>2026-12-05</lastmod>
+         <lastmod>2026-12-06</lastmod>
     </url>
     <url>
          <loc>https://madbomber.github.io/htm/api/yard/HTM/Telemetry/NullMeter/</loc>
-         <lastmod>2026-12-05</lastmod>
+         <lastmod>2026-12-06</lastmod>
     </url>
     <url>
          <loc>https://madbomber.github.io/htm/api/yard/HTM/Timeframe/Result/</loc>
-         <lastmod>2026-12-05</lastmod>
+         <lastmod>2026-12-06</lastmod>
     </url>
     <url>
          <loc>https://madbomber.github.io/htm/api/yard/HTM/TimeframeExtractor/Patterns/</loc>
-         <lastmod>2026-12-05</lastmod>
+         <lastmod>2026-12-06</lastmod>
     </url>
     <url>
          <loc>https://madbomber.github.io/htm/api/yard/HTM/TimeframeExtractor/Result/</loc>
-         <lastmod>2026-12-05</lastmod>
+         <lastmod>2026-12-06</lastmod>
+    </url>
+    <url>
+         <loc>https://madbomber.github.io/htm/api/yard/HTM/TimeframeExtractor/UnitSpan/</loc>
+         <lastmod>2026-12-06</lastmod>
+    </url>
+    <url>
+         <loc>https://madbomber.github.io/htm/api/yard/HTM/TimeframeExtractor/Weekend/</loc>
+         <lastmod>2026-12-06</lastmod>
     </url>
     <url>
          <loc>https://madbomber.github.io/htm/api/yard/HTM/Workflows/RememberWorkflow/</loc>
-         <lastmod>2026-12-05</lastmod>
+         <lastmod>2026-12-06</lastmod>
     </url>
     <url>
          <loc>https://madbomber.github.io/htm/api/yard/HTM/Workflows/RememberWorkflow/NodeState/</loc>
-         <lastmod>2026-12-05</lastmod>
+         <lastmod>2026-12-06</lastmod>
     </url>
     <url>
          <loc>https://madbomber.github.io/htm/api/yard/HTM/WorkingMemory/Entry/</loc>
-         <lastmod>2026-12-05</lastmod>
+         <lastmod>2026-12-06</lastmod>
     </url>
     <url>
          <loc>https://madbomber.github.io/htm/api/yard/HTM/WorkingMemory/Store/</loc>
-         <lastmod>2026-12-05</lastmod>
+         <lastmod>2026-12-06</lastmod>
     </url>
     <url>
          <loc>https://madbomber.github.io/htm/api/yard/HTM/WorkingMemoryChannel/Subscribers/</loc>
-         <lastmod>2026-12-05</lastmod>
+         <lastmod>2026-12-06</lastmod>
     </url>
     <url>
          <loc>https://madbomber.github.io/htm/api/yard/Sinatra/Base/</loc>
-         <lastmod>2026-12-05</lastmod>
+         <lastmod>2026-12-06</lastmod>
     </url>
     <url>
          <loc>https://madbomber.github.io/htm/architecture/</loc>
-         <lastmod>2026-12-05</lastmod>
+         <lastmod>2026-12-06</lastmod>
     </url>
     <url>
          <loc>https://madbomber.github.io/htm/architecture/overview/</loc>
-         <lastmod>2026-12-05</lastmod>
+         <lastmod>2026-12-06</lastmod>
     </url>
     <url>
          <loc>https://madbomber.github.io/htm/architecture/adrs/</loc>
-         <lastmod>2026-12-05</lastmod>
+         <lastmod>2026-12-06</lastmod>
     </url>
     <url>
          <loc>https://madbomber.github.io/htm/architecture/adrs/001-postgresql-timescaledb/</loc>
-         <lastmod>2026-12-05</lastmod>
+         <lastmod>2026-12-06</lastmod>
     </url>
     <url>
          <loc>https://madbomber.github.io/htm/architecture/adrs/002-two-tier-memory/</loc>
-         <lastmod>2026-12-05</lastmod>
+         <lastmod>2026-12-06</lastmod>
     </url>
     <url>
          <loc>https://madbomber.github.io/htm/architecture/adrs/003-ollama-embeddings/</loc>
-         <lastmod>2026-12-05</lastmod>
+         <lastmod>2026-12-06</lastmod>
     </url>
     <url>
          <loc>https://madbomber.github.io/htm/architecture/adrs/004-hive-mind/</loc>
-         <lastmod>2026-12-05</lastmod>
+         <lastmod>2026-12-06</lastmod>
     </url>
     <url>
          <loc>https://madbomber.github.io/htm/architecture/adrs/005-rag-retrieval/</loc>
-         <lastmod>2026-12-05</lastmod>
+         <lastmod>2026-12-06</lastmod>
     </url>
     <url>
          <loc>https://madbomber.github.io/htm/architecture/adrs/006-context-assembly/</loc>
-         <lastmod>2026-12-05</lastmod>
+         <lastmod>2026-12-06</lastmod>
     </url>
     <url>
          <loc>https://madbomber.github.io/htm/architecture/adrs/007-eviction-strategy/</loc>
-         <lastmod>2026-12-05</lastmod>
+         <lastmod>2026-12-06</lastmod>
     </url>
     <url>
          <loc>https://madbomber.github.io/htm/architecture/adrs/008-robot-identification/</loc>
-         <lastmod>2026-12-05</lastmod>
+         <lastmod>2026-12-06</lastmod>
     </url>
     <url>
          <loc>https://madbomber.github.io/htm/architecture/adrs/009-never-forget/</loc>
-         <lastmod>2026-12-05</lastmod>
+         <lastmod>2026-12-06</lastmod>
     </url>
     <url>
          <loc>https://madbomber.github.io/htm/architecture/adrs/010-redis-working-memory-rejected/</loc>
-         <lastmod>2026-12-05</lastmod>
+         <lastmod>2026-12-06</lastmod>
     </url>
     <url>
          <loc>https://madbomber.github.io/htm/architecture/adrs/011-pgai-integration/</loc>
-         <lastmod>2026-12-05</lastmod>
+         <lastmod>2026-12-06</lastmod>
     </url>
     <url>
          <loc>https://madbomber.github.io/htm/database/</loc>
-         <lastmod>2026-12-05</lastmod>
+         <lastmod>2026-12-06</lastmod>
     </url>
     <url>
          <loc>https://madbomber.github.io/htm/database/INDEX/</loc>
-         <lastmod>2026-12-05</lastmod>
+         <lastmod>2026-12-06</lastmod>
+    </url>
+    <url>
+         <loc>https://madbomber.github.io/htm/database/entities/</loc>
+         <lastmod>2026-12-06</lastmod>
+    </url>
+    <url>
+         <loc>https://madbomber.github.io/htm/database/entity_aliases/</loc>
+         <lastmod>2026-12-06</lastmod>
     </url>
     <url>
          <loc>https://madbomber.github.io/htm/database/file_sources/</loc>
-         <lastmod>2026-12-05</lastmod>
+         <lastmod>2026-12-06</lastmod>
     </url>
     <url>
          <loc>https://madbomber.github.io/htm/database/naming-convention/</loc>
-         <lastmod>2026-12-05</lastmod>
+         <lastmod>2026-12-06</lastmod>
+    </url>
+    <url>
+         <loc>https://madbomber.github.io/htm/database/node_entities/</loc>
+         <lastmod>2026-12-06</lastmod>
     </url>
     <url>
          <loc>https://madbomber.github.io/htm/database/node_links/</loc>
-         <lastmod>2026-12-05</lastmod>
+         <lastmod>2026-12-06</lastmod>
     </url>
     <url>
          <loc>https://madbomber.github.io/htm/database/node_relationships/</loc>
-         <lastmod>2026-12-05</lastmod>
+         <lastmod>2026-12-06</lastmod>
     </url>
     <url>
          <loc>https://madbomber.github.io/htm/database/node_tags/</loc>
-         <lastmod>2026-12-05</lastmod>
+         <lastmod>2026-12-06</lastmod>
     </url>
     <url>
          <loc>https://madbomber.github.io/htm/database/nodes/</loc>
-         <lastmod>2026-12-05</lastmod>
+         <lastmod>2026-12-06</lastmod>
     </url>
     <url>
          <loc>https://madbomber.github.io/htm/database/robot_nodes/</loc>
-         <lastmod>2026-12-05</lastmod>
+         <lastmod>2026-12-06</lastmod>
     </url>
     <url>
          <loc>https://madbomber.github.io/htm/database/robots/</loc>
-         <lastmod>2026-12-05</lastmod>
+         <lastmod>2026-12-06</lastmod>
     </url>
     <url>
          <loc>https://madbomber.github.io/htm/database/schema_migrations/</loc>
-         <lastmod>2026-12-05</lastmod>
+         <lastmod>2026-12-06</lastmod>
     </url>
     <url>
          <loc>https://madbomber.github.io/htm/database/tags/</loc>
-         <lastmod>2026-12-05</lastmod>
+         <lastmod>2026-12-06</lastmod>
     </url>
     <url>
          <loc>https://madbomber.github.io/htm/development/</loc>
-         <lastmod>2026-12-05</lastmod>
+         <lastmod>2026-12-06</lastmod>
     </url>
     <url>
          <loc>https://madbomber.github.io/htm/development/asgard-tasks/</loc>
-         <lastmod>2026-12-05</lastmod>
+         <lastmod>2026-12-06</lastmod>
     </url>
     <url>
          <loc>https://madbomber.github.io/htm/development/contributing/</loc>
-         <lastmod>2026-12-05</lastmod>
+         <lastmod>2026-12-06</lastmod>
     </url>
     <url>
          <loc>https://madbomber.github.io/htm/development/schema/</loc>
-         <lastmod>2026-12-05</lastmod>
+         <lastmod>2026-12-06</lastmod>
     </url>
     <url>
          <loc>https://madbomber.github.io/htm/development/setup/</loc>
-         <lastmod>2026-12-05</lastmod>
+         <lastmod>2026-12-06</lastmod>
     </url>
     <url>
          <loc>https://madbomber.github.io/htm/development/testing/</loc>
-         <lastmod>2026-12-05</lastmod>
+         <lastmod>2026-12-06</lastmod>
     </url>
     <url>
          <loc>https://madbomber.github.io/htm/examples/</loc>
-         <lastmod>2026-12-05</lastmod>
+         <lastmod>2026-12-06</lastmod>
     </url>
     <url>
          <loc>https://madbomber.github.io/htm/examples/basic-usage/</loc>
-         <lastmod>2026-12-05</lastmod>
+         <lastmod>2026-12-06</lastmod>
     </url>
     <url>
          <loc>https://madbomber.github.io/htm/examples/config-files/</loc>
-         <lastmod>2026-12-05</lastmod>
+         <lastmod>2026-12-06</lastmod>
+    </url>
+    <url>
+         <loc>https://madbomber.github.io/htm/examples/entities/</loc>
+         <lastmod>2026-12-06</lastmod>
     </url>
     <url>
          <loc>https://madbomber.github.io/htm/examples/file-loading/</loc>
-         <lastmod>2026-12-05</lastmod>
+         <lastmod>2026-12-06</lastmod>
     </url>
     <url>
          <loc>https://madbomber.github.io/htm/examples/llm-configuration/</loc>
-         <lastmod>2026-12-05</lastmod>
+         <lastmod>2026-12-06</lastmod>
     </url>
     <url>
          <loc>https://madbomber.github.io/htm/examples/mcp-client/</loc>
-         <lastmod>2026-12-05</lastmod>
+         <lastmod>2026-12-06</lastmod>
     </url>
     <url>
          <loc>https://madbomber.github.io/htm/examples/rails-integration/</loc>
-         <lastmod>2026-12-05</lastmod>
+         <lastmod>2026-12-06</lastmod>
     </url>
     <url>
          <loc>https://madbomber.github.io/htm/examples/robot-groups/</loc>
-         <lastmod>2026-12-05</lastmod>
+         <lastmod>2026-12-06</lastmod>
     </url>
     <url>
          <loc>https://madbomber.github.io/htm/examples/sinatra-integration/</loc>
-         <lastmod>2026-12-05</lastmod>
+         <lastmod>2026-12-06</lastmod>
     </url>
     <url>
          <loc>https://madbomber.github.io/htm/examples/standalone-app/</loc>
-         <lastmod>2026-12-05</lastmod>
+         <lastmod>2026-12-06</lastmod>
     </url>
     <url>
          <loc>https://madbomber.github.io/htm/examples/telemetry/</loc>
-         <lastmod>2026-12-05</lastmod>
+         <lastmod>2026-12-06</lastmod>
     </url>
     <url>
          <loc>https://madbomber.github.io/htm/examples/timeframes/</loc>
-         <lastmod>2026-12-05</lastmod>
+         <lastmod>2026-12-06</lastmod>
     </url>
     <url>
          <loc>https://madbomber.github.io/htm/getting-started/</loc>
-         <lastmod>2026-12-05</lastmod>
+         <lastmod>2026-12-06</lastmod>
     </url>
     <url>
          <loc>https://madbomber.github.io/htm/getting-started/installation/</loc>
-         <lastmod>2026-12-05</lastmod>
+         <lastmod>2026-12-06</lastmod>
     </url>
     <url>
          <loc>https://madbomber.github.io/htm/getting-started/quick-start/</loc>
-         <lastmod>2026-12-05</lastmod>
+         <lastmod>2026-12-06</lastmod>
     </url>
     <url>
          <loc>https://madbomber.github.io/htm/guides/</loc>
-         <lastmod>2026-12-05</lastmod>
+         <lastmod>2026-12-06</lastmod>
     </url>
     <url>
          <loc>https://madbomber.github.io/htm/guides/adding-memories/</loc>
-         <lastmod>2026-12-05</lastmod>
+         <lastmod>2026-12-06</lastmod>
     </url>
     <url>
          <loc>https://madbomber.github.io/htm/guides/cli/</loc>
-         <lastmod>2026-12-05</lastmod>
+         <lastmod>2026-12-06</lastmod>
     </url>
     <url>
          <loc>https://madbomber.github.io/htm/guides/configuration/</loc>
-         <lastmod>2026-12-05</lastmod>
+         <lastmod>2026-12-06</lastmod>
     </url>
     <url>
          <loc>https://madbomber.github.io/htm/guides/context-assembly/</loc>
-         <lastmod>2026-12-05</lastmod>
+         <lastmod>2026-12-06</lastmod>
+    </url>
+    <url>
+         <loc>https://madbomber.github.io/htm/guides/entities/</loc>
+         <lastmod>2026-12-06</lastmod>
     </url>
     <url>
          <loc>https://madbomber.github.io/htm/guides/epistemic-status/</loc>
-         <lastmod>2026-12-05</lastmod>
+         <lastmod>2026-12-06</lastmod>
     </url>
     <url>
          <loc>https://madbomber.github.io/htm/guides/event-time/</loc>
-         <lastmod>2026-12-05</lastmod>
+         <lastmod>2026-12-06</lastmod>
     </url>
     <url>
          <loc>https://madbomber.github.io/htm/guides/file-loading/</loc>
-         <lastmod>2026-12-05</lastmod>
+         <lastmod>2026-12-06</lastmod>
     </url>
     <url>
          <loc>https://madbomber.github.io/htm/guides/getting-started/</loc>
-         <lastmod>2026-12-05</lastmod>
+         <lastmod>2026-12-06</lastmod>
     </url>
     <url>
          <loc>https://madbomber.github.io/htm/guides/long-term-memory/</loc>
-         <lastmod>2026-12-05</lastmod>
+         <lastmod>2026-12-06</lastmod>
     </url>
     <url>
          <loc>https://madbomber.github.io/htm/guides/mcp-server/</loc>
-         <lastmod>2026-12-05</lastmod>
+         <lastmod>2026-12-06</lastmod>
     </url>
     <url>
          <loc>https://madbomber.github.io/htm/guides/propositions/</loc>
-         <lastmod>2026-12-05</lastmod>
+         <lastmod>2026-12-06</lastmod>
     </url>
     <url>
          <loc>https://madbomber.github.io/htm/guides/recalling-memories/</loc>
-         <lastmod>2026-12-05</lastmod>
+         <lastmod>2026-12-06</lastmod>
     </url>
     <url>
          <loc>https://madbomber.github.io/htm/guides/robot-teams/</loc>
-         <lastmod>2026-12-05</lastmod>
+         <lastmod>2026-12-06</lastmod>
     </url>
     <url>
          <loc>https://madbomber.github.io/htm/guides/search-strategies/</loc>
-         <lastmod>2026-12-05</lastmod>
+         <lastmod>2026-12-06</lastmod>
     </url>
     <url>
          <loc>https://madbomber.github.io/htm/guides/tags/</loc>
-         <lastmod>2026-12-05</lastmod>
+         <lastmod>2026-12-06</lastmod>
     </url>
     <url>
          <loc>https://madbomber.github.io/htm/guides/telemetry/</loc>
-         <lastmod>2026-12-05</lastmod>
+         <lastmod>2026-12-06</lastmod>
     </url>
     <url>
          <loc>https://madbomber.github.io/htm/guides/timeline/</loc>
-         <lastmod>2026-12-05</lastmod>
+         <lastmod>2026-12-06</lastmod>
     </url>
     <url>
          <loc>https://madbomber.github.io/htm/guides/working-memory/</loc>
-         <lastmod>2026-12-05</lastmod>
+         <lastmod>2026-12-06</lastmod>
     </url>
     <url>
          <loc>https://madbomber.github.io/htm/robots/</loc>
-         <lastmod>2026-12-05</lastmod>
+         <lastmod>2026-12-06</lastmod>
     </url>
     <url>
          <loc>https://madbomber.github.io/htm/robots/hive-mind/</loc>
-         <lastmod>2026-12-05</lastmod>
+         <lastmod>2026-12-06</lastmod>
     </url>
     <url>
          <loc>https://madbomber.github.io/htm/robots/multi-robot/</loc>
-         <lastmod>2026-12-05</lastmod>
+         <lastmod>2026-12-06</lastmod>
     </url>
     <url>
          <loc>https://madbomber.github.io/htm/robots/robot-groups/</loc>
-         <lastmod>2026-12-05</lastmod>
+         <lastmod>2026-12-06</lastmod>
     </url>
     <url>
          <loc>https://madbomber.github.io/htm/robots/two-tier-memory/</loc>
-         <lastmod>2026-12-05</lastmod>
+         <lastmod>2026-12-06</lastmod>
     </url>
     <url>
          <loc>https://madbomber.github.io/htm/robots/why-robots/</loc>
-         <lastmod>2026-12-05</lastmod>
+         <lastmod>2026-12-06</lastmod>
     </url>
 </urlset>
