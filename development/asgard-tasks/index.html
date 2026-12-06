@@ -6147,10 +6147,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#shared-tasks-devloki" class="md-nav__link">
+  <a href="#shared-tasks-repo_devloki" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Shared tasks (../dev/.loki)
+        Shared tasks (../repo_dev.loki)
       
     </span>
   </a>
@@ -6990,10 +6990,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#shared-tasks-devloki" class="md-nav__link">
+  <a href="#shared-tasks-repo_devloki" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Shared tasks (../dev/.loki)
+        Shared tasks (../repo_dev.loki)
       
     </span>
   </a>
@@ -7074,7 +7074,7 @@
 
 <h1 id="htm-asgard-tasks-reference">HTM Asgard Tasks Reference<a class="headerlink" href="#htm-asgard-tasks-reference" title="Permanent link">&para;</a></h1>
 <p>Working on HTM itself uses <a href="https://github.com/MadBomber/asgard">asgard</a> tasks defined in <code>.loki</code> files at the repository root. There is no Rakefile. These tasks are for developing HTM only; they are not shipped in the gem.</p>
-<p>HTM's operational commands (<code>db</code>, <code>enrich</code>, <code>files</code>, <code>robots</code>, <code>tags</code>) are not asgard tasks. They are subcommands of the <code>htm</code> executable, defined in <code>lib/htm/cli/*.rb</code> with their logic in <code>HTM::Admin</code> (<code>lib/htm/admin/*.rb</code>). From a checkout, run them as <code>bundle exec bin/htm db setup</code>, <code>bundle exec bin/htm tags tree</code>, and so on. See the <a href="https://madbomber.github.io/htm-cli/">Command Line reference</a>.</p>
+<p>HTM's operational commands (<code>db</code>, <code>enrich</code>, <code>files</code>, <code>robots</code>, <code>tags</code>) are not asgard tasks. They are subcommands of the <code>htm</code> executable, which is the htm-cli gem, a development dependency here. From a checkout, run them as <code>bundle exec htm db setup</code>, <code>bundle exec htm tags tree</code>, and so on. See the <a href="https://madbomber.github.io/htm-cli/">Command Line reference</a>.</p>
 <table>
 <thead>
 <tr>
@@ -7101,7 +7101,7 @@
 </tr>
 </tbody>
 </table>
-<p>The repository's <code>.loki</code> imports every <code>*.loki</code> file at the repository root (<code>import "*.loki"</code>; the glob skips <code>.loki</code> itself), so adding a task file needs no change to <code>.loki</code>: create a new root <code>*.loki</code> file and it loads. A file that needs another's helpers imports it directly, as <code>examples.loki</code> does <code>test.loki</code>, because the glob loads them alphabetically. <code>.loki</code> also imports the shared development tasks from the sibling <a href="https://github.com/MadBomber/dev"><code>dev</code></a> repository (gem <code>build</code>/<code>install</code>/<code>release</code>, <code>quality</code> and its <code>*_check</code> gates, <code>rubocop_fix</code>, git helpers, and the MkDocs <code>doc</code> group) when that repository sits beside this one. <code>examples.loki</code> and <code>doc.loki</code> reach HTM through <code>HTM::CLI::Support</code>, from the <a href="https://github.com/MadBomber/htm-cli">htm-cli</a> gem, which provides the <code>htm_task</code> and <code>htm_admin</code> helpers. <code>htm_cli.loki</code> puts htm-cli on the load path for them (the sibling <code>../htm-cli</code> checkout when there is one, else the installed gem) instead of activating the gem, so a plain <code>asgard</code> works as well as <code>bundle exec asgard</code>.</p>
+<p>The repository's <code>.loki</code> imports every <code>*.loki</code> file at the repository root (<code>import "*.loki"</code>; the glob skips <code>.loki</code> itself), so adding a task file needs no change to <code>.loki</code>: create a new root <code>*.loki</code> file and it loads. A file that needs another's helpers imports it directly, as <code>examples.loki</code> does <code>test.loki</code>, because the glob loads them alphabetically. <code>.loki</code> also imports the shared development tasks (gem <code>build</code>/<code>install</code>/<code>release</code>, <code>quality</code> and its <code>*_check</code> gates, <code>rubocop_fix</code>, git helpers, and the MkDocs <code>doc</code> group) through <code>repo_dev.loki</code>, a file in the directory above this repository that every HTM repository (htm, htm-cli) imports with <code>import_up "repo_dev.loki"</code>. It in turn imports the task files of the <a href="https://github.com/MadBomber/dev"><code>dev</code></a> repository, found by walking up from there. <code>examples.loki</code> and <code>doc.loki</code> reach HTM through <code>HTM::CLI::Support</code>, from the <a href="https://github.com/MadBomber/htm-cli">htm-cli</a> gem, which provides the <code>htm_task</code> and <code>htm_admin</code> helpers. <code>htm_cli.loki</code> puts htm-cli on the load path for them (the sibling <code>../htm-cli</code> checkout when there is one, else the installed gem) instead of activating the gem, so a plain <code>asgard</code> works as well as <code>bundle exec asgard</code>.</p>
 <h2 id="quick-reference">Quick Reference<a class="headerlink" href="#quick-reference" title="Permanent link">&para;</a></h2>
 <div class="language-bash highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>asgard<span class="w"> </span><span class="nb">help</span><span class="w">                    </span><span class="c1"># every task</span>
 </span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>asgard<span class="w"> </span>tree<span class="w">                    </span><span class="c1"># every task, grouped</span>
@@ -7155,7 +7155,7 @@
 </span><span id="__span-2-3"><a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a>asgard<span class="w"> </span>test_dbs
 </span></code></pre></div>
 <p><code>test_check</code> runs one process per worker (<code>PARALLEL_TEST_PROCESSORS</code>, else the CPU count capped at 8). Worker 1 uses <code>htm_test</code>; worker N uses <code>htmN_test</code>, because <code>test/test_helper.rb</code> sets its service name to <code>htmN</code> so the <code>{service}_{environment}</code> naming rule holds. Before each run <code>test_check</code> creates a missing worker database and migrates one whose schema is behind <code>htm_test</code>'s; <code>test_dbs</code> does the same on demand.</p>
-<h2 id="shared-tasks-devloki">Shared tasks (<code>../dev/.loki</code>)<a class="headerlink" href="#shared-tasks-devloki" title="Permanent link">&para;</a></h2>
+<h2 id="shared-tasks-repo_devloki">Shared tasks (<code>../repo_dev.loki</code>)<a class="headerlink" href="#shared-tasks-repo_devloki" title="Permanent link">&para;</a></h2>
 <table>
 <thead>
 <tr>
