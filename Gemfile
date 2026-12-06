@@ -21,6 +21,8 @@ end
 group :development do
   gem "activerecord" # only for pgdd's schema inspection (asgard doc db)
   gem "aigcm"
+  gem "bundler-audit" # quality gate: known vulnerabilities in the bundle
+  gem "exhale"        # quality gate: code that repeats what is already there
   gem "flog"
   gem "irb"          # bin/console (a bundled gem, not a default one, as of Ruby 4.0)
   gem "pgdd"         # as-built database docs in docs/database/

@@ -199,6 +199,8 @@ class SearchLayerUnitsTest < Minitest::Test
   end
 
   def test_without_named_entities_the_query_has_no_entity_search
+    skip_without_database # the tag search's SQL comes from the Tag model, which loads on connecting
+
     assert_nil rrf_query.entity_candidates_cte
     assert_includes rrf_query.to_sql, 'ORDER BY rrf.rrf_score DESC, rrf.id DESC'
     refute_includes rrf_query(embedding_literal: "'e'", tag_literals: "'t'").to_sql, 'entity'
