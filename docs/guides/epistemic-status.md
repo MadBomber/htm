@@ -123,7 +123,7 @@ Recall results show the status after the date, with `from:` and `conflicts with:
 - `first_mention` takes `query`, `strategy`, `limit` and `timeframe`. Its answer has `entity`, which is null unless the query is the name of one known entity.
 - `get_node` returns `epistemic_status`, `confidence`, `evidence` and `conflicts`. Its links include `process` and `prior_status`.
 
-See the [MCP Server guide](mcp-server.md#confirm).
+See the [MCP Server guide](https://madbomber.github.io/htm-cli/mcp/server/#confirm).
 
 ## Migration
 

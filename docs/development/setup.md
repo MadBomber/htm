@@ -394,7 +394,7 @@ HTM Basic Usage Example
 
 ## Development Tools
 
-HTM's development tasks are [asgard](https://github.com/MadBomber/asgard) tasks in `.loki` files (`gem install asgard`). The repository's `.loki` imports the repo-only `test.loki`, `examples.loki` and `doc.loki`, and the shared tasks from the sibling `dev` repository. HTM's operational commands (`db`, `enrich`, `files`, `robots`, `tags`) are subcommands of the `htm` executable; from a checkout run them as `bundle exec bin/htm ...` (see the [Command Line reference](../guides/cli.md)):
+HTM's development tasks are [asgard](https://github.com/MadBomber/asgard) tasks in `.loki` files (`gem install asgard`). The repository's `.loki` imports the repo-only `test.loki`, `examples.loki` and `doc.loki`, and the shared tasks from the sibling `dev` repository. HTM's operational commands (`db`, `enrich`, `files`, `robots`, `tags`) are subcommands of the `htm` executable; from a checkout run them as `bundle exec bin/htm ...` (see the [Command Line reference](https://madbomber.github.io/htm-cli/)):
 
 ### Available Asgard Tasks
 

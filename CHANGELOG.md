@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Removed
+- **The `htm` command line and the MCP server moved to the htm-cli gem.** `HTM::CLI`, `HTM::MCP` and `HTM::Admin` (`lib/htm/cli`, `lib/htm/mcp`, `lib/htm/admin`), `bin/htm` and their tests are now in [htm-cli](https://github.com/madbomber/htm-cli); `gem install htm-cli` installs the `htm` command. The htm gem no longer depends on `thor`, `fast-mcp` or `ruby-progressbar`.
+  - With an older htm installed, the `htm` command keeps running that version until htm-cli replaces it: `gem install htm-cli --force`, then `gem cleanup htm`. `htm version` prints `htm-cli X (htm Y)` once it has.
+  - The repository's own tasks (`asgard test_dbs`, `asgard examples setup`, `asgard doc db`) take the command and `HTM::Admin` from htm-cli, a development dependency; `Gemfile.local` uses the sibling checkout `../htm-cli`.
+  - Their documentation moved too: `docs/guides/cli.md`, `docs/guides/mcp-server.md` and `docs/examples/mcp-client.md` are now the htm-cli site, and links to them point there.
+  - `HTM::Admin::YardDocs`, the logic behind `asgard doc yard`, stays here as `HTM::YardDocs` (`lib/htm/yard_docs.rb`).
+
+### Fixed
+- `HTM::Models::Tag.popular_tags` raised `PG::AmbiguousColumn` (its `GROUP BY id` matched both `tags` and `node_tags`).
+- The development console's commands (`recent_nodes`, `node_info`, `tag_tree`, `search`, `today` and others) were written for ActiveRecord and failed under Sequel. They are now `ConsoleHelpers` (`bin/console_helpers.rb`), with a test that calls each one; `bin/console` starts the console from any directory.
+
 ### Changed
 - **Nodes carry only their most specific tags.** A node tagged `medicine:genetics:trisomy` is no longer also linked to `medicine` and `medicine:genetics`. Those links said nothing the name does not, and they made every memory of a broad subject share a tag with every other one.
   - `HTM::Models::NodeTag.link_names` links the most specific of the names given (`Tag.most_specific`); `remember(tags:)`, `Node#add_tags`, `add_tag`, `GenerateTagsJob` and `htm tag` all go through it. `Tag.find_or_create_with_ancestors` is removed.

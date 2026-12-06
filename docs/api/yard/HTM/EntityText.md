@@ -40,6 +40,13 @@ cluster it came from starts and ends in the text
 - **`@param`** `text` [String]
 - **`@return`** [Array<Array(Integer, Integer)>] one [start, end (exclusive)] per composed character
 
+### `dashes()` <a id="method-c-dashes"></a> <a id="dashes-class_method"></a>
+Characters written for a hyphen: hyphen, non-breaking hyphen, figure dash, en
+dash, minus sign, small and fullwidth hyphen-minus. A name stores each as "-",
+and "-" in a name matches any of them in a text, so "scRNA-seq" and "scRNA" +
+U+2011 + "seq" are one name.
+- **`@return`** [String]
+
 ### `find_name(text, names)` <a id="method-c-find_name"></a> <a id="find_name-class_method"></a>
 The first place any of the names appears in a text as a whole word, whatever
 the case; longer names are tried first, so "Alice Chen" wins over "Chen"
@@ -67,8 +74,9 @@ case, the Unicode normalization form and the spacing of its words (see
 content as given, end exclusive; both nil when the text is not found
 
 ### `normalize_name(name)` <a id="method-c-normalize_name"></a> <a id="normalize_name-class_method"></a>
-A name as entities store and compare it: Unicode NFC, runs of whitespace
-collapsed to one space, no leading or trailing space
+A name as entities store and compare it: Unicode NFC, every hyphen written as
+"-" (see .dashes), runs of whitespace collapsed to one space, no leading or
+trailing space
 - **`@param`** `name` [#to_s]
 - **`@return`** [String]
 
@@ -102,9 +110,10 @@ Is the character of a script written without spaces between words?
 
 ### `surface_pattern(text)` <a id="method-c-surface_pattern"></a> <a id="surface_pattern-class_method"></a>
 A pattern matching a surface text as whole words: case is ignored, any Unicode
-whitespace (a no-break space too) separates its words, and it may not sit
-inside a longer word or number. An end of the text in a script written without
-spaces (SPACELESS) needs no such boundary, and a neighbour in such a script is
-none: "田中" is found in "田中さんは東京に行った".
+whitespace (a no-break space too) separates its words, a hyphen matches any
+character written for one (.dashes), and it may not sit inside a longer word
+or number. An end of the text in a script written without spaces (SPACELESS)
+needs no such boundary, and a neighbour in such a script is none: "田中" is
+found in "田中さんは東京に行った".
 - **`@param`** `text` [String]
 - **`@return`** [Regexp] for a composed (NFC) content

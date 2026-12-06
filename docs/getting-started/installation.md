@@ -307,7 +307,7 @@ The gem installs an `htm` executable that starts the MCP server and manages HTM 
 htm db stats
 ```
 
-Every command accepts `-c PATH` / `--config PATH` to load a YAML config file. See the [Command Line reference](../guides/cli.md) for every command.
+Every command accepts `-c PATH` / `--config PATH` to load a YAML config file. See the [Command Line reference](https://madbomber.github.io/htm-cli/) for every command.
 
 ## Step 6: Verify Installation
 

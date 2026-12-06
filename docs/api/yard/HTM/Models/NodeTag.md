@@ -18,6 +18,16 @@ default scope hides, so find_or_create would try to INSERT a duplicate.
 - **`@param`** `tag_id` [Integer] Tag database ID
 - **`@return`** [NodeTag] the active link
 
+### `link_names(node_id:, names:)` <a id="method-c-link_names"></a> <a id="link_names-class_method"></a>
+Link a node to the most specific of `names`, creating the tags that do not
+exist yet
+
+Ancestors are not linked: "database:postgresql" already says the node is under
+"database" (see Tag.most_specific).
+- **`@param`** `node_id` [Integer] Node database ID
+- **`@param`** `names` [Array<String>] Hierarchical tag names
+- **`@return`** [Array<NodeTag>] the active links
+
 ## Public Instance Methods
 ### `before_create()` <a id="method-i-before_create"></a> <a id="before_create-instance_method"></a>
 Hooks

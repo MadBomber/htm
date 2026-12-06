@@ -30,13 +30,22 @@ Gem::Specification.new do |spec|
   spec.files = Dir.chdir(__dir__) do
     `git ls-files -z`.split("\x0").reject do |f|
       (File.expand_path(f) == __FILE__) ||
-        f.start_with?(*%w[test/ spec/ features/ .git .github appveyor Gemfile]) ||
+        f.start_with?(*%w[bin/ test/ spec/ features/ .git .github appveyor Gemfile]) ||
         (!f.include?("/") && f.end_with?(".loki"))
     end
   end
-  spec.bindir = "bin"
-  spec.executables = ["htm"]
   spec.require_paths = ["lib"]
+
+  spec.post_install_message = <<~MESSAGE
+    The htm command and its MCP server (htm mcp) are no longer part of the htm
+    gem. They are now the htm-cli gem:
+
+      gem install htm-cli --force   # --force replaces the htm command of an older htm
+      gem cleanup htm               # removes the older htm versions that still carry it
+
+    Until you do, the htm command keeps running the newest older htm you have
+    installed. `htm version` prints "htm-cli X (htm Y)" once it is the new one.
+  MESSAGE
 
   # Runtime dependencies
   spec.add_dependency "pg", ">= 1.5.0"
@@ -52,10 +61,7 @@ Gem::Specification.new do |spec|
   spec.add_dependency "ruby_llm-providers-copilot", ">= 0.0.1"      # GitHub Copilot CLI
   spec.add_dependency "robot_lab", ">= 0.6.2"                       # background robot teams that curate memory
   spec.add_dependency "lru_redux"
-  spec.add_dependency "ruby-progressbar"
   spec.add_dependency "chronic"
-  spec.add_dependency "fast-mcp"
-  spec.add_dependency "thor", "~> 1.3"                              # the htm command line
   spec.add_dependency "myway_config", ">= 0.1.2"
   spec.add_dependency "simple_flow"
   spec.add_dependency "async", "~> 2.0"

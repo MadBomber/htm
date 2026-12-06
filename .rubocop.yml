@@ -107,7 +107,6 @@ Naming/PredicateMethod:
 Lint/EmptyBlock:
   Exclude:
     - 'test/**/*'
-    - 'lib/htm/mcp/**/*'
 
 Lint/UnusedMethodArgument:
   Enabled: false

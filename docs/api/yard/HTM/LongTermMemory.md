@@ -70,11 +70,12 @@ ignored when the content is already stored
 - **`@return`** [Hash] { node_id:, is_new:, robot_node: }
 
 ### `add_tag(node_id:, tag:)` <a id="method-i-add_tag"></a> <a id="add_tag-instance_method"></a>
-Add a tag to a node (creates tag and all parent tags)
+Add a tag to a node, creating the tag when it does not exist
 
-When adding a hierarchical tag like "database:postgresql:extensions", this
-also creates and associates the parent tags "database" and
-"database:postgresql" with the node.
+Only the tag itself is linked. Its ancestors are implied by its name: a node
+tagged "database:postgresql:extensions" is found under "database" and
+"database:postgresql" by prefix (see #nodes_by_topic and
+RelevanceScorer#search_by_tags).
 - **`@param`** `node_id` [Integer] Node database ID
 - **`@param`** `tag` [String] Tag name
 - **`@return`** [void]
@@ -82,8 +83,6 @@ also creates and associates the parent tags "database" and
 **`@example`**
 ```ruby
 add_tag(node_id: 123, tag: "database:postgresql:extensions")
-# Creates tags: "database", "database:postgresql", "database:postgresql:extensions"
-# Associates all three with node 123
 ```
 
 ### `batch_load_node_tags(node_ids)` <a id="method-i-batch_load_node_tags"></a> <a id="batch_load_node_tags-instance_method"></a>

@@ -291,5 +291,5 @@ curl http://localhost:4567/api/tags
 ## See Also
 
 - [Getting Started Guide](../guides/getting-started.md)
-- [MCP Server Guide](../guides/mcp-server.md)
+- [MCP Server Guide](https://madbomber.github.io/htm-cli/mcp/server/)
 - [Configuration Guide](../guides/configuration.md)

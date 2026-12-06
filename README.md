@@ -68,7 +68,7 @@ htm env          # List the configuration environment variables
 htm help         # Every command (recall, remember, forget, wm, db, tags, ...)
 ```
 
-See the [Command Line reference](https://madbomber.github.io/htm/guides/cli/) for every command.
+See the [Command Line reference](https://madbomber.github.io/htm-cli/) for every command.
 
 Now your AI assistant can remember and recall across sessions:
 - Store decisions, preferences, and context
@@ -175,7 +175,7 @@ For MCP integration, database setup, and configuration options, see the [full do
 **[https://madbomber.github.io/htm](https://madbomber.github.io/htm)**
 
 - [Installation & Setup](https://madbomber.github.io/htm/getting-started/)
-- [MCP Server Guide](https://madbomber.github.io/htm/guides/mcp-server/)
+- [MCP Server Guide](https://madbomber.github.io/htm-cli/mcp/server/)
 - [Rails Integration](https://madbomber.github.io/htm/examples/rails-integration/)
 - [API Reference](https://madbomber.github.io/htm/api/)
 

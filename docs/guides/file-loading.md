@@ -220,7 +220,7 @@ source.frontmatter_tags # Tags from frontmatter
 
 ## Command Line
 
-The `htm files` commands manage loaded files (see the [Command Line reference](cli.md)):
+The `htm files` commands manage loaded files (see the [Command Line reference](https://madbomber.github.io/htm-cli/)):
 
 ```bash
 # Load a single file

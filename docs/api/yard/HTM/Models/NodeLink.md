@@ -59,6 +59,16 @@ The column values .link records besides the link's ends
 - **`@raise`** [ArgumentError] for an unknown keyword
 - **`@return`** [Hash] { reason:, transition:, robot_id:, process:, prior_status: }
 
+### `unrelated_by_derivation_sql(a_sql, b_sql)` <a id="method-c-unrelated_by_derivation_sql"></a> <a id="unrelated_by_derivation_sql-class_method"></a>
+SQL condition: the nodes `a_sql` and `b_sql` are not a proposition and its
+source, nor two propositions of one source
+
+Such nodes say the same thing by construction, so a nearest-neighbor search
+that wants to learn something leaves them out.
+- **`@param`** `a_sql` [String] SQL expression of one node id
+- **`@param`** `b_sql` [String] SQL expression of the other node id
+- **`@return`** [String]
+
 ## Public Instance Methods
 ### `newer_id()` <a id="method-i-newer_id"></a> <a id="newer_id-instance_method"></a>
 The node that holds the newer state: from for supersedes, to for merged_into

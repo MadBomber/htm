@@ -1,9 +1,7 @@
 # frozen_string_literal: true
 
 require_relative 'test_helper'
-require 'htm/admin'
 require 'securerandom'
-require 'stringio'
 
 # Memory timelines (#111): node_links, supersede history, recall with history
 class TimelineTest < Minitest::Test
@@ -140,52 +138,6 @@ class TimelineTest < Minitest::Test
     assert_match(/\(superseded by #\d+ on [\d-]+: moved\) Alice lives in Paris/, context)
   end
 
-  def test_search_console_prints_a_timeline_and_show_prints_links
-    old = remember('Dave drives a van')
-    new = remember('Dave drives a bike', supersedes: [old], reason: 'sold the van', transition: 'changed')
-    out = StringIO.new
-
-    console(:Search, out).timeline(new.to_s)
-    assert_match(/-> ##{new} supersedes ##{old} \(changed\): sold the van/, out.string)
-
-    out = StringIO.new
-    console(:Search, out).show(old)
-    assert_match(/Status\s+superseded/, out.string)
-    assert_match(/Links\s+##{new} supersedes ##{old} \(changed: sold the van\)/, out.string)
-  end
-
-  def test_edit_console_remembers_with_supersedes
-    old = remember('Eve uses vim')
-    entry = console(:Edit, StringIO.new).remember("Eve uses emacs #{@marker}", supersedes: [old], transition: 'changed')
-
-    assert_equal [old], entry[:superseded]
-    assert_equal 'superseded', HTM::NodeView.node_status(HTM::Models::Node.with_deleted[old])
-  end
-
-  def test_mcp_tools_expose_history
-    require_relative '../lib/htm/mcp/server'
-    HTM::MCP::Session.attach_logger(Logger.new(IO::NULL))
-    HTM::MCP::Session.instance_variable_set(:@htm_instance, nil)
-    HTM::MCP::Session.set_robot("timeline-#{@marker}")
-
-    old = mcp(HTM::MCP::RememberTool, content: "Frank lives in Rome #{@marker}")['node_id']
-    stored = mcp(HTM::MCP::RememberTool, content: "Frank lives in Oslo #{@marker}", supersedes: [old], reason: 'moved',
-                                         transition: 'changed')
-    new = stored['node_id']
-
-    assert_equal [old], stored['superseded']
-    timeline = mcp(HTM::MCP::TimelineTool, node_id: old)
-    assert_equal([[old, new]], timeline['histories'].map { it['node_ids'] })
-    recall = mcp(HTM::MCP::RecallTool, query: "Frank #{@marker}", strategy: 'fulltext', include_history: true)
-    mine = recall['results'].select { it['content'].include?(@marker) }
-    assert_equal(%w[current superseded], mine.map { it['status'] })
-    node = mcp(HTM::MCP::GetNodeTool, node_id: old)['node']
-    assert_equal 'superseded', node['status']
-    assert_equal([{ 'kind' => 'supersedes', 'from' => new, 'to' => old }],
-                 node['links'].map { it.slice('kind', 'from', 'to') })
-    refute mcp(HTM::MCP::TimelineTool)['success']
-  end
-
   private
 
   def remember(text, **) = @htm.remember("#{text} #{@marker}", **)
@@ -197,8 +149,4 @@ class TimelineTest < Minitest::Test
     assert_equal 1, histories.size
     histories.first
   end
-
-  def console(name, out) = HTM::Admin::MemoryCommands.const_get(name).new(memory: @htm, out:)
-
-  def mcp(tool, **) = JSON.parse(tool.new.call(**))
 end

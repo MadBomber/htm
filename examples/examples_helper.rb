@@ -16,7 +16,7 @@
 #
 # Before running examples:
 #   1. Create the examples database: createdb htm_examples
-#   2. Set up schema: HTM_ENV=examples bundle exec bin/htm db setup
+#   2. Set up schema: HTM_ENV=examples bundle exec htm db setup
 #   3. Run example: ruby examples/01_basic_usage.rb
 
 # Run directly (./01_basic_usage.rb), an example uses the repo's bundle so

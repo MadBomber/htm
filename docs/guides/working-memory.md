@@ -555,7 +555,7 @@ class WorkingMemoryInspector
 end
 ```
 
-From the shell, `htm wm list` lists a robot's working memory and `htm wm context` prints it as one context string (see the [CLI guide](cli.md)).
+From the shell, `htm wm list` lists a robot's working memory and `htm wm context` prints it as one context string (see the [CLI guide](https://madbomber.github.io/htm-cli/)).
 
 ### Common Issues
 

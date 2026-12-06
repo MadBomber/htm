@@ -77,6 +77,15 @@ The rule by which a pair's names are obviously the same entity
 ### `brief(pair)` <a id="method-i-brief"></a> <a id="brief-instance_method"></a>
 Not documented.
 
+### `mergeable!(from_id, into_id)` <a id="method-i-mergeable-21"></a> <a id="mergeable!-instance_method"></a>
+Called by the merge tool: refuses a merge that would join names the obvious
+rules say are different entities, such as "Acme Inc" (merged into "Acme") and
+"Acme Ltd" (see .family_conflict?)
+- **`@param`** `from_id` [Integer]
+- **`@param`** `into_id` [Integer]
+- **`@raise`** [ArgumentError] when the two families' names conflict
+- **`@return`** [nil]
+
 ### `pending(limit)` <a id="method-i-pending"></a> <a id="pending-instance_method"></a>
 - **`@return`** [Array<Hash>] :a and :b (entity ids, a < b), :type, :a_name, :b_name,
 :similarity (the best of their names and aliases), :contained (Boolean)

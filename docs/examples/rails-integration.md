@@ -106,7 +106,7 @@ HTM.configure do |config|
 end
 ```
 
-HTM's maintenance commands (`htm db setup`, `htm db migrate`, ...) come from the `htm` executable rather than Rake tasks; run them with `bundle exec htm ...` from the application. See the [Command Line reference](../guides/cli.md).
+HTM's maintenance commands (`htm db setup`, `htm db migrate`, ...) come from the `htm` executable rather than Rake tasks; run them with `bundle exec htm ...` from the application. See the [Command Line reference](https://madbomber.github.io/htm-cli/).
 
 ### Controller Helper
 

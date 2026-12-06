@@ -43,7 +43,7 @@ The Sinatra app (`examples/08_sinatra_app`) and the Rails app (`examples/12_rail
 | [Timeframes](timeframes.md) | Timeframe inputs, event time, `time_axis` and `as_of` |
 | [Named Entities](entities.md) | Entity extraction, recall by entity, merging names and entity timelines |
 | [Robot Groups](robot-groups.md) | Multi-robot coordination with shared memory |
-| [MCP Client](mcp-client.md) | Interactive AI chat with memory tools |
+| [MCP Client](https://madbomber.github.io/htm-cli/mcp/client-example/) | Interactive AI chat with memory tools |
 | [Telemetry](telemetry.md) | Prometheus metrics and Grafana visualization |
 
 ### Web Frameworks

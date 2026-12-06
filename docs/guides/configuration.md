@@ -50,7 +50,7 @@ htm config
 htm config > htm-config.yml
 ```
 
-Any `htm` command loads a config file given with `-c PATH` / `--config PATH`, e.g. `htm mcp --config htm-config.yml` (see the [Command Line reference](cli.md)). Like every config file, it applies its `defaults:` section with the current environment's section merged over it.
+Any `htm` command loads a config file given with `-c PATH` / `--config PATH`, e.g. `htm mcp --config htm-config.yml` (see the [Command Line reference](https://madbomber.github.io/htm-cli/)). Like every config file, it applies its `defaults:` section with the current environment's section merged over it.
 
 ### Minimal Config Files
 

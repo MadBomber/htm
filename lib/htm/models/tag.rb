@@ -114,9 +114,10 @@ class HTM
       #
       def self.popular_tags(limit = 10)
         dataset
+          .select_all(:tags)
           .select_append { count(node_tags[:id]).as(usage_count) }
           .join(:node_tags, tag_id: :id)
-          .group(:id)
+          .group(Sequel[:tags][:id])
           .order(Sequel.desc(:usage_count))
           .limit(limit)
           .all

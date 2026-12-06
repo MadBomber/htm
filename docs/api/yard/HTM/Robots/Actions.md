@@ -79,7 +79,8 @@ Records that two entities are different things, so the pair is not examined
 again
 - **`@param`** `entity_ids` [Array<Integer>] the two entities
 - **`@param`** `team` [String] the team the decision is recorded for
-- **`@raise`** [ArgumentError] unless there are two distinct known entities
+- **`@raise`** [ArgumentError] unless there are two distinct known entities,
+neither of them merged (a merged pair is no longer two records)
 - **`@return`** [Hash] :separate with the two entity ids, lower first
 
 ### `merge_entities(from_id:, into_id:)` <a id="method-c-merge_entities"></a> <a id="merge_entities-class_method"></a>
@@ -120,8 +121,7 @@ are soft-deleted and linked merged_into the kept node.
 Folds tag `from` (and its descendants) into tag `into`
 
 from:a:b becomes into:a:b; every node tagged with a moved tag is tagged with
-its new name (and that name's ancestors), and the old tags and their links are
-soft-deleted.
+its new name, and the old tags and their links are soft-deleted.
 - **`@param`** `from` [String] Tag name to retire
 - **`@param`** `into` [String] Tag name that replaces it
 - **`@raise`** [ArgumentError] when the merge is meaningless or circular
@@ -152,11 +152,11 @@ has an alias, +text+
 ### `refuse_weaker!(stale, current)` <a id="method-c-refuse_weaker-21"></a> <a id="refuse_weaker!-class_method"></a>
 - **`@raise`** [ArgumentError] when +current+ is less directly known than +stale+
 
-### `relink(link, targets)` <a id="method-c-relink"></a> <a id="relink-class_method"></a>
-Links `link`'s node to each tag in `targets`, then soft-deletes `link`
+### `relink(link, target)` <a id="method-c-relink"></a> <a id="relink-class_method"></a>
+Links `link`'s node to the tag `target`, then soft-deletes `link`
 
-### `relink_nodes(old_tag, targets)` <a id="method-c-relink_nodes"></a> <a id="relink_nodes-class_method"></a>
-Links every node tagged `old_tag` to the `targets` chain; returns links moved
+### `relink_nodes(old_tag, target)` <a id="method-c-relink_nodes"></a> <a id="relink_nodes-class_method"></a>
+Links every node tagged `old_tag` to `target`; returns links moved
 
 ### `remember_digest(htm, nodes, summary, confidence)` <a id="method-c-remember_digest"></a> <a id="remember_digest-class_method"></a>
 Remembers `summary` through `htm` as an inferred digest of `nodes`, spanning

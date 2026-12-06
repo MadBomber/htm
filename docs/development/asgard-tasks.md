@@ -2,7 +2,7 @@
 
 Working on HTM itself uses [asgard](https://github.com/MadBomber/asgard) tasks defined in `.loki` files at the repository root. There is no Rakefile. These tasks are for developing HTM only; they are not shipped in the gem.
 
-HTM's operational commands (`db`, `enrich`, `files`, `robots`, `tags`) are not asgard tasks. They are subcommands of the `htm` executable, defined in `lib/htm/cli/*.rb` with their logic in `HTM::Admin` (`lib/htm/admin/*.rb`). From a checkout, run them as `bundle exec bin/htm db setup`, `bundle exec bin/htm tags tree`, and so on. See the [Command Line reference](../guides/cli.md).
+HTM's operational commands (`db`, `enrich`, `files`, `robots`, `tags`) are not asgard tasks. They are subcommands of the `htm` executable, defined in `lib/htm/cli/*.rb` with their logic in `HTM::Admin` (`lib/htm/admin/*.rb`). From a checkout, run them as `bundle exec bin/htm db setup`, `bundle exec bin/htm tags tree`, and so on. See the [Command Line reference](https://madbomber.github.io/htm-cli/).
 
 | File | Tasks |
 |------|-------|
@@ -99,5 +99,5 @@ Every examples task uses the `htm_examples` database.
 
 ## See Also
 
-- [Command Line (`htm`)](../guides/cli.md)
+- [Command Line (`htm`)](https://madbomber.github.io/htm-cli/)
 - [asgard](https://madbomber.github.io/asgard)

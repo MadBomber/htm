@@ -153,7 +153,7 @@ For MCP integration, database setup, and configuration options, see the [full do
 | **Hive Mind** | Shared memory across all robots |
 | **Vector Search** | Semantic retrieval with pgvector |
 | **Hybrid Search** | Combines vector + full-text matching |
-| **Graph Traversal** | CTE-based relationship traversal via Jaccard-weighted edges |
+| **Graph Traversal** | CTE-based relationship traversal via edges weighted by embedding similarity and shared entities |
 | **Temporal Queries** | "last week", "yesterday", date ranges, filtered by when events happened (or were recorded), plus `as_of` validity |
 | **Memory Timelines** | `remember(supersedes:)` retires outdated facts; `timeline` and `recall(include_history:)` show how a memory changed |
 | **Epistemic Status** | Each memory is asserted, extracted, inferred or a hypothesis, with evidence and confidence; `confirm` and `first_mention` |

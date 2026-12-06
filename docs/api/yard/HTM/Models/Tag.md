@@ -36,10 +36,20 @@ since the unique index on name still covers deleted rows.
 - **`@param`** `name` [String] Hierarchical tag name (e.g., "database:postgresql")
 - **`@return`** [Tag] The found, restored or created tag
 
-### `find_or_create_with_ancestors(name)` <a id="method-c-find_or_create_with_ancestors"></a> <a id="find_or_create_with_ancestors-class_method"></a>
-Find or create a tag and all its ancestor tags
-- **`@param`** `name` [String] Hierarchical tag name (e.g., "database:postgresql:extensions")
-- **`@return`** [Array<Tag>] All created/found tags from root to leaf
+### `most_specific(names)` <a id="method-c-most_specific"></a> <a id="most_specific-class_method"></a>
+The names that have no descendant in the list
+
+A tag implies its ancestors ("database:postgresql" is under "database"), so a
+node is linked only to the most specific tags it was given.
+- **`@param`** `names` [Array<String>] Hierarchical tag names
+- **`@return`** [Array<String>] the names, without duplicates and without any
+name another one is under, in the order given
+
+### `paths_sql(node_id_sql)` <a id="method-c-paths_sql"></a> <a id="paths_sql-class_method"></a>
+SQL selecting every path of a node's live tags: each tag and each of its
+ancestors, once ("a:b" and "a:c" give "a", "a:b", "a:c")
+- **`@param`** `node_id_sql` [String] SQL expression of the node id
+- **`@return`** [String] a SELECT of one text column, path
 
 ### `popular_tags(limit = 10)` <a id="method-c-popular_tags"></a> <a id="popular_tags-class_method"></a>
 Get the most frequently used tags
@@ -71,6 +81,16 @@ Returns an SVG representation of the tag tree
 - **`@param`** `title` [String] Optional title for the SVG
 - **`@param`** `dataset` [Sequel::Dataset] Tags to include (default: every active tag)
 - **`@return`** [String] SVG markup
+
+### `under_sql(name_sql, wanted_sql)` <a id="method-c-under_sql"></a> <a id="under_sql-class_method"></a>
+SQL condition: the tag name `name_sql` is the tag `wanted_sql` or one under it
+("database:postgresql" is under "database")
+
+Nodes are linked only to their most specific tags, so anything that asks "is
+this node under tag X" compares names this way.
+- **`@param`** `name_sql` [String] SQL expression of a stored tag name
+- **`@param`** `wanted_sql` [String] SQL expression of the tag asked for
+- **`@return`** [String]
 
 ## Public Instance Methods
 ### `before_create()` <a id="method-i-before_create"></a> <a id="before_create-instance_method"></a>

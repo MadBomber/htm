@@ -252,7 +252,7 @@ echo $HTM_DATABASE__URL
 psql $HTM_DATABASE__URL -c "SELECT version();"
 
 # Initialize schema if needed
-cd ../.. && bundle exec bin/htm db setup
+cd ../.. && bundle exec htm db setup
 ```
 
 ### LM Studio Connection Errors
