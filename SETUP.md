@@ -44,6 +44,8 @@ sudo make install
 
 ### 3. Create Database and Enable Extensions
 
+The `htm` command comes from the [htm-cli](https://github.com/MadBomber/htm-cli) gem (`gem install htm-cli`); in a checkout of this repository it is a development dependency, run as `bundle exec htm`.
+
 `htm db create` creates the database named by your configuration and enables both extensions. To do it by hand:
 
 ```bash
@@ -71,7 +73,7 @@ export HTM_DATABASE__URL="postgresql://username:password@localhost:5432/htm_deve
 ### 5. Verify Connection
 
 ```bash
-htm db verify          # or, in a checkout: bundle exec bin/htm db verify
+htm db verify          # or, in a checkout: bundle exec htm db verify
 ```
 
 You should see the host, port, database and user, then:
@@ -159,7 +161,7 @@ export HTM_DATABASE__URL="postgresql://postgres@localhost:5432/htm_development"
 bundle install
 
 # 3. Initialize database schema
-bundle exec bin/htm db setup
+bundle exec htm db setup
 
 # 4. Run tests
 asgard test
@@ -175,8 +177,8 @@ HTM uses Minitest for testing. Tests run against the `htm_test` database; `asgar
 
 ```bash
 # Create the test database (one time)
-HTM_ENV=test bundle exec bin/htm db create
-HTM_ENV=test bundle exec bin/htm db setup
+HTM_ENV=test bundle exec htm db create
+HTM_ENV=test bundle exec htm db setup
 
 # Run all tests
 asgard test
@@ -204,8 +206,6 @@ HTM/
 │   │   ├── config/defaults.yml   # Default configuration values
 │   │   ├── models/               # Sequel models (Node, Tag, Robot, ...)
 │   │   ├── jobs/                 # Background jobs (embeddings, tags, propositions, relationships)
-│   │   ├── cli.rb, cli/          # The htm command line (Thor)
-│   │   ├── mcp/                  # MCP server tools and resources
 │   │   └── version.rb            # Version constant
 ├── db/
 │   ├── migrate/                  # Sequel migrations
@@ -222,9 +222,10 @@ HTM/
 ├── CLAUDE.md                     # AI assistant instructions
 ├── Gemfile
 ├── htm.gemspec
-├── bin/htm                      # htm command line (MCP server, db, tags, files, ...)
+├── bin/console                  # IRB with the library loaded (helpers in bin/console_helpers.rb)
+├── Archspec.rb                  # the designed architecture, checked by `asgard quality`
 ├── .loki                        # asgard tasks for developing HTM
-└── test.loki, examples.loki, doc.loki  # repo-only asgard tasks
+└── test.loki, examples.loki, doc.loki, htm_cli.loki  # repo-only asgard tasks
 ```
 
 ## Troubleshooting
@@ -290,8 +291,8 @@ psql htm_development -c "SELECT extname, extversion FROM pg_extension ORDER BY e
 Tests use a separate `htm_test` database (the name must follow `{service_name}_{environment}`):
 
 ```bash
-HTM_ENV=test bundle exec bin/htm db create   # creates htm_test with pgvector and pg_trgm
-HTM_ENV=test bundle exec bin/htm db setup
+HTM_ENV=test bundle exec htm db create   # creates htm_test with pgvector and pg_trgm
+HTM_ENV=test bundle exec htm db setup
 ```
 
 ## Resources

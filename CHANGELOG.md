@@ -7,59 +7,61 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-### Removed
-- **The `htm` command line and the MCP server moved to the htm-cli gem.** `HTM::CLI`, `HTM::MCP` and `HTM::Admin` (`lib/htm/cli`, `lib/htm/mcp`, `lib/htm/admin`), `bin/htm` and their tests are now in [htm-cli](https://github.com/madbomber/htm-cli); `gem install htm-cli` installs the `htm` command. The htm gem no longer depends on `thor`, `fast-mcp` or `ruby-progressbar`.
-  - With an older htm installed, the `htm` command keeps running that version until htm-cli replaces it: `gem install htm-cli --force`, then `gem cleanup htm`. `htm version` prints `htm-cli X (htm Y)` once it has.
-  - The repository's own tasks (`asgard test_dbs`, `asgard examples setup`, `asgard doc db`) take the command and `HTM::Admin` from htm-cli, a development dependency; `Gemfile.local` uses the sibling checkout `../htm-cli`.
-  - Their documentation moved too: `docs/guides/cli.md`, `docs/guides/mcp-server.md` and `docs/examples/mcp-client.md` are now the htm-cli site, and links to them point there.
-  - `HTM::Admin::YardDocs`, the logic behind `asgard doc yard`, stays here as `HTM::YardDocs` (`lib/htm/yard_docs.rb`).
-  - The named-entity shell-script walkthrough (`examples/ner_cli_script_examples`) moved to `examples/` in the htm-cli repository: every script in it runs the `htm` command.
+## [0.2.0] - 2026-12-06
 
-### Fixed
-- `HTM::Models::Tag.popular_tags` raised `PG::AmbiguousColumn` (its `GROUP BY id` matched both `tags` and `node_tags`).
-- The development console's commands (`recent_nodes`, `node_info`, `tag_tree`, `search`, `today` and others) were written for ActiveRecord and failed under Sequel. They are now `ConsoleHelpers` (`bin/console_helpers.rb`), with a test that calls each one; `bin/console` starts the console from any directory.
+HTM can now record who and what each memory is about (named entity recognition), and the `htm` command line and MCP server have left this gem for one of their own, [htm-cli](https://github.com/MadBomber/htm-cli). This gem is now the library alone. Tags and relationship edges also changed. The two gems release together: htm-cli 0.2.x runs against htm 0.2.x.
 
-### Changed
-- **Nodes carry only their most specific tags.** A node tagged `medicine:genetics:trisomy` is no longer also linked to `medicine` and `medicine:genetics`. Those links said nothing the name does not, and they made every memory of a broad subject share a tag with every other one.
-  - `HTM::Models::NodeTag.link_names` links the most specific of the names given (`Tag.most_specific`); `remember(tags:)`, `Node#add_tags`, `add_tag`, `GenerateTagsJob` and `htm tag` all go through it. `Tag.find_or_create_with_ancestors` is removed.
-  - A higher level still finds what is under it: `search_by_tags` (`recall` by tag, `htm tags nodes`, the MCP tag search) and hybrid search's tag source match by prefix. `nodes_by_topic(..., exact: true)` matches only the tag itself.
-  - `merge_tags` moves the subtree of a level no tag row stands for. The robots' shared-tag count compares tag paths, so nodes tagged `a:b` and `a:c` still share `a`.
-  - Tag counts (`htm tags list`, `popular_tags`) count the memories that carry a tag, not those under it.
-- **Relationship edges come from embeddings and entities, not from tags.** `GenerateRelationshipsJob` links a node to its nearest neighbors by embedding (`origin: embedding_similarity`, weight: cosine similarity), up to `relationships.max_neighbors` (10) that reach `relationships.min_similarity` (0.7), and still to the memories that mention the same entities. A proposition is not linked this way to its source or its sibling propositions. The job now runs after `GenerateEmbeddingJob` (and after `GenerateEntitiesJob`), no longer after `GenerateTagsJob`. The origins `tag_cooccurrence` and `tag_hierarchy` are gone.
-- Migration `00016` deletes the implied tag links, the tags left without links and the tag edges, and changes the default of `node_relationships.origin`. Run `htm db migrate`, then `htm db rebuild_relationships`.
+### Upgrading from 0.1.1
+- **Install htm-cli for the `htm` command and the MCP server**: `gem install htm-cli`. With an older htm installed the `htm` command keeps running that version until htm-cli replaces it: `gem install htm-cli --force`, then `gem cleanup htm`. `htm version` then prints `htm-cli X (htm Y)`. MCP client configs do not change (`"command": "htm", "args": ["mcp"]`).
+- **Code that uses `HTM::CLI`, `HTM::MCP` or `HTM::Admin`** needs the htm-cli gem.
+- **Run `htm db migrate`, then `htm db rebuild_relationships`.** Migration `00015` creates the entity tables; `00016` deletes the implied tag links and the tag-based edges.
+- **Entity extraction is off by default.** Turn it on with `entity.enabled` (`HTM_ENTITY__ENABLED=true`); it costs one more LLM call per new memory.
 
 ### Added
-- `Archspec.rb` states the library's designed architecture (layers and what each may use, no reference to htm-cli's classes, robot_lab only in `HTM::Robots`, the `perform` protocol of the enrichment jobs) and the ArchSpec gate of `asgard quality` checks it. The two existing exceptions are in `archspec_todo.yml`.
-- `htm db rebuild_relationships` deletes the edges the job wrote and computes them again from the stored embeddings and entity mentions, with no LLM calls. `htm db rebuild_embeddings` runs it when it finishes, and `htm enrich process_embeddings` links each node it embeds.
-- **Named entity recognition** (#121, ADR-020). HTM can record who and what each memory is about.
-  - Migration `00015` creates `entities` (one row per person, organization, location, product, event or custom type), `entity_aliases` and `node_entities` (mentions with the text as written, character offsets and confidence). Run `htm db migrate`.
-  - Extraction is off by default. With `entity.enabled` (`HTM_ENTITY__ENABLED=true`), `GenerateEntitiesJob` makes one more LLM call per new node through `HTM::EntityService`; provider and model default to the tag settings. `entity.custom_types` adds types. `config.entity_extractor` replaces the LLM.
-  - `HTM::EntityResolver` matches a name to a known entity by exact name, merged name or alias, then by pg_trgm similarity (`entity.resolution: fuzzy`) and an LLM disambiguator for several candidates (`auto`, `config.entity_disambiguator`). The default is `exact`. An ambiguous name becomes a new entity and is never merged silently.
-  - Merges are reversible: `merge_entities` sets `merged_into_id` and rewrites no mention; `unmerge_entity` clears it and returns everything that is the merged entity's own, including mentions written under its name during the merge. Entities of different types are never merged (`HTM::EntityError`).
-  - Propositions inherit their source's entities by name match, with no LLM call.
-  - `recall` takes `entity:`, `entities:`, `entity_match:` (`:any`/`:all`) and `entity_type:` with every strategy. Hybrid search has a fourth RRF source: memories mentioning the entities the query names (raw rows gain `entity_rank` and `entity_matches`); a one-word name shorter than 4 characters matches only as written, case included. Rows with equal `rrf_score` are now ordered newest first.
-  - New methods: `entities`, `entity`, `entity_nodes`, `related_entities`, `add_entity`, `remove_entity`, `merge_entities`, `unmerge_entity`, `alias_entity`, `entity_report`, `forget_entity` (soft delete, needs `confirm: :confirmed`) and `delete_entity` (an entity no active memory mentions). `entities(unmentioned: true)` lists the entities nothing mentions. `remember` takes `entities: [{ name:, type: }]`, which links them with extraction on or off.
-  - `timeline(entity:)` returns an entity's history. `first_mention` answers from the entity index when the topic is an entity's name, and its answer has `entity:`.
-  - A fifth robot team, `entity_curator`, merges duplicate entities. It compares same-type entities whose names are similar (pg_trgm, `robots.entity_curator.min_similarity`) or contained one in the other ("Acme" and "Acme Inc", "A. Chen" and "Alice Chen"). Obvious pairs (the same spelling, a person with and without a title, an organization with and without its legal form) merge without an LLM, the rest go to a robot. The consolidator no longer asks a robot about near-duplicates that name different entities of one type, and the contradiction detector drops neighbors that share no entity with the memory.
-  - `GenerateRelationshipsJob` also scores entity co-occurrence; an edge's `origin` is `entity_cooccurrence` when that score is the higher one.
-  - Telemetry: `htm.entity.latency` and `htm.jobs{job: "entities"}`. `HTM::Observability.circuit_breaker_stats` lists `entity_service` and `entity_disambiguator`.
-  - `HTM::NodeView` node views carry `entities: [{ id:, name:, type: }]`.
-  - Extraction covers file chunks and memories remembered as `extracted`; only the nodes the proposition job stores inherit instead. It drops mentions that are pronouns or bare generic references ("she", "the company") and mentions whose text is not in the content. Hand-linked names are not checked. An examined node is stamped in `metadata.enrichment.entities`.
-  - CLI: the `htm entities` group (`list` with `--unmentioned`, `show`, `nodes`, `related`, `report`, `add`, `remove`, `merge`, `unmerge`, `alias`, `delete`, `graph`, `rebuild`); `htm recall --entity NAME` (repeatable), `--entity-match any|all` and `--entity-type TYPE`; `htm timeline --entity NAME`; `htm remember --entities NAME:TYPE...`; `htm forget --entity NAME` (soft delete, asks first); `htm enrich process_entities`, also a step of `process_all`. `htm show` lists a memory's entities, and `htm stats`, `htm db stats` and `htm enrich stats` count entities and mentions.
-  - MCP: twelve tools (`entities`, `entity`, `related_entities`, `entity_nodes`, `entity_report`, `add_entity`, `remove_entity`, `merge_entities`, `unmerge_entity`, `alias_entity`, `forget_entity`, `delete_entity`), 64 in all. Each takes an optional `type` where it names an entity and answers with `entity` as `{ id, name, type }`. `remember` takes `entities`, `recall` takes `entity`, `entities`, `entity_match` and `entity_type`, `timeline` takes `entity` and `entity_type`, `enrich_pending` takes the kind `entities`, and every tool that returns memories gives each one `entities`. New resource `htm://entities`; `htm://statistics` has `total_entities` and `htm://config` has `entity`.
-  - `examples/13_entities_demo.rb` (`asgard examples entities_demo`). See `docs/guides/entities.md`.
+- **Named entity recognition** (#121, ADR-020). See `docs/guides/entities.md` and `examples/13_entities_demo.rb`.
+  - People, organizations, locations, products, events and custom types (`entity.custom_types`) are stored in `entities`, `entity_aliases` and `node_entities` (each mention with its text, offsets and confidence).
+  - `GenerateEntitiesJob` extracts them through `HTM::EntityService`; provider and model default to the tag settings, and `config.entity_extractor` replaces the LLM. Pronouns, bare generic references ("the company") and names not in the text are dropped.
+  - A name resolves to a known entity by exact name, merged name or alias, and optionally by pg_trgm similarity (`entity.resolution: fuzzy`) or an LLM disambiguator (`auto`). An ambiguous name becomes a new entity, never a silent merge.
+  - `recall` takes `entity:`, `entities:`, `entity_match:` and `entity_type:` with every strategy, and hybrid search gains a fourth source: memories mentioning the entities the query names.
+  - New methods: `entities`, `entity`, `entity_nodes`, `related_entities`, `add_entity`, `remove_entity`, `merge_entities`, `unmerge_entity`, `alias_entity`, `entity_report`, `forget_entity` and `delete_entity`. `remember(entities:)` links names by hand, with extraction on or off.
+  - Merges are reversible: `unmerge_entity` is a full undo. Entities of different types are never merged (`HTM::EntityError`).
+  - `timeline(entity:)` returns an entity's history, and `first_mention` answers from the entity index.
+  - A fifth robot team, `entity_curator`, merges duplicate entities.
+  - Propositions inherit their source's entities with no LLM call, and a loaded file's frontmatter authors become person entities (`entity.frontmatter_people`).
+  - Telemetry: `htm.entity.latency` and `htm.jobs{job: "entities"}`.
+- **Relationship edges can be rebuilt without LLM calls**: `htm db rebuild_relationships` computes them again from the stored embeddings and entity mentions.
+- **`Archspec.rb`** states the library's layers and what each may use, and the ArchSpec gate of `asgard quality` checks it.
+
+### Changed
+- **Nodes carry only their most specific tags.** A node tagged `medicine:genetics:trisomy` is no longer also linked to `medicine` and `medicine:genetics`. A higher level still finds what is under it, because tag searches match by prefix. Tag counts now count the memories that carry a tag, not those under it. `Tag.find_or_create_with_ancestors` is removed; use `HTM::Models::NodeTag.link_names`.
+- **Relationship edges come from embeddings and entities, not from tags.** `GenerateRelationshipsJob` links a node to its nearest neighbors by embedding (`relationships.max_neighbors`, `relationships.min_similarity`) and to the memories that mention the same entities.
+- **Entity names fold hyphen variants**, so "scRNA-seq" written with a non-breaking hyphen is the same entity.
+- **Stricter command line** (now in htm-cli): an option a command does not have is an error, `htm forget` takes one selector, the `htm enrich` commands exit 1 when every node they tried failed, and configuration errors are one line with no backtrace.
+
+### Removed
+- **The `htm` command line and the MCP server**, now the [htm-cli](https://github.com/MadBomber/htm-cli) gem: `HTM::CLI`, `HTM::MCP`, `HTM::Admin`, `bin/htm` and their tests. The htm gem no longer depends on `thor`, `fast-mcp` or `ruby-progressbar`.
+  - Their documentation moved with them, to the [htm-cli site](https://madbomber.github.io/htm-cli/).
+  - `HTM::Admin::YardDocs` stays here as `HTM::YardDocs`.
+  - The repository's own tasks take the command from htm-cli, a development dependency.
+- **Three sets of examples moved out**: the Sinatra and Rails applications to the htm-demo-sinatra and htm-demo-rails repositories, and the entity shell scripts (`examples/ner_cli_script_examples`) to htm-cli's `examples/`.
+
+### Fixed
+- **Entity extraction skipped new names once some entities were known**: the model read the list of known entities in the prompt as the list to look for.
+- **A curator robot could keep calling tools after deciding**, and one failing case lost the whole batch.
+- `HTM::Models::Tag.popular_tags` raised `PG::AmbiguousColumn`.
+- The development console's helpers were written for ActiveRecord and failed under Sequel. They are now `ConsoleHelpers` (`bin/console_helpers.rb`), and `bin/console` starts the console from any directory.
+
+## [0.1.1] - 2026-12-05
+
+Fixes found by reviewing the documentation against the code and by running every example.
+
+### Added
 - `examples/00_lms_setup.rb`: starts the LM Studio server, downloads the models HTM is configured to use and loads them all, so concurrent background jobs no longer unload each other's model. The setup docs no longer call `lms load` optional.
-- **Frontmatter authors become person entities.** A loaded markdown file's frontmatter is kept out of its chunks, so extraction never saw who wrote it. With entity extraction on, the loader links the people under `entity.frontmatter_people` (default `author`, `authors`; `HTM_ENTITY__FRONTMATTER_PEOPLE`) to the file's first chunk, and `GenerateEntitiesJob.rebuild` links them again (`HTM::Loaders::FrontmatterPeople`).
 
 ### Removed
 - **`LongTermMemory#ontology_structure`**, which queried an `ontology_structure` view no migration creates and so always raised. `htm db drop` no longer drops that view, `topic_relationships` view or `extract_ontology_topics()`, none of which exist. Use `htm tags tree` (`HTM::Models::Tag.tree_string`) for the hierarchy.
 
 ### Changed
-- **Entity names fold hyphen variants.** `HTM::EntityText.normalize_name` writes a non-breaking hyphen, hyphen, figure dash, en dash, minus sign, small or fullwidth hyphen-minus as `-`, and a `-` in a name matches any of them in a text. "scRNA-seq" and "scRNA‑seq" (non-breaking hyphen, common in PubMed text) were two entities. Names already stored keep their characters; `htm entities rebuild` re-extracts them.
-- **The CLI rejects options a command does not have** (exit 1, with a suggestion), where it used to read them as text. A bare word that starts with a dash must follow `--`: `htm remember -- -5 degrees outside`.
-- **`htm forget` takes one selector**: node IDs, `--matching TEXT` or `--entity NAME`. Two together is an error instead of one being ignored.
-- **`htm enrich process_*`, `reprocess_embeddings` and `process_all` exit 1** when a step processed no node and failed on at least one. `process_all` still runs every step.
-- **Errors are one line**: a configuration value HTM rejects, an unknown entity type and a graph file that cannot be written (`htm tags graph -o`, `htm entities graph -o`) no longer end in a backtrace.
 - **The CLI and MCP read a timeframe date as `HTM#recall` does.** A lone ISO8601 date (`htm recall -t 2026-03-01`, MCP `timeframe: "2026-03-01"`) meant "from then until now" there but that whole day in Ruby; it is now that whole day everywhere, and `START..END` includes the whole END day (it used to stop at midnight starting it). Every interface hands the text to `HTM::Timeframe`. For "since a date" use a range ending today, or "since monday".
 - **Every config file reads a `defaults:` section.** The XDG file (`~/.config/htm/htm.yml`) and the project file (`./config/htm.yml`, `HTM_CONF`) ignored one, though the bundled defaults, `--config` files and `htm config`'s output use that layout. Each file now applies `defaults:` with the current environment's section merged over it; a file with neither is flat settings, and a file with sections only for other environments applies nothing (before, the XDG file leaked their keys). `HTM::Config.file_settings` holds the rule.
 - **ParadeDB's `pg_search` is no longer required.** Migration 00001 created it, but nothing in HTM used it, and `htm db setup` failed on any server without ParadeDB. HTM now needs only pgvector and pg_trgm. Databases that already have it keep it; `DROP EXTENSION pg_search; DROP SCHEMA paradedb;` removes it.
@@ -69,12 +71,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - `"past week"`, `"past month"`, `"last hour"` and `"last day"` are rolling windows ending now. `"last week"` and `"last month"` stay calendar periods.
   - ISO8601 dates (`"2026-03-01"`, that day) and ranges (`"2026-03-01..2026-03-31"`) are accepted, as is any whole phrase Chronic reads ("March 3, 2025").
 - **`"N units ago"` covers the whole unit** (`"3 days ago"` is that day, `"an hour ago"` that clock hour, `"2 weeks ago"` that week from `week_start`, `"a month ago"` that calendar month). It was a one-second window. `HTM::TimeframeExtractor::UnitSpan` does the arithmetic.
-
 - **The database naming rule is enforced before every connection.** `{service_name}_{environment}` was documented as enforced, but `validate_database_name!` was never called, so a name set for one environment served all of them: with `database.name: htm_development` in `~/.config/htm/htm.yml`, `HTM_ENV=test` connected to `htm_development`. `HTM.config.database_config` and `HTM::Database` methods given a URL now raise `HTM::ConfigurationError` for another environment's database. `validate_database_name!` takes an optional name to check.
 
 ### Fixed
-- **A curator robot could keep calling tools after deciding, and one failing case lost the whole batch.** gpt-oss-20b merged Acme into Acme Ltd (which joined Acme Inc and Acme Ltd), then called `keep_entities_separate` on the merged pair three times until robot_lab's `max_tool_rounds` stopped it, and `htm robots once` reported "Handled 0 cases". Now every robot tool ends the turn once its action succeeds (RubyLLM `halt`), `keep_entities_separate` refuses a pair already merged, the curator's merge tool refuses a merge that would join names the obvious rules call different (two legal forms, two titled surnames), and a robot that fails is logged while the batch goes on, its case left for the next cycle.
-- **Entity extraction skipped new names once some entities were known.** The prompt listed the known entities so the model would reuse their spelling, and gpt-oss-20b read the list as what to look for: "Bob Ruiz moved from Initech to Globex to work with Alice Chen" lost Bob Ruiz in 3 of 4 runs (0 of 4 with no list). The prompt now says the list is not exhaustive and asks for every named entity; the same sentence kept all four names in 6 of 6 runs.
 - **Examples, checked by running each one.** 06's asgard tasks and 10's demo crashed at start-up since `examples_helper` began loading the repo bundle (gems already loaded outside it); 06 now runs each task as its own process against htm_examples (its `bootstrap`/`dev_reset` used to act on the database your shell names), and 10 has its own Gemfile. 10 also crashed on `RubyLLM.logger=` (gone in RubyLLM 2.x) and its dashboard's latency panels queried metric names without `_milliseconds` and its panels named a data source uid (`prometheus`) Grafana does not create; the JSON now declares `DS_PROMETHEUS`, so Grafana's import asks which Prometheus to use. 07 and 12 chat with the configured tag model instead of a hard-coded `google/gemma-3-4b`; 09 gives the model HTM's startup prompt and today's date; 11's multi-process demo now stops its workers (a sleeping process-waiter thread looked dead). 02's `custom_config.yml` and README, 03, 05, 12's README and the helper's comments no longer describe what HTM refuses or no longer does.
 - **Timeframes from Chronic included the next period's first second.** "yesterday", "last month" and the like ended at the next midnight, and searches include a range's end, so a memory dated that midnight (every date-only inferred time is one) matched both: "last Tuesday" (Dec 1 00:00) counted as last month. Those ranges now end a second earlier (23:59:59), like Dates and weekends. An exclusive Range (`a...b`) now excludes `b`; the SQL used to include it.
 - **`htm enrich process_propositions` and `htm db rebuild_propositions` failed on a proposition already stored.** They stored every extracted proposition without the background job's duplicate check, so one already stored raised "content_hash is already taken", dropped the rest of that node's propositions and left the node to fail again on every run. Both now go through `GeneratePropositionsJob.store_proposition`, which skips stored text and revives a proposition deleted with its old chunk.
