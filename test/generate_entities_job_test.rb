@@ -300,22 +300,6 @@ class GenerateEntitiesJobTest < Minitest::Test
     end
   end
 
-  def test_only_a_proposition_of_the_propositions_job_counts_as_one
-    source = node('Globex signed')
-    fact = proposition('Globex signed it', source)
-    evidenced = node('Globex was told', epistemic_status: 'extracted')
-    HTM::Models::NodeLink.link(from: evidenced.id, to: source.id, kind: :derived_from)
-
-    assert_predicate fact, :extracted_proposition?
-    refute_predicate evidenced, :extracted_proposition?
-    ids = HTM::Models::Node.extracted_propositions.where(id: [source.id, fact.id, evidenced.id]).select_map(:id)
-
-    assert_equal [fact.id], ids
-    assert_equal [evidenced.id], HTM::Admin::EntityCommands.nodes_awaiting_entities.where(id: [fact.id, evidenced.id]).select_map(:id)
-    assert_equal [source.id, evidenced.id].sort,
-                 HTM::Models::Node.not_extracted_propositions.where(id: [source.id, fact.id, evidenced.id]).select_map(:id).sort
-  end
-
   # relationships
 
   def test_a_node_that_gained_mentions_gets_entity_edges

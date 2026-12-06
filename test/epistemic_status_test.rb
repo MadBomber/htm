@@ -1,9 +1,7 @@
 # frozen_string_literal: true
 
 require_relative 'test_helper'
-require 'htm/admin'
 require 'securerandom'
-require 'stringio'
 
 # Epistemic status (#112): how each memory is known, its evidence and
 # confidence, confirmation, and first-mention questions
@@ -162,46 +160,7 @@ class EpistemicStatusTest < Minitest::Test
     assert HTM::Models::Node[fact.id].proposition?
   end
 
-  def test_cli_consoles_confirm_and_answer_first_mention
-    seen  = remember('Lena moved to Oslo', occurred_at: '2026-05-01')
-    guess = remember('Lena moved to Oslo early', status: :inferred, evidence: [seen], occurred_at: '2026-01-01')
-
-    text = console(:Search).first_mention("Oslo #{@marker}") && @out.string
-    assert_includes text, 'First mention NOT established.'
-    assert_includes text, "[#{guess}] inferred (from ##{seen})"
-
-    console(:Edit).confirm(guess, evidence: [seen])
-    assert_includes @out.string, "Confirmed node #{guess} (was inferred) by ##{seen}"
-  end
-
-  def test_mcp_tools_carry_knowledge
-    require_relative '../lib/htm/mcp/server'
-    HTM::MCP::Session.attach_logger(Logger.new(IO::NULL))
-    HTM::MCP::Session.instance_variable_set(:@htm_instance, nil)
-    HTM::MCP::Session.set_robot("epistemic-#{@marker}")
-
-    seen = mcp(HTM::MCP::RememberTool, content: "Mia flew to Rome #{@marker}", occurred_at: '2026-04-01')['node_id']
-    guess = mcp(HTM::MCP::RememberTool, content: "Mia lives in Rome #{@marker}", status: 'hypothesis',
-                                        confidence: 0.4, evidence: [seen], occurred_at: '2026-01-01')
-    assert_equal ['hypothesis', 0.4, [seen]], guess.values_at('epistemic_status', 'confidence', 'evidence')
-
-    recall = mcp(HTM::MCP::RecallTool, query: "Rome #{@marker}", strategy: 'fulltext', status: ['hypothesis'])
-    assert_equal([guess['node_id']], recall['results'].map { it['id'] })
-    assert_equal [seen], recall['results'].first['evidence']
-
-    mention = mcp(HTM::MCP::FirstMentionTool, query: "Rome #{@marker}")
-    assert_equal [false, seen], [mention['established'], mention['earliest_direct']['node_id']]
-
-    confirmed = mcp(HTM::MCP::ConfirmTool, node_id: guess['node_id'], evidence: [seen], reason: 'checked')
-    assert_equal %w[asserted hypothesis], confirmed.values_at('epistemic_status', 'prior_status')
-    node = mcp(HTM::MCP::GetNodeTool, node_id: guess['node_id'])['node']
-    assert_equal ['asserted', [seen]], node.values_at('epistemic_status', 'evidence')
-    refute mcp(HTM::MCP::ConfirmTool, node_id: guess['node_id'], evidence: [])['success']
-  end
-
   private
-
-  def mcp(tool, **) = JSON.parse(tool.new.call(**))
 
   def remember(text, **)
     @htm.remember("#{text} #{@marker}", **)
@@ -212,9 +171,4 @@ class EpistemicStatusTest < Minitest::Test
   end
 
   def recall_ids(**) = recall_rows(**).map { it['id'] }.sort
-
-  def console(name)
-    @out = StringIO.new
-    HTM::Admin::MemoryCommands.const_get(name).new(memory: @htm, out: @out)
-  end
 end

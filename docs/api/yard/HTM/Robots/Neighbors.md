@@ -18,3 +18,5 @@ nor with a sibling proposition of the same source.
 - **`@param`** `limit` [Integer] nodes to return
 - **`@param`** `neighbors` [Integer] neighbors per node
 - **`@return`** [Array<Hash>] :node_id, :neighbor_id, :distance, :shared_tags
+(how many tags, counting ancestors, the two have in common: nodes
+tagged "a:b" and "a:c" share "a")

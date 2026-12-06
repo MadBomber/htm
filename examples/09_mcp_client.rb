@@ -35,7 +35,12 @@ require 'json'
 # Configuration
 CHAT_PROVIDER   = :lms
 CHAT_MODEL      = ENV.fetch('CHAT_MODEL', 'openai/gpt-oss-20b')
-MCP_SERVER_PATH = File.expand_path('../bin/htm', __dir__)
+# The htm executable of the htm-cli gem; nil when the gem is not installed
+MCP_SERVER_PATH = begin
+  Gem.bin_path('htm-cli', 'htm')
+rescue Gem::Exception
+  nil
+end
 ENV_ROBOT_NAME  = ENV['HTM_ROBOT_NAME']  # nil if not set, allows prompting
 
 # The HTM MCP server, launched as a child process speaking MCP over stdio.
@@ -80,9 +85,9 @@ class HTMMcpClient
     ExamplesHelper.reset_if_requested!
     ExamplesHelper.require_database!
 
-    unless File.exist?(MCP_SERVER_PATH)
-      warn "Error: MCP server not found at #{MCP_SERVER_PATH}"
-      warn 'Please ensure mcp_server.rb exists in the examples directory.'
+    unless MCP_SERVER_PATH && File.exist?(MCP_SERVER_PATH)
+      warn 'Error: the htm command was not found.'
+      warn 'The MCP server is part of the htm-cli gem: gem install htm-cli'
       exit 1
     end
 

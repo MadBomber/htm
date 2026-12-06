@@ -78,8 +78,10 @@ else the first id that is not NULL
 - **`@return`** [Array<Source>] the sources taking part, in join order
 
 ### `tag_candidates_cte()` <a id="method-i-tag_candidates_cte"></a> <a id="tag_candidates_cte-instance_method"></a>
-The nodes carrying the most query tags (live links and tags only), best first,
-so the LIMIT keeps the strongest tag matches
+The nodes under the most query tags (live links and tags only), best first, so
+the LIMIT keeps the strongest tag matches. A node is under a query tag when it
+carries that tag or one below it, so a deeper match counts once for each level
+of the query tag it shares.
 - **`@return`** [String, nil] the tag_candidates CTE; nil without tags
 
 ### `tags?()` <a id="method-i-tags-3F"></a> <a id="tags?-instance_method"></a>

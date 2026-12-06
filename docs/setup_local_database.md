@@ -154,7 +154,7 @@ htm db info       # Show database info (size, tables, extensions)
 htm db stats      # Show record counts for all HTM tables
 ```
 
-`htm help` lists every command; see the [Command Line reference](guides/cli.md).
+`htm help` lists every command; see the [Command Line reference](https://madbomber.github.io/htm-cli/).
 
 ## Troubleshooting
 

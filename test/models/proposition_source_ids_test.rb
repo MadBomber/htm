@@ -40,28 +40,6 @@ class PropositionSourceIdsTest < Minitest::Test
     refute_includes HTM::Models::Node.proposition_source_ids, source.id
   end
 
-  def test_admin_commands_share_it
-    source = node('source')
-    linked = proposition('fact', source)
-    orphan = node('orphan fact', epistemic_status: 'extracted')
-    require 'htm/admin'
-
-    assert_includes HTM::Admin::EnrichCommands.proposition_source_ids, source.id
-    orphans = HTM::Admin::DatabaseCommands.orphaned_propositions.select_map(:id)
-
-    assert_includes orphans, orphan.id
-    refute_includes orphans, linked.id
-  end
-
-  def test_purging_the_source_orphans_its_propositions
-    source = node('source')
-    fact = proposition('fact', source)
-    require 'htm/admin'
-    HTM::Models::Node.dataset.unfiltered.where(id: source.id).delete
-
-    assert_includes HTM::Admin::DatabaseCommands.orphaned_propositions.select_map(:id), fact.id
-  end
-
   private
 
   def proposition(content, source)

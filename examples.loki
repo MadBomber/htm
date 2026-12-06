@@ -6,7 +6,7 @@
 #   asgard examples          # run examples/01_basic_usage.rb
 #   asgard examples all
 
-require_relative "lib/htm/cli/support" # HTM::CLI::Support
+require "htm/cli/support" # HTM::CLI::Support, from the htm-cli gem
 import "test.loki"                     # htm_env_for, env_prefix
 
 class ExamplesCommands < Tasks

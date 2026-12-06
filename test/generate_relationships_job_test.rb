@@ -1,10 +1,8 @@
 # frozen_string_literal: true
 
 require_relative 'test_helper'
-require 'htm/admin'
 require 'minitest/mock'
 require 'securerandom'
-require 'stringio'
 
 # HTM::Jobs::GenerateRelationshipsJob: edges to a node's nearest neighbors by
 # embedding. (Edges from shared entities: entity_relationships_test.rb.)
@@ -285,23 +283,6 @@ class RelationshipTriggersTest < Minitest::Test
     assert_equal ["trig#{@run}:a"], node.tag_names
   ensure
     HTM::Models::Tag.dataset.unfiltered.where(Sequel.like(:name, "trig#{@run}%")).delete
-  end
-
-  def test_rebuild_relationships_replaces_the_job_edges_and_keeps_explicit_ones
-    first = create_node("First", [1.0, 0.0])
-    second = create_node("Second", [1.0, 0.0])
-    third = create_node("Third", [0.0, 1.0])
-    edge(first, third, 'embedding_similarity')
-    edge(third, first, 'explicit')
-    out = StringIO.new
-
-    counts = HTM::Admin::DatabaseCommands::Console.new(out:).rebuild_relationships
-
-    assert_equal 0, counts[:failed]
-    assert_operator counts[:ok], :>=, 3
-    assert_equal [[second.id, 'embedding_similarity']], edges_from(first)
-    assert_equal [[first.id, 'explicit']], edges_from(third)
-    assert_includes out.string, "Rebuild complete!"
   end
 
   private

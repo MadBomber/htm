@@ -84,3 +84,4 @@ config/htm.local.yml
 
 # htm tags graph default output
 tags_graph.html
+Gemfile.local.lock

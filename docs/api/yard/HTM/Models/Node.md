@@ -53,7 +53,8 @@ Node#restore! on a chunk revives its propositions
 
 ## Public Instance Methods
 ### `add_tags(tag_names)` <a id="method-i-add_tags"></a> <a id="add_tags-instance_method"></a>
-Add tags to this node (creates tags and all parent tags if they don't exist)
+Add tags to this node, creating the tags that don't exist. Only the most
+specific names are linked, never their ancestors.
 - **`@param`** `tag_names` [Array<String>, String] Tag name(s) to add
 - **`@return`** [void]
 

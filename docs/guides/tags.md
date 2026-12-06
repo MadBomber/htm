@@ -254,7 +254,7 @@ htm tags cleanup                # soft delete orphaned tags (asks first)
 htm tags restore_plurals        # list plural names the old normalizer trimmed; --apply renames
 ```
 
-See the [CLI guide](cli.md) for every option.
+See the [CLI guide](https://madbomber.github.io/htm-cli/) for every option.
 
 ## Filtering by Tags
 

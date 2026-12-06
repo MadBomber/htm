@@ -10,13 +10,14 @@ NodeRelationship model - weighted directed edge between two nodes
 Edges are stored in both directions so the CTE traversal only needs WHERE
 source_id IN (seeds) rather than an OR across both columns.
 
-Weights are Jaccard similarity scores, of the two nodes' tags for
-tag_cooccurrence edges and of their entities for entity_cooccurrence:
-    weight = |tags(A) ∩ tags(B)| / |tags(A) ∪ tags(B)|
+A weight is the cosine similarity of the two nodes' embeddings for an
+embedding_similarity edge, and the Jaccard similarity of the entities they
+mention for an entity_cooccurrence edge:
+    weight = |entities(A) ∩ entities(B)| / |entities(A) ∪ entities(B)|
 
-There is one related_to edge per pair of nodes: when they share both tags and
-entities the edge carries the higher score, and its origin names the source of
-that score (see HTM::Jobs::GenerateRelationshipsJob).
+There is one related_to edge per pair of nodes: when both scores apply the
+edge carries the higher one, and its origin names the source of that score
+(see HTM::Jobs::GenerateRelationshipsJob).
 
 ## Constants
 ### `ORIGINS` <a id="constant-ORIGINS"></a> <a id="ORIGINS-constant"></a>

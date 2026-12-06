@@ -141,7 +141,7 @@ class Tasks
   # Runs `htm db COMMAND` in +env+
   # @raise [RuntimeError] with its output when it fails
   def htm_db!(command, env)
-    output, status = Open3.capture2e(project_ruby_env.merge(env), "bundle", "exec", "bin/htm", "db", command)
+    output, status = Open3.capture2e(project_ruby_env.merge(env), "bundle", "exec", "htm", "db", command)
     raise "htm db #{command} failed for #{env['HTM_DATABASE__URL']}:\n#{output}" unless status.success?
   end
 

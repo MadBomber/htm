@@ -8,24 +8,32 @@
 
 Background job to compute and upsert weighted edges between nodes.
 
-Runs after GenerateTagsJob and after GenerateEntitiesJob, so the node's tags
-or entities are already present. An edge has two possible sources, each scored
-as a Jaccard similarity:
+Runs after GenerateEmbeddingJob and after GenerateEntitiesJob, so the node's
+embedding or entities are already present. An edge has two possible sources:
 
-    tags:     |tags(A) ∩ tags(B)| / |tags(A) ∪ tags(B)|
-    entities: |entities(A) ∩ entities(B)| / |entities(A) ∪ entities(B)|
+    embedding: cosine similarity of the two nodes' embeddings, for the
+               node's relationships.max_neighbors nearest neighbors that
+               reach relationships.min_similarity
+    entities:  |entities(A) ∩ entities(B)| / |entities(A) ∪ entities(B)|
+
+Tags are not a source: a tag shared by half of memory relates nothing, and the
+specific tags are rarely shared at all.
+
+A proposition and its source, and two propositions of one source, are never
+neighbors by embedding: node_links already records that they belong together
+(derived_from).
 
 Entities are counted as the canonical entities standing for them, on active
 nodes only. node_relationships holds one related_to edge per pair of nodes, so
 the two scores are combined (see .combine): the edge's weight is the higher
-score and its origin names the source that gave it, tag_cooccurrence or
-entity_cooccurrence (tags on a tie).
+score and its origin names the source that gave it, embedding_similarity or
+entity_cooccurrence (the embedding on a tie).
 
 Both directions are stored (A→B and B→A) so the CTE traversal only needs WHERE
 source_id IN (seeds) with a plain btree index hit.
 
 Edges with weight below MIN_WEIGHT_THRESHOLD are skipped. At most
-MAX_EDGES_PER_NODE edges are created (highest-weight first).
+MAX_EDGES_PER_NODE entity edges are created (highest-weight first).
 
 ## Constants
 ### `ENTITY_SQL` <a id="constant-ENTITY_SQL"></a> <a id="ENTITY_SQL-constant"></a>
@@ -45,8 +53,14 @@ first in `scored` does.
 - **`@return`** [Array<Hash>] {target_id:, weight:, origin:}, by weight descending
 
 ### `perform(node_id:)` <a id="method-c-perform"></a> <a id="perform-class_method"></a>
-Compute and persist relationship edges for a node.
+Compute and persist relationship edges for a node, logging (not raising) a
+failure.
 - **`@param`** `node_id` [Integer] ID of the node to process
+
+### `relate(node_id)` <a id="method-c-relate"></a> <a id="relate-class_method"></a>
+Compute and upsert the edges of a node
+- **`@param`** `node_id` [Integer] ID of an active node
+- **`@return`** [Integer] number of edge-pairs inserted or updated
 
 ### `scored_edges(scored)` <a id="method-c-scored_edges"></a> <a id="scored_edges-class_method"></a>
 Every candidate of every source, tagged with its origin

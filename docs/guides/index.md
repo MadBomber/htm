@@ -50,8 +50,8 @@ Dive deeper into HTM's powerful capabilities.
 
 Connect HTM to external tools and services.
 
-- [**Command Line**](cli.md) - The `htm` command
-- [**MCP Server**](mcp-server.md) - Use HTM with Claude Desktop, Claude Code, and AIA
+- [**Command Line**](https://madbomber.github.io/htm-cli/) - The `htm` command
+- [**MCP Server**](https://madbomber.github.io/htm-cli/mcp/server/) - Use HTM with Claude Desktop, Claude Code, and AIA
 
 ## Learning Path
 
@@ -85,7 +85,7 @@ We recommend the following progression:
 - **Create LLM context**: See [Context Assembly](context-assembly.md#basic-usage)
 - **Monitor memory usage**: See [Working Memory](working-memory.md#monitoring-utilization)
 - **Multi-robot setup**: See [Multi-Robot Usage](../robots/multi-robot.md#setting-up-multiple-robots)
-- **Use with Claude/AIA**: See [MCP Server](mcp-server.md#client-configuration)
+- **Use with Claude/AIA**: See [MCP Server](https://madbomber.github.io/htm-cli/mcp/server/#client-configuration)
 
 ### Epistemic Status
 

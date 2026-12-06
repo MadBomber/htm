@@ -25,7 +25,7 @@ The tag name `name` gets when the `from` subtree moves under `into`
 Tag `from` and its descendants
 
 ### `target_for(old_name)` <a id="method-i-target_for"></a> <a id="target_for-instance_method"></a>
-The tag chain (with ancestors) `old_name` moves to
+The tag `old_name` moves to
 
 ### `validate!()` <a id="method-i-validate-21"></a> <a id="validate!-instance_method"></a>
 - **`@raise`** [ArgumentError] when the move is meaningless or circular

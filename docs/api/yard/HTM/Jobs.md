@@ -8,7 +8,7 @@ HTM's background jobs (embeddings, tags, propositions, relationships)
 
 ## Constants
 ### `MAX_EDGES_PER_NODE` <a id="constant-MAX_EDGES_PER_NODE"></a> <a id="MAX_EDGES_PER_NODE-constant"></a>
-Most edges stored per node, highest weight first (see
+Most entity edges stored per node, highest weight first (see
 GenerateRelationshipsJob)
 
 ### `MIN_WEIGHT_THRESHOLD` <a id="constant-MIN_WEIGHT_THRESHOLD"></a> <a id="MIN_WEIGHT_THRESHOLD-constant"></a>

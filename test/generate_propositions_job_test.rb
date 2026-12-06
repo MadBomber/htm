@@ -3,7 +3,6 @@
 require_relative 'test_helper'
 require 'minitest/mock'
 require 'securerandom'
-require 'htm/admin'
 
 class GeneratePropositionsJobTest < Minitest::Test
   def setup
@@ -39,21 +38,6 @@ class GeneratePropositionsJobTest < Minitest::Test
       assert_equal [@source.id], derived_from(nodes.first)
     end
     assert_equal 1, HTM::Models::Node.where(content: stored).count
-  end
-
-  # htm enrich process_propositions / htm db rebuild_propositions
-  def test_admin_extraction_skips_propositions_already_stored
-    stored = "#{@prefix} stored by the admin path."
-    HTM::Models::Node.create(content: stored, token_count: 3)
-    fresh = "#{@prefix} new from the admin path."
-
-    created = HTM::PropositionService.stub(:extract, [stored, fresh, fresh]) do
-      HTM::Admin.stub(:embed!, nil) { HTM::Admin.extract_propositions!(@source, @robot) }
-    end
-
-    assert_equal 1, created
-    assert_equal 1, HTM::Models::Node.where(content: stored).count
-    assert_equal [@source.id], derived_from(HTM::Models::Node.first(content: fresh))
   end
 
   def test_revives_a_proposition_deleted_with_its_old_chunk

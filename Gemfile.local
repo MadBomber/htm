@@ -1,0 +1,44 @@
+# frozen_string_literal: true
+
+source "https://rubygems.org"
+
+# Local cross-repo development Gemfile: the same as Gemfile, but htm-cli
+# comes from its sibling checkout instead of a released version.
+#
+# Activate with:  BUNDLE_GEMFILE=Gemfile.local bundle <command>
+
+# Specify your gem's dependencies in htm.gemspec
+gemspec
+
+gem "debug_me", "~> 1.0"
+gem "minitest", "~> 5.0"
+
+# Task runner (the test suite loads the .loki task files)
+group :development, :test do
+  gem "asgard", ">= 0.6.0"
+  # The htm command and HTM::Admin, which the .loki tasks use (test_dbs,
+  # examples setup, doc yard). It depends on this gem in turn; Gemfile.local
+  # takes it from the sibling checkout.
+  gem "htm-cli", path: "../htm-cli"
+end
+
+# Development tools
+group :development do
+  gem "activerecord" # only for pgdd's schema inspection (asgard doc db)
+  gem "aigcm"
+  gem "flog"
+  gem "pgdd"         # as-built database docs in docs/database/
+  gem "pry"
+  gem "pry-byebug"
+  gem "rubocop"
+  gem "yard"
+  gem "yard-markdown"
+end
+
+# Testing tools
+group :test do
+  gem "activejob", require: false # exercises the :active_job job backend
+  gem "parallel_tests", require: false
+  gem "simplecov", require: false
+  gem "webmock"
+end

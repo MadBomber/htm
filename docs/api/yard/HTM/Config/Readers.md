@@ -30,6 +30,12 @@ Not documented.
 Conversions applied to raw setting values
 
 ## Public Class Methods
+### `list(value)` <a id="method-c-list"></a> <a id="list-class_method"></a>
+A list as YAML gives it, or a comma- or space-separated String as an
+environment variable does
+- **`@param`** `value` [Array, String, nil]
+- **`@return`** [Array<String>]
+
 ### `type_list(value)` <a id="method-c-type_list"></a> <a id="type_list-class_method"></a>
 A list setting as type names, whether it was given as a list or as one
 comma-separated String (the env var form)

@@ -21,10 +21,10 @@
 
 ## MCP
 
-- [MCP Server guide](https://madbomber.github.io/htm/guides/mcp-server/): connect AI tools to shared memory.
-- CLI: `htm mcp` starts the server; `htm db setup`, `htm db verify`, `htm db stats`, `htm env` and `htm help` manage HTM. [Command Line reference](https://madbomber.github.io/htm/guides/cli/).
+- [MCP Server guide](https://madbomber.github.io/htm-cli/mcp/server/): connect AI tools to shared memory.
+- CLI: `htm mcp` starts the server; `htm db setup`, `htm db verify`, `htm db stats`, `htm env` and `htm help` manage HTM. [Command Line reference](https://madbomber.github.io/htm-cli/).
 - Exposes 49 snake_case tools (memory, nodes, tags, files, robot teams and robot groups) plus resources: `htm://statistics`, `htm://config`, `htm://files`, `htm://tags/hierarchy`, `htm://memories/recent`, and `htm://groups`.
-- [MCP client example](https://madbomber.github.io/htm/examples/mcp-client/): wiring an MCP client to `htm mcp`.
+- [MCP client example](https://madbomber.github.io/htm-cli/mcp/client-example/): wiring an MCP client to `htm mcp`.
 
 ## Examples
 

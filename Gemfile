@@ -11,6 +11,10 @@ gem "minitest", "~> 5.0"
 # Task runner (the test suite loads the .loki task files)
 group :development, :test do
   gem "asgard", ">= 0.6.0"
+  # The htm command and HTM::Admin, which the .loki tasks use (test_dbs,
+  # examples setup, doc yard). It depends on this gem in turn; Gemfile.local
+  # takes it from the sibling checkout.
+  gem "htm-cli", "~> 0.2.0"
 end
 
 # Development tools

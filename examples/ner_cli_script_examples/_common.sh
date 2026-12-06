@@ -5,7 +5,8 @@ if [ -z "$NER_TEST_DIR" ] || [ "$HTM_DATABASE__NAME" != "htmner_development" ]; 
   exit 1
 fi
 
-htm() { "$RR/bin/htm" "$@"; }
+# The htm command of the htm-cli gem, from the repository's bundle
+htm() { BUNDLE_GEMFILE="$RR/$(basename "${BUNDLE_GEMFILE:-Gemfile}")" bundle exec htm "$@"; }
 
 # Print a command (quoted as you would type it), then run it
 run() {

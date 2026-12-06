@@ -455,7 +455,7 @@ Propositions make no extraction call, so they report neither. `HTM::Observabilit
 
 ## Command line
 
-The `htm entities` group reads and edits entities, and the memory commands take entity options. Wherever a command takes an entity NAME it is the name, an alias or the id (`htm entities list` shows ids), in any case; quote a name of several words. See the [CLI Reference](cli.md#entities-htm-entities) for every option.
+The `htm entities` group reads and edits entities, and the memory commands take entity options. Wherever a command takes an entity NAME it is the name, an alias or the id (`htm entities list` shows ids), in any case; quote a name of several words. See the [CLI Reference](https://madbomber.github.io/htm-cli/commands/entities/) for every option.
 
 ```bash
 htm entities list --type person            # most mentioned first
@@ -534,7 +534,7 @@ Existing tools changed too:
 
 `enrich_pending` takes the kind `"entities"`: it extracts for the memories not yet examined, and is part of the default kinds only while `entity.enabled` is on.
 
-The `htm://entities` resource lists the 50 most mentioned entities, `htm://statistics` has `total_entities`, and `htm://config` has the `entity` settings. See the [MCP Server guide](mcp-server.md#entity-tools).
+The `htm://entities` resource lists the 50 most mentioned entities, `htm://statistics` has `total_entities`, and `htm://config` has the `entity` settings. See the [MCP Server guide](https://madbomber.github.io/htm-cli/mcp/server/#entity-tools).
 
 ## Limits and known noise
 

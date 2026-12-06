@@ -10,7 +10,6 @@ SimpleCov.start do
   add_group 'Models',       'lib/htm/models'
   add_group 'Jobs',         'lib/htm/jobs'
   add_group 'Loaders',      'lib/htm/loaders'
-  add_group 'MCP',          'lib/htm/mcp'
   add_group 'Config',       'lib/htm/config'
 
   enable_coverage :branch

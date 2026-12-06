@@ -108,7 +108,7 @@ History 1 (2 states)
 - `timeline` takes `query`, `node_id` or `entity`, plus `strategy`, `limit` and `max_depth` (`strategy` and `limit` do not apply to `entity`).
 - `get_node` returns `status` and `links`.
 
-See the [MCP Server guide](mcp-server.md#timeline).
+See the [MCP Server guide](https://madbomber.github.io/htm-cli/mcp/server/#timeline).
 
 ## See also
 

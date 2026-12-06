@@ -167,10 +167,11 @@ extra:
 nav:
   - Home:
       - Overview: index.md
-      - Command Line (htm): guides/cli.md
+      # The htm command and its MCP server are the htm-cli gem, documented on its own site
+      - Command Line (htm): https://madbomber.github.io/htm-cli/
       - MCP (htm mcp):
-          - Server (htm mcp): guides/mcp-server.md
-          - Example Usage: examples/mcp-client.md
+          - Server (htm mcp): https://madbomber.github.io/htm-cli/mcp/server/
+          - Example Usage: https://madbomber.github.io/htm-cli/mcp/client-example/
       - Robots!:
           - robots/index.md
           - Why "Robots"?: robots/why-robots.md
@@ -293,38 +294,6 @@ nav:
               - MarkdownChunker: api/yard/HTM/Loaders/MarkdownChunker.md
               - Workflows: api/yard/HTM/Workflows.md
               - RememberWorkflow: api/yard/HTM/Workflows/RememberWorkflow.md
-          - MCP:
-              - MCP: api/yard/HTM/MCP.md
-              - CreateGroupTool: api/yard/HTM/MCP/CreateGroupTool.md
-              - FailoverTool: api/yard/HTM/MCP/FailoverTool.md
-              - FindByTopicTool: api/yard/HTM/MCP/FindByTopicTool.md
-              - ForgetTool: api/yard/HTM/MCP/ForgetTool.md
-              - GetGroupStatusTool: api/yard/HTM/MCP/GetGroupStatusTool.md
-              - GetGroupWorkingMemoryTool: api/yard/HTM/MCP/GetGroupWorkingMemoryTool.md
-              - GetRobotTool: api/yard/HTM/MCP/GetRobotTool.md
-              - GetWorkingMemoryTool: api/yard/HTM/MCP/GetWorkingMemoryTool.md
-              - GroupRecallTool: api/yard/HTM/MCP/GroupRecallTool.md
-              - GroupRememberTool: api/yard/HTM/MCP/GroupRememberTool.md
-              - GroupSession: api/yard/HTM/MCP/GroupSession.md
-              - JoinGroupTool: api/yard/HTM/MCP/JoinGroupTool.md
-              - LeaveGroupTool: api/yard/HTM/MCP/LeaveGroupTool.md
-              - ListGroupsTool: api/yard/HTM/MCP/ListGroupsTool.md
-              - ListTagsTool: api/yard/HTM/MCP/ListTagsTool.md
-              - MemoryStatsResource: api/yard/HTM/MCP/MemoryStatsResource.md
-              - PromoteRobotTool: api/yard/HTM/MCP/PromoteRobotTool.md
-              - RecallTool: api/yard/HTM/MCP/RecallTool.md
-              - RecentMemoriesResource: api/yard/HTM/MCP/RecentMemoriesResource.md
-              - RememberTool: api/yard/HTM/MCP/RememberTool.md
-              - RestoreTool: api/yard/HTM/MCP/RestoreTool.md
-              - RobotGroupsResource: api/yard/HTM/MCP/RobotGroupsResource.md
-              - SearchTagsTool: api/yard/HTM/MCP/SearchTagsTool.md
-              - Server: api/yard/HTM/MCP/Server.md
-              - Session: api/yard/HTM/MCP/Session.md
-              - SetRobotTool: api/yard/HTM/MCP/SetRobotTool.md
-              - ShutdownGroupTool: api/yard/HTM/MCP/ShutdownGroupTool.md
-              - StatsTool: api/yard/HTM/MCP/StatsTool.md
-              - SyncGroupTool: api/yard/HTM/MCP/SyncGroupTool.md
-              - TagHierarchyResource: api/yard/HTM/MCP/TagHierarchyResource.md
           - Utilities:
               - CircuitBreaker: api/yard/HTM/CircuitBreaker.md
               - Observability: api/yard/HTM/Observability.md
