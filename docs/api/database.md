@@ -114,11 +114,7 @@ Load `db/schema.sql` with `psql` (`htm db schema_load`). Exits with status 1 if 
 
 Print the connection settings, PostgreSQL version, installed extensions, row counts of each HTM table and the database size (`htm db info`).
 
-### `generate_docs(db_url = nil, output_dir: HTM::DatabaseDocs::DEFAULT_OUTPUT)` {: #generate_docs }
-
-Generate the as-built database documentation (Markdown and ERDs, via pgdd and Graphviz) in `docs/database/`. Returns the paths of the files written.
-
-For `drop`, `dump_schema`, `load_schema`, `info` and `generate_docs`, `db_url` names the database to use; without it they use `default_config`.
+For `drop`, `dump_schema`, `load_schema` and `info`, `db_url` names the database to use; without it they use `default_config`.
 
 ---
 

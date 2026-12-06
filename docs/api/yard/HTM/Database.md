@@ -40,12 +40,6 @@ Uses pg_dump to create a clean SQL schema file without data
 - **`@param`** `db_url` [String] Database connection URL (uses default_config if not provided)
 - **`@return`** [void]
 
-### `generate_docs(db_url = nil, output_dir: HTM::DatabaseDocs::DEFAULT_OUTPUT)` <a id="method-c-generate_docs"></a> <a id="generate_docs-class_method"></a>
-Generate as-built database documentation (Markdown + ERDs) using pgdd
-- **`@param`** `db_url` [String] Database connection URL (uses default_config if not provided)
-- **`@param`** `output_dir` [String] Where the pages and diagrams are written
-- **`@return`** [Array<String>] Paths of the files written
-
 ### `info(db_url = nil)` <a id="method-c-info"></a> <a id="info-class_method"></a>
 Show database info (respects RAILS_ENV)
 - **`@param`** `db_url` [String] Database connection URL (uses default_config if not provided)

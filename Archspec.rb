@@ -58,7 +58,6 @@ component :database, in: %w[
   lib/htm/database.rb
   lib/htm/sequel_config.rb
   lib/htm/migration.rb
-  lib/htm/database_docs.rb
 ]
 
 component :models, in: "lib/htm/models/**/*.rb"
@@ -117,8 +116,6 @@ component :facade, in: %w[
 
 component :integrations, in: %w[lib/htm/railtie.rb lib/htm/integrations/**/*.rb]
 
-component :tooling, in: "lib/htm/yard_docs.rb"
-
 # ── Layers: what each may use ──────────────────────────────────────────────
 
 foundation.can_only_use :foundation, because: "foundation code knows nothing of the rest of htm"
@@ -152,7 +149,7 @@ robots.can_only_use :foundation, :configuration, :database, :models, :domain, :s
 
 layers = %i[
   foundation configuration database models domain services long_term_memory working_memory
-  jobs loaders robots facade integrations tooling
+  jobs loaders robots facade integrations
 ]
 
 # The command line and the MCP server are the htm-cli gem, which depends
@@ -168,9 +165,6 @@ end
 
 integrations.can_only_be_used_by :facade,
                                  because: "Rails and Sinatra support is optional: nothing in htm may need it"
-
-tooling.can_only_be_used_by :facade,
-                            because: "documentation tooling is for developing htm, not for running it"
 
 # ── Protocols ──────────────────────────────────────────────────────────────
 

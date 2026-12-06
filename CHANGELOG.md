@@ -41,8 +41,8 @@ HTM can now record who and what each memory is about (named entity recognition),
 ### Removed
 - **The `htm` command line and the MCP server**, now the [htm-cli](https://github.com/MadBomber/htm-cli) gem: `HTM::CLI`, `HTM::MCP`, `HTM::Admin`, `bin/htm` and their tests. The htm gem no longer depends on `thor`, `fast-mcp` or `ruby-progressbar`.
   - Their documentation moved with them, to the [htm-cli site](https://madbomber.github.io/htm-cli/).
-  - `HTM::Admin::YardDocs` stays here as `HTM::YardDocs`.
   - The repository's own tasks take the command from htm-cli, a development dependency.
+- **The documentation generators are no longer in the gem.** `HTM::Database.generate_docs` is removed, and `HTM::DatabaseDocs` and `HTM::Admin::YardDocs` (now `HTM::YardDocs`) are task files at the repository root (`database_docs.loki`, `yard_docs.loki`) behind `asgard doc db` and `asgard doc yard`. They build htm's own documentation and need pgdd, ActiveRecord and YARD, which are development dependencies.
 - **Three sets of examples moved out**: the Sinatra and Rails applications to the htm-demo-sinatra and htm-demo-rails repositories, and the entity shell scripts (`examples/ner_cli_script_examples`) to htm-cli's `examples/`.
 
 ### Fixed

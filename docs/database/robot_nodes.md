@@ -52,6 +52,6 @@ Solid edges are database foreign keys; dashed edges are polymorphic associations
 
 | Version | Migration                                                          | Changes to this table                                                                                                                              |
 | ------- | ------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 00007   | [create_robot_nodes](../../db/migrate/00007_create_robot_nodes.rb) | `create_table`, `add_index [robot_id, node_id]`, `add_index robot_id`, `add_index node_id`, `add_index last_remembered_at`, `add_index deleted_at` |
+| 00007   | [create_robot_nodes](https://github.com/MadBomber/htm/blob/main/db/migrate/00007_create_robot_nodes.rb) | `create_table`, `add_index [robot_id, node_id]`, `add_index robot_id`, `add_index node_id`, `add_index last_remembered_at`, `add_index deleted_at` |
 
 [Back to the index](INDEX.md)

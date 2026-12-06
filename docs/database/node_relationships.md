@@ -56,7 +56,7 @@ Solid edges are database foreign keys; dashed edges are polymorphic associations
 
 | Version | Migration                                                                                | Changes to this table                                                                                                                                                   |
 | ------- | ---------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 00008   | [create_node_relationships](../../db/migrate/00008_create_node_relationships.rb)         | `create_table`, `add_index [source_id, target_id, rel_type]`, `add_index source_id`, `add_index target_id`, `add_index weight`, `add_index origin`, `ALTER TABLE (SQL)` |
-| 00011   | [strip_frontmatter_from_chunks](../../db/migrate/00011_strip_frontmatter_from_chunks.rb) | `DELETE FROM (SQL)`                                                                                                                                                     |
+| 00008   | [create_node_relationships](https://github.com/MadBomber/htm/blob/main/db/migrate/00008_create_node_relationships.rb)         | `create_table`, `add_index [source_id, target_id, rel_type]`, `add_index source_id`, `add_index target_id`, `add_index weight`, `add_index origin`, `ALTER TABLE (SQL)` |
+| 00011   | [strip_frontmatter_from_chunks](https://github.com/MadBomber/htm/blob/main/db/migrate/00011_strip_frontmatter_from_chunks.rb) | `DELETE FROM (SQL)`                                                                                                                                                     |
 
 [Back to the index](INDEX.md)

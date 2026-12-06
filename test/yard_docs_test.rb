@@ -1,10 +1,12 @@
 # frozen_string_literal: true
 
 require_relative 'test_helper'
-require 'htm/yard_docs'
+require 'asgard'
 require 'stringio'
 require 'tmpdir'
 require 'fileutils'
+
+import File.expand_path('../yard_docs.loki', __dir__)
 
 # The YARD-to-MkDocs rewriting behind `asgard doc yard` and `doc fix_anchors`.
 class YardDocsTest < Minitest::Test

@@ -9,7 +9,8 @@
 
 import "htm_cli.loki"                  # htm-cli on the load path, without activating the gem
 require "htm/cli/support" # HTM::CLI::Support, from htm-cli
-require_relative "lib/htm/yard_docs"
+import "database_docs.loki"            # HTM::DatabaseDocs, behind `doc db`
+import "yard_docs.loki"                # HTM::YardDocs, behind `doc yard`, `fix_anchors` and `clean`
 
 class DocCommands < Tasks
   include HTM::CLI::Support
@@ -21,7 +22,7 @@ class DocCommands < Tasks
     end
 
     htm_task do
-      written = HTM::Database.generate_docs
+      written = HTM::DatabaseDocs.new(HTM::Database.default_config).call
       puts "Wrote #{written.size} files to #{HTM::DatabaseDocs::DEFAULT_OUTPUT}/ (start with INDEX.md)"
     end
   end

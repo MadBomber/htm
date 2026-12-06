@@ -2,7 +2,6 @@
 
 require 'pg'
 require 'uri'
-require_relative 'database_docs'
 
 class HTM
   # Database setup and configuration for HTM
@@ -115,16 +114,6 @@ class HTM
       # @return [void]
       #
       def load_schema(db_url = nil) = SchemaFile.apply(config_for!(db_url))
-
-      # Generate as-built database documentation (Markdown + ERDs) using pgdd
-      #
-      # @param db_url [String] Database connection URL (uses default_config if not provided)
-      # @param output_dir [String] Where the pages and diagrams are written
-      # @return [Array<String>] Paths of the files written
-      #
-      def generate_docs(db_url = nil, output_dir: HTM::DatabaseDocs::DEFAULT_OUTPUT)
-        HTM::DatabaseDocs.new(config_for(db_url), output_dir: output_dir).call
-      end
 
       # Show database info (respects RAILS_ENV)
       #

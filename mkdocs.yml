@@ -164,6 +164,11 @@ extra:
             Thanks for your feedback! Help us improve by creating an issue.
 
 # Navigation
+# The generated YARD pages are reached from api/yard-reference.md, which
+# lists every class; the navigation names only the main ones.
+not_in_nav: |
+  /api/yard/**
+
 nav:
   - Home:
       - Overview: index.md
@@ -339,6 +344,7 @@ nav:
       - Database Tables:
           - database/INDEX.md
           - About These Docs: database/README.md
+          - Naming Convention: database/naming-convention.md
           - Core Tables:
               - Robots: database/robots.md
               - Nodes: database/nodes.md

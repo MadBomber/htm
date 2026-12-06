@@ -59,7 +59,7 @@ Solid edges are database foreign keys; dashed edges are polymorphic associations
 
 | Version | Migration                                                              | Changes to this table                                                                                                                                    |
 | ------- | ---------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 00013   | [create_node_links](../../db/migrate/00013_create_node_links.rb)       | `create_table`, `add_index [from_node_id, to_node_id, kind]`, `add_index [to_node_id, kind]`, `add_index kind`, `ALTER TABLE (SQL)`, `INSERT INTO (SQL)` |
-| 00014   | [add_epistemic_status](../../db/migrate/00014_add_epistemic_status.rb) | `INSERT INTO (SQL)`                                                                                                                                      |
+| 00013   | [create_node_links](https://github.com/MadBomber/htm/blob/main/db/migrate/00013_create_node_links.rb)       | `create_table`, `add_index [from_node_id, to_node_id, kind]`, `add_index [to_node_id, kind]`, `add_index kind`, `ALTER TABLE (SQL)`, `INSERT INTO (SQL)` |
+| 00014   | [add_epistemic_status](https://github.com/MadBomber/htm/blob/main/db/migrate/00014_add_epistemic_status.rb) | `INSERT INTO (SQL)`                                                                                                                                      |
 
 [Back to the index](INDEX.md)

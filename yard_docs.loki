@@ -2,6 +2,10 @@
 
 require 'fileutils'
 
+# No tasks: the logic behind `asgard doc yard`, `doc fix_anchors` and
+# `doc clean` (doc.loki). It is a task file, not part of lib/, because only
+# developing htm needs it: it is not shipped in the gem.
+
 class HTM
   # HTM's own YARD API reference (docs/api/yard), as Markdown for MkDocs:
   # the logic behind `asgard doc yard`, `doc fix_anchors` and `doc clean`
@@ -51,8 +55,8 @@ class HTM
     end
 
     # Rewrite YARD's Markdown for MkDocs: heading anchors become attribute
-    # lists ("## m() [](#a)" -> "## m() {: #a }") and **@tag** becomes
-    # **`@tag`**
+    # lists (`## m() [](#a)` becomes `## m() {: #a }`) and a bold @tag gets
+    # code formatting
     #
     # @param content [String] One YARD Markdown page
     # @return [Array(String, Integer, Integer)] new content, anchors fixed, tags escaped

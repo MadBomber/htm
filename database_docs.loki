@@ -2,6 +2,10 @@
 
 require 'fileutils'
 
+# No tasks: the logic behind `asgard doc db` (doc.loki). It is a task file,
+# not part of lib/, because only developing htm needs it: it is not shipped
+# in the gem and not loaded by `require "htm"`.
+
 class HTM
   # As-built database documentation for HTM, written by the pgdd gem.
   #
@@ -25,6 +29,13 @@ class HTM
 
     # Pages left alone when stale pages are removed; written by hand
     HAND_WRITTEN = %w[naming-convention.md].freeze
+
+    # Where a migration file can be read. The pages are part of the MkDocs
+    # site, and db/ is outside docs/, so a relative link has no target there.
+    MIGRATIONS_URL = 'https://github.com/MadBomber/htm/blob/main/db/migrate'
+
+    # pgdd's link to a migration: a path that climbs out of the output directory
+    MIGRATION_LINK = %r{\]\((?:\.\./)+db/migrate/([^)\s]+)\)}
 
     # @param config [Hash] PG-style connection config (HTM::Database.default_config)
     # @param output_dir [String] Where the pages and diagrams are written
@@ -77,6 +88,16 @@ class HTM
         name = File.basename(path)
         keep.include?(name) || HAND_WRITTEN.include?(name)
       end
+    end
+
+    # Point pgdd's relative migration links at the repository
+    #
+    # @param markdown [String] One generated page
+    # @param base [String] URL of the migrations directory
+    # @return [String] the page with each "](../../db/migrate/FILE)" as "](base/FILE)"
+    #
+    def self.link_migrations(markdown, base: MIGRATIONS_URL)
+      markdown.gsub(MIGRATION_LINK) { "](#{base}/#{Regexp.last_match(1)})" }
     end
 
     # The pgdd App for one database; HTM has no ActiveRecord models
@@ -133,7 +154,7 @@ class HTM
       remove_stale_files(pages.keys, db)
 
       written = pages.map do |name, markdown|
-        File.join(@output_dir, name).tap { File.write(it, markdown) }
+        File.join(@output_dir, name).tap { File.write(it, self.class.link_migrations(markdown)) }
       end
       erds = Pgdd::ErdWriter.new(db, models: [], name_for: ->(table) { report.basename(db.name, table) })
       written + erds.write(@output_dir, format: ERD_FORMAT)

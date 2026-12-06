@@ -10,6 +10,8 @@ HTM's operational commands (`db`, `enrich`, `files`, `robots`, `tags`) are not a
 | `examples.loki` | `examples ...` |
 | `doc.loki` | HTM's additions to the shared `doc` group |
 | `htm_cli.loki` | No tasks: makes htm-cli loadable by the two above |
+| `database_docs.loki` | No tasks: `HTM::DatabaseDocs`, the logic behind `doc db` |
+| `yard_docs.loki` | No tasks: `HTM::YardDocs`, the logic behind `doc yard`, `doc fix_anchors` and `doc clean` |
 
 The repository's `.loki` imports every `*.loki` file at the repository root (`import "*.loki"`; the glob skips `.loki` itself), so adding a task file needs no change to `.loki`: create a new root `*.loki` file and it loads. A file that needs another's helpers imports it directly, as `examples.loki` does `test.loki`, because the glob loads them alphabetically. `.loki` also imports the shared development tasks (gem `build`/`install`/`release`, `quality` and its `*_check` gates, `rubocop_fix`, git helpers, and the MkDocs `doc` group) through `repo_dev.loki`, a file in the directory above this repository that every HTM repository (htm, htm-cli) imports with `import_up "repo_dev.loki"`. It in turn imports the task files of the [`dev`](https://github.com/MadBomber/dev) repository, found by walking up from there. `examples.loki` and `doc.loki` reach HTM through `HTM::CLI::Support`, from the [htm-cli](https://github.com/MadBomber/htm-cli) gem, which provides the `htm_task` and `htm_admin` helpers. `htm_cli.loki` puts htm-cli on the load path for them (the sibling `../htm-cli` checkout when there is one, else the installed gem) instead of activating the gem, so a plain `asgard` works as well as `bundle exec asgard`.
 
@@ -85,7 +87,7 @@ Every examples task uses the `htm_examples` database.
 
 ## Documentation (`doc.loki`)
 
-`doc.loki` adds HTM's own documentation tasks to the shared `doc` group, whose `install`, `build`, `serve` and `open` handle the MkDocs site.
+`doc.loki` adds HTM's own documentation tasks to the shared `doc` group, whose `install`, `build`, `serve` and `open` handle the MkDocs site. The work is done by two classes in task files of their own, `HTM::DatabaseDocs` (`database_docs.loki`) and `HTM::YardDocs` (`yard_docs.loki`), which `doc.loki` imports. They are kept out of `lib/` because only developing HTM needs them: they are not in the gem.
 
 | Task | What it does |
 |------|--------------|
