@@ -1,0 +1,12 @@
+---
+violations:
+- id: 81ca07878a3106b57d8b06de
+  rule: dependencies.allow
+  path: lib/htm/epistemics.rb
+  message: domain may not depend on facade
+  evidence: HTM::Epistemics references HTM::InputValidator
+- id: 7861065c1081f30da57647b3
+  rule: dependencies.allow
+  path: lib/htm/models/node_link.rb
+  message: models may not depend on facade
+  evidence: HTM::Models::NodeLink::TRANSITIONS references HTM::TRANSITIONS

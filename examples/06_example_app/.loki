@@ -3,16 +3,16 @@
 # Example application task file for asgard (https://github.com/MadBomber/asgard).
 #
 # HTM's own commands (db, enrich, files, robots, tags) come from the htm
-# gem's executable: in your own application run `htm db setup` and so on.
-# This example lives inside the htm repository, so it runs the working
-# copy's bin/htm instead.
+# executable of the htm-cli gem: in your own application run `htm db setup`
+# and so on. This example lives inside the htm repository, so it runs the
+# htm of the repository's bundle instead.
 #
 #   asgard              # start the application
 #   asgard bootstrap    # set up the HTM schema, then start
 #   htm db help         # every HTM database command
 
 class Tasks
-  HTM_BIN = File.expand_path("../../bin/htm", __dir__)
+  HTM_COMMAND = %w[bundle exec htm].freeze
   APP     = File.expand_path("app.rb", __dir__)
 
   # Every task works on the examples database, never the one your shell
@@ -31,14 +31,14 @@ class Tasks
 
   desc "Set up the HTM schema in the examples database, then start the application"
   def bootstrap
-    examples(HTM_BIN, "db", "setup")
+    examples(*HTM_COMMAND, "db", "setup")
     start
   end
 
   desc "Reset the examples database: drop, set up and seed (destructive)"
   def dev_reset
-    examples(HTM_BIN, "db", "reset")
-    examples(HTM_BIN, "db", "seed")
+    examples(*HTM_COMMAND, "db", "reset")
+    examples(*HTM_COMMAND, "db", "seed")
   end
 
   private

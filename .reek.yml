@@ -33,6 +33,7 @@ detectors:
       - "HTM#recall"
       - "HTM#forget"
       - "HTM#forget_content"
+      - "HTM::EntityMemory#entities"
       - "HTM::FileMemory#load_file"
       - "HTM::FileMemory#load_directory"
       - "HTM::Loaders::MarkdownLoader#load_file"

@@ -38,6 +38,7 @@ For detailed table definitions, columns, indexes, and constraints, see the auto-
 | [nodes](../database/nodes.md) | Core memory storage for conversation messages and context | Vector embeddings, full-text search, deduplication |
 | [tags](../database/tags.md) | Unique hierarchical tag names for categorization | Colon-separated namespaces (e.g., `ai:llm:embeddings`) |
 | [file_sources](../database/file_sources.md) | Source file metadata for loaded documents | Path, mtime, frontmatter, sync tracking |
+| [entities](../database/entities.md) | Named entities: one row per real-world person, organization, place, product or event | Canonical name and type; `merged_into_id` for reversible merges; see [Named Entities](#named-entities) |
 
 ### Join Tables
 
@@ -45,8 +46,10 @@ For detailed table definitions, columns, indexes, and constraints, see the auto-
 |-------|-------------|---------|
 | [robot_nodes](../database/robot_nodes.md) | Links robots to nodes (many-to-many) | Enables "hive mind" shared memory; includes `working_memory` boolean for per-robot working memory state |
 | [node_tags](../database/node_tags.md) | Links nodes to tags (many-to-many) | Flexible multi-tag categorization |
-| [node_relationships](../database/node_relationships.md) | Weighted directed edges between related nodes | Stores Jaccard-similarity edges in both directions (A→B and B→A) for CTE graph traversal; populated by `GenerateRelationshipsJob` |
+| [node_relationships](../database/node_relationships.md) | Weighted directed edges between related nodes | Stores embedding-similarity and entity edges in both directions (A→B and B→A) for CTE graph traversal; populated by `GenerateRelationshipsJob` |
 | [node_links](../database/node_links.md) | Typed history and provenance links between nodes | `supersedes`, `merged_into`, `archived_into` (a memory's [timeline](../guides/timeline.md)), `derived_from` (evidence: proposition → source, inference → what it rests on), `refers_to`, `confirms` and `contradicts` ([epistemic status](../guides/epistemic-status.md)), with `reason`, `transition`, `process`, `prior_status` and the acting `robot_id` |
+| [node_entities](../database/node_entities.md) | Mentions: links nodes to entities (many-to-many) | The text as written (`surface_text`), character offsets and confidence; unique on `(node_id, entity_id, surface_text)` |
+| [entity_aliases](../database/entity_aliases.md) | Other spellings of an entity | Unique per entity regardless of case; trigram-indexed |
 
 ### System Tables
 
@@ -82,6 +85,67 @@ For the complete as-built schema (every table, column, index, foreign key and tr
 | `contradicts` | node → node | An unresolved conflict recorded by the contradiction detector; both stay active |
 
 The node foreign keys cascade, so a purged node takes its links with it; `robot_id` is set to NULL when its robot is deleted. CHECK constraints limit `kind` and `transition` to the values above and forbid self-links. The unique `(from_node_id, to_node_id, kind)` index keeps one row per relationship. `process` records what wrote a link (`caller`, `proposition_job`, `consolidator`, `archivist`, `contradiction_detector`). The first three kinds are the history links that `HTM::Timeline` walks with a depth-bounded recursive CTE. Migration `00013` backfilled them from the `metadata` keys they replace (`supersedes`, `superseded_by`, `superseded_reason`, `merged_into`, `archived_into`, `digest_of`, `source_node_id`).
+
+### Named Entities
+
+Three tables record who and what each node is about (migration `00015`; see the [Named Entities guide](../guides/entities.md)).
+
+**`entities`** has one row per real-world thing.
+
+| Column | Type | Description |
+|--------|------|-------------|
+| `id` | bigint | Primary key |
+| `name` | text | Canonical name (not null) |
+| `entity_type` | text | `person`, `organization`, `location`, `product`, `event` or a configured custom type (not null; no CHECK, types are validated when a mention is written) |
+| `description` | text | Optional short summary |
+| `metadata` | jsonb | Arbitrary data (not null, default `{}`); the entity curator keeps its review stamps under `robot_review` |
+| `merged_into_id` | bigint | FK → entities.id (ON DELETE SET NULL). NULL when the entity stands for itself |
+| `created_at`, `updated_at` | timestamptz | Not null, default now |
+| `deleted_at` | timestamptz | Soft delete timestamp |
+
+- `idx_entities_type_name_unique`: unique on `(entity_type, lower(name))` where `deleted_at IS NULL AND merged_into_id IS NULL`. One canonical name per type among the entities that stand for themselves; a merged entity keeps its name.
+- `idx_entities_type_lower_name` on `(entity_type, lower(name))` finds merged names too.
+- `idx_entities_name_trgm`: GIN `gin_trgm_ops` on `name`, for fuzzy resolution and the entity curator.
+- `idx_entities_merged_into`: partial, on `merged_into_id` where it is set.
+- `chk_entities_not_merged_into_self` forbids `merged_into_id = id`.
+
+**`entity_aliases`** holds other spellings: `entity_id` (FK → entities.id, ON DELETE CASCADE) and `alias`. `idx_entity_aliases_unique` is unique on `(entity_id, lower(alias))`, `idx_entity_aliases_lower_alias` serves lookups by alias, and `idx_entity_aliases_alias_trgm` is the trigram index.
+
+**`node_entities`** holds mentions.
+
+| Column | Type | Description |
+|--------|------|-------------|
+| `id` | bigint | Primary key |
+| `node_id` | bigint | FK → nodes.id (ON DELETE CASCADE) |
+| `entity_id` | bigint | FK → entities.id (ON DELETE CASCADE). The entity as resolved when the mention was written |
+| `surface_text` | text | The entity as written in the node (not null) |
+| `role` | text | Optional part the entity plays in the node |
+| `start_offset`, `end_offset` | integer | Character offsets of `surface_text` in `nodes.content`, end exclusive, in the stored content. Extracted mentions always have them; NULL only for a hand-linked mention whose text is not in the content |
+| `confidence` | real | 0 to 1, NULL when unrated (`chk_node_entities_confidence`) |
+| `created_at` | timestamptz | Not null, default now |
+
+- `idx_node_entities_unique`: unique on `(node_id, entity_id, surface_text)`, so a retried job or a rebuild cannot duplicate a mention.
+- `idx_node_entities_entity` on `(entity_id, node_id)` serves "nodes about an entity"; `idx_node_entities_node` serves "entities of a node".
+
+**Invariants:**
+
+- **A merge never rewrites `node_entities`.** Merging sets `entities.merged_into_id` and nothing else; clearing it undoes the merge. A query for "nodes about entity X" must therefore use X's **family** (X plus everything merged into it, transitively), not `entity_id = X`. `HTM::Models::Entity#family_ids` and `Entity.family_ids_for(ids)` compute it with a recursive CTE, and `Node.mentioning(entity)` and `NodeEntity.for_entities(entity)` apply it.
+- **Aliases stay on the entity they were learned for.** A merged entity's name and aliases resolve to its canonical entity through `Entity.lookup`.
+- **A mention resolved through a merged entity is written on the merged entity's row**, not the canonical one, and so is a spelling learned for it. Clearing `merged_into_id` therefore returns everything that belongs to the merged entity, including what arrived during the merge.
+- **Merges stay within one `entity_type`.** `Entity#merge_into!` raises `HTM::EntityError` for entities of different types.
+- **Extraction stamps the node, not the mention.** A node the entity job has examined carries the time in `nodes.metadata.enrichment.entities`, whether or not it mentioned anything.
+- **Readers join active nodes.** Mentions and aliases have no `deleted_at`. A soft-deleted node keeps its mentions, and every reader filters on `nodes.deleted_at IS NULL`, so the mentions return with the node on restore. A purged node takes its mentions with it (cascade).
+- **Nothing is counted or dated.** There is no `mention_count`, `first_seen_at` or `last_seen_at` column; they are computed from the mentions on active nodes.
+
+**Ruby models:** `HTM::Models::Entity`, `HTM::Models::EntityAlias`, `HTM::Models::NodeEntity`
+
+```ruby
+alice = HTM::Models::Entity.lookup("Dr. Chen", type: :person)  # by name, merged name or alias => canonical entity
+alice.family_ids                                               # => [7, 12]  (12 was merged into 7)
+alice.nodes                                                    # active nodes mentioning the family
+HTM::Models::Node.mentioning(alice).count
+HTM::Models::Entity.most_mentioned(type: :person, limit: 10)   # each with mention_count, first_seen_at, last_seen_at
+```
 
 ### Content Deduplication
 
@@ -170,7 +234,7 @@ ORDER BY n.chunk_position;
 
 ### Node Relationships (Graph Edges)
 
-The `node_relationships` table stores weighted directed edges between nodes. Edges are created automatically by `GenerateRelationshipsJob` after tags are assigned.
+The `node_relationships` table stores weighted directed edges between nodes. Edges are created automatically by `GenerateRelationshipsJob` after a node is embedded and after it gains [entity](#named-entities) mentions.
 
 | Column | Type | Description |
 |--------|------|-------------|
@@ -178,8 +242,8 @@ The `node_relationships` table stores weighted directed edges between nodes. Edg
 | `source_id` | bigint | FK → nodes.id (ON DELETE CASCADE) |
 | `target_id` | bigint | FK → nodes.id (ON DELETE CASCADE) |
 | `rel_type` | text | Edge type: `related_to`, `supports`, `contradicts`, `derived_from` |
-| `origin` | text | How the edge was created: `tag_cooccurrence`, `tag_hierarchy`, `explicit` |
-| `weight` | double precision | Jaccard similarity score [0.0 – 1.0], enforced by a CHECK constraint |
+| `origin` | text | How the edge was created: `embedding_similarity`, `entity_cooccurrence`, `explicit` |
+| `weight` | double precision | Cosine similarity (`embedding_similarity`) or Jaccard similarity (`entity_cooccurrence`), [0.0 – 1.0], enforced by a CHECK constraint |
 | `created_at` | timestamptz | When edge was first created |
 | `updated_at` | timestamptz | When edge weight was last refreshed |
 
@@ -187,7 +251,10 @@ The `node_relationships` table stores weighted directed edges between nodes. Edg
 - Both directions stored explicitly (A→B and B→A) so traversal only needs `WHERE source_id IN (seeds)` — no OR across columns
 - Unique constraint on `(source_id, target_id, rel_type)` — re-running the job refreshes weights via upsert
 - Self-loops rejected by a DB CHECK constraint
-- Edges with Jaccard weight < 0.1 are skipped; at most 50 edges per source node
+- A node is linked to its `relationships.max_neighbors` (10) nearest neighbors by embedding whose cosine similarity reaches `relationships.min_similarity` (0.7); a proposition is not linked to its source or to its sibling propositions
+- Entity edges with Jaccard weight < 0.1 are skipped; at most 50 entity edges per source node
+- A pair can be scored twice, by embedding and by shared canonical entities (active nodes only). The one `related_to` edge keeps the higher score, and `origin` names its source (`embedding_similarity` on a tie)
+- Tags are not a source of edges. `htm db rebuild_relationships` deletes the job's edges and computes them again
 
 **Ruby model:** `HTM::Models::NodeRelationship`
 
@@ -197,6 +264,9 @@ HTM::Models::NodeRelationship.neighbors_of(node_id).limit(10).all
 
 # Edges above a threshold
 HTM::Models::NodeRelationship.above_weight(0.5).where(source_id: node_id).all
+
+# Edges whose score came from shared entities
+HTM::Models::NodeRelationship.by_origin('entity_cooccurrence').where(source_id: node_id).all
 
 # Edges of a specific type
 HTM::Models::NodeRelationship.by_rel_type('related_to').where(source_id: node_id).all
@@ -285,7 +355,7 @@ ORDER BY n.created_at DESC;
 ### Finding Related Nodes via Relationship Graph
 
 ```sql
--- Direct neighbors (1 hop), ordered by Jaccard weight
+-- Direct neighbors (1 hop), ordered by weight
 SELECT nr.target_id, nr.weight, n.content
 FROM node_relationships nr
 JOIN nodes n ON n.id = nr.target_id
@@ -312,6 +382,23 @@ WITH RECURSIVE graph AS (
 SELECT DISTINCT ON (target_id) target_id, weight
 FROM graph
 ORDER BY target_id, weight DESC;
+```
+
+### Finding Nodes that Mention an Entity
+
+```sql
+-- :id is the canonical entity; the CTE adds everything merged into it
+WITH RECURSIVE family(id) AS (
+  SELECT id FROM entities WHERE id = :id AND deleted_at IS NULL
+  UNION
+  SELECT e.id FROM entities e JOIN family f ON e.merged_into_id = f.id WHERE e.deleted_at IS NULL
+)
+SELECT DISTINCT n.id, n.content, n.occurred_at
+FROM nodes n
+JOIN node_entities ne ON ne.node_id = n.id
+WHERE ne.entity_id IN (SELECT id FROM family)
+  AND n.deleted_at IS NULL
+ORDER BY n.occurred_at DESC;
 ```
 
 ### Finding Related Topics by Shared Nodes
@@ -449,8 +536,9 @@ The schema is managed through Sequel migrations in `db/migrate/`, run in order b
 12. `00012_add_event_time_to_nodes.rb` - Adds the event-time columns, checks and `nodes_event_time` trigger
 13. `00013_create_node_links.rb` - Creates node_links
 14. `00014_add_epistemic_status.rb` - Adds `epistemic_status` and `confidence`, and the `process`/`prior_status` link columns
+15. `00015_create_entities.rb` - Creates entities, entity_aliases and node_entities
 
-Each file defines a subclass of `HTM::Migration` (`lib/htm/migration.rb`) with `up` and `down` methods that use Sequel's schema DSL (`create_table`, `alter_table`, `add_index`) and `run` for raw SQL. A new migration takes the next number (`00015_...rb`).
+Each file defines a subclass of `HTM::Migration` (`lib/htm/migration.rb`) with `up` and `down` methods that use Sequel's schema DSL (`create_table`, `alter_table`, `add_index`) and `run` for raw SQL. A new migration takes the next number (`00016_...rb`).
 
 To check which migrations have run:
 ```bash

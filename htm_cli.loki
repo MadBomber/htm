@@ -1,0 +1,39 @@
+# frozen_string_literal: true
+
+# Makes htm-cli's code (HTM::CLI::Support, HTM::Admin) loadable by the
+# task files that need it (examples.loki, doc.loki), together with this
+# checkout's own lib/.
+#
+# By load path, not by activating the htm-cli gem: activation also
+# activates every dependency of the gem, and fast-mcp (needed only by
+# `htm mcp`) wants json 2.x, which conflicts with the json a plain
+# `asgard` has already loaded. Under `bundle exec asgard` the bundle has
+# put htm-cli on the load path and this adds only lib/.
+module HTMCliPath
+  ROOT = __dir__
+  FEATURE = "htm/cli/support"
+
+  # Where htm-cli's lib is: the sibling checkout when there is one, else the installed gem
+  #
+  # @return [Array<String>]
+  # @raise [Gem::MissingSpecError] when htm-cli is neither
+  #
+  def self.lib_dirs(sibling: File.expand_path("../htm-cli/lib", ROOT))
+    File.directory?(sibling) ? [sibling] : Gem::Specification.find_by_name("htm-cli").full_require_paths
+  end
+
+  # Whether htm-cli is already on +load_path+ (as it is under Bundler)
+  def self.on?(load_path) = load_path.any? { File.file?(File.join(it, "#{FEATURE}.rb")) }
+
+  # Adds this checkout's lib and, unless htm-cli is already there, htm-cli's
+  #
+  # @return [Array<String>] the directories added
+  #
+  def self.add!(load_path = $LOAD_PATH, own: File.join(ROOT, "lib"))
+    wanted = [own]
+    wanted += lib_dirs unless on?(load_path)
+    (wanted - load_path).each { load_path.unshift(it) }
+  end
+end
+
+HTMCliPath.add!

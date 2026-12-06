@@ -9,6 +9,9 @@ class HTM
       # so the candidates are each unreviewed node's neighbors in the band
       # between consolidator.max_distance (closer is a duplicate) and
       # contradiction_detector.max_distance, that share at least one tag.
+      # When both memories mention entities they must also share one
+      # (EntityAgreement): memories about different people or things do not
+      # contradict each other.
       class ContradictionDetector < Team
         SLUG = 'contradiction_detector'
         NEIGHBORS = 5
@@ -35,9 +38,7 @@ class HTM
 
         def pending(limit)
           rows = Robots::Neighbors.unreviewed_with_nearest(unreviewed_sql, limit: limit, neighbors: NEIGHBORS)
-          rows.group_by { it[:node_id] }.map do |node_id, near|
-            { node_id: node_id, others: near.select { in_band?(it) && it[:shared_tags].to_i.positive? }.map { it[:neighbor_id] } }
-          end
+          same_subject(rows.group_by { it[:node_id] }.transform_values { |near| near.select { candidate?(it) }.map { it[:neighbor_id] } })
         end
 
         def brief(group)
@@ -53,6 +54,20 @@ class HTM
 
         # Only a node with a neighbor in the band can be contradicted
         def robot_case?(group) = group[:others].any?
+
+        # A neighbor in the band that shares a tag with the node
+        def candidate?(row) = in_band?(row) && row[:shared_tags].to_i.positive?
+
+        # One case per node, without the neighbors whose entities show they are
+        # about something else (both mention entities, none in common)
+        #
+        # @param neighbors [Hash{Integer => Array<Integer>}] candidate neighbor ids by node id
+        # @return [Array<Hash>] :node_id and :others
+        def same_subject(neighbors)
+          paired   = neighbors.reject { |_node_id, others| others.empty? }
+          entities = paired.empty? ? {} : EntityAgreement.entities_by_node(paired.flatten(2))
+          neighbors.map { |node_id, others| { node_id:, others: EntityAgreement.related_ids(node_id, others, entities) } }
+        end
 
         # Farther than a duplicate, close enough to be about the same subject
         def in_band?(row)

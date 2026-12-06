@@ -72,6 +72,49 @@ class HTM
         changes
       end
 
+      # Bring a stored chunk node up to date. A new cursor is merged into
+      # the metadata the database holds now, not written back with the
+      # metadata the sync read earlier: stamps written since then
+      # (metadata.enrichment, metadata.robot_review) stay.
+      #
+      # @param node [HTM::Models::Node] node already holding the chunk
+      # @param chunk [Chunk] the chunk as it is now in the file
+      # @return [Hash] the changes applied (empty when the node was current)
+      #
+      def self.refresh(node, chunk)
+        changes = chunk_changes(node, chunk)
+        store_columns(node, changes.except(:metadata))
+        store_cursor(node.id, chunk.cursor) if changes.key?(:metadata)
+        changes
+      end
+
+      # Write column changes to a stored chunk node, restoring it first when
+      # they undelete it
+      #
+      # @param node [HTM::Models::Node]
+      # @param columns [Hash] chunk_position: and/or deleted_at:
+      # @return [void]
+      #
+      def self.store_columns(node, columns)
+        return if columns.empty?
+
+        HTM::Models::Node.with_deleted[node.id].restore! if columns.key?(:deleted_at)
+        node.update(columns)
+      end
+
+      # Set a stored node's cursor, leaving the rest of its metadata as the
+      # database has it
+      #
+      # @param node_id [Integer]
+      # @param cursor [Integer, nil] character offset in the original file
+      # @return [Integer] rows updated
+      #
+      def self.store_cursor(node_id, cursor)
+        HTM.db[:nodes].where(id: node_id).update(
+          metadata: Sequel.lit("COALESCE(metadata, '{}'::jsonb) || jsonb_build_object('cursor', ?::integer)", cursor)
+        )
+      end
+
       # Sync the chunks
       #
       # @param chunks [Array<Hash>] New chunks with :text and :cursor keys
@@ -103,21 +146,10 @@ class HTM
         existing = @existing_by_hash[chunk_hash]
         if existing
           matched << chunk_hash
-          :chunks_updated if refresh(existing, chunk).any?
+          :chunks_updated if self.class.refresh(existing, chunk).any?
         elsif create_node(chunk)
           :chunks_created
         end
-      end
-
-      # Bring a stored chunk node up to date
-      #
-      # @return [Hash] the changes applied (empty when the node was current)
-      #
-      def refresh(node, chunk)
-        changes = self.class.chunk_changes(node, chunk)
-        HTM::Models::Node.with_deleted[node.id].restore! if changes.key?(:deleted_at)
-        node.update(changes) if changes.any?
-        changes
       end
 
       # Soft-delete stored chunks no longer in the file, with their propositions

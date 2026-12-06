@@ -64,6 +64,7 @@ asgard examples basic    # Run basic_usage example
 asgard examples all      # Run all standalone examples
 asgard examples status   # Show examples database status
 asgard examples timeframe_demo  # Run the timeframe demo
+asgard examples entities_demo   # Run the entities demo
 asgard examples          # Same as asgard examples basic
 ```
 
@@ -269,37 +270,6 @@ See [07_cli_app/README.md](07_cli_app/README.md) for detailed documentation.
 
 ---
 
-### 08_sinatra_app/
-
-**Web application with Sidekiq background processing.**
-
-A Sinatra-based web application demonstrating HTM in a multi-user web context with async job processing.
-
-```bash
-cd examples/08_sinatra_app
-bundle install
-bundle exec ruby app.rb
-```
-
-**Features:**
-- Sidekiq integration for background jobs
-- Session-based robot identification
-- RESTful API endpoints:
-  - `POST /api/remember` - Store information, with an optional `occurred_at` ("yesterday", "2026-03-03")
-  - `GET /api/recall` - Search memories; `timeframe` (natural language or `auto`), `time_axis` (`event` or `recorded`), `as_of`
-  - `GET /api/stats` - Memory statistics
-  - `GET /api/tags` - Tag tree structure
-  - `GET /api/health` - Health check
-- Interactive HTML UI with hybrid search scoring display
-- Tag tree visualization
-
-**Environment Variables:**
-- `HTM_DATABASE__URL` - PostgreSQL connection (required)
-- `REDIS_URL` - Redis for Sidekiq (default: redis://localhost:6379/0)
-- `SESSION_SECRET` - Session encryption key
-
----
-
 ### 09_mcp_client.rb
 
 **Model Context Protocol (MCP) client for AI assistants.**
@@ -309,6 +279,8 @@ An interactive chat client that connects to an MCP server via STDIO using RubyLL
 ```bash
 ruby examples/09_mcp_client.rb
 ```
+
+The MCP server it starts (`htm mcp`) is part of the [htm-cli](https://github.com/MadBomber/htm-cli) gem, a development dependency of this repository; the example stops with a hint when the gem is not installed.
 
 **Features:**
 - Prompts for robot name on startup (or uses `HTM_ROBOT_NAME` env var)
@@ -458,20 +430,29 @@ ruby examples/11_robot_groups/multi_process.rb
 
 ---
 
-### 12_rails_app/
+### 13_entities_demo.rb
 
-**Rails integration example.**
+**Named entities: who and what memory is about.**
 
-A complete Rails application demonstrating HTM integration with Rails controllers, views, and background jobs.
+Turns on entity extraction, remembers a few memories that write the same people and organizations in different ways ("Alice Chen", "Dr. Chen", "A. Chen"), and then works with the entities HTM found.
 
 ```bash
-cd examples/12_rails_app
-bundle install
-bin/rails db:create db:migrate
-bin/dev
+ruby examples/13_entities_demo.rb
 ```
 
-See [12_rails_app/README.md](12_rails_app/README.md) for detailed documentation.
+**Features:**
+- Enabling extraction (`config.entity.enabled = true`; off by default)
+- Each memory's mentions: the text as written and the entity it resolved to
+- Linking entities yourself with `remember(entities:)`, which works with extraction off
+- Listing entities with their aliases and mention counts (`htm.entities`)
+- Entity-scoped recall: `entity:`, `entities:` with `entity_match: :all`, `entity_type:`, and hybrid search's `entity_matches`
+- `related_entities`: who is mentioned together
+- `merge_entities` (reversible) to make "A. Chen" and "Alice Chen" one person
+- `timeline(entity:)` and `first_mention`
+
+Its memories carry `metadata: { demo: "13_entities_demo" }`; each run deletes the previous run's, and the entities left with no mention. Enrichment runs inline, so LM Studio must be serving; if the entity model cannot be reached, the demo says so and stops. What the model finds can differ a little from run to run.
+
+The same features from the command line (`htm entities`, `htm recall --entity`, `htm timeline --entity`, merges, the entity curator) are a set of shell scripts in the [htm-cli](https://github.com/MadBomber/htm-cli) repository's `examples/` directory. They were `examples/ner_cli_script_examples` here until the `htm` command moved to that gem.
 
 ---
 
@@ -499,10 +480,6 @@ examples/
 ├── 07_cli_app/
 │   ├── htm_cli.rb                      # Interactive CLI
 │   └── README.md                       # Detailed CLI documentation
-├── 08_sinatra_app/
-│   ├── app.rb                          # Sinatra web application
-│   ├── Gemfile
-│   └── Gemfile.lock
 ├── 09_mcp_client.rb                    # MCP client with chat interface
 ├── 10_telemetry/
 │   ├── demo.rb                         # Live Grafana metrics dashboard
@@ -514,11 +491,7 @@ examples/
 │   ├── multi_process.rb                # Multi-process coordination
 │   └── lib/
 │       └── robot_worker.rb             # Worker process for multi_process.rb
-└── 12_rails_app/
-    ├── app/                            # Rails application files
-    ├── config/                         # Rails configuration
-    ├── Gemfile
-    └── README.md
+└── 13_entities_demo.rb                 # Named entities: extraction, recall, merge, timeline
 ```
 
 ---
@@ -536,8 +509,8 @@ examples/
 | Time-based queries | `05_timeframe_demo.rb` |
 | Full-featured demo | `06_example_app/` |
 | CLI tool | `07_cli_app/` |
-| Web application | `08_sinatra_app/` |
 | MCP client with chat | `09_mcp_client.rb` |
 | Production observability | `10_telemetry/` |
 | Multi-robot coordination | `11_robot_groups/` |
-| Rails integration | `12_rails_app/` |
+| People, organizations and other named entities | `13_entities_demo.rb` |
+| Named entities from the `htm` command line | `examples/` in the [htm-cli](https://github.com/MadBomber/htm-cli) repository |

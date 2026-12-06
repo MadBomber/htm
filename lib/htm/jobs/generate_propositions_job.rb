@@ -2,6 +2,7 @@
 
 require_relative '../errors'
 require_relative '../proposition_service'
+require_relative '../entity_propagation'
 
 require_relative 'node_lookup'
 require_relative 'failure_logging'
@@ -42,9 +43,7 @@ class HTM
         #
         # @param node [HTM::Models::Node]
         # @return [Boolean]
-        def made_by_this_job?(node)
-          !HTM::Models::NodeLink.where(from_node_id: node.id, kind: 'derived_from', process: 'proposition_job').empty?
-        end
+        def made_by_this_job?(node) = node.extracted_proposition?
 
         # Store +text+ as a proposition of +source+, linked derived_from it.
         # Text already stored (an earlier extraction, or another node) is
@@ -69,7 +68,8 @@ class HTM
 
         private
 
-        # Extract the node's propositions and store each as a node
+        # Extract the node's propositions, store each as a node, then hand
+        # them the entities the node already mentions
         def propose(node, robot_id)
           propositions = HTM::PropositionService.extract(node.content)
           return if propositions.empty?
@@ -78,6 +78,7 @@ class HTM
           HTM.logger.info "GeneratePropositionsJob: Extracted #{propositions.length} propositions for node #{node_id}"
           created = create_proposition_nodes(propositions, source: node, robot_id:)
           HTM.logger.info "GeneratePropositionsJob: Created #{created} proposition nodes from node #{node_id}"
+          HTM::EntityPropagation.to_propositions(node)
         end
 
         # Store each proposition (see .store_proposition) and enqueue the

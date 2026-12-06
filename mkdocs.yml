@@ -167,10 +167,11 @@ extra:
 nav:
   - Home:
       - Overview: index.md
-      - Command Line (htm): guides/cli.md
+      # The htm command and its MCP server are the htm-cli gem, documented on its own site
+      - Command Line (htm): https://madbomber.github.io/htm-cli/
       - MCP (htm mcp):
-          - Server (htm mcp): guides/mcp-server.md
-          - Example Usage: examples/mcp-client.md
+          - Server (htm mcp): https://madbomber.github.io/htm-cli/mcp/server/
+          - Example Usage: https://madbomber.github.io/htm-cli/mcp/client-example/
       - Robots!:
           - robots/index.md
           - Why "Robots"?: robots/why-robots.md
@@ -186,6 +187,7 @@ nav:
           - Event Time: guides/event-time.md
           - Memory Timelines: guides/timeline.md
           - Epistemic Status: guides/epistemic-status.md
+          - Named Entities: guides/entities.md
           - Telemetry: guides/telemetry.md
           - Search Strategies: guides/search-strategies.md
           - Robot Teams: guides/robot-teams.md
@@ -197,6 +199,7 @@ nav:
           - Config Files: examples/config-files.md
           - File Loading: examples/file-loading.md
           - Timeframes: examples/timeframes.md
+          - Named Entities: examples/entities.md
           - Robot Groups: examples/robot-groups.md
           - Telemetry: examples/telemetry.md
           - Framework Integration:
@@ -267,16 +270,23 @@ nav:
               - NodeTag: api/yard/HTM/Models/NodeTag.md
               - NodeRelationship: api/yard/HTM/Models/NodeRelationship.md
               - FileSource: api/yard/HTM/Models/FileSource.md
+              - Entity: api/yard/HTM/Models/Entity.md
+              - EntityAlias: api/yard/HTM/Models/EntityAlias.md
+              - NodeEntity: api/yard/HTM/Models/NodeEntity.md
           - Services:
               - EmbeddingService: api/yard/HTM/EmbeddingService.md
               - TagService: api/yard/HTM/TagService.md
               - PropositionService: api/yard/HTM/PropositionService.md
+              - EntityService: api/yard/HTM/EntityService.md
+              - EntityResolver: api/yard/HTM/EntityResolver.md
+              - EntityMemory: api/yard/HTM/EntityMemory.md
               - JobAdapter: api/yard/HTM/JobAdapter.md
           - Jobs:
               - Jobs: api/yard/HTM/Jobs.md
               - GenerateEmbeddingJob: api/yard/HTM/Jobs/GenerateEmbeddingJob.md
               - GenerateTagsJob: api/yard/HTM/Jobs/GenerateTagsJob.md
               - GeneratePropositionsJob: api/yard/HTM/Jobs/GeneratePropositionsJob.md
+              - GenerateEntitiesJob: api/yard/HTM/Jobs/GenerateEntitiesJob.md
               - GenerateRelationshipsJob: api/yard/HTM/Jobs/GenerateRelationshipsJob.md
           - Loaders & Workflows:
               - Loaders: api/yard/HTM/Loaders.md
@@ -284,38 +294,6 @@ nav:
               - MarkdownChunker: api/yard/HTM/Loaders/MarkdownChunker.md
               - Workflows: api/yard/HTM/Workflows.md
               - RememberWorkflow: api/yard/HTM/Workflows/RememberWorkflow.md
-          - MCP:
-              - MCP: api/yard/HTM/MCP.md
-              - CreateGroupTool: api/yard/HTM/MCP/CreateGroupTool.md
-              - FailoverTool: api/yard/HTM/MCP/FailoverTool.md
-              - FindByTopicTool: api/yard/HTM/MCP/FindByTopicTool.md
-              - ForgetTool: api/yard/HTM/MCP/ForgetTool.md
-              - GetGroupStatusTool: api/yard/HTM/MCP/GetGroupStatusTool.md
-              - GetGroupWorkingMemoryTool: api/yard/HTM/MCP/GetGroupWorkingMemoryTool.md
-              - GetRobotTool: api/yard/HTM/MCP/GetRobotTool.md
-              - GetWorkingMemoryTool: api/yard/HTM/MCP/GetWorkingMemoryTool.md
-              - GroupRecallTool: api/yard/HTM/MCP/GroupRecallTool.md
-              - GroupRememberTool: api/yard/HTM/MCP/GroupRememberTool.md
-              - GroupSession: api/yard/HTM/MCP/GroupSession.md
-              - JoinGroupTool: api/yard/HTM/MCP/JoinGroupTool.md
-              - LeaveGroupTool: api/yard/HTM/MCP/LeaveGroupTool.md
-              - ListGroupsTool: api/yard/HTM/MCP/ListGroupsTool.md
-              - ListTagsTool: api/yard/HTM/MCP/ListTagsTool.md
-              - MemoryStatsResource: api/yard/HTM/MCP/MemoryStatsResource.md
-              - PromoteRobotTool: api/yard/HTM/MCP/PromoteRobotTool.md
-              - RecallTool: api/yard/HTM/MCP/RecallTool.md
-              - RecentMemoriesResource: api/yard/HTM/MCP/RecentMemoriesResource.md
-              - RememberTool: api/yard/HTM/MCP/RememberTool.md
-              - RestoreTool: api/yard/HTM/MCP/RestoreTool.md
-              - RobotGroupsResource: api/yard/HTM/MCP/RobotGroupsResource.md
-              - SearchTagsTool: api/yard/HTM/MCP/SearchTagsTool.md
-              - Server: api/yard/HTM/MCP/Server.md
-              - Session: api/yard/HTM/MCP/Session.md
-              - SetRobotTool: api/yard/HTM/MCP/SetRobotTool.md
-              - ShutdownGroupTool: api/yard/HTM/MCP/ShutdownGroupTool.md
-              - StatsTool: api/yard/HTM/MCP/StatsTool.md
-              - SyncGroupTool: api/yard/HTM/MCP/SyncGroupTool.md
-              - TagHierarchyResource: api/yard/HTM/MCP/TagHierarchyResource.md
           - Utilities:
               - CircuitBreaker: api/yard/HTM/CircuitBreaker.md
               - Observability: api/yard/HTM/Observability.md
@@ -366,10 +344,14 @@ nav:
               - Nodes: database/nodes.md
               - Tags: database/tags.md
               - File Sources: database/file_sources.md
+              - Entities: database/entities.md
           - Join Tables:
               - Node Tags: database/node_tags.md
               - Robot Nodes: database/robot_nodes.md
               - Node Relationships: database/node_relationships.md
+              - Node Links: database/node_links.md
+              - Node Entities: database/node_entities.md
+              - Entity Aliases: database/entity_aliases.md
           - System:
               - Schema Migrations: database/schema_migrations.md
       - Multi-Framework Support: multi_framework_support.md

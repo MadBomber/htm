@@ -7,6 +7,54 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-06
+
+HTM can now record who and what each memory is about (named entity recognition), and the `htm` command line and MCP server have left this gem for one of their own, [htm-cli](https://github.com/MadBomber/htm-cli). This gem is now the library alone. Tags and relationship edges also changed. The two gems release together: htm-cli 0.2.x runs against htm 0.2.x.
+
+### Upgrading from 0.1.1
+- **Install htm-cli for the `htm` command and the MCP server**: `gem install htm-cli`. With an older htm installed the `htm` command keeps running that version until htm-cli replaces it: `gem install htm-cli --force`, then `gem cleanup htm`. `htm version` then prints `htm-cli X (htm Y)`. MCP client configs do not change (`"command": "htm", "args": ["mcp"]`).
+- **Code that uses `HTM::CLI`, `HTM::MCP` or `HTM::Admin`** needs the htm-cli gem.
+- **Run `htm db migrate`, then `htm db rebuild_relationships`.** Migration `00015` creates the entity tables; `00016` deletes the implied tag links and the tag-based edges.
+- **Entity extraction is off by default.** Turn it on with `entity.enabled` (`HTM_ENTITY__ENABLED=true`); it costs one more LLM call per new memory.
+
+### Added
+- **Named entity recognition** (#121, ADR-020). See `docs/guides/entities.md` and `examples/13_entities_demo.rb`.
+  - People, organizations, locations, products, events and custom types (`entity.custom_types`) are stored in `entities`, `entity_aliases` and `node_entities` (each mention with its text, offsets and confidence).
+  - `GenerateEntitiesJob` extracts them through `HTM::EntityService`; provider and model default to the tag settings, and `config.entity_extractor` replaces the LLM. Pronouns, bare generic references ("the company") and names not in the text are dropped.
+  - A name resolves to a known entity by exact name, merged name or alias, and optionally by pg_trgm similarity (`entity.resolution: fuzzy`) or an LLM disambiguator (`auto`). An ambiguous name becomes a new entity, never a silent merge.
+  - `recall` takes `entity:`, `entities:`, `entity_match:` and `entity_type:` with every strategy, and hybrid search gains a fourth source: memories mentioning the entities the query names.
+  - New methods: `entities`, `entity`, `entity_nodes`, `related_entities`, `add_entity`, `remove_entity`, `merge_entities`, `unmerge_entity`, `alias_entity`, `entity_report`, `forget_entity` and `delete_entity`. `remember(entities:)` links names by hand, with extraction on or off.
+  - Merges are reversible: `unmerge_entity` is a full undo. Entities of different types are never merged (`HTM::EntityError`).
+  - `timeline(entity:)` returns an entity's history, and `first_mention` answers from the entity index.
+  - A fifth robot team, `entity_curator`, merges duplicate entities.
+  - Propositions inherit their source's entities with no LLM call, and a loaded file's frontmatter authors become person entities (`entity.frontmatter_people`).
+  - Telemetry: `htm.entity.latency` and `htm.jobs{job: "entities"}`.
+- **Relationship edges can be rebuilt without LLM calls**: `htm db rebuild_relationships` computes them again from the stored embeddings and entity mentions.
+- **`Archspec.rb`** states the library's layers and what each may use, and the ArchSpec gate of `asgard quality` checks it.
+
+### Changed
+- **Nodes carry only their most specific tags.** A node tagged `medicine:genetics:trisomy` is no longer also linked to `medicine` and `medicine:genetics`. A higher level still finds what is under it, because tag searches match by prefix. Tag counts now count the memories that carry a tag, not those under it. `Tag.find_or_create_with_ancestors` is removed; use `HTM::Models::NodeTag.link_names`.
+- **Relationship edges come from embeddings and entities, not from tags.** `GenerateRelationshipsJob` links a node to its nearest neighbors by embedding (`relationships.max_neighbors`, `relationships.min_similarity`) and to the memories that mention the same entities.
+- **Entity names fold hyphen variants**, so "scRNA-seq" written with a non-breaking hyphen is the same entity.
+- **Stricter command line** (now in htm-cli): an option a command does not have is an error, `htm forget` takes one selector, the `htm enrich` commands exit 1 when every node they tried failed, and configuration errors are one line with no backtrace.
+
+### Removed
+- **The `htm` command line and the MCP server**, now the [htm-cli](https://github.com/MadBomber/htm-cli) gem: `HTM::CLI`, `HTM::MCP`, `HTM::Admin`, `bin/htm` and their tests. The htm gem no longer depends on `thor`, `fast-mcp` or `ruby-progressbar`.
+  - Their documentation moved with them, to the [htm-cli site](https://madbomber.github.io/htm-cli/).
+  - `HTM::Admin::YardDocs` stays here as `HTM::YardDocs`.
+  - The repository's own tasks take the command from htm-cli, a development dependency.
+- **Three sets of examples moved out**: the Sinatra and Rails applications to the htm-demo-sinatra and htm-demo-rails repositories, and the entity shell scripts (`examples/ner_cli_script_examples`) to htm-cli's `examples/`.
+
+### Fixed
+- **Entity extraction skipped new names once some entities were known**: the model read the list of known entities in the prompt as the list to look for.
+- **A curator robot could keep calling tools after deciding**, and one failing case lost the whole batch.
+- `HTM::Models::Tag.popular_tags` raised `PG::AmbiguousColumn`.
+- The development console's helpers were written for ActiveRecord and failed under Sequel. They are now `ConsoleHelpers` (`bin/console_helpers.rb`), and `bin/console` starts the console from any directory.
+
+## [0.1.1] - 2026-12-05
+
+Fixes found by reviewing the documentation against the code and by running every example.
+
 ### Added
 - `examples/00_lms_setup.rb`: starts the LM Studio server, downloads the models HTM is configured to use and loads them all, so concurrent background jobs no longer unload each other's model. The setup docs no longer call `lms load` optional.
 
@@ -23,7 +71,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - `"past week"`, `"past month"`, `"last hour"` and `"last day"` are rolling windows ending now. `"last week"` and `"last month"` stay calendar periods.
   - ISO8601 dates (`"2026-03-01"`, that day) and ranges (`"2026-03-01..2026-03-31"`) are accepted, as is any whole phrase Chronic reads ("March 3, 2025").
 - **`"N units ago"` covers the whole unit** (`"3 days ago"` is that day, `"an hour ago"` that clock hour, `"2 weeks ago"` that week from `week_start`, `"a month ago"` that calendar month). It was a one-second window. `HTM::TimeframeExtractor::UnitSpan` does the arithmetic.
-
 - **The database naming rule is enforced before every connection.** `{service_name}_{environment}` was documented as enforced, but `validate_database_name!` was never called, so a name set for one environment served all of them: with `database.name: htm_development` in `~/.config/htm/htm.yml`, `HTM_ENV=test` connected to `htm_development`. `HTM.config.database_config` and `HTM::Database` methods given a URL now raise `HTM::ConfigurationError` for another environment's database. `validate_database_name!` takes an optional name to check.
 
 ### Fixed

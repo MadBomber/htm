@@ -2,7 +2,26 @@
 <div align="center">
   <div style="background: linear-gradient(135deg, #90EE90 0%, #32CD32 100%); border: 4px solid #228B22; border-radius: 12px; padding: 20px; margin: 20px auto; max-width: 800px; box-shadow: 0 8px 16px rgba(34, 139, 34, 0.3);">
     <p style="color: #000; font-size: 27px; font-weight: bold; margin: 0; line-height: 1.6;">
-        <strong>Fiber-based job backend</strong> (<code>:fiber</code>) is the default.<br/>
+        <strong>Version 0.2.0 is a major release.</strong>
+    </p>
+    <p style="color: #000; font-size: 18px; margin: 12px 0 0; line-height: 1.6; text-align: left;">
+        <strong>New: named entity recognition.</strong> HTM can record who and what each memory is about
+        (people, organizations, locations, products, events), search by entity, merge duplicates and
+        follow an entity through time.<br/>
+        <strong>Moved: the <code>htm</code> command line and the MCP server</strong> are now their own gem,
+        <a href="https://github.com/MadBomber/htm-cli">htm-cli</a>. This gem is the library alone;
+        run <code>gem install htm-cli</code> for the command.<br/>
+        <strong>Examples run on LM Studio.</strong> Every example now uses LM Studio's <code>lms</code>
+        server for embeddings and chat, replacing the Ollama server;
+        <code>ruby examples/00_lms_setup.rb</code> starts it and loads the models.<br/>
+        <strong>The demo applications have their own repositories:</strong>
+        <a href="https://github.com/MadBomber/htm-demo-sinatra">htm-demo-sinatra</a> (Sinatra) and
+        <a href="https://github.com/MadBomber/htm-demo-rails">htm-demo-rails</a> (Rails).<br/>
+        Tags and relationship edges changed too, and two migrations are needed. See the
+        <a href="CHANGELOG.md">CHANGELOG</a> for everything that changed and how to upgrade from 0.1.1.
+    </p>
+    <p style="color: #000; font-size: 18px; margin: 12px 0 0; line-height: 1.6;">
+        <strong>Fiber-based job backend</strong> (<code>:fiber</code>) is the default.
         Embedding, tagging, and proposition extraction run as background jobs.
     </p>
   </div>
@@ -41,7 +60,11 @@ HTM is a Ruby gem that provides durable, shared memory for LLM-powered applicati
 
 ### MCP Server — Connect Any AI Tool
 
-HTM includes a Model Context Protocol server with 52 tools covering memory, tags, files, robot teams and robot groups. Connect Claude Desktop, Claude Code, AIA, or any MCP-compatible client:
+The [htm-cli](https://github.com/MadBomber/htm-cli) gem adds a Model Context Protocol server with 64 tools covering memory, tags, entities, files, robot teams and robot groups. Connect Claude Desktop, Claude Code, AIA, or any MCP-compatible client:
+
+```bash
+gem install htm-cli   # installs this gem too
+```
 
 ```json
 {
@@ -55,7 +78,7 @@ HTM includes a Model Context Protocol server with 52 tools covering memory, tags
 }
 ```
 
-The `htm` executable starts the server and manages HTM from the command line:
+The `htm` executable, also from htm-cli, starts the server and manages HTM from the command line:
 
 ```bash
 htm mcp          # Start the MCP server
@@ -68,7 +91,7 @@ htm env          # List the configuration environment variables
 htm help         # Every command (recall, remember, forget, wm, db, tags, ...)
 ```
 
-See the [Command Line reference](https://madbomber.github.io/htm/guides/cli/) for every command.
+See the [Command Line reference](https://madbomber.github.io/htm-cli/) for every command. This gem is the library on its own: it installs no executable.
 
 Now your AI assistant can remember and recall across sessions:
 - Store decisions, preferences, and context
@@ -127,7 +150,8 @@ Real-time synchronization via PostgreSQL LISTEN/NOTIFY. Add or remove robots dyn
 ## Quick Start
 
 ```bash
-gem install htm
+gem install htm       # the library
+gem install htm-cli   # the htm command and the MCP server, if you want them
 ```
 
 ```ruby
@@ -149,16 +173,17 @@ For MCP integration, database setup, and configuration options, see the [full do
 
 | Feature | Description |
 |---------|-------------|
-| **MCP Server** | 52 tools for AI assistant integration |
+| **MCP Server** | 64 tools for AI assistant integration (the htm-cli gem) |
 | **Hive Mind** | Shared memory across all robots |
 | **Vector Search** | Semantic retrieval with pgvector |
 | **Hybrid Search** | Combines vector + full-text matching |
-| **Graph Traversal** | CTE-based relationship traversal via Jaccard-weighted edges |
+| **Graph Traversal** | CTE-based relationship traversal via edges weighted by embedding similarity and shared entities |
 | **Temporal Queries** | "last week", "yesterday", date ranges, filtered by when events happened (or were recorded), plus `as_of` validity |
 | **Memory Timelines** | `remember(supersedes:)` retires outdated facts; `timeline` and `recall(include_history:)` show how a memory changed |
 | **Epistemic Status** | Each memory is asserted, extracted, inferred or a hypothesis, with evidence and confidence; `confirm` and `first_mention` |
+| **Named Entities** | Optional LLM extraction of the people, organizations, places, products and events a memory names, resolved to one record each; recall, timelines and reports by entity |
 | **Auto-Tagging** | LLM extracts hierarchical tags automatically |
-| **Auto-Relationships** | Tag co-occurrence edges computed after tagging |
+| **Auto-Relationships** | Tag and entity co-occurrence edges computed after tagging and entity extraction |
 | **Robot Groups** | High-availability with failover |
 | **Rails Integration** | Auto-configures via Railtie, uses ActiveJob |
 | **Telemetry** | Optional OpenTelemetry metrics |
@@ -174,7 +199,7 @@ For MCP integration, database setup, and configuration options, see the [full do
 **[https://madbomber.github.io/htm](https://madbomber.github.io/htm)**
 
 - [Installation & Setup](https://madbomber.github.io/htm/getting-started/)
-- [MCP Server Guide](https://madbomber.github.io/htm/guides/mcp-server/)
+- [MCP Server Guide](https://madbomber.github.io/htm-cli/mcp/server/)
 - [Rails Integration](https://madbomber.github.io/htm/examples/rails-integration/)
 - [API Reference](https://madbomber.github.io/htm/api/)
 

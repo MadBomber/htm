@@ -2,15 +2,16 @@
 
 Working on HTM itself uses [asgard](https://github.com/MadBomber/asgard) tasks defined in `.loki` files at the repository root. There is no Rakefile. These tasks are for developing HTM only; they are not shipped in the gem.
 
-HTM's operational commands (`db`, `enrich`, `files`, `robots`, `tags`) are not asgard tasks. They are subcommands of the `htm` executable, defined in `lib/htm/cli/*.rb` with their logic in `HTM::Admin` (`lib/htm/admin/*.rb`). From a checkout, run them as `bundle exec bin/htm db setup`, `bundle exec bin/htm tags tree`, and so on. See the [Command Line reference](../guides/cli.md).
+HTM's operational commands (`db`, `enrich`, `files`, `robots`, `tags`) are not asgard tasks. They are subcommands of the `htm` executable, defined in `lib/htm/cli/*.rb` with their logic in `HTM::Admin` (`lib/htm/admin/*.rb`). From a checkout, run them as `bundle exec bin/htm db setup`, `bundle exec bin/htm tags tree`, and so on. See the [Command Line reference](https://madbomber.github.io/htm-cli/).
 
 | File | Tasks |
 |------|-------|
 | `test.loki` | `test`, `test_verbose`, `test_check`, `test_dbs`, `stats` |
 | `examples.loki` | `examples ...` |
 | `doc.loki` | HTM's additions to the shared `doc` group |
+| `htm_cli.loki` | No tasks: makes htm-cli loadable by the two above |
 
-The repository's `.loki` imports every `*.loki` file at the repository root (`import "*.loki"`; the glob skips `.loki` itself), so adding a task file needs no change to `.loki`: create a new root `*.loki` file and it loads. A file that needs another's helpers imports it directly, as `examples.loki` does `test.loki`, because the glob loads them alphabetically. `.loki` also imports the shared development tasks from the sibling [`dev`](https://github.com/MadBomber/dev) repository (gem `build`/`install`/`release`, `quality` and its `*_check` gates, `rubocop_fix`, git helpers, and the MkDocs `doc` group) when that repository sits beside this one. `examples.loki` and `doc.loki` reach HTM through `HTM::CLI::Support` (`lib/htm/cli/support.rb`), which provides the `htm_task` and `htm_admin` helpers.
+The repository's `.loki` imports every `*.loki` file at the repository root (`import "*.loki"`; the glob skips `.loki` itself), so adding a task file needs no change to `.loki`: create a new root `*.loki` file and it loads. A file that needs another's helpers imports it directly, as `examples.loki` does `test.loki`, because the glob loads them alphabetically. `.loki` also imports the shared development tasks from the sibling [`dev`](https://github.com/MadBomber/dev) repository (gem `build`/`install`/`release`, `quality` and its `*_check` gates, `rubocop_fix`, git helpers, and the MkDocs `doc` group) when that repository sits beside this one. `examples.loki` and `doc.loki` reach HTM through `HTM::CLI::Support`, from the [htm-cli](https://github.com/MadBomber/htm-cli) gem, which provides the `htm_task` and `htm_admin` helpers. `htm_cli.loki` puts htm-cli on the load path for them (the sibling `../htm-cli` checkout when there is one, else the installed gem) instead of activating the gem, so a plain `asgard` works as well as `bundle exec asgard`.
 
 ## Quick Reference
 
@@ -78,6 +79,7 @@ Every examples task uses the `htm_examples` database.
 | `examples reset` | Drop its tables and set the schema up again |
 | `examples` / `examples basic` | Run `examples/01_basic_usage.rb` |
 | `examples timeframe_demo` | Run `examples/05_timeframe_demo.rb` |
+| `examples entities_demo` | Run `examples/13_entities_demo.rb` |
 | `examples all` | Run every standalone example |
 | `examples status` | Connection and table counts of `htm_examples` |
 
@@ -98,5 +100,5 @@ Every examples task uses the `htm_examples` database.
 
 ## See Also
 
-- [Command Line (`htm`)](../guides/cli.md)
+- [Command Line (`htm`)](https://madbomber.github.io/htm-cli/)
 - [asgard](https://madbomber.github.io/asgard)

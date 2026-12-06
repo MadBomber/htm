@@ -41,14 +41,6 @@ class StartupPromptTest < Minitest::Test
     assert_raises(KeyError) { render(user: nil, channel: :smoke_signals) }
   end
 
-  def test_mcp_guidance_names_tools_that_exist
-    require_relative "../lib/htm/mcp/tools"
-    named = HTM::StartupPrompt::MCP_TOOLS.scan(/\b([A-Z]\w+Tool)\b/).flatten
-    defined = HTM::MCP::TOOLS.map { it.name.split('::').last }
-
-    assert_empty named - defined
-  end
-
   def test_htm_startup_prompt_delegates
     assert_equal render(robot_name: "Ada", user: "u", channel: :mcp),
                  HTM.startup_prompt(robot_name: "Ada", user: "u", channel: :mcp)

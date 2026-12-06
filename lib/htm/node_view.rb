@@ -24,6 +24,15 @@ class HTM
     # The Node (tags loaded) with the given id, or nil
     def node_with_tags(id) = HTM::Models::Node.eager(:tags).first(id:)
 
+    # The active nodes with the given ids, their tags loaded in one query, in the order of the ids
+    #
+    # @param ids [Array<Integer>]
+    # @return [Array<HTM::Models::Node>]
+    def nodes_with_tags(ids)
+      nodes = HTM::Models::Node.where(id: ids).eager(:tags).all.to_h { [it.id, it] }
+      nodes.values_at(*ids).compact
+    end
+
     # The Node with the given id, soft-deleted or not
     #
     # @raise [HTM::NotFoundError] when there is no such node
@@ -31,16 +40,106 @@ class HTM
       HTM::Models::Node.with_deleted.eager(:tags).first(id:) or raise HTM::NotFoundError, "Node #{id} not found"
     end
 
-    # A node as id/content/tags/occurred_at/created_at; content_limit truncates content
-    def node_summary(node, content_limit: nil)
+    # A node as id/content/tags/entities/occurred_at/created_at; content_limit
+    # truncates content. Reading the entities costs a query: for a list of
+    # nodes use node_summaries.
+    def node_summary(node, content_limit: nil) = node_summary_with(node, entities_of(node.id), content_limit:)
+
+    # node_summary for a list of nodes, their entities read in one query
+    def node_summaries(nodes, content_limit: nil)
+      entities = entities_by_node(nodes.map(&:id))
+      nodes.map { node_summary_with(it, entities[it.id], content_limit:) }
+    end
+
+    # node_summary with the node's entities ([{ id:, name:, type: }]) given
+    def node_summary_with(node, entities, content_limit: nil)
       content = node.content
       {
         id:          node.id,
         content:     content_limit ? content[0..content_limit] : content,
         tags:        node.tags.map(&:name),
+        entities:,
         occurred_at: node.occurred_at&.iso8601,
         created_at:  node.created_at.iso8601
       }
+    end
+
+    # The entities each node mentions, as [{ id:, name:, type: }] by name:
+    # the canonical entity for every mention, whatever name the node uses
+    #
+    # @param node_ids [Array<Integer>]
+    # @return [Hash{Integer => Array<Hash>}] node id => entities; [] for a node without any
+    def entities_by_node(node_ids)
+      found = HTM::EntityLookup.by_node(node_ids)
+      found.default = [].freeze
+      found
+    end
+
+    # The entities node +id+ mentions, as [{ id:, name:, type: }]
+    def entities_of(id) = entities_by_node([id])[id]
+
+    # An entity as every command and tool echoes the one it is about
+    #
+    # @param entity [HTM::Models::Entity]
+    # @return [Hash] { id:, name:, type: }
+    def entity_brief(entity) = HTM::EntityMemory::Facts.brief(entity)
+
+    # @return [Array<String>] the entity types a caller may name when reading: the configured
+    #   ones, then any other type a stored entity has
+    def known_entity_types = (HTM.config.entity_types + HTM::Models::Entity.distinct.select_order_map(:entity_type)).uniq
+
+    # Checks an entity type a caller filters or looks up by
+    #
+    # @param type [String, Symbol, Array, nil] one type, several in an Array or separated by commas
+    # @return [String, Symbol, Array, nil] +type+
+    # @raise [HTM::EntityError] listing the known types, for one that is neither configured nor stored
+    def entity_type!(type)
+      unlisted_entity_type!(entity_type_names(type), known_entity_types, 'known types') if type
+      type
+    end
+
+    # Checks the type of an entity a caller creates
+    #
+    # @param type [String, Symbol]
+    # @param types [Array<String>] the configured types
+    # @return [String, Symbol] +type+
+    # @raise [HTM::EntityError] listing the configured types, unless it is one of them
+    def configured_entity_type!(type, types = HTM.config.entity_types)
+      unlisted_entity_type!([type.to_s.strip], types, 'configured types', ' (entity.types and entity.custom_types)')
+      type
+    end
+
+    # @param names [Array<String>] entity types a caller named
+    # @param types [Array<String>] the types allowed, +list+ saying which those are
+    # @raise [HTM::EntityError] naming the first of +names+ that is not among +types+
+    def unlisted_entity_type!(names, types, list, hint = '')
+      unknown = names.find { !types.include?(HTM::EntityText.normalize_type(it)) } or return
+
+      raise HTM::EntityError, "unknown entity type #{unknown.inspect}; the #{list} are #{types.join(', ')}#{hint}"
+    end
+
+    # @return [Array<String>] the types in a type argument: "person,organization" => ["person", "organization"]
+    def entity_type_names(type) = Array(type).flat_map { it.to_s.split(',') }.map(&:strip).reject(&:empty?)
+
+    # An entity summary or report entry (HTM#entity, HTM#entities) with its
+    # times as ISO8601 strings: { id:, name:, type:, description:, aliases:,
+    # mention_count:, first_seen_at:, last_seen_at: }
+    def entity_view(entity) = iso_values(entity)
+
+    # HTM#entities' summaries, each as entity_view
+    def entities_view(entities) = entities.map { entity_view(it) }
+
+    # HTM#related_entities' rows: [{ id:, name:, type:, weight: }]
+    def related_entities_view(related) = related.map { it.slice(:id, :name, :type, :weight) }
+
+    # HTM#entity_report's answer with times as ISO8601 strings:
+    # { entity: (entity_view), counts: { nodes:, deleted_nodes:, mentions: },
+    #   related: (related_entities_view), nodes: [{ id:, content:, mentioned_as:,
+    #   occurred_at:, occurred_until:, valid_from:, valid_until:, created_at:,
+    #   epistemic_status:, confidence: }] }
+    def entity_report_view(report)
+      { entity: entity_view(report[:entity]), counts: report[:counts],
+        related: related_entities_view(report[:related]), nodes: report[:nodes].map { iso_values(it) } }
     end
 
     # When a node's event happened and how long its state held
@@ -163,7 +262,8 @@ class HTM
     # Keyword options for HTM#recall (raw rows); +filters+ are the optional
     # timeframe:, metadata:, query_tags:, with_relevance:, time_axis: (event
     # or recorded), as_of: (ISO8601 or natural language), include_history:,
-    # status: (epistemic statuses) and min_confidence:
+    # status: (epistemic statuses), min_confidence: and the entity filters
+    # entity:, entities:, entity_match: and entity_type:
     def recall_options(limit:, strategy:, **filters)
       {
         limit:, strategy: strategy.to_s.to_sym, raw: true,
@@ -171,28 +271,37 @@ class HTM
         query_tags: filters.fetch(:query_tags, nil) || [], with_relevance: filters[:with_relevance] == true,
         time_axis: filters.fetch(:time_axis, nil) || :event, as_of: filters[:as_of],
         include_history: filters[:include_history] == true, status: filters[:status],
-        min_confidence: filters[:min_confidence]
+        min_confidence: filters[:min_confidence], **entity_options(filters)
       }
     end
 
-    # Raw recall rows as result entries with tags, metadata and how each is
-    # known (epistemic_status, confidence, evidence); rows whose node is gone
-    # are dropped. Earlier states from include_history keep their status and
-    # history note.
+    # The entity filters among +filters+, for HTM#recall: those given, a
+    # blank one (nil, "", []) counting as not given
+    def entity_options(filters)
+      filters.slice(*HTM::SearchFilters::ENTITY_OPTIONS).reject { |_name, value| value.nil? || value.to_s.strip.empty? || value == [] }
+    end
+
+    # Raw recall rows as result entries with tags, entities, metadata and how
+    # each is known (epistemic_status, confidence, evidence); rows whose node
+    # is gone are dropped. Earlier states from include_history keep their
+    # status and history note.
     def recall_entries(rows)
-      nodes = HTM::Models::Node.with_deleted.where(id: rows.map { it['id'] }).eager(:tags).all.to_h { [it.id, it] }
+      ids   = rows.map { it['id'] }
+      nodes = HTM::Models::Node.with_deleted.where(id: ids).eager(:tags).all.to_h { [it.id, it] }
+      entities = entities_by_node(ids)
       rows.filter_map do |row|
         node = nodes[row['id']]
-        recall_entry(row, node) if node
+        recall_entry(row, node, entities[node.id]) if node
       end
     end
 
-    # One recall result: +node+'s columns with +row+'s content, scores and history note
-    def recall_entry(row, node)
+    # One recall result: +node+'s columns and entities with +row+'s content, scores and history note
+    def recall_entry(row, node, entities)
       {
         id:               node.id,
         content:          row['content'],
         tags:             tag_names(node),
+        entities:,
         metadata:         metadata_of(node),
         occurred_at:      node.occurred_at&.iso8601,
         occurred_until:   node.occurred_until&.iso8601,
@@ -252,34 +361,36 @@ class HTM
 
     # Soft-deleted nodes, newest deletions first, with truncated content
     def deleted_entries(limit:)
-      HTM::Models::Node.deleted.eager(:tags).order(Sequel.desc(:deleted_at)).limit(limit).all
-                       .map { { **node_summary(it, content_limit: 200), deleted_at: it.deleted_at&.iso8601 } }
+      nodes = HTM::Models::Node.deleted.eager(:tags).order(Sequel.desc(:deleted_at)).limit(limit).all
+      nodes.zip(node_summaries(nodes, content_limit: 200)).map { |node, summary| { **summary, deleted_at: node.deleted_at&.iso8601 } }
     end
 
     # Nodes linked to +node_id+ in the relationship graph, strongest first
     def related_entries(node_id, limit:, min_weight:)
       edges = HTM::Models::NodeRelationship.neighbors_of(node_id).above_weight(min_weight).limit(limit).all
-      nodes = HTM::Models::Node.where(id: edges.map(&:target_id)).eager(:tags).all.to_h { [it.id, it] }
+      nodes = HTM::Models::Node.where(id: edges.map(&:target_id)).eager(:tags).all
+      summaries = node_summaries(nodes, content_limit: 200).to_h { [it[:id], it] }
       edges.filter_map do |edge|
-        node = nodes[edge.target_id] or next
-        { **node_summary(node, content_limit: 200), weight: edge.weight.to_f.round(4),
-          rel_type: edge.rel_type, origin: edge.origin }
+        summary = summaries[edge.target_id] or next
+        { **summary, weight: edge.weight.to_f.round(4), rel_type: edge.rel_type, origin: edge.origin }
       end
     end
 
     # A robot's working memory entries, most recently remembered first
     def working_memory_entries(robot)
-      robot.robot_nodes_dataset.in_working_memory.eager(node: :tags)
-           .order(Sequel.desc(:last_remembered_at)).all
-           .filter_map { working_memory_entry(it) }
+      robot_nodes = robot.robot_nodes_dataset.in_working_memory.eager(node: :tags)
+                         .order(Sequel.desc(:last_remembered_at)).all
+      entities = entities_by_node(robot_nodes.map(&:node_id))
+      robot_nodes.filter_map { working_memory_entry(it, entities[it.node_id]) }
     end
 
-    def working_memory_entry(robot_node)
+    def working_memory_entry(robot_node, entities)
       node = robot_node.node or return
       {
         id:                 node.id,
         content:            node.content,
         tags:               tag_names(node),
+        entities:,
         remember_count:     robot_node.remember_count,
         last_remembered_at: robot_node.last_remembered_at&.iso8601,
         created_at:         node.created_at.iso8601

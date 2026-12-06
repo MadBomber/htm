@@ -56,8 +56,8 @@ Get query cache statistics
 
 ### `circuit_breaker_stats()` <a id="method-c-circuit_breaker_stats"></a> <a id="circuit_breaker_stats-class_method"></a>
 Get circuit breaker states for every service guarded by one
-- **`@return`** [Hash{Symbol => Hash}] :embedding_service, :tag_service and
-:proposition_service, each { state:, failure_count:, last_failure_time: }
+- **`@return`** [Hash{Symbol => Hash}] :embedding_service, :tag_service, :proposition_service,
+:entity_service and :entity_disambiguator, each { state:, failure_count:, last_failure_time: }
 
 ### `collect_all()` <a id="method-c-collect_all"></a> <a id="collect_all-class_method"></a>
 Collect all observability metrics

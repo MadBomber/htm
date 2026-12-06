@@ -60,7 +60,7 @@ Everything you need to know about contributing code, documentation, or bug repor
 - Documentation requirements
 
 ### [Asgard Tasks Reference](asgard-tasks.md)
-Reference for the repository-only asgard tasks (defined in `.loki` files) used to develop HTM. HTM's operational commands (`db`, `enrich`, `files`, `robots`, `tags`) are `htm` subcommands; see the [Command Line reference](../guides/cli.md).
+Reference for the repository-only asgard tasks (defined in `.loki` files) used to develop HTM. HTM's operational commands (`db`, `enrich`, `files`, `robots`, `tags`) are `htm` subcommands; see the [Command Line reference](https://madbomber.github.io/htm-cli/).
 
 **Topics covered:**
 

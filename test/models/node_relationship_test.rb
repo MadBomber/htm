@@ -25,7 +25,7 @@ class NodeRelationshipTest < Minitest::Test
   end
 
   def test_origins_constant
-    assert_equal %w[tag_cooccurrence tag_hierarchy explicit], HTM::Models::NodeRelationship::ORIGINS
+    assert_equal %w[embedding_similarity entity_cooccurrence explicit], HTM::Models::NodeRelationship::ORIGINS
   end
 
   # --- Validations: presence ---
@@ -213,10 +213,10 @@ class NodeRelationshipTest < Minitest::Test
   # --- Dataset scopes ---
 
   def test_by_origin_filters_by_origin
-    HTM::Models::NodeRelationship.create(source_id: @node_a.id, target_id: @node_b.id, rel_type: 'related_to', origin: 'tag_cooccurrence', weight: 0.5)
+    HTM::Models::NodeRelationship.create(source_id: @node_a.id, target_id: @node_b.id, rel_type: 'related_to', origin: 'embedding_similarity', weight: 0.5)
     HTM::Models::NodeRelationship.create(source_id: @node_a.id, target_id: @node_c.id, rel_type: 'related_to', origin: 'explicit', weight: 0.5)
 
-    tag_rels = HTM::Models::NodeRelationship.by_origin('tag_cooccurrence').where(source_id: @node_a.id).all
+    tag_rels = HTM::Models::NodeRelationship.by_origin('embedding_similarity').where(source_id: @node_a.id).all
     explicit  = HTM::Models::NodeRelationship.by_origin('explicit').where(source_id: @node_a.id).all
 
     assert_equal 1, tag_rels.length
@@ -309,7 +309,7 @@ class NodeRelationshipTest < Minitest::Test
       source_id: @node_a.id,
       target_id: @node_b.id,
       rel_type:  'related_to',
-      origin:    'tag_cooccurrence',
+      origin:    'embedding_similarity',
       weight:    0.5
     }.merge(overrides))
   end

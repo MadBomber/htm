@@ -24,6 +24,12 @@ class HTM
     # database); any other value loads them once their tables exist.
     MODEL_LOADING = { false => :leave_models_unloaded }.freeze
 
+    # The model files in lib/htm/models, in the order they are required
+    MODEL_FILES = %w[
+      robot node robot_node tag node_tag node_relationship node_link file_source
+      entity entity_alias node_entity
+    ].freeze
+
     # Statement timeout (ms) when database.statement_timeout is not set
     DEFAULT_STATEMENT_TIMEOUT = 30_000
 
@@ -228,14 +234,7 @@ class HTM
       def require_models
         return if @models_loaded
 
-        require_relative 'models/robot'
-        require_relative 'models/node'
-        require_relative 'models/robot_node'
-        require_relative 'models/tag'
-        require_relative 'models/node_tag'
-        require_relative 'models/node_relationship'
-        require_relative 'models/node_link'
-        require_relative 'models/file_source'
+        MODEL_FILES.each { require_relative "models/#{it}" }
 
         @models_loaded = true
       end

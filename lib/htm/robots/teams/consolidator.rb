@@ -8,6 +8,9 @@ class HTM
       # Each unreviewed node is paired with its nearest neighbor by embedding;
       # only pairs closer than consolidator.max_distance (cosine) reach a robot.
       # A proposition is never compared with the node it was extracted from.
+      # A close pair whose entities disagree (each memory names an entity of a
+      # type that the other does not, see EntityAgreement) is about different
+      # things and is cleared without a robot.
       class Consolidator < Team
         SLUG = 'consolidator'
 
@@ -39,8 +42,11 @@ class HTM
 
         private
 
-        # Only a pair closer than consolidator.max_distance may be duplicates
-        def robot_case?(pair)
+        # Only a pair closer than consolidator.max_distance may be duplicates,
+        # and not one whose entities say the memories are about different things
+        def robot_case?(pair) = close?(pair) && !EntityAgreement.nodes_disagree?(*pair.values_at(:node_id, :other_id))
+
+        def close?(pair)
           other_id, distance = pair.values_at(:other_id, :distance)
           !other_id.nil? && distance.to_f <= setting(:max_distance).to_f
         end

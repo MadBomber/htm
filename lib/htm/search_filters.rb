@@ -2,7 +2,7 @@
 
 class HTM
   # SearchFilters' fields (the class is below)
-  SearchFilters = Data.define(:timeframe, :metadata, :time_axis, :as_of, :statuses, :min_confidence)
+  SearchFilters = Data.define(:timeframe, :metadata, :time_axis, :as_of, :statuses, :min_confidence, :entity_scope)
 
   # The filters every search applies, beyond its query: a timeframe, a
   # metadata containment, which time axis the timeframe reads, and a point
@@ -21,6 +21,11 @@ class HTM
   # min_confidence keeps nodes rated at least that confident (an unrated
   # node counts as 1.0).
   #
+  # entity, entities, entity_match and entity_type keep only nodes that
+  # mention those entities (see HTM::EntityScope, which build resolves them
+  # into): a name, an alias, an id or an Entity each stand for the entity and
+  # everything merged into it, and a name nobody knows matches no node.
+  #
   # @example
   #   filters = HTM::SearchFilters.build(timeframe: range, as_of: Time.utc(2026, 3, 1))
   #   filters.conditions(table_alias: 'n') # => ["(...)", "(...)"]
@@ -31,7 +36,10 @@ class HTM
 
     # build's options and their defaults
     DEFAULTS = { timeframe: nil, metadata: {}.freeze, time_axis: :event, as_of: nil, statuses: nil,
-                 min_confidence: nil }.freeze
+                 min_confidence: nil, entity: nil, entities: nil, entity_match: :any, entity_type: nil }.freeze
+
+    # The options build resolves into entity_scope
+    ENTITY_OPTIONS = %i[entity entities entity_match entity_type].freeze
 
     # @param options [Hash] any of:
     # @param timeframe [nil, Range, Array<Range>] normalized time range(s)
@@ -40,12 +48,18 @@ class HTM
     # @param as_of [Time, nil] moment the node's state must have been valid
     # @param statuses [Array<String>, nil] epistemic statuses to keep (nil keeps all)
     # @param min_confidence [Float, nil] lowest confidence to keep
+    # @param entity [HTM::Models::Entity, Integer, String, nil] entity the node must mention
+    # @param entities [Array, nil] several such entities
+    # @param entity_match [Symbol] :any (default) or :all of the entities
+    # @param entity_type [String, Symbol, Array, nil] type(s) of entity the node must mention
     # @return [SearchFilters]
     # @raise [ArgumentError] for an unknown time axis
+    # @raise [HTM::ValidationError] for an unknown entity_match or a malformed entity_type
     def self.build(**options)
       given = DEFAULTS.merge(options)
-      new(**given, metadata: given[:metadata] || {}, time_axis: HTM::EventTime.axis!(given[:time_axis]),
-                   statuses: given[:statuses]&.map(&:to_s))
+      new(**given.except(*ENTITY_OPTIONS), metadata: given[:metadata] || {},
+                                           time_axis: HTM::EventTime.axis!(given[:time_axis]), statuses: given[:statuses]&.map(&:to_s),
+                                           entity_scope: HTM::EntityScope.build(**given.slice(*ENTITY_OPTIONS)))
     end
 
     # SQL conditions to AND into a WHERE clause
@@ -58,7 +72,8 @@ class HTM
         HTM::SqlBuilder.metadata_condition(metadata, table_alias:),
         as_of_condition(table_alias),
         status_condition(table_alias),
-        confidence_condition(table_alias)
+        confidence_condition(table_alias),
+        *entity_scope.conditions(column(table_alias || 'nodes', 'id'))
       ].compact
     end
 
@@ -69,7 +84,13 @@ class HTM
     def time_column = time_axis == :recorded ? 'created_at' : 'occurred_at'
 
     # @return [Array] values identifying these filters in a cache key
-    def cache_key = [timeframe, metadata, time_axis, as_of, statuses, min_confidence]
+    def cache_key = [timeframe, metadata, time_axis, as_of, statuses, min_confidence, entity_scope.cache_key]
+
+    # A dataset of nodes narrowed by these filters
+    #
+    # @param dataset [Sequel::Dataset] of nodes, the table unaliased
+    # @return [Sequel::Dataset]
+    def apply(dataset) = conditions(table_alias: 'nodes').reduce(dataset) { |scope, condition| scope.where(Sequel.lit(condition)) }
 
     private
 

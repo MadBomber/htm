@@ -58,6 +58,16 @@ htm.timeline("where does Alice live", strategy: :hybrid, limit: 3)  # one histor
 
 Entries are sorted by time. A state's time is its `valid_from`, else its `occurred_at`. A transition's time is when the older state stopped being valid, else when the link was recorded. A state's `status` is `current`, `superseded`, `merged`, `archived` or `deleted` (forgotten without a history link). The walk follows at most `max_depth` links (default 25), so a cycle cannot hang it.
 
+### An entity's timeline
+
+Give `entity:` instead of a subject to read everything memory knows about a person, organization, place, product or event in the order it happened:
+
+```ruby
+htm.timeline(entity: "Alice Chen")   # one history: her latest 200 memories and the states they replaced
+```
+
+The entity is named by its name, an alias or its id. `limit:` and `strategy:` do not apply, and a subject cannot be given as well. See [Named Entities](entities.md#timelines-and-first-mentions).
+
 ### Recall with history
 
 ```ruby
@@ -78,6 +88,7 @@ If a node in working memory is retired, for example by a robot team while a sess
 htm remember "Alice lives in Berlin" --supersedes 40 --reason "moved for work" --transition changed
 htm timeline 41
 htm timeline where does Alice live -s hybrid -l 3
+htm timeline --entity "Alice Chen"      # an entity's history; --entity-type picks one when types share the name
 htm recall "where does Alice live" --history
 htm show 40          # Status: superseded; Links: #41 supersedes #40 (changed: moved for work)
 ```
@@ -94,13 +105,14 @@ History 1 (2 states)
 
 - `remember` takes `supersedes`, `reason` and `transition`.
 - `recall` takes `include_history`.
-- `timeline` takes `query` or `node_id`, plus `strategy`, `limit` and `max_depth`.
+- `timeline` takes `query`, `node_id` or `entity`, plus `strategy`, `limit` and `max_depth` (`strategy` and `limit` do not apply to `entity`).
 - `get_node` returns `status` and `links`.
 
-See the [MCP Server guide](mcp-server.md#timeline).
+See the [MCP Server guide](https://madbomber.github.io/htm-cli/mcp/server/#timeline).
 
 ## See also
 
 - [Event Time](event-time.md): `valid_from` / `valid_until` and `as_of` searches
 - [Robot Teams](robot-teams.md): the teams that merge, supersede and archive memories
+- [Named Entities](entities.md): `timeline(entity:)`
 - ADR-018: Memory Timelines and Node Links

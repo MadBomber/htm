@@ -17,6 +17,13 @@ class HTM
       TO_I = :to_i.to_proc
       TO_F = :to_f.to_proc
 
+      # A list as YAML gives it, or a comma- or space-separated String as an
+      # environment variable does
+      #
+      # @param value [Array, String, nil]
+      # @return [Array<String>]
+      def self.list(value) = (value.is_a?(String) ? value.split(/[\s,]+/) : Array(value)).map(&:to_s).reject(&:empty?)
+
       # reader => [section, key, conversion]
       SECTION_READERS = {
         embedding_provider: [:embedding, :provider, TO_SYM],
@@ -32,6 +39,14 @@ class HTM
         proposition_model: %i[proposition model],
         proposition_timeout: [:proposition, :timeout, TO_I],
         extract_propositions: %i[proposition enabled],
+        entity_timeout: [:entity, :timeout, TO_I],
+        extract_entities: %i[entity enabled],
+        entity_min_confidence: [:entity, :min_confidence, TO_F],
+        entity_resolution: [:entity, :resolution, TO_SYM],
+        entity_fuzzy_threshold: [:entity, :fuzzy_threshold, TO_F],
+        entity_context_limit: [:entity, :context_limit, TO_I],
+        entity_max_name_length: [:entity, :max_name_length, TO_I],
+        entity_frontmatter_people: [:entity, :frontmatter_people, method(:list)],
         chunk_size: [:chunking, :chunk_size, TO_I],
         chunk_overlap: [:chunking, :chunk_overlap, TO_I],
         infer_event_time: %i[event_time infer],
@@ -43,6 +58,8 @@ class HTM
         relevance_recency_weight: [:relevance, :recency_weight, TO_F],
         relevance_access_weight: [:relevance, :access_weight, TO_F],
         relevance_recency_half_life_hours: [:relevance, :recency_half_life_hours, TO_F],
+        relationship_max_neighbors: [:relationships, :max_neighbors, TO_I],
+        relationship_min_similarity: [:relationships, :min_similarity, TO_F],
         job_backend: [:job, :backend, TO_SYM],
         service_name: %i[service name]
       }.freeze
@@ -74,6 +91,25 @@ class HTM
           convert ? convert.call(value) : value
         end
       end
+
+      # A list setting as type names, whether it was given as a list or as
+      # one comma-separated String (the env var form)
+      #
+      # @param value [Array, String, Symbol, nil]
+      # @return [Array<String>] lowercase, words joined by "_", no blanks or repeats
+      def self.type_list(value)
+        Array(value).flat_map { it.to_s.split(',') }
+                    .map { it.strip.downcase.gsub(/[\s-]+/, '_') }.reject(&:empty?).uniq
+      end
+
+      # @return [Symbol, nil] entity.provider, else the tag provider
+      def entity_provider = TO_SYM.call(entity.provider) || tag_provider
+
+      # @return [String] entity.model, else the tag model
+      def entity_model = entity.model || tag_model
+
+      # @return [Array<String>] the entity types to extract: entity.types then entity.custom_types
+      def entity_types = (Readers.type_list(entity.types) + Readers.type_list(entity.custom_types)).uniq
 
       PROVIDER_READERS.each do |reader, (provider, key, default)|
         define_method(reader) do

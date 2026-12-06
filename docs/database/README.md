@@ -51,7 +51,7 @@ Each table page lists every migration that changed the table, oldest first, with
 
 ## Regenerating
 
-The files are produced by the `pgdd` gem, which boots the application, reads the database and the models, and writes the pages and diagrams into this directory. The diagrams are rendered with Graphviz, so `dot` has to be on the `PATH`. This copy was generated on 2026-12-04 with:
+The files are produced by the `pgdd` gem, which boots the application, reads the database and the models, and writes the pages and diagrams into this directory. The diagrams are rendered with Graphviz, so `dot` has to be on the `PATH`. This copy was generated on 2026-12-05 with:
 
 ```bash
 asgard doc db

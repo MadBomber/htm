@@ -119,8 +119,8 @@ class HTM
 
       # Get circuit breaker states for every service guarded by one
       #
-      # @return [Hash{Symbol => Hash}] :embedding_service, :tag_service and
-      #   :proposition_service, each { state:, failure_count:, last_failure_time: }
+      # @return [Hash{Symbol => Hash}] :embedding_service, :tag_service, :proposition_service,
+      #   :entity_service and :entity_disambiguator, each { state:, failure_count:, last_failure_time: }
       #
       def circuit_breaker_stats
         guarded_services.transform_values do |service|
@@ -135,7 +135,7 @@ class HTM
       # @return [Hash{Symbol => Class}] keyed by circuit breaker name
       #
       def guarded_services
-        [HTM::EmbeddingService, HTM::TagService, HTM::PropositionService]
+        [HTM::EmbeddingService, HTM::TagService, HTM::PropositionService, HTM::EntityService, HTM::EntityDisambiguator]
           .to_h { [it.circuit_breaker_name.to_sym, it] }
       end
 

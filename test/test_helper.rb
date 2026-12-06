@@ -10,7 +10,6 @@ SimpleCov.start do
   add_group 'Models',       'lib/htm/models'
   add_group 'Jobs',         'lib/htm/jobs'
   add_group 'Loaders',      'lib/htm/loaders'
-  add_group 'MCP',          'lib/htm/mcp'
   add_group 'Config',       'lib/htm/config'
 
   enable_coverage :branch
@@ -172,6 +171,14 @@ def configure_htm_with_mocks(dimensions: 768)
 
     # Disable proposition extraction by default in tests
     config.proposition.enabled = false
+
+    # Mock entity extractor (returns no entities to speed up tests)
+    config.entity_extractor = ->(_text, _existing_entities) { [] }
+    # Mock entity disambiguator (never sure, so no LLM is asked)
+    config.entity_disambiguator = ->(_mention, _context, _candidates) {}
+
+    # Disable entity extraction by default in tests
+    config.entity.enabled = false
 
     # Mock token counter
     config.token_counter = lambda { |text|

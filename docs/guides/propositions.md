@@ -107,6 +107,8 @@ Proposition nodes have the [epistemic status](epistemic-status.md) `extracted`: 
 
 A proposition takes its source's [event time](event-time.md) (`time_source: 'derived'`), unless it states its own ("... in March 2025"), which is read relative to when the source was recorded.
 
+A proposition also inherits its source's [named entities](entities.md#propositions): each entity the source mentions is linked to the proposition when the proposition's text names it (by canonical name, alias or the spelling the source used). No LLM is called for this, and it happens whether or not entity extraction is enabled, so entities linked by hand are inherited too.
+
 ## Usage
 
 ### Basic Usage
@@ -261,4 +263,5 @@ htm propositions "Ruby 3.3 introduced YJIT improvements and the Prism parser."
 - [Adding Memories](adding-memories.md) - Core memory operations
 - [Search Strategies](search-strategies.md) - Querying memories
 - [Tags](tags.md) - Hierarchical tagging (propositions get tags too)
+- [Named Entities](entities.md) - Who and what a memory is about (propositions inherit them)
 - [API Reference: PropositionService](../api/yard/HTM/PropositionService.md)

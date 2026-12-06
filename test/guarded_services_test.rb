@@ -15,7 +15,8 @@ class GuardedServicesTest < Minitest::Test
                           :circuit_breaker_half_open_max_calls)
 
   def teardown
-    [HTM::EmbeddingService, HTM::TagService, HTM::PropositionService, SampleLlmService].each(&:reset_circuit_breaker!)
+    [HTM::EmbeddingService, HTM::TagService, HTM::PropositionService, HTM::EntityService,
+     HTM::EntityDisambiguator, SampleLlmService].each(&:reset_circuit_breaker!)
   end
 
   # CircuitBreaker.from_config
@@ -57,12 +58,37 @@ class GuardedServicesTest < Minitest::Test
     assert SampleLlmService.circuit_breaker.closed?
   end
 
+  def test_failing_as_passes_the_value_and_the_expected_errors_through
+    assert_equal 42, SampleLlmService.failing_as(HTM::EntityError, 'Sample failed') { 42 }
+    assert_raises(HTM::CircuitBreakerOpenError) do
+      SampleLlmService.failing_as(HTM::EntityError, 'Sample failed') { raise HTM::CircuitBreakerOpenError, 'open' }
+    end
+    error = assert_raises(HTM::EntityError) do
+      SampleLlmService.failing_as(HTM::EntityError, 'Sample failed') { raise HTM::EntityError, 'as is' }
+    end
+
+    assert_equal 'as is', error.message
+  end
+
+  def test_failing_as_logs_and_wraps_any_other_error
+    logged = []
+
+    error = HTM.logger.stub(:error, ->(message) { logged << message }) do
+      assert_raises(HTM::EntityError) do
+        SampleLlmService.failing_as(HTM::EntityError, 'Sample failed') { raise 'boom' }
+      end
+    end
+
+    assert_equal 'Sample failed: boom', error.message
+    assert_equal ['SampleLlmService: Sample failed: boom'], logged
+  end
+
   # Observability
 
   def test_circuit_breaker_stats_covers_every_guarded_service
     stats = HTM::Observability.circuit_breaker_stats
 
-    assert_equal %i[embedding_service tag_service proposition_service], stats.keys
+    assert_equal %i[embedding_service tag_service proposition_service entity_service entity_disambiguator], stats.keys
     stats.each_value do |service_stats|
       assert_equal %i[state failure_count last_failure_time], service_stats.keys
     end

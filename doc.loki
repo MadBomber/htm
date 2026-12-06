@@ -7,7 +7,9 @@
 #   asgard doc yard         # YARD API reference in docs/api/yard/
 #   asgard doc all          # db + yard, then build and serve the site
 
-require_relative "lib/htm/cli/support" # HTM::CLI::Support
+import "htm_cli.loki"                  # htm-cli on the load path, without activating the gem
+require "htm/cli/support" # HTM::CLI::Support, from htm-cli
+require_relative "lib/htm/yard_docs"
 
 class DocCommands < Tasks
   include HTM::CLI::Support
@@ -26,7 +28,7 @@ class DocCommands < Tasks
 
   desc "yard", "Build the YARD API reference as Markdown for MkDocs (docs/api/yard/)"
   def yard
-    built = htm_task { it::YardDocs.build }
+    built = HTM::YardDocs.build
     abort "Failed to build documentation. Make sure YARD and yard-markdown are installed:\n  gem install yard yard-markdown" unless built
   end
 
@@ -41,17 +43,15 @@ class DocCommands < Tasks
 
   desc "fix_anchors", "Rewrite YARD anchor links in docs/api/yard/ for MkDocs"
   def fix_anchors
-    htm_task do |admin|
-      dir = admin::YardDocs::OUTPUT_DIR
-      abort "YARD output directory not found: #{dir}\nRun 'asgard doc yard' first to generate documentation" unless Dir.exist?(dir)
+    dir = HTM::YardDocs::OUTPUT_DIR
+    abort "YARD output directory not found: #{dir}\nRun 'asgard doc yard' first to generate documentation" unless Dir.exist?(dir)
 
-      totals = admin::YardDocs.fix_anchors(dir)
-      puts "Fixed #{totals[:anchors]} anchors in #{totals[:files]} files; run 'asgard doc build' to check for anchor warnings."
-    end
+    totals = HTM::YardDocs.fix_anchors(dir)
+    puts "Fixed #{totals[:anchors]} anchors in #{totals[:files]} files; run 'asgard doc build' to check for anchor warnings."
   end
 
   desc "clean", "Remove the generated YARD documentation"
-  def clean = htm_task { it::YardDocs.clean }
+  def clean = HTM::YardDocs.clean
 
   desc "all", "Generate the database and YARD docs, then build and serve the site"
   # serve comes from dev/doc_tasks.loki; without it, all stops after the docs

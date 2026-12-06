@@ -242,7 +242,7 @@ bundle exec ruby app.rb
 - Automatic configuration via Railtie
 - ActiveJob integration
 - Rails logger integration
-- HTM's maintenance commands available through the `htm` executable (see the [Command Line reference](guides/cli.md))
+- HTM's maintenance commands available through the `htm` executable (see the [Command Line reference](https://madbomber.github.io/htm-cli/))
 - Test environment auto-configured
 
 **Setup:**

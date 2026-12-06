@@ -250,35 +250,46 @@ class HTM
         # Columns a tag search returns for each node
         COLUMNS = %i[id content access_count created_at occurred_at token_count].freeze
 
-        # How a match mode narrows the nodes carrying any of the tags
+        # How a match mode narrows the nodes under any of the wanted tags
         MATCHES = {
           any: ->(query, _tag_count) { query },
           all: lambda do |query, tag_count|
             query.group(Sequel[:nodes][:id])
-                 .having(Sequel.function(:count, Sequel[:tags][:name]).distinct =~ tag_count)
+                 .having(Sequel.function(:count, Sequel[:wanted][:name]).distinct =~ tag_count)
           end
         }.freeze
 
         class << self
-          # Distinct nodes carrying +tags+ that pass +filters+
+          # Distinct nodes under +tags+ that pass +filters+
+          #
+          # A node is under a tag when it carries that tag or one below it:
+          # "database" finds a node tagged "database:postgresql".
           #
           # @param tags [Array<String>] Tag names
-          # @param match [Symbol] :any (at least one of the tags) or :all (every tag)
+          # @param match [Symbol] :any (under at least one of the tags) or :all (under every tag)
           # @param filters [HTM::SearchFilters] timeframe, metadata, axis, as_of (SearchFilters.none for none)
           # @return [Sequel::Dataset]
           # @raise [KeyError] For a match mode other than :any or :all
           #
           def query(tags, match, filters)
             nodes = Sequel[:nodes]
+            wanted = tags.uniq
             tagged = HTM::Models::Node
                      .select(*COLUMNS.map { nodes[it] })
                      .join(:node_tags, node_id: :id)
                      .join(:tags, id: Sequel[:node_tags][:tag_id])
-                     .where(Sequel[:tags][:name] => tags)
+                     .join(wanted_tags(wanted), Sequel.lit(HTM::Models::Tag.under_sql('tags.name', 'wanted.name')))
                      .distinct
-            filters.conditions(table_alias: 'nodes').reduce(MATCHES.fetch(match).call(tagged, tags.size)) do |query, condition|
+            filters.conditions(table_alias: 'nodes').reduce(MATCHES.fetch(match).call(tagged, wanted.size)) do |query, condition|
               query.where(Sequel.lit(condition))
             end
+          end
+
+          # @param names [Array<String>] Tag names
+          # @return [Sequel::SQL::AliasedExpression] the names as the rows of wanted(name)
+          #
+          def wanted_tags(names)
+            HTM.db.values(names.map { [it] }).as(:wanted, [:name])
           end
 
           # @param dataset [Sequel::Dataset] Node rows selected by #query

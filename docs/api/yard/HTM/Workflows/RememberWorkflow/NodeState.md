@@ -64,9 +64,11 @@ Put the node in working memory (evicting if needed) and record activity
 ### `generate_embedding()` <a id="method-i-generate_embedding"></a> <a id="generate_embedding-instance_method"></a>
 Generate the embedding of a new node
 
+### `generate_entities()` <a id="method-i-generate_entities"></a> <a id="generate_entities-instance_method"></a>
+Find the entities a new node (a file chunk included) mentions, when enabled
+
 ### `generate_propositions()` <a id="method-i-generate_propositions"></a> <a id="generate_propositions-instance_method"></a>
-Extract propositions from a new node, when enabled and the node is not itself
-extracted (a proposition or file chunk)
+Extract propositions from a new node (a file chunk included), when enabled
 
 ### `generate_tags()` <a id="method-i-generate_tags"></a> <a id="generate_tags-instance_method"></a>
 Link the manual tags, then extract tags for a new node; an existing node only

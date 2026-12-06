@@ -53,7 +53,7 @@ HTM implements a layered architecture with clear separation of concerns between 
 
 - **Persistence**: Write all memories to PostgreSQL
 - **RAG Search**: Vector, full-text and hybrid (RRF) search, filtered by event time, metadata and epistemic status
-- **Relationship Management**: Tag co-occurrence edges and history links (`node_links`)
+- **Relationship Management**: Embedding-similarity and entity edges, and history links (`node_links`)
 - **Robot Registry**: Track all robots using the system
 - **Eviction Marking**: Mark which nodes are in working memory
 
@@ -92,7 +92,7 @@ Token counting is separate (`HTM.count_tokens`, Tiktoken). Tag and proposition e
 
 ### Memory Addition Flow
 
-This diagram shows the complete flow of adding a new memory node to HTM. The node is saved first; `GenerateEmbeddingJob`, `GenerateTagsJob` and (when enabled) `GeneratePropositionsJob` then enrich it through the configured job backend, and `GenerateTagsJob` enqueues `GenerateRelationshipsJob`.
+This diagram shows the complete flow of adding a new memory node to HTM. The node is saved first; `GenerateEmbeddingJob`, `GenerateTagsJob` and (when enabled) `GeneratePropositionsJob` then enrich it through the configured job backend, and `GenerateEmbeddingJob` enqueues `GenerateRelationshipsJob`.
 
 ![Memory Addition Flow](../assets/images/htm-memory-addition-flow.svg)
 
@@ -202,13 +202,13 @@ Hierarchical tags (`database:postgresql:extensions`) and the many-to-many link t
 
 #### node_relationships
 
-Weighted graph edges between nodes, written by `GenerateRelationshipsJob` from tag co-occurrence (Jaccard similarity of the two nodes' tags).
+Weighted graph edges between nodes, written by `GenerateRelationshipsJob` from the node's nearest neighbors by embedding (cosine similarity) and from shared entities (Jaccard similarity).
 
 | Column | Type | Description |
 |--------|------|-------------|
 | `source_id` / `target_id` | BIGINT | The two nodes (both directions are stored) |
 | `rel_type` | TEXT | Relationship type (default `related_to`) |
-| `origin` | TEXT | How the edge was found (default `tag_cooccurrence`) |
+| `origin` | TEXT | How the edge was found (`embedding_similarity`, `entity_cooccurrence` or `explicit`) |
 | `weight` | DOUBLE PRECISION | Edge weight, 0.0-1.0 |
 
 #### node_links

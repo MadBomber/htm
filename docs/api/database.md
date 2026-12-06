@@ -298,7 +298,7 @@ For detailed database schema documentation, see:
 | [robot_nodes](../database/robot_nodes.md) | Robot-to-node associations (hive mind, working memory) |
 | [node_tags](../database/node_tags.md) | Node-to-tag associations |
 | [node_links](../database/node_links.md) | Typed history and provenance links (`supersedes`, `merged_into`, `archived_into`, `derived_from`, ...) |
-| [node_relationships](../database/node_relationships.md) | Weighted edges between nodes from tag co-occurrence |
+| [node_relationships](../database/node_relationships.md) | Weighted edges between nodes with similar embeddings or shared entities |
 | [file_sources](../database/file_sources.md) | Source files loaded into memory |
 | [schema_migrations](../database/schema_migrations.md) | Applied migration versions |
 

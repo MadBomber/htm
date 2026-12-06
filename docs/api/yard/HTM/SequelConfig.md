@@ -20,6 +20,9 @@ Wait (ms) for a free pooled connection when database.timeout is not set
 ### `DEFAULT_STATEMENT_TIMEOUT` <a id="constant-DEFAULT_STATEMENT_TIMEOUT"></a> <a id="DEFAULT_STATEMENT_TIMEOUT-constant"></a>
 Statement timeout (ms) when database.statement_timeout is not set
 
+### `MODEL_FILES` <a id="constant-MODEL_FILES"></a> <a id="MODEL_FILES-constant"></a>
+The model files in lib/htm/models, in the order they are required
+
 ### `MODEL_LOADING` <a id="constant-MODEL_LOADING"></a> <a id="MODEL_LOADING-constant"></a>
 What establish_connection! does with the models once connected, by its
 load_models: value. false leaves them unloaded (migrations on a fresh

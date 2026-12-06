@@ -515,7 +515,7 @@ add_tag(node_id:, tag:)
 | `node_id` | Integer | Node database ID |
 | `tag` | String | Tag name |
 
-Creates the tag and every ancestor (`database:postgresql` also creates `database`) and links each to the node; existing links are ignored.
+Creates the tag when it does not exist and links it to the node; an existing link is ignored. Ancestors are not linked: a node tagged `database:postgresql` is found under `database` by prefix (`nodes_by_topic`, `search_by_tags`).
 
 #### Examples
 

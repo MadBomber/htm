@@ -40,11 +40,12 @@ How nodes_by_topic matches tag names against the topic path
 
 ## Public Instance Methods
 ### `add_tag(node_id:, tag:)` <a id="method-i-add_tag"></a> <a id="add_tag-instance_method"></a>
-Add a tag to a node (creates tag and all parent tags)
+Add a tag to a node, creating the tag when it does not exist
 
-When adding a hierarchical tag like "database:postgresql:extensions", this
-also creates and associates the parent tags "database" and
-"database:postgresql" with the node.
+Only the tag itself is linked. Its ancestors are implied by its name: a node
+tagged "database:postgresql:extensions" is found under "database" and
+"database:postgresql" by prefix (see #nodes_by_topic and
+RelevanceScorer#search_by_tags).
 - **`@param`** `node_id` [Integer] Node database ID
 - **`@param`** `tag` [String] Tag name
 - **`@return`** [void]
@@ -52,8 +53,6 @@ also creates and associates the parent tags "database" and
 **`@example`**
 ```ruby
 add_tag(node_id: 123, tag: "database:postgresql:extensions")
-# Creates tags: "database", "database:postgresql", "database:postgresql:extensions"
-# Associates all three with node 123
 ```
 
 ### `batch_load_node_tags(node_ids)` <a id="method-i-batch_load_node_tags"></a> <a id="batch_load_node_tags-instance_method"></a>
@@ -93,10 +92,6 @@ Matching modes (in order of precedence):
 - **`@param`** `min_similarity` [Float] Minimum similarity for fuzzy mode (0.0-1.0)
 - **`@param`** `limit` [Integer] Maximum results (capped at MAX_TAG_QUERY_LIMIT)
 - **`@return`** [Array<Hash>] Matching nodes
-
-### `ontology_structure()` <a id="method-i-ontology_structure"></a> <a id="ontology_structure-instance_method"></a>
-Get ontology structure view
-- **`@return`** [Array<Hash>] Ontology structure
 
 ### `popular_tags(limit: 20, timeframe: nil)` <a id="method-i-popular_tags"></a> <a id="popular_tags-instance_method"></a>
 Get most popular tags

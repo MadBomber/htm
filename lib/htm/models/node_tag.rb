@@ -67,6 +67,21 @@ class HTM
         node_tag
       end
 
+      # Link a node to the most specific of +names+, creating the tags that
+      # do not exist yet
+      #
+      # Ancestors are not linked: "database:postgresql" already says the node
+      # is under "database" (see Tag.most_specific).
+      #
+      # @param node_id [Integer] Node database ID
+      # @param names [Array<String>] Hierarchical tag names
+      # @return [Array<NodeTag>] the active links
+      #
+      def self.link_names(node_id:, names:)
+        tags = HTM::Models::Tag
+        tags.most_specific(names).map { link(node_id:, tag_id: tags.find_or_create_by_name(it).id) }
+      end
+
       # Hooks
       def before_create
         self.created_at ||= Time.now

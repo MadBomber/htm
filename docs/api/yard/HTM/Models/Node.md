@@ -53,7 +53,8 @@ Node#restore! on a chunk revives its propositions
 
 ## Public Instance Methods
 ### `add_tags(tag_names)` <a id="method-i-add_tags"></a> <a id="add_tags-instance_method"></a>
-Add tags to this node (creates tags and all parent tags if they don't exist)
+Add tags to this node, creating the tags that don't exist. Only the most
+specific names are linked, never their ancestors.
 - **`@param`** `tag_names` [Array<String>, String] Tag name(s) to add
 - **`@return`** [void]
 
@@ -79,6 +80,17 @@ embedding_dimension (or the last non-zero position)
 Get embedding as an Array (handles both String and Array storage) Note: The
 `embedding` getter already returns Array, this is an alias for compatibility
 - **`@return`** [Array<Float>, nil] The embedding vector as an array
+
+### `entities()` <a id="method-i-entities"></a> <a id="entities-instance_method"></a>
+The entities this node mentions, each resolved to the entity that stands for
+it now (merged entities give their canonical entity)
+- **`@return`** [Array<HTM::Models::Entity>] distinct, ordered by name
+
+### `extracted_proposition?()` <a id="method-i-extracted_proposition-3F"></a> <a id="extracted_proposition?-instance_method"></a>
+Check if the propositions job stored this node (it carries a derived_from link
+made by that job). Unlike #proposition?, false for a node merely remembered
+with status extracted.
+- **`@return`** [Boolean]
 
 ### `nearest_neighbors(limit: 10, distance: "cosine")` <a id="method-i-nearest_neighbors"></a> <a id="nearest_neighbors-instance_method"></a>
 Find nearest neighbors to this node's embedding

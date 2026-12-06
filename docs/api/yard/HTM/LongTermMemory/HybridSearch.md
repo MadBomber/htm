@@ -6,12 +6,16 @@
 
 Hybrid search using Reciprocal Rank Fusion (RRF)
 
-Performs up to three independent searches over the whole corpus and merges the
+Performs up to four independent searches over the whole corpus and merges the
 results:
 1.  Vector similarity search for semantic matching (nearest neighbours of the
     query embedding)
 2.  Full-text search for keyword matching
 3.  Tag-based search for hierarchical category matching
+4.  Entity search: when the query names entities memory knows (by name or
+    alias, see HTM::EntityLookup.named_in), the nodes mentioning them. Nodes
+    are ranked by how many of the named entities they mention, and nodes
+    mentioning equally many share a rank, so each gets the same boost.
 
 No search filters another: a node that is semantically close to the query but
 shares no keyword or tag with it is still found.
@@ -22,7 +26,9 @@ receive boosted scores, making them rank higher.
 Tag scoring uses hierarchical depth matching - the more levels of a tag
 hierarchy that match, the higher the score contribution.
 
-RRF Formula: score = Σ 1/(k + rank) for each search where node appears
+RRF Formula: score = Σ 1/(k + rank) for each search where node appears. Nodes
+with the same score (common among nodes only the entity search found, which
+share a rank) come newest first, by id, so the order is the same on every run.
 
 Results are cached for performance.
 

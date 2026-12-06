@@ -20,6 +20,10 @@ Column ranked on, highest first
 ### `ranked_column` [R] <a id="attribute-i-ranked_column"></a> <a id="ranked_column-instance_method"></a>
 Column the ranked CTE carries along
 
+### `ranking` [R] <a id="attribute-i-ranking"></a> <a id="ranking-instance_method"></a>
+Window function giving the rank: ROW_NUMBER() for a score that orders every
+row, DENSE_RANK() for one with many ties
+
 ### `score_fields` [R] <a id="attribute-i-score_fields"></a> <a id="score_fields-instance_method"></a>
 Its fields in rrf_scores
 

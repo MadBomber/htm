@@ -23,7 +23,7 @@ class HTM
           raise ArgumentError, 'cannot merge a tag into itself' if from == into
           raise ArgumentError, "cannot merge #{from} into its own descendant #{into}" if into.start_with?("#{from}:")
           raise ArgumentError, "invalid tag name: #{into}" unless into.match?(HTM::Models::Tag::TAG_FORMAT)
-          raise ArgumentError, "unknown tag: #{from}" unless HTM::Models::Tag.first(name: from)
+          raise ArgumentError, "unknown tag: #{from}" if subtree_tags.empty?
         end
 
         # Tag +from+ and its descendants
@@ -31,8 +31,8 @@ class HTM
           HTM::Models::Tag.where(Sequel.|({ name: from }, Sequel.like(:name, "#{from}:%"))).all
         end
 
-        # The tag chain (with ancestors) +old_name+ moves to
-        def target_for(old_name) = HTM::Models::Tag.find_or_create_with_ancestors(rename(old_name))
+        # The tag +old_name+ moves to
+        def target_for(old_name) = HTM::Models::Tag.find_or_create_by_name(rename(old_name))
       end
 
       module_function
@@ -40,8 +40,8 @@ class HTM
       # Folds tag +from+ (and its descendants) into tag +into+
       #
       # from:a:b becomes into:a:b; every node tagged with a moved tag is
-      # tagged with its new name (and that name's ancestors), and the old
-      # tags and their links are soft-deleted.
+      # tagged with its new name, and the old tags and their links are
+      # soft-deleted.
       #
       # @param from [String] Tag name to retire
       # @param into [String] Tag name that replaces it
@@ -64,6 +64,9 @@ class HTM
       # counts, and its event span widens to cover theirs; with +content+ it
       # is rewritten and re-embedded and re-tagged, and its old wording is
       # kept as a soft-deleted version node it supersedes (transition changed).
+      # Entity mentions follow the wording: the kept node takes the dropped
+      # nodes' mentions that its content names (absorb_node), and when it is
+      # rewritten its mentions are renewed (renew_mentions).
       # Rewritten content is the robot's own conclusion: the kept node becomes
       # inferred, takes the lowest confidence among the merged nodes and
       # rests (derived_from) on the version node and the dropped nodes.
@@ -270,17 +273,16 @@ class HTM
         moved
       end
 
-      # Links every node tagged +old_tag+ to the +targets+ chain; returns links moved
-      def relink_nodes(old_tag, targets)
+      # Links every node tagged +old_tag+ to +target+; returns links moved
+      def relink_nodes(old_tag, target)
         links = HTM::Models::NodeTag.where(tag_id: old_tag.id).all
-        links.each { relink(it, targets) }
+        links.each { relink(it, target) }
         links.size
       end
 
-      # Links +link+'s node to each tag in +targets+, then soft-deletes +link+
-      def relink(link, targets)
-        node_id = link.node_id
-        targets.each { HTM::Models::NodeTag.link(node_id:, tag_id: it.id) }
+      # Links +link+'s node to the tag +target+, then soft-deletes +link+
+      def relink(link, target)
+        HTM::Models::NodeTag.link(node_id: link.node_id, tag_id: target.id)
         link.soft_delete!
       end
 
@@ -294,11 +296,15 @@ class HTM
         retire_node(drop, from: drop.id, to: keep.id, kind: 'merged_into', robot_id:)
       end
 
-      # Moves +drop+'s tags, robot links and access count onto +keep+
+      # Moves +drop+'s tags, robot links and access count onto +keep+, and
+      # copies its entity mentions that +keep+'s content names
+      # (HTM::Models::NodeEntity.carry)
       def absorb_node(keep, drop)
         keep_id = keep.id
+        drop_id = drop.id
         drop.tags.each { HTM::Models::NodeTag.link(node_id: keep_id, tag_id: it.id) }
-        HTM::Models::RobotNode.where(node_id: drop.id).all.each { move_robot_link(it, keep_id) }
+        HTM::Models::NodeEntity.carry(keep, [drop_id])
+        HTM::Models::RobotNode.where(node_id: drop_id).all.each { move_robot_link(it, keep_id) }
         HTM.db[:nodes].where(id: keep_id).update(access_count: Sequel[:access_count] + drop.access_count.to_i)
       end
 
@@ -327,16 +333,45 @@ class HTM
         content_hash = HTM::Models::Node.generate_content_hash(content)
         refuse_clash!(content_hash, keep_id)
         version_id = save_version(keep_id)
-        keep.update(content:, content_hash:, embedding: nil, embedding_dimension: nil, epistemic_status: 'inferred',
-                    confidence: [keep, *sources].filter_map(&:confidence).min)
+        reword(keep, content, content_hash, confidence: [keep, *sources].filter_map(&:confidence).min)
         HTM::Models::NodeLink.link(from: keep_id, to: version_id, kind: 'supersedes', transition: 'changed',
                                    reason: 'rewritten by merge', robot_id:)
         HTM::Epistemics.record_evidence(keep_id, [version_id, *sources.map(&:id)], process: :consolidator, robot_id:)
-        # After commit: the jobs may run on another connection
-        HTM.db.after_commit do
-          HTM::JobAdapter.enqueue(HTM::Jobs::GenerateEmbeddingJob, node_id: keep_id)
-          HTM::JobAdapter.enqueue(HTM::Jobs::GenerateTagsJob, node_id: keep_id)
+        enqueue_after_commit(keep_id, [HTM::Jobs::GenerateEmbeddingJob, HTM::Jobs::GenerateTagsJob, *renew_mentions(keep, sources)])
+      end
+
+      # Queues +jobs+ for a node once the transaction commits: they may run
+      # on another connection, which must see the change
+      def enqueue_after_commit(node_id, jobs)
+        HTM.db.after_commit { jobs.each { HTM::JobAdapter.enqueue(it, node_id:) } }
+      end
+
+      # The mentions of a reworded node describe its old wording. With
+      # entity extraction on they are deleted and the node is extracted
+      # again (rewrite_content queues the job). With it off nothing would
+      # find them again, so the node keeps those, its own and its
+      # +sources+', whose surface text the new wording still has, located
+      # in it afresh.
+      #
+      # @return [Array<Class>] the job that extracts the node again; none with extraction off
+      def renew_mentions(keep, sources)
+        mentions = HTM::Models::NodeEntity
+        if HTM.config.extract_entities
+          mentions.for_node(keep.id).delete
+          [HTM::Jobs::GenerateEntitiesJob]
+        else
+          mentions.carry(keep, sources.map(&:id))
+          mentions.refit(keep)
+          []
         end
+      end
+
+      # Gives +keep+ its new wording, inferred at +confidence+: the embedding
+      # of the old wording goes, and so does the stamp saying entity
+      # extraction examined it (HTM::EnrichmentStamp)
+      def reword(keep, content, content_hash, confidence:)
+        keep.update(content:, content_hash:, embedding: nil, embedding_dimension: nil, epistemic_status: 'inferred', confidence:)
+        HTM::EnrichmentStamp.clear(keep.id, HTM::Jobs::GenerateEntitiesJob::STAMP)
       end
 
       # @raise [ArgumentError] when a node other than +keep_id+ already holds +content_hash+

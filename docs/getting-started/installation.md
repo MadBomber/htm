@@ -283,7 +283,7 @@ This enables the extensions and runs the Sequel migrations in `db/migrate/`, cre
 - **`nodes`**: Main memory storage with `sparsevec` embeddings, event time and epistemic status
 - **`tags`** and **`node_tags`**: Hierarchical categorization
 - **`robots`** and **`robot_nodes`**: Robot registry and which robot remembered what
-- **`node_relationships`**: Weighted edges between nodes that share tags
+- **`node_relationships`**: Weighted edges between nodes with similar embeddings or shared entities
 - **`node_links`**: History links (`supersedes`, `merged_into`, `archived_into`, `derived_from`)
 - **`file_sources`**: Source file metadata for loaded documents
 
@@ -307,7 +307,7 @@ The gem installs an `htm` executable that starts the MCP server and manages HTM 
 htm db stats
 ```
 
-Every command accepts `-c PATH` / `--config PATH` to load a YAML config file. See the [Command Line reference](../guides/cli.md) for every command.
+Every command accepts `-c PATH` / `--config PATH` to load a YAML config file. See the [Command Line reference](https://madbomber.github.io/htm-cli/) for every command.
 
 ## Step 6: Verify Installation
 

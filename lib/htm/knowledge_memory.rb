@@ -37,50 +37,74 @@ class HTM
     # first mention is established only when no indirect evidence points
     # earlier than the earliest direct match.
     #
+    # A topic that is the name or an alias of one entity memory knows is
+    # answered from the entity index instead of a search: the matches are the
+    # earliest nodes mentioning the entity under any name, and the answer
+    # says which entity it took the topic for. A topic is free text: a
+    # number in it ("2024") is a word to search for, never an entity id.
+    #
     # @param topic [String] what to look for
-    # @param strategy [Symbol] search strategy (:fulltext, :vector, :hybrid)
+    # @param strategy [Symbol] search strategy (:fulltext, :vector, :hybrid); unused for an entity
     # @param limit [Integer] matches to judge at most
     # @param timeframe [Object, nil] optional time filter (as for recall)
-    # @return [Hash] { topic:, established:, earliest_direct:, earlier_indirect:, earliest_known:, matches: }
-    #   (see HTM::Epistemics.first_mention)
+    # @return [Hash] { topic:, entity:, established:, earliest_direct:, earlier_indirect:, earliest_known:, matches: }
+    #   (see HTM::Epistemics.first_mention); entity is { id:, name:, type: }, or nil for a searched topic
     # @raise [ValidationError] for an empty topic or an invalid option
     #
     # @example
     #   answer = htm.first_mention("Alice moved to Berlin")
     #   answer[:established] ? answer[:earliest_direct][:at] : answer[:earlier_indirect]
     #
+    # @example When did we first hear of an entity?
+    #   htm.first_mention("Globex")[:earliest_known]
+    #
     def first_mention(topic, strategy: :fulltext, limit: 50, timeframe: nil)
       text = topic.to_s.strip
       raise ValidationError, "first_mention topic cannot be empty" if text.empty?
 
-      ids = search_ids(text, strategy:, limit:, timeframe:)
+      named = HTM::EntityLookup::ByName.find(text)
+      nodes = named ? first_entity_nodes(named, limit:, timeframe:) : found_nodes(text, strategy:, limit:, timeframe:)
       update_robot_activity
-      { topic: text, **HTM::Epistemics.first_mention(HTM::Models::Node.with_ids(ids).all) }
+      { topic: text, entity: named && HTM::EntityMemory::Facts.brief(named), **HTM::Epistemics.first_mention(nodes) }
     end
 
     # The history of a memory: the states it went through and the changes
     # (supersede, merge, archive) between them, oldest first
     #
-    # @param subject [Integer, String] a node id (any node in the history,
+    # With entity: the timeline is the entity's: one history holding its
+    # latest active nodes (HTM::EntityMemory::TIMELINE_NODES at most, under
+    # any of its names) and the states those nodes replaced, in event-time
+    # order.
+    #
+    # @param subject [Integer, String, nil] a node id (any node in the history,
     #   retired or not) or a query whose top matches seed the histories
+    # @param entity [String, Integer, HTM::Models::Entity, nil] instead of a subject:
+    #   the entity (name, alias, id or record) whose history to tell
     # @param strategy [Symbol] search strategy for a query (:fulltext, :vector, :hybrid)
     # @param limit [Integer] matches to seed from for a query
     # @param max_depth [Integer] links to follow at most from each seed
-    # @return [Array<Hash>] one { node_ids:, entries: } per distinct history;
-    #   entries are the states and transitions described in HTM::Timeline
-    # @raise [ValidationError] for an empty subject or an invalid option
-    # @raise [NotFoundError] for an unknown node id
+    # @return [Array<Hash>] one { node_ids:, entries: } per distinct history (one in all
+    #   for an entity; none when nothing active mentions it); entries are the states and
+    #   transitions described in HTM::Timeline
+    # @raise [ValidationError] for an empty subject, both a subject and an entity, or an invalid option
+    # @raise [NotFoundError] for an unknown node id or entity
+    # @raise [EntityError] for an entity name several entities share
     #
     # @example
     #   htm.timeline("where does Alice live").first[:entries].each do |entry|
     #     puts entry[:type] == 'state' ? entry[:content] : "-- #{entry[:transition]}: #{entry[:reason]}"
     #   end
     #
-    def timeline(subject, strategy: :fulltext, limit: 5, max_depth: HTM::Timeline::MAX_DEPTH)
+    # @example Everything about an entity, in the order it happened
+    #   htm.timeline(entity: "Alice Chen").first[:entries]
+    #
+    def timeline(subject = nil, entity: nil, strategy: :fulltext, limit: 5, max_depth: HTM::Timeline::MAX_DEPTH)
       InputValidator.positive_integer!(max_depth, "max_depth")
-      seeds = timeline_seeds(subject, strategy:, limit:)
+      raise ValidationError, "timeline takes a subject or entity:, not both" if entity && subject
+
+      histories = entity ? entity_histories(entity, max_depth) : query_histories(subject, max_depth, strategy:, limit:)
       update_robot_activity
-      HTM::Timeline.histories(seeds, max_depth:)
+      histories
     end
 
     private
@@ -127,6 +151,31 @@ class HTM
       return [find_node!(text.to_i).id] if subject.is_a?(Integer) || text.match?(/\A\d+\z/)
 
       search_ids(text, **search)
+    end
+
+    # The histories of a node or of a query's top matches
+    def query_histories(subject, max_depth, **search) = HTM::Timeline.histories(timeline_seeds(subject, **search), max_depth:)
+
+    # The one history of an entity: its latest active nodes and the states
+    # they replaced. Only older states are followed, so a digest or a merge
+    # an entity's node went into does not pull in its unrelated sources.
+    #
+    # @return [Array<Hash>] the history; none when nothing active mentions the entity
+    def entity_histories(entity, max_depth)
+      seeds = entity_nodes(entity, limit: HTM::EntityMemory::TIMELINE_NODES).map(&:id)
+      seeds.empty? ? [] : [HTM::Timeline.history(seeds, max_depth:, direction: :older)]
+    end
+
+    # The nodes a search for +text+ finds
+    def found_nodes(text, **search) = HTM::Models::Node.with_ids(search_ids(text, **search)).all
+
+    # The earliest nodes mentioning +entity+
+    #
+    # @raise [ValidationError] for an invalid limit or timeframe
+    def first_entity_nodes(entity, limit:, timeframe:)
+      InputValidator.positive_integer!(limit, "limit")
+      filters = HTM::EntityMemory::Facts.node_filters(timeframe: timeframe == :auto ? nil : timeframe)
+      filters.apply(entity.nodes).order(:occurred_at, HTM::Models::Node::ID).limit(limit).all
     end
 
     # Ids of the nodes a raw recall of +text+ finds

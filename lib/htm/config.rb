@@ -110,7 +110,10 @@ class HTM
 
     # Callables and the logger: set in Ruby (HTM.configure), never loaded
     # from config sources
-    CALLABLE_SETTINGS = %i[embedding_generator tag_extractor proposition_extractor token_counter logger].freeze
+    CALLABLE_SETTINGS = %i[
+      embedding_generator tag_extractor proposition_extractor entity_extractor entity_disambiguator
+      token_counter logger
+    ].freeze
 
     on_load :coerce_nested_types, :reconcile_database_config, :validate_config, :setup_defaults
 
@@ -346,6 +349,8 @@ class HTM
         embedding_generator: build_default_embedding_generator,
         tag_extractor: build_default_tag_extractor,
         proposition_extractor: build_default_proposition_extractor,
+        entity_extractor: build_default_entity_extractor,
+        entity_disambiguator: build_default_entity_disambiguator,
         token_counter: build_default_token_counter,
         logger: build_default_logger
       )
@@ -361,6 +366,7 @@ class HTM
       validate_job_backend
       validate_week_start
       validate_relevance_weights
+      validate_entity_resolution
     end
 
     private
@@ -376,6 +382,8 @@ class HTM
       callables[:embedding_generator] ||= build_default_embedding_generator
       callables[:tag_extractor] ||= build_default_tag_extractor
       callables[:proposition_extractor] ||= build_default_proposition_extractor
+      callables[:entity_extractor] ||= build_default_entity_extractor
+      callables[:entity_disambiguator] ||= build_default_entity_disambiguator
       callables[:token_counter] = build_default_token_counter if callables[:token_counter].nil?
     end
 

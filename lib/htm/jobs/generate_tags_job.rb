@@ -40,7 +40,7 @@ class HTM
       class << self
         private
 
-        # Extract and link the node's tags, record success, then queue relationships
+        # Extract and link the node's tags, then record success
         def tag(node, timer)
           tag_names = extract_tags_for(node)
           return if tag_names.empty?
@@ -49,8 +49,6 @@ class HTM
           associate_tags(node_id, tag_names)
           timer.success
           HTM.logger.info "GenerateTagsJob: Generated #{tag_names.length} tags for node #{node_id}: #{tag_names.join(', ')}"
-
-          HTM::JobAdapter.enqueue(HTM::Jobs::GenerateRelationshipsJob, node_id:)
         end
 
         def extract_tags_for(node)
@@ -61,15 +59,9 @@ class HTM
           HTM::TagService.extract(node.content, existing_ontology:)
         end
 
+        # Link the node to the most specific of the tags, not to their ancestors
         def associate_tags(node_id, tag_names)
-          tag_names.each { link_tag(node_id, it) }
-        end
-
-        # Link a node to a tag and every ancestor of the tag
-        def link_tag(node_id, tag_name)
-          HTM::Models::Tag.find_or_create_with_ancestors(tag_name).each do |tag|
-            HTM::Models::NodeTag.link(node_id:, tag_id: tag.id)
-          end
+          HTM::Models::NodeTag.link_names(node_id:, names: tag_names)
         end
       end
     end

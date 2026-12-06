@@ -14,12 +14,20 @@ require_relative "htm/working_memory"
 require_relative "htm/embedding_service"
 require_relative "htm/tag_service"
 require_relative "htm/proposition_service"
+require_relative "htm/entity_text"
+require_relative "htm/entity_service"
+require_relative "htm/entity_resolver"
+require_relative "htm/entity_propagation"
+require_relative "htm/enrichment_stamp"
+require_relative "htm/entity_lookup"
+require_relative "htm/entity_scope"
 require_relative "htm/timeframe_extractor"
 require_relative "htm/timeframe"
 require_relative "htm/job_adapter"
 require_relative "htm/jobs/generate_embedding_job"
 require_relative "htm/jobs/generate_tags_job"
 require_relative "htm/jobs/generate_propositions_job"
+require_relative "htm/jobs/generate_entities_job"
 require_relative "htm/jobs/generate_relationships_job"
 require_relative "htm/loaders/markdown_chunker"
 require_relative "htm/loaders/markdown_loader"
@@ -34,6 +42,7 @@ require_relative "htm/request_options"
 require_relative "htm/node_enrichment"
 require_relative "htm/file_memory"
 require_relative "htm/knowledge_memory"
+require_relative "htm/entity_memory"
 require_relative "htm/class_methods"
 require_relative "htm/startup_prompt"
 require_relative "htm/tag_tree"
@@ -74,6 +83,7 @@ require_relative "htm/railtie" if defined?(Rails::Railtie)
 class HTM
   include FileMemory
   include KnowledgeMemory
+  include EntityMemory
 
   attr_reader :robot_id, :robot_name, :working_memory, :long_term_memory
 
@@ -141,10 +151,16 @@ class HTM
   # @param confidence [Float, nil] Confidence in the content, 0.0 to 1.0. Applies to a new node only.
   # @param evidence [Integer, Array<Integer>, nil] Node(s) the content rests on; each is linked
   #   derived_from (also when the content was already stored)
+  # @param entities [Array<Hash>] Entities the caller knows the content mentions, each
+  #   { name:, type: } (and surface_text:, when the content writes the entity another
+  #   way). They are linked at once, whatever entity.enabled says, and reach
+  #   the node's propositions. Extraction still runs when it is enabled: it adds the
+  #   entities the caller did not list, and a repeated link changes nothing.
   # @return [Integer] Database ID of the memory node
   # @raise [ValidationError] If content is nil, empty, or exceeds maximum size, a
-  #   superseded id is not an active node, an evidence id is unknown, or the status
-  #   or confidence is invalid
+  #   superseded id is not an active node, an evidence id is unknown, the status
+  #   or confidence is invalid, or entities is not a list of { name:, type: }
+  # @raise [EntityError] for a blank entity name or a type that is not configured
   #
   # @example Remember with source
   #   node_id = htm.remember("PostgreSQL is great for HTM")
@@ -166,16 +182,20 @@ class HTM
   # @example Record a conclusion and what it rests on
   #   htm.remember("Alice probably moved to Berlin", status: :inferred, confidence: 0.6, evidence: [12, 15])
   #
+  # @example Name the entities the content is about
+  #   htm.remember("Kickoff with Globex", entities: [{ name: "Globex", type: :organization }])
+  #
   def remember(content, tags: [], metadata: {}, occurred_at: nil, occurred_until: nil, valid_from: nil, valid_until: nil,
-               supersedes: nil, reason: nil, transition: nil, status: :asserted, confidence: nil, evidence: nil)
+               supersedes: nil, reason: nil, transition: nil, status: :asserted, confidence: nil, evidence: nil, entities: [])
     content = InputValidator.remember_content!(content)
     InputValidator.tags!(tags)
     InputValidator.metadata!(metadata)
     times = InputValidator.event_times!(occurred_at:, occurred_until:, valid_from:, valid_until:)
-    knowledge = knowledge(status, confidence, evidence)
-    result = store_node(content, metadata:, event_time: HTM::EventTime.for_content(content, **times), knowledge:,
+    known = known_entities(entities)
+    result = store_node(content, metadata:, event_time: HTM::EventTime.for_content(content, **times),
+                                 knowledge: knowledge(status, confidence, evidence),
                                  change: supersede_change(supersedes, reason:, transition:))
-    enrich(result, tags:, token_count: result[:token_count])
+    enrich_knowing(result, known, tags:, token_count: result[:token_count])
     store_in_working_memory(content, **result.slice(:node_id, :token_count, :robot_node))
     update_robot_activity
     result[:node_id]
@@ -206,6 +226,13 @@ class HTM
   # @param status [String, Symbol, Array, nil] Only memories with these epistemic statuses
   #   (e.g. [:asserted, :extracted] for direct evidence only)
   # @param min_confidence [Float, nil] Only memories at least this confident (unrated counts as 1.0)
+  # @param entity [String, Integer, HTM::Models::Entity, nil] Only memories that mention this
+  #   entity: its name, an alias, its id or the record. Everything merged into it counts;
+  #   a name memory does not know matches nothing.
+  # @param entities [Array, nil] Only memories that mention these entities (with entity, if given)
+  # @param entity_match [Symbol] :any (default) of the entities, or :all of them
+  # @param entity_type [String, Symbol, Array, nil] Only memories that mention an entity of the
+  #   type(s); also the types an entity name is looked up in
   # @return [Array<String>, Array<Hash>] Content strings (raw: false) or full node hashes (raw: true);
   #   raw hashes include 'epistemic_status', 'confidence', 'evidence' and 'conflicts'
   # @raise [ValidationError] for an invalid option value
@@ -239,12 +266,17 @@ class HTM
   # @example Direct evidence only
   #   htm.recall("Alice", status: %i[asserted extracted], min_confidence: 0.8)
   #
+  # @example Only memories about an entity
+  #   htm.recall("travel plans", entity: "Alice Chen")
+  #   htm.recall("contracts", entities: ["Globex", "Acme Corp"], entity_match: :all)
+  #   htm.recall("outages", entity_type: :service, timeframe: "last month")
+  #
   def recall(topic, timeframe: nil, limit: 20, strategy: :fulltext, with_relevance: false,
              query_tags: [], raw: false, metadata: {}, time_axis: :event, as_of: nil, include_history: false,
-             status: nil, min_confidence: nil)
+             status: nil, min_confidence: nil, entity: nil, entities: nil, entity_match: :any, entity_type: nil)
     query = HTM::RecallQuery.build(topic, timeframe:, limit:, strategy:, with_relevance:,
                                           query_tags:, raw:, metadata:, time_axis:, as_of:, include_history:,
-                                          status:, min_confidence:)
+                                          status:, min_confidence:, entity:, entities:, entity_match:, entity_type:)
     nodes = query.search(@long_term_memory)
 
     # Add to working memory (evict if needed); earlier states never go there

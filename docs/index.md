@@ -59,7 +59,7 @@ HTM enables multiple AI robots to share a collective memory:
 Build rich relationship networks between memories using a hierarchical taxonomy:
 
 - Tag-based categorization with up to four levels of abstraction
-- Weighted relationship edges between memories that share tags
+- Weighted relationship edges between memories with similar embeddings or shared entities
 - History links between a memory and the states it replaced
 - Navigate memory relationship abstractions
 
@@ -151,6 +151,7 @@ HTM has no fixed memory types. Each memory carries:
 - **Metadata**: any JSON you choose, e.g. `metadata: { category: "decision" }`, filterable in `recall`
 - **Event time**: when it happened (`occurred_at`) and when its state was true (`valid_from`/`valid_until`)
 - **Epistemic status**: `asserted`, `extracted`, `inferred` or `hypothesis`, with optional confidence and evidence
+- **Entities**: the people, organizations, places, products and events it names, when [entity extraction](guides/entities.md) is enabled or you link them yourself
 
 ## Getting Started
 

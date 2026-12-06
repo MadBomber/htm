@@ -13,8 +13,11 @@ class HTM
     #
     # Subclasses define SLUG, SYSTEM_PROMPT, #tool_classes, #pending,
     # #brief and #mark_reviewed, and may override the private #robot_case?
-    # that #needs_robot? asks.
+    # that #needs_robot? asks and the private #settle that handles a case
+    # no robot is needed for.
     class Team
+      include NodeReviews
+
       DECIDE = <<~TEXT.strip
         You maintain a long-term memory store that other AI robots rely on.
         Decide this one case and act on it by calling exactly one tool.
@@ -75,9 +78,30 @@ class HTM
       # Every case needs a robot unless a team says otherwise
       def robot_case?(_candidate) = true
 
+      # What a team does with a case it does not send to a robot: nothing,
+      # unless a team can settle such a case itself
+      def settle(_candidate) = nil
+
       def handle(candidate)
-        @robot_factory.call(self).run(brief(candidate), tools: :inherit) if needs_robot?(candidate)
+        if needs_robot?(candidate)
+          return unless ask_robot(candidate)
+        else
+          settle(candidate)
+        end
         mark_reviewed(candidate)
+      end
+
+      # Gives a case to a fresh robot. A robot that fails (an LLM error, too
+      # many tool calls) is logged and the case is left unreviewed, so it
+      # comes back next cycle; the rest of the batch goes on.
+      #
+      # @return [Boolean] whether the robot finished
+      def ask_robot(candidate)
+        @robot_factory.call(self).run(brief(candidate), tools: :inherit)
+        true
+      rescue RobotLab::InferenceError => e
+        HTM.logger.error "Robots[#{slug}] case left for next cycle: #{e.class}: #{e.message}"
+        false
       end
 
       # One robot per case, so no case sees another case's conversation
@@ -91,29 +115,6 @@ class HTM
           model: @settings[:model],
           local_tools: team.tool_classes.map { it.new(team) } + [Tools::Pass.new(team)],
           max_tool_rounds: 4
-        )
-      end
-
-      # Stamps nodes as reviewed by this team without changing updated_at
-      def mark_nodes_reviewed(node_ids)
-        stamp = Time.now.utc.iso8601(6)
-        Array(node_ids).each do |id|
-          HTM.db[:nodes].where(id: id).update(
-            metadata: Sequel.lit(
-              "jsonb_set(COALESCE(metadata, '{}'::jsonb), '{robot_review}', " \
-              "COALESCE(metadata->'robot_review', '{}'::jsonb) || jsonb_build_object(?::text, ?::text))",
-              slug, stamp
-            )
-          )
-        end
-      end
-
-      # SQL condition: the node has not been reviewed by this team since it last changed
-      def unreviewed_sql(table = 'n')
-        Sequel.lit(
-          "(#{table}.metadata->'robot_review'->>? IS NULL OR " \
-          "(#{table}.metadata->'robot_review'->>?)::timestamptz < #{table}.updated_at)",
-          slug, slug
         )
       end
 

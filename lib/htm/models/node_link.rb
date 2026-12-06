@@ -48,6 +48,36 @@ class HTM
 
         # Links touching any of +ids+ at either end
         def touching(ids) = where(Sequel.|({ from_node_id: ids }, { to_node_id: ids }))
+
+        # Ids (from_node_id) of the nodes the propositions job stored: the
+        # one definition of "this node is a proposition of another node"
+        def proposition_ids = of_kind(:derived_from).where(process: 'proposition_job').select(:from_node_id)
+      end
+
+      # SQL condition: the nodes +a_sql+ and +b_sql+ are not a proposition and
+      # its source, nor two propositions of one source
+      #
+      # Such nodes say the same thing by construction, so a nearest-neighbor
+      # search that wants to learn something leaves them out.
+      #
+      # @param a_sql [String] SQL expression of one node id
+      # @param b_sql [String] SQL expression of the other node id
+      # @return [String]
+      #
+      def self.unrelated_by_derivation_sql(a_sql, b_sql)
+        <<~SQL.chomp
+          NOT EXISTS (
+            SELECT 1 FROM node_links d
+            WHERE d.kind = 'derived_from'
+              AND ((d.from_node_id = #{b_sql} AND d.to_node_id = #{a_sql})
+                   OR (d.from_node_id = #{a_sql} AND d.to_node_id = #{b_sql}))
+          )
+          AND NOT EXISTS (
+            SELECT 1 FROM node_links dt
+            JOIN node_links dm ON dm.kind = 'derived_from' AND dm.to_node_id = dt.to_node_id
+            WHERE dt.kind = 'derived_from' AND dt.from_node_id = #{a_sql} AND dm.from_node_id = #{b_sql}
+          )
+        SQL
       end
 
       # Records a link, or updates the reason, transition, robot, process

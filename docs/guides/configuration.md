@@ -50,7 +50,7 @@ htm config
 htm config > htm-config.yml
 ```
 
-Any `htm` command loads a config file given with `-c PATH` / `--config PATH`, e.g. `htm mcp --config htm-config.yml` (see the [Command Line reference](cli.md)). Like every config file, it applies its `defaults:` section with the current environment's section merged over it.
+Any `htm` command loads a config file given with `-c PATH` / `--config PATH`, e.g. `htm mcp --config htm-config.yml` (see the [Command Line reference](https://madbomber.github.io/htm-cli/)). Like every config file, it applies its `defaults:` section with the current environment's section merged over it.
 
 ### Minimal Config Files
 
@@ -227,6 +227,47 @@ HTM_PROPOSITION__PROVIDER=openai
 HTM_PROPOSITION__MODEL=gpt-4o-mini
 ```
 
+### Entity Extraction Configuration
+
+Access: `HTM.config.extract_entities`, `HTM.config.entity_types`, `HTM.config.entity_resolution`, etc.
+
+```yaml
+entity:
+  enabled: false            # Find the named entities new memories mention (one more LLM call each)
+  provider: ~               # Defaults to tag.provider
+  model: ~                  # Defaults to tag.model
+  timeout: 180
+  types: [person, organization, location, product, event]
+  custom_types: ~           # Your own types, appended to types
+  min_confidence: 0.5       # Rated mentions below this are dropped; unrated ones are kept
+  resolution: exact         # exact, fuzzy or auto: how a name is matched to a known entity
+  fuzzy_threshold: 0.8      # pg_trgm similarity for fuzzy and auto
+  context_limit: 20         # Known entity names per type shown to the extractor
+  max_name_length: 200      # Longer names are dropped
+
+  system_prompt: |
+    You are a named entity recognition system...
+
+  user_prompt_template: |
+    Find the NAMED ENTITIES in the following text.
+    ENTITY TYPES (use only these): %{types}
+    %{entity_context}
+    TEXT: %{text}
+    ...
+```
+
+The section also holds `context_existing` and `context_empty` (the known-entity part of the prompt), `disambiguation_system_prompt` and `disambiguation_prompt_template` (asked with `resolution: auto` when a name is similar to several entities), and `tag_prompt_note` (a line added to the tag prompt while extraction is enabled). `htm config` prints them all.
+
+**Environment variables:**
+```bash
+HTM_ENTITY__ENABLED=true
+HTM_ENTITY__MODEL=openai/gpt-oss-20b
+HTM_ENTITY__CUSTOM_TYPES=project,repository
+HTM_ENTITY__RESOLUTION=fuzzy
+```
+
+See [Named Entities](entities.md).
+
 ### Chunking Configuration
 
 Access: `HTM.config.chunking.chunk_size`, `HTM.config.chunking.chunk_overlap`
@@ -362,7 +403,7 @@ Access: `HTM.config.robots.batch_size`, `HTM.config.robots.consolidator.max_dist
 robots:
   provider: ~               # Defaults to tag.provider; the model must support tool calls
   model: ~                  # Defaults to tag.model
-  teams: tag_curator,consolidator,contradiction_detector,archivist
+  teams: tag_curator,consolidator,contradiction_detector,archivist,entity_curator
   batch_size: 5             # Cases per team per cycle
   idle_seconds: 60          # Pause after a cycle that found nothing to do
 
@@ -377,6 +418,8 @@ robots:
     max_access_count: 1     # ...and used at most this often
     min_group: 3            # Memories needed under one tag before a digest is written
     max_group: 12           # Most memories in one digest
+  entity_curator:
+    min_similarity: 0.6     # pg_trgm similarity of two entities' names or aliases (same type); contained names are compared whatever it is
 ```
 
 See [Robot Teams](robot-teams.md).
@@ -445,6 +488,22 @@ service:
 | `HTM_PROPOSITION__MODEL` | Model name | `google/gemma-3-4b` |
 | `HTM_PROPOSITION__TIMEOUT` | Timeout (seconds) | `180` |
 
+### Entity Extraction
+
+| Variable | Description | Default |
+|----------|-------------|---------|
+| `HTM_ENTITY__ENABLED` | Enable extraction | `false` |
+| `HTM_ENTITY__PROVIDER` | LLM provider | tag provider |
+| `HTM_ENTITY__MODEL` | Model name | tag model |
+| `HTM_ENTITY__TIMEOUT` | Timeout (seconds) | `180` |
+| `HTM_ENTITY__TYPES` | Entity types (comma-separated) | `person,organization,location,product,event` |
+| `HTM_ENTITY__CUSTOM_TYPES` | Extra types (comma-separated) | none |
+| `HTM_ENTITY__MIN_CONFIDENCE` | Lowest rated confidence kept | `0.5` |
+| `HTM_ENTITY__RESOLUTION` | `exact`, `fuzzy` or `auto` | `exact` |
+| `HTM_ENTITY__FUZZY_THRESHOLD` | pg_trgm similarity for `fuzzy`/`auto` | `0.8` |
+| `HTM_ENTITY__CONTEXT_LIMIT` | Known names per type in the prompt | `20` |
+| `HTM_ENTITY__MAX_NAME_LENGTH` | Longest name kept (characters) | `200` |
+
 ### Chunking
 
 | Variable | Description | Default |
@@ -488,7 +547,8 @@ service:
 |----------|-------------|---------|
 | `HTM_ROBOTS__PROVIDER` | LLM provider for the teams | tag provider |
 | `HTM_ROBOTS__MODEL` | Model (must support tool calls) | tag model |
-| `HTM_ROBOTS__TEAMS` | Teams to run | `tag_curator,consolidator,contradiction_detector,archivist` |
+| `HTM_ROBOTS__TEAMS` | Teams to run | `tag_curator,consolidator,contradiction_detector,archivist,entity_curator` |
+| `HTM_ROBOTS__ENTITY_CURATOR__MIN_SIMILARITY` | Name similarity at which two entities are compared (a name contained in another is compared regardless) | `0.6` |
 | `HTM_ROBOTS__BATCH_SIZE` | Cases per team per cycle | `5` |
 | `HTM_ROBOTS__IDLE_SECONDS` | Pause after an idle cycle | `60` |
 
@@ -550,7 +610,7 @@ end
 
 ### Custom LLM Functions
 
-Provide your own embedding, tag and proposition extraction, token counting and logger (these are set only in Ruby, never from config files or environment variables):
+Provide your own embedding, tag, proposition and entity extraction, token counting and logger (these are set only in Ruby, never from config files or environment variables):
 
 ```ruby
 HTM.configure do |config|
@@ -563,6 +623,8 @@ HTM.configure do |config|
   end
 
   config.proposition_extractor = ->(text) { MyService.propositions(text) }  # Array<String>
+  config.entity_extractor = ->(text, existing_entities) { MyService.entities(text) }  # Array<Hash>: text, type, canonical_name
+  config.entity_disambiguator = ->(mention, context, candidates) { nil }    # a candidate id or name; nil when unsure
   config.token_counter = ->(text) { text.split.size }                       # Integer
   config.logger = Logger.new($stderr)
 end

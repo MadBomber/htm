@@ -49,6 +49,15 @@ Telemetry.embedding_latency.record(145, attributes: { 'provider' => 'lms', 'stat
 Check if telemetry is enabled and SDK is available
 - **`@return`** [Boolean] true if telemetry should be active
 
+### `entity_latency()` <a id="method-c-entity_latency"></a> <a id="entity_latency-class_method"></a>
+Histogram for entity extraction latency
+- **`@return`** [OpenTelemetry::Metrics::Histogram, NullInstrument]
+
+**@example Record latency**
+```ruby
+Telemetry.entity_latency.record(250, attributes: { 'provider' => 'lms', 'status' => 'success' })
+```
+
 ### `job_counter()` <a id="method-c-job_counter"></a> <a id="job_counter-class_method"></a>
 Counter for job execution (enqueued, completed, failed)
 - **`@return`** [OpenTelemetry::Metrics::Counter, NullInstrument]

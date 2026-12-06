@@ -2,4 +2,4 @@
 
 |  |  |
 | --- | --- |
-| **Defined in** | lib/htm/robots/teams/archivist.rb, lib/htm/robots/teams/tag_curator.rb, lib/htm/robots/teams/consolidator.rb, lib/htm/robots/teams/contradiction_detector.rb |
+| **Defined in** | lib/htm/robots/teams/archivist.rb, lib/htm/robots/teams/tag_curator.rb, lib/htm/robots/teams/consolidator.rb, lib/htm/robots/teams/entity_curator.rb, lib/htm/robots/teams/contradiction_detector.rb |

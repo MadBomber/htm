@@ -13,9 +13,12 @@ class HTM
 
       SUPPORTED_JOB_BACKENDS = %i[active_job sidekiq inline thread fiber].freeze
       SUPPORTED_WEEK_STARTS = %i[sunday monday].freeze
+      SUPPORTED_ENTITY_RESOLUTIONS = %i[exact fuzzy auto].freeze
 
       # Settings that must be callable
-      CALLABLES = %i[embedding_generator tag_extractor proposition_extractor token_counter].freeze
+      CALLABLES = %i[
+        embedding_generator tag_extractor proposition_extractor entity_extractor entity_disambiguator token_counter
+      ].freeze
 
       # The error for a value outside its allowed choices
       #
@@ -44,12 +47,14 @@ class HTM
         validate_job_backend
         validate_week_start
         validate_relevance_weights
+        validate_entity_resolution
       end
 
       def validate_providers
         validate_provider(:embedding_provider, embedding_provider)
         validate_provider(:tag_provider, tag_provider)
         validate_provider(:proposition_provider, proposition_provider)
+        validate_provider(:entity_provider, entity_provider)
       end
 
       def validate_provider(name, value)
@@ -63,6 +68,10 @@ class HTM
 
       def validate_week_start
         validate_choice(:week_start, week_start, SUPPORTED_WEEK_STARTS)
+      end
+
+      def validate_entity_resolution
+        validate_choice('entity.resolution', entity_resolution, SUPPORTED_ENTITY_RESOLUTIONS)
       end
 
       def validate_relevance_weights
