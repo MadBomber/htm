@@ -92,10 +92,11 @@ class HTM
       # @param entity_ids [Array<Integer>] the two entities
       # @param team [String] the team the decision is recorded for
       # @return [Hash] :separate with the two entity ids, lower first
-      # @raise [ArgumentError] unless there are two distinct known entities
+      # @raise [ArgumentError] unless there are two distinct known entities,
+      #   neither of them merged (a merged pair is no longer two records)
       #
       def keep_entities_separate(entity_ids:, team: ENTITY_TEAM)
-        pair = EntityPair.of(Array(entity_ids).map { active_entity!(it).id })
+        pair = EntityPair.of(Array(entity_ids).map { canonical_entity!(it).id })
         { separate: pair.stamp(team).ids }
       end
 

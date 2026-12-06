@@ -132,10 +132,11 @@ class HTM
           HTM::JobAdapter.enqueue(HTM::Jobs::GenerateRelationshipsJob, node_id: node.id) if mentions.any?
         end
 
-        # Extract the node's mentions again, store them in place of the old
+        # Extract the node's mentions again (with the people its file's
+        # frontmatter names, for a first chunk), store them in place of the old
         # ones and stamp the node afresh, then let its propositions inherit again
         def reextract(node)
-          mentions = HTM::EntityService.extract(node.content, existing_entities:)
+          mentions = HTM::EntityService.extract(node.content, existing_entities:) + HTM::Loaders::FrontmatterPeople.mentions(node)
           replace_mentions(node) { record(node, mentions) }
           HTM::Models::Node.extracted_propositions.from_sources([node.id]).all.each { reinherit(it) }
         end

@@ -17,6 +17,13 @@ class HTM
       TO_I = :to_i.to_proc
       TO_F = :to_f.to_proc
 
+      # A list as YAML gives it, or a comma- or space-separated String as an
+      # environment variable does
+      #
+      # @param value [Array, String, nil]
+      # @return [Array<String>]
+      def self.list(value) = (value.is_a?(String) ? value.split(/[\s,]+/) : Array(value)).map(&:to_s).reject(&:empty?)
+
       # reader => [section, key, conversion]
       SECTION_READERS = {
         embedding_provider: [:embedding, :provider, TO_SYM],
@@ -39,6 +46,7 @@ class HTM
         entity_fuzzy_threshold: [:entity, :fuzzy_threshold, TO_F],
         entity_context_limit: [:entity, :context_limit, TO_I],
         entity_max_name_length: [:entity, :max_name_length, TO_I],
+        entity_frontmatter_people: [:entity, :frontmatter_people, method(:list)],
         chunk_size: [:chunking, :chunk_size, TO_I],
         chunk_overlap: [:chunking, :chunk_overlap, TO_I],
         infer_event_time: %i[event_time infer],

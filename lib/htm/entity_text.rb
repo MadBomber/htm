@@ -36,13 +36,22 @@ class HTM
     SPACELESS = '\p{Han}\p{Hiragana}\p{Katakana}\p{Thai}\p{Lao}\p{Khmer}\p{Myanmar}'
 
     class << self
-      # A name as entities store and compare it: Unicode NFC, runs of
-      # whitespace collapsed to one space, no leading or trailing space
+      # Characters written for a hyphen: hyphen, non-breaking hyphen, figure
+      # dash, en dash, minus sign, small and fullwidth hyphen-minus. A name
+      # stores each as "-", and "-" in a name matches any of them in a text,
+      # so "scRNA-seq" and "scRNA" + U+2011 + "seq" are one name.
+      #
+      # @return [String]
+      def dashes = "\u2010\u2011\u2012\u2013\u2212\uFE63\uFF0D"
+
+      # A name as entities store and compare it: Unicode NFC, every hyphen
+      # written as "-" (see .dashes), runs of whitespace collapsed to one
+      # space, no leading or trailing space
       #
       # @param name [#to_s]
       # @return [String]
       #
-      def normalize_name(name) = name.to_s.unicode_normalize(:nfc).gsub(/[[:space:]]+/, ' ').strip
+      def normalize_name(name) = name.to_s.unicode_normalize(:nfc).tr(dashes, '-').gsub(/[[:space:]]+/, ' ').strip
 
       # A type as entities store it: lowercase, words joined by "_"
       #
@@ -103,6 +112,7 @@ class HTM
 
       # A pattern matching a surface text as whole words: case is ignored,
       # any Unicode whitespace (a no-break space too) separates its words,
+      # a hyphen matches any character written for one (.dashes),
       # and it may not sit inside a longer word or number. An end of the
       # text in a script written without spaces (SPACELESS) needs no such
       # boundary, and a neighbour in such a script is none: "田中" is found
@@ -113,7 +123,7 @@ class HTM
       #
       def surface_pattern(text)
         name  = normalize_name(text)
-        words = name.split.map { Regexp.escape(it) }.join('[[:space:]]+')
+        words = name.split.map { Regexp.escape(it).gsub('\-', "[-#{dashes}]") }.join('[[:space:]]+')
         # A letter or digit of a script that does separate its words
         touching = "[\\p{L}\\p{N}&&[^#{SPACELESS}]]"
         before = "(?<!#{touching})" unless spaceless?(name[0])

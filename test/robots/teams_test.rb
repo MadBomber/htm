@@ -75,6 +75,41 @@ class RobotsTeamsTest < Minitest::Test
     assert_equal :pass, team.decisions.last[:decision]
   end
 
+  def test_a_decision_ends_the_robots_turn
+    team = HTM::Robots::Teams::Consolidator.new(settings: HTM::Robots.settings)
+
+    result = HTM::Robots::Tools::Pass.new(team).call(reason: 'fine')
+
+    assert_kind_of RubyLLM::Tool::Halt, result
+    assert_equal :pass, team.decisions.last[:decision]
+  end
+
+  def test_a_refused_action_lets_the_robot_choose_again
+    team = HTM::Robots::Teams::Consolidator.new(settings: HTM::Robots.settings)
+
+    result = HTM::Robots::Tools::MergeNodes.new(team).call(keep_id: 1, drop_ids: '1')
+
+    refute_kind_of RubyLLM::Tool::Halt, result
+    assert_match(/at least one node/, result[:error])
+  end
+
+  def test_a_failing_robot_leaves_its_case_for_next_cycle_and_the_batch_goes_on
+    failing = Object.new
+    failing.define_singleton_method(:run) { |*, **| raise RobotLab::ToolLoopError, 'too many tool calls' }
+    team = HTM::Robots::Teams::Consolidator.new(settings: HTM::Robots.settings, robot_factory: ->(_) { failing })
+    reviewed = []
+
+    team.stub(:pending, %i[first second]) do
+      team.stub(:needs_robot?, true) do
+        team.stub(:brief, 'case') do
+          team.stub(:mark_reviewed, ->(c) { reviewed << c }) { assert_equal 2, team.work_once(limit: 2) }
+        end
+      end
+    end
+
+    assert_empty reviewed
+  end
+
   def test_consolidator_sends_only_close_pairs_to_a_robot
     team = HTM::Robots::Teams::Consolidator.new(settings: HTM::Robots.settings)
 

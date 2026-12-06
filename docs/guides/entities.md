@@ -87,7 +87,7 @@ While extraction is enabled, the tag prompt gains one line (`entity.tag_prompt_n
 
 ## How names are resolved
 
-Each mention has the text as written (`text`) and the full name the extractor gave it (`canonical_name`). `HTM::EntityResolver` turns that into one entity. The first step that matches wins, and case is ignored throughout:
+Each mention has the text as written (`text`) and the full name the extractor gave it (`canonical_name`). `HTM::EntityResolver` turns that into one entity. The first step that matches wins, and case is ignored throughout. Names are compared as `HTM::EntityText.normalize_name` stores them: Unicode NFC, whitespace collapsed, and every character written for a hyphen (non-breaking hyphen, en dash, minus sign and the like) stored as `-`, so "scRNA-seq" written with a non-breaking hyphen is the same name. A `-` in a name also matches any of those characters when its place in the text is located.
 
 1. **Exact name**: an entity of the same type with that name.
 2. **Merged name or alias**: the name of an entity that was merged into another, or a recorded alias. Both lead to the canonical entity.
@@ -383,6 +383,21 @@ The disambiguator is asked only with `resolution: auto`, and only when several e
 
 Both are set in Ruby only. The prompts of the default ones are settings: `entity.system_prompt`, `entity.user_prompt_template`, `entity.disambiguation_system_prompt` and `entity.disambiguation_prompt_template`.
 
+## Authors of loaded files
+
+`load_file` keeps a file's YAML frontmatter on its file source, out of the chunk text, so extraction never sees who wrote the file. While `entity.enabled` is on and `person` is an entity type, the loader links each person the frontmatter names under one of the `entity.frontmatter_people` keys (default `author` and `authors`) to the file's first chunk, as a person entity. A value is a name, a list of names, or a list of hashes with a `name`:
+
+```yaml
+---
+title: Myocardial reprogramming by HMGN1
+authors:
+- Sanjeev S Ranade
+- Feiya Li
+---
+```
+
+The mention has no offsets, since the name is not in the chunk. Linking happens on every sync of the file and is idempotent; `GenerateEntitiesJob.rebuild` links the first chunk's frontmatter people again, so `htm entities rebuild` keeps them. Set `HTM_ENTITY__FRONTMATTER_PEOPLE=` (empty) to turn it off.
+
 ## Rebuilding mentions
 
 `HTM::Jobs::GenerateEntitiesJob.rebuild(node_id:)` replaces a memory's mentions with freshly extracted ones. The old mentions are deleted only after the new extraction succeeds, and the memory's propositions inherit again. It returns the memory's mention count, or `nil` when extraction failed and nothing changed.
@@ -418,15 +433,16 @@ entity:
   fuzzy_threshold: 0.8    # pg_trgm similarity for fuzzy and auto
   context_limit: 20       # known names per type shown to the extractor
   max_name_length: 200    # longer names are dropped
+  frontmatter_people: [author, authors]  # frontmatter keys naming people linked to a file's first chunk
 
 robots:
   entity_curator:
     min_similarity: 0.6   # pg_trgm similarity of two entities' names or aliases (same type)
 ```
 
-Every setting has an environment variable: `HTM_ENTITY__ENABLED`, `HTM_ENTITY__PROVIDER`, `HTM_ENTITY__MODEL`, `HTM_ENTITY__TIMEOUT`, `HTM_ENTITY__TYPES` and `HTM_ENTITY__CUSTOM_TYPES` (comma-separated), `HTM_ENTITY__MIN_CONFIDENCE`, `HTM_ENTITY__RESOLUTION`, `HTM_ENTITY__FUZZY_THRESHOLD`, `HTM_ENTITY__CONTEXT_LIMIT`, `HTM_ENTITY__MAX_NAME_LENGTH` and `HTM_ROBOTS__ENTITY_CURATOR__MIN_SIMILARITY`.
+Every setting has an environment variable: `HTM_ENTITY__ENABLED`, `HTM_ENTITY__PROVIDER`, `HTM_ENTITY__MODEL`, `HTM_ENTITY__TIMEOUT`, `HTM_ENTITY__TYPES` and `HTM_ENTITY__CUSTOM_TYPES` (comma-separated), `HTM_ENTITY__MIN_CONFIDENCE`, `HTM_ENTITY__RESOLUTION`, `HTM_ENTITY__FUZZY_THRESHOLD`, `HTM_ENTITY__CONTEXT_LIMIT`, `HTM_ENTITY__MAX_NAME_LENGTH`, `HTM_ENTITY__FRONTMATTER_PEOPLE` (comma-separated) and `HTM_ROBOTS__ENTITY_CURATOR__MIN_SIMILARITY`.
 
-In Ruby, read the effective values from `HTM.config`: `extract_entities`, `entity_provider`, `entity_model`, `entity_types` (types plus custom types), `entity_min_confidence`, `entity_resolution`, `entity_fuzzy_threshold`, `entity_context_limit` and `entity_max_name_length`.
+In Ruby, read the effective values from `HTM.config`: `extract_entities`, `entity_provider`, `entity_model`, `entity_types` (types plus custom types), `entity_min_confidence`, `entity_resolution`, `entity_fuzzy_threshold`, `entity_context_limit`, `entity_max_name_length` and `entity_frontmatter_people`.
 
 ## Telemetry
 

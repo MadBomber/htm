@@ -164,6 +164,32 @@ class RobotsEntityActionsTest < Minitest::Test
     assert reviewed?([alice.id, old.id])
   end
 
+  def test_keep_entities_separate_refuses_a_pair_already_merged
+    alice = entity('Alice Chen')
+    old = entity('A. Chen')
+    ACTIONS.merge_entities(from_id: old.id, into_id: alice.id)
+
+    error = assert_raises(ArgumentError) { ACTIONS.keep_entities_separate(entity_ids: [old.id, alice.id]) }
+
+    assert_match(/already merged/, error.message)
+    refute reviewed?([alice.id, old.id])
+  end
+
+  # Exact names (no test marker, which would hide the legal form), so the
+  # rows live only inside a rolled-back transaction
+  def test_the_curator_robot_cannot_join_two_legal_forms
+    HTM.db.transaction(rollback: :always) do
+      acme, inc, ltd = ['Acme', 'Acme Inc', 'Acme Ltd'].map { HTM::Models::Entity.create(name: it, entity_type: 'organization') }
+      ACTIONS.merge_entities(from_id: inc.id, into_id: acme.id)
+      team = HTM::Robots::Teams::EntityCurator.new(settings: HTM::Robots.settings)
+
+      reply = HTM::Robots::Tools::MergeEntities.new(team).execute(from_id: acme.id, into_id: ltd.id)
+
+      assert_match(/different entities/, reply[:error])
+      refute_predicate acme.refresh, :merged?
+    end
+  end
+
   def test_merge_entities_refuses_entities_of_two_types
     person = entity('Mercury')
     planet = entity('Mercury', type: 'location')

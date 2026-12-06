@@ -213,6 +213,9 @@ defaults:
     fuzzy_threshold: 0.8     # pg_trgm similarity for resolution fuzzy/auto
     context_limit: 20        # known entity names per type shown to the extractor
     max_name_length: 200     # longer names are dropped
+    frontmatter_people:      # frontmatter keys naming people (authors) linked to a file's first chunk
+      - author
+      - authors
 
     system_prompt: |
       You are a named entity recognition system. You find the named entities in a text and classify each one.
@@ -239,12 +242,13 @@ defaults:
       3. Do NOT return dates, times, amounts of money, quantities or percentages
       4. When the same entity is written in several ways, return each way once, all with the same canonical_name
       5. Never invent an entity that the text does not name
+      6. Return EVERY named entity in the text, whether or not it is a known entity
 
       TEXT: %{text}
 
       Return ONLY the JSON array, with no explanation. Return [] when the text names no entities.
 
-    context_existing: "KNOWN ENTITIES (when the text means one of these, use its name as canonical_name):\n%{known_entities}"
+    context_existing: "KNOWN ENTITIES (when the text means one of these, use its name as canonical_name):\n%{known_entities}\n\nThis list only helps you spell names the same way. It is NOT a list of what to find: the text may name people, organizations, places, products or events that are not in it. Return those too."
     context_empty: "No entities are known yet."
 
     # resolution auto only: asked when a name is similar to several known entities.

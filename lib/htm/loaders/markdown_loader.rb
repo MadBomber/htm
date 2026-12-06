@@ -4,6 +4,7 @@ require 'yaml'
 require 'digest'
 
 require_relative 'chunk_sync'
+require_relative 'frontmatter_people'
 
 class HTM
   module Loaders
@@ -125,6 +126,7 @@ class HTM
         source ||= HTM::Models::FileSource.create(file_path: path)
         result = ChunkSync.new(@htm, source, file_time: file_time(frontmatter, document)).call(chunks)
         source.update(**document.source_attributes, frontmatter:, last_synced_at: Time.now)
+        FrontmatterPeople.link(@htm, source, frontmatter)
         result.merge(file_path: path, file_source_id: source.id, skipped: false)
       end
 

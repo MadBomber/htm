@@ -24,14 +24,24 @@ class HTM
 
         private
 
-        # Runs the action and records it; a refused action is reported back
-        # to the model as an error instead of raising
+        # Runs the action and records it, then ends the robot's turn: a case
+        # gets one decision. A refused action is reported back to the model
+        # as an error instead of raising, and the turn goes on so the model
+        # can choose again.
         def decide(decision)
           result = yield
           team.record(decision, result)
-          result
+          finish(result)
         rescue ArgumentError, Sequel::Error => e
           { error: e.message }
+        end
+
+        # Ends the chat turn with +result+ (RubyLLM::Tool#halt). Called
+        # outside a chat, as tests call #execute, it just returns +result+.
+        def finish(result)
+          halt(result)
+        rescue UncaughtThrowError
+          result
         end
       end
 
@@ -133,6 +143,7 @@ class HTM
         def execute(from_id:, into_id:)
           decide(:merge_entities) do
             team.within_case!([from_id, into_id])
+            team.mergeable!(from_id, into_id)
             Actions.merge_entities(from_id:, into_id:)
           end
         end

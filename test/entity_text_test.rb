@@ -69,6 +69,20 @@ class EntityTextTest < Minitest::Test
     assert_equal({ start_offset: 0, end_offset: 11 }, HTM::EntityText.locate("Alice \nChen spoke", "Alice Chen"))
   end
 
+  def test_normalize_name_writes_every_hyphen_as_a_hyphen_minus
+    assert_equal 'scRNA-seq', HTM::EntityText.normalize_name("scRNA\u2011seq")
+    assert_equal 'trisomy 14-17', HTM::EntityText.normalize_name("trisomy 14\u201317")
+    assert_equal 'A - B', HTM::EntityText.normalize_name("A \u2212 B")
+  end
+
+  def test_locate_matches_a_hyphen_written_any_way
+    found = HTM::EntityText.occurrence("We ran scRNA\u2011seq twice", 'scRNA-seq')
+
+    assert_equal({ surface_text: 'scRNA-seq', start_offset: 7, end_offset: 16 }, found)
+    assert_equal({ start_offset: 2, end_offset: 5 }, HTM::EntityText.locate("x a-b y", "a\u2010b"))
+    assert_equal({ start_offset: nil, end_offset: nil }, HTM::EntityText.locate('a+b', 'a-b'))
+  end
+
   def test_find_name_gives_the_text_composed_and_the_offsets_as_stored
     found = HTM::EntityText.find_name("Then José Ruiz spoke", ["José Ruiz"])
 

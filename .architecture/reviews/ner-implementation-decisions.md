@@ -140,3 +140,16 @@ Nothing is committed. Untracked `temp.txt` (a gem-name list, not created by the 
 2. Docs pass 3: unmerge behaviour, `delete_entity` / `--unmentioned`, cross-type merge refusal, the `metadata.enrichment.entities` stamp, chunk extraction, new error behaviour, tool count 64, CHANGELOG, ADR-020 (D8 correction).
 3. `asgard doc yard`, then the full `asgard quality`.
 4. Final summary for review. Nothing is committed.
+
+### After manual testing (2026-12-05/06)
+
+Found by running `examples/ner_cli_script_examples/` and loading a PubMed paper with gpt-oss-20b.
+
+| # | Decision | Why |
+|---|----------|-----|
+| P1 | Every robot tool ends the robot's turn once its action succeeds (RubyLLM `halt`); a refused action does not. | A curator robot merged, then called `keep_entities_separate` three times until robot_lab's `max_tool_rounds` stopped it. One case, one decision. |
+| P2 | `keep_entities_separate` refuses an entity already merged; the curator's merge tool refuses a merge that joins conflicting families (`EntityCurator#mergeable!`). | The robot joined "Acme Inc" (merged into "Acme") with "Acme Ltd", which the rule path already refuses. |
+| P3 | A robot that raises `RobotLab::InferenceError` is logged per case; the case stays unreviewed and the batch goes on. | The error escaped to the supervisor, which reported "Handled 0 cases" after four applied decisions. |
+| P4 | The extraction prompt says the known-entity list is for spelling only and asks for every named entity (rule 6). | With a non-empty list gpt-oss-20b skipped unknown names: Bob Ruiz found in 1 of 4 runs, 6 of 6 after the change. |
+| P5 | Names fold hyphen variants (non-breaking hyphen, hyphen, figure dash, en dash, minus, small and fullwidth hyphen-minus) to `-`; `-` in a name matches any of them in text. Em dash is left alone. | "scRNA-seq" and its non-breaking-hyphen spelling were two entities. An em dash separates clauses rather than joining a name. No migration: stored names keep their characters until a rebuild. |
+| P6 | Frontmatter people (`entity.frontmatter_people`, default `author`, `authors`) are linked as person entities to a loaded file's first chunk, only while `entity.enabled` and `person` is a type; rebuild links them again. | Frontmatter is kept out of chunk text, so a paper's authors were never extracted. First chunk only: linking every chunk would give each author one mention per chunk (100+ per paper). Off with extraction, like every other entity write the loader makes. |

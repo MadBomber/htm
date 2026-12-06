@@ -151,6 +151,23 @@ class HTM
           raise ArgumentError, "entity #{strangers.join(', ')} is not part of this case; act only on entities #{allowed.join(' and ')}"
         end
 
+        # Called by the merge tool: refuses a merge that would join names the
+        # obvious rules say are different entities, such as "Acme Inc" (merged
+        # into "Acme") and "Acme Ltd" (see .family_conflict?)
+        #
+        # @param from_id [Integer]
+        # @param into_id [Integer]
+        # @return [nil]
+        # @raise [ArgumentError] when the two families' names conflict
+        def mergeable!(from_id, into_id)
+          target = into_id.to_i
+          pair = { a: from_id.to_i, b: target, type: HTM::Models::Entity.first(id: target)&.entity_type }
+          return unless pair[:type] && self.class.family_conflict?(pair)
+
+          raise ArgumentError, 'merging these would join names that are different entities ' \
+                               '(such as two legal forms or two titled surnames); keep them separate'
+        end
+
         def brief(pair)
           type, *ids = pair.values_at(:type, :a, :b)
           <<~TEXT

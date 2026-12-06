@@ -84,11 +84,24 @@ class HTM
 
       def handle(candidate)
         if needs_robot?(candidate)
-          @robot_factory.call(self).run(brief(candidate), tools: :inherit)
+          return unless ask_robot(candidate)
         else
           settle(candidate)
         end
         mark_reviewed(candidate)
+      end
+
+      # Gives a case to a fresh robot. A robot that fails (an LLM error, too
+      # many tool calls) is logged and the case is left unreviewed, so it
+      # comes back next cycle; the rest of the batch goes on.
+      #
+      # @return [Boolean] whether the robot finished
+      def ask_robot(candidate)
+        @robot_factory.call(self).run(brief(candidate), tools: :inherit)
+        true
+      rescue RobotLab::InferenceError => e
+        HTM.logger.error "Robots[#{slug}] case left for next cycle: #{e.class}: #{e.message}"
+        false
       end
 
       # One robot per case, so no case sees another case's conversation
