@@ -3305,17 +3305,6 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#generate_docsdb_url-nil-output_dir-htmdatabasedocsdefault_output" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        generate_docs(db_url = nil, output_dir: HTM::DatabaseDocs::DEFAULT_OUTPUT)
-      
-    </span>
-  </a>
-  
-</li>
-        
-          <li class="md-nav__item">
   <a href="#infodb_url-nil" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -6374,6 +6363,8 @@
       
         
       
+        
+      
     
     
     
@@ -6460,6 +6451,34 @@
   
   
   
+    <li class="md-nav__item">
+      <a href="../../../../database/naming-convention/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Naming Convention
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
     
     
       
@@ -6484,10 +6503,10 @@
       
         
         
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6_7_3" >
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6_7_4" >
         
           
-          <label class="md-nav__link" for="__nav_6_7_3" id="__nav_6_7_3_label" tabindex="0">
+          <label class="md-nav__link" for="__nav_6_7_4" id="__nav_6_7_4_label" tabindex="0">
             
   
   
@@ -6505,8 +6524,8 @@
             <span class="md-nav__icon md-icon"></span>
           </label>
         
-        <nav class="md-nav" data-md-level="3" aria-labelledby="__nav_6_7_3_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_6_7_3">
+        <nav class="md-nav" data-md-level="3" aria-labelledby="__nav_6_7_4_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_6_7_4">
             <span class="md-nav__icon md-icon"></span>
             
   
@@ -6696,10 +6715,10 @@
       
         
         
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6_7_4" >
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6_7_5" >
         
           
-          <label class="md-nav__link" for="__nav_6_7_4" id="__nav_6_7_4_label" tabindex="0">
+          <label class="md-nav__link" for="__nav_6_7_5" id="__nav_6_7_5_label" tabindex="0">
             
   
   
@@ -6717,8 +6736,8 @@
             <span class="md-nav__icon md-icon"></span>
           </label>
         
-        <nav class="md-nav" data-md-level="3" aria-labelledby="__nav_6_7_4_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_6_7_4">
+        <nav class="md-nav" data-md-level="3" aria-labelledby="__nav_6_7_5_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_6_7_5">
             <span class="md-nav__icon md-icon"></span>
             
   
@@ -6926,10 +6945,10 @@
       
         
         
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6_7_5" >
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6_7_6" >
         
           
-          <label class="md-nav__link" for="__nav_6_7_5" id="__nav_6_7_5_label" tabindex="0">
+          <label class="md-nav__link" for="__nav_6_7_6" id="__nav_6_7_6_label" tabindex="0">
             
   
   
@@ -6947,8 +6966,8 @@
             <span class="md-nav__icon md-icon"></span>
           </label>
         
-        <nav class="md-nav" data-md-level="3" aria-labelledby="__nav_6_7_5_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_6_7_5">
+        <nav class="md-nav" data-md-level="3" aria-labelledby="__nav_6_7_6_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_6_7_6">
             <span class="md-nav__icon md-icon"></span>
             
   
@@ -7171,17 +7190,6 @@
     <span class="md-ellipsis">
       
         dump_schema(db_url = nil)
-      
-    </span>
-  </a>
-  
-</li>
-        
-          <li class="md-nav__item">
-  <a href="#generate_docsdb_url-nil-output_dir-htmdatabasedocsdefault_output" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        generate_docs(db_url = nil, output_dir: HTM::DatabaseDocs::DEFAULT_OUTPUT)
       
     </span>
   </a>
@@ -7426,11 +7434,6 @@ HTM_DATABASE__* variables.
 <p>Uses pg_dump to create a clean SQL schema file without data
 - <strong><code>@param</code></strong> <code>db_url</code> [String] Database connection URL (uses default_config if not provided)
 - <strong><code>@return</code></strong> [void]</p>
-<h3 id="generate_docsdb_url-nil-output_dir-htmdatabasedocsdefault_output"><code>generate_docs(db_url = nil, output_dir: HTM::DatabaseDocs::DEFAULT_OUTPUT)</code> <a id="method-c-generate_docs"></a> <a id="generate_docs-class_method"></a><a class="headerlink" href="#generate_docsdb_url-nil-output_dir-htmdatabasedocsdefault_output" title="Permanent link">&para;</a></h3>
-<p>Generate as-built database documentation (Markdown + ERDs) using pgdd
-- <strong><code>@param</code></strong> <code>db_url</code> [String] Database connection URL (uses default_config if not provided)
-- <strong><code>@param</code></strong> <code>output_dir</code> [String] Where the pages and diagrams are written
-- <strong><code>@return</code></strong> [Array<String>] Paths of the files written</p>
 <h3 id="infodb_url-nil"><code>info(db_url = nil)</code> <a id="method-c-info"></a> <a id="info-class_method"></a><a class="headerlink" href="#infodb_url-nil" title="Permanent link">&para;</a></h3>
 <p>Show database info (respects RAILS_ENV)
 - <strong><code>@param</code></strong> <code>db_url</code> [String] Database connection URL (uses default_config if not provided)

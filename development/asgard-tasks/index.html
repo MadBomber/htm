@@ -6248,6 +6248,8 @@
       
         
       
+        
+      
     
     
     
@@ -6334,6 +6336,34 @@
   
   
   
+    <li class="md-nav__item">
+      <a href="../../database/naming-convention/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Naming Convention
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
     
     
       
@@ -6358,10 +6388,10 @@
       
         
         
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6_7_3" >
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6_7_4" >
         
           
-          <label class="md-nav__link" for="__nav_6_7_3" id="__nav_6_7_3_label" tabindex="0">
+          <label class="md-nav__link" for="__nav_6_7_4" id="__nav_6_7_4_label" tabindex="0">
             
   
   
@@ -6379,8 +6409,8 @@
             <span class="md-nav__icon md-icon"></span>
           </label>
         
-        <nav class="md-nav" data-md-level="3" aria-labelledby="__nav_6_7_3_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_6_7_3">
+        <nav class="md-nav" data-md-level="3" aria-labelledby="__nav_6_7_4_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_6_7_4">
             <span class="md-nav__icon md-icon"></span>
             
   
@@ -6570,10 +6600,10 @@
       
         
         
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6_7_4" >
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6_7_5" >
         
           
-          <label class="md-nav__link" for="__nav_6_7_4" id="__nav_6_7_4_label" tabindex="0">
+          <label class="md-nav__link" for="__nav_6_7_5" id="__nav_6_7_5_label" tabindex="0">
             
   
   
@@ -6591,8 +6621,8 @@
             <span class="md-nav__icon md-icon"></span>
           </label>
         
-        <nav class="md-nav" data-md-level="3" aria-labelledby="__nav_6_7_4_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_6_7_4">
+        <nav class="md-nav" data-md-level="3" aria-labelledby="__nav_6_7_5_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_6_7_5">
             <span class="md-nav__icon md-icon"></span>
             
   
@@ -6800,10 +6830,10 @@
       
         
         
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6_7_5" >
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6_7_6" >
         
           
-          <label class="md-nav__link" for="__nav_6_7_5" id="__nav_6_7_5_label" tabindex="0">
+          <label class="md-nav__link" for="__nav_6_7_6" id="__nav_6_7_6_label" tabindex="0">
             
   
   
@@ -6821,8 +6851,8 @@
             <span class="md-nav__icon md-icon"></span>
           </label>
         
-        <nav class="md-nav" data-md-level="3" aria-labelledby="__nav_6_7_5_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_6_7_5">
+        <nav class="md-nav" data-md-level="3" aria-labelledby="__nav_6_7_6_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_6_7_6">
             <span class="md-nav__icon md-icon"></span>
             
   
@@ -7099,6 +7129,14 @@
 <td><code>htm_cli.loki</code></td>
 <td>No tasks: makes htm-cli loadable by the two above</td>
 </tr>
+<tr>
+<td><code>database_docs.loki</code></td>
+<td>No tasks: <code>HTM::DatabaseDocs</code>, the logic behind <code>doc db</code></td>
+</tr>
+<tr>
+<td><code>yard_docs.loki</code></td>
+<td>No tasks: <code>HTM::YardDocs</code>, the logic behind <code>doc yard</code>, <code>doc fix_anchors</code> and <code>doc clean</code></td>
+</tr>
 </tbody>
 </table>
 <p>The repository's <code>.loki</code> imports every <code>*.loki</code> file at the repository root (<code>import "*.loki"</code>; the glob skips <code>.loki</code> itself), so adding a task file needs no change to <code>.loki</code>: create a new root <code>*.loki</code> file and it loads. A file that needs another's helpers imports it directly, as <code>examples.loki</code> does <code>test.loki</code>, because the glob loads them alphabetically. <code>.loki</code> also imports the shared development tasks (gem <code>build</code>/<code>install</code>/<code>release</code>, <code>quality</code> and its <code>*_check</code> gates, <code>rubocop_fix</code>, git helpers, and the MkDocs <code>doc</code> group) through <code>repo_dev.loki</code>, a file in the directory above this repository that every HTM repository (htm, htm-cli) imports with <code>import_up "repo_dev.loki"</code>. It in turn imports the task files of the <a href="https://github.com/MadBomber/dev"><code>dev</code></a> repository, found by walking up from there. <code>examples.loki</code> and <code>doc.loki</code> reach HTM through <code>HTM::CLI::Support</code>, from the <a href="https://github.com/MadBomber/htm-cli">htm-cli</a> gem, which provides the <code>htm_task</code> and <code>htm_admin</code> helpers. <code>htm_cli.loki</code> puts htm-cli on the load path for them (the sibling <code>../htm-cli</code> checkout when there is one, else the installed gem) instead of activating the gem, so a plain <code>asgard</code> works as well as <code>bundle exec asgard</code>.</p>
@@ -7235,7 +7273,7 @@
 </tbody>
 </table>
 <h2 id="documentation-docloki">Documentation (<code>doc.loki</code>)<a class="headerlink" href="#documentation-docloki" title="Permanent link">&para;</a></h2>
-<p><code>doc.loki</code> adds HTM's own documentation tasks to the shared <code>doc</code> group, whose <code>install</code>, <code>build</code>, <code>serve</code> and <code>open</code> handle the MkDocs site.</p>
+<p><code>doc.loki</code> adds HTM's own documentation tasks to the shared <code>doc</code> group, whose <code>install</code>, <code>build</code>, <code>serve</code> and <code>open</code> handle the MkDocs site. The work is done by two classes in task files of their own, <code>HTM::DatabaseDocs</code> (<code>database_docs.loki</code>) and <code>HTM::YardDocs</code> (<code>yard_docs.loki</code>), which <code>doc.loki</code> imports. They are kept out of <code>lib/</code> because only developing HTM needs them: they are not in the gem.</p>
 <table>
 <thead>
 <tr>
