@@ -145,3 +145,47 @@ class AsgardHelpTest < Minitest::Test
     end
   end
 end
+
+# htm_cli.loki: htm-cli's code by load path, never by activating the gem
+class HTMCliPathTest < Minitest::Test
+  def setup
+    HTMLokiFiles.load!
+    @own = File.join(HTMLokiFiles::ROOT, 'lib')
+  end
+
+  def test_lib_dirs_prefers_the_sibling_checkout
+    Dir.mktmpdir do |sibling|
+      assert_equal [sibling], HTMCliPath.lib_dirs(sibling:)
+    end
+  end
+
+  def test_lib_dirs_falls_back_to_the_installed_gem
+    dirs = HTMCliPath.lib_dirs(sibling: '/no/such/checkout')
+
+    assert_equal Gem::Specification.find_by_name('htm-cli').full_require_paths, dirs
+  end
+
+  def test_add_puts_this_checkout_and_htm_cli_on_an_empty_load_path
+    load_path = []
+    added = HTMCliPath.add!(load_path)
+
+    assert_equal [@own, *HTMCliPath.lib_dirs], added
+    assert_equal added.sort, load_path.sort
+    assert HTMCliPath.on?(load_path)
+    refute HTMCliPath.on?([@own])
+  end
+
+  def test_add_changes_nothing_when_both_are_there
+    load_path = [@own, *HTMCliPath.lib_dirs]
+
+    assert_empty HTMCliPath.add!(load_path)
+    assert_equal [@own, *HTMCliPath.lib_dirs], load_path
+  end
+
+  def test_the_tasks_do_not_activate_the_htm_cli_gem
+    out, status = Open3.capture2e({ 'BUNDLE_GEMFILE' => nil, 'RUBYOPT' => nil }, 'asgard', 'doc', 'help', chdir: HTMLokiFiles::ROOT)
+
+    assert_predicate status, :success?, out
+    refute_match(/ConflictError/, out)
+  end
+end
