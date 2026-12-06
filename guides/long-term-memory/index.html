@@ -9083,7 +9083,7 @@
 <li><strong>Vector embeddings</strong> via pgvector (<code>sparsevec(2000)</code> column, HNSW cosine index)</li>
 <li><strong>Full-text search</strong> via PostgreSQL's tsvector, plus pg_trgm trigram matching for typos</li>
 <li><strong>Temporal filtering</strong> on event time (<code>occurred_at</code>/<code>occurred_until</code>), recording time (<code>created_at</code>) and validity (<code>valid_from</code>/<code>valid_until</code>); natural language timeframes are parsed with the Chronic gem</li>
-<li><strong>Relationship graphs</strong>: tag co-occurrence edges (<code>node_relationships</code>) and history/provenance links (<code>node_links</code>)</li>
+<li><strong>Relationship graphs</strong>: embedding-similarity and entity edges (<code>node_relationships</code>) and history/provenance links (<code>node_links</code>)</li>
 <li><strong>Shared memory</strong>: every robot reads and writes the same nodes; <code>robot_nodes</code> records which robot remembered what</li>
 </ul>
 <p><img alt="Long-term Memory Architecture" src="../../assets/images/htm-long-term-memory-architecture.svg" /></p>
@@ -9181,7 +9181,7 @@
 <p>Main indexes: <code>idx_nodes_embedding</code> (HNSW, <code>sparsevec_cosine_ops</code>), <code>idx_nodes_content_gin</code> (full-text), <code>idx_nodes_content_trgm</code> (trigram), <code>idx_nodes_metadata</code> (GIN), <code>idx_nodes_content_hash_unique</code> (partial, active nodes) and B-tree indexes on <code>created_at</code>, <code>occurred_at</code>, <code>valid_until</code> and <code>deleted_at</code>.</p>
 <h3 id="relationship-tables">Relationship Tables<a class="headerlink" href="#relationship-tables" title="Permanent link">&para;</a></h3>
 <ul>
-<li><strong><code>node_relationships</code></strong>: weighted <code>related_to</code> edges between nodes that share tags (<code>source_id</code>, <code>target_id</code>, <code>rel_type</code>, <code>origin</code>, <code>weight</code> 0-1), written by <code>GenerateRelationshipsJob</code></li>
+<li><strong><code>node_relationships</code></strong>: weighted <code>related_to</code> edges between nodes with similar embeddings or shared entities (<code>source_id</code>, <code>target_id</code>, <code>rel_type</code>, <code>origin</code>, <code>weight</code> 0-1), written by <code>GenerateRelationshipsJob</code></li>
 <li><strong><code>node_links</code></strong>: typed history and provenance links (<code>from_node_id</code>, <code>to_node_id</code>, <code>kind</code>, <code>transition</code>, <code>reason</code>, <code>robot_id</code>); kinds include <code>supersedes</code>, <code>merged_into</code>, <code>archived_into</code> and <code>derived_from</code>. See <a href="../timeline/">Memory Timelines</a></li>
 </ul>
 <h3 id="tag-tables">Tag Tables<a class="headerlink" href="#tag-tables" title="Permanent link">&para;</a></h3>
@@ -9316,7 +9316,7 @@
 </span><span id="__span-5-14"><a id="__codelineno-5-14" name="__codelineno-5-14" href="#__codelineno-5-14"></a><span class="k">end</span>
 </span></code></pre></div>
 <h3 id="query-relationships">Query Relationships<a class="headerlink" href="#query-relationships" title="Permanent link">&para;</a></h3>
-<div class="language-ruby highlight"><pre><span></span><code><span id="__span-6-1"><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a><span class="c1"># Find all nodes related to a specific node by shared tags</span>
+<div class="language-ruby highlight"><pre><span></span><code><span id="__span-6-1"><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a><span class="c1"># Find all nodes related to a specific node</span>
 </span><span id="__span-6-2"><a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a><span class="n">rows</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="no">HTM</span><span class="o">.</span><span class="n">db</span><span class="o">.</span><span class="n">fetch</span><span class="p">(</span><span class="o">&lt;&lt;~</span><span class="dl">SQL</span><span class="p">,</span><span class="w"> </span><span class="n">node_id</span><span class="p">)</span><span class="o">.</span><span class="n">all</span>
 </span><span id="__span-6-3"><a id="__codelineno-6-3" name="__codelineno-6-3" href="#__codelineno-6-3"></a><span class="sh">  SELECT n.id, n.content, r.weight</span>
 </span><span id="__span-6-4"><a id="__codelineno-6-4" name="__codelineno-6-4" href="#__codelineno-6-4"></a><span class="sh">  FROM node_relationships r</span>

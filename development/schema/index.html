@@ -9086,7 +9086,7 @@
 <tr>
 <td><a href="../../database/node_relationships/">node_relationships</a></td>
 <td>Weighted directed edges between related nodes</td>
-<td>Stores Jaccard-similarity edges in both directions (A→B and B→A) for CTE graph traversal; populated by <code>GenerateRelationshipsJob</code></td>
+<td>Stores embedding-similarity and entity edges in both directions (A→B and B→A) for CTE graph traversal; populated by <code>GenerateRelationshipsJob</code></td>
 </tr>
 <tr>
 <td><a href="../../database/node_links/">node_links</a></td>
@@ -9439,7 +9439,7 @@
 </span><span id="__span-5-5"><a id="__codelineno-5-5" name="__codelineno-5-5" href="#__codelineno-5-5"></a><span class="k">ORDER</span><span class="w"> </span><span class="k">BY</span><span class="w"> </span><span class="n">n</span><span class="p">.</span><span class="n">chunk_position</span><span class="p">;</span>
 </span></code></pre></div></p>
 <h3 id="node-relationships-graph-edges">Node Relationships (Graph Edges)<a class="headerlink" href="#node-relationships-graph-edges" title="Permanent link">&para;</a></h3>
-<p>The <code>node_relationships</code> table stores weighted directed edges between nodes. Edges are created automatically by <code>GenerateRelationshipsJob</code> after tags are assigned and after a node gains <a href="#named-entities">entity</a> mentions.</p>
+<p>The <code>node_relationships</code> table stores weighted directed edges between nodes. Edges are created automatically by <code>GenerateRelationshipsJob</code> after a node is embedded and after it gains <a href="#named-entities">entity</a> mentions.</p>
 <table>
 <thead>
 <tr>
@@ -9472,12 +9472,12 @@
 <tr>
 <td><code>origin</code></td>
 <td>text</td>
-<td>How the edge was created: <code>tag_cooccurrence</code>, <code>entity_cooccurrence</code>, <code>tag_hierarchy</code>, <code>explicit</code></td>
+<td>How the edge was created: <code>embedding_similarity</code>, <code>entity_cooccurrence</code>, <code>explicit</code></td>
 </tr>
 <tr>
 <td><code>weight</code></td>
 <td>double precision</td>
-<td>Jaccard similarity score [0.0 – 1.0], enforced by a CHECK constraint</td>
+<td>Cosine similarity (<code>embedding_similarity</code>) or Jaccard similarity (<code>entity_cooccurrence</code>), [0.0 – 1.0], enforced by a CHECK constraint</td>
 </tr>
 <tr>
 <td><code>created_at</code></td>
@@ -9495,8 +9495,10 @@
 - Both directions stored explicitly (A→B and B→A) so traversal only needs <code>WHERE source_id IN (seeds)</code> — no OR across columns
 - Unique constraint on <code>(source_id, target_id, rel_type)</code> — re-running the job refreshes weights via upsert
 - Self-loops rejected by a DB CHECK constraint
-- Edges with Jaccard weight &lt; 0.1 are skipped; at most 50 edges per source node
-- A pair is scored twice, by shared tags and by shared canonical entities (active nodes only). The one <code>related_to</code> edge keeps the higher score, and <code>origin</code> names its source (<code>tag_cooccurrence</code> on a tie)</p>
+- A node is linked to its <code>relationships.max_neighbors</code> (10) nearest neighbors by embedding whose cosine similarity reaches <code>relationships.min_similarity</code> (0.7); a proposition is not linked to its source or to its sibling propositions
+- Entity edges with Jaccard weight &lt; 0.1 are skipped; at most 50 entity edges per source node
+- A pair can be scored twice, by embedding and by shared canonical entities (active nodes only). The one <code>related_to</code> edge keeps the higher score, and <code>origin</code> names its source (<code>embedding_similarity</code> on a tie)
+- Tags are not a source of edges. <code>htm db rebuild_relationships</code> deletes the job's edges and computes them again</p>
 <p><strong>Ruby model:</strong> <code>HTM::Models::NodeRelationship</code></p>
 <div class="language-ruby highlight"><pre><span></span><code><span id="__span-6-1"><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a><span class="c1"># Direct neighbors by weight</span>
 </span><span id="__span-6-2"><a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a><span class="no">HTM</span><span class="o">::</span><span class="no">Models</span><span class="o">::</span><span class="no">NodeRelationship</span><span class="o">.</span><span class="n">neighbors_of</span><span class="p">(</span><span class="n">node_id</span><span class="p">)</span><span class="o">.</span><span class="n">limit</span><span class="p">(</span><span class="mi">10</span><span class="p">)</span><span class="o">.</span><span class="n">all</span>
@@ -9569,7 +9571,7 @@
 </span><span id="__span-12-6"><a id="__codelineno-12-6" name="__codelineno-12-6" href="#__codelineno-12-6"></a><span class="k">ORDER</span><span class="w"> </span><span class="k">BY</span><span class="w"> </span><span class="n">n</span><span class="p">.</span><span class="n">created_at</span><span class="w"> </span><span class="k">DESC</span><span class="p">;</span>
 </span></code></pre></div>
 <h3 id="finding-related-nodes-via-relationship-graph">Finding Related Nodes via Relationship Graph<a class="headerlink" href="#finding-related-nodes-via-relationship-graph" title="Permanent link">&para;</a></h3>
-<div class="language-sql highlight"><pre><span></span><code><span id="__span-13-1"><a id="__codelineno-13-1" name="__codelineno-13-1" href="#__codelineno-13-1"></a><span class="c1">-- Direct neighbors (1 hop), ordered by Jaccard weight</span>
+<div class="language-sql highlight"><pre><span></span><code><span id="__span-13-1"><a id="__codelineno-13-1" name="__codelineno-13-1" href="#__codelineno-13-1"></a><span class="c1">-- Direct neighbors (1 hop), ordered by weight</span>
 </span><span id="__span-13-2"><a id="__codelineno-13-2" name="__codelineno-13-2" href="#__codelineno-13-2"></a><span class="k">SELECT</span><span class="w"> </span><span class="n">nr</span><span class="p">.</span><span class="n">target_id</span><span class="p">,</span><span class="w"> </span><span class="n">nr</span><span class="p">.</span><span class="n">weight</span><span class="p">,</span><span class="w"> </span><span class="n">n</span><span class="p">.</span><span class="n">content</span>
 </span><span id="__span-13-3"><a id="__codelineno-13-3" name="__codelineno-13-3" href="#__codelineno-13-3"></a><span class="k">FROM</span><span class="w"> </span><span class="n">node_relationships</span><span class="w"> </span><span class="n">nr</span>
 </span><span id="__span-13-4"><a id="__codelineno-13-4" name="__codelineno-13-4" href="#__codelineno-13-4"></a><span class="k">JOIN</span><span class="w"> </span><span class="n">nodes</span><span class="w"> </span><span class="n">n</span><span class="w"> </span><span class="k">ON</span><span class="w"> </span><span class="n">n</span><span class="p">.</span><span class="n">id</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">nr</span><span class="p">.</span><span class="n">target_id</span>

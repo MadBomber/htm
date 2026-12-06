@@ -9191,7 +9191,7 @@
 <ul>
 <li><strong>Persistence</strong>: Write all memories to PostgreSQL</li>
 <li><strong>RAG Search</strong>: Vector, full-text and hybrid (RRF) search, filtered by event time, metadata and epistemic status</li>
-<li><strong>Relationship Management</strong>: Tag co-occurrence edges and history links (<code>node_links</code>)</li>
+<li><strong>Relationship Management</strong>: Embedding-similarity and entity edges, and history links (<code>node_links</code>)</li>
 <li><strong>Robot Registry</strong>: Track all robots using the system</li>
 <li><strong>Eviction Marking</strong>: Mark which nodes are in working memory</li>
 </ul>
@@ -9223,7 +9223,7 @@
 <p><img alt="HTM Core Components" src="../../assets/images/htm-core-components.svg" /></p>
 <h2 id="data-flow-diagrams">Data Flow Diagrams<a class="headerlink" href="#data-flow-diagrams" title="Permanent link">&para;</a></h2>
 <h3 id="memory-addition-flow">Memory Addition Flow<a class="headerlink" href="#memory-addition-flow" title="Permanent link">&para;</a></h3>
-<p>This diagram shows the complete flow of adding a new memory node to HTM. The node is saved first; <code>GenerateEmbeddingJob</code>, <code>GenerateTagsJob</code> and (when enabled) <code>GeneratePropositionsJob</code> then enrich it through the configured job backend, and <code>GenerateTagsJob</code> enqueues <code>GenerateRelationshipsJob</code>.</p>
+<p>This diagram shows the complete flow of adding a new memory node to HTM. The node is saved first; <code>GenerateEmbeddingJob</code>, <code>GenerateTagsJob</code> and (when enabled) <code>GeneratePropositionsJob</code> then enrich it through the configured job backend, and <code>GenerateEmbeddingJob</code> enqueues <code>GenerateRelationshipsJob</code>.</p>
 <p><img alt="Memory Addition Flow" src="../../assets/images/htm-memory-addition-flow.svg" /></p>
 <h3 id="memory-recall-flow">Memory Recall Flow<a class="headerlink" href="#memory-recall-flow" title="Permanent link">&para;</a></h3>
 <p>This diagram illustrates the RAG-based retrieval process with <strong>client-side query embeddings</strong>.</p>
@@ -9446,7 +9446,7 @@
 </tbody>
 </table>
 <h4 id="node_relationships">node_relationships<a class="headerlink" href="#node_relationships" title="Permanent link">&para;</a></h4>
-<p>Weighted graph edges between nodes, written by <code>GenerateRelationshipsJob</code> from tag co-occurrence (Jaccard similarity of the two nodes' tags).</p>
+<p>Weighted graph edges between nodes, written by <code>GenerateRelationshipsJob</code> from the node's nearest neighbors by embedding (cosine similarity) and from shared entities (Jaccard similarity).</p>
 <table>
 <thead>
 <tr>
@@ -9469,7 +9469,7 @@
 <tr>
 <td><code>origin</code></td>
 <td>TEXT</td>
-<td>How the edge was found (default <code>tag_cooccurrence</code>)</td>
+<td>How the edge was found (<code>embedding_similarity</code>, <code>entity_cooccurrence</code> or <code>explicit</code>)</td>
 </tr>
 <tr>
 <td><code>weight</code></td>

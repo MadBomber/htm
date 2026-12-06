@@ -9051,7 +9051,7 @@
 </span><span id="__span-8-11"><a id="__codelineno-8-11" name="__codelineno-8-11" href="#__codelineno-8-11"></a><span class="ss">tags</span><span class="p">:</span><span class="w"> </span><span class="o">[</span><span class="s2">"project:alpha"</span><span class="p">,</span><span class="w"> </span><span class="s2">"project:beta"</span><span class="o">]</span>
 </span></code></pre></div>
 <h3 id="automatic-tag-extraction">Automatic Tag Extraction<a class="headerlink" href="#automatic-tag-extraction" title="Permanent link">&para;</a></h3>
-<p>When a node is created, a background job (GenerateTagsJob) automatically extracts hierarchical tags from the content using the configured tag LLM, with the existing tags as context. This happens asynchronously. Linking a tag such as <code>database:redis</code> also links its ancestors (<code>database</code>).</p>
+<p>When a node is created, a background job (GenerateTagsJob) automatically extracts hierarchical tags from the content using the configured tag LLM, with the existing tags as context. This happens asynchronously. A node is linked only to its most specific tags: <code>database:redis</code> is not also linked to <code>database</code>, which is implied by the name and matched by prefix.</p>
 <div class="language-ruby highlight"><pre><span></span><code><span id="__span-9-1"><a id="__codelineno-9-1" name="__codelineno-9-1" href="#__codelineno-9-1"></a><span class="c1"># Just provide content, tags are auto-extracted</span>
 </span><span id="__span-9-2"><a id="__codelineno-9-2" name="__codelineno-9-2" href="#__codelineno-9-2"></a><span class="n">htm</span><span class="o">.</span><span class="n">remember</span><span class="p">(</span><span class="s2">"We're using Redis for session caching with a 24-hour TTL"</span><span class="p">)</span>
 </span><span id="__span-9-3"><a id="__codelineno-9-3" name="__codelineno-9-3" href="#__codelineno-9-3"></a><span class="c1"># Background job might extract: ["database:redis", "caching:session", "performance"]</span>
@@ -9232,7 +9232,7 @@
 </span><span id="__span-20-5"><a id="__codelineno-20-5" name="__codelineno-20-5" href="#__codelineno-20-5"></a><span class="c1"># 2. Background jobs enqueue (async)</span>
 </span><span id="__span-20-6"><a id="__codelineno-20-6" name="__codelineno-20-6" href="#__codelineno-20-6"></a><span class="c1"># - GenerateEmbeddingJob runs (~100ms)</span>
 </span><span id="__span-20-7"><a id="__codelineno-20-7" name="__codelineno-20-7" href="#__codelineno-20-7"></a><span class="c1"># - GenerateTagsJob runs (~1 second)</span>
-</span><span id="__span-20-8"><a id="__codelineno-20-8" name="__codelineno-20-8" href="#__codelineno-20-8"></a><span class="c1"># - GenerateRelationshipsJob runs after tags (~1-2 seconds total)</span>
+</span><span id="__span-20-8"><a id="__codelineno-20-8" name="__codelineno-20-8" href="#__codelineno-20-8"></a><span class="c1"># - GenerateRelationshipsJob runs after the embedding</span>
 </span><span id="__span-20-9"><a id="__codelineno-20-9" name="__codelineno-20-9" href="#__codelineno-20-9"></a><span class="c1"># - GeneratePropositionsJob runs when proposition extraction is enabled</span>
 </span><span id="__span-20-10"><a id="__codelineno-20-10" name="__codelineno-20-10" href="#__codelineno-20-10"></a><span class="c1"># - GenerateEntitiesJob runs when entity extraction is enabled</span>
 </span><span id="__span-20-11"><a id="__codelineno-20-11" name="__codelineno-20-11" href="#__codelineno-20-11"></a>
@@ -9245,14 +9245,14 @@
 <h3 id="background-jobs">Background Jobs<a class="headerlink" href="#background-jobs" title="Permanent link">&para;</a></h3>
 <p><code>remember</code> enqueues these jobs for a new node (an existing node gets none) through the configured job backend (<code>job.backend</code>, <code>:fiber</code> by default, <code>:inline</code> in the test environment):</p>
 <ol>
-<li><strong><code>GenerateEmbeddingJob</code></strong> — generates a vector embedding for the node</li>
-<li><strong><code>GenerateTagsJob</code></strong> — extracts hierarchical tags using an LLM; on success, enqueues <code>GenerateRelationshipsJob</code></li>
-<li><strong><code>GenerateRelationshipsJob</code></strong> — computes Jaccard-weighted edges to all tag-sharing nodes and upserts both directions (A→B and B→A) into <code>node_relationships</code></li>
+<li><strong><code>GenerateEmbeddingJob</code></strong> — generates a vector embedding for the node; on success, enqueues <code>GenerateRelationshipsJob</code></li>
+<li><strong><code>GenerateTagsJob</code></strong> — extracts hierarchical tags using an LLM</li>
+<li><strong><code>GenerateRelationshipsJob</code></strong> — links the node to its nearest neighbors by embedding (cosine similarity) and upserts both directions (A→B and B→A) into <code>node_relationships</code>. Tags are not a source of edges.</li>
 <li><strong><code>GeneratePropositionsJob</code></strong> — when <code>proposition.enabled</code> is true (the bundled default), breaks the content into atomic propositions stored as their own nodes; see <a href="../propositions/">Propositions</a>. Propositions themselves get no proposition job; file chunks do.</li>
 <li><strong><code>GenerateEntitiesJob</code></strong> — when <code>entity.enabled</code> is true (off by default), finds the named entities the content mentions and links the node to them; see <a href="../entities/">Named Entities</a>. A proposition gets no extraction call: it inherits its source's entities. A node that gained mentions gets <code>GenerateRelationshipsJob</code> again, which also scores entity co-occurrence.</li>
 </ol>
 <p>The embedding and tag jobs are enqueued together and run independently. A failed job is logged and leaves the node without that enrichment; <code>htm enrich process_all</code> retries pending nodes.</p>
-<p>Edges below <code>MIN_WEIGHT_THRESHOLD</code> (0.1) are skipped; at most <code>MAX_EDGES_PER_NODE</code> (50) edges are stored per node.</p>
+<p>A node is linked to at most <code>relationships.max_neighbors</code> (10) neighbors whose cosine similarity reaches <code>relationships.min_similarity</code> (0.7). A proposition is never linked this way to its source or to another proposition of the same source; <code>node_links</code> already records that. Entity edges below <code>MIN_WEIGHT_THRESHOLD</code> (0.1) are skipped, and at most <code>MAX_EDGES_PER_NODE</code> (50) are stored per node. <code>htm db rebuild_relationships</code> deletes these edges and computes them again without calling an LLM.</p>
 <h3 id="immediate-vs-eventual-capabilities">Immediate vs Eventual Capabilities<a class="headerlink" href="#immediate-vs-eventual-capabilities" title="Permanent link">&para;</a></h3>
 <table>
 <thead>

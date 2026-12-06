@@ -11023,7 +11023,7 @@
 <p><code>tag_node</code> adds tags to a node (<code>node_id</code>, <code>tags</code>); parents are created too, so <code>a:b:c</code> also adds <code>a</code> and <code>a:b</code>. <code>untag_node</code> removes one exact tag (<code>node_id</code>, <code>tag</code>), leaving its parent and child tags alone. Both return <code>node_id</code> and the node's <code>tags</code>; <code>untag_node</code> also returns <code>removed</code>.</p>
 <hr />
 <h3 id="related_nodes">related_nodes<a class="headerlink" href="#related_nodes" title="Permanent link">&para;</a></h3>
-<p>Follow the node relationship graph (edges weighted by shared tags), strongest first.</p>
+<p>Follow the node relationship graph (edges weighted by embedding similarity or shared entities), strongest first.</p>
 <p><strong>Parameters:</strong>
 - <code>node_id</code> (Integer, required)
 - <code>limit</code> (Integer, optional): default 10

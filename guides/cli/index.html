@@ -8602,7 +8602,7 @@
 </tr>
 <tr>
 <td><code>related ID [-l N] [--min-weight W]</code></td>
-<td>Memories linked through shared tags, strongest link first</td>
+<td>Memories linked by similar embeddings or shared entities, strongest link first</td>
 </tr>
 <tr>
 <td><code>forget ID... [--permanent] [-y]</code></td>
@@ -8905,6 +8905,10 @@
 <tr>
 <td><code>db rebuild_propositions</code></td>
 <td>Delete every proposition node and extract them again through the LLM (asks first)</td>
+</tr>
+<tr>
+<td><code>db rebuild_relationships</code></td>
+<td>Delete the related-memory edges and compute them again from the stored embeddings and entity mentions (no LLM calls)</td>
 </tr>
 <tr>
 <td><code>db purge_all</code></td>

@@ -10937,7 +10937,7 @@
 </tr>
 </tbody>
 </table>
-<p>Creates the tag and every ancestor (<code>database:postgresql</code> also creates <code>database</code>) and links each to the node; existing links are ignored.</p>
+<p>Creates the tag when it does not exist and links it to the node; an existing link is ignored. Ancestors are not linked: a node tagged <code>database:postgresql</code> is found under <code>database</code> by prefix (<code>nodes_by_topic</code>, <code>search_by_tags</code>).</p>
 <h4 id="examples_8">Examples<a class="headerlink" href="#examples_8" title="Permanent link">&para;</a></h4>
 <div class="language-ruby highlight"><pre><span></span><code><span id="__span-23-1"><a id="__codelineno-23-1" name="__codelineno-23-1" href="#__codelineno-23-1"></a><span class="n">ltm</span><span class="o">.</span><span class="n">add_tag</span><span class="p">(</span><span class="ss">node_id</span><span class="p">:</span><span class="w"> </span><span class="mi">123</span><span class="p">,</span><span class="w"> </span><span class="ss">tag</span><span class="p">:</span><span class="w"> </span><span class="s2">"database:postgresql"</span><span class="p">)</span>
 </span><span id="__span-23-2"><a id="__codelineno-23-2" name="__codelineno-23-2" href="#__codelineno-23-2"></a><span class="n">ltm</span><span class="o">.</span><span class="n">add_tag</span><span class="p">(</span><span class="ss">node_id</span><span class="p">:</span><span class="w"> </span><span class="mi">123</span><span class="p">,</span><span class="w"> </span><span class="ss">tag</span><span class="p">:</span><span class="w"> </span><span class="s2">"architecture:decision"</span><span class="p">)</span>
