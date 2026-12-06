@@ -5,6 +5,7 @@ require_relative "cli/group"
 require_relative "cli/environment"
 require_relative "cli/db"
 require_relative "cli/enrich"
+require_relative "cli/entities"
 require_relative "cli/files"
 require_relative "cli/robots"
 require_relative "cli/tags"
@@ -57,8 +58,11 @@ class HTM
     desc "db SUBCOMMAND", "Database: create, setup, migrate, verify, stats, console, purge_all, ..."
     subcommand "db", Db
 
-    desc "enrich SUBCOMMAND", "Node enrichment: process pending embeddings, tags and propositions"
+    desc "enrich SUBCOMMAND", "Node enrichment: process pending embeddings, tags, entities and propositions"
     subcommand "enrich", Enrich
+
+    desc "entities SUBCOMMAND", "Entities: list, show, nodes, related, report, graph, add, remove, merge, alias, delete, rebuild, ..."
+    subcommand "entities", Entities
 
     desc "files SUBCOMMAND", "File loading: load, load_dir, list, info, unload, sync, stats"
     subcommand "files", Files

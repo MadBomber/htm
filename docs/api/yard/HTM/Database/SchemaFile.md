@@ -14,7 +14,8 @@ The first line of pg_dump output worth keeping
 Written above the dump
 
 ### `NOISE` <a id="constant-NOISE"></a> <a id="NOISE-constant"></a>
-pg_dump lines left out
+pg_dump lines left out; restrict and unrestrict carry a random token that
+changes on every dump
 
 ### `PATH` <a id="constant-PATH"></a> <a id="PATH-constant"></a>
 Not documented.
@@ -46,7 +47,8 @@ Dump the schema of the database `config` names to PATH
 Print `lines` and exit with status 1
 
 ### `load_command(config)` <a id="method-c-load_command"></a> <a id="load_command-class_method"></a>
-- **`@return`** [Array<String>] the psql command line loading PATH
+- **`@return`** [Array<String>] the psql command line loading PATH; it stops
+at the first failing statement and exits non-zero
 
 ### `password_env(config)` <a id="method-c-password_env"></a> <a id="password_env-class_method"></a>
 - **`@return`** [Hash] the environment passing the password to pg_dump and psql

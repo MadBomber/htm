@@ -75,6 +75,56 @@ class TagGraphTest < Minitest::Test
     assert_equal({ id: 3, c: 'fact', p: true, s: '7', b: 'genetics', t: %w[med med:genetics:gata1] }, node)
   end
 
+  def test_source_key_is_the_file_of_a_node_when_it_is_known
+    parents = { 3 => { source_id: nil, parent: 2 }, 2 => { source_id: 7, parent: nil }, 4 => { source_id: 9, parent: nil } }
+
+    assert_equal '7', Graph.source_key(3, parents, { 7 => {} })
+    assert_nil Graph.source_key(4, parents, { 7 => {} })
+  end
+
+  def test_page_data_carries_what_another_graph_tells_the_page
+    data = Graph.page_data([{ id: 'e1', b: 'person', s: nil }], [['e1', 2, 0.33333]], {}, theme: 'dark', note: 'n')
+
+    assert_equal({ theme: 'dark', note: 'n' }, data[:meta])
+    assert_equal [['e1', 2, 0.333]], data[:edges]
+    assert_equal %w[person], data[:branches]
+  end
+
+  def test_publish_writes_the_page_of_the_connected_database
+    Dir.mktmpdir do |dir|
+      path = File.join(dir, 'g.html')
+      data = { meta: {}, branches: [], sources: [], nodes: [], edges: [] }
+
+      written = Graph.stub(:database_name, 'htm_test') { Graph.publish(data, path:, d3_js: 'var d3={};', title: 'T') }
+
+      assert_equal path, written
+      assert_includes File.read(path), '<title>T</title>'
+      assert_includes File.read(path), 'htm_test'
+    end
+  end
+
+  def test_publish_reports_a_path_it_cannot_write
+    data  = { meta: {}, branches: [], sources: [], nodes: [], edges: [] }
+    error = assert_raises(HTM::Admin::Error) do
+      Graph.stub(:database_name, 'htm_test') { Graph.publish(data, path: '/nonexistent-dir/x.html', d3_js: nil, title: 'T') }
+    end
+
+    assert_equal 'Error: cannot write /nonexistent-dir/x.html: No such file or directory', error.message
+  end
+
+  def test_publish_checks_the_path_before_downloading_d3
+    Graph.stub(:download_d3_library, ->(**) { flunk 'downloaded d3 for a page that cannot be written' }) do
+      assert_raises(HTM::Admin::Error) { Graph.publish({}, path: '/nonexistent-dir/x.html', title: 'T') }
+    end
+  end
+
+  def test_the_template_takes_its_look_and_wording_from_meta
+    html = Graph.render({ meta: {}, branches: [], sources: [], nodes: [], edges: [] }, title: 't', database: 'd')
+
+    %w[d.meta.theme d.meta.note d.meta.labels d.meta.slider d.meta.lede d.meta.figs].each { assert_includes html.delete(" "), it.sub("d.meta", "meta") }
+    assert_includes html, '[hidden]{display:none!important}'
+  end
+
   def test_written_summary
     data = { nodes: [1, 2], edges: [1], sources: [] }
 

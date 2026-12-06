@@ -2,6 +2,7 @@
 
 require_relative '../test_helper'
 require 'tempfile'
+require 'securerandom'
 
 # Helpers behind MarkdownLoader: ChunkSync, MarkdownChunker and MarkdownLoader::Document
 class ChunkSyncTest < Minitest::Test
@@ -25,6 +26,25 @@ class ChunkSyncTest < Minitest::Test
     changes = ChunkSync.chunk_changes(node, ChunkSync::Chunk.new(content: 'x', position: 2, cursor: 20))
 
     assert_equal({ chunk_position: 2, deleted_at: nil, metadata: { 'cursor' => 20 } }, changes)
+  end
+
+  def test_refreshing_a_chunk_keeps_the_stamps_written_since_it_was_read
+    skip_without_database
+    source = HTM::Models::FileSource.create(file_path: "/nonexistent/chunk-sync-#{SecureRandom.hex(6)}.md")
+    text = "chunk sync stamp #{SecureRandom.hex(6)}"
+    node = HTM::Models::Node.create(content: text, token_count: 3, source_id: source.id, chunk_position: 0, metadata: { 'cursor' => 0, 'kept' => 1 })
+    sync = ChunkSync.new(nil, source)
+    HTM::EnrichmentStamp.mark(node.id, :entities)
+
+    counts = sync.call([{ text: 'x' * 0, cursor: 0 }, { text:, cursor: 40 }])
+
+    metadata = node.refresh.metadata
+    assert_equal 1, counts[:chunks_updated]
+    assert_equal [40, 1, 1], [metadata['cursor'], metadata['kept'], node.chunk_position]
+    refute_nil metadata.dig('enrichment', 'entities'), 'a stamp written after the sync read the node survives'
+  ensure
+    HTM::Models::Node.dataset.unfiltered.where(id: node.id).delete if node
+    source&.delete
   end
 
   def test_chunker_settings_fall_back_to_configuration

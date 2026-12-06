@@ -384,6 +384,7 @@ class HybridSearchRRFTest < Minitest::Test
                    query_literal: HTM.db.literal("test query"),
                    embedding_literal: nil,
                    tag_literals: "'database:postgresql'",
+                   entity_values: nil,
                    additional_sql: "",
                    additional_sql_n: "",
                    candidate_limit: 100,
@@ -407,6 +408,7 @@ class HybridSearchRRFTest < Minitest::Test
                    query_literal: HTM.db.literal("test query"),
                    embedding_literal: HTM.db.literal("{1:0.1,2:0.2,3:0.3}/2000"),
                    tag_literals: nil,
+                   entity_values: nil,
                    additional_sql: "",
                    additional_sql_n: "",
                    candidate_limit: 100,
@@ -430,6 +432,7 @@ class HybridSearchRRFTest < Minitest::Test
                    query_literal: HTM.db.literal("test query"),
                    embedding_literal: nil,
                    tag_literals: nil,
+                   entity_values: nil,
                    additional_sql: "",
                    additional_sql_n: "",
                    candidate_limit: 100,
@@ -452,6 +455,7 @@ class HybridSearchRRFTest < Minitest::Test
                    query_literal: HTM.db.literal("test query"),
                    embedding_literal: HTM.db.literal("{1:0.1,2:0.2,3:0.3}/2000"),
                    tag_literals: "'database:postgresql'",
+                   entity_values: nil,
                    additional_sql: "",
                    additional_sql_n: "",
                    candidate_limit: 100,
@@ -520,6 +524,7 @@ class HybridSearchRRFTest < Minitest::Test
                    query_literal: HTM.db.literal("test query"),
                    embedding_literal: HTM.db.literal("{1:0.1}/2000"),
                    tag_literals: "'database:postgresql'",
+                   entity_values: nil,
                    additional_sql: "AND created_at > now()",
                    additional_sql_n: "AND n.created_at > now()",
                    candidate_limit: 42,
@@ -587,7 +592,7 @@ class HybridSearchRRFTest < Minitest::Test
   def tag_candidate_ids(tags, candidate_limit: 10)
     query = HTM::LongTermMemory::HybridSearch::RrfSql::Query.new(
       query_literal: "'x'", embedding_literal: nil, tag_literals: tags.map { HTM.db.literal(it) }.join(', '),
-      additional_sql: '', additional_sql_n: '', candidate_limit:, limit: 10
+      entity_values: nil, additional_sql: '', additional_sql_n: '', candidate_limit:, limit: 10
     )
     HTM.db.fetch("WITH #{query.tag_candidates_cte} SELECT id FROM tag_candidates").map { it[:id] }
   end

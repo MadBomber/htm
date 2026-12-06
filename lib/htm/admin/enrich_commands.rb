@@ -4,13 +4,17 @@ class HTM
   module Admin
     # The `htm enrich ...` commands: catch up on, inspect and redo the
     # work HTM's background jobs do for each node (embeddings, tags,
-    # propositions).
+    # entities, propositions).
     module EnrichCommands
       # Nodes older than this without an embedding or tags count as failed
       STALE_AFTER = 3600
 
       # Existing tags offered to the tag extractor as ontology context
       ONTOLOGY_SIZE = 100
+
+      # What process_all says instead of extracting entities while entity.enabled is off
+      ENTITIES_OFF = "Skipping entity extraction: entity.enabled is off " \
+                     "(`htm enrich process_entities` extracts them anyway)"
 
       module_function
 
@@ -45,7 +49,8 @@ class HTM
         out.puts "HTM Async Job Statistics"
         out.puts "=" * 60
         out.puts "Total nodes: #{total}"
-        coverage_shares(total, with_embeddings, with_tags).each { |label, part| print_share(out, label, part, total) }
+        coverage_shares(total, with_embeddings, with_tags).merge(entity_shares)
+                                                          .each { |label, part| print_share(out, label, part, total) }
         print_tag_breakdown(HTM::Models::Tag.select_map(:name), with_tags, out)
       end
 
@@ -56,6 +61,15 @@ class HTM
           "Nodes without embeddings" => total - with_embeddings,
           "Nodes with tags" => with_tags,
           "Nodes without tags" => total - with_tags
+        }
+      end
+
+      # @return [Hash{String => Integer}] nodes that mention an entity, and nodes process_entities
+      #   would extract from (no mention, not yet examined, not a proposition), by label
+      def entity_shares
+        {
+          "Nodes with entities" => EntityCommands.nodes_with_entities,
+          "Nodes awaiting entity extraction" => EntityCommands.nodes_awaiting_entities.count
         }
       end
 
@@ -101,6 +115,30 @@ class HTM
         HTM::Jobs::GenerateRelationshipsJob.perform(node_id: node.id)
       end
 
+      # Extract entities for the nodes that mention none and have not been
+      # examined yet (propositions inherit theirs). A node found to name no
+      # entity is stamped as examined and is not tried again.
+      #
+      # It runs whether or not entity.enabled is on: asking for it by name is enough.
+      #
+      # @return [Hash, nil] { ok:, failed: }, nil when nothing was pending
+      #
+      def process_entities(out: $stdout)
+        prepare!
+        process(EntityCommands.nodes_awaiting_entities, 'Entities', "entity extraction", out) do |node, _bar|
+          EntityCommands.extract!(node)
+        end
+      end
+
+      # process_entities as a step of process_all: skipped, with a line saying so, while entity.enabled is off
+      #
+      # @return [Hash, nil] { ok:, failed: }, nil when nothing was pending or the step was skipped
+      #
+      def process_enabled_entities(out: $stdout)
+        prepare!
+        HTM.config.extract_entities ? process_entities(out:) : Admin.say(out, ENTITIES_OFF)
+      end
+
       # Extract propositions for nodes not yet processed
       #
       # @return [Hash, nil] { ok:, failed:, created: }, nil when nothing was pending
@@ -123,11 +161,35 @@ class HTM
       end
 
       # Run every process_* command in turn
+      #
+      # @return [Array<Hash, nil>] each step's counts ({ ok:, failed: }; nil when it had nothing to do)
+      #
       def process_all(out: $stdout)
-        process_embeddings(out:)
-        process_tags(out:)
-        process_propositions(out:)
+        steps = [process_embeddings(out:), process_tags(out:), process_enabled_entities(out:), process_propositions(out:)]
         out.puts "\nAll pending jobs processed!"
+        steps
+      end
+
+      # Runs the process command +name+ and checks what it did (see succeeded!)
+      #
+      # @param name [Symbol] :process_tags, :process_all, :reprocess_embeddings, ...
+      # @return [Hash, nil, Array<Hash, nil>] the command's counts
+      # @raise [HTM::Admin::Error] when it failed on every node
+      #
+      def checked(name) = succeeded!(public_send(name))
+
+      # Checks what process commands returned: one that processed no node
+      # and failed on at least one did not do its work
+      #
+      # @param results [Hash, nil, Array<Hash, nil>] a command's counts ({ ok:, failed: }), or several commands'
+      # @return [Hash, nil, Array<Hash, nil>] +results+
+      # @raise [HTM::Admin::Error] when a command failed on every node
+      #
+      def succeeded!(results)
+        fruitless = [results].flatten.grep(Hash).find { it[:ok].zero? && it[:failed].positive? }
+        return results unless fruitless
+
+        raise Admin::Error, "Error: nothing was processed: all #{fruitless[:failed]} nodes failed (see the errors above)"
       end
 
       # Regenerate the embedding of every node, after confirmation

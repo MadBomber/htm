@@ -92,6 +92,7 @@ class RobotsActionsTest < Minitest::Test
     merged = "#{PREFIX} merged #{SecureRandom.hex(4)}"
 
     HTM::Models::Node.where(id: keep.id).update(embedding: HTM::SqlBuilder.sanitize_embedding([0.1] * 768), embedding_dimension: 768)
+    HTM::EnrichmentStamp.mark(keep.id, :entities)
     enqueued = []
 
     HTM::JobAdapter.stub(:enqueue, ->(job, **params) { enqueued << [job, params, HTM.db.in_transaction?] }) do
@@ -102,11 +103,27 @@ class RobotsActionsTest < Minitest::Test
     assert_equal merged, keep.content
     assert_equal HTM::Models::Node.generate_content_hash(merged), keep.content_hash
     assert_nil keep.embedding, "the stale embedding must go so the job re-embeds the new content"
+    assert_nil keep.metadata.to_h.dig('enrichment', 'entities'), "entity extraction has not examined the new content"
     assert_equal [[HTM::Jobs::GenerateEmbeddingJob, { node_id: keep.id }, false],
                   [HTM::Jobs::GenerateTagsJob, { node_id: keep.id }, false]], enqueued
     version = HTM::Models::Node.with_deleted.exclude(id: keep.id).first(content: original)
     assert version&.deleted?, "the pre-merge content is kept as a retired version"
     assert_equal 'changed', link(keep.id, version.id, 'supersedes').transition
+  end
+
+  def test_reword_gives_the_node_its_new_wording_and_drops_what_described_the_old
+    keep = make_node
+    text = "#{PREFIX} reworded #{SecureRandom.hex(4)}"
+    HTM::Models::Node.where(id: keep.id).update(embedding: HTM::SqlBuilder.sanitize_embedding([0.1] * 768), embedding_dimension: 768)
+    HTM::EnrichmentStamp.mark(keep.id, :entities)
+    HTM::EnrichmentStamp.mark(keep.id, :tags)
+
+    HTM::Robots::Actions.reword(keep.refresh, text, HTM::Models::Node.generate_content_hash(text), confidence: 0.4)
+
+    keep.refresh
+    assert_equal [text, 'inferred', nil], [keep.content, keep.epistemic_status, keep.embedding]
+    assert_in_delta 0.4, keep.confidence
+    assert_equal ['tags'], keep.metadata['enrichment'].keys
   end
 
   def test_merge_nodes_needs_something_to_drop

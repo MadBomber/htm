@@ -12,7 +12,9 @@ class HTM
     #
     # Reading the database (graph_data) is kept apart from shaping the data
     # (build, branch_of, source_of, source_info) and writing the page
-    # (render), so each can be tested on its own.
+    # (render), so each can be tested on its own. The page itself
+    # (page_data, publish, render) also draws `htm entities graph`
+    # (HTM::Admin::EntityGraph), which gives it other nodes and labels.
     #
     # @example
     #   HTM::Admin::TagGraph.write("medicine", path: "medicine.html")
@@ -42,10 +44,44 @@ class HTM
         return Admin.say(out, prefix ? "No nodes tagged under '#{prefix}'." : "No tagged nodes found.") if data[:nodes].empty?
 
         title ||= default_title(prefix)
-        d3_js = download_d3_library(out:) if d3_js == :fetch
-        File.write(path, render(data, title:, database: database_name, d3_js:))
+        publish(data, path:, out:, d3_js:, title:)
         out.puts written_summary(path, data)
         path
+      end
+
+      # Write +data+ (see page_data) as a graph page of the connected database
+      #
+      # @param data [Hash] { meta:, branches:, sources:, nodes:, edges: }
+      # @param path [String] Output file
+      # @param out [IO]
+      # @param d3_js [String, nil, Symbol] as for write
+      # @param page [Hash] title: for render
+      # @return [String] the path written
+      # @raise [HTM::Admin::Error] when +path+ cannot be written (checked before d3 is downloaded)
+      #
+      def publish(data, path:, out: $stdout, d3_js: :fetch, **page)
+        writing(path) do
+          writable!(path)
+          d3_js = download_d3_library(out:) if d3_js == :fetch
+          File.write(path, render(data, database: database_name, d3_js:, **page))
+        end
+        path
+      end
+
+      # Runs the block, which writes +path+
+      #
+      # @raise [HTM::Admin::Error] naming the path and the reason, when the system refuses
+      def writing(path)
+        yield
+      rescue SystemCallError => e
+        raise Admin::Error, "Error: cannot write #{path}: #{e.message.sub(/ @ .*/, '')}"
+      end
+
+      # @raise [SystemCallError] when +path+'s directory is missing, or the file (its directory, for a new file) is read-only
+      def writable!(path)
+        directory = File.dirname(path)
+        raise Errno::ENOENT unless File.directory?(directory)
+        raise Errno::EACCES unless File.writable?(File.exist?(path) ? path : directory)
       end
 
       # @return [Array<String>] the lines write reports once +data+ is written to +path+
@@ -175,12 +211,26 @@ class HTM
         source_rows = rows[:sources].to_h { [it[:id], it] }
         graph_nodes = rows[:nodes].map { graph_node(it, rows, source_rows, prefix) }
 
+        page_data(graph_nodes, rows[:edges], source_rows, prefix:)
+      end
+
+      # The data a graph page draws
+      #
+      # @param graph_nodes [Array<Hash>] the nodes as the page draws them (see graph_node)
+      # @param edges [Array<Array>] [node id, node id, weight]
+      # @param source_rows [Hash{Integer => Hash}] file_sources rows by id
+      # @param meta [Hash] what the page is told about itself: prefix: for the tag graph; a graph of
+      #   something else replaces the tag graph's look and wording with theme:, note:, lede:, figs:,
+      #   slider: and labels: (see the template's opening comment)
+      # @return [Hash] { meta:, branches:, sources:, nodes:, edges: }
+      #
+      def page_data(graph_nodes, edges, source_rows, **meta)
         {
-          meta: { prefix: },
+          meta:,
           branches: ranked(graph_nodes.map { it[:b] }) - [FALLBACK_BRANCH],
           sources: ranked(graph_nodes.filter_map { it[:s] }).map { source_info(source_rows.fetch(it.to_i)) },
           nodes: graph_nodes,
-          edges: rows[:edges].map { |from, to, weight| [from, to, weight.to_f.round(3)] }
+          edges: edges.map { |from, to, weight| [from, to, weight.to_f.round(3)] }
         }
       end
 
@@ -195,11 +245,16 @@ class HTM
       def graph_node(row, rows, source_rows, prefix)
         id = row[:id]
         tags = rows[:tags].fetch(id, [])
-        source = source_of(id, rows[:parents])
         {
           id:, c: row[:content].to_s[0, CONTENT_CHARS], p: proposition?(row),
-          s: source_rows.key?(source) ? source.to_s : nil, b: branch_of(tags, prefix), t: tags
+          s: source_key(id, rows[:parents], source_rows), b: branch_of(tags, prefix), t: tags
         }
+      end
+
+      # @return [String, nil] the id of the file node +id+ came from, as the page keys its sources
+      def source_key(id, parents, source_rows)
+        source = source_of(id, parents)
+        source.to_s if source_rows.key?(source)
       end
 
       # @return [Array<String>] the distinct values, most frequent first (ties by name)

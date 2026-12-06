@@ -60,6 +60,13 @@ class HTM
           perform(HTM::Jobs::GeneratePropositionsJob, 'Proposition extraction', node_id:, robot_id:)
         end
 
+        # Find the entities a new node (a file chunk included) mentions, when enabled
+        def generate_entities
+          return unless is_new && HTM.config.extract_entities
+
+          perform(HTM::Jobs::GenerateEntitiesJob, 'Entity extraction', node_id:)
+        end
+
         # Put the node in working memory (evicting if needed) and record activity
         def finalize
           working_memory = htm.working_memory
@@ -140,7 +147,8 @@ class HTM
           generate_embedding: [passthrough(&:generate_embedding), [:save_node]],
           generate_tags: [passthrough(&:generate_tags), [:save_node]],
           generate_propositions: [passthrough(&:generate_propositions), [:save_node]],
-          finalize: [passthrough(&:finalize), %i[generate_embedding generate_tags generate_propositions]]
+          generate_entities: [passthrough(&:generate_entities), [:save_node]],
+          finalize: [passthrough(&:finalize), %i[generate_embedding generate_tags generate_propositions generate_entities]]
         }
       end
 

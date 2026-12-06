@@ -26,6 +26,12 @@ class HTM
         }
       end
 
+      # A file's chunk nodes in file order, as truncated node summaries with their position
+      def chunk_entries(source)
+        chunks = source.chunks_dataset.eager(:tags).order(:chunk_position).all
+        chunks.zip(node_summaries(chunks, content_limit: 200)).map { |chunk, summary| { **summary, position: chunk.chunk_position } }
+      end
+
       def load_result(result)
         result.slice(:file_path, :file_source_id, :chunks_created, :chunks_updated,
                      :chunks_deleted, :skipped, :error).compact
@@ -115,7 +121,7 @@ class HTM
 
         guarded do
           source = find_source!(path)
-          chunks = include_chunks ? source.chunks.map { { **node_summary(it, content_limit: 200), position: it.chunk_position } } : nil
+          chunks = include_chunks ? chunk_entries(source) : nil
 
           success(file: { **source_summary(source), frontmatter: source.frontmatter_data,
                           frontmatter_tags: source.frontmatter_tags }, chunks:)

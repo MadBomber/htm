@@ -164,6 +164,113 @@ defaults:
       If you cannot extract any facts, return nothing. Do NOT ask for more text.
 
   # ---------------------------------------------------------------------------
+  # Entity Extraction Configuration (named entity recognition)
+  # Access: HTM.config.entity.enabled, HTM.config.entity.types, etc.
+  #
+  # Off by default: when enabled, every remembered node and file chunk costs
+  # one more LLM call (the propositions extracted from them cost none: they
+  # inherit the entities they name). provider/model default to the tag
+  # provider/model.
+  #
+  # types and custom_types are lists (or comma-separated strings, as in
+  # HTM_ENTITY__CUSTOM_TYPES=project,service); HTM.config.entity_types is
+  # both together. Dates, times, money, quantities and percentages are not
+  # entity types: HTM::EventTime owns dates.
+  #
+  # resolution: how an extracted name finds its entity
+  #   exact - same type and name (case ignored), else a known alias, else new
+  #   fuzzy - as exact, then the one entity of that type whose name or alias
+  #           reaches fuzzy_threshold (pg_trgm similarity); several
+  #           candidates are ambiguous and give a new entity
+  #   auto  - as fuzzy, but several candidates are put to the entity model
+  #           with the text the name is in (disambiguation_* prompts below,
+  #           or config.entity_disambiguator); unless it names one of them
+  #           the name gets a new entity
+  #
+  # Duplicates that resolution leaves behind are merged later, reversibly,
+  # by the entity_curator robot team (robots.entity_curator).
+  #
+  # Prompt templates use %{placeholder} for runtime interpolation:
+  #   %{text} - the content to find entities in
+  #   %{types} - the entity types to use
+  #   %{entity_context} - known entity names (context_existing) or context_empty
+  #   %{known_entities} - in context_existing: one "- type: name; name" line per type
+  # ---------------------------------------------------------------------------
+  entity:
+    enabled: false
+    provider: ~
+    model: ~
+    timeout: 180
+    types:
+      - person
+      - organization
+      - location
+      - product
+      - event
+    custom_types: ~
+    min_confidence: 0.5      # mentions the extractor rates below this are dropped (unrated ones are kept)
+    resolution: :exact
+    fuzzy_threshold: 0.8     # pg_trgm similarity for resolution fuzzy/auto
+    context_limit: 20        # known entity names per type shown to the extractor
+    max_name_length: 200     # longer names are dropped
+
+    system_prompt: |
+      You are a named entity recognition system. You find the named entities in a text and classify each one.
+      Output ONLY a JSON array of objects.
+      NEVER ask for clarification or more text - work with the given text.
+      If the text names no entities, output [].
+
+    user_prompt_template: |
+      Find the NAMED ENTITIES in the following text.
+
+      ENTITY TYPES (use only these): %{types}
+
+      %{entity_context}
+
+      For each entity return a JSON object with these keys:
+      - "text": the entity exactly as it is written in the text
+      - "type": one of the entity types above
+      - "canonical_name": the full proper name of the entity ("Alice Chen" for "Dr. Chen", "Acme Corp" for "Acme")
+      - "confidence": how sure you are, from 0.0 to 1.0
+
+      RULES:
+      1. Return only things with a proper name: specific people, organizations, places, products and events
+      2. Do NOT return pronouns, job titles or generic nouns (the team, the database, a customer)
+      3. Do NOT return dates, times, amounts of money, quantities or percentages
+      4. When the same entity is written in several ways, return each way once, all with the same canonical_name
+      5. Never invent an entity that the text does not name
+
+      TEXT: %{text}
+
+      Return ONLY the JSON array, with no explanation. Return [] when the text names no entities.
+
+    context_existing: "KNOWN ENTITIES (when the text means one of these, use its name as canonical_name):\n%{known_entities}"
+    context_empty: "No entities are known yet."
+
+    # resolution auto only: asked when a name is similar to several known entities.
+    # Placeholders: %{name}, %{type}, %{surface_text}, %{context} (the text the name is in),
+    # %{candidates} (one "- id N: name (also: aliases) - description" line each)
+    disambiguation_system_prompt: |
+      You decide which known entity a name in a text refers to.
+      Answer with ONLY the id of one candidate, or NONE.
+      NEVER guess: when the text does not make it clear, answer NONE.
+
+    disambiguation_prompt_template: |
+      The text below mentions the %{type} "%{surface_text}" (full name: "%{name}").
+
+      TEXT: %{context}
+
+      CANDIDATES (known %{type} entities with similar names):
+      %{candidates}
+
+      Which candidate is the %{type} the text means?
+      Answer with ONLY the id of that candidate.
+      Answer NONE when it is none of them, or when the text does not say enough to be sure.
+
+    # Added to the tag prompt's taxonomy context while entity extraction is enabled
+    tag_prompt_note: "Do NOT create tags for named people, organizations or places; those are recorded separately as entities."
+
+  # ---------------------------------------------------------------------------
   # Chunking Configuration (for file loading)
   # Access: HTM.config.chunking.chunk_size, HTM.config.chunking.chunk_overlap
   # Note: Using chunk_size/chunk_overlap to avoid collision with Enumerable#size
@@ -217,7 +324,7 @@ defaults:
   robots:
     provider: ~
     model: ~
-    teams: tag_curator,consolidator,contradiction_detector,archivist
+    teams: tag_curator,consolidator,contradiction_detector,archivist,entity_curator
     batch_size: 5        # cases per team per cycle
     idle_seconds: 60     # pause after a cycle that found nothing to do
 
@@ -235,6 +342,10 @@ defaults:
       max_access_count: 1       # ...and used at most this often
       min_group: 3              # memories needed under one tag before a digest is written
       max_group: 12             # most memories in one digest
+
+    entity_curator:
+      min_similarity: 0.6       # pg_trgm similarity of two entities' names or aliases (same type);
+                                # a name contained in another is a candidate whatever this is
 
   # ---------------------------------------------------------------------------
   # General Settings

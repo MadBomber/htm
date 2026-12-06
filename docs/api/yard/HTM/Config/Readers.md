@@ -28,3 +28,20 @@ Not documented.
 
 ### `TO_SYM` <a id="constant-TO_SYM"></a> <a id="TO_SYM-constant"></a>
 Conversions applied to raw setting values
+
+## Public Class Methods
+### `type_list(value)` <a id="method-c-type_list"></a> <a id="type_list-class_method"></a>
+A list setting as type names, whether it was given as a list or as one
+comma-separated String (the env var form)
+- **`@param`** `value` [Array, String, Symbol, nil]
+- **`@return`** [Array<String>] lowercase, words joined by "_", no blanks or repeats
+
+## Public Instance Methods
+### `entity_model()` <a id="method-i-entity_model"></a> <a id="entity_model-instance_method"></a>
+- **`@return`** [String] entity.model, else the tag model
+
+### `entity_provider()` <a id="method-i-entity_provider"></a> <a id="entity_provider-instance_method"></a>
+- **`@return`** [Symbol, nil] entity.provider, else the tag provider
+
+### `entity_types()` <a id="method-i-entity_types"></a> <a id="entity_types-instance_method"></a>
+- **`@return`** [Array<String>] the entity types to extract: entity.types then entity.custom_types

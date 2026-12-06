@@ -97,6 +97,16 @@ class RequestOptionsTest < Minitest::Test
     assert_raises(ArgumentError) { HTM::RecallQuery.build("t", **RECALL, bogus: 1) }
   end
 
+  def test_recall_query_checked_normalizes_the_options_it_checks
+    checked = HTM::RecallQuery.checked(HTM::RecallQuery::DEFAULTS.merge(include_history: 'yes', entity_match: 'ALL',
+                                                                        entity_type: 'Person, work of art', min_confidence: '0.5'))
+
+    assert_equal %i[time_axis as_of include_history status min_confidence entity_match entity_type], checked.keys
+    assert_equal [false, :all, %w[person work_of_art]], checked.values_at(:include_history, :entity_match, :entity_type)
+    assert_in_delta 0.5, checked[:min_confidence]
+    assert_raises(HTM::ValidationError) { HTM::RecallQuery.checked(HTM::RecallQuery::DEFAULTS.merge(entity_match: :most)) }
+  end
+
   def test_recall_query_search_method_by_strategy
     assert_equal :search, recall_query("t", strategy: :vector).search_method
     assert_equal :search_fulltext, recall_query("t", strategy: :fulltext).search_method

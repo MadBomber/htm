@@ -50,9 +50,10 @@ export OTEL_EXPORTER_OTLP_ENDPOINT="http://localhost:4318"
 
 | Metric | Type | Labels | Description |
 |--------|------|--------|-------------|
-| `htm.jobs` | Counter | job (`embedding`, `tags`), status (`success`, `error`, `circuit_open`) | Background job LLM call outcomes |
+| `htm.jobs` | Counter | job (`embedding`, `tags`, `entities`), status (`success`, `error`, `circuit_open`) | Background job LLM call outcomes |
 | `htm.embedding.latency` | Histogram | provider, status | Embedding generation time (ms) |
 | `htm.tag.latency` | Histogram | provider, status | Tag extraction time (ms) |
+| `htm.entity.latency` | Histogram | provider, status | [Entity](entities.md) extraction time (ms) |
 | `htm.search.latency` | Histogram | strategy (`vector`, `fulltext`, `hybrid`) | Search operation time (ms) |
 | `htm.cache.operations` | Counter | operation (hit/miss) | Query cache effectiveness |
 

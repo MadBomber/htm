@@ -118,6 +118,25 @@ class HTM
       def reset_circuit_breaker!
         @circuit_breaker_mutex.synchronize { @circuit_breaker&.reset! }
       end
+
+      # Run the block, reporting whatever goes wrong in it as the service's
+      # own error: an open circuit and +error+ itself pass through, anything
+      # else is logged under the service's name and raised as +error+
+      #
+      # @param error [Class] the service's error class, e.g. HTM::EntityError
+      # @param failure [String] what failed, e.g. "Entity extraction failed"
+      # @return [Object] the block's value
+      # @raise [HTM::CircuitBreakerOpenError, error]
+      #
+      def failing_as(error, failure)
+        yield
+      rescue HTM::CircuitBreakerOpenError, error
+        raise
+      rescue StandardError => e
+        message = "#{failure}: #{e.message}"
+        HTM.logger.error "#{name.split('::').last}: #{message}"
+        raise error, message
+      end
     end
 
     # Initialize a new circuit breaker

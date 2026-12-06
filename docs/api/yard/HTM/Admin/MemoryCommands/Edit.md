@@ -32,6 +32,14 @@ confirmation
 - **`@param`** `node_ids` [Array<Integer>]
 - **`@return`** [Hash, nil] { node_ids:, permanent: }, nil when cancelled
 
+### `forget_entity(name, type: nil)` <a id="method-i-forget_entity"></a> <a id="forget_entity-instance_method"></a>
+Forget an entity: soft delete every node mentioning it, after confirmation.
+`htm restore ID` brings a node back.
+- **`@param`** `name` [String] the entity's name, alias or id
+- **`@param`** `type` [String, nil] entity type, for a name several types share
+- **`@raise`** [HTM::NotFoundError, HTM::Admin::Error] for an unknown or shared name
+- **`@return`** [Hash, nil] { entity:, node_ids:, permanent: false }, nil when cancelled
+
 ### `forget_matching(text, permanent: nil)` <a id="method-i-forget_matching"></a> <a id="forget_matching-instance_method"></a>
 Forget every node whose content contains `text` (case-insensitive)
 - **`@return`** [Hash, nil] { content:, node_ids:, permanent: }, nil when cancelled
@@ -41,11 +49,12 @@ Permanently delete the nodes soft-deleted before `cutoff`, after confirmation
 - **`@param`** `cutoff` [Time]
 - **`@return`** [Hash, nil] { older_than:, purged: }, nil when cancelled
 
-### `remember(content, tags: [], metadata: {}, supersedes: [], reason: nil, transition: nil, status: 'asserted', confidence: nil, evidence: [], **event_time)` <a id="method-i-remember"></a> <a id="remember-instance_method"></a>
+### `remember(content, tags: [], metadata: {}, supersedes: [], reason: nil, transition: nil, status: 'asserted', confidence: nil, evidence: [], **details)` <a id="method-i-remember"></a> <a id="remember-instance_method"></a>
 Store `content` as a memory; its embedding and tags (and propositions, when
 enabled) are generated before this returns
-- **`@param`** `event_time` [Hash] occurred_at:, occurred_until:, valid_from:,
-valid_until: (ISO8601 or natural language; see HTM#remember)
+- **`@param`** `details` [Hash] occurred_at:, occurred_until:, valid_from:,
+valid_until: (ISO8601 or natural language) and entities: ([{ name:, type: }],
+the entities the memory is known to mention); see HTM#remember
 - **`@param`** `supersedes` [Array<Integer>] nodes this memory replaces (kept in its timeline)
 - **`@param`** `reason` [String, nil] why they are wrong now
 - **`@param`** `transition` [String, nil] removed, restored or changed
@@ -53,11 +62,11 @@ valid_until: (ISO8601 or natural language; see HTM#remember)
 - **`@param`** `confidence` [Float, String, nil] 0 to 1
 - **`@param`** `evidence` [Array<Integer>] nodes the memory rests on
 - **`@return`** [Hash] { node_id:, robot_name:, superseded:, epistemic_status:, confidence:, evidence:,
-tags:, occurred_at:, created_at:, content: }
+tags:, entities:, occurred_at:, created_at:, content: }
 
 ### `restore(node_ids)` <a id="method-i-restore"></a> <a id="restore-instance_method"></a>
 Restore soft-deleted nodes
-- **`@raise`** [ArgumentError] when a node is not soft-deleted
+- **`@raise`** [HTM::ValidationError] when a node is not soft-deleted
 - **`@return`** [Hash] { node_ids: }
 
 ### `tag(node_id, tags)` <a id="method-i-tag"></a> <a id="tag-instance_method"></a>

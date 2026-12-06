@@ -9,6 +9,8 @@ The query, including or leaving out CTEs by the components available:
 *   Always: fulltext (tsvector + trigram) candidates
 *   With tag_literals: tag candidates
 *   With embedding_literal: vector candidates (nearest neighbours)
+*   With entity_values: entity candidates (nodes mentioning the entities the
+    query names)
 
 ## Attributes
 ### `additional_sql` [R] <a id="attribute-i-additional_sql"></a> <a id="additional_sql-instance_method"></a>
@@ -22,6 +24,10 @@ Max candidates per source
 
 ### `embedding_literal` [R] <a id="attribute-i-embedding_literal"></a> <a id="embedding_literal-instance_method"></a>
 SQL-escaped embedding vector (nil to skip vector)
+
+### `entity_values` [R] <a id="attribute-i-entity_values"></a> <a id="entity_values-instance_method"></a>
+"(entity id, named entity id), ..." rows mapping each member of a named
+entity's family to that entity (nil to skip entities)
 
 ### `limit` [R] <a id="attribute-i-limit"></a> <a id="limit-instance_method"></a>
 Final result limit
@@ -38,6 +44,15 @@ Comma-separated SQL-escaped tag names (nil to skip tags)
 
 ### `embedding?()` <a id="method-i-embedding-3F"></a> <a id="embedding?-instance_method"></a>
 - **`@return`** [Boolean] true when vector similarity takes part
+
+### `entities?()` <a id="method-i-entities-3F"></a> <a id="entities?-instance_method"></a>
+- **`@return`** [Boolean] true when entity candidates take part
+
+### `entity_candidates_cte()` <a id="method-i-entity_candidates_cte"></a> <a id="entity_candidates_cte-instance_method"></a>
+The nodes mentioning the entities the query names, those mentioning the most
+of them first. A mention counts for the named entity its entity belongs to
+(the family), so merged names count once.
+- **`@return`** [String, nil] the entity_candidates CTE; nil without named entities
 
 ### `from_clause()` <a id="method-i-from_clause"></a> <a id="from_clause-instance_method"></a>
 - **`@return`** [String] the ranked sources, each joined (FULL OUTER JOIN) on the ids before it
@@ -63,6 +78,8 @@ else the first id that is not NULL
 - **`@return`** [Array<Source>] the sources taking part, in join order
 
 ### `tag_candidates_cte()` <a id="method-i-tag_candidates_cte"></a> <a id="tag_candidates_cte-instance_method"></a>
+The nodes carrying the most query tags (live links and tags only), best first,
+so the LIMIT keeps the strongest tag matches
 - **`@return`** [String, nil] the tag_candidates CTE; nil without tags
 
 ### `tags?()` <a id="method-i-tags-3F"></a> <a id="tags?-instance_method"></a>

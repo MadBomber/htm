@@ -215,25 +215,31 @@ class HTM
       read_only!
       description "Show the history of a memory: every state it went through (including superseded, merged and " \
                   "archived ones that recall leaves out) and each change between them (removed, restored, changed) " \
-                  "with its reason, oldest first. Give a node_id, or a query whose top matches seed the histories."
+                  "with its reason, oldest first. Give a node_id, a query whose top matches seed the histories, or an " \
+                  "entity for the one history of everything memory says about it."
 
       arguments do
         optional(:query).filled(:string).description("What the memory is about (searched with strategy)")
         optional(:node_id).filled(:integer).description("Any node in the history, retired or not")
+        optional(:entity).filled(:string).description(
+          "An entity (name, alias or id) instead of a query or node_id: the history of the memories mentioning it"
+        )
+        optional(:entity_type).filled(:string).description("The entity's type, for a name that entities of several types share")
         optional(:strategy).filled(:string).description("Search strategy for query: 'vector', 'fulltext' (default) or 'hybrid'")
         optional(:limit).filled(:integer).description("Matches to seed histories from (default: 5)")
         optional(:max_depth).filled(:integer).description("Links to follow at most (default: 25)")
       end
 
-      def call(query: nil, node_id: nil, strategy: 'fulltext', limit: 5, max_depth: HTM::Timeline::MAX_DEPTH)
-        log_info "TimelineTool called: query=#{query.inspect}, node_id=#{node_id.inspect}"
-        return failure("Give a query or a node_id") unless query || node_id
+      def call(query: nil, node_id: nil, entity: nil, entity_type: nil, strategy: 'fulltext', limit: 5, max_depth: HTM::Timeline::MAX_DEPTH)
+        log_info "TimelineTool called: query=#{query.inspect}, node_id=#{node_id.inspect}, entity=#{entity.inspect}"
+        return failure("Give a query, a node_id or an entity") unless query || node_id || entity
 
         guarded do
           subject   = node_id || query
-          histories = timeline_view(session_htm.timeline(subject, strategy: strategy.to_sym, limit:, max_depth:))
+          about     = entity && entity_named(entity, entity_type, argument: 'entity_type')
+          histories = timeline_view(session_htm.timeline(subject, entity: about, strategy: strategy.to_sym, limit:, max_depth:))
 
-          success(subject:, count: histories.length, histories:)
+          success(subject:, entity: about && entity_brief(about), count: histories.length, histories:)
         end
       end
     end
@@ -263,7 +269,9 @@ class HTM
       description "Find when something was first mentioned and whether memory can establish it. Direct evidence " \
                   "is a memory stated or extracted from a source with a known event time; inferred memories, " \
                   "hypotheses and dates read from text are indirect. established is false when indirect evidence " \
-                  "points earlier than the earliest direct match; those matches are listed in earlier_indirect."
+                  "points earlier than the earliest direct match; those matches are listed in earlier_indirect. " \
+                  "When the query is the name or alias of a known entity, entity names it and the answer " \
+                  "covers every memory mentioning it, under any of its names."
 
       arguments do
         required(:query).filled(:string).description("What was mentioned")

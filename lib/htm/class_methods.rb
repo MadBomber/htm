@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
 # HTM class-level API: the configuration singleton, environment checks, and
-# entry points to the embedding, tag, proposition and token-counting services
+# entry points to the embedding, tag, proposition, entity and token-counting services
 # configured on it.
 class HTM
   class << self
@@ -112,6 +112,16 @@ class HTM
     #
     def extract_propositions(text)
       HTM::PropositionService.extract(text)
+    end
+
+    # Extract named entity mentions using EntityService (nothing is stored)
+    #
+    # @param text [String] Text to analyze
+    # @param existing_entities [Hash{String => Array<String>}] Known entity names by type, for context
+    # @return [Array<Hash>] { text:, type:, canonical_name:, confidence:, start_offset:, end_offset: }
+    #
+    def extract_entities(text, existing_entities: {})
+      HTM::EntityService.extract(text, existing_entities:)
     end
 
     # Count tokens using configured counter

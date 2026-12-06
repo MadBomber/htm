@@ -40,6 +40,9 @@ class HTM
       - get_working_memory: restore what you were working on in a previous session.
       - recall: search memory (strategy "hybrid" finds both keyword and meaning matches).
       - find_by_topic and search_tags: browse memory by tag.
+      - entities: list or search the people, organizations, places, products and events
+        memory is about. recall with entity: "<name>" finds only the memories mentioning
+        one, under any of its names; entity_report shows everything held about it.
       - remember: store a new memory, with lowercase tags. Leave occurred_at out when
         the text says when it happened ("last Friday"): HTM dates it from that.
     PROMPT

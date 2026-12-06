@@ -40,16 +40,17 @@ class MCPToolSupportTest < Minitest::Test
   end
 
   def test_node_summary_keeps_full_content_by_default
-    summary = @host.node_summary(@node)
+    summary = @host.node_summary_with(@node, [{ name: "Alice Chen", type: "person" }])
 
     assert_equal 300, summary[:content].length
     assert_equal %w[a:b c], summary[:tags]
+    assert_equal [{ name: "Alice Chen", type: "person" }], summary[:entities]
     assert_equal "2026-01-02T03:04:05Z", summary[:created_at]
     assert_equal "2025-06-01T00:00:00Z", summary[:occurred_at]
   end
 
   def test_node_summary_truncates_content
-    assert_equal 201, @host.node_summary(@node, content_limit: 200)[:content].length
+    assert_equal 201, @host.node_summary_with(@node, [], content_limit: 200)[:content].length
   end
 
   def test_with_group_yields_a_known_group

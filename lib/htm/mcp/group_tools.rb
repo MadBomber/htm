@@ -363,7 +363,7 @@ class HTM
         log_info "GetGroupWorkingMemoryTool called: group=#{group_name.inspect}"
 
         with_group(group_name) do |group|
-          contents = group.working_memory_contents.map { node_summary(it) }
+          contents = node_summaries(group.working_memory_contents.eager(:tags).all)
           count    = contents.length
           status   = group.status
 

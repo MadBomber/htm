@@ -30,14 +30,15 @@ class HTM
       private
 
       # Yield the named HTM::Admin::MemoryCommands console, set up from the
-      # command's options. An HTM error, or a bad argument value (an unknown
-      # strategy, an unparseable time), ends the command with its message.
-      def memory_console(name)
+      # command's options and any +settings+ of that console's own. An HTM
+      # error, or a bad argument value (an unknown strategy, an unparseable
+      # time), ends the command with its message.
+      def memory_console(name, **settings)
         htm_task do |admin|
           commands = admin::MemoryCommands
           commands.log_to_stderr!(options[:verbose] ? Logger::DEBUG : Logger::WARN)
           yield commands.const_get(name).new(robot: options[:robot], json: options[:json],
-                                             full: options[:full], assume_yes: options[:yes])
+                                             full: options[:full], assume_yes: options[:yes], **settings)
         rescue ArgumentError, HTM::ValidationError => e
           raise admin::Error, e.message
         end

@@ -13,8 +13,9 @@ class HTM
         # Store +content+ as a memory; its embedding and tags (and
         # propositions, when enabled) are generated before this returns
         #
-        # @param event_time [Hash] occurred_at:, occurred_until:, valid_from:,
-        #   valid_until: (ISO8601 or natural language; see HTM#remember)
+        # @param details [Hash] occurred_at:, occurred_until:, valid_from:,
+        #   valid_until: (ISO8601 or natural language) and entities: ([{ name:, type: }],
+        #   the entities the memory is known to mention); see HTM#remember
         # @param supersedes [Array<Integer>] nodes this memory replaces (kept in its timeline)
         # @param reason [String, nil] why they are wrong now
         # @param transition [String, nil] removed, restored or changed
@@ -22,12 +23,12 @@ class HTM
         # @param confidence [Float, String, nil] 0 to 1
         # @param evidence [Array<Integer>] nodes the memory rests on
         # @return [Hash] { node_id:, robot_name:, superseded:, epistemic_status:, confidence:, evidence:,
-        #   tags:, occurred_at:, created_at:, content: }
+        #   tags:, entities:, occurred_at:, created_at:, content: }
         #
         def remember(content, tags: [], metadata: {}, supersedes: [], reason: nil, transition: nil, status: 'asserted',
-                     confidence: nil, evidence: [], **event_time)
+                     confidence: nil, evidence: [], **details)
           node_id = memory.remember(content, tags:, metadata:, supersedes:, reason:, transition:, status:, confidence:,
-                                             evidence:, **event_time.compact)
+                                             evidence:, **details.compact)
           node    = NodeView.find_node!(node_id)
           entry   = { node_id:, robot_name: memory.robot_name, superseded: supersedes,
                       **NodeView.knowledge(node).except(:conflicts), **NodeView.node_summary(node).except(:id) }
@@ -72,6 +73,23 @@ class HTM
 
           soft = !permanent
           forgot({ content: text, node_ids: memory.forget_content(text, soft:, confirm: :confirmed), permanent: !soft })
+        end
+
+        # Forget an entity: soft delete every node mentioning it, after
+        # confirmation. `htm restore ID` brings a node back.
+        #
+        # @param name [String] the entity's name, alias or id
+        # @param type [String, nil] entity type, for a name several types share
+        # @return [Hash, nil] { entity:, node_ids:, permanent: false }, nil when cancelled
+        # @raise [HTM::NotFoundError, HTM::Admin::Error] for an unknown or shared name
+        #
+        def forget_entity(name, type: nil)
+          entity = entity_named(name, type, option: '--entity-type')
+          about  = brief(entity)
+          count  = entity.mention_count
+          return cancelled if count.positive? && !proceed_with?(EntityLines.forget_question(about, count))
+
+          forgot({ entity: about, node_ids: memory.forget_entity(entity, confirm: :confirmed), permanent: false })
         end
 
         # Restore soft-deleted nodes

@@ -41,6 +41,7 @@ Dive deeper into HTM's powerful capabilities.
 - [**Event Time**](event-time.md) - When a memory happened, not only when it was stored
 - [**Memory Timelines**](timeline.md) - How a memory changed over time
 - [**Epistemic Status**](epistemic-status.md) - How a memory is known, and how confidently
+- [**Named Entities**](entities.md) - Who and what a memory is about
 - [**Robot Teams**](robot-teams.md) - Background memory maintenance
 - [**Telemetry**](telemetry.md) - OpenTelemetry metrics
 - [**Configuration**](configuration.md) - Configuration files, environment variables and providers

@@ -29,14 +29,14 @@ class HTM
         # How the memory in +entry+ is known (see MemoryCommands.knowledge)
         def knowledge(entry) = MemoryCommands.knowledge(*entry.values_at(:epistemic_status, :confidence))
 
-        # The lines under a node's heading: its tags, history note, evidence and conflicts
+        # The lines under a node's heading: its tags, entities, history note, evidence and conflicts
         #
         # @param entry [Hash] a node or result entry
         # @return [Array<String>]
         #
         def entry_lines(entry)
           tags, note, evidence, conflicts = entry.values_at(:tags, :history_note, :evidence, :conflicts)
-          [("    tags: #{tags.join(', ')}" if tags&.any?), ("    #{note}" if note),
+          [("    tags: #{tags.join(', ')}" if tags&.any?), *EntityLines.entry_lines(entry), ("    #{note}" if note),
            id_line('    from', evidence), id_line('    conflicts with', conflicts)].compact
         end
 
@@ -52,20 +52,21 @@ class HTM
            ("  known: #{MemoryCommands.knowledge(status, confidence)}" if status != 'asserted' || confidence),
            id_line('  from', evidence),
            ("  occurred: #{MemoryCommands.short_time(occurred)}" if occurred != created),
-           ("  tags: #{tags.join(', ')}" if tags&.any?)].compact
+           ("  tags: #{tags.join(', ')}" if tags&.any?), *EntityLines.entry_lines(entry).map { it[2..] }].compact
         end
 
         # "Forgot 2 nodes: 4, 5 (restore with: htm restore ID)"
         #
-        # @param result [Hash] { node_ids:, permanent: }
+        # @param result [Hash] { node_ids:, permanent: }, with entity: ({ name:, type: }) when an entity was forgotten
         # @return [String]
         #
         def forgot(result)
-          node_ids, permanent = result.values_at(:node_ids, :permanent)
+          node_ids, permanent, entity = result.values_at(:node_ids, :permanent, :entity)
           verb, hint = FORGOT.fetch(permanent)
-          return "#{verb} 0 nodes." if node_ids.empty?
+          about = entity ? " mentioning #{EntityLines.label(entity)}" : ''
+          return "#{verb} 0 nodes#{about}." if node_ids.empty?
 
-          "#{verb} #{MemoryCommands.plural(node_ids.size, 'node')}: #{node_ids.join(', ')}#{hint}"
+          "#{verb} #{MemoryCommands.plural(node_ids.size, 'node')}#{about}: #{node_ids.join(', ')}#{hint}"
         end
 
         # A first-mention answer (NodeView.first_mention_view) as lines
@@ -144,6 +145,7 @@ class HTM
             'Deleted' => detail[:deleted_at], 'Status' => detail[:status], 'Known' => knowledge(detail),
             'Evidence' => ids(detail[:evidence]), 'Conflicts' => ids(detail[:conflicts]),
             'Links' => (link_lines(links) if links&.any?), 'Tags' => detail[:tags].join(', '),
+            'Entities' => EntityLines.names(detail[:entities]),
             'Metadata' => detail[:metadata].to_json
           }.compact
         end

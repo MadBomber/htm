@@ -64,6 +64,7 @@ asgard examples basic    # Run basic_usage example
 asgard examples all      # Run all standalone examples
 asgard examples status   # Show examples database status
 asgard examples timeframe_demo  # Run the timeframe demo
+asgard examples entities_demo   # Run the entities demo
 asgard examples          # Same as asgard examples basic
 ```
 
@@ -475,6 +476,30 @@ See [12_rails_app/README.md](12_rails_app/README.md) for detailed documentation.
 
 ---
 
+### 13_entities_demo.rb
+
+**Named entities: who and what memory is about.**
+
+Turns on entity extraction, remembers a few memories that write the same people and organizations in different ways ("Alice Chen", "Dr. Chen", "A. Chen"), and then works with the entities HTM found.
+
+```bash
+ruby examples/13_entities_demo.rb
+```
+
+**Features:**
+- Enabling extraction (`config.entity.enabled = true`; off by default)
+- Each memory's mentions: the text as written and the entity it resolved to
+- Linking entities yourself with `remember(entities:)`, which works with extraction off
+- Listing entities with their aliases and mention counts (`htm.entities`)
+- Entity-scoped recall: `entity:`, `entities:` with `entity_match: :all`, `entity_type:`, and hybrid search's `entity_matches`
+- `related_entities`: who is mentioned together
+- `merge_entities` (reversible) to make "A. Chen" and "Alice Chen" one person
+- `timeline(entity:)` and `first_mention`
+
+Its memories carry `metadata: { demo: "13_entities_demo" }`; each run deletes the previous run's, and the entities left with no mention. Enrichment runs inline, so LM Studio must be serving; if the entity model cannot be reached, the demo says so and stops. What the model finds can differ a little from run to run.
+
+---
+
 ## Directory Structure
 
 ```
@@ -514,11 +539,12 @@ examples/
 │   ├── multi_process.rb                # Multi-process coordination
 │   └── lib/
 │       └── robot_worker.rb             # Worker process for multi_process.rb
-└── 12_rails_app/
-    ├── app/                            # Rails application files
-    ├── config/                         # Rails configuration
-    ├── Gemfile
-    └── README.md
+├── 12_rails_app/
+│   ├── app/                            # Rails application files
+│   ├── config/                         # Rails configuration
+│   ├── Gemfile
+│   └── README.md
+└── 13_entities_demo.rb                 # Named entities: extraction, recall, merge, timeline
 ```
 
 ---
@@ -541,3 +567,4 @@ examples/
 | Production observability | `10_telemetry/` |
 | Multi-robot coordination | `11_robot_groups/` |
 | Rails integration | `12_rails_app/` |
+| People, organizations and other named entities | `13_entities_demo.rb` |

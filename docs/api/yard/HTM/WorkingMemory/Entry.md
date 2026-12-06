@@ -55,7 +55,8 @@ Sort key for the :balanced context strategy (ascending sort)
 - **`@return`** [Float]
 
 ### `eviction_rank(now)` <a id="method-i-eviction_rank"></a> <a id="eviction_rank-instance_method"></a>
-Sort key for eviction (ascending sort; evicted first comes first)
+Sort key for eviction (ascending sort; evicted first comes first). Rarely and
+long-ago accessed entries score lowest, so they go first.
 - **`@param`** `now` [Time] Reference time
 - **`@return`** [Float]
 

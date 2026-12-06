@@ -9,7 +9,10 @@ Folds near-duplicate memories into one.
 
 Each unreviewed node is paired with its nearest neighbor by embedding; only
 pairs closer than consolidator.max_distance (cosine) reach a robot. A
-proposition is never compared with the node it was extracted from.
+proposition is never compared with the node it was extracted from. A close
+pair whose entities disagree (each memory names an entity of a type that the
+other does not, see EntityAgreement) is about different things and is cleared
+without a robot.
 
 ## Constants
 ### `SLUG` <a id="constant-SLUG"></a> <a id="SLUG-constant"></a>

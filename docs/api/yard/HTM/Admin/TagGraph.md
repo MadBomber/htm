@@ -11,7 +11,9 @@ embedded, so the file opens from disk.
 
 Reading the database (graph_data) is kept apart from shaping the data (build,
 branch_of, source_of, source_info) and writing the page (render), so each can
-be tested on its own.
+be tested on its own. The page itself (page_data, publish, render) also draws
+`htm entities graph` (HTM::Admin::EntityGraph), which gives it other nodes and
+labels.
 
 **`@example`**
 ```ruby
@@ -93,6 +95,16 @@ One node as the page draws it
 ### `node_tags(ids)` <a id="method-c-node_tags"></a> <a id="node_tags-class_method"></a>
 - **`@return`** [Hash{Integer => Array<String>}] live tag names per node id
 
+### `page_data(graph_nodes, edges, source_rows, **meta)` <a id="method-c-page_data"></a> <a id="page_data-class_method"></a>
+The data a graph page draws
+- **`@param`** `graph_nodes` [Array<Hash>] the nodes as the page draws them (see graph_node)
+- **`@param`** `edges` [Array<Array>] [node id, node id, weight]
+- **`@param`** `source_rows` [Hash{Integer => Hash}] file_sources rows by id
+- **`@param`** `meta` [Hash] what the page is told about itself: prefix: for the tag graph; a graph of
+something else replaces the tag graph's look and wording with theme:, note:, lede:, figs:,
+slider: and labels: (see the template's opening comment)
+- **`@return`** [Hash] { meta:, branches:, sources:, nodes:, edges: }
+
 ### `parent_rows(nodes, max_depth: 5)` <a id="method-c-parent_rows"></a> <a id="parent_rows-class_method"></a>
 The source_id and parent of each node a proposition descends from that is not
 itself in the graph, so propositions find their file
@@ -103,6 +115,16 @@ are one level deep, so the cap only guards against cycles
 
 ### `proposition?(row)` <a id="method-c-proposition-3F"></a> <a id="proposition?-class_method"></a>
 - **`@return`** [Boolean] whether a nodes row is a proposition (extracted, not a file chunk)
+
+### `publish(data, path:, out: $stdout, d3_js: :fetch, **page)` <a id="method-c-publish"></a> <a id="publish-class_method"></a>
+Write `data` (see page_data) as a graph page of the connected database
+- **`@param`** `data` [Hash] { meta:, branches:, sources:, nodes:, edges: }
+- **`@param`** `path` [String] Output file
+- **`@param`** `out` [IO]
+- **`@param`** `d3_js` [String, nil, Symbol] as for write
+- **`@param`** `page` [Hash] title: for render
+- **`@raise`** [HTM::Admin::Error] when +path+ cannot be written (checked before d3 is downloaded)
+- **`@return`** [String] the path written
 
 ### `ranked(values)` <a id="method-c-ranked"></a> <a id="ranked-class_method"></a>
 - **`@return`** [Array<String>] the distinct values, most frequent first (ties by name)
@@ -121,6 +143,9 @@ How the page names and links a file source, from its frontmatter
 - **`@param`** `row` [Hash] file_sources row with :id, :file_path, :frontmatter
 - **`@return`** [Hash] { id:, title:, url:, detail: }
 
+### `source_key(id, parents, source_rows)` <a id="method-c-source_key"></a> <a id="source_key-class_method"></a>
+- **`@return`** [String, nil] the id of the file node +id+ came from, as the page keys its sources
+
 ### `source_node_ids(ids)` <a id="method-c-source_node_ids"></a> <a id="source_node_ids-class_method"></a>
 - **`@param`** `ids` [Array<Integer>] node ids
 - **`@return`** [Hash{Integer => Integer}] node id => the node it was derived from
@@ -135,6 +160,9 @@ extracted from (propositions)
 ### `tag_scope(prefix)` <a id="method-c-tag_scope"></a> <a id="tag_scope-class_method"></a>
 - **`@return`** [Sequel::Dataset] live tags named +prefix+ or under it (all live tags when nil)
 
+### `writable!(path)` <a id="method-c-writable-21"></a> <a id="writable!-class_method"></a>
+- **`@raise`** [SystemCallError] when +path+'s directory is missing, or the file (its directory, for a new file) is read-only
+
 ### `write(prefix = nil, path: DEFAULT_PATH, title: nil, d3_js: :fetch, out: $stdout)` <a id="method-c-write"></a> <a id="write-class_method"></a>
 Write the graph page for the nodes under `prefix` (every tagged node when nil)
 - **`@param`** `prefix` [String, nil] Tag prefix, e.g. "medicine"
@@ -144,6 +172,10 @@ Write the graph page for the nodes under `prefix` (every tagged node when nil)
 nil links the CDN copy instead (the page then needs a connection)
 - **`@param`** `out` [IO]
 - **`@return`** [String, nil] the path written, nil when no node matched
+
+### `writing(path)` <a id="method-c-writing"></a> <a id="writing-class_method"></a>
+Runs the block, which writes `path`
+- **`@raise`** [HTM::Admin::Error] naming the path and the reason, when the system refuses
 
 ### `written_summary(path, data)` <a id="method-c-written_summary"></a> <a id="written_summary-class_method"></a>
 - **`@return`** [Array<String>] the lines write reports once +data+ is written to +path+

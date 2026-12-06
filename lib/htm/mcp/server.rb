@@ -8,6 +8,7 @@ require_relative '../cli/error_suggestion'
 require_relative 'tools'
 require_relative 'node_tools'
 require_relative 'tag_tools'
+require_relative 'entity_tools'
 require_relative 'file_tools'
 require_relative 'robot_team_tools'
 require_relative 'group_tools'
@@ -16,7 +17,7 @@ require_relative 'resources'
 class HTM
   module MCP
     # Every tool the server registers
-    ALL_TOOLS = (TOOLS + NODE_TOOLS + TAG_TOOLS + FILE_TOOLS + ROBOT_TEAM_TOOLS + GROUP_TOOLS).freeze
+    ALL_TOOLS = (TOOLS + NODE_TOOLS + TAG_TOOLS + ENTITY_TOOLS + FILE_TOOLS + ROBOT_TEAM_TOOLS + GROUP_TOOLS).freeze
 
     # MCP Server setup and lifecycle management
     module Server

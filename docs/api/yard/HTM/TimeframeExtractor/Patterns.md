@@ -7,6 +7,9 @@
 Regular expressions that find temporal expressions in a query
 
 ## Constants
+### `COUNT` <a id="constant-COUNT"></a> <a id="COUNT-constant"></a>
+A count of units: digits, a written number, "a"/"an", "few" or "several"
+
 ### `TEMPORAL` <a id="constant-TEMPORAL"></a> <a id="TEMPORAL-constant"></a>
 Patterns for temporal expressions (order matters - more specific first) Each
 pattern should match ORIGINAL text (including "few", "a few")

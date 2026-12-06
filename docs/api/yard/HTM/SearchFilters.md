@@ -21,6 +21,11 @@ COALESCE(valid_from, occurred_at) <= as_of, and valid_until NULL or later.
 statuses keeps only nodes with one of those epistemic statuses; min_confidence
 keeps nodes rated at least that confident (an unrated node counts as 1.0).
 
+entity, entities, entity_match and entity_type keep only nodes that mention
+those entities (see HTM::EntityScope, which build resolves them into): a name,
+an alias, an id or an Entity each stand for the entity and everything merged
+into it, and a name nobody knows matches no node.
+
 **`@example`**
 ```ruby
 filters = HTM::SearchFilters.build(timeframe: range, as_of: Time.utc(2026, 3, 1))
@@ -31,10 +36,17 @@ filters.conditions(table_alias: 'n') # => ["(...)", "(...)"]
 ### `DEFAULTS` <a id="constant-DEFAULTS"></a> <a id="DEFAULTS-constant"></a>
 build's options and their defaults
 
+### `ENTITY_OPTIONS` <a id="constant-ENTITY_OPTIONS"></a> <a id="ENTITY_OPTIONS-constant"></a>
+The options build resolves into entity_scope
+
 ## Attributes
 ### `as_of` [R] <a id="attribute-i-as_of"></a> <a id="as_of-instance_method"></a>
 Returns the value of attribute as_of
 - **`@return`** [Object] the current value of as_of
+
+### `entity_scope` [R] <a id="attribute-i-entity_scope"></a> <a id="entity_scope-instance_method"></a>
+Returns the value of attribute entity_scope
+- **`@return`** [Object] the current value of entity_scope
 
 ### `metadata` [R] <a id="attribute-i-metadata"></a> <a id="metadata-instance_method"></a>
 Returns the value of attribute metadata
@@ -65,7 +77,12 @@ Returns the value of attribute timeframe
 - **`@param`** `as_of` [Time, nil] moment the node's state must have been valid
 - **`@param`** `statuses` [Array<String>, nil] epistemic statuses to keep (nil keeps all)
 - **`@param`** `min_confidence` [Float, nil] lowest confidence to keep
+- **`@param`** `entity` [HTM::Models::Entity, Integer, String, nil] entity the node must mention
+- **`@param`** `entities` [Array, nil] several such entities
+- **`@param`** `entity_match` [Symbol] :any (default) or :all of the entities
+- **`@param`** `entity_type` [String, Symbol, Array, nil] type(s) of entity the node must mention
 - **`@raise`** [ArgumentError] for an unknown time axis
+- **`@raise`** [HTM::ValidationError] for an unknown entity_match or a malformed entity_type
 - **`@return`** [SearchFilters]
 
 ### `none()` <a id="method-c-none"></a> <a id="none-class_method"></a>
@@ -74,6 +91,11 @@ Returns the value of attribute timeframe
 ## Public Instance Methods
 ### `and_sql(table_alias: nil)` <a id="method-i-and_sql"></a> <a id="and_sql-instance_method"></a>
 - **`@return`** [String] the conditions as an "AND ..." suffix; "" without any
+
+### `apply(dataset)` <a id="method-i-apply"></a> <a id="apply-instance_method"></a>
+A dataset of nodes narrowed by these filters
+- **`@param`** `dataset` [Sequel::Dataset] of nodes, the table unaliased
+- **`@return`** [Sequel::Dataset]
 
 ### `cache_key()` <a id="method-i-cache_key"></a> <a id="cache_key-instance_method"></a>
 - **`@return`** [Array] values identifying these filters in a cache key

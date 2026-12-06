@@ -48,6 +48,10 @@ class HTM
 
         # Links touching any of +ids+ at either end
         def touching(ids) = where(Sequel.|({ from_node_id: ids }, { to_node_id: ids }))
+
+        # Ids (from_node_id) of the nodes the propositions job stored: the
+        # one definition of "this node is a proposition of another node"
+        def proposition_ids = of_kind(:derived_from).where(process: 'proposition_job').select(:from_node_id)
       end
 
       # Records a link, or updates the reason, transition, robot, process

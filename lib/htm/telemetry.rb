@@ -107,6 +107,7 @@ class HTM
         @job_counter = nil
         @embedding_latency = nil
         @tag_latency = nil
+        @entity_latency = nil
         @search_latency = nil
         @cache_operations = nil
         @setup_complete = false
@@ -159,6 +160,21 @@ class HTM
           'htm.tag.latency',
           unit: 'ms',
           description: 'Tag extraction latency in milliseconds'
+        )
+      end
+
+      # Histogram for entity extraction latency
+      #
+      # @return [OpenTelemetry::Metrics::Histogram, NullInstrument]
+      #
+      # @example Record latency
+      #   Telemetry.entity_latency.record(250, attributes: { 'provider' => 'lms', 'status' => 'success' })
+      #
+      def entity_latency
+        @entity_latency ||= meter.create_histogram(
+          'htm.entity.latency',
+          unit: 'ms',
+          description: 'Entity extraction latency in milliseconds'
         )
       end
 

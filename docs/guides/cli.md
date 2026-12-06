@@ -26,11 +26,30 @@ Options go after the command (`htm db drop --yes`); positional arguments are pla
 | `htm wm SUBCOMMAND` | [Working memory](#working-memory-htm-wm) |
 | `htm db SUBCOMMAND` | [Database](#database-htm-db) |
 | `htm enrich SUBCOMMAND` | [Node enrichment](#enrichment-htm-enrich) |
+| `htm entities SUBCOMMAND` | [Named entities](#entities-htm-entities) |
 | `htm files SUBCOMMAND` | [File loading](#file-loading-htm-files) |
 | `htm robots SUBCOMMAND` | [Robots and robot teams](#robots-htm-robots) |
 | `htm tags SUBCOMMAND` | [Tags](#tags-htm-tags) |
 
 Running `htm` with no arguments prints the help; it does not start the server.
+
+An option a command does not have is an error (exit 1), with a suggestion when one is close:
+
+```text
+$ htm recall pgvector --entities Globex
+Unknown switches "--entities"
+Did you mean?  "--entity"
+```
+
+Text that starts with a dash must follow `--`: `htm remember -- -5 degrees outside`. A quoted argument that only contains such a word (`htm remember "it was -5 outside"`) needs nothing.
+
+Errors are one line on stderr and exit 1. A setting the configuration rejects ends any command, `htm mcp` included:
+
+```text
+$ HTM_ENTITY__RESOLUTION=bogus htm entities list
+Configuration error: entity.resolution must be one of: exact, fuzzy, auto (got :bogus)
+Suggestion: Run 'htm env' for the configuration variables.
+```
 
 ## Memory
 
@@ -39,21 +58,23 @@ These commands search, store and change memories as a robot, the same operations
 | Command | What it does |
 |---------|--------------|
 | `recall QUERY...` (alias `search`) | Search memory; see [Searching](#searching) |
-| `remember [TEXT...] [-t TAG...] [-m KEY:VALUE...]` | Store a memory. TEXT is the arguments, or stdin when omitted or `-`. Its embedding and tags are generated before the command returns. `--occurred-at`, `--occurred-until`, `--valid-from` and `--valid-until` set its [event time](event-time.md). `--supersedes ID... [--reason TEXT] [--transition removed\|restored\|changed]` retires the memories it replaces (see [Memory Timelines](timeline.md)). `--status asserted\|extracted\|inferred\|hypothesis`, `--confidence N` and `--evidence ID...` say how it is known (see [Epistemic Status](epistemic-status.md)) |
-| `show ID` | One memory in full: content, tags, metadata, timestamps, access count, embedding dimension, source file, status (`current`, `superseded`, `merged`, `archived`, `deleted`), how it is known (status and confidence), its evidence and conflicts, and history links |
+| `remember [TEXT...] [-t TAG...] [-m KEY:VALUE...]` | Store a memory. TEXT is the arguments, or stdin when omitted or `-`. Its embedding and tags are generated before the command returns. `--occurred-at`, `--occurred-until`, `--valid-from` and `--valid-until` set its [event time](event-time.md). `--supersedes ID... [--reason TEXT] [--transition removed\|restored\|changed]` retires the memories it replaces (see [Memory Timelines](timeline.md)). `--status asserted\|extracted\|inferred\|hypothesis`, `--confidence N` and `--evidence ID...` say how it is known (see [Epistemic Status](epistemic-status.md)). `--entities NAME:TYPE...` names the [entities](entities.md) it mentions |
+| `show ID` | One memory in full: content, tags, entities, metadata, timestamps, access count, embedding dimension, source file, status (`current`, `superseded`, `merged`, `archived`, `deleted`), how it is known (status and confidence), its evidence and conflicts, and history links |
 | `confirm ID -e ID... [--reason TEXT] [--confidence N]` | Mark an inferred memory or hypothesis asserted on the strength of the evidence memories |
 | `first_mention QUERY... [-s STRATEGY] [-l N] [-t TIMEFRAME]` | When something was first mentioned, and whether memory can establish it: the earliest direct match, and any indirect matches that point earlier |
 | `timeline QUERY...\|ID [-l N] [-s STRATEGY] [--depth N]` | How a memory changed: every state and each change between them, oldest first. An ID shows its history; a query (default `fulltext`, 5 matches) shows the history of each match |
+| `timeline --entity NAME [--entity-type TYPE] [--depth N]` | One history of the latest 200 memories mentioning an entity and the states they replaced, in time order. It takes the place of QUERY; `--strategy` and `--limit` do not apply |
 | `related ID [-l N] [--min-weight W]` | Memories linked through shared tags, strongest link first |
 | `forget ID... [--permanent] [-y]` | Soft delete memories (`htm restore` brings them back); `--permanent` deletes them for good (asks first unless `--yes`) |
 | `forget --matching TEXT [--permanent] [-y]` | Forget every memory whose content contains TEXT (case-insensitive) |
+| `forget --entity NAME [--entity-type TYPE] [-y]` | Soft delete every memory mentioning an entity. It shows the count and asks first; `htm restore ID` brings each one back and the entity itself stays known. `--permanent` is refused: use `htm purge` later. IDs, `--matching` and `--entity` are three ways to name the memories: give one of them, two together is an error |
 | `restore ID...` | Restore soft-deleted memories |
 | `deleted [-l N]` | Soft-deleted memories, newest deletions first |
 | `purge [--days N \| --before TIME] [-y]` | Permanently delete memories soft-deleted more than N days (default 30) ago, or before an ISO8601 time (asks first) |
 | `tag ID TAG...` | Add tags (`a:b:c` also adds `a` and `a:b`) |
 | `untag ID TAG` | Remove one tag |
 | `propositions [TEXT...] [--remember]` | Break text (or stdin) into atomic factual propositions with the LLM; `--remember` stores each one |
-| `stats` | Counts: nodes, enrichment coverage, tags, robots, files, relationships |
+| `stats` | Counts: nodes, enrichment coverage, tags, entities (total, merged, aliases, mentions, by type), robots, files, relationships |
 
 Every memory command also takes:
 
@@ -79,6 +100,9 @@ Every memory command also takes:
 | `--history` | Follow each result with the earlier states it replaced, each noted `(superseded by #N on DATE, changed: reason)` |
 | `--status STATUS...` | Only memories known these ways: `asserted`, `extracted`, `inferred`, `hypothesis` |
 | `--min-confidence N` | Only memories at least N confident (0 to 1; unrated counts as 1) |
+| `--entity NAME` | Only memories mentioning this [entity](entities.md) (name, alias or id). Repeat it for several; an unknown name matches nothing |
+| `--entity-match` | With several `--entity`: `any` of them (default) or `all` |
+| `--entity-type TYPE` | Only memories mentioning an entity of this type (several as `person,organization`); needs no `--entity`. An unknown type is an error |
 | `--relevance` | Rank by composite relevance (semantic, tag, recency, access) and show the score |
 | `--boost TAG...` | Tags that raise relevance (with `--relevance`) |
 | `--full` | Whole contents instead of previews |
@@ -92,6 +116,8 @@ htm recall postgres --json | jq '.results[].id'
 htm recall "Alice lives" --as-of 2024-12-31
 htm recall "Alice lives" --history
 htm recall Alice --status asserted extracted --min-confidence 0.8
+htm recall travel --entity "Alice Chen" --entity Globex --entity-match all
+htm recall "what moved" --entity-type location -t "last month"
 htm show 42
 ```
 
@@ -108,7 +134,7 @@ $ htm recall pgvector -s fulltext -l 2
     pgvector debug test content
 ```
 
-To find memories by tag instead, see `htm tags nodes` and `htm tags topic` under [Tags](#tags-htm-tags).
+Results show an `entities:` line for memories that mention any. To find memories by tag instead, see `htm tags nodes` and `htm tags topic` under [Tags](#tags-htm-tags).
 
 ### Storing and Forgetting
 
@@ -124,6 +150,9 @@ htm timeline where does Alice live
 htm remember "Alice probably works remotely" --status inferred --confidence 0.6 --evidence 41 42
 htm confirm 43 --evidence 44 --reason "Alice said so"
 htm first_mention Alice moved to Munich
+htm remember "Alice joined Globex" --entities "Alice Chen:person" Globex:organization
+htm timeline --entity "Alice Chen"
+htm forget --entity "Alice Chen"   # soft delete, asks first
 htm tag 42 decision:database
 htm forget 42 43              # soft delete
 htm restore 42 43
@@ -317,18 +346,104 @@ Type 'yes' to continue with hard delete:
 
 ## Enrichment (`htm enrich`)
 
-HTM's background jobs give each node an embedding, tags and (when enabled) propositions. These commands catch up on, inspect and redo that work.
+HTM's background jobs give each node an embedding, tags and (when enabled) entities and propositions. These commands catch up on, inspect and redo that work.
 
 | Command | What it does |
 |---------|--------------|
-| `enrich stats` | Embedding and tag coverage, tag depth breakdown, average tags per node |
+| `enrich stats` | Embedding, tag and entity coverage, tag depth breakdown, average tags per node |
 | `enrich process_embeddings` | Generate embeddings for nodes that have none |
 | `enrich process_tags` | Extract tags for nodes that have none (parents included: `a:b:c` also links `a` and `a:b`) |
-| `enrich process_propositions` | Extract propositions from nodes no proposition points back to |
-| `enrich process_all` | The three above, in that order |
+| `enrich process_entities` | Extract [entities](entities.md) for the nodes not yet examined, file chunks included (propositions inherit instead). Runs when asked by name even while `entity.enabled` is off |
+| `enrich process_propositions` | Extract propositions from nodes no proposition points back to; each new proposition inherits its source's entities |
+| `enrich process_all` | Embeddings, tags, entities, then propositions. The entity step is skipped, with a message, while `entity.enabled` is off |
 | `enrich reprocess_embeddings` | Regenerate every node's embedding (asks first) |
 | `enrich failed` | Nodes over an hour old still without an embedding or tags |
 | `enrich clear_all` | Clear every embedding and tag, for testing (asks first) |
+
+Every `process_*` command, `reprocess_embeddings` and `process_all` exit 1 when a step processed no node and failed on at least one, after printing `Error: nothing was processed: all N nodes failed (see the errors above)` to stderr. They exit 0 when at least one node succeeded or nothing was pending. `process_all` still runs every step and fails at the end.
+
+---
+
+## Entities (`htm entities`)
+
+These commands read and edit [named entities](entities.md): the people, organizations, locations, products and events memories mention. Entities are found while a memory is stored when `entity.enabled` is on; `htm enrich process_entities` catches up on older memories.
+
+Wherever a command takes an entity NAME it is the entity's name, one of its aliases or its id (`htm entities list` shows ids), in any case. Quote a name of several words. The answer is about the canonical entity, with everything merged into it.
+
+| Command | What it does |
+|---------|--------------|
+| `entities list [--type TYPE] [--unmentioned] [-l N]` | The entities active memories mention, most mentioned first (default 20), with id, memory count, type, last mention and other names. `--unmentioned` lists the entities no memory mentions instead, by name |
+| `entities show NAME` | One entity: its names, how many memories mention it, first and last mention, and the entities mentioned with it |
+| `entities nodes NAME [--as-of TIME] [-t TIMEFRAME] [-l N] [--full]` | Memories mentioning the entity (default 20). `--as-of` keeps those whose state was true then; `--timeframe` filters on event time |
+| `entities related NAME [-l N]` | Entities mentioned in the same memories, by memories shared (default 10) |
+| `entities report NAME [--full]` | Everything memory holds about the entity: names, counts of active and soft-deleted memories, co-mentioned entities, and every active memory oldest first with the text it was mentioned as. With `--json` this is the export to hand over when someone asks what is stored about them |
+| `entities add NODE_ID NAME --type TYPE` | Record that a memory mentions an entity; its propositions that name it are linked too. An unknown name becomes a new entity. `--type` is required and must be a configured type |
+| `entities remove NODE_ID NAME` | Remove an entity from one memory, and the mentions its propositions inherited. The entity and its other mentions stay |
+| `entities merge FROM INTO` | Merge the entity FROM into INTO: FROM's name, aliases and mentions count for INTO. Nothing is rewritten. Both must be of one type: entities of different types are never merged |
+| `entities unmerge NAME` | Undo a merge. NAME is the merged entity's own name or id (the FROM of the merge). It gets back its aliases and mentions, including mentions written under its name while it was merged |
+| `entities alias NAME ALIAS` | Record another name for an entity. An alias that is another entity's name is refused: merge the two instead |
+| `entities delete NAME` | Delete an entity no memory mentions (`entities list --unmentioned` shows them). Refused while memories mention it (`entities remove` or `forget --entity` first) or while entities are merged into it (`entities unmerge` first) |
+| `entities graph [NAME] [-o FILE] [--title TEXT] [--type TYPE] [-l N]` | Write an interactive force-directed graph to one HTML file (default `entities_graph.html`), the page `htm tags graph` writes. With NAME: the entity, its latest memories (default 200) and the other entities they mention. Without: the most mentioned entities (default 60, of `--type` when given), two linked when one memory mentions both |
+| `entities rebuild [-y]` | Extract entities again for every memory the proposition job did not store and replace the stored mentions; propositions inherit again (asks first) |
+
+All except `graph` and `rebuild` take `--json`, `--robot` and `--verbose`. `--type TYPE` picks the entity when entities of several types share NAME; on `merge` it applies to both names. In JSON an entity is `{ "id", "name", "type" }` wherever one is named: `merge` prints `{ "merged": {...}, "into": {...} }`, `delete` prints `{ "entity": {...}, "deleted": true }`, and each memory's `entities` list has the same three keys.
+
+```bash
+htm entities list --type person -l 50
+htm entities show "Alice Chen"
+htm entities nodes "Alice Chen" --as-of 2025-01-01 --full
+htm entities report "Alice Chen" --json > alice.json
+htm entities add 42 "Alice Chen" --type person
+htm entities merge "A. Chen" "Alice Chen"
+htm entities unmerge "A. Chen"
+htm entities alias "Alice Chen" "Dr. Chen"
+htm entities list --unmentioned
+htm entities delete Mercury --type person
+htm entities graph Globex -o globex.html
+```
+
+```text
+$ htm entities list
+    ID  Memories  Type            Last seen         Name
+    26         4  person          2026-06-15 00:00  Alice Chen (A. Chen, Dr. Chen)
+    27         4  organization    2026-04-01 00:00  Globex
+    30         2  organization    2026-06-15 00:00  Initech
+    29         2  person          2026-04-01 00:00  Bob Ruiz
+    28         1  location        2025-03-03 00:00  Berlin
+
+$ htm entities report "Bob Ruiz"
+What memory holds about Bob Ruiz (person, #29)
+  First seen  2026-02-10 00:00
+  Last seen   2026-04-01 00:00
+  Memories    2 active
+  Mentions    2
+
+Mentioned with:
+       2  Globex (organization)
+       1  Alice Chen (person)
+       1  Initech (organization)
+
+Memories, oldest first:
+
+[1976]  2026-02-10 00:00  stated
+    as: Bob Ruiz
+    Bob Ruiz moved from Initech to Globex to work with Alice Chen.
+
+[1977]  2026-04-01 00:00  stated
+    as: Bob Ruiz
+    Globex chose PostgreSQL for its search service after a review led by Bob Ruiz.
+
+$ htm timeline --entity "Alice Chen"
+History 1 (4 states)
+  2025-03-03 00:00  [1974] current     stated  Alice Chen joined Globex as head of platform engineering in Berlin.
+  2025-11-12 00:00  [1975] current     stated  Dr. Chen presented the Globex platform roadmap to the board.
+  2026-02-10 00:00  [1976] current     stated  Bob Ruiz moved from Initech to Globex to work with Alice Chen.
+  2026-06-15 00:00  [1978] current     stated  A. Chen signed the Initech support contract.
+```
+
+Errors exit 1 with one line. An unknown name: `Entity not found: "Nobody"`. A name that entities of several types share: the message lists them and asks for an id or `--type TYPE`. An unknown type on `entities add` or `remember --entities`: the message lists the configured types (`entity.types` and `entity.custom_types`). On the reading commands, `--type` and `--entity-type` accept a configured type or the type of a stored entity; anything else is `Error: unknown entity type "bogus"; the known types are person, organization, ...`. A graph file that cannot be written (`-o`, here and on `htm tags graph`) is reported before anything is downloaded.
+
+`entities rebuild` makes one LLM call per memory and examines every memory again, stamped or not. Hand-linked mentions (`htm entities add`, `htm remember --entities`) cannot be told from extracted ones and are deleted too. Entities, aliases and merges stay, and a memory whose extraction fails keeps the mentions it had. It runs whether or not `entity.enabled` is on.
 
 ---
 
@@ -358,7 +473,7 @@ See [Loading Files](file-loading.md).
 
 `robots list [-l N]` lists the robots sharing memory (the hive mind), most recently active first, with their node counts. It takes `--json`.
 
-The other commands run the [robot teams](robot-teams.md) that maintain long-term memory. TEAMS are any of `tag_curator`, `consolidator`, `contradiction_detector` and `archivist`; none means `robots.teams` from the configuration.
+The other commands run the [robot teams](robot-teams.md) that maintain long-term memory. TEAMS are any of `tag_curator`, `consolidator`, `contradiction_detector`, `archivist` and `entity_curator`; none means `robots.teams` from the configuration.
 
 | Command | What it does |
 |---------|--------------|

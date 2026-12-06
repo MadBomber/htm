@@ -24,8 +24,8 @@ A node's details (Search#show) as "label" => value pairs, blanks left out
 - **`@return`** [Hash{String => Object}]
 
 ### `entry_lines(entry)` <a id="method-c-entry_lines"></a> <a id="entry_lines-class_method"></a>
-The lines under a node's heading: its tags, history note, evidence and
-conflicts
+The lines under a node's heading: its tags, entities, history note, evidence
+and conflicts
 - **`@param`** `entry` [Hash] a node or result entry
 - **`@return`** [Array<String>]
 
@@ -35,7 +35,7 @@ A first-mention answer (NodeView.first_mention_view) as lines
 
 ### `forgot(result)` <a id="method-c-forgot"></a> <a id="forgot-class_method"></a>
 "Forgot 2 nodes: 4, 5 (restore with: htm restore ID)"
-- **`@param`** `result` [Hash] { node_ids:, permanent: }
+- **`@param`** `result` [Hash] { node_ids:, permanent: }, with entity: ({ name:, type: }) when an entity was forgotten
 - **`@return`** [String]
 
 ### `id_line(label, ids)` <a id="method-c-id_line"></a> <a id="id_line-class_method"></a>

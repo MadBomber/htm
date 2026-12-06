@@ -117,24 +117,31 @@ class HTM
 
     # Tool: Remember information
     class RememberTool < Tool
-      description "Store information in HTM long-term memory with optional tags and metadata. " \
-                  "Embeddings, tags (and propositions, when enabled) are added in the background."
+      OCCURRED_AT = "When it happened (ISO8601 or 'yesterday'). Leave it out when the content says when ('last Friday', " \
+                    "'March 3, 2025'): HTM reads that against today's date, else uses now"
+      SUPERSEDES  = "IDs of memories this one replaces. They are retired (soft-deleted, validity ended) in the same " \
+                    "transaction and stay in this memory's timeline"
+      ENTITIES    = "Entities (people, organizations, locations, products, events) the content is about. They are " \
+                    "linked at once; entities found by extraction, when enabled, are added in the background"
+      SURFACE     = "The entity as the content writes it, when not by its name (e.g., 'Dr. Chen')"
+
+      description "Store information in HTM long-term memory with optional tags, metadata and entities. " \
+                  "Embeddings, tags (and propositions and entities, when enabled) are added in the background."
 
       arguments do
         required(:content).filled(:string).description("The content to remember")
         optional(:tags).array(:string).description("Optional lowercase tags, levels split by colons (e.g., ['database:postgresql'])")
         optional(:metadata).hash.description("Optional metadata key-value pairs")
-        optional(:occurred_at).filled(:string).description(
-          "When it happened (ISO8601 or 'yesterday'). Leave it out when the content says when ('last Friday', " \
-          "'March 3, 2025'): HTM reads that against today's date, else uses now"
-        )
+        optional(:entities).array(:hash) do
+          required(:name).filled(:string).description("The entity's name (e.g., 'Alice Chen')")
+          required(:type).filled(:string).description("Its type: one of the configured types (e.g., 'person', 'organization')")
+          optional(:surface_text).filled(:string).description(SURFACE)
+        end.description(ENTITIES)
+        optional(:occurred_at).filled(:string).description(OCCURRED_AT)
         optional(:occurred_until).filled(:string).description("When it stopped happening, for an event span")
         optional(:valid_from).filled(:string).description("When the stated state became true (default: occurred_at)")
         optional(:valid_until).filled(:string).description("When the stated state stopped being true")
-        optional(:supersedes).array(:integer).description(
-          "IDs of memories this one replaces. They are retired (soft-deleted, validity ended) in the same " \
-          "transaction and stay in this memory's timeline"
-        )
+        optional(:supersedes).array(:integer).description(SUPERSEDES)
         optional(:reason).filled(:string).description("Why the superseded memories are wrong now")
         optional(:transition).filled(:string).description("Kind of change: 'removed', 'restored' or 'changed'")
         optional(:status).filled(:string).description(
@@ -147,31 +154,35 @@ class HTM
         )
       end
 
-      def call(content:, tags: [], metadata: {}, supersedes: [], status: 'asserted', confidence: nil, evidence: [],
-               **event_time)
+      def call(content:, tags: [], metadata: {}, entities: [], supersedes: [], status: 'asserted', confidence: nil,
+               evidence: [], **event_time)
         log_info "RememberTool called: content=#{content[0..50].inspect}..."
 
         guarded do
           htm     = session_htm
-          node_id = htm.remember(content, tags:, metadata:, supersedes:, status:, confidence:, evidence:, **event_time)
-          node    = HTM::Models::Node.eager(:tags).first!(id: node_id)
-          names   = tag_names(node)
+          node_id = htm.remember(content, tags:, metadata:, entities:, supersedes:, status:, confidence:, evidence:,
+                                          **event_time)
+          stored  = stored_view(HTM::Models::Node.eager(:tags).first!(id: node_id))
 
-          log_info "Memory stored: node_id=#{node_id}, robot=#{htm.robot_name}, tags=#{names}"
+          log_info "Memory stored: node_id=#{node_id}, robot=#{htm.robot_name}, tags=#{stored[:tags]}"
 
-          {
-            success:     true,
-            node_id:,
-            **robot_identity(htm),
-            content:     node.content,
-            superseded:  supersedes,
-            **knowledge(node).except(:conflicts),
-            tags:        names,
-            occurred_at: node.occurred_at&.iso8601,
-            time_source: node.time_source,
-            created_at:  node.created_at.iso8601
-          }.to_json
+          { success: true, node_id:, **robot_identity(htm), superseded: supersedes, **stored }.to_json
         end
+      end
+
+      private
+
+      # What remember reports about the node it stored
+      def stored_view(node)
+        {
+          content:     node.content,
+          **knowledge(node).except(:conflicts),
+          tags:        tag_names(node),
+          entities:    entities_of(node.id),
+          occurred_at: node.occurred_at&.iso8601,
+          time_source: node.time_source,
+          created_at:  node.created_at.iso8601
+        }
       end
     end
 
@@ -180,27 +191,30 @@ class HTM
       STATUS_FILTER = "Only memories known these ways: any of 'asserted', 'extracted', 'inferred', 'hypothesis' " \
                       "(['asserted', 'extracted'] keeps direct evidence only). Each result carries its " \
                       'epistemic_status, confidence, evidence and conflicts'
+      ENTITY_FILTER = "Only memories mentioning this entity: its name, one of its aliases, or its id. " \
+                      'Each result carries the entities it mentions'
+      TYPE_FILTER   = "Only memories mentioning an entity of this type, or of one of several separated by commas " \
+                      "(e.g., 'person' or 'person,organization')"
+      TIMEFRAME     = "Time filter: natural language ('today', 'yesterday', 'last week', 'few days ago', 'last month'), " \
+                      "'auto' to extract it from the query, an ISO8601 date (that day), or a range 'start..end' " \
+                      '(through the end day)'
 
       read_only!
       description "Search and retrieve memories from HTM using semantic (vector), full-text, or hybrid search, " \
-                  "optionally filtered by time and metadata. Found memories join the robot's working memory."
+                  "optionally filtered by time, metadata and the entities they mention. Found memories join " \
+                  "the robot's working memory."
 
       arguments do
         required(:query).filled(:string).description("Search query - can be natural language or keywords")
         optional(:limit).filled(:integer).description("Maximum number of results (default: 10)")
         optional(:strategy).filled(:string).description("Search strategy: 'vector', 'fulltext', or 'hybrid' (default: 'hybrid')")
-        optional(:timeframe).filled(:string).description(
-          "Time filter: natural language ('today', 'yesterday', 'last week', 'few days ago', 'last month'), " \
-          "'auto' to extract it from the query, an ISO8601 date (that day), or a range 'start..end' (through the end day)"
-        )
+        optional(:timeframe).filled(:string).description(TIMEFRAME)
         optional(:metadata).hash.description("Only memories whose metadata contains these key-value pairs")
         optional(:time_axis).filled(:string).description(
           "What timeframe filters on: 'event' (default; when the memory happened, any overlap with its span) " \
           "or 'recorded' (when HTM stored it)"
         )
-        optional(:as_of).filled(:string).description(
-          "Only memories whose state was true at this moment (ISO8601 or natural language)"
-        )
+        optional(:as_of).filled(:string).description("Only memories whose state was true at this moment (ISO8601 or natural language)")
         optional(:query_tags).array(:string).description("Tags that boost relevance (used with with_relevance)")
         optional(:with_relevance).filled(:bool).description(
           "Rank by a composite relevance score (semantic, tag, recency, access) and return it (default: false)"
@@ -211,15 +225,20 @@ class HTM
         )
         optional(:status).array(:string).description(STATUS_FILTER)
         optional(:min_confidence).filled(:float).description("Only memories at least this confident, 0.0-1.0 (unrated = 1.0)")
+        optional(:entity).filled(:string).description(ENTITY_FILTER)
+        optional(:entities).array(:string).description("Only memories mentioning these entities (names, aliases or ids)")
+        optional(:entity_match).filled(:string).description("'any' (at least one of the entities, default) or 'all' (every one)")
+        optional(:entity_type).filled(:string).description(TYPE_FILTER)
       end
 
-      def call(query:, limit: 10, strategy: 'hybrid', **)
+      def call(query:, limit: 10, strategy: 'hybrid', **filters)
         htm        = session_htm
         robot_name = htm.robot_name
         log_info "RecallTool called: query=#{query.inspect}, strategy=#{strategy}, limit=#{limit}, robot=#{robot_name}"
 
         guarded do
-          results = recall_results(htm, query, "Recall", limit:, strategy:, **)
+          entity_type!(filters[:entity_type])
+          results = recall_results(htm, query, "Recall", limit:, strategy:, **filters)
 
           { success: true, query:, strategy:, robot_name:, count: results.length, results: }.to_json
         end
@@ -362,7 +381,7 @@ class HTM
         log_info "FindByTopicTool called: topic=#{topic.inspect}, fuzzy=#{flags[:fuzzy]}, exact=#{flags[:exact]}"
 
         nodes   = session_htm.long_term_memory.nodes_by_topic(topic, **flags, min_similarity:, limit:)
-        results = nodes.filter_map { topic_result(it) }
+        results = topic_results(nodes.map { it['id'] })
         count   = results.length
 
         log_info "FindByTopicTool complete: found #{count} nodes"
@@ -372,10 +391,12 @@ class HTM
 
       private
 
-      # A nodes_by_topic row as a truncated node summary, or nil when the node is gone
-      def topic_result(node_attrs)
-        node = node_with_tags(node_attrs['id'])
-        node && node_summary(node, content_limit: 200)
+      # The nodes with these ids as truncated node summaries, in the order given; nodes that are gone are left out
+      def topic_results(ids)
+        return [] if ids.empty?
+
+        nodes = HTM::Models::Node.where(id: ids).eager(:tags).all.to_h { [it.id, it] }
+        node_summaries(nodes.values_at(*ids).compact, content_limit: 200)
       end
     end
 

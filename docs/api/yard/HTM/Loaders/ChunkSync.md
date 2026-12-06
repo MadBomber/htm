@@ -36,6 +36,29 @@ Nodes already loaded from a source, by content hash
 - **`@return`** [Hash{String => HTM::Models::Node}] including soft-deleted
 nodes; an active node wins over a deleted one with the same hash
 
+### `refresh(node, chunk)` <a id="method-c-refresh"></a> <a id="refresh-class_method"></a>
+Bring a stored chunk node up to date. A new cursor is merged into the metadata
+the database holds now, not written back with the metadata the sync read
+earlier: stamps written since then (metadata.enrichment,
+metadata.robot_review) stay.
+- **`@param`** `node` [HTM::Models::Node] node already holding the chunk
+- **`@param`** `chunk` [Chunk] the chunk as it is now in the file
+- **`@return`** [Hash] the changes applied (empty when the node was current)
+
+### `store_columns(node, columns)` <a id="method-c-store_columns"></a> <a id="store_columns-class_method"></a>
+Write column changes to a stored chunk node, restoring it first when they
+undelete it
+- **`@param`** `node` [HTM::Models::Node]
+- **`@param`** `columns` [Hash] chunk_position: and/or deleted_at:
+- **`@return`** [void]
+
+### `store_cursor(node_id, cursor)` <a id="method-c-store_cursor"></a> <a id="store_cursor-class_method"></a>
+Set a stored node's cursor, leaving the rest of its metadata as the database
+has it
+- **`@param`** `node_id` [Integer]
+- **`@param`** `cursor` [Integer, nil] character offset in the original file
+- **`@return`** [Integer] rows updated
+
 ### `with_cursor(metadata, cursor)` <a id="method-c-with_cursor"></a> <a id="with_cursor-class_method"></a>
 Node metadata with a chunk cursor merged in
 - **`@param`** `metadata` [Hash, nil] current node metadata

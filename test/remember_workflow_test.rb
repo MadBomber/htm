@@ -42,9 +42,9 @@ class RememberWorkflowTest < Minitest::Test
   def test_pipeline_steps_depend_on_save_node
     steps = Workflow.pipeline_steps(->(**) { {} })
 
-    assert_equal %i[save_node generate_embedding generate_tags generate_propositions finalize], steps.keys
+    assert_equal %i[save_node generate_embedding generate_tags generate_propositions generate_entities finalize], steps.keys
     assert_equal :none, steps[:save_node].last
-    assert_equal %i[generate_embedding generate_tags generate_propositions], steps[:finalize].last
+    assert_equal %i[generate_embedding generate_tags generate_propositions generate_entities], steps[:finalize].last
   end
 
   def test_call_saves_tags_and_loads_working_memory

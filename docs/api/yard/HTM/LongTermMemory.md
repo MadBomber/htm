@@ -193,10 +193,6 @@ Matching modes (in order of precedence):
 - **`@param`** `limit` [Integer] Maximum results (capped at MAX_TAG_QUERY_LIMIT)
 - **`@return`** [Array<Hash>] Matching nodes
 
-### `ontology_structure()` <a id="method-i-ontology_structure"></a> <a id="ontology_structure-instance_method"></a>
-Get ontology structure view
-- **`@return`** [Array<Hash>] Ontology structure
-
 ### `popular_tags(limit: 20, timeframe: nil)` <a id="method-i-popular_tags"></a> <a id="popular_tags-instance_method"></a>
 Get most popular tags
 - **`@param`** `limit` [Integer] Number of tags to return (capped at MAX_TAG_QUERY_LIMIT)

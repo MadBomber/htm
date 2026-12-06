@@ -42,7 +42,7 @@ When you call `remember()`:
 3. **Deduplication check**: If an active node has the same hash, it is reused. A forgotten (soft-deleted) node with the same hash is restored and reused, unless a supersede, merge or archive retired it; restating a retired state creates a new node
 4. **Node creation/linking**: Create a new node (with its event time, status and confidence) OR link the robot to the existing node; manual `tags:` are linked either way
 5. **Working memory**: Add node to working memory (evict if needed)
-6. **Background jobs**: For a new node, enqueue embedding, tag and (when enabled) proposition extraction (async)
+6. **Background jobs**: For a new node, enqueue embedding, tag and (when enabled) proposition and entity extraction (async)
 
 ```ruby
 # First robot remembers something
@@ -259,6 +259,19 @@ htm.recall(
 
 Metadata filtering uses PostgreSQL's JSONB containment operator (`@>`), which means the node's metadata must contain all the key-value pairs you specify.
 
+## Naming Entities
+
+When you know who or what a memory is about, pass `entities:`. Each one is a `{ name:, type: }` Hash; add `surface_text:` when the content writes the entity another way:
+
+```ruby
+htm.remember("Kickoff with Globex", entities: [{ name: "Globex", type: :organization }])
+
+htm.remember("Dr. Chen approved the budget",
+             entities: [{ name: "Alice Chen", type: :person, surface_text: "Dr. Chen" }])
+```
+
+The memory is linked to the entities as soon as it is stored, whether or not entity extraction is enabled, and the entities are created if they are new. The type must be one of `HTM.config.entity_types`. A malformed list raises `HTM::ValidationError` and a blank name or unknown type raises `HTM::EntityError`, before anything is stored. With `entity.enabled`, HTM finds the entities itself; see [Named Entities](entities.md).
+
 ## Content Deduplication
 
 HTM automatically deduplicates content across all robots using SHA-256 hashing.
@@ -361,6 +374,7 @@ node_id = htm.remember("Important fact about databases")
 # - GenerateTagsJob runs (~1 second)
 # - GenerateRelationshipsJob runs after tags (~1-2 seconds total)
 # - GeneratePropositionsJob runs when proposition extraction is enabled
+# - GenerateEntitiesJob runs when entity extraction is enabled
 
 # 3. Node is eventually enriched
 # - embedding field populated (enables vector search)
@@ -377,6 +391,7 @@ node_id = htm.remember("Important fact about databases")
 2. **`GenerateTagsJob`** — extracts hierarchical tags using an LLM; on success, enqueues `GenerateRelationshipsJob`
 3. **`GenerateRelationshipsJob`** — computes Jaccard-weighted edges to all tag-sharing nodes and upserts both directions (A→B and B→A) into `node_relationships`
 4. **`GeneratePropositionsJob`** — when `proposition.enabled` is true (the bundled default), breaks the content into atomic propositions stored as their own nodes; see [Propositions](propositions.md). Propositions themselves get no proposition job; file chunks do.
+5. **`GenerateEntitiesJob`** — when `entity.enabled` is true (off by default), finds the named entities the content mentions and links the node to them; see [Named Entities](entities.md). A proposition gets no extraction call: it inherits its source's entities. A node that gained mentions gets `GenerateRelationshipsJob` again, which also scores entity co-occurrence.
 
 The embedding and tag jobs are enqueued together and run independently. A failed job is logged and leaves the node without that enrichment; `htm enrich process_all` retries pending nodes.
 

@@ -37,9 +37,10 @@ class HTM
 
       def record_counts
         {
-          total_nodes:  HTM::Models::Node.count,
-          total_tags:   HTM::Models::Tag.count,
-          total_robots: HTM::Models::Robot.count
+          total_nodes:    HTM::Models::Node.count,
+          total_tags:     HTM::Models::Tag.count,
+          total_entities: HTM::Models::Entity.canonical.count,
+          total_robots:   HTM::Models::Robot.count
         }
       end
 
@@ -86,9 +87,8 @@ class HTM
                                   .order(Sequel.desc(:created_at))
                                   .limit(20)
                                   .all
-                                  .map { node_summary(it, content_limit: 200) }
 
-        { recent_memories: recent }.to_json
+        { recent_memories: node_summaries(recent, content_limit: 200) }.to_json
       end
     end
 
@@ -107,11 +107,19 @@ class HTM
           tag:                  { provider: config.tag_provider, model: config.tag_model },
           proposition:          { provider: config.proposition_provider, model: config.proposition_model,
                                   enabled: config.extract_propositions },
+          entity:               entity_settings(config),
           chunking:             { chunk_size: config.chunk_size, chunk_overlap: config.chunk_overlap },
           job_backend:          config.job_backend,
           week_start:           config.week_start,
           robots:               HTM::Robots.settings.slice(:provider, :model, :teams, :batch_size, :idle_seconds)
         }.to_json
+      end
+
+      private
+
+      def entity_settings(config)
+        { provider: config.entity_provider, model: config.entity_model, enabled: config.extract_entities,
+          types: config.entity_types, resolution: config.entity_resolution }
       end
     end
 
@@ -129,6 +137,25 @@ class HTM
         end
 
         { count: files.length, totals: HTM::Admin::FileCommands.file_totals, files: }.to_json
+      end
+    end
+
+    # Resource: The entities memory mentions most
+    class EntitiesResource < FastMcp::Resource
+      include ToolSupport
+
+      # Entities listed
+      LIMIT = 50
+
+      uri           "htm://entities"
+      resource_name "HTM Entities"
+      description   "The people, organizations, locations, products and events memory mentions most"
+      mime_type     "application/json"
+
+      def content
+        entities = entities_view(session_htm.entities(limit: LIMIT))
+
+        { count: entities.length, entities: }.to_json
       end
     end
 
@@ -158,7 +185,8 @@ class HTM
       RecentMemoriesResource,
       RobotGroupsResource,
       ConfigResource,
-      FileSourcesResource
+      FileSourcesResource,
+      EntitiesResource
     ].freeze
   end
 end

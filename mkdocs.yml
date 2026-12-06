@@ -186,6 +186,7 @@ nav:
           - Event Time: guides/event-time.md
           - Memory Timelines: guides/timeline.md
           - Epistemic Status: guides/epistemic-status.md
+          - Named Entities: guides/entities.md
           - Telemetry: guides/telemetry.md
           - Search Strategies: guides/search-strategies.md
           - Robot Teams: guides/robot-teams.md
@@ -197,6 +198,7 @@ nav:
           - Config Files: examples/config-files.md
           - File Loading: examples/file-loading.md
           - Timeframes: examples/timeframes.md
+          - Named Entities: examples/entities.md
           - Robot Groups: examples/robot-groups.md
           - Telemetry: examples/telemetry.md
           - Framework Integration:
@@ -267,16 +269,23 @@ nav:
               - NodeTag: api/yard/HTM/Models/NodeTag.md
               - NodeRelationship: api/yard/HTM/Models/NodeRelationship.md
               - FileSource: api/yard/HTM/Models/FileSource.md
+              - Entity: api/yard/HTM/Models/Entity.md
+              - EntityAlias: api/yard/HTM/Models/EntityAlias.md
+              - NodeEntity: api/yard/HTM/Models/NodeEntity.md
           - Services:
               - EmbeddingService: api/yard/HTM/EmbeddingService.md
               - TagService: api/yard/HTM/TagService.md
               - PropositionService: api/yard/HTM/PropositionService.md
+              - EntityService: api/yard/HTM/EntityService.md
+              - EntityResolver: api/yard/HTM/EntityResolver.md
+              - EntityMemory: api/yard/HTM/EntityMemory.md
               - JobAdapter: api/yard/HTM/JobAdapter.md
           - Jobs:
               - Jobs: api/yard/HTM/Jobs.md
               - GenerateEmbeddingJob: api/yard/HTM/Jobs/GenerateEmbeddingJob.md
               - GenerateTagsJob: api/yard/HTM/Jobs/GenerateTagsJob.md
               - GeneratePropositionsJob: api/yard/HTM/Jobs/GeneratePropositionsJob.md
+              - GenerateEntitiesJob: api/yard/HTM/Jobs/GenerateEntitiesJob.md
               - GenerateRelationshipsJob: api/yard/HTM/Jobs/GenerateRelationshipsJob.md
           - Loaders & Workflows:
               - Loaders: api/yard/HTM/Loaders.md
@@ -366,10 +375,14 @@ nav:
               - Nodes: database/nodes.md
               - Tags: database/tags.md
               - File Sources: database/file_sources.md
+              - Entities: database/entities.md
           - Join Tables:
               - Node Tags: database/node_tags.md
               - Robot Nodes: database/robot_nodes.md
               - Node Relationships: database/node_relationships.md
+              - Node Links: database/node_links.md
+              - Node Entities: database/node_entities.md
+              - Entity Aliases: database/entity_aliases.md
           - System:
               - Schema Migrations: database/schema_migrations.md
       - Multi-Framework Support: multi_framework_support.md

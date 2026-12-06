@@ -4,7 +4,7 @@ class HTM
   # RecallQuery's fields: HTM#recall's topic and options (the class is below)
   RecallQuery = Data.define(
     :topic, :timeframe, :limit, :strategy, :with_relevance, :query_tags, :raw, :metadata, :time_axis, :as_of,
-    :include_history, :status, :min_confidence
+    :include_history, :status, :min_confidence, :entity, :entities, :entity_match, :entity_type
   )
 
   # A caller's confirmation of a destructive operation. Only the Symbol
@@ -62,7 +62,8 @@ class HTM
     # HTM#recall's options and their defaults
     DEFAULTS = {
       timeframe: nil, limit: 20, strategy: :fulltext, with_relevance: false, query_tags: [].freeze, raw: false,
-      metadata: {}.freeze, time_axis: :event, as_of: nil, include_history: false, status: nil, min_confidence: nil
+      metadata: {}.freeze, time_axis: :event, as_of: nil, include_history: false, status: nil, min_confidence: nil,
+      entity: nil, entities: nil, entity_match: :any, entity_type: nil
     }.freeze
 
     # @param topic [String] Topic to search for
@@ -75,11 +76,21 @@ class HTM
       raise ArgumentError, "unknown recall option(s): #{unknown.join(', ')}" if unknown.any?
 
       given = DEFAULTS.merge(options)
-      new(topic:, **given.merge(
+      new(topic:, **given, **checked(given)).tap(&:validate!)
+    end
+
+    # The options whose values are normalized as they are checked
+    #
+    # @param given [Hash] every recall option (see DEFAULTS)
+    # @return [Hash] time_axis:, as_of:, include_history:, status:, min_confidence:, entity_match:, entity_type:
+    # @raise [ValidationError] for an invalid value
+    def self.checked(given)
+      {
         time_axis: InputValidator.time_axis!(given[:time_axis]), as_of: InputValidator.time!(given[:as_of], 'as_of'),
         include_history: given[:include_history] == true, status: HTM::Epistemics.statuses!(given[:status]),
-        min_confidence: HTM::Epistemics.confidence!(given[:min_confidence], 'min_confidence')
-      )).tap(&:validate!)
+        min_confidence: HTM::Epistemics.confidence!(given[:min_confidence], 'min_confidence'),
+        entity_match: HTM::EntityScope.match!(given[:entity_match]), entity_type: HTM::EntityScope.types!(given[:entity_type])
+      }
     end
 
     # @raise [ValidationError] for an invalid option value
@@ -89,6 +100,7 @@ class HTM
       InputValidator.recall_strategy!(strategy)
       InputValidator.array!(query_tags, "query_tags")
       InputValidator.metadata!(metadata)
+      InputValidator.array!(Array(entities), "entities")
     end
 
     # @return [Boolean] true for strategies that need a query embedding
@@ -118,12 +130,16 @@ class HTM
     # @return [Hash] Keyword arguments for {#search_method}
     def search_kwargs
       normalized_timeframe, query = search_scope
-      filters = SearchFilters.build(timeframe: normalized_timeframe, metadata:, time_axis:, as_of:, statuses: status, min_confidence:)
+      filters = SearchFilters.build(timeframe: normalized_timeframe, metadata:, time_axis:, as_of:, statuses: status,
+                                    min_confidence:, **entity_filters)
       base = { query:, limit:, filters: }
       return base.merge(query_tags:, embedding_service:) if with_relevance
 
       semantic? ? base.merge(embedding_service:) : base
     end
+
+    # @return [Hash] the entity filters: entity:, entities:, entity_match:, entity_type:
+    def entity_filters = { entity:, entities:, entity_match:, entity_type: }
 
     # Runs the search
     #

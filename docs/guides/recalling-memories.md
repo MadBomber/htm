@@ -467,6 +467,19 @@ Metadata filtering uses PostgreSQL's JSONB containment operator (`@>`), which me
 - The node's metadata can have additional fields (they're ignored)
 - Nested objects work: `metadata: { user: { role: "admin" } }` matches `{ user: { role: "admin", name: "..." } }`
 
+## Filtering by Entity
+
+When memories are linked to [named entities](entities.md), `recall` can keep only the ones that mention a person, organization, place, product or event, under any of its names:
+
+```ruby
+htm.recall("travel plans", entity: "Alice Chen")                # "Dr. Chen" counts when it is her alias
+htm.recall("contracts", entities: ["Globex", "Acme Corp"])      # mentions either
+htm.recall("contracts", entities: ["Globex", "Acme Corp"], entity_match: :all)
+htm.recall("offsite", entity_type: :location)                   # mentions any location
+```
+
+An entity is given by name, alias, id or `HTM::Models::Entity`. An unknown entity matches nothing. The filters work with every strategy and combine with `timeframe`, `as_of`, `metadata`, `status` and `min_confidence`. Hybrid search also ranks memories higher when they mention entities the query names, with no filter given. On the command line the filters are `htm recall --entity NAME` (repeat it for several), `--entity-match any|all` and `--entity-type TYPE`; the MCP `recall` tool takes `entity`, `entities`, `entity_match` and `entity_type`. See [Named Entities](entities.md#recalling-by-entity).
+
 ## Combining Search with Filters
 
 While `recall` handles timeframes, topics, metadata, epistemic status and confidence in the database, you can filter the raw rows further. Raw rows carry `id`, `content`, `access_count`, `created_at`, `occurred_at`, `token_count`, the strategy's scores, and `epistemic_status`, `confidence`, `evidence` and `conflicts`; they do not include `metadata` (filter on it with `metadata:`). All robots share one memory, so rows have no robot field.

@@ -4,12 +4,16 @@ class HTM
   class LongTermMemory
     # Hybrid search using Reciprocal Rank Fusion (RRF)
     #
-    # Performs up to three independent searches over the whole corpus and
+    # Performs up to four independent searches over the whole corpus and
     # merges the results:
     # 1. Vector similarity search for semantic matching (nearest neighbours
     #    of the query embedding)
     # 2. Full-text search for keyword matching
     # 3. Tag-based search for hierarchical category matching
+    # 4. Entity search: when the query names entities memory knows (by name
+    #    or alias, see HTM::EntityLookup.named_in), the nodes mentioning them.
+    #    Nodes are ranked by how many of the named entities they mention, and
+    #    nodes mentioning equally many share a rank, so each gets the same boost.
     #
     # No search filters another: a node that is semantically close to the
     # query but shares no keyword or tag with it is still found.
@@ -20,7 +24,10 @@ class HTM
     # Tag scoring uses hierarchical depth matching - the more levels of a
     # tag hierarchy that match, the higher the score contribution.
     #
-    # RRF Formula: score = Σ 1/(k + rank) for each search where node appears
+    # RRF Formula: score = Σ 1/(k + rank) for each search where node appears.
+    # Nodes with the same score (common among nodes only the entity search
+    # found, which share a rank) come newest first, by id, so the order is
+    # the same on every run.
     #
     # Results are cached for performance.
     #
@@ -47,14 +54,16 @@ class HTM
         # @!attribute from [String] Candidates CTE the ranking reads
         # @!attribute ranked_column [String] Column the ranked CTE carries along
         # @!attribute order [String] Column ranked on, highest first
+        # @!attribute ranking [String] Window function giving the rank: ROW_NUMBER()
+        #   for a score that orders every row, DENSE_RANK() for one with many ties
         # @!attribute score_fields [Array<String>] Its fields in rrf_scores
         # @!attribute select_fields [Array<String>] Its fields in the final SELECT
-        Source = Data.define(:name, :table, :from, :ranked_column, :order, :score_fields, :select_fields) do
+        Source = Data.define(:name, :table, :from, :ranked_column, :order, :ranking, :score_fields, :select_fields) do
           # @return [String] the ranked CTE
           def ranked_cte
             <<~SQL.chomp
               #{table} AS (
-                SELECT id, #{ranked_column}, ROW_NUMBER() OVER (ORDER BY #{order} DESC) as rank
+                SELECT id, #{ranked_column}, #{ranking} OVER (ORDER BY #{order} DESC) as rank
                 FROM #{from}
               )
             SQL
@@ -78,32 +87,39 @@ class HTM
         # The ranked searches, in the order the query joins them
         SOURCES = {
           fulltext: Source.new(name: 'fr', table: 'fulltext_ranked', from: 'fulltext_candidates',
-                               ranked_column: 'text_rank', order: 'text_rank',
+                               ranked_column: 'text_rank', order: 'text_rank', ranking: 'ROW_NUMBER()',
                                score_fields: ['fr.rank as fulltext_rank', 'fr.text_rank'],
                                select_fields: ['rrf.fulltext_rank', 'COALESCE(rrf.text_rank, 0.0) as text_rank']),
           tags: Source.new(name: 'tr', table: 'tag_ranked', from: 'tag_candidates',
-                           ranked_column: 'matched_tags', order: 'tag_match_count',
+                           ranked_column: 'matched_tags', order: 'tag_match_count', ranking: 'ROW_NUMBER()',
                            score_fields: ['tr.rank as tag_rank', 'tr.matched_tags'],
                            select_fields: ['rrf.tag_rank', 'rrf.matched_tags']),
           vector: Source.new(name: 'vr', table: 'vector_ranked', from: 'vector_candidates',
-                             ranked_column: 'similarity', order: 'similarity',
+                             ranked_column: 'similarity', order: 'similarity', ranking: 'ROW_NUMBER()',
                              score_fields: ['vr.rank as vector_rank', 'vr.similarity'],
-                             select_fields: ['rrf.vector_rank', 'COALESCE(rrf.similarity, 0.0) as similarity'])
+                             select_fields: ['rrf.vector_rank', 'COALESCE(rrf.similarity, 0.0) as similarity']),
+          entities: Source.new(name: 'er', table: 'entity_ranked', from: 'entity_candidates',
+                               ranked_column: 'entity_matches', order: 'entity_matches', ranking: 'DENSE_RANK()',
+                               score_fields: ['er.rank as entity_rank', 'er.entity_matches'],
+                               select_fields: ['rrf.entity_rank', 'COALESCE(rrf.entity_matches, 0) as entity_matches'])
         }.freeze
 
         # The query, including or leaving out CTEs by the components available:
         # - Always: fulltext (tsvector + trigram) candidates
         # - With tag_literals: tag candidates
         # - With embedding_literal: vector candidates (nearest neighbours)
+        # - With entity_values: entity candidates (nodes mentioning the entities the query names)
         #
         # @!attribute query_literal [String] SQL-escaped query string
         # @!attribute embedding_literal [String, nil] SQL-escaped embedding vector (nil to skip vector)
         # @!attribute tag_literals [String, nil] Comma-separated SQL-escaped tag names (nil to skip tags)
+        # @!attribute entity_values [String, nil] "(entity id, named entity id), ..." rows mapping each
+        #   member of a named entity's family to that entity (nil to skip entities)
         # @!attribute additional_sql [String] Extra WHERE conditions (no table alias)
         # @!attribute additional_sql_n [String] Extra WHERE conditions (with 'n.' alias)
         # @!attribute candidate_limit [Integer] Max candidates per source
         # @!attribute limit [Integer] Final result limit
-        Query = Data.define(:query_literal, :embedding_literal, :tag_literals,
+        Query = Data.define(:query_literal, :embedding_literal, :tag_literals, :entity_values,
                             :additional_sql, :additional_sql_n, :candidate_limit, :limit) do
           # @return [Boolean] true when tag candidates take part
           def tags? = !tag_literals.nil?
@@ -111,8 +127,13 @@ class HTM
           # @return [Boolean] true when vector similarity takes part
           def embedding? = !embedding_literal.nil?
 
+          # @return [Boolean] true when entity candidates take part
+          def entities? = !entity_values.nil?
+
           # @return [Array<Source>] the sources taking part, in join order
-          def sources = SOURCES.values_at(*[:fulltext, (:tags if tags?), (:vector if embedding?)].compact)
+          def sources
+            SOURCES.values_at(*[:fulltext, (:tags if tags?), (:vector if embedding?), (:entities if entities?)].compact)
+          end
 
           # @return [String] Complete SQL query
           def to_sql
@@ -121,14 +142,14 @@ class HTM
               SELECT #{select_fields.join(",\n         ")}
               FROM rrf_scores rrf
               JOIN nodes n ON n.id = rrf.id
-              ORDER BY rrf.rrf_score DESC
+              ORDER BY rrf.rrf_score DESC, rrf.id DESC
               LIMIT #{limit}
             SQL
           end
 
           # @return [Array<String>] the CTEs, in the order the query needs them
           def ctes
-            [*fulltext_ctes, tag_candidates_cte, vector_candidates_cte,
+            [*fulltext_ctes, tag_candidates_cte, vector_candidates_cte, entity_candidates_cte,
              *sources.map(&:ranked_cte), rrf_scores_cte].compact
           end
 
@@ -212,6 +233,29 @@ class HTM
             SQL
           end
 
+          # The nodes mentioning the entities the query names, those mentioning
+          # the most of them first. A mention counts for the named entity its
+          # entity belongs to (the family), so merged names count once.
+          #
+          # @return [String, nil] the entity_candidates CTE; nil without named entities
+          def entity_candidates_cte
+            return unless entities?
+
+            <<~SQL.chomp
+              entity_candidates AS (
+                SELECT n.id, count(DISTINCT named.entity_id) as entity_matches
+                FROM nodes n
+                JOIN node_entities ne ON ne.node_id = n.id
+                JOIN (VALUES #{entity_values}) AS named(member_id, entity_id) ON named.member_id = ne.entity_id
+                WHERE n.deleted_at IS NULL
+                #{additional_sql_n}
+                GROUP BY n.id
+                ORDER BY entity_matches DESC, n.id DESC
+                LIMIT #{candidate_limit}
+              )
+            SQL
+          end
+
           # @return [String] the rrf_scores CTE, joining the ranked sources
           def rrf_scores_cte
             fields = ["COALESCE(#{source_ids.join(', ')}) as id",
@@ -279,8 +323,8 @@ class HTM
       # Hybrid search using Reciprocal Rank Fusion
       #
       # Uses a single SQL CTE query instead of three round-trips:
-      # 1. Fulltext, tag and vector candidates are each retrieved from the
-      #    whole corpus (top candidate_limit per search)
+      # 1. Fulltext, tag, vector and entity candidates are each retrieved
+      #    from the whole corpus (top candidate_limit per search)
       # 2. Each list is ranked on its own score
       # 3. RRF scoring merges the rankings; a node in more than one list
       #    gets a term from each, so it ranks above nodes found once
@@ -294,7 +338,8 @@ class HTM
       def search_hybrid_rrf(query, embedding_service, filter_sql:, limits:)
         tag_info = extract_rrf_tag_info(query)
         literals = build_rrf_literals(query, tag_info[:search_tags], embedding_service.embed(query))
-        sql = build_hybrid_cte_sql(**literals, **filter_sql, **limits.transform_values(&:to_i))
+        sql = build_hybrid_cte_sql(**literals, **filter_sql, **limits.transform_values(&:to_i),
+                                   entity_values: EntitySignal.values(HTM::EntityLookup.named_in(query)))
 
         top_results = post_process_rrf_results(HTM.db.fetch(sql).all, tag_info[:tag_depth_map])
         track_access(top_results.map { it['id'] })
@@ -396,12 +441,31 @@ class HTM
                  .results
       end
 
+      # The entity signal: which nodes the entities a query names boost
+      module EntitySignal
+        class << self
+          # @param entities [Array<HTM::Models::Entity>] the entities the query names
+          # @return [String, nil] SQL VALUES rows "(member id, entity id)" pairing
+          #   every member of each entity's family with the entity; nil for no entities
+          #
+          def values(entities)
+            rows = entities.flat_map { |entity| entity.family_ids.map { "(#{it.to_i}, #{entity.id.to_i})" } }
+            rows.join(', ') unless rows.empty?
+          end
+        end
+      end
+
       # The rows hybrid search returns
       module RrfRows
+        # The rank column of each search, by the name it has in a row's sources
+        RANK_KEYS = { 'vector' => 'vector_rank', 'fulltext' => 'fulltext_rank', 'tags' => 'tag_rank',
+                      'entities' => 'entity_rank' }.freeze
+
         class << self
           # Give an rrf_scores row string keys, parsed matched_tags, a
-          # tag_depth_score, the sources that found it, Float scores, and every
-          # rank key (nil for a source that did not find it)
+          # tag_depth_score, the sources that found it, Float scores, its
+          # entity_matches (how many of the query's entities it mentions), and
+          # every rank key (nil for a source that did not find it)
           #
           # @param row [Hash] rrf_scores row
           # @param tag_depth_map [Hash] see TagDepth.map
@@ -414,21 +478,28 @@ class HTM
               'matched_tags'    => matched_tags,
               'tag_depth_score' => TagDepth.score(matched_tags, tag_depth_map),
               'sources'         => sources(result),
-              'similarity'      => result['similarity'].to_f,
-              'text_rank'       => result['text_rank'].to_f,
-              'rrf_score'       => result['rrf_score'].to_f
+              **numbers(result)
             )
-            result.merge!(%w[vector_rank fulltext_rank tag_rank].to_h { [it, result[it]] })
+            result.merge!(RANK_KEYS.values.to_h { [it, result[it]] })
           end
 
           # @param row [Hash] rrf_scores row with string keys
-          # @return [Array<String>] 'vector', 'fulltext' and 'tags', for each
-          #   search that ranked the row
+          # @return [Hash] its scores as Floats and its entity_matches as an Integer (0.0 and 0 when absent)
           #
-          def sources(row)
-            { 'vector' => 'vector_rank', 'fulltext' => 'fulltext_rank', 'tags' => 'tag_rank' }
-              .filter_map { |source, rank_key| source if row[rank_key] }
+          def numbers(row)
+            {
+              'similarity'     => row['similarity'].to_f,
+              'text_rank'      => row['text_rank'].to_f,
+              'entity_matches' => row['entity_matches'].to_i,
+              'rrf_score'      => row['rrf_score'].to_f
+            }
           end
+
+          # @param row [Hash] rrf_scores row with string keys
+          # @return [Array<String>] 'vector', 'fulltext', 'tags' and 'entities',
+          #   for each search that ranked the row
+          #
+          def sources(row) = RANK_KEYS.filter_map { |source, rank_key| source if row[rank_key] }
 
           # Parse PostgreSQL array string to Ruby array
           #

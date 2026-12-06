@@ -2,11 +2,12 @@
 
 |  |  |
 | --- | --- |
-| **Defined in** | lib/htm/admin/memory_commands.rb, lib/htm/admin/memory_commands/edit.rb, lib/htm/admin/memory_commands/text.rb, lib/htm/admin/memory_commands/search.rb, lib/htm/admin/memory_commands/tag_search.rb, lib/htm/admin/memory_commands/working_memory.rb |
+| **Defined in** | lib/htm/admin/memory_commands.rb, lib/htm/admin/memory_commands/edit.rb, lib/htm/admin/memory_commands/text.rb, lib/htm/admin/memory_commands/search.rb, lib/htm/admin/memory_commands/entities.rb, lib/htm/admin/memory_commands/tag_search.rb, lib/htm/admin/memory_commands/entity_lines.rb, lib/htm/admin/memory_commands/working_memory.rb |
 
 The commands that work on memory itself from the command line: recall,
-remember, show, forget, restore, tag, the working memory and tag searches (htm
-recall, htm remember, htm wm ..., htm tags search, ...).
+remember, show, forget, restore, tag, the working memory, tag searches and
+entities (htm recall, htm remember, htm wm ..., htm tags search, htm entities
+..., ...).
 
 The module functions parse command-line input; the Console classes under it
 run the commands against a terminal and a robot's memory and print text, or

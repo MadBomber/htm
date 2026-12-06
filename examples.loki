@@ -19,6 +19,7 @@ class ExamplesCommands < Tasks
     examples/03_custom_llm_configuration.rb
     examples/04_file_loader_usage.rb
     examples/05_timeframe_demo.rb
+    examples/13_entities_demo.rb
   ].freeze
 
   desc "setup", "Create the examples database and set up its schema"
@@ -41,6 +42,9 @@ class ExamplesCommands < Tasks
 
   desc "timeframe_demo", "Run examples/05_timeframe_demo.rb"
   def timeframe_demo = run_example("examples/05_timeframe_demo.rb")
+
+  desc "entities_demo", "Run examples/13_entities_demo.rb"
+  def entities_demo = run_example("examples/13_entities_demo.rb")
 
   desc "all", "Run every standalone example"
   def all

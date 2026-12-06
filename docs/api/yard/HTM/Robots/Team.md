@@ -3,6 +3,7 @@
 |  |  |
 | --- | --- |
 | **Inherits** | Object |
+| **Includes** | [HTM::Robots::NodeReviews](NodeReviews.md) |
 | **Defined in** | lib/htm/robots/team.rb |
 
 A team watches one kind of problem in memory.
@@ -15,7 +16,7 @@ it comes back only when the memory involved changes.
 
 Subclasses define SLUG, SYSTEM_PROMPT, #tool_classes, #pending, #brief and
 #mark_reviewed, and may override the private #robot_case? that #needs_robot?
-asks.
+asks and the private #settle that handles a case no robot is needed for.
 
 ## Constants
 ### `DECIDE` <a id="constant-DECIDE"></a> <a id="DECIDE-constant"></a>

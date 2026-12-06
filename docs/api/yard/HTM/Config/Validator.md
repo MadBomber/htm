@@ -11,6 +11,9 @@ weights) and on the callables set in Ruby
 ### `CALLABLES` <a id="constant-CALLABLES"></a> <a id="CALLABLES-constant"></a>
 Settings that must be callable
 
+### `SUPPORTED_ENTITY_RESOLUTIONS` <a id="constant-SUPPORTED_ENTITY_RESOLUTIONS"></a> <a id="SUPPORTED_ENTITY_RESOLUTIONS-constant"></a>
+Not documented.
+
 ### `SUPPORTED_JOB_BACKENDS` <a id="constant-SUPPORTED_JOB_BACKENDS"></a> <a id="SUPPORTED_JOB_BACKENDS-constant"></a>
 Not documented.
 
@@ -38,6 +41,9 @@ The error for a value outside its allowed choices
 - **`@raise`** [HTM::ValidationError]
 
 ### `validate_config()` <a id="method-i-validate_config"></a> <a id="validate_config-instance_method"></a>
+Not documented.
+
+### `validate_entity_resolution()` <a id="method-i-validate_entity_resolution"></a> <a id="validate_entity_resolution-instance_method"></a>
 Not documented.
 
 ### `validate_job_backend()` <a id="method-i-validate_job_backend"></a> <a id="validate_job_backend-instance_method"></a>

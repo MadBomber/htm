@@ -35,13 +35,19 @@ Searches for `topic` and judges the matches: direct evidence is asserted or
 extracted with a known event time, everything else is indirect. The first
 mention is established only when no indirect evidence points earlier than the
 earliest direct match.
+
+A topic that is the name or an alias of one entity memory knows is answered
+from the entity index instead of a search: the matches are the earliest nodes
+mentioning the entity under any name, and the answer says which entity it took
+the topic for. A topic is free text: a number in it ("2024") is a word to
+search for, never an entity id.
 - **`@param`** `topic` [String] what to look for
-- **`@param`** `strategy` [Symbol] search strategy (:fulltext, :vector, :hybrid)
+- **`@param`** `strategy` [Symbol] search strategy (:fulltext, :vector, :hybrid); unused for an entity
 - **`@param`** `limit` [Integer] matches to judge at most
 - **`@param`** `timeframe` [Object, nil] optional time filter (as for recall)
 - **`@raise`** [ValidationError] for an empty topic or an invalid option
-- **`@return`** [Hash] { topic:, established:, earliest_direct:, earlier_indirect:, earliest_known:, matches: }
-(see HTM::Epistemics.first_mention)
+- **`@return`** [Hash] { topic:, entity:, established:, earliest_direct:, earlier_indirect:, earliest_known:, matches: }
+(see HTM::Epistemics.first_mention); entity is { id:, name:, type: }, or nil for a searched topic
 
 **`@example`**
 ```ruby
@@ -49,22 +55,40 @@ answer = htm.first_mention("Alice moved to Berlin")
 answer[:established] ? answer[:earliest_direct][:at] : answer[:earlier_indirect]
 ```
 
-### `timeline(subject, strategy: :fulltext, limit: 5, max_depth: HTM::Timeline::MAX_DEPTH)` <a id="method-i-timeline"></a> <a id="timeline-instance_method"></a>
+**@example When did we first hear of an entity?**
+```ruby
+htm.first_mention("Globex")[:earliest_known]
+```
+
+### `timeline(subject = nil, entity: nil, strategy: :fulltext, limit: 5, max_depth: HTM::Timeline::MAX_DEPTH)` <a id="method-i-timeline"></a> <a id="timeline-instance_method"></a>
 The history of a memory: the states it went through and the changes
 (supersede, merge, archive) between them, oldest first
-- **`@param`** `subject` [Integer, String] a node id (any node in the history,
+
+With entity: the timeline is the entity's: one history holding its latest
+active nodes (HTM::EntityMemory::TIMELINE_NODES at most, under any of its
+names) and the states those nodes replaced, in event-time order.
+- **`@param`** `subject` [Integer, String, nil] a node id (any node in the history,
 retired or not) or a query whose top matches seed the histories
+- **`@param`** `entity` [String, Integer, HTM::Models::Entity, nil] instead of a subject:
+the entity (name, alias, id or record) whose history to tell
 - **`@param`** `strategy` [Symbol] search strategy for a query (:fulltext, :vector, :hybrid)
 - **`@param`** `limit` [Integer] matches to seed from for a query
 - **`@param`** `max_depth` [Integer] links to follow at most from each seed
-- **`@raise`** [ValidationError] for an empty subject or an invalid option
-- **`@raise`** [NotFoundError] for an unknown node id
-- **`@return`** [Array<Hash>] one { node_ids:, entries: } per distinct history;
-entries are the states and transitions described in HTM::Timeline
+- **`@raise`** [ValidationError] for an empty subject, both a subject and an entity, or an invalid option
+- **`@raise`** [NotFoundError] for an unknown node id or entity
+- **`@raise`** [EntityError] for an entity name several entities share
+- **`@return`** [Array<Hash>] one { node_ids:, entries: } per distinct history (one in all
+for an entity; none when nothing active mentions it); entries are the states and
+transitions described in HTM::Timeline
 
 **`@example`**
 ```ruby
 htm.timeline("where does Alice live").first[:entries].each do |entry|
   puts entry[:type] == 'state' ? entry[:content] : "-- #{entry[:transition]}: #{entry[:reason]}"
 end
+```
+
+**@example Everything about an entity, in the order it happened**
+```ruby
+htm.timeline(entity: "Alice Chen").first[:entries]
 ```

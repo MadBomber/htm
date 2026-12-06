@@ -15,6 +15,38 @@ class EnrichAndTagHelpersTest < Minitest::Test
     assert_equal({ 0 => 2, 1 => 2, 2 => 1 }, HTM::Admin::EnrichCommands.tag_depth_counts(names))
   end
 
+  def test_succeeded_refuses_a_command_that_failed_on_every_node
+    commands = HTM::Admin::EnrichCommands
+
+    [nil, { ok: 0, failed: 0 }, { ok: 1, failed: 5 }, [nil, { ok: 2, failed: 0 }]].each { assert_same it, commands.succeeded!(it) }
+    error = assert_raises(HTM::Admin::Error) { commands.succeeded!([{ ok: 3, failed: 0 }, nil, { ok: 0, failed: 2, created: 0 }]) }
+    assert_equal "Error: nothing was processed: all 2 nodes failed (see the errors above)", error.message
+  end
+
+  def test_checked_runs_the_command_and_checks_it
+    commands = HTM::Admin::EnrichCommands
+
+    commands.stub(:process_tags, { ok: 0, failed: 1 }) { assert_raises(HTM::Admin::Error) { commands.checked(:process_tags) } }
+    commands.stub(:process_tags, { ok: 1, failed: 1 }) { assert_equal({ ok: 1, failed: 1 }, commands.checked(:process_tags)) }
+  end
+
+  def test_process_all_returns_what_each_step_did
+    commands = HTM::Admin::EnrichCommands
+    step     = ->(counts) { ->(out:) { out && counts } }
+    out      = StringIO.new
+
+    steps = commands.stub(:process_embeddings, step.call(nil)) do
+      commands.stub(:process_tags, step.call({ ok: 1, failed: 0 })) do
+        commands.stub(:process_enabled_entities, step.call(nil)) do
+          commands.stub(:process_propositions, step.call({ ok: 0, failed: 2, created: 0 })) { commands.process_all(out:) }
+        end
+      end
+    end
+
+    assert_equal [nil, { ok: 1, failed: 0 }, nil, { ok: 0, failed: 2, created: 0 }], steps
+    assert_includes out.string, "All pending jobs processed!"
+  end
+
   def test_prefix_note_and_title
     assert_equal "", HTM::Admin::TagCommands.prefix_note(nil)
     assert_equal " (prefix: ai)", HTM::Admin::TagCommands.prefix_note("ai")

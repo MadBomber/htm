@@ -25,7 +25,7 @@ class NodeRelationshipTest < Minitest::Test
   end
 
   def test_origins_constant
-    assert_equal %w[tag_cooccurrence tag_hierarchy explicit], HTM::Models::NodeRelationship::ORIGINS
+    assert_equal %w[tag_cooccurrence entity_cooccurrence tag_hierarchy explicit], HTM::Models::NodeRelationship::ORIGINS
   end
 
   # --- Validations: presence ---

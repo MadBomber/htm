@@ -4,7 +4,8 @@
 #
 # The robot_lab teams that maintain long-term memory (see
 # docs/guides/robot-teams.md). TEAMS are any of tag_curator, consolidator,
-# contradiction_detector, archivist; none means robots.teams from the config.
+# contradiction_detector, archivist, entity_curator; none means robots.teams
+# from the config.
 #
 #   htm robots work                 # constant attention, until Ctrl-C
 #   htm robots once tag_curator     # one batch per team, then exit
@@ -25,13 +26,23 @@ class HTM
       # Shown as "1000+": status stops counting a team's cases here
       STATUS_LIMIT = 1000
 
+      # What work, once and status say about their TEAMS arguments
+      TEAMS_HELP = <<~TEXT
+        TEAMS are any of tag_curator, consolidator, contradiction_detector,
+        archivist and entity_curator; none means robots.teams from the
+        configuration. See docs/guides/robot-teams.md.
+      TEXT
+
       desc "work [TEAMS...]", "Keep the robot teams working on memory until interrupted (Ctrl-C)"
+      long_desc TEAMS_HELP, wrap: false
       def work(*teams) = htm_robots { work_until_interrupted(it, names(teams)) }
 
       desc "once [TEAMS...]", "Give each robot team one batch, then exit"
+      long_desc TEAMS_HELP, wrap: false
       def once(*teams) = htm_robots { puts "Handled #{it.supervisor(names(teams)).cycle} cases." }
 
       desc "status [TEAMS...]", "Show how many cases wait for each robot team (SQL only, no LLM calls)"
+      long_desc TEAMS_HELP, wrap: false
       def status(*teams) = htm_robots { print_status(it.status(names(teams), limit: STATUS_LIMIT)) }
 
       desc "list", "List the robots sharing memory (the hive mind), most recently active first"

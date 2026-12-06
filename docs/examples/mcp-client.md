@@ -127,7 +127,7 @@ end
 
 ## Available MCP Tools
 
-The server exposes 52 tools with snake_case names. The client uses these most; see the [MCP Server Guide](../guides/mcp-server.md#tools-reference) for the rest (node editing, tag analysis, file loading, robot teams, groups).
+The server exposes 64 tools with snake_case names. The client uses these most; see the [MCP Server Guide](../guides/mcp-server.md#tools-reference) for the rest (node editing, tag analysis, entities, file loading, robot teams, groups).
 
 | Tool | Description |
 |------|-------------|

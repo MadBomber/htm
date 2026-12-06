@@ -80,7 +80,7 @@ class HTM
           rows    = long_term_memory.nodes_by_topic(topic, **mode, min_similarity:, limit:)
           ids     = rows.map { it[:id] || it['id'] }
           nodes   = HTM::Models::Node.where(id: ids).eager(:tags).all.to_h { [it.id, it] }
-          results = ids.filter_map { nodes[it] }.map { NodeView.node_summary(it) }
+          results = NodeView.node_summaries(ids.filter_map { nodes[it] })
           report({ topic:, count: results.length, results: }) { print_entries(results, "No memories under #{topic}.") }
         end
 

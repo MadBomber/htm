@@ -139,7 +139,19 @@ class HTM
            "with embeddings: #{nodes.exclude(embedding: nil).count})"],
           ['tags', HTM::Models::Tag.count, ''],
           ['nodes_tags', HTM::Models::NodeTag.count, ''],
-          ['file_sources', HTM::Models::FileSource.count, '']
+          ['file_sources', HTM::Models::FileSource.count, ''],
+          *entity_table_counts(EntityCommands.counts)
+        ]
+      end
+
+      # @param counts [Hash] EntityCommands.counts
+      # @return [Array<Array(String, Integer, String)>] [table, count, note] for the entity tables
+      def entity_table_counts(counts)
+        standing, merged = counts.values_at(:total, :merged)
+        [
+          ['entities', standing + merged, "  (standing: #{standing}, merged: #{merged})"],
+          ['entity_aliases', counts[:aliases], ''],
+          ['node_entities', counts[:mentions], '  (mentions on active nodes)']
         ]
       end
 
@@ -170,7 +182,7 @@ class HTM
            .map { [it[:root], it[:cnt]] }
       end
 
-      # Print record counts for every HTM table, top robots and top root tags
+      # Print record counts for every HTM table, top robots, top root tags and entities by type
       def stats(out: $stdout)
         Admin.connect!
         out.puts "\nHTM Database Statistics"
@@ -179,6 +191,7 @@ class HTM
         out.puts "\nAdditional Statistics:"
         print_ranking("Top robots by node count:", top_robots, out)
         print_ranking("Top root tag categories:", top_root_tags, out)
+        print_ranking("Entities by type:", EntityCommands.counts[:by_type].to_a, out)
         out.puts
       end
 

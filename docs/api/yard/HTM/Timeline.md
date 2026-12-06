@@ -46,7 +46,7 @@ by the kind of link that retired it
 ### `entries(seed_ids)` <a id="method-c-entries"></a> <a id="entries-class_method"></a>
 The timeline of the history `seed_ids` belong to
 - **`@param`** `seed_ids` [Array<Integer>] nodes in the history
-- **`@param`** `options` [Hash] max_depth: links to follow at most (see #walk)
+- **`@param`** `options` [Hash] max_depth: links to follow at most, direction: (see #walk)
 - **`@return`** [Array<Hash>] state and transition entries in time order
 
 ### `histories(seed_ids)` <a id="method-c-histories"></a> <a id="histories-class_method"></a>
@@ -55,6 +55,13 @@ share one), in the order of the seeds
 - **`@param`** `seed_ids` [Array<Integer>]
 - **`@param`** `options` [Hash] max_depth: links to follow at most (see #walk)
 - **`@return`** [Array<Hash>] { node_ids: [Integer], entries: [Hash] } per history
+
+### `history(seed_ids)` <a id="method-c-history"></a> <a id="history-class_method"></a>
+One timeline for all of `seed_ids`, whatever histories they belong to: how
+HTM#timeline(entity:) tells an entity's story from its nodes
+- **`@param`** `seed_ids` [Array<Integer>]
+- **`@param`** `options` [Hash] max_depth: and direction: (see #walk)
+- **`@return`** [Hash] { node_ids: [Integer], entries: [Hash] } with the entries in time order
 
 ### `history_row(node, retirement)` <a id="method-c-history_row"></a> <a id="history_row-class_method"></a>
 An earlier state as a recall row

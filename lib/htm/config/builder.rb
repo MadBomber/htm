@@ -3,7 +3,8 @@
 class HTM
   class Config
     # Builds HTM's default logger, token counter and RubyLLM-backed callables
-    # (embedding generator, tag extractor, proposition extractor), and
+    # (embedding generator, tag extractor, proposition extractor, entity
+    # extractor), and
     # parses the LLM responses they get back
     module Builder
       # Messages that yield an embedding from a response object, tried in
@@ -96,6 +97,31 @@ class HTM
             .reject(&:empty?)
       end
 
+      # One "- type: name; name" line per entity type that has names
+      #
+      # @param entities [Hash{String => Array<String>}, nil] known entity names by type
+      # @return [Array<String>]
+      def self.entity_lines(entities)
+        entities.to_h.filter_map do |type, names|
+          list = Array(names)
+          "- #{type}: #{list.join('; ')}" unless list.empty?
+        end
+      end
+
+      # Characters of the surrounding text an entity disambiguation prompt shows
+      DISAMBIGUATION_CONTEXT_LENGTH = 2000
+
+      # "- id 42: Alice Chen (also: Dr. Chen) - description" for one candidate entity
+      #
+      # @param candidate [Hash] id:, name:, aliases:, description:
+      # @return [String]
+      def self.candidate_line(candidate)
+        known = Array(candidate[:aliases])
+        also  = known.empty? ? '' : " (also: #{known.join(', ')})"
+        about = candidate[:description].to_s.strip
+        "- id #{candidate[:id]}: #{candidate[:name]}#{also}#{" - #{about}" unless about.empty?}"
+      end
+
       def build_default_logger
         logger = Logger.new($stdout)
         logger.level = log_level
@@ -157,6 +183,37 @@ class HTM
         end
       end
 
+      # The default entity extractor returns the model's reply as text;
+      # HTM::EntityService parses and validates it
+      def build_default_entity_extractor
+        lambda do |text, existing_entities = {}|
+          entity_reply(build_entity_system_prompt, build_entity_extraction_prompt(text, existing_entities))
+        end
+      end
+
+      # The default entity disambiguator returns the model's reply as text (a
+      # candidate's id, or NONE); HTM::EntityDisambiguator reads it
+      def build_default_entity_disambiguator
+        lambda do |mention, context, candidates|
+          entity_reply(entity.disambiguation_system_prompt.to_s.strip,
+                       build_entity_disambiguation_prompt(mention, context, candidates))
+        end
+      end
+
+      # The entity model's reply to +prompt+, as text
+      #
+      # @param system_prompt [String]
+      # @param prompt [String]
+      # @return [String]
+      def entity_reply(system_prompt, prompt)
+        provider = entity_provider
+        configure_ruby_llm(provider)
+
+        chat = Builder.ruby_llm_context(entity_timeout).chat(model: entity_model, provider:)
+        chat.with_instructions(system_prompt)
+        Builder.extract_text(chat.ask(prompt))
+      end
+
       def parse_tag_response(text)
         tags = text.to_s.split("\n").map(&:strip).reject(&:empty?)
         valid_tags = tags.grep(/^[a-z0-9-]+(:[a-z0-9-]+)*$/)
@@ -178,8 +235,21 @@ class HTM
         tag.user_prompt_template % {
           text: text,
           max_depth: max_tag_depth,
-          taxonomy_context: taxonomy_context
+          taxonomy_context: with_entity_note(taxonomy_context)
         }
+      end
+
+      # The tag prompt's taxonomy context; while entity extraction is enabled
+      # it also tells the model to leave named people, organizations and
+      # places to the entities
+      #
+      # @param taxonomy_context [String]
+      # @return [String]
+      def with_entity_note(taxonomy_context)
+        note = entity.tag_prompt_note.to_s.strip
+        return taxonomy_context if !extract_entities || note.empty?
+
+        "#{taxonomy_context}\n\n#{note}"
       end
 
       def build_tag_system_prompt
@@ -192,6 +262,44 @@ class HTM
 
       def build_proposition_system_prompt
         proposition.system_prompt.to_s.strip
+      end
+
+      # @param text [String] the content to find entities in
+      # @param existing_entities [Hash{String => Array<String>}] known entity names by type
+      # @return [String]
+      def build_entity_extraction_prompt(text, existing_entities = {})
+        entity.user_prompt_template % {
+          text:,
+          types: entity_types.join(', '),
+          entity_context: build_entity_context(existing_entities)
+        }
+      end
+
+      # What the entity prompt says about the entities already known
+      #
+      # @param existing_entities [Hash{String => Array<String>}, nil]
+      # @return [String]
+      def build_entity_context(existing_entities)
+        lines = Builder.entity_lines(existing_entities)
+        return entity.context_empty.to_s if lines.empty?
+
+        entity.context_existing % { known_entities: lines.join("\n") }
+      end
+
+      def build_entity_system_prompt
+        entity.system_prompt.to_s.strip
+      end
+
+      # @param mention [Hash] name:, type:, surface_text: of the mention to resolve
+      # @param context [String] the text the mention was found in
+      # @param candidates [Array<Hash>] id:, name:, aliases:, description: of each known entity it may be
+      # @return [String]
+      def build_entity_disambiguation_prompt(mention, context, candidates)
+        entity.disambiguation_prompt_template % {
+          **mention.slice(:name, :type, :surface_text),
+          context: context.to_s[0, DISAMBIGUATION_CONTEXT_LENGTH],
+          candidates: candidates.map { Builder.candidate_line(it) }.join("\n")
+        }
       end
     end
   end

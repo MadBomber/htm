@@ -47,6 +47,26 @@ class HTM
       # The confirm: value HTM expects for a permanent delete
       def htm_confirmation(confirm) = confirmed?(confirm) ? :confirmed : nil
 
+      # The entity an entity argument names
+      #
+      # @param reference [String] its name, one of its aliases, or its id
+      # @param type [String, nil] the entity's type, for a name several types share
+      # @param argument [String] the tool's argument that takes the type, for the error message
+      # @return [HTM::Models::Entity] the canonical entity
+      # @raise [HTM::NotFoundError] when memory knows no such entity
+      # @raise [HTM::EntityError] when no entity has the type, or the name stands for several entities
+      def entity_named(reference, type = nil, argument: 'type')
+        entity_type!(type)
+        one_entity(reference, type, argument)
+      end
+
+      # HTM::EntityLookup.find!, its error for a shared name naming the argument that settles it
+      def one_entity(reference, type, argument)
+        HTM::EntityLookup.find!(reference, type:)
+      rescue HTM::EntityError => e
+        raise HTM::EntityError, "#{e.message}#{", or pass #{argument}" unless type}"
+      end
+
       # The robot_id/robot_name pair for an HTM instance
       def robot_identity(htm) = { robot_id: htm.robot_id, robot_name: htm.robot_name }
 

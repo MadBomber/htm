@@ -12,8 +12,9 @@ class CLITest < Minitest::Test
     expected = {
       "db" => %w[create setup migrate status drop reset verify console seed info stats
                  schema_dump schema_load rebuild_embeddings rebuild_propositions purge_all],
-      "enrich" => %w[stats process_embeddings process_tags process_propositions process_all
+      "enrich" => %w[stats process_embeddings process_tags process_entities process_propositions process_all
                      reprocess_embeddings failed clear_all],
+      "entities" => %w[list show nodes related report add remove merge unmerge alias delete graph rebuild],
       "files" => %w[load load_dir list info unload sync stats],
       "robots" => %w[list work once status],
       "tags" => %w[list search popular pairs nodes topic tree mermaid svg export graph rebuild
@@ -56,7 +57,133 @@ class CLITest < Minitest::Test
     assert_equal [["vector storage"], { strategy: "fulltext", limit: 3, timeframe: "today", metadata: { "version" => 2 },
                                         query_tags: nil, with_relevance: nil,
                                         time_axis: "event", as_of: nil, include_history: false,
-                                        status: nil, min_confidence: nil }], received
+                                        status: nil, min_confidence: nil,
+                                        entities: nil, entity_match: "any", entity_type: nil }], received
+  end
+
+  def test_recall_passes_entity_filters
+    received = run_memory_command(["recall", "travel", "--entity", "Alice Chen", "--entity", "Globex", "--entity-match", "all",
+                                   "--entity-type", "person"], :Search, :recall)
+
+    assert_equal({ entities: ["Alice Chen", "Globex"], entity_match: "all", entity_type: "person" },
+                 received.last.slice(:entities, :entity_match, :entity_type))
+  end
+
+  def test_recall_rejects_an_unknown_entity_match
+    _out, err = capture_io { assert_raises(SystemExit) { HTM::CLI.start(%w[recall travel --entity-match most]) } }
+
+    assert_includes err, "Expected '--entity-match' to be one of any, all"
+  end
+
+  def test_timeline_of_an_entity
+    received = run_memory_command(["timeline", "--entity", "Alice Chen", "--entity-type", "person", "--depth", "3"],
+                                  :Search, :entity_timeline)
+
+    assert_equal [["Alice Chen"], { type: "person", depth: 3 }], received
+  end
+
+  def test_timeline_takes_a_query_or_an_entity
+    _out, err = capture_io do
+      error = assert_raises(SystemExit) { run_memory_command(%w[timeline alice --entity Globex], :Search, :timeline) }
+
+      assert_equal 1, error.status
+    end
+
+    assert_includes err, "Error: give a QUERY or --entity, not both"
+  end
+
+  def test_remember_parses_entities
+    received = run_memory_command(["remember", "alice joined", "--entities", "Alice Chen:person", "Globex:organization"],
+                                  :Edit, :remember)
+
+    assert_equal [{ name: "Alice Chen", type: "person" }, { name: "Globex", type: "organization" }], received.last[:entities]
+  end
+
+  def test_remember_rejects_an_entity_without_a_type
+    _out, err = capture_io { assert_raises(SystemExit) { run_memory_command(%w[remember hi --entities Alice], :Edit, :remember) } }
+
+    assert_includes err, 'Error: --entities takes NAME:TYPE (got "Alice")'
+  end
+
+  def test_forget_an_entity
+    received = run_memory_command(["forget", "--entity", "Alice Chen", "--entity-type", "person"], :Edit, :forget_entity)
+
+    assert_equal [["Alice Chen"], { type: "person" }], received
+  end
+
+  def test_forget_an_entity_is_never_permanent
+    _out, err = capture_io do
+      assert_raises(SystemExit) { run_memory_command(%w[forget --entity Globex --permanent], :Edit, :forget_entity) }
+    end
+
+    assert_includes err, "Error: --entity soft deletes only"
+  end
+
+  def test_entities_commands_reach_the_console_with_their_type
+    settings = nil
+    received = nil
+    console = Object.new.tap { |c| c.define_singleton_method(:nodes) { |*args, **kw| received = [args, kw] } }
+    HTM::Admin::MemoryCommands::Entities.stub(:new, ->(**kw) { (settings = kw) && console }) do
+      HTM::Admin::MemoryCommands.stub(:log_to_stderr!, nil) do
+        HTM::CLI.start(["entities", "nodes", "Mercury", "--type", "product", "--as-of", "2026-01-01", "-t", "last month", "-l", "3",
+                        "--json", "--robot", "r2"])
+      end
+    end
+
+    assert_equal({ robot: "r2", json: true, full: nil, assume_yes: nil, type: "product" }, settings)
+    assert_equal [["Mercury"], { as_of: "2026-01-01", timeframe: "last month", limit: 3 }], received
+  end
+
+  def test_each_entities_command_calls_its_console_method
+    { %w[list -l 5] => [:list, [], { limit: 5, unmentioned: false }],
+      %w[list --unmentioned] => [:list, [], { limit: 20, unmentioned: true }],
+      %w[delete Globex] => [:delete, ["Globex"], {}], %w[show Globex] => [:show, ["Globex"], {}],
+      %w[related Globex -l 4] => [:related, ["Globex"], { limit: 4 }], %w[report Globex] => [:about, ["Globex"], {}],
+      %w[add 42 Globex --type organization] => [:add, [42, "Globex"], {}], %w[remove 42 Globex] => [:remove, [42, "Globex"], {}],
+      %w[merge Globix Globex] => [:merge, %w[Globix Globex], {}], %w[unmerge Globix] => [:unmerge, ["Globix"], {}],
+      %w[alias Globex GBX] => [:alias_entity, %w[Globex GBX], {}] }.each do |argv, (command, args, kwargs)|
+      assert_equal [args, kwargs], run_memory_command(["entities", *argv], :Entities, command), argv.join(" ")
+    end
+  end
+
+  def test_entities_add_requires_a_type
+    _out, err = capture_io { assert_raises(SystemExit) { HTM::CLI.start(%w[entities add 42 Globex]) } }
+
+    assert_match(/No value provided for required options '--type'/, err)
+  end
+
+  def test_entities_graph_and_rebuild_reach_the_admin_commands
+    drawn = nil
+    graph = Object.new.tap { |g| g.define_singleton_method(:write) { |**kw| drawn << kw } }
+    HTM::Admin::EntityGraph.stub(:for, ->(*args, **kw) { (drawn = [args, kw]) && graph }) do
+      HTM::CLI.start(%w[entities graph Globex --type organization --limit 9 -o g.html --title T])
+    end
+    confirmed = :unset
+    HTM::Admin::EntityCommands.stub(:rebuild, ->(confirm:) { confirmed = confirm }) do
+      HTM::CLI.start(%w[entities rebuild --yes])
+    end
+
+    assert_equal [["Globex"], { type: "organization", limit: 9 }, { path: "g.html", title: "T" }], drawn
+    assert_equal true, confirmed
+  end
+
+  def test_enrich_process_entities_reaches_the_admin_command
+    called = false
+    HTM::Admin::EnrichCommands.stub(:process_entities, -> { called = true }) { HTM::CLI.start(%w[enrich process_entities]) }
+
+    assert called
+  end
+
+  def test_an_unknown_entity_prints_its_message_and_exits
+    unknown = ->(*) { raise HTM::NotFoundError, 'Entity not found: "Nobody"' }
+    console = Object.new.tap { |c| c.define_singleton_method(:show, &unknown) }
+    _out, err = capture_io do
+      HTM::Admin::MemoryCommands::Entities.stub(:new, ->(**) { console }) do
+        HTM::Admin::MemoryCommands.stub(:log_to_stderr!, nil) { assert_raises(SystemExit) { HTM::CLI.start(%w[entities show Nobody]) } }
+      end
+    end
+
+    assert_equal %(Entity not found: "Nobody"\n), err
   end
 
   def test_recall_knowledge_filters
@@ -171,6 +298,91 @@ class CLITest < Minitest::Test
 
   def test_htm_task_lets_other_errors_through
     assert_raises(ArgumentError) { HTM::CLI::Db.new.send(:htm_task) { raise ArgumentError } }
+  end
+
+  # unknown options
+
+  def test_an_unknown_option_is_an_error_naming_it
+    { %w[recall ZQREV7 -s fulltext --entities Globex] => "--entities", %w[remember hello --entity Globex] => "--entity",
+      %w[timeline alice --entities Globex] => "--entities", %w[forget 4 --nosuch Globex] => "--nosuch",
+      %w[entities list --typ person] => "--typ", %w[tags tree --bogus] => "--bogus" }.each do |argv, option|
+      _out, err = capture_io do
+        error = assert_raises(SystemExit, argv.join(" ")) { run_memory_command(argv, :Search, :recall) }
+
+        assert_equal 1, error.status
+      end
+
+      assert_match(/Unknown switches "#{option}"/, err, argv.join(" "))
+    end
+  end
+
+  def test_text_after_a_double_dash_may_look_like_an_option
+    received = run_memory_command(%w[remember --reason typo -- --entities is an option], :Edit, :remember)
+
+    assert_equal ["--entities is an option"], received.first
+  end
+
+  # forget takes ids, --matching or --entity
+
+  def test_forget_takes_one_way_of_naming_memories
+    [%w[forget 42 --entity Globex], %w[forget --entity Globex --matching text], %w[forget 42 --matching text]].each do |argv|
+      _out, err = capture_io do
+        error = assert_raises(SystemExit, argv.join(" ")) { run_memory_command(argv, :Edit, :forget_entity) }
+
+        assert_equal 1, error.status
+      end
+
+      assert_equal "Error: give node IDs, --matching TEXT or --entity NAME, not several of them\n", err, argv.join(" ")
+    end
+    assert_includes HTM::CLI.commands["forget"].long_description, "one of the three"
+  end
+
+  # configuration errors
+
+  def test_a_configuration_error_is_one_line_and_exit_one
+    invalid = -> { raise Anyway::Config::ValidationError, "entity.resolution must be one of: exact, fuzzy, auto (got :bogus)" }
+    _out, err = capture_io do
+      HTM::Admin::EnrichCommands.stub(:stats, invalid) do
+        error = assert_raises(SystemExit) { HTM::CLI.start(%w[enrich stats]) }
+
+        assert_equal 1, error.status
+      end
+    end
+
+    assert_equal "Configuration error: entity.resolution must be one of: exact, fuzzy, auto (got :bogus)\n" \
+                 "Suggestion: Run 'htm env' for the configuration variables.\n", err
+  end
+
+  # enrich exit status
+
+  def test_enrich_commands_fail_when_every_node_failed
+    %w[process_embeddings process_tags process_entities process_propositions reprocess_embeddings].each do |command|
+      _out, err = capture_io do
+        HTM::Admin::EnrichCommands.stub(command.to_sym, -> { { ok: 0, failed: 2 } }) do
+          error = assert_raises(SystemExit, command) { HTM::CLI.start(["enrich", command]) }
+
+          assert_equal 1, error.status
+        end
+      end
+
+      assert_equal "Error: nothing was processed: all 2 nodes failed (see the errors above)\n", err, command
+    end
+  end
+
+  def test_enrich_commands_succeed_when_a_node_did_or_nothing_was_pending
+    [{ ok: 1, failed: 3 }, { ok: 0, failed: 0 }, nil].each do |counts|
+      HTM::Admin::EnrichCommands.stub(:process_entities, -> { counts }) { HTM::CLI.start(%w[enrich process_entities]) }
+    end
+  end
+
+  def test_enrich_process_all_fails_when_a_step_failed_every_node
+    _out, err = capture_io do
+      HTM::Admin::EnrichCommands.stub(:process_all, -> { [{ ok: 2, failed: 0 }, nil, { ok: 0, failed: 1 }] }) do
+        assert_raises(SystemExit) { HTM::CLI.start(%w[enrich process_all]) }
+      end
+    end
+
+    assert_equal "Error: nothing was processed: all 1 nodes failed (see the errors above)\n", err
   end
 
   private

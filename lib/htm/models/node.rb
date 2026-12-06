@@ -78,6 +78,14 @@ class HTM
           exclude(epistemic_status: 'extracted', source_id: nil)
         end
 
+        # Propositions the propositions job stored: each carries a
+        # derived_from link made by that job. A file chunk, or a node
+        # remembered with status extracted, is not one.
+        def extracted_propositions = where(ID => HTM::Models::NodeLink.proposition_ids)
+
+        # Every node but those the propositions job stored
+        def not_extracted_propositions = exclude(ID => HTM::Models::NodeLink.proposition_ids)
+
         # Nodes with any of the given epistemic statuses (see HTM::Epistemics::STATUSES)
         def with_status(*statuses)
           where(epistemic_status: statuses.flatten.map(&:to_s))
@@ -101,6 +109,15 @@ class HTM
                                .where(from_node_id: propositions.select(ID))
                                .distinct
                                .select_map(:to_node_id)
+        end
+
+        # Nodes mentioning any of the given entities, under any name: each
+        # entity's whole family (itself and everything merged into it) counts
+        #
+        # @param entities [Entity, Integer, Array<Entity, Integer>] entities or their ids
+        #
+        def mentioning(entities)
+          where(ID => HTM::Models::NodeEntity.for_entities(entities).select(:node_id))
         end
 
         # Nodes with no history link retiring them (a plain forget, not a
@@ -284,6 +301,8 @@ class HTM
       many_to_many :tags, class: 'HTM::Models::Tag',
                    join_table: :node_tags, left_key: :node_id, right_key: :tag_id
 
+      one_to_many :node_entities, class: 'HTM::Models::NodeEntity', key: :node_id
+
       # Optional source file association (for nodes loaded from files)
       many_to_one :file_source, class: 'HTM::Models::FileSource', key: :source_id
 
@@ -434,12 +453,32 @@ class HTM
         node_tags_dataset.where(tag_id: tag.id).delete
       end
 
+      # The entities this node mentions, each resolved to the entity that
+      # stands for it now (merged entities give their canonical entity)
+      #
+      # @return [Array<HTM::Models::Entity>] distinct, ordered by name
+      #
+      def entities
+        model = HTM::Models::Entity
+        model.standing_for(model.with_ids(node_entities_dataset.select(:entity_id)).all).sort_by { [it.name.downcase, it.id] }
+      end
+
       # Check if node is a proposition (an atomic fact extracted from another node)
       #
       # @return [Boolean] true for an extracted node that is not a file chunk
       #
       def proposition?
         epistemic_status == 'extracted' && source_id.nil?
+      end
+
+      # Check if the propositions job stored this node (it carries a
+      # derived_from link made by that job). Unlike #proposition?, false for
+      # a node merely remembered with status extracted.
+      #
+      # @return [Boolean]
+      #
+      def extracted_proposition?
+        !HTM::Models::NodeLink.proposition_ids.where(from_node_id: id).empty?
       end
 
       # Convert to hash (for compatibility with existing code)

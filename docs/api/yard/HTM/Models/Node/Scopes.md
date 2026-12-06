@@ -26,6 +26,11 @@ Soft delete scopes
 ### `deleted_before(time)` <a id="method-i-deleted_before"></a> <a id="deleted_before-instance_method"></a>
 Not documented.
 
+### `extracted_propositions()` <a id="method-i-extracted_propositions"></a> <a id="extracted_propositions-instance_method"></a>
+Propositions the propositions job stored: each carries a derived_from link
+made by that job. A file chunk, or a node remembered with status extracted, is
+not one.
+
 ### `from_source(source_id)` <a id="method-i-from_source"></a> <a id="from_source-instance_method"></a>
 Not documented.
 
@@ -35,6 +40,11 @@ Nodes extracted from any of the given source nodes (derived_from links)
 
 ### `in_timeframe(start_time, end_time)` <a id="method-i-in_timeframe"></a> <a id="in_timeframe-instance_method"></a>
 Nodes whose event span [occurred_at, occurred_until] overlaps the range
+
+### `mentioning(entities)` <a id="method-i-mentioning"></a> <a id="mentioning-instance_method"></a>
+Nodes mentioning any of the given entities, under any name: each entity's
+whole family (itself and everything merged into it) counts
+- **`@param`** `entities` [Entity, Integer, Array<Entity, Integer>] entities or their ids
 
 ### `missing_ids(ids)` <a id="method-i-missing_ids"></a> <a id="missing_ids-instance_method"></a>
 The given ids with no node in this dataset
@@ -48,6 +58,9 @@ Find nearest neighbors by vector similarity
 
 ### `non_propositions()` <a id="method-i-non_propositions"></a> <a id="non_propositions-instance_method"></a>
 Not documented.
+
+### `not_extracted_propositions()` <a id="method-i-not_extracted_propositions"></a> <a id="not_extracted_propositions-instance_method"></a>
+Every node but those the propositions job stored
 
 ### `proposition_source_ids()` <a id="method-i-proposition_source_ids"></a> <a id="proposition_source_ids-instance_method"></a>
 Ids of the nodes the propositions in this dataset were extracted from

@@ -2,7 +2,7 @@
 
 |  |  |
 | --- | --- |
-| **Defined in** | lib/htm/admin.rb, lib/htm/admin/tag_graph.rb, lib/htm/admin/yard_docs.rb, lib/htm/admin/tag_commands.rb, lib/htm/admin/file_commands.rb, lib/htm/admin/enrich_commands.rb, lib/htm/admin/memory_commands.rb, lib/htm/admin/database_commands.rb, lib/htm/admin/memory_commands/edit.rb, lib/htm/admin/memory_commands/text.rb, lib/htm/admin/memory_commands/search.rb, lib/htm/admin/memory_commands/tag_search.rb, lib/htm/admin/memory_commands/working_memory.rb |
+| **Defined in** | lib/htm/admin.rb, lib/htm/admin/tag_graph.rb, lib/htm/admin/yard_docs.rb, lib/htm/admin/entity_graph.rb, lib/htm/admin/tag_commands.rb, lib/htm/admin/file_commands.rb, lib/htm/admin/enrich_commands.rb, lib/htm/admin/entity_commands.rb, lib/htm/admin/memory_commands.rb, lib/htm/admin/database_commands.rb, lib/htm/admin/memory_commands/edit.rb, lib/htm/admin/memory_commands/text.rb, lib/htm/admin/memory_commands/search.rb, lib/htm/admin/memory_commands/entities.rb, lib/htm/admin/memory_commands/tag_search.rb, lib/htm/admin/memory_commands/entity_lines.rb, lib/htm/admin/memory_commands/working_memory.rb |
 
 Operational commands behind the htm command line (lib/htm/cli/*.rb).
 
@@ -71,14 +71,22 @@ Generate and store `node`'s embedding
 - **`@param`** `node` [HTM::Models::Node]
 - **`@return`** [HTM::Models::Node]
 
+### `embed_reporting!(node, warn)` <a id="method-c-embed_reporting-21"></a> <a id="embed_reporting!-class_method"></a>
+Embed `node`, reporting a failure through `warn` instead of raising
+- **`@param`** `node` [HTM::Models::Node]
+- **`@param`** `warn` [#call] Receives a warning message
+
 ### `extract_propositions!(node, robot, warn: ->(_message) {})` <a id="method-c-extract_propositions-21"></a> <a id="extract_propositions!-class_method"></a>
 Extract `node`'s propositions and store each as a proposition node linked to
-`robot`, with its own embedding. An embedding failure is reported through
-`warn` and does not stop the rest.
+`robot`, with its own embedding; text already stored is skipped as the
+background job skips it (GeneratePropositionsJob.store_proposition). The
+propositions then inherit the entities `node` mentions, as they do after the
+job. An embedding failure is reported through `warn` and does not stop the
+rest.
 - **`@param`** `node` [HTM::Models::Node] The source node
 - **`@param`** `robot` [HTM::Models::Robot] Robot the proposition nodes are linked to
 - **`@param`** `warn` [#call] Receives a warning message
-- **`@return`** [Integer] Proposition nodes created
+- **`@return`** [Integer] Proposition nodes created or revived
 
 ### `percentage(part, whole)` <a id="method-c-percentage"></a> <a id="percentage-class_method"></a>
 - **`@return`** [Float, Integer] +part+ as a percentage of +whole+ (one decimal), 0 when +whole+ is zero

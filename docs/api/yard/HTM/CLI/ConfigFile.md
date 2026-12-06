@@ -25,12 +25,6 @@ Not documented.
 ### `assign_values(target, values)` <a id="method-c-assign_values"></a> <a id="assign_values-class_method"></a>
 Call target.key = value for each non-nil value
 
-### `deep_merge(base, override)` <a id="method-c-deep_merge"></a> <a id="deep_merge-class_method"></a>
-Not documented.
-
-### `for_env(data, env)` <a id="method-c-for_env"></a> <a id="for_env-class_method"></a>
-The defaults section merged with the environment's overrides
-
 ### `load(path)` <a id="method-c-load"></a> <a id="load-class_method"></a>
 Apply the file at `path` once; later calls with the same path do nothing
 - **`@param`** `path` [String]

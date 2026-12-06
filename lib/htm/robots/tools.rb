@@ -122,6 +122,53 @@ class HTM
           end
         end
       end
+
+      # The entity curator's tool: makes one entity stand for another
+      class MergeEntities < Base
+        description 'Merge two records of the same real-world entity. FROM_ID is folded into INTO_ID: its name, ' \
+                    'aliases and memories from now on belong to INTO_ID. The merge can be undone.'
+        parameter :from_id, type: 'integer', description: 'Id of the entity record to merge away'
+        parameter :into_id, type: 'integer', description: 'Id of the entity record that stays'
+
+        def execute(from_id:, into_id:)
+          decide(:merge_entities) do
+            team.within_case!([from_id, into_id])
+            Actions.merge_entities(from_id:, into_id:)
+          end
+        end
+      end
+
+      # The entity curator's tool: records another spelling of one entity
+      class AliasEntity < Base
+        description 'Record another spelling (an abbreviation, a nickname, a name with a title) of ONE entity. ' \
+                    'Use it only when the two records are different entities and the memories show that spelling ' \
+                    'belongs to one of them.'
+        parameter :entity_id, type: 'integer', description: 'Id of the entity the spelling belongs to'
+        parameter :alias_text, type: 'string', description: 'The other spelling'
+
+        def execute(entity_id:, alias_text:)
+          decide(:alias_entity) do
+            team.within_case!([entity_id])
+            Actions.alias_entity(entity_id:, alias_text:)
+          end
+        end
+      end
+
+      # The entity curator's tool: two records are different things
+      class KeepEntitiesSeparate < Base
+        description 'Decide that two entity records are different real-world things that only have similar names. ' \
+                    'Nothing is merged and the pair is not examined again.'
+        parameter :entity_ids, type: 'string', description: 'Comma-separated ids of the two entity records'
+        parameter :reason, type: 'string', description: 'How they differ'
+
+        def execute(entity_ids:, reason:)
+          decide(:keep_entities_separate) do
+            ids = Tools.ids(entity_ids)
+            team.within_case!(ids)
+            Actions.keep_entities_separate(entity_ids: ids, team: team.slug).merge(reason:)
+          end
+        end
+      end
     end
   end
 end

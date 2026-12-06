@@ -12,6 +12,7 @@ Core memory storage for conversation messages and context
 
 **Referenced by:**
 
+- [node_entities](node_entities.md) via `node_id`
 - [node_links](node_links.md) via `from_node_id`
 - [node_links](node_links.md) via `to_node_id`
 - [node_relationships](node_relationships.md) via `source_id`
@@ -82,6 +83,7 @@ Solid edges are database foreign keys; dashed edges are polymorphic associations
 
 | Table                                       | Column       | On Delete | Name                         |
 | ------------------------------------------- | ------------ | --------- | ---------------------------- |
+| [node_entities](node_entities.md)           | node_id      | cascade   | fk_node_entities_node        |
 | [node_links](node_links.md)                 | from_node_id | cascade   | fk_node_links_from           |
 | [node_links](node_links.md)                 | to_node_id   | cascade   | fk_node_links_to             |
 | [node_relationships](node_relationships.md) | source_id    | cascade   | fk_node_relationships_source |

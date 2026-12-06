@@ -181,9 +181,34 @@ class SearchLayerUnitsTest < Minitest::Test
 
   # HybridSearch::RrfSql
 
-  def rrf_query(embedding_literal: nil, tag_literals: nil)
+  def rrf_query(embedding_literal: nil, tag_literals: nil, entity_values: nil)
     RrfSql::Query.new(query_literal: "'q'", embedding_literal:, tag_literals:,
-                      additional_sql: '', additional_sql_n: '', candidate_limit: 30, limit: 10)
+                      entity_values:, additional_sql: '', additional_sql_n: 'AND n.x = 1', candidate_limit: 30, limit: 10)
+  end
+
+  def test_named_entities_add_a_source_ranked_by_matches_with_ties_sharing_a_rank
+    query = rrf_query(entity_values: '(7, 7), (9, 7)')
+    source = RrfSql::SOURCES.fetch(:entities)
+
+    assert_equal %w[fr er], query.sources.map(&:name)
+    assert_includes source.ranked_cte, "SELECT id, entity_matches, DENSE_RANK() OVER (ORDER BY entity_matches DESC) as rank"
+    assert_includes query.entity_candidates_cte, "JOIN (VALUES (7, 7), (9, 7)) AS named(member_id, entity_id)"
+    assert_includes query.entity_candidates_cte, "AND n.x = 1"
+    assert_includes query.to_sql, "COALESCE(1.0/(60 + fr.rank), 0) + COALESCE(1.0/(60 + er.rank), 0) as rrf_score"
+  end
+
+  def test_without_named_entities_the_query_has_no_entity_search
+    assert_nil rrf_query.entity_candidates_cte
+    assert_includes rrf_query.to_sql, 'ORDER BY rrf.rrf_score DESC, rrf.id DESC'
+    refute_includes rrf_query(embedding_literal: "'e'", tag_literals: "'t'").to_sql, 'entity'
+  end
+
+  def test_entity_signal_pairs_each_family_member_with_its_entity
+    entity = Struct.new(:id, :family_ids)
+    signal = HTM::LongTermMemory::HybridSearch::EntitySignal
+
+    assert_equal '(7, 7), (9, 7), (4, 4)', signal.values([entity.new(7, [7, 9]), entity.new(4, [4])])
+    assert_nil signal.values([])
   end
 
   def test_sources_follow_the_available_components
@@ -227,6 +252,15 @@ class SearchLayerUnitsTest < Minitest::Test
     assert_in_delta 0.0, row['similarity']
     assert_nil row['vector_rank']
     assert row.key?('vector_rank')
+    assert_equal [nil, 0], row.values_at('entity_rank', 'entity_matches')
+    assert_equal %w[fulltext entities], RrfRows.normalize({ id: 1, fulltext_rank: 2, entity_rank: 1, entity_matches: 2 }, {})['sources']
+  end
+
+  def test_rrf_row_numbers_are_floats_and_an_integer
+    numbers = RrfRows.numbers('similarity' => '0.25', 'rrf_score' => 1, 'entity_matches' => '2')
+
+    assert_equal({ 'similarity' => 0.25, 'text_rank' => 0.0, 'entity_matches' => 2, 'rrf_score' => 1.0 }, numbers)
+    assert_instance_of Float, numbers['rrf_score']
   end
 
   def test_parse_pg_array_literal

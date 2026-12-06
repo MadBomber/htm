@@ -8,7 +8,7 @@ HTM provides three search strategies for retrieving memories: vector search, ful
 |----------|--------|----------|----------|
 | **Vector** | Semantic similarity via embeddings | Understanding meaning | Conceptual queries, related topics |
 | **Full-text** | PostgreSQL text search + pg_trgm fuzzy matching | Exact keyword matching | Specific terms, proper nouns |
-| **Hybrid** | Vector + fulltext + tag rankings fused by RRF | Best overall accuracy | General purpose queries |
+| **Hybrid** | Vector + fulltext + tag + entity rankings fused by RRF | Best overall accuracy | General purpose queries |
 
 <svg viewBox="0 0 900 650" xmlns="http://www.w3.org/2000/svg" style="background: transparent;">
   <!-- Title -->
@@ -501,20 +501,23 @@ User Query: "PostgreSQL performance tuning"
   - Extract hierarchical tags from it (tag LLM), e.g. "database:postgresql",
     and look up the stored tags that match them
       ↓
-  Step 2: Three independent searches over all memories (one SQL query)
+  Step 2: Up to four independent searches over all memories (one SQL query)
   - Full-text: tsvector + pg_trgm matches, ranked by text_rank
   - Tags: nodes carrying a matching tag, ranked by how many match
   - Vector: nearest neighbours of the query embedding, ranked by similarity
+  - Entities: nodes mentioning an entity the query names, ranked by how many
   Each keeps its top candidate_limit × 3 rows
       ↓
   Step 3: Reciprocal Rank Fusion
   - rrf_score = Σ 1 / (60 + rank) over the searches that found the node
-  - A node found by two or three searches outranks one found by a single search
+  - A node found by several searches outranks one found by a single search
       ↓
-  Final Results (ordered by rrf_score)
+  Final Results (ordered by rrf_score; equal scores newest first)
 ```
 
 Without a usable query embedding the vector search is skipped, and without query tags the tag search is skipped; full-text always runs.
+
+The entity search takes part only when the query text names a known [entity](entities.md) by its name or an alias ("What did Alice Chen do at Globex"). The names are matched against the entity tables with no LLM call. Nodes that mention the same number of the named entities share a rank. Raw rows carry `entity_rank` and `entity_matches`, and `sources` lists `entities` for a node this search found. See [Named Entities](entities.md#hybrid-ranking).
 
 ### Basic Usage
 

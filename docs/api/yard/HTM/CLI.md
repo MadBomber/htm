@@ -4,7 +4,7 @@
 | --- | --- |
 | **Inherits** | Thor |
 | **Includes** | [HTM::CLI::Group](CLI/Group.md), [HTM::CLI::MemoryCommand](CLI/MemoryCommand.md) |
-| **Defined in** | lib/htm/cli.rb, lib/htm/cli/db.rb, lib/htm/cli/tags.rb, lib/htm/cli/files.rb, lib/htm/cli/group.rb, lib/htm/cli/enrich.rb, lib/htm/cli/memory.rb, lib/htm/cli/robots.rb, lib/htm/cli/support.rb, lib/htm/cli/config_file.rb, lib/htm/cli/environment.rb, lib/htm/cli/memory_command.rb, lib/htm/cli/working_memory.rb, lib/htm/cli/error_suggestion.rb |
+| **Defined in** | lib/htm/cli.rb, lib/htm/cli/db.rb, lib/htm/cli/tags.rb, lib/htm/cli/files.rb, lib/htm/cli/group.rb, lib/htm/cli/enrich.rb, lib/htm/cli/memory.rb, lib/htm/cli/robots.rb, lib/htm/cli/support.rb, lib/htm/cli/entities.rb, lib/htm/cli/config_file.rb, lib/htm/cli/environment.rb, lib/htm/cli/memory_command.rb, lib/htm/cli/working_memory.rb, lib/htm/cli/error_suggestion.rb |
 
 The memory commands at the root of the CLI (htm recall, htm remember, ...):
 search, store, inspect and forget memories as a robot
@@ -42,7 +42,9 @@ Not documented.
 
 ### `invoke_command()` <a id="method-i-invoke_command"></a> <a id="invoke_command-instance_method"></a>
 Load --config before the command runs. Thor runs the root command (db, tags,
-...) and then the subcommand; ConfigFile.load loads a path once.
+...) and then the subcommand; ConfigFile.load loads a path once. A setting
+HTM's configuration rejects (HTM_JOB__BACKEND=bogus) ends the command with its
+message and exit status 1 instead of a backtrace.
 
 ### `mcp()` <a id="method-i-mcp"></a> <a id="mcp-instance_method"></a>
 Not documented.

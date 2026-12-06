@@ -41,7 +41,7 @@ HTM is a Ruby gem that provides durable, shared memory for LLM-powered applicati
 
 ### MCP Server — Connect Any AI Tool
 
-HTM includes a Model Context Protocol server with 52 tools covering memory, tags, files, robot teams and robot groups. Connect Claude Desktop, Claude Code, AIA, or any MCP-compatible client:
+HTM includes a Model Context Protocol server with 64 tools covering memory, tags, entities, files, robot teams and robot groups. Connect Claude Desktop, Claude Code, AIA, or any MCP-compatible client:
 
 ```json
 {
@@ -149,7 +149,7 @@ For MCP integration, database setup, and configuration options, see the [full do
 
 | Feature | Description |
 |---------|-------------|
-| **MCP Server** | 52 tools for AI assistant integration |
+| **MCP Server** | 64 tools for AI assistant integration |
 | **Hive Mind** | Shared memory across all robots |
 | **Vector Search** | Semantic retrieval with pgvector |
 | **Hybrid Search** | Combines vector + full-text matching |
@@ -157,8 +157,9 @@ For MCP integration, database setup, and configuration options, see the [full do
 | **Temporal Queries** | "last week", "yesterday", date ranges, filtered by when events happened (or were recorded), plus `as_of` validity |
 | **Memory Timelines** | `remember(supersedes:)` retires outdated facts; `timeline` and `recall(include_history:)` show how a memory changed |
 | **Epistemic Status** | Each memory is asserted, extracted, inferred or a hypothesis, with evidence and confidence; `confirm` and `first_mention` |
+| **Named Entities** | Optional LLM extraction of the people, organizations, places, products and events a memory names, resolved to one record each; recall, timelines and reports by entity |
 | **Auto-Tagging** | LLM extracts hierarchical tags automatically |
-| **Auto-Relationships** | Tag co-occurrence edges computed after tagging |
+| **Auto-Relationships** | Tag and entity co-occurrence edges computed after tagging and entity extraction |
 | **Robot Groups** | High-availability with failover |
 | **Rails Integration** | Auto-configures via Railtie, uses ActiveJob |
 | **Telemetry** | Optional OpenTelemetry metrics |

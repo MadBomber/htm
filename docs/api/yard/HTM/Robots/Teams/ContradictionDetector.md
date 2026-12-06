@@ -10,7 +10,9 @@ Retires memories that newer memories contradict.
 Contradictions are about the same subject but not the same statement, so the
 candidates are each unreviewed node's neighbors in the band between
 consolidator.max_distance (closer is a duplicate) and
-contradiction_detector.max_distance, that share at least one tag.
+contradiction_detector.max_distance, that share at least one tag. When both
+memories mention entities they must also share one (EntityAgreement): memories
+about different people or things do not contradict each other.
 
 ## Constants
 ### `NEIGHBORS` <a id="constant-NEIGHBORS"></a> <a id="NEIGHBORS-constant"></a>

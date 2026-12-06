@@ -7,8 +7,12 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Literata:opsz,wght@7..72,400;7..72,600&family=Inter:wght@400;500;600&display=swap">
 <!--
-  Written by `htm tags graph` (HTM::Admin::TagGraph). The graph data and
-  d3 are embedded below, so the file opens straight from disk.
+  Written by `htm tags graph` (HTM::Admin::TagGraph) and `htm entities graph`
+  (HTM::Admin::EntityGraph). The graph data and d3 are embedded below, so the
+  file opens straight from disk. A node may carry h (heading), k (kind line),
+  tl (label of its t list) and r (radius); meta may carry theme, note, lede,
+  figs, slider and labels (group, others, find, links) in place of the tag
+  graph's look and wording.
 -->
 <style>
 /* VOICE work: a research figure for one person exploring their own memory store
@@ -21,6 +25,7 @@
 --c0:light-dark(#0b4f8a,#6fb1f0);--c1:light-dark(#c1121f,#ff6b74);--c2:light-dark(#6a3d9a,#b99be0);--c3:light-dark(#a8690c,#f0b44c);--c4:light-dark(#0f766e,#4fd1c5);--c5:light-dark(#be185d,#f472b6);--c6:light-dark(#4d7c0f,#a3d65c);--c7:light-dark(#7c4a2d,#d6a07a);--other:light-dark(#8a8f98,#7d8494)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
 html,body{margin:0}
 body{background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
 .band{padding:clamp(20px,3vw,40px) max(4vw,16px)}
@@ -76,16 +81,16 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--acc);outline-of
 <header class="band head">
   <div>
     <h1>{{TITLE}}</h1>
-    <p class="lede" id="lede">Memory nodes linked by shared tags. Loading data…</p>
+    <p class="lede" id="lede">Loading data…</p>
   </div>
   <div class="figs" id="figs"></div>
 </header>
 <section class="band main">
   <div>
     <div class="ctl">
-      <label for="w">Min link weight <input type="range" id="w" min="0.1" max="1" step="0.05" value="0.35"><b id="wv">0.35</b></label>
-      <span class="seg" role="group" aria-label="Colour nodes by"><button type="button" id="byB" aria-pressed="true">Tag branch</button><button type="button" id="byA" aria-pressed="false">Source</button></span>
-      <label for="props"><input type="checkbox" id="props" checked> Propositions</label>
+      <label for="w" id="wl">Min link weight <input type="range" id="w" min="0.1" max="1" step="0.05" value="0.35"><b id="wv">0.35</b></label>
+      <span class="seg" id="by" role="group" aria-label="Colour nodes by"><button type="button" id="byB" aria-pressed="true">Tag branch</button><button type="button" id="byA" aria-pressed="false">Source</button></span>
+      <label for="props" id="pl"><input type="checkbox" id="props" checked> Propositions</label>
       <label class="grow" for="q"><input type="search" id="q" placeholder="Find text or tag" autocomplete="off"></label>
     </div>
     <div class="fig" id="fig"><canvas id="cv" aria-label="Network of memory nodes"></canvas><div class="tip" id="tip"></div><div class="status" id="status">Loading graph…</div></div>
@@ -93,7 +98,7 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--acc);outline-of
   </div>
   <aside class="panel" id="panel" aria-live="polite"></aside>
 </section>
-<footer class="band foot">Snapshot of <code>{{DATABASE}}</code> taken {{GENERATED}}. Link weight is the Jaccard overlap of two nodes' tags, as computed by <code>GenerateRelationshipsJob</code>; links under 0.1 are never stored. Drag to pan, scroll or pinch to zoom, click a node for its details. Regenerate with <code>htm tags graph</code>.</footer>
+<footer class="band foot">Snapshot of <code>{{DATABASE}}</code> taken {{GENERATED}}. <span id="note">Link weight is the Jaccard overlap of two nodes' tags, as computed by <code>GenerateRelationshipsJob</code>; links under 0.1 are never stored. Drag to pan, scroll or pinch to zoom, click a node for its details. Regenerate with <code>htm tags graph</code>.</span></footer>
 <script type="application/json" id="graph-data">{{DATA}}</script>
 {{D3}}
 <script>
@@ -103,7 +108,7 @@ const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const cv = $('cv'), ctx = cv.getContext('2d'), fig = $('fig'), tip = $('tip');
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
-let data, nodes, byId, adj, srcById, colorBy = 'b', isolate = null, sel = null, pinned = false, fitted = false, hover = null, query = '';
+let data, nodes, byId, byKey, adj, srcById, L, colorBy = 'b', isolate = null, sel = null, pinned = false, fitted = false, hover = null, query = '';
 let transform = d3.zoomIdentity, W = 0, H = 0, sim, links = [], pal = {};
 
 function readPalette() {
@@ -123,14 +128,22 @@ function colorOf(n) {
 }
 const short = (s, n = 110) => s.length > n ? s.slice(0, n - 2) + '…' : s;
 const plural = (n, word) => `${n.toLocaleString()} ${word}${n === 1 ? '' : 's'}`;
+const LABELS = { group: 'Tag branch', others: 'other branches', find: 'Find text or tag', links: 'Strongest links' };
+const rad = n => n.r ?? (n.p ? 4 : 7.5);
+const nameOf = n => n.h ?? short(n.c);
 
 function figures() {
-  const props = nodes.filter(n => n.p).length, top = data.branches[0];
+  if (data.meta.lede) $('lede').textContent = data.meta.lede; else tagLede();
+  const props = nodes.filter(n => n.p).length;
+  const figs = data.meta.figs ?? [[nodes.length, 'nodes'], [props, 'propositions'], [data.edges.length, 'tag links'], [data.sources.length, 'sources']];
+  $('figs').innerHTML = figs.map(([v, l]) => `<div><strong>${esc(v.toLocaleString())}</strong><span>${esc(l)}</span></div>`).join('');
+}
+
+function tagLede() {
+  const top = data.branches[0];
   const scope = data.meta.prefix ? ` tagged under <b>${esc(data.meta.prefix)}</b>` : '';
   const lead = top ? ` <b>${esc(top)}</b> is the main branch of ${nodes.filter(n => n.b === top).length} of them; raise the weight to see tighter clusters.` : '';
   $('lede').innerHTML = `${plural(nodes.length, 'memory node')}${scope} from ${plural(data.sources.length, 'source')}, joined by ${plural(data.edges.length, 'shared-tag link')}.${lead}`;
-  $('figs').innerHTML = [[nodes.length, 'nodes'], [props, 'propositions'], [data.edges.length, 'tag links'], [data.sources.length, 'sources']]
-    .map(([v, l]) => `<div><strong>${esc(v.toLocaleString())}</strong><span>${esc(l)}</span></div>`).join('');
 }
 
 function legend() {
@@ -138,7 +151,7 @@ function legend() {
     ? data.branches.slice(0, BRANCH_COLORS).map(b => ({ k: b, label: b }))
     : data.sources.slice(0, COLORS).map(s => ({ k: s.id, label: short(s.title, 46) }));
   const rest = nodes.filter(n => !groups.some(g => g.k === groupOf(n)));
-  if (rest.length) groups.push({ k: '__rest', label: colorBy === 'b' ? 'other branches' : 'other sources' });
+  if (rest.length) groups.push({ k: '__rest', label: colorBy === 'b' ? L.others : 'other sources' });
   $('legend').innerHTML = groups.map((g, i) => {
     const count = g.k === '__rest' ? rest.length : nodes.filter(n => groupOf(n) === g.k).length;
     const color = g.k === '__rest' ? pal.other : pal.c[i];
@@ -163,7 +176,7 @@ function rebuild(alpha = 0.6) {
   $('status').textContent = `Showing ${vis.size.toLocaleString()} nodes and ${links.length.toLocaleString()} of ${data.edges.length.toLocaleString()} links`;
 }
 
-function matches(n) { if (!query) return true; const q = query.toLowerCase(); return n.c.toLowerCase().includes(q) || n.t.some(t => t.includes(q)); }
+function matches(n) { if (!query) return true; const q = query.toLowerCase(); return `${n.h ?? ''} ${n.c}`.toLowerCase().includes(q) || n.t.some(t => t.toLowerCase().includes(q)); }
 
 function draw() {
   ctx.save(); ctx.clearRect(0, 0, W, H);
@@ -179,7 +192,7 @@ function draw() {
   for (const n of sim.nodes()) {
     const dim = (lit && !lit.has(n.id)) || !inGroup(n) || !matches(n);
     ctx.globalAlpha = dim ? 0.13 : 1;
-    const r = n.p ? 4 : 7.5;
+    const r = rad(n);
     ctx.beginPath(); ctx.arc(n.x, n.y, r, 0, 2 * Math.PI);
     ctx.fillStyle = colorOf(n); ctx.fill();
     if (!n.p) { ctx.lineWidth = 2 / transform.k; ctx.strokeStyle = pal.bg; ctx.stroke(); ctx.lineWidth = 1 / transform.k; }
@@ -198,13 +211,13 @@ function panel(n) {
   const other = pre ? n.t.filter(t => t !== pre && !t.startsWith(pre + ':')) : [];
   const where = src ? (src.url ? `<a href="${esc(src.url)}" target="_blank" rel="noopener">${esc(src.title)}</a>` : esc(src.title)) : '';
   $('panel').innerHTML = `
-    <h2>Node ${esc(n.id)}</h2>
-    <p class="kind">${n.p ? 'Proposition' : 'Memory'} · ${esc(n.b)} · ${esc(plural(nb.length, 'link'))}</p>
+    <h2>${esc(n.h ?? 'Node ' + n.id)}</h2>
+    <p class="kind">${esc(n.k ?? `${n.p ? 'Proposition' : 'Memory'} · ${n.b}`)} · ${esc(plural(nb.length, 'link'))}</p>
     <p class="content">${esc(n.c)}</p>
-    <h3>${pre ? `Tags under ${esc(pre)}` : 'Tags'}</h3><div class="tags">${tagList(under) || '<span>none</span>'}</div>
+    <h3>${esc(n.tl ?? (pre ? `Tags under ${pre}` : 'Tags'))}</h3><div class="tags">${tagList(under) || '<span>none</span>'}</div>
     ${other.length ? `<h3>Other tags</h3><div class="tags">${tagList(other)}</div>` : ''}
-    <h3>Strongest links</h3>
-    <ul class="nbrs">${nb.slice(0, 40).map(x => `<li><button type="button" data-id="${esc(x.id)}"><i style="background:${colorOf(byId.get(x.id))}"></i><span>${esc(short(byId.get(x.id).c))}</span><b>${x.w.toFixed(2)}</b></button></li>`).join('') || '<li>none</li>'}</ul>
+    <h3>${esc(L.links)}</h3>
+    <ul class="nbrs">${nb.slice(0, 40).map(x => `<li><button type="button" data-id="${esc(x.id)}"><i style="background:${colorOf(byId.get(x.id))}"></i><span>${esc(nameOf(byId.get(x.id)))}</span><b>${x.w.toFixed(2)}</b></button></li>`).join('') || '<li>none</li>'}</ul>
     ${src ? `<p class="src">From ${where}${src.detail ? ', ' + esc(src.detail) : ''}</p>` : ''}`;
 }
 
@@ -227,7 +240,7 @@ function select(n, center, pin = true) {
 function nodeAt(ev) {
   const [mx, my] = d3.pointer(ev, cv); const [x, y] = transform.invert([mx, my]);
   const n = sim.find(x, y, 12 / transform.k);
-  return n && ((n.x - x) ** 2 + (n.y - y) ** 2) <= ((n.p ? 4 : 7.5) + 6 / transform.k) ** 2 ? n : null;
+  return n && ((n.x - x) ** 2 + (n.y - y) ** 2) <= (rad(n) + 6 / transform.k) ** 2 ? n : null;
 }
 
 const zoom = d3.zoom().scaleExtent([0.1, 8]).on('zoom', ev => { transform = ev.transform; draw(); });
@@ -239,7 +252,8 @@ function size() {
 }
 
 function start(d) {
-  data = d; nodes = d.nodes; byId = new Map(nodes.map(n => [n.id, n]));
+  data = d; nodes = d.nodes; byId = new Map(nodes.map(n => [n.id, n])); byKey = new Map(nodes.map(n => [String(n.id), n]));
+  L = { ...LABELS, ...d.meta.labels }; controls();
   srcById = new Map(d.sources.map(s => [s.id, s]));
   adj = new Map(nodes.map(n => [n.id, []]));
   for (const [s, t, w] of d.edges) { adj.get(s)?.push({ id: t, w }); adj.get(t)?.push({ id: s, w }); }
@@ -247,7 +261,7 @@ function start(d) {
   if (!nodes.length) { $('status').textContent = 'No nodes to show'; return; }
   sim = d3.forceSimulation().force('charge', d3.forceManyBody().strength(-38).distanceMax(400))
     .force('link', d3.forceLink().strength(l => 0.08 + l.w * 0.5).distance(l => 70 - l.w * 40))
-    .force('collide', d3.forceCollide(n => (n.p ? 5 : 9))).force('x', d3.forceX().strength(0.04)).force('y', d3.forceY().strength(0.04))
+    .force('collide', d3.forceCollide(n => rad(n) + 1.5)).force('x', d3.forceX().strength(0.04)).force('y', d3.forceY().strength(0.04))
     .on('tick', draw).on('end', () => { if (!fitted) { fitted = true; fit(); } });
   size(); transform = d3.zoomIdentity.translate(W / 2, H / 2).scale(0.8);
   d3.select(cv).call(zoom).call(zoom.transform, transform);
@@ -257,19 +271,29 @@ function start(d) {
   if (reduce) { fitted = true; fit(); }
 }
 
+function controls() {
+  if (data.meta.theme) document.documentElement.dataset.theme = data.meta.theme;
+  if (data.meta.note) $('note').textContent = data.meta.note;
+  const slider = data.meta.slider;
+  if (slider === false) { $('w').value = $('w').min = 0; $('wl').hidden = true; }
+  else if (slider) { $('w').min = slider.min; $('w').value = slider.value; }
+  $('byB').textContent = L.group; $('q').placeholder = L.find;
+  $('by').hidden = !data.sources.length; $('pl').hidden = !nodes.some(n => n.p);
+}
+
 function refresh() { if (!data) return; readPalette(); legend(); if (sel) panel(sel); if (sim) draw(); }
 
 cv.addEventListener('pointermove', ev => {
   if (!sim) return;
   const n = nodeAt(ev); cv.classList.toggle('hover', !!n);
   if (n !== hover) { hover = n; draw(); }
-  if (n) { const [mx, my] = d3.pointer(ev, fig); tip.style.display = 'block'; tip.textContent = short(n.c);
+  if (n) { const [mx, my] = d3.pointer(ev, fig); tip.style.display = 'block'; tip.textContent = nameOf(n);
     tip.style.left = Math.min(mx + 14, W - 310) + 'px'; tip.style.top = Math.min(my + 14, H - 90) + 'px'; }
   else tip.style.display = 'none';
 });
 cv.addEventListener('pointerleave', () => { tip.style.display = 'none'; hover = null; if (sim) draw(); });
 cv.addEventListener('click', ev => { if (!sim) return; const n = nodeAt(ev); if (n) select(n, false); else if (pinned) { pinned = false; draw(); } });
-$('panel').addEventListener('click', ev => { const b = ev.target.closest('button[data-id]'); if (b) select(byId.get(+b.dataset.id), true); });
+$('panel').addEventListener('click', ev => { const b = ev.target.closest('button[data-id]'); if (b) select(byKey.get(b.dataset.id), true); });
 $('legend').addEventListener('click', ev => { const b = ev.target.closest('button[data-k]'); if (!b) return; isolate = isolate === b.dataset.k ? null : b.dataset.k; legend(); if (sim) draw(); });
 $('w').addEventListener('input', () => sim && rebuild(0.4));
 $('props').addEventListener('change', () => sim && rebuild(0.5));

@@ -79,7 +79,7 @@ class HTM
     # The timeline of the history +seed_ids+ belong to
     #
     # @param seed_ids [Array<Integer>] nodes in the history
-    # @param options [Hash] max_depth: links to follow at most (see #walk)
+    # @param options [Hash] max_depth: links to follow at most, direction: (see #walk)
     # @return [Array<Hash>] state and transition entries in time order
     #
     def entries(seed_ids, **)
@@ -107,11 +107,20 @@ class HTM
       Array(seed_ids).map(&:to_i).uniq.filter_map do |seed|
         next if covered.include?(seed)
 
-        entries  = entries([seed], **)
-        node_ids = entries.select { it[:type] == 'state' }.map { it[:node_id] }
-        covered.concat(node_ids)
-        { node_ids:, entries: }
+        history([seed], **).tap { covered.concat(it[:node_ids]) }
       end
+    end
+
+    # One timeline for all of +seed_ids+, whatever histories they belong to:
+    # how HTM#timeline(entity:) tells an entity's story from its nodes
+    #
+    # @param seed_ids [Array<Integer>]
+    # @param options [Hash] max_depth: and direction: (see #walk)
+    # @return [Hash] { node_ids: [Integer], entries: [Hash] } with the entries in time order
+    #
+    def history(seed_ids, **)
+      entries = entries(seed_ids, **)
+      { node_ids: entries.select { it[:type] == 'state' }.map { it[:node_id] }, entries: }
     end
 
     # Recall rows with the states each one replaced inserted after it.

@@ -78,6 +78,7 @@ Every examples task uses the `htm_examples` database.
 | `examples reset` | Drop its tables and set the schema up again |
 | `examples` / `examples basic` | Run `examples/01_basic_usage.rb` |
 | `examples timeframe_demo` | Run `examples/05_timeframe_demo.rb` |
+| `examples entities_demo` | Run `examples/13_entities_demo.rb` |
 | `examples all` | Run every standalone example |
 | `examples status` | Connection and table counts of `htm_examples` |
 

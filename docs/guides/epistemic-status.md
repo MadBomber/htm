@@ -84,6 +84,8 @@ htm.first_mention("Alice moved to Berlin")
 
 The first mention is `established` only when there is direct evidence and nothing indirect points earlier. Otherwise `earlier_indirect` lists the matches that make it uncertain. It takes `strategy:` (default `:fulltext`), `limit:` (default 50) and `timeframe:`.
 
+The answer also has `entity:`. When the whole topic is the name or an alias of exactly one known [entity](entities.md#timelines-and-first-mentions), no search is run: the matches are the earliest memories that mention the entity under any of its names, and `entity` is `{ id:, name:, type: }`. For any other topic it is `nil`.
+
 ## Robot teams
 
 - **Contradiction detector**: it sees each memory's status and prefers asserted over inferred. Its `supersede_node` tool refuses to let an inferred or hypothesis memory retire a stated or extracted one. When neither side should win, it calls `record_conflict`, which links the two memories `contradicts` and leaves both active. Recall then lists each in the other's `conflicts`.
@@ -111,14 +113,14 @@ First mention NOT established.
   earliest known:   2026-02-02 00:00
 ```
 
-Recall results show the status after the date, with `from:` and `conflicts with:` lines when there are any. Every command takes `--json`.
+Recall results show the status after the date, with `from:` and `conflicts with:` lines when there are any. Every command takes `--json`. When the query is an entity's name, `htm first_mention --json` has `entity`.
 
 ## MCP
 
 - `remember` takes `status`, `confidence` and `evidence`, and returns them.
 - `recall` takes `status` (a list) and `min_confidence`. Each result has `epistemic_status`, `confidence`, `evidence` and `conflicts`.
 - `confirm` takes `node_id`, `evidence`, `reason` and `confidence`.
-- `first_mention` takes `query`, `strategy`, `limit` and `timeframe`.
+- `first_mention` takes `query`, `strategy`, `limit` and `timeframe`. Its answer has `entity`, which is null unless the query is the name of one known entity.
 - `get_node` returns `epistemic_status`, `confidence`, `evidence` and `conflicts`. Its links include `process` and `prior_status`.
 
 See the [MCP Server guide](mcp-server.md#confirm).

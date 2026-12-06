@@ -220,8 +220,9 @@ class HTM
     # Extract +node+'s propositions and store each as a proposition node
     # linked to +robot+, with its own embedding; text already stored is
     # skipped as the background job skips it
-    # (GeneratePropositionsJob.store_proposition). An embedding failure is
-    # reported through +warn+ and does not stop the rest.
+    # (GeneratePropositionsJob.store_proposition). The propositions then
+    # inherit the entities +node+ mentions, as they do after the job. An
+    # embedding failure is reported through +warn+ and does not stop the rest.
     #
     # @param node [HTM::Models::Node] The source node
     # @param robot [HTM::Models::Robot] Robot the proposition nodes are linked to
@@ -231,9 +232,11 @@ class HTM
     def extract_propositions!(node, robot, warn: ->(_message) {})
       job = HTM::Jobs::GeneratePropositionsJob
       embed = ->(proposition) { embed_reporting!(proposition, warn) }
-      HTM::PropositionService.extract(node.content).uniq.count do |text|
+      created = HTM::PropositionService.extract(node.content).uniq.count do |text|
         job.store_proposition(text, source: node, robot_id: robot.id, &embed)
       end
+      HTM::EntityPropagation.to_propositions(node)
+      created
     end
 
     # Embed +node+, reporting a failure through +warn+ instead of raising
@@ -257,6 +260,8 @@ require_relative "admin/database_commands"
 require_relative "admin/enrich_commands"
 require_relative "admin/tag_commands"
 require_relative "admin/tag_graph"
+require_relative "admin/entity_commands"
+require_relative "admin/entity_graph"
 require_relative "admin/file_commands"
 require_relative "admin/memory_commands"
 require_relative "admin/yard_docs"

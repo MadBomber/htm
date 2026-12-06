@@ -52,6 +52,15 @@ Extract propositions from text content
 - **`@raise`** [PropositionError] If extraction fails
 - **`@return`** [Array<String>] Array of atomic propositions
 
+### `failing_as(error, failure)` <a id="method-c-failing_as"></a> <a id="failing_as-class_method"></a>
+Run the block, reporting whatever goes wrong in it as the service's own error:
+an open circuit and `error` itself pass through, anything else is logged under
+the service's name and raised as `error`
+- **`@param`** `error` [Class] the service's error class, e.g. HTM::EntityError
+- **`@param`** `failure` [String] what failed, e.g. "Entity extraction failed"
+- **`@raise`** [HTM::CircuitBreakerOpenError, error]
+- **`@return`** [Object] the block's value
+
 ### `keep_proposition?(proposition)` <a id="method-c-keep_proposition-3F"></a> <a id="keep_proposition?-class_method"></a>
 Decide whether to keep a proposition, logging why it is dropped
 - **`@param`** `proposition` [String] Proposition to check

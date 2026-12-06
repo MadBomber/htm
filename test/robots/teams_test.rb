@@ -43,7 +43,8 @@ class RobotsTeamsTest < Minitest::Test
 
     assert_equal HTM.config.tag_provider, settings[:provider]
     assert_equal HTM.config.tag_model, settings[:model]
-    assert_equal %w[tag_curator consolidator contradiction_detector archivist], settings[:teams]
+    assert_equal %w[tag_curator consolidator contradiction_detector archivist entity_curator], settings[:teams]
+    assert_in_delta 0.6, settings.dig(:entity_curator, :min_similarity)
     assert_in_delta 0.08, settings.dig(:consolidator, :max_distance)
   end
 
@@ -77,9 +78,30 @@ class RobotsTeamsTest < Minitest::Test
   def test_consolidator_sends_only_close_pairs_to_a_robot
     team = HTM::Robots::Teams::Consolidator.new(settings: HTM::Robots.settings)
 
-    assert team.needs_robot?(other_id: 2, distance: 0.05)
-    refute team.needs_robot?(other_id: 2, distance: 0.2)
-    refute team.needs_robot?(other_id: nil, distance: nil)
+    HTM::Robots::EntityAgreement.stub(:nodes_disagree?, false) do
+      assert team.needs_robot?(other_id: 2, distance: 0.05)
+      refute team.needs_robot?(other_id: 2, distance: 0.2)
+      refute team.needs_robot?(other_id: nil, distance: nil)
+    end
+  end
+
+  def test_consolidator_clears_a_close_pair_whose_entities_disagree
+    team = HTM::Robots::Teams::Consolidator.new(settings: HTM::Robots.settings)
+
+    HTM::Robots::EntityAgreement.stub(:nodes_disagree?, true) do
+      refute team.needs_robot?(node_id: 1, other_id: 2, distance: 0.05)
+    end
+  end
+
+  def test_a_team_settles_nothing_by_default
+    team = HTM::Robots::Teams::Consolidator.new(settings: HTM::Robots.settings)
+
+    assert_nil team.send(:settle, { node_id: 1 })
+  end
+
+  def test_the_entity_curator_is_a_known_team
+    assert_equal HTM::Robots::Teams::EntityCurator, HTM::Robots.team_class('entity_curator')
+    assert_equal %w[tag_curator consolidator contradiction_detector archivist entity_curator], HTM::Robots.team_classes.keys
   end
 
   def test_tag_curator_hands_each_pair_to_a_fresh_robot_once

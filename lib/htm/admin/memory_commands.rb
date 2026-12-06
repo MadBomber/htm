@@ -7,8 +7,9 @@ require_relative '../node_view'
 class HTM
   module Admin
     # The commands that work on memory itself from the command line: recall,
-    # remember, show, forget, restore, tag, the working memory and tag
-    # searches (htm recall, htm remember, htm wm ..., htm tags search, ...).
+    # remember, show, forget, restore, tag, the working memory, tag searches
+    # and entities (htm recall, htm remember, htm wm ..., htm tags search,
+    # htm entities ..., ...).
     #
     # The module functions parse command-line input; the Console classes
     # under it run the commands against a terminal and a robot's memory and
@@ -127,6 +128,20 @@ class HTM
 
         def long_term_memory = memory.long_term_memory
 
+        # The entity a command-line NAME (a name, an alias or an id) stands for
+        #
+        # @param type [String, nil] entity type, for a name several types share
+        # @param option [String] the command's option that takes the type
+        # @return [HTM::Models::Entity]
+        # @raise [HTM::NotFoundError, HTM::Admin::Error] for an unknown or shared name
+        def entity_named(name, type = nil, **option)
+          memory
+          EntityCommands.find(name, type, **option)
+        end
+
+        # @return [Hash] +entity+ as { id:, name:, type: }
+        def brief(entity) = HTM::EntityMemory::Facts.brief(entity)
+
         # Print +data+ as JSON, or run the block to print it as text
         #
         # @return [Hash] +data+
@@ -173,7 +188,9 @@ class HTM
 end
 
 require_relative 'memory_commands/text'
+require_relative 'memory_commands/entity_lines'
 require_relative 'memory_commands/search'
 require_relative 'memory_commands/edit'
 require_relative 'memory_commands/working_memory'
 require_relative 'memory_commands/tag_search'
+require_relative 'memory_commands/entities'

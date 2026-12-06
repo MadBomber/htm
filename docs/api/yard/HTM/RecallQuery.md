@@ -17,6 +17,22 @@ HTM#recall's options and their defaults
 Returns the value of attribute as_of
 - **`@return`** [Object] the current value of as_of
 
+### `entities` [R] <a id="attribute-i-entities"></a> <a id="entities-instance_method"></a>
+Returns the value of attribute entities
+- **`@return`** [Object] the current value of entities
+
+### `entity` [R] <a id="attribute-i-entity"></a> <a id="entity-instance_method"></a>
+Returns the value of attribute entity
+- **`@return`** [Object] the current value of entity
+
+### `entity_match` [R] <a id="attribute-i-entity_match"></a> <a id="entity_match-instance_method"></a>
+Returns the value of attribute entity_match
+- **`@return`** [Object] the current value of entity_match
+
+### `entity_type` [R] <a id="attribute-i-entity_type"></a> <a id="entity_type-instance_method"></a>
+Returns the value of attribute entity_type
+- **`@return`** [Object] the current value of entity_type
+
 ### `include_history` [R] <a id="attribute-i-include_history"></a> <a id="include_history-instance_method"></a>
 Returns the value of attribute include_history
 - **`@return`** [Object] the current value of include_history
@@ -73,6 +89,12 @@ Returns the value of attribute with_relevance
 - **`@raise`** [ArgumentError] for an unknown option
 - **`@return`** [RecallQuery]
 
+### `checked(given)` <a id="method-c-checked"></a> <a id="checked-class_method"></a>
+The options whose values are normalized as they are checked
+- **`@param`** `given` [Hash] every recall option (see DEFAULTS)
+- **`@raise`** [ValidationError] for an invalid value
+- **`@return`** [Hash] time_axis:, as_of:, include_history:, status:, min_confidence:, entity_match:, entity_type:
+
 ## Public Instance Methods
 ### `annotate(nodes)` <a id="method-i-annotate"></a> <a id="annotate-instance_method"></a>
 - **`@param`** `nodes` [Array<Hash>] Nodes found by {#search}
@@ -81,6 +103,9 @@ evidence and conflicts (raw results only; see HTM::Epistemics.annotate)
 
 ### `embedding_service()` <a id="method-i-embedding_service"></a> <a id="embedding_service-instance_method"></a>
 - **`@return`** [Module, nil] HTM for semantic strategies, otherwise nil
+
+### `entity_filters()` <a id="method-i-entity_filters"></a> <a id="entity_filters-instance_method"></a>
+- **`@return`** [Hash] the entity filters: entity:, entities:, entity_match:, entity_type:
 
 ### `present(nodes)` <a id="method-i-present"></a> <a id="present-instance_method"></a>
 - **`@param`** `nodes` [Array<Hash>] Nodes found by {#search} (and {#with_history})

@@ -58,6 +58,11 @@ config sources
 ### `DEFAULT_DIMENSIONS` <a id="constant-DEFAULT_DIMENSIONS"></a> <a id="DEFAULT_DIMENSIONS-constant"></a>
 Default embedding dimensions by provider
 
+### `FILE_SOURCES` <a id="constant-FILE_SOURCES"></a> <a id="FILE_SOURCES-constant"></a>
+HTM reads its own config files, the XDG file and the project file
+(./config/htm.yml or HTM_CONF), so both follow .file_settings; the other
+sources are read by their loaders
+
 ### `PROVIDER_GEMS` <a id="constant-PROVIDER_GEMS"></a> <a id="PROVIDER_GEMS-constant"></a>
 Provider gems that register themselves with RubyLLM when required
 
@@ -68,10 +73,26 @@ Not documented.
 ### `env()` <a id="method-c-env"></a> <a id="env-class_method"></a>
 Not documented.
 
+### `file_settings(data, env)` <a id="method-c-file_settings"></a> <a id="file_settings-class_method"></a>
+A config file's settings for `env`, read the same way for every file: its
+<code>defaults:</code> section overlaid with its `env` section; a file with
+neither a <code>defaults:</code> nor an environment section is flat settings
+- **`@param`** `data` [Hash] the parsed file
+- **`@param`** `env` [String, Symbol]
+- **`@return`** [Hash] Symbol-keyed settings
+
+### `file_source(type, path, env)` <a id="method-c-file_source"></a> <a id="file_source-class_method"></a>
+A config file's settings for `env`, recorded as source `type` so
+to_source_trace credits the file; {} when there is no such file
+- **`@param`** `type` [Symbol] :xdg or :yml
+- **`@param`** `path` [String, nil]
+- **`@param`** `env` [String]
+- **`@return`** [Hash]
+
 ### `load_ruby_llm!()` <a id="method-c-load_ruby_llm-21"></a> <a id="load_ruby_llm!-class_method"></a>
 Loads RubyLLM and registers the provider gems that are not built in
 
-### `merge_sources(base_config)` <a id="method-c-merge_sources"></a> <a id="merge_sources-class_method"></a>
+### `merge_sources(base_config, **options)` <a id="method-c-merge_sources"></a> <a id="merge_sources-class_method"></a>
 Deep-merge every enabled loader's values, with Symbol keys, into `base_config`
 under HTM's environment (see #load_from_sources)
 - **`@param`** `base_config` [Hash]
@@ -82,6 +103,17 @@ An OpenAI-compatible base URL ending in /v1, as the lms and apfel providers
 expect
 - **`@param`** `url` [String] e.g. http://localhost:1234 or http://localhost:1234/v1/
 - **`@return`** [String]
+
+### `project_settings(env, options)` <a id="method-c-project_settings"></a> <a id="project_settings-class_method"></a>
+The project file (`options`), with its .local.yml beside it when
+anyway_config's use_local_files is on
+- **`@param`** `env` [String]
+- **`@param`** `options` [Hash] the loader options (config_path:)
+- **`@return`** [Hash]
+
+### `read_yaml(path)` <a id="method-c-read_yaml"></a> <a id="read_yaml-class_method"></a>
+- **`@param`** `path` [String] a YAML file, ERB allowed
+- **`@return`** [Hash] its contents ({} for an empty file)
 
 ### `symbolize_keys_deep(value)` <a id="method-c-symbolize_keys_deep"></a> <a id="symbolize_keys_deep-class_method"></a>
 Hash keys as Symbols, all the way down
@@ -109,6 +141,12 @@ Not documented.
 
 XDG Config Path Helpers
 
+### `xdg_settings(env, _options = {})` <a id="method-c-xdg_settings"></a> <a id="xdg_settings-class_method"></a>
+The XDG user file's settings for `env`
+- **`@param`** `env` [String]
+- **`@param`** `_options` [Hash] the loader options (unused)
+- **`@return`** [Hash]
+
 ## Public Instance Methods
 ### `actual_database_name()` <a id="method-i-actual_database_name"></a> <a id="actual_database_name-instance_method"></a>
 Extract the actual database name from URL or config
@@ -116,6 +154,14 @@ Extract the actual database name from URL or config
 
 ### `build_default_embedding_generator()` <a id="method-i-build_default_embedding_generator"></a> <a id="build_default_embedding_generator-instance_method"></a>
 Not documented.
+
+### `build_default_entity_disambiguator()` <a id="method-i-build_default_entity_disambiguator"></a> <a id="build_default_entity_disambiguator-instance_method"></a>
+The default entity disambiguator returns the model's reply as text (a
+candidate's id, or NONE); HTM::EntityDisambiguator reads it
+
+### `build_default_entity_extractor()` <a id="method-i-build_default_entity_extractor"></a> <a id="build_default_entity_extractor-instance_method"></a>
+The default entity extractor returns the model's reply as text;
+HTM::EntityService parses and validates it
 
 ### `build_default_logger()` <a id="method-i-build_default_logger"></a> <a id="build_default_logger-instance_method"></a>
 Not documented.
@@ -127,6 +173,25 @@ Not documented.
 Not documented.
 
 ### `build_default_token_counter()` <a id="method-i-build_default_token_counter"></a> <a id="build_default_token_counter-instance_method"></a>
+Not documented.
+
+### `build_entity_context(existing_entities)` <a id="method-i-build_entity_context"></a> <a id="build_entity_context-instance_method"></a>
+What the entity prompt says about the entities already known
+- **`@param`** `existing_entities` [Hash{String => Array<String>}, nil]
+- **`@return`** [String]
+
+### `build_entity_disambiguation_prompt(mention, context, candidates)` <a id="method-i-build_entity_disambiguation_prompt"></a> <a id="build_entity_disambiguation_prompt-instance_method"></a>
+- **`@param`** `mention` [Hash] name:, type:, surface_text: of the mention to resolve
+- **`@param`** `context` [String] the text the mention was found in
+- **`@param`** `candidates` [Array<Hash>] id:, name:, aliases:, description: of each known entity it may be
+- **`@return`** [String]
+
+### `build_entity_extraction_prompt(text, existing_entities = {})` <a id="method-i-build_entity_extraction_prompt"></a> <a id="build_entity_extraction_prompt-instance_method"></a>
+- **`@param`** `text` [String] the content to find entities in
+- **`@param`** `existing_entities` [Hash{String => Array<String>}] known entity names by type
+- **`@return`** [String]
+
+### `build_entity_system_prompt()` <a id="method-i-build_entity_system_prompt"></a> <a id="build_entity_system_prompt-instance_method"></a>
 Not documented.
 
 ### `build_proposition_extraction_prompt(text)` <a id="method-i-build_proposition_extraction_prompt"></a> <a id="build_proposition_extraction_prompt-instance_method"></a>
@@ -142,18 +207,11 @@ Prompt Builders
 ### `build_tag_system_prompt()` <a id="method-i-build_tag_system_prompt"></a> <a id="build_tag_system_prompt-instance_method"></a>
 Not documented.
 
-### `coerce_booleans()` <a id="method-i-coerce_booleans"></a> <a id="coerce_booleans-instance_method"></a>
-Nested env vars (HTM_PROPOSITION__ENABLED=false) arrive as strings; "false" is
-truthy, so map the common spellings to real booleans.
-
-### `coerce_database_integers()` <a id="method-i-coerce_database_integers"></a> <a id="coerce_database_integers-instance_method"></a>
-Not documented.
-
 ### `coerce_nested_types()` <a id="method-i-coerce_nested_types"></a> <a id="coerce_nested_types-instance_method"></a>
 Not documented.
 
-### `coerce_provider_sections()` <a id="method-i-coerce_provider_sections"></a> <a id="coerce_provider_sections-instance_method"></a>
-Not documented.
+### `coerce_typed_settings()` <a id="method-i-coerce_typed_settings"></a> <a id="coerce_typed_settings-instance_method"></a>
+- **`@raise`** [HTM::ConfigurationError] naming the env var whose value is not of its setting's type
 
 ### `configure_ruby_llm(provider = nil)` <a id="method-i-configure_ruby_llm"></a> <a id="configure_ruby_llm-instance_method"></a>
 Not documented.
@@ -181,6 +239,21 @@ Database convenience methods
 
 ### `database_user()` <a id="method-i-database_user"></a> <a id="database_user-instance_method"></a>
 - **`@return`** [String, nil] the database user
+
+### `entity_model()` <a id="method-i-entity_model"></a> <a id="entity_model-instance_method"></a>
+- **`@return`** [String] entity.model, else the tag model
+
+### `entity_provider()` <a id="method-i-entity_provider"></a> <a id="entity_provider-instance_method"></a>
+- **`@return`** [Symbol, nil] entity.provider, else the tag provider
+
+### `entity_reply(system_prompt, prompt)` <a id="method-i-entity_reply"></a> <a id="entity_reply-instance_method"></a>
+The entity model's reply to `prompt`, as text
+- **`@param`** `system_prompt` [String]
+- **`@param`** `prompt` [String]
+- **`@return`** [String]
+
+### `entity_types()` <a id="method-i-entity_types"></a> <a id="entity_types-instance_method"></a>
+- **`@return`** [Array<String>] the entity types to extract: entity.types then entity.custom_types
 
 ### `environment()` <a id="method-i-environment"></a> <a id="environment-instance_method"></a>
 NOTE: test?, development?, production? are auto-generated by MywayConfig::Base
@@ -247,10 +320,13 @@ Validate that database is configured for the current environment
 - **`@raise`** [HTM::ConfigurationError] if database is not configured
 - **`@return`** [true] if database is configured
 
-### `validate_database_name!()` <a id="method-i-validate_database_name-21"></a> <a id="validate_database_name!-instance_method"></a>
-Validate that the database name follows the naming convention
+### `validate_database_name!(actual = actual_database_name)` <a id="method-i-validate_database_name-21"></a> <a id="validate_database_name!-instance_method"></a>
+Validate that the database name follows the naming convention. Runs before
+every connection (#database_config, HTM::Database), so HTM never reads or
+writes another environment's database.
 
 Database names must be: {service_name}_{environment}
+- **`@param`** `actual` [String, nil] the name to check (default: the configured one)
 - **`@raise`** [HTM::ConfigurationError] if database name doesn't match expected
 - **`@return`** [true] if database name is valid
 
@@ -266,6 +342,9 @@ HTM_ENV=test, service.name=htm, database=htm_production  # Wrong environment
 HTM_ENV=test, service.name=htm, database=payroll_test    # Wrong service
 HTM_ENV=test, service.name=htm, database=mydb            # Wrong format
 ```
+
+### `validate_entity_resolution()` <a id="method-i-validate_entity_resolution"></a> <a id="validate_entity_resolution-instance_method"></a>
+Not documented.
 
 ### `validate_environment!()` <a id="method-i-validate_environment-21"></a> <a id="validate_environment!-instance_method"></a>
 Not documented.
@@ -290,3 +369,10 @@ Not documented.
 
 ### `validate_week_start()` <a id="method-i-validate_week_start"></a> <a id="validate_week_start-instance_method"></a>
 Not documented.
+
+### `with_entity_note(taxonomy_context)` <a id="method-i-with_entity_note"></a> <a id="with_entity_note-instance_method"></a>
+The tag prompt's taxonomy context; while entity extraction is enabled it also
+tells the model to leave named people, organizations and places to the
+entities
+- **`@param`** `taxonomy_context` [String]
+- **`@return`** [String]

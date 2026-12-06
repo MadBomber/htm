@@ -11,11 +11,12 @@ The MCP server (`htm mcp`, in `bin/htm`) uses [FastMCP](https://github.com/yjack
 - **Session-based robot identity**: Each client session has its own robot identity; `set_robot` reloads that robot's working memory
 - **Full HTM API access**: Remember, recall (timeframe, metadata and relevance filters), forget, restore, purge, and node-level tag editing
 - **Working memory**: Assemble an LLM context string, clear it, or restore it from a previous session
+- **Named entities**: List, search and report on the people, organizations, places, products and events memories mention; recall by entity; merge duplicates
 - **Tag analysis**: Popular tags, co-occurring tags, tag search, and the tag tree as text, Mermaid or SVG
 - **File loading**: Load, inspect, sync and unload markdown files
 - **Propositions and relationships**: Extract atomic facts; follow the node relationship graph
-- **Maintenance**: Robot-team status and one-shot runs, plus catch-up enrichment (embeddings, tags, propositions)
-- **Resource access**: Statistics, configuration, loaded files, tag hierarchy, and recent memories
+- **Maintenance**: Robot-team status and one-shot runs, plus catch-up enrichment (embeddings, tags, entities, propositions)
+- **Resource access**: Statistics, configuration, loaded files, tag hierarchy, entities, and recent memories
 - **Robot Groups (High-Availability)**: Coordinate multiple robots with shared working memory, failover, transfer and real-time sync
 
 Tool names are snake_case (`set_robot`, `recall`, `load_file`, ...). Tools that only read are marked read-only and tools that delete are marked destructive (MCP tool annotations), so clients can ask before running them. Every tool returns JSON with `success: true`, or `success: false` and an `error` message.
@@ -196,6 +197,7 @@ Store information in HTM long-term memory with optional tags.
 - `status` (String, optional): How it is known (its [epistemic status](epistemic-status.md)): `"asserted"` (default; stated directly), `"extracted"` (copied from a source), `"inferred"` (concluded from other memories) or `"hypothesis"`
 - `confidence` (Float, optional): Confidence in it, 0.0 to 1.0 (default: unrated)
 - `evidence` (Array<Integer>, optional): Memories it rests on; each is linked `derived_from`
+- `entities` (Array<Hash>, optional): The [entities](entities.md) it mentions, each `{ "name": ..., "type": ... }` with an optional `surface_text` (how the content writes the name, e.g. `"Dr. Chen"`). The type must be a configured entity type. They are linked before the tool returns, whether or not `entity.enabled` is on; an unknown name becomes a new entity
 
 **Returns:**
 ```json
@@ -204,17 +206,20 @@ Store information in HTM long-term memory with optional tags.
   "node_id": 456,
   "robot_id": 5,
   "robot_name": "my-assistant",
-  "content": "PostgreSQL uses pgvector for similarity search",
   "superseded": [],
+  "content": "PostgreSQL uses pgvector for similarity search",
   "epistemic_status": "asserted",
   "confidence": null,
   "evidence": [],
   "tags": ["database:postgresql", "vector-search"],
+  "entities": [{ "id": 31, "name": "PostgreSQL", "type": "product" }],
   "occurred_at": "2024-01-15T14:30:00Z",
   "time_source": "recorded",
   "created_at": "2024-01-15T14:30:00Z"
 }
 ```
+
+`entities` holds the node's entities when the tool returns: the ones given, since extraction adds its own later in the background.
 
 **Example usage:**
 ```
@@ -240,8 +245,12 @@ Search and retrieve memories from HTM using semantic, full-text, or hybrid searc
 - `include_history` (Boolean, optional): Follow each result with the earlier states it replaced. Every result gets a `status` (`current`, `superseded`, `merged`, `archived`), and each earlier state gets a `history_note` such as `"(superseded by #41 on 2026-03-03, changed: moved)"` (default: false)
 - `status` (Array<String>, optional): Only memories with these epistemic statuses (`["asserted", "extracted"]` keeps direct evidence only)
 - `min_confidence` (Float, optional): Only memories at least this confident (an unrated memory counts as 1.0)
+- `entity` (String, optional): Only memories mentioning this [entity](entities.md): its name, an alias, or its id as digits
+- `entities` (Array<String>, optional): Only memories mentioning these entities; combined with `entity`
+- `entity_match` (String, optional): `"any"` (default) or `"all"` of the entities
+- `entity_type` (String, optional): Only memories mentioning an entity of this type; several separated by commas (`"person,organization"`). A type that is neither configured nor the type of a stored entity is an error
 
-Every result carries `epistemic_status`, `evidence` (ids it rests on) and `conflicts` (ids it was found to contradict), plus `confidence` when the memory is rated. `score` is the strategy's own score (RRF score for hybrid, cosine similarity for vector, rank for fulltext); `relevance` is added with `with_relevance`. Fields without a value (`occurred_until`, `confidence`, `relevance`, `status`, `history_note`) are left out. Found memories join the robot's working memory.
+An unknown entity is not an error: nothing matches. Every result carries `entities` (`[{ "id", "name", "type" }]`, the canonical entity of each mention), `epistemic_status`, `evidence` (ids it rests on) and `conflicts` (ids it was found to contradict), plus `confidence` when the memory is rated. `score` is the strategy's own score (RRF score for hybrid, cosine similarity for vector, rank for fulltext); `relevance` is added with `with_relevance`. Fields without a value (`occurred_until`, `confidence`, `relevance`, `status`, `history_note`) are left out. Found memories join the robot's working memory.
 
 **Returns:**
 ```json
@@ -256,6 +265,7 @@ Every result carries `epistemic_status`, `evidence` (ids it rests on) and `confl
       "id": 123,
       "content": "Decided to use PostgreSQL for vector search",
       "tags": ["database:postgresql", "decision"],
+      "entities": [{ "id": 31, "name": "PostgreSQL", "type": "product" }],
       "metadata": {},
       "occurred_at": "2024-01-08T00:00:00Z",
       "created_at": "2024-01-10T08:00:00Z",
@@ -435,7 +445,7 @@ Get statistics about HTM memory: nodes, enrichment coverage, tags, robots, loade
 
 ### get_node
 
-Get one memory in full, as `{ "success": true, "node": { ... } }`: content, tags, metadata, event time (`occurred_at`, `occurred_until`, `valid_from`, `valid_until`, `time_source`), token and access counts, timestamps, embedding status (`embedding_dimension`, `has_embedding`; not the vector), proposition flag, `source_id`, `chunk_position` and `source_file`. Finds soft-deleted nodes too. It also returns `status` (`current`, `superseded`, `merged`, `archived` or `deleted`) and `links`, the node's `node_links` rows (`kind`, `from`, `to`, `transition`, `reason`, `process`, `prior_status`, `robot_id`, `created_at`), plus `epistemic_status`, `confidence`, `evidence` and `conflicts` (see [Epistemic Status](epistemic-status.md)).
+Get one memory in full, as `{ "success": true, "node": { ... } }`: content, tags, entities, metadata, event time (`occurred_at`, `occurred_until`, `valid_from`, `valid_until`, `time_source`), token and access counts, timestamps, embedding status (`embedding_dimension`, `has_embedding`; not the vector), proposition flag, `source_id`, `chunk_position` and `source_file`. Finds soft-deleted nodes too. It also returns `status` (`current`, `superseded`, `merged`, `archived` or `deleted`) and `links`, the node's `node_links` rows (`kind`, `from`, `to`, `transition`, `reason`, `process`, `prior_status`, `robot_id`, `created_at`), plus `epistemic_status`, `confidence`, `evidence` and `conflicts` (see [Epistemic Status](epistemic-status.md)).
 
 **Parameters:**
 - `node_id` (Integer, required)
@@ -448,6 +458,8 @@ Show how a memory changed over time: every state it went through, including the 
 
 **Parameters:**
 - `query` (String) or `node_id` (Integer): what to show. A `node_id` may be any state in the history. A `query` is searched, and the histories of its top matches are returned (one per distinct history)
+- `entity` (String): instead of `query` or `node_id`, an [entity](entities.md) (name, alias or id). The answer is one history of the entity's latest 200 active memories and the states they replaced, in time order; `strategy` and `limit` do not apply. The answer's `entity` is then `{ "id", "name", "type" }`
+- `entity_type` (String, optional): The entity's type, for a name that entities of several types share
 - `strategy` (String, optional): Search strategy for `query`: `"fulltext"` (default), `"vector"` or `"hybrid"`
 - `limit` (Integer, optional): Matches to seed histories from (default: 5)
 - `max_depth` (Integer, optional): Links to follow at most (default: 25)
@@ -457,6 +469,7 @@ Show how a memory changed over time: every state it went through, including the 
 {
   "success": true,
   "subject": "where does Alice live",
+  "entity": null,
   "count": 1,
   "histories": [
     {
@@ -511,6 +524,8 @@ Find when something was first mentioned and whether memory can establish it. Dir
   "matches": 3
 }
 ```
+
+The answer also has `entity`. It is `{ "id", "name", "type" }` when the whole query is the name or an alias of exactly one known entity; `matches` then counts the memories mentioning it under any name and `strategy` is unused. Otherwise it is `null`.
 
 ---
 
@@ -633,6 +648,163 @@ Memories carrying `tags`, ranked by relevance. **Parameters:** `tags` (required,
 
 The tag hierarchy, or the branch under `prefix`, as `format` `"text"` (default), `"mermaid"` (with `direction` `TD` (default)/`LR`/`BT`/`RL`) or `"svg"`. **Returns:** `prefix`, `format` and the rendered `tree` string.
 
+## Entity Tools
+
+These twelve tools read and edit [named entities](entities.md). Every `entity` argument is a String: the entity's name, one of its aliases, or its id as digits (`"42"`). Case is ignored. It resolves to the canonical entity and covers everything merged into it.
+
+Every tool that names an entity takes an optional `type` (String): the entity's type, for a name that entities of several types share. On `merge_entities` it applies to both entities; `unmerge_entity` has none. In the answers, `entity` is always `{ "id", "name", "type" }`.
+
+Errors:
+
+- An unknown entity: `{ "success": false, "error": "Entity not found: \"Nobody\"" }`.
+- A name that entities of several types share: `"Mercury" names 2 entities (location #3, product #4); name one by its id, or pass type`.
+- A type that is neither configured nor the type of a stored entity: `unknown entity type "bogus"; the known types are person, organization, location, product, event`.
+
+The five reading tools are marked read-only; `forget_entity` and `delete_entity` are marked destructive.
+
+### entities
+
+List the entities memory mentions, most mentioned first. With `query`, search names and aliases instead (pg_trgm, typo-tolerant), most similar name first.
+
+**Parameters:**
+- `query` (String, optional): Name to search for; without it the tool lists
+- `type` (String, optional): Only entities of this type
+- `limit` (Integer, optional): default 20
+- `min_similarity` (Float, optional): for `query` only, 0.0-1.0 (default: 0.3)
+- `unmentioned` (Boolean, optional): List the entities no memory mentions, by name, instead (default: false). Not with `query`
+
+**Returns:**
+```json
+{
+  "success": true,
+  "query": null,
+  "type": "person",
+  "unmentioned": false,
+  "count": 1,
+  "entities": [
+    { "id": 7, "name": "Alice Chen", "type": "person", "description": null, "aliases": ["Dr. Chen"],
+      "mention_count": 12, "first_seen_at": "2025-01-03T00:00:00Z", "last_seen_at": "2026-12-01T09:30:00Z" }
+  ]
+}
+```
+
+`aliases` holds every other name the entity answers to: its aliases and the names and aliases of entities merged into it. `mention_count` counts distinct active memories. Listing leaves out entities no active memory mentions; a search finds them too (`mention_count` 0, times null). A search hit on a merged entity returns the entity standing for it.
+
+---
+
+### entity
+
+One entity's summary, as `{ "success": true, "entity": { ... } }` with the fields of an `entities` entry.
+
+**Parameters:**
+- `entity` (String, required)
+- `type` (String, optional)
+
+---
+
+### related_entities
+
+Entities mentioned in the same memories as an entity, strongest first. `weight` is the number of active memories mentioning both.
+
+**Parameters:**
+- `entity` (String, required)
+- `type` (String, optional)
+- `limit` (Integer, optional): default 10
+
+**Returns:** `{ "success": true, "entity": { "id": 7, "name": "Alice Chen", "type": "person" }, "count": 1, "related": [{ "id": 9, "name": "Globex", "type": "organization", "weight": 4 }] }`
+
+---
+
+### entity_nodes
+
+The memories that mention an entity, latest event first, with full content.
+
+**Parameters:**
+- `entity` (String, required)
+- `type` (String, optional)
+- `limit` (Integer, optional): default 20
+- `timeframe` (String, optional): Only memories that happened then (as for `popular_tags`; `"auto"` is an error)
+- `as_of` (String, optional): Only memories whose state was true at this time
+
+**Returns:** `{ "success": true, "entity": { "id": 7, "name": "Alice Chen", "type": "person" }, "as_of": null, "timeframe": null, "count": 1, "nodes": [{ "id": 15, "content": "...", "tags": [...], "entities": [...], "occurred_at": "...", "created_at": "..." }] }`
+
+---
+
+### entity_report
+
+Everything memory holds about an entity: the answer to "what do we hold about X".
+
+**Parameters:**
+- `entity` (String, required)
+- `type` (String, optional)
+
+**Returns:**
+```json
+{
+  "success": true,
+  "entity": { "id": 7, "name": "Alice Chen", "type": "person", "description": null, "aliases": ["Dr. Chen"],
+              "mention_count": 1, "first_seen_at": "2024-03-01T00:00:00Z", "last_seen_at": "2024-03-01T00:00:00Z" },
+  "counts": { "nodes": 1, "deleted_nodes": 1, "mentions": 1 },
+  "related": [{ "id": 9, "name": "Globex", "type": "organization", "weight": 1 }],
+  "nodes": [
+    { "id": 15, "content": "Dr. Chen met Globex", "mentioned_as": ["Dr. Chen"],
+      "occurred_at": "2024-03-01T00:00:00Z", "occurred_until": null, "valid_from": "2024-03-01T00:00:00Z",
+      "valid_until": null, "created_at": "2026-12-05T17:17:36-06:00", "epistemic_status": "asserted", "confidence": null }
+  ]
+}
+```
+
+`nodes` holds the active memories, oldest event first. `deleted_nodes` counts soft-deleted memories that still mention the entity (stored until purged). `related` is the top 10.
+
+---
+
+### add_entity / remove_entity
+
+`add_entity` records that a memory mentions an entity (`node_id`, `name`, `type`). The type must be a configured entity type. An unknown name becomes a new entity, and the node's propositions that name it get the mention too. Calling it again changes nothing. It returns `node_id`, `entity` (`id`, `name`, `type`) and the node's `entities`.
+
+`remove_entity` removes every mention of an entity from one node (`node_id`, `entity`, optional `type`), and the mentions the node's propositions inherited. It returns `node_id`, `entity`, `removed` (0 when the node did not mention it) and the node's `entities`.
+
+---
+
+### merge_entities / unmerge_entity
+
+`merge_entities` merges a duplicate into another entity (`entity`: the duplicate, `into`: the entity that stays, optional `type` for both). The duplicate's name, aliases and mentions count for the survivor from then on. Nothing is deleted or rewritten. Entities of different types are never merged: that is an error.
+
+**Returns:** `{ "success": true, "merged": { "id": 12, "name": "A. Chen", "type": "person" }, "into": { "id": 7, "name": "Alice Chen", "type": "person" }, "message": "Merged into 'Alice Chen'. Use unmerge_entity to undo." }`
+
+`unmerge_entity` undoes a merge (`entity`: the merged entity's own name, or its id) and returns that entity's summary. The entity gets back its aliases and mentions, including mentions written under its name while it was merged. It fails when no merged entity has that name, or when another entity took the name meanwhile.
+
+---
+
+### alias_entity
+
+Record another name for an entity (`entity`, `alias_text`, optional `type`). Calling it again changes nothing. It returns the entity's summary. An alias that is another entity's name is refused: merge the two instead.
+
+---
+
+### forget_entity
+
+Soft delete every active memory that mentions an entity. `restore` brings each one back with its mentions. The entity's row, name and aliases stay.
+
+**Parameters:**
+- `entity` (String, required)
+- `type` (String, optional)
+- `confirm` (String, required): Must be `"confirmed"`
+
+**Returns:** `{ "success": true, "entity": { "id": 9, "name": "Globex", "type": "organization" }, "count": 2, "node_ids": [4539, 4538], "message": "Memories soft-deleted. Use restore on each node_id to recover." }`
+
+---
+
+### delete_entity
+
+Delete an entity no memory mentions, such as one made by mistake. Afterwards no lookup finds its name. It is refused while active memories mention the entity (`forget_entity` or `remove_entity` first) or while other entities are merged into it (`unmerge_entity` first).
+
+**Parameters:**
+- `entity` (String, required)
+- `type` (String, optional)
+
+**Returns:** `{ "success": true, "entity": { "id": 7, "name": "Mercury", "type": "person" }, "message": "Entity deleted; no memory mentioned it." }`
+
 ## File Tools
 
 Paths are resolved against the server's working directory; any readable markdown file can be loaded.
@@ -669,15 +841,15 @@ Reload every loaded file that changed on disk. **Returns:** the counts `synced`,
 
 ### robot_teams_status
 
-Cases waiting for each memory-maintenance robot team (`tag_curator`, `consolidator`, `contradiction_detector`, `archivist`). SQL only; no LLM calls. **Parameters:** `teams` (optional; default the configured teams). **Returns:** `teams` (cases per team) and `total`.
+Cases waiting for each memory-maintenance robot team (`tag_curator`, `consolidator`, `contradiction_detector`, `archivist`, `entity_curator`). SQL only; no LLM calls. **Parameters:** `teams` (optional; default the configured teams). **Returns:** `teams` (cases per team) and `total`.
 
 ### run_robot_teams
 
-Run one batch of each team. Teams act directly (merging tags and near-duplicate memories, retiring contradicted memories, archiving cold ones); removals are soft deletes that `restore` undoes. Uses the configured LLM. See the [Robot Teams guide](robot-teams.md). **Parameters:** `teams` (optional). **Returns:** `teams`, `cases_handled` and the `pending` counts afterwards.
+Run one batch of each team. Teams act directly (merging tags, near-duplicate memories and duplicate entities, retiring contradicted memories, archiving cold ones); removals are soft deletes that `restore` undoes, and an entity merge is undone with `unmerge_entity`. Uses the configured LLM. See the [Robot Teams guide](robot-teams.md). **Parameters:** `teams` (optional). **Returns:** `teams`, `cases_handled` and the `pending` counts afterwards.
 
 ### enrich_pending
 
-Do what background jobs missed: embeddings and tags for nodes without them, and propositions for nodes not yet decomposed. **Parameters:** `kinds` (any of `"embeddings"`, `"tags"`, `"propositions"`; default all). **Returns:** `results` (per kind) and `pending` (`embeddings`, `tags` still missing).
+Do what background jobs missed: embeddings and tags for nodes without them, [entities](entities.md) for nodes not yet examined for them, and propositions for nodes not yet decomposed. **Parameters:** `kinds` (any of `"embeddings"`, `"tags"`, `"entities"`, `"propositions"`; default all, without `"entities"` while `entity.enabled` is off; naming `"entities"` extracts them anyway). **Returns:** `results` (per kind) and `pending` (`embeddings`, `tags`, `entities` still missing).
 
 ## Robot Group Tools
 
@@ -993,6 +1165,7 @@ Memory statistics as JSON.
 {
   "total_nodes": 500,
   "total_tags": 75,
+  "total_entities": 40,
   "total_robots": 3,
   "current_robot": "my-assistant",
   "robot_id": 5,
@@ -1002,7 +1175,7 @@ Memory statistics as JSON.
 }
 ```
 
-`embedding_provider` and `embedding_model` are the configured values (e.g. `"gemini"`, `"text-embedding-004"`).
+`embedding_provider` and `embedding_model` are the configured values (e.g. `"gemini"`, `"text-embedding-004"`). `total_entities` counts the entities standing for themselves (merged ones are left out).
 
 ### htm://tags/hierarchy
 
@@ -1023,7 +1196,11 @@ ai
 
 ### htm://memories/recent
 
-The 20 newest memories as `{ "recent_memories": [...] }`, each with `id`, truncated `content`, `tags`, `occurred_at` and `created_at`.
+The 20 newest memories as `{ "recent_memories": [...] }`, each with `id`, truncated `content`, `tags`, `entities`, `occurred_at` and `created_at`.
+
+### htm://entities
+
+The 50 most mentioned [entities](entities.md) as `{ "count", "entities" }`, with the same entries as the [entities](#entities) tool.
 
 ### htm://groups
 
@@ -1050,7 +1227,7 @@ The robot groups in this MCP session, each with the status [get_group_status](#g
 
 ### htm://config
 
-The active configuration, without credentials: `environment`, `embedding` (provider, model, dimensions), `tag` (provider, model), `proposition` (provider, model, enabled), `chunking` (chunk_size, chunk_overlap), `job_backend`, `week_start`, and `robots` (provider, model, teams, batch_size, idle_seconds).
+The active configuration, without credentials: `environment`, `embedding` (provider, model, dimensions), `tag` (provider, model), `proposition` (provider, model, enabled), `entity` (provider, model, enabled, types, resolution), `chunking` (chunk_size, chunk_overlap), `job_backend`, `week_start`, and `robots` (provider, model, teams, batch_size, idle_seconds).
 
 ### htm://files
 

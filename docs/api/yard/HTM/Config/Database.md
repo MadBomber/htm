@@ -81,10 +81,13 @@ Validate that database is configured for the current environment
 - **`@raise`** [HTM::ConfigurationError] if database is not configured
 - **`@return`** [true] if database is configured
 
-### `validate_database_name!()` <a id="method-i-validate_database_name-21"></a> <a id="validate_database_name!-instance_method"></a>
-Validate that the database name follows the naming convention
+### `validate_database_name!(actual = actual_database_name)` <a id="method-i-validate_database_name-21"></a> <a id="validate_database_name!-instance_method"></a>
+Validate that the database name follows the naming convention. Runs before
+every connection (#database_config, HTM::Database), so HTM never reads or
+writes another environment's database.
 
 Database names must be: {service_name}_{environment}
+- **`@param`** `actual` [String, nil] the name to check (default: the configured one)
 - **`@raise`** [HTM::ConfigurationError] if database name doesn't match expected
 - **`@return`** [true] if database name is valid
 

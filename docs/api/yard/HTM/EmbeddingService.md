@@ -24,6 +24,15 @@ The actual LLM call is delegated to HTM.configuration.embedding_generator
 ### `circuit_breaker_name()` <a id="method-c-circuit_breaker_name"></a> <a id="circuit_breaker_name-class_method"></a>
 - **`@return`** [String] snake_case name of the extending class
 
+### `failing_as(error, failure)` <a id="method-c-failing_as"></a> <a id="failing_as-class_method"></a>
+Run the block, reporting whatever goes wrong in it as the service's own error:
+an open circuit and `error` itself pass through, anything else is logged under
+the service's name and raised as `error`
+- **`@param`** `error` [Class] the service's error class, e.g. HTM::EntityError
+- **`@param`** `failure` [String] what failed, e.g. "Entity extraction failed"
+- **`@raise`** [HTM::CircuitBreakerOpenError, error]
+- **`@return`** [Object] the block's value
+
 ### `format_for_storage(embedding)` <a id="method-c-format_for_storage"></a> <a id="format_for_storage-class_method"></a>
 Format embedding for database storage
 - **`@param`** `embedding` [Array<Float>] Embedding of at most max_dimension values

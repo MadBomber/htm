@@ -2,8 +2,8 @@
 <div align="center">
   <div style="background: linear-gradient(135deg, #90EE90 0%, #32CD32 100%); border: 4px solid #228B22; border-radius: 12px; padding: 20px; margin: 20px auto; max-width: 800px; box-shadow: 0 8px 16px rgba(34, 139, 34, 0.3);">
     <p style="color: #000; font-size: 27px; font-weight: bold; margin: 0; line-height: 1.6;">
-        <strong>Fiber-based concurrency</strong> is now the default.<br/>
-        Parallel embedding, tagging, and proposition extraction via simple_flow.
+        <strong>Fiber-based job backend</strong> (<code>:fiber</code>) is the default.<br/>
+        Embedding, tagging, and proposition extraction run as background jobs.
     </p>
   </div>
 
@@ -41,7 +41,7 @@ HTM is a Ruby gem that provides durable, shared memory for LLM-powered applicati
 
 ### MCP Server — Connect Any AI Tool
 
-HTM includes a Model Context Protocol server with 52 tools covering memory, tags, files, robot teams and robot groups. Connect Claude Desktop, Claude Code, AIA, or any MCP-compatible client:
+HTM includes a Model Context Protocol server with 64 tools covering memory, tags, entities, files, robot teams and robot groups. Connect Claude Desktop, Claude Code, AIA, or any MCP-compatible client:
 
 ```json
 {
@@ -149,7 +149,7 @@ For MCP integration, database setup, and configuration options, see the [full do
 
 | Feature | Description |
 |---------|-------------|
-| **MCP Server** | 52 tools for AI assistant integration |
+| **MCP Server** | 64 tools for AI assistant integration |
 | **Hive Mind** | Shared memory across all robots |
 | **Vector Search** | Semantic retrieval with pgvector |
 | **Hybrid Search** | Combines vector + full-text matching |
@@ -157,8 +157,9 @@ For MCP integration, database setup, and configuration options, see the [full do
 | **Temporal Queries** | "last week", "yesterday", date ranges, filtered by when events happened (or were recorded), plus `as_of` validity |
 | **Memory Timelines** | `remember(supersedes:)` retires outdated facts; `timeline` and `recall(include_history:)` show how a memory changed |
 | **Epistemic Status** | Each memory is asserted, extracted, inferred or a hypothesis, with evidence and confidence; `confirm` and `first_mention` |
+| **Named Entities** | Optional LLM extraction of the people, organizations, places, products and events a memory names, resolved to one record each; recall, timelines and reports by entity |
 | **Auto-Tagging** | LLM extracts hierarchical tags automatically |
-| **Auto-Relationships** | Tag co-occurrence edges computed after tagging |
+| **Auto-Relationships** | Tag and entity co-occurrence edges computed after tagging and entity extraction |
 | **Robot Groups** | High-availability with failover |
 | **Rails Integration** | Auto-configures via Railtie, uses ActiveJob |
 | **Telemetry** | Optional OpenTelemetry metrics |

@@ -43,6 +43,10 @@ Drop all HTM tables, asking first unless `confirm`
 ### `enable_extensions(config, extensions: %w[vector pg_trgm]))` <a id="method-c-enable_extensions"></a> <a id="enable_extensions-class_method"></a>
 Enable the extensions HTM needs in the configured database
 
+### `entity_table_counts(counts)` <a id="method-c-entity_table_counts"></a> <a id="entity_table_counts-class_method"></a>
+- **`@param`** `counts` [Hash] EntityCommands.counts
+- **`@return`** [Array<Array(String, Integer, String)>] [table, count, note] for the entity tables
+
 ### `extract_all_propositions(sources, robot, out)` <a id="method-c-extract_all_propositions"></a> <a id="extract_all_propositions-class_method"></a>
 Extract propositions for every node of `sources` under a progress bar
 - **`@return`** [Hash] { ok:, failed:, created: }
@@ -109,7 +113,8 @@ Drop all HTM tables and set the schema up again, asking first unless `confirm`
 - **`@return`** [String] the name of robot +id+, or "Unknown (id)" when it is gone
 
 ### `stats(out: $stdout)` <a id="method-c-stats"></a> <a id="stats-class_method"></a>
-Print record counts for every HTM table, top robots and top root tags
+Print record counts for every HTM table, top robots, top root tags and
+entities by type
 
 ### `table_counts()` <a id="method-c-table_counts"></a> <a id="table_counts-class_method"></a>
 Row counts per HTM table, with a note for nodes

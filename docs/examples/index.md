@@ -16,7 +16,8 @@ Then run any example from the repository root:
 ruby examples/01_basic_usage.rb     # or ./examples/01_basic_usage.rb
 asgard examples basic               # same as `asgard examples`
 asgard examples timeframe_demo      # examples/05_timeframe_demo.rb
-asgard examples all                 # 01, 03, 04 and 05 in turn
+asgard examples entities_demo       # examples/13_entities_demo.rb
+asgard examples all                 # 01, 03, 04, 05 and 13 in turn
 asgard examples status              # connection and table counts
 asgard examples reset               # drop the tables and set the schema up again
 ```
@@ -40,6 +41,7 @@ The Sinatra app (`examples/08_sinatra_app`) and the Rails app (`examples/12_rail
 | Example | Description |
 |---------|-------------|
 | [Timeframes](timeframes.md) | Timeframe inputs, event time, `time_axis` and `as_of` |
+| [Named Entities](entities.md) | Entity extraction, recall by entity, merging names and entity timelines |
 | [Robot Groups](robot-groups.md) | Multi-robot coordination with shared memory |
 | [MCP Client](mcp-client.md) | Interactive AI chat with memory tools |
 | [Telemetry](telemetry.md) | Prometheus metrics and Grafana visualization |
