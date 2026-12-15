@@ -2,6 +2,7 @@
 
 require_relative '../errors'
 require_relative '../proposition_service'
+require_relative '../proposition_context'
 require_relative '../entity_propagation'
 
 require_relative 'node_lookup'
@@ -55,15 +56,27 @@ class HTM
         # @param text [String]
         # @param source [HTM::Models::Node]
         # @param robot_id [Integer]
+        # @param speaker [String, nil] who said it; stored as metadata.speaker
+        #   of a new proposition node
         # @yieldparam node [HTM::Models::Node] a new proposition node, to enrich
         # @return [HTM::Models::Node, nil] the node created or revived; nil
         #   when the text was already stored
         #
-        def store_proposition(text, source:, robot_id:)
+        def store_proposition(text, source:, robot_id:, speaker: nil)
           existing = stored_proposition(text)
           return (existing if revived?(existing, source.id)) if existing
 
-          HTM::Models::Node.create_proposition(text, source:, robot_id:).tap { yield it }
+          HTM::Models::Node.create_proposition(text, source:, robot_id:, speaker:).tap { yield it }
+        end
+
+        # The propositions of +node+, extracted with what is known around it
+        # (see HTM::PropositionContext)
+        #
+        # @param node [HTM::Models::Node]
+        # @return [Array<HTM::PropositionService::Proposition>] text and speaker of each
+        #
+        def extract_for(node)
+          HTM::PropositionService.extract_attributed(node.content, context: HTM::PropositionContext.for(node))
         end
 
         private
@@ -71,7 +84,7 @@ class HTM
         # Extract the node's propositions, store each as a node, then hand
         # them the entities the node already mentions
         def propose(node, robot_id)
-          propositions = HTM::PropositionService.extract(node.content)
+          propositions = extract_for(node)
           return if propositions.empty?
 
           node_id = node.id
@@ -84,10 +97,11 @@ class HTM
         # Store each proposition (see .store_proposition) and enqueue the
         # enrichment of the new ones
         #
+        # @param propositions [Array<HTM::PropositionService::Proposition>]
         # @return [Integer] propositions created or revived
         def create_proposition_nodes(propositions, source:, robot_id:)
           enrich = method(:enqueue_enrichment)
-          propositions.uniq.count { |text| store_proposition(text, source:, robot_id:, &enrich) }
+          propositions.uniq(&:text).count { store_proposition(it.text, source:, robot_id:, speaker: it.speaker, &enrich) }
         end
 
         # Enqueue the embedding and tag jobs of a new proposition node

@@ -39,6 +39,8 @@ class HTM
         proposition_model: %i[proposition model],
         proposition_timeout: [:proposition, :timeout, TO_I],
         extract_propositions: %i[proposition enabled],
+        proposition_context_limit: [:proposition, :context_limit, TO_I],
+        proposition_existing_limit: [:proposition, :existing_limit, TO_I],
         entity_timeout: [:entity, :timeout, TO_I],
         extract_entities: %i[entity enabled],
         entity_min_confidence: [:entity, :min_confidence, TO_F],

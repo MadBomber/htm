@@ -131,7 +131,7 @@ class EventTimeTest < Minitest::Test
   def test_propositions_take_their_source_event_time
     with_database do
       source = HTM::Models::Node.create(content: "#{@marker} source", token_count: 1, occurred_at: Time.utc(2019, 7, 1))
-      HTM::PropositionService.stub(:extract, ["#{@marker} a fact.", "#{@marker} happened on March 3, 2025."]) do
+      stub_extracted_propositions(["#{@marker} a fact.", "#{@marker} happened on March 3, 2025."]) do
         HTM::Jobs::GeneratePropositionsJob.perform(node_id: source.id, robot_id: @htm.robot_id)
       end
 
