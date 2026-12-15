@@ -47,6 +47,7 @@ require_relative "htm/class_methods"
 require_relative "htm/startup_prompt"
 require_relative "htm/tag_tree"
 require_relative "htm/timeline"
+require_relative "htm/recall_log"
 
 require "pg"
 require "securerandom"
@@ -240,6 +241,10 @@ class HTM
   #   raw hashes include 'epistemic_status', 'confidence', 'evidence' and 'conflicts'
   # @raise [ValidationError] for an invalid option value
   #
+  # While recall_log.enabled is set (it is off by default), each recall is also written to the
+  # recall log: the query, its options, this robot and the returned node ids with their scores,
+  # never their content. Read it with HTM::RecallLog.recent and HTM::RecallLog.for_node.
+  #
   # @example Basic usage - no time filter (returns content strings)
   #   memories = htm.recall("PostgreSQL")
   #   # => ["PostgreSQL is great for time-series data", "PostgreSQL with TimescaleDB..."]
@@ -294,7 +299,9 @@ class HTM
     nodes.each { add_to_working_memory(it) }
 
     update_robot_activity
-    query.present(query.annotate(query.with_history(nodes)))
+    found = query.annotate(query.with_history(nodes))
+    query.log(found, robot_id: @robot_id)
+    query.present(found)
   end
 
   # Forget a memory node (soft delete by default, permanent delete requires confirmation)

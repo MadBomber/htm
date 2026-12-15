@@ -323,6 +323,12 @@ class HTM
 
     def recall_score(row) = row.values_at(*SCORE_KEYS).compact.first&.to_f&.round(4)
 
+    # Recall log entries (HTM::RecallLog.recent, .for_node) with their times as
+    # ISO8601 strings: { id:, query:, strategy:, filters:, robot_id:, robot:,
+    # results: [{ 'id' =>, 'score' => }], node_ids:, result_count:, created_at: },
+    # and rank: and score: for the entries of HTM::RecallLog.for_node
+    def recall_log_entries(entries) = entries.map { iso_values(it) }
+
     # Node, tag, robot, file and relationship counts across all of memory
     # (Node's dataset excludes deleted nodes, so its count is the active ones)
     def memory_statistics

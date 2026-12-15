@@ -168,5 +168,30 @@ class HTM
     # @return [Array<Hash>, Array<String>] The nodes when raw, otherwise their
     #   content, an earlier state prefixed with its history note
     def present(nodes) = raw ? nodes : nodes.map { [it['history_note'], it['content']].compact.join(' ') }
+
+    # Options the recall log does not keep as filters: the topic and the
+    # strategy have columns of their own, raw and explain only shape the answer
+    UNLOGGED = %i[topic strategy raw explain].freeze
+
+    # @return [Hash] the options that narrowed or reordered this recall: those
+    #   that were set (see .unset?)
+    def log_filters = to_h.except(*UNLOGGED).reject { |name, value| self.class.unset?(name, value) }
+
+    # @param name [Symbol] a recall option
+    # @param value [Object] its value in a query
+    # @return [Boolean] true when the value is the option's default, nil or
+    #   empty (a filter normalized to "none", like entity_type: [])
+    def self.unset?(name, value) = value == DEFAULTS[name] || value.nil? || [[], {}].include?(value)
+
+    # Writes this recall to the recall log; nothing at all while the log is off
+    #
+    # @param nodes [Array<Hash>] the nodes this recall returns (before {#present})
+    # @param robot_id [Integer] the robot recalling
+    # @return [HTM::Models::RecallLog, nil] the row written, if any (see HTM::RecallLog.record)
+    def log(nodes, robot_id:)
+      return unless HTM::RecallLog.enabled?
+
+      HTM::RecallLog.record(query: topic, strategy:, filters: log_filters, robot_id:, rows: nodes)
+    end
   end
 end

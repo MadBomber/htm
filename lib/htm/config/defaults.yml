@@ -323,6 +323,24 @@ defaults:
     min_similarity: 0.7     # cosine similarity a neighbor needs to be linked
 
   # ---------------------------------------------------------------------------
+  # Recall Log (which query returned which memories)
+  # Access: HTM.config.recall_log.enabled, HTM.config.recall_log.max_rows, etc.
+  #
+  # Off by default. When enabled, every recall writes one recall_logs row:
+  # the query, its filters, the robot and the returned node ids with their
+  # scores. Memory content is never copied. Read it with
+  # HTM::RecallLog.recent and HTM::RecallLog.for_node(node_id).
+  #
+  # Retention: both limits apply, and 0 turns one off. They are enforced once
+  # every prune_every logged recalls (0: never; call HTM::RecallLog.prune!).
+  # ---------------------------------------------------------------------------
+  recall_log:
+    enabled: false
+    max_rows: 10000         # newest rows kept (0: no row limit)
+    max_age_days: 90        # days a row is kept (0: no age limit)
+    prune_every: 100        # logged recalls between two prunings
+
+  # ---------------------------------------------------------------------------
   # Job Backend Configuration
   # Access: HTM.config.job.backend
   # ---------------------------------------------------------------------------

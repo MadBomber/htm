@@ -70,6 +70,7 @@ component :domain, in: %w[
   lib/htm/entity_lookup.rb
   lib/htm/timeline.rb
   lib/htm/tag_tree.rb
+  lib/htm/recall_log.rb
 ]
 
 component :services, in: %w[

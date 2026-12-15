@@ -7,12 +7,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Upgrading
+- **Run `htm db migrate`.** Migration `00017` creates the `recall_logs` table. The table stays empty unless `recall_log.enabled` is set.
+
 ### Added
 - **`recall(explain: true)` shows which search found each result** (#137). Each result gains an `explain` hash: its rank and raw score in each search that found it (`searches`), what each search added to the RRF score (`rrf_term`), the fused `rrf_score`, and `adjustments` for stages that score the results again after the search. See `docs/guides/recalling-memories.md`.
   - Works with every strategy. `:vector` and `:fulltext` give the same hash with their one search and no RRF score; `with_relevance: true` records its relevance score as an adjustment.
   - `explain: true` returns full node hashes, as `raw: true` does. Without it, results are exactly as before and no extra work is done.
   - The hybrid entries are built from `HybridSearch::RrfSql::SOURCES`, so a new search source is explained without a change to the explain code.
   - `LongTermMemory#search`, `#search_fulltext`, `#search_hybrid` and `#search_with_relevance` take `explain:`; `HTM::NodeView.recall_options` passes it and `recall_entry` carries the hash through.
+- **An optional recall log** (#137), off by default (`recall_log.enabled`, `HTM_RECALL_LOG__ENABLED`). Each `recall` writes one `recall_logs` row: the query, the options that were set, the robot, the strategy, and the returned node ids with their scores. No memory content is copied.
+  - `HTM::RecallLog.recent` lists the latest recalls and `HTM::RecallLog.for_node(node_id)` the recalls that returned a node, with its rank and score in each; `HTM::NodeView.recall_log_entries` gives them with ISO8601 times.
+  - Retention by count and by age: `recall_log.max_rows` (10000) and `recall_log.max_age_days` (90), each turned off with `0`, applied once every `recall_log.prune_every` (100) logged recalls.
+  - With the setting off, `recall` makes no write and no extra query. A log write that fails is logged as a warning and never fails the recall.
 - `HTM::InputValidator.boolean!`.
 
 ## [0.2.0] - 2026-12-06

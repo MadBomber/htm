@@ -576,6 +576,42 @@ htm.recall("pgvector index limits", with_relevance: true, explain: true).first['
 
 Without `explain` the results are exactly what they were, and no extra work is done: the explanation is built from columns the search already returns, so it costs no query. Earlier states added by `include_history: true` were not found by the search and have no `explain`. `HTM::NodeView.recall_entries` carries the hash through as `explain:`.
 
+## The Recall Log
+
+The recall log records which query returned which memories, so that "why did the robot say that?" can be answered afterwards. It is off by default.
+
+```ruby
+HTM.configure { |config| config.recall_log.enabled = true }   # or HTM_RECALL_LOG__ENABLED=true
+
+htm.recall("pgvector index limits", strategy: :hybrid, timeframe: "last month")
+
+HTM::RecallLog.recent(limit: 5)   # the latest recalls, newest first
+# => [{ id: 97, query: "pgvector index limits", strategy: "hybrid",
+#       filters: { "timeframe" => "last month" }, robot_id: 3, robot: "Code Helper",
+#       results: [{ "id" => 1905, "score" => 0.0307 }, { "id" => 1904, "score" => 0.0095 }],
+#       node_ids: [1905, 1904], result_count: 2, created_at: 2026-12-15 11:15:29 -0600 }]
+
+HTM::RecallLog.for_node(1905)     # the recalls that returned node 1905, with its rank and score in each
+# => [{ id: 97, query: "pgvector index limits", ..., rank: 1, score: 0.0307 }]
+```
+
+Each `recall` writes one row to the `recall_logs` table: the query, the strategy, the options that were set (`filters`), the robot, and the ids of the returned memories with their scores. **No memory content is copied.** The query text is stored as given.
+
+- With the setting off, `recall` makes no write and no extra query.
+- A log write that fails is logged as a warning (`Recall log not written: ...`) and the recall still returns its results.
+- `HTM::RecallLog.recent(robot_id: htm.robot_id)` lists one robot's recalls. `HTM::NodeView.recall_log_entries` gives the entries with ISO8601 times.
+- A row keeps the id of a memory that was later deleted for good.
+
+**Retention.** Two limits keep the table small; both apply, and `0` turns one off:
+
+| Setting | Default | Meaning |
+|---------|---------|---------|
+| `recall_log.max_rows` | `10000` | Newest rows kept |
+| `recall_log.max_age_days` | `90` | Days a row is kept |
+| `recall_log.prune_every` | `100` | Logged recalls between two prunings (`0`: never prune automatically) |
+
+Pruning runs once every `prune_every` logged recalls and deletes through the primary key and the `created_at` index, so most recalls only insert one row. `HTM::RecallLog.prune!` applies the limits at once.
+
 ## Advanced Query Patterns
 
 ### Pattern 1: Multi-Topic Search

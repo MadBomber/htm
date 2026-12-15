@@ -27,7 +27,7 @@ class HTM
     # The model files in lib/htm/models, in the order they are required
     MODEL_FILES = %w[
       robot node robot_node tag node_tag node_relationship node_link file_source
-      entity entity_alias node_entity
+      entity entity_alias node_entity recall_log
     ].freeze
 
     # Statement timeout (ms) when database.statement_timeout is not set

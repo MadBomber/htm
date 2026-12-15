@@ -341,6 +341,7 @@ When `raw: true`, each hash has String keys:
 - Evicts existing nodes if working memory is full
 - Increments `access_count` and sets `last_accessed` on the returned nodes
 - Updates robot activity timestamp
+- While `recall_log.enabled` is set, writes one row to the recall log (see [The Recall Log](#recall_log))
 
 #### Raises
 
@@ -421,6 +422,22 @@ memories = htm.recall(
 - Hybrid search: Combines vector + fulltext + tags with RRF; embeds the query and extracts tags from it (two LLM calls)
 
 ---
+
+#### The Recall Log {: #recall_log }
+
+While `recall_log.enabled` is set (it is off by default), each `recall` writes one row to the recall log: the query, the options that were set, the robot, and the returned node ids with their scores, never their content. `HTM::RecallLog` reads it:
+
+```ruby
+HTM::RecallLog.recent(limit: 5, robot_id: nil)   # the latest recalls, newest first
+# => [{ id: 97, query: "pgvector index limits", strategy: "hybrid", filters: { "limit" => 50 },
+#       robot_id: 3, robot: "Code Helper", results: [{ "id" => 1905, "score" => 0.0307 }],
+#       node_ids: [1905], result_count: 1, created_at: 2026-12-15 11:15:29 -0600 }]
+
+HTM::RecallLog.for_node(1905, limit: 20)         # the recalls that returned node 1905
+# => the same entries, each with rank: (the node's position in that recall, 1 being first) and score:
+```
+
+`limit` defaults to 20 and is capped at 1000. `HTM::NodeView.recall_log_entries(entries)` gives the entries with ISO8601 times. See [The Recall Log](../guides/recalling-memories.md#the-recall-log).
 
 ### `timeline(subject, strategy:, limit:, max_depth:)` {: #timeline }
 
