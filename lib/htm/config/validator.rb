@@ -50,6 +50,7 @@ class HTM
         validate_relevance_weights
         validate_entity_resolution
         validate_write_gate
+        validate_dedup
       end
 
       def validate_providers
@@ -86,9 +87,16 @@ class HTM
         raise_validation_error("write_gate.ignore_patterns holds an invalid regular expression (#{e.message})")
       end
 
+      def validate_dedup
+        distance = dedup_max_distance
+        return if (0.0..1.0).cover?(distance)
+
+        raise_validation_error("dedup.max_distance must be between 0 and 1 (got #{distance})")
+      end
+
       def validate_relevance_weights
         total = relevance_semantic_weight + relevance_tag_weight +
-                relevance_recency_weight + relevance_access_weight
+                relevance_recency_weight + relevance_access_weight + relevance_restated_weight
 
         return if (0.99..1.01).cover?(total)
 

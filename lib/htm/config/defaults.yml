@@ -394,12 +394,33 @@ defaults:
   # Relevance Scoring Configuration
   # Access: HTM.config.relevance.semantic_weight, etc.
   # ---------------------------------------------------------------------------
+  # The five weights must sum to 1.0. access scores how often a memory was
+  # recalled (nodes.access_count), restated how often it was stated
+  # (nodes.restated_count): log(count) / log(32), so once scores 0, twice
+  # 0.2, eleven times 0.69, and 32 or more 1.0.
   relevance:
     semantic_weight: 0.5
     tag_weight: 0.3
     recency_weight: 0.1
-    access_weight: 0.1
+    access_weight: 0.05
+    restated_weight: 0.05
     recency_half_life_hours: 168.0
+  
+  # ---------------------------------------------------------------------------
+  # Write-Time Near-Duplicate Merge (HTM::NearDuplicate, no LLM call)
+  # Access: HTM.config.dedup.enabled, HTM.config.dedup.max_distance
+  # Env: HTM_DEDUP__ENABLED, HTM_DEDUP__MAX_DISTANCE
+  # When a node's embedding is stored, its nearest neighbor at or below
+  # max_distance (cosine) is merged with it: the richer text survives and
+  # its restated_count takes the other's. Off by default: max_distance has
+  # not been measured against an embedding model, and the checks (entities,
+  # numbers, negation, weekdays and months) do not catch every pair of
+  # close sentences that say different things. Exact repeats are counted
+  # in restated_count whatever this is set to.
+  # ---------------------------------------------------------------------------
+  dedup:
+    enabled: false
+    max_distance: 0.05      # cosine distance at or below which two memories are one
 
   # ---------------------------------------------------------------------------
   # Relationship Edges (node_relationships, written by GenerateRelationshipsJob)
@@ -441,8 +462,9 @@ defaults:
       max_distance: 0.25        # neighbors between consolidator.max_distance and this may conflict
 
     archivist:
-      cold_after_days: 90       # not accessed for this long...
-      max_access_count: 1       # ...and used at most this often
+      cold_after_days: 90       # not recalled for this long...
+      max_access_count: 1       # ...recalled at most this often...
+      max_restated_count: 1     # ...and stated at most this often
       min_group: 3              # memories needed under one tag before a digest is written
       max_group: 12             # most memories in one digest
 

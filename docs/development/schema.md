@@ -84,7 +84,7 @@ For the complete as-built schema (every table, column, index, foreign key and tr
 | `confirms` | evidence → node | The evidence upgraded the node to `asserted`; `prior_status` keeps what it was |
 | `contradicts` | node → node | An unresolved conflict recorded by the contradiction detector; both stay active |
 
-The node foreign keys cascade, so a purged node takes its links with it; `robot_id` is set to NULL when its robot is deleted. CHECK constraints limit `kind` and `transition` to the values above and forbid self-links. The unique `(from_node_id, to_node_id, kind)` index keeps one row per relationship. `process` records what wrote a link (`caller`, `proposition_job`, `consolidator`, `archivist`, `contradiction_detector`). The first three kinds are the history links that `HTM::Timeline` walks with a depth-bounded recursive CTE. Migration `00013` backfilled them from the `metadata` keys they replace (`supersedes`, `superseded_by`, `superseded_reason`, `merged_into`, `archived_into`, `digest_of`, `source_node_id`).
+The node foreign keys cascade, so a purged node takes its links with it; `robot_id` is set to NULL when its robot is deleted. CHECK constraints limit `kind` and `transition` to the values above and forbid self-links. The unique `(from_node_id, to_node_id, kind)` index keeps one row per relationship. `process` records what wrote a link (`caller`, `proposition_job`, `consolidator`, `archivist`, `contradiction_detector`, `dedup`). The first three kinds are the history links that `HTM::Timeline` walks with a depth-bounded recursive CTE. Migration `00013` backfilled them from the `metadata` keys they replace (`supersedes`, `superseded_by`, `superseded_reason`, `merged_into`, `archived_into`, `digest_of`, `source_node_id`).
 
 ### Named Entities
 
@@ -152,7 +152,7 @@ HTM::Models::Entity.most_mentioned(type: :person, limit: 10)   # each with menti
 Content deduplication is enforced via SHA-256 hashing in the `nodes` table:
 
 1. When `remember()` is called, a SHA-256 hash of the content is computed
-2. If an active node with the same `content_hash` exists, it is reused; otherwise a plainly forgotten one is restored. Nodes retired by a history link stay retired, so `idx_nodes_content_hash_unique` is unique only among active nodes (`WHERE deleted_at IS NULL`)
+2. If an active node with the same `content_hash` exists, it is reused and its `restated_count` goes up by one; otherwise a plainly forgotten one is restored. Nodes retired by a history link stay retired, so `idx_nodes_content_hash_unique` is unique only among active nodes (`WHERE deleted_at IS NULL`)
 3. A new `robot_nodes` association is created (or updated if it already exists)
 4. This ensures identical memories are stored once but can be "remembered" by multiple robots
 

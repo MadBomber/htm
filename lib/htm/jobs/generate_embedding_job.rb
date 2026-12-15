@@ -2,6 +2,7 @@
 
 require_relative '../errors'
 require_relative '../embedding_service'
+require_relative '../near_duplicate'
 
 require_relative 'node_lookup'
 require_relative 'failure_logging'
@@ -41,8 +42,10 @@ class HTM
       class << self
         private
 
-        # Generate and store the node's embedding, record success, then queue
-        # relationships: its nearest neighbors can be found now
+        # Generate and store the node's embedding, record success, merge the
+        # node with a near duplicate when dedup.enabled (HTM::NearDuplicate),
+        # then queue relationships for the node that is left: its nearest
+        # neighbors can be found now
         def embed(node, timer)
           result = HTM::EmbeddingService.generate(node.content)
           dimension = result[:dimension]
@@ -51,8 +54,15 @@ class HTM
           timer.success
           HTM.logger.info "GenerateEmbeddingJob: Generated embedding for node #{node_id} (#{dimension} dimensions)"
 
-          HTM::JobAdapter.enqueue(HTM::Jobs::GenerateRelationshipsJob, node_id:)
+          HTM::JobAdapter.enqueue(HTM::Jobs::GenerateRelationshipsJob, node_id: surviving_id(node_id))
         end
+
+        # The node to relate after the write-time merge: the node itself,
+        # or the node it was folded into
+        #
+        # @param node_id [Integer]
+        # @return [Integer]
+        def surviving_id(node_id) = HTM::NearDuplicate.merge_safely(node_id)&.fetch(:kept) || node_id
       end
     end
   end

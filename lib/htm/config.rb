@@ -368,6 +368,7 @@ class HTM
       validate_relevance_weights
       validate_entity_resolution
       validate_write_gate
+      validate_dedup
     end
 
     private

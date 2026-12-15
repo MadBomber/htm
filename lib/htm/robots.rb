@@ -120,7 +120,6 @@ end
 require_relative 'robots/actions'
 require_relative 'robots/entity_actions'
 require_relative 'robots/entity_names'
-require_relative 'robots/entity_agreement'
 require_relative 'robots/neighbors'
 require_relative 'robots/tools'
 require_relative 'robots/node_brief'

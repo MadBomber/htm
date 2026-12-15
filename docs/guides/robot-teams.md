@@ -7,14 +7,14 @@ HTM ships five background teams of [robot_lab](https://github.com/MadBomber/robo
 | `tag_curator` | Tags that name the same concept: plurals, spelling variants, abbreviations, one term filed under two parents | `merge_tags`: retags every memory under the survivor and retires the duplicate subtree |
 | `consolidator` | Memories that say the same thing | `merge_nodes`: keeps one memory, which takes the others' tags, robot links and access counts. It can rewrite the content to cover both and then re-embeds and re-tags it |
 | `contradiction_detector` | Memories about the same subject that cannot both be true now | `supersede_node`: retires the outdated memory and records which one replaced it and why. `record_conflict`: marks two memories as contradicting when neither should win |
-| `archivist` | Old, rarely used memories that share a tag | `archive_nodes`: writes one digest memory that keeps the durable facts and retires the originals |
+| `archivist` | Old, rarely used memories, stated only once, that share a tag | `archive_nodes`: writes one digest memory that keeps the durable facts and retires the originals |
 | `entity_curator` | [Entity](entities.md) records that name the same person, organization, place, product or event | `merge_entities`: the duplicate's name, aliases and mentions count for the survivor from then on. `alias_entity`: records another spelling. `keep_entities_separate`: marks two similar names as different things |
 
 Every team can also `pass`, which leaves memory unchanged.
 
 ## How a team works
 
-1. **Find candidates with SQL.** Nothing here calls an LLM. The tag curator uses pg_trgm name similarity. The consolidator and contradiction detector use pgvector nearest neighbors. The archivist uses last access time, access count and tags. The entity curator uses pg_trgm similarity of entity names and aliases, and also pairs a name with one that contains it ("Acme" and "Acme Inc").
+1. **Find candidates with SQL.** Nothing here calls an LLM. The tag curator uses pg_trgm name similarity. The consolidator and contradiction detector use pgvector nearest neighbors. The archivist uses last access time, access count, restated count and tags. The entity curator uses pg_trgm similarity of entity names and aliases, and also pairs a name with one that contains it ("Acme" and "Acme Inc").
 2. **Clear the obvious cases.** A memory with no close neighbor, or a cold group too small to digest, is marked reviewed without asking a model. The entity curator merges a pair whose names are obviously the same (the same spelling, a person with and without a title, an organization with and without its legal form) without asking one either, and never merges entities of different types; see [Named Entities](entities.md#robot-teams).
 3. **Ask a fresh robot.** Every remaining case goes to a new robot that has the team's tools and a `pass` tool. It decides by calling one of them: the first call that succeeds ends the robot's turn, while a refused call (an unknown id, an entity outside the case, a merge that would join two legal forms) is reported back so the robot can choose again. A robot that fails, for example by calling tools too many times, is logged and its case is left unreviewed for the next cycle; the rest of the batch goes on. No case sees another case's conversation.
 4. **Mark the case reviewed.** The stamp is stored in the node's `metadata.robot_review.<team>` without touching `updated_at`. A memory comes back to a team only after it changes. Tag pairs have nowhere to store a stamp, so reviewed pairs are remembered for the life of the process. An entity pair is stamped in the `metadata` of its lower-id entity and is never examined again, so a merge you undo is not made again.
@@ -88,6 +88,7 @@ robots:
   archivist:
     cold_after_days: 90
     max_access_count: 1
+    max_restated_count: 1
     min_group: 3
     max_group: 12
   entity_curator:

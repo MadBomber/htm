@@ -491,6 +491,17 @@ class HTM
         !HTM::Models::NodeLink.proposition_ids.where(from_node_id: id).empty?
       end
 
+      # Counts one more statement of this memory (restated_count), without
+      # touching updated_at. The increment is done in SQL, so concurrent
+      # restatements are all counted.
+      #
+      # @return [Node] self, with the new count
+      #
+      def record_restatement!
+        this.update(restated_count: Sequel[:restated_count] + 1)
+        refresh
+      end
+
       # Convert to hash (for compatibility with existing code)
       #
       # @return [Hash] Hash representation of the node

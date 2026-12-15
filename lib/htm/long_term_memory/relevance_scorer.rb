@@ -8,7 +8,8 @@ class HTM
     # - Vector similarity (semantic match) - config.relevance_semantic_weight (default: 0.5)
     # - Tag overlap (categorical match) - config.relevance_tag_weight (default: 0.3)
     # - Recency (freshness) - config.relevance_recency_weight (default: 0.1)
-    # - Access frequency (popularity/utility) - config.relevance_access_weight (default: 0.1)
+    # - Access frequency (how often it was recalled) - config.relevance_access_weight (default: 0.05)
+    # - Restatement (how often it was stated) - config.relevance_restated_weight (default: 0.05)
     #
     # Recency decay uses configurable half-life: config.relevance_recency_half_life_hours (default: 168 = 1 week)
     #
@@ -20,6 +21,9 @@ class HTM
 
       # Access frequency normalization
       ACCESS_SCORE_NORMALIZER = 10.0
+
+      # Restated count at which the restatement score reaches 1.0
+      RESTATED_SATURATION = 32
 
       # Final score scaling
       RELEVANCE_SCALE = 10.0
@@ -42,13 +46,17 @@ class HTM
         HTM.configuration.relevance_access_weight
       end
 
+      def weight_restated
+        HTM.configuration.relevance_restated_weight
+      end
+
       def recency_half_life_hours
         HTM.configuration.relevance_recency_half_life_hours
       end
 
       # Calculate dynamic relevance score for a node given query context
       #
-      # @param node [Hash] Node data with similarity, tags, occurred_at (else created_at), access_count
+      # @param node [Hash] Node data with similarity, tags, occurred_at (else created_at), access_count, restated_count
       # @param query_tags [Array<String>] Tags associated with the query
       # @param node_tags [Array<String>, nil] Pre-loaded tags for this node (avoids N+1 query)
       # @return [Float] Composite relevance score (RELEVANCE_MIN to RELEVANCE_MAX)
@@ -61,7 +69,8 @@ class HTM
           (semantic_score(node) * weight_semantic) +
           (tag_score(query_tags, node_tags) * weight_tag) +
           (recency_score(node['occurred_at'] || node['created_at']) * weight_recency) +
-          (access_score(node['access_count']) * weight_access)
+          (access_score(node['access_count']) * weight_access) +
+          (restated_score(node['restated_count']) * weight_restated)
         ) * RELEVANCE_SCALE
 
         relevance.clamp(RELEVANCE_RANGE)
@@ -76,7 +85,8 @@ class HTM
       # @param query_tags [Array<String>] Tags to match
       # @param embedding_service [Object, nil] Service to generate embeddings
       # @param filters [HTM::SearchFilters] timeframe, metadata, time axis and as_of
-      # @return [Array<Hash>] Nodes with relevance scores
+      # @return [Array<Hash>] Nodes with relevance scores; the nodes returned
+      #   (not the wider candidate set) are recorded as accessed
       #
       def search_with_relevance(query: nil, query_tags: [], limit: 20, embedding_service: nil, filters: HTM::SearchFilters.none)
         candidates = relevance_candidates(query, embedding_service, { filters:, limit: limit * 2 })
@@ -86,7 +96,7 @@ class HTM
         # similarity is already [0,1] but may be narrow)
         normalize_scores_batch(candidates)
 
-        enrich_nodes_with_relevance(candidates, query_tags:).take(limit)
+        accessed(enrich_nodes_with_relevance(candidates, query_tags:).take(limit))
       end
 
       # Fetch candidates by timeframe using raw SQL (avoids ORM overhead)
@@ -99,7 +109,7 @@ class HTM
         conditions = ['deleted_at IS NULL', *filters.conditions]
 
         sql = <<~SQL
-          SELECT id, content, access_count, created_at, occurred_at, token_count
+          SELECT id, content, access_count, restated_count, created_at, occurred_at, token_count
           FROM nodes
           WHERE #{conditions.join(' AND ')}
           ORDER BY #{filters.time_column} DESC
@@ -115,13 +125,13 @@ class HTM
       # @param match [Symbol] :any (a node carries at least one tag) or :all (every tag)
       # @param filters [HTM::SearchFilters] timeframe, metadata, time axis and as_of
       # @param limit [Integer] Maximum results
-      # @return [Array<Hash>] Matching nodes with relevance scores
+      # @return [Array<Hash>] Matching nodes with relevance scores; each is recorded as accessed
       #
       def search_by_tags(tags:, match: :any, filters: HTM::SearchFilters.none, limit: 20)
         return [] if tags.empty?
 
         nodes = TagSearch.rows(TagSearch.query(tags, match, filters).limit(limit))
-        enrich_nodes_with_relevance(nodes, query_tags: tags)
+        accessed(enrich_nodes_with_relevance(nodes, query_tags: tags))
       end
 
       private
@@ -194,6 +204,19 @@ class HTM
       #
       def access_score(access_count) = Math.log(1 + access_count.to_i) / ACCESS_SCORE_NORMALIZER
 
+      # How often the memory has been stated, on a logarithmic scale that
+      # flattens quickly: 0.0 for a memory stated once (or a row without the
+      # count), 0.2 for twice, 0.69 for eleven times, 1.0 from
+      # RESTATED_SATURATION on
+      #
+      # @param restated_count [Integer, nil] nodes.restated_count
+      # @return [Float] 0.0 to 1.0
+      #
+      def restated_score(restated_count)
+        count = [restated_count.to_i, 1].max
+        [Math.log(count) / Math.log(RESTATED_SATURATION), 1.0].min
+      end
+
       # Min-max normalize signal columns across all candidates to [0, 1]
       #
       # Normalizes 'similarity' and 'text_rank' in-place so the weighted
@@ -248,7 +271,7 @@ class HTM
       # The dataset behind RelevanceScorer#search_by_tags
       module TagSearch
         # Columns a tag search returns for each node
-        COLUMNS = %i[id content access_count created_at occurred_at token_count].freeze
+        COLUMNS = %i[id content access_count restated_count created_at occurred_at token_count].freeze
 
         # How a match mode narrows the nodes under any of the wanted tags
         MATCHES = {
