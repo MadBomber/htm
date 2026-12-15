@@ -44,6 +44,48 @@ class HTM
   #
   class ValidationError < Error; end
 
+  # Raised when the write gate refuses content (write_gate.mode: strict)
+  #
+  # Common causes:
+  # - Terminal output, a stack trace, a bare "ok", a long dump
+  # - A secret: an API key, a token, a private key, a URL with a password
+  # - A match of one of write_gate.ignore_patterns
+  #
+  # The message, the reasons and the labels never contain the secret
+  # itself, so the error is safe to log or to hand back to a robot.
+  #
+  # @example
+  #   begin
+  #     htm.remember(text)
+  #   rescue HTM::RejectedError => e
+  #     e.reasons  # => ["contains a secret (aws_access_key)"]
+  #     e.secrets  # => ["aws_access_key"]
+  #   end
+  #
+  # @see HTM::WriteGate
+  #
+  class RejectedError < ValidationError
+    # @return [Array<String>] why the content was refused
+    attr_reader :reasons
+
+    # @return [Array<String>] labels of the secrets found (never the secrets)
+    attr_reader :secrets
+
+    # @return [Float, nil] the noise score, 0.0 to 1.0
+    attr_reader :score
+
+    # @param message [String]
+    # @param reasons [Array<String>]
+    # @param secrets [Array<String>] labels
+    # @param score [Float, nil]
+    def initialize(message = 'Content rejected by the write gate', reasons: [], secrets: [], score: nil)
+      super(message)
+      @reasons = reasons
+      @secrets = secrets
+      @score = score
+    end
+  end
+
   # Raised when configuration is invalid or incomplete
   #
   # Common causes:

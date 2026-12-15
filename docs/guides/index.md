@@ -42,6 +42,7 @@ Dive deeper into HTM's powerful capabilities.
 - [**Memory Timelines**](timeline.md) - How a memory changed over time
 - [**Epistemic Status**](epistemic-status.md) - How a memory is known, and how confidently
 - [**Named Entities**](entities.md) - Who and what a memory is about
+- [**Write Gate and Hygiene**](write-gate.md) - Keeping noise and secrets out of memory, and finding what got in
 - [**Robot Teams**](robot-teams.md) - Background memory maintenance
 - [**Telemetry**](telemetry.md) - OpenTelemetry metrics
 - [**Configuration**](configuration.md) - Configuration files, environment variables and providers

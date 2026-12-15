@@ -169,7 +169,7 @@ class HTM
       def create_node(chunk)
         # Use remember to get proper embedding/tag processing
         node = HTM::Models::Node[@htm.remember(chunk.content, metadata: self.class.chunk_metadata(chunk.cursor),
-                                                              status: :extracted)]
+                                                              status: :extracted, gate: HTM::WriteGate.file_scope)]
         node.update(source_id: @source.id, chunk_position: chunk.position,
                     **(node.time_source == 'recorded' ? @file_time : {}))
         node
