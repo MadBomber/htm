@@ -278,6 +278,16 @@ class RecallExplainTest < Minitest::Test
                  row['explain']['searches']['entities'])
   end
 
+  def test_the_entity_search_is_explained_alike_with_rarity_weighting_on_and_off
+    entries = [true, false].map do |weighting|
+      HTM.configure { it.entity.rarity_weighting = weighting }
+      mine(recall(:hybrid, "budget #{@alice.name}", explain: true))[@hers]['explain']['searches']['entities']
+    end
+
+    assert_equal entries.first, entries.last
+    assert_equal [1, 1, 'entity_matches'], entries.first.values_at('rank', 'score', 'score_name')
+  end
+
   def test_vector_and_fulltext_explain_in_the_reduced_form
     { vector: 'similarity', fulltext: 'rank' }.each do |strategy, score_column|
       rows = recall(strategy, explain: true)

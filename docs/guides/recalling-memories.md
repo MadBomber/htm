@@ -543,7 +543,7 @@ memories.first['explain']
 | `strategy` | The search that ran: `hybrid`, `vector` or `fulltext` |
 | `searches` | One entry for each search that found the memory. A search that did not find it has no entry |
 | `searches[name]['rank']` | The memory's rank in that search, 1 being the best |
-| `searches[name]['score']`, `['score_name']` | The raw score that search ranked it on, and what the score is: `text_rank` (full-text), `similarity` (vector), `tag_match_count` (tags, with the tags under `matched_tags`), `entity_matches` (entities) |
+| `searches[name]['score']`, `['score_name']` | The raw score that search ranked it on, and what the score is: `text_rank` (full-text), `similarity` (vector), `tag_match_count` (tags, with the tags under `matched_tags`), `entity_matches` (entities: how many of the entities the query names the memory mentions. With `entity.rarity_weighting` on, the default, `rank` follows the summed [rarity weight](entities.md) of those entities, which the search does not return, so a memory with fewer matches can outrank one with more) |
 | `searches[name]['rrf_term']` | Hybrid only: what the search added to the RRF score, `1 / (60 + rank)` |
 | `rrf_score` | Hybrid only: the fused score the results are ordered by, the sum of the `rrf_term`s. `nil` for `:vector` and `:fulltext` |
 | `adjustments` | Stages that scored the memory again after the search, in the order they ran, each `{ "stage" => name, "score" => value }`. Empty unless such a stage ran |
