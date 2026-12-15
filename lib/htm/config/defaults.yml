@@ -107,8 +107,16 @@ defaults:
   # Proposition Extraction Configuration
   # Access: HTM.config.proposition.provider, HTM.config.proposition.model, etc.
   #
-  # Prompt templates use %{placeholder} for runtime interpolation:
-  #   %{text} - the content to extract propositions from
+  # Prompt templates use %{placeholder} for runtime interpolation. A
+  # template may leave any of them out:
+  #   %{text}              - the content to extract propositions from
+  #   %{preceding_context} - the text just before it (the previous chunk of
+  #                          the same file), for resolving references only
+  #   %{observed_on}       - the date the content is from (occurred_at), the
+  #                          anchor for "yesterday" and "last week"
+  #   %{speaker}           - who said the content (the node's metadata.speaker)
+  #   %{existing}          - the nearest stored propositions, for avoiding
+  #                          duplicates only
   # ---------------------------------------------------------------------------
   proposition:
     provider: :lms
@@ -118,6 +126,9 @@ defaults:
     min_length: 10
     max_length: 1000
     min_words: 5
+    context_limit: 1000     # characters of preceding context shown to the extractor; 0 = none
+    existing_limit: 0       # nearest stored propositions shown to the extractor; 0 = off
+                            # (above 0, each extraction costs one vector query)
 
     system_prompt: |
       You are an atomic fact extraction system. Extract factual propositions from text.
@@ -126,7 +137,7 @@ defaults:
       If the text contains no extractable facts, output nothing.
 
     user_prompt_template: |
-      Extract ATOMIC factual propositions from the following text.
+      Extract ATOMIC factual propositions from the TEXT at the end of this message.
 
       An atomic proposition:
       - Expresses exactly ONE fact or relationship
@@ -151,12 +162,54 @@ defaults:
       BAD:  "The driveway is gravel."
       GOOD: "Dewayne's barndominium driveway is gravel."
 
+      DATE EXAMPLE (OBSERVED ON 2026-12-15):
+      BAD:  "The team rolled back the cache change yesterday."
+      GOOD: "The team rolled back the cache change on December 14, 2026."
+
+      CHANGE EXAMPLE:
+      BAD:  "The team uses Valkey."
+      GOOD: "The team switched from Redis to Valkey in March 2026."
+
+      SPEAKER EXAMPLES (the TEXT is a conversation):
+      BAD:  "The invoices could move to the new API."
+      GOOD: "[speaker: assistant] The assistant suggested moving the invoices to the new API."
+      GOOD: "[speaker: user] The user said that the billing runs on Stripe."
+
+      DOCUMENT EXAMPLE:
+      BAD:  "The user shared the incident report."
+      GOOD: "The incident report says the export failed on December 14, 2026."
+
       RULES:
       1. Split compound statements into separate atomic facts
       2. Each proposition = exactly one fact
       3. Replace ALL pronouns with the actual names/nouns they refer to
       4. Include enough context to understand the fact in isolation
-      5. If unsure what a pronoun refers to, omit that proposition
+      5. When the TEXT does not say what a pronoun or a phrase like "that change" refers to,
+         look for it in the PRECEDING CONTEXT. Omit the proposition only if it is still unclear
+      6. Extract facts ONLY from the TEXT. The PRECEDING CONTEXT is for resolving references:
+         extract nothing from it
+      7. Rewrite relative time phrases (yesterday, last week, next month) as absolute dates,
+         counted from the OBSERVED ON date. If OBSERVED ON is unknown, keep the phrase as written
+      8. One date per proposition. A coarse date (a month, a year) stays coarse and covers its
+         whole period: do not invent a day. The order of events (first, then, later) is not a date
+      9. Keep a change as ONE proposition that names the old state and the new state,
+         not only the new state
+      10. When the TEXT is a conversation, name who said each fact (The user said...,
+          The assistant suggested...) and begin that line with [speaker: NAME]. Use the SPEAKER
+          given below when the TEXT does not name one. When the TEXT is not a conversation,
+          use no marker
+      11. Extract what a document says, not the fact that a document was shared, sent or attached
+      12. Do not repeat a fact listed under EXISTING PROPOSITIONS: they are for avoiding
+          duplicates only
+
+      OBSERVED ON: %{observed_on}
+      SPEAKER: %{speaker}
+
+      PRECEDING CONTEXT (for resolving references only):
+      %{preceding_context}
+
+      EXISTING PROPOSITIONS (already stored):
+      %{existing}
 
       TEXT: %{text}
 
@@ -216,6 +269,11 @@ defaults:
     frontmatter_people:      # frontmatter keys naming people (authors) linked to a file's first chunk
       - author
       - authors
+    # Hybrid search's entity source: rank a node by the summed rarity of the
+    # query's entities it mentions, ln(1 + active nodes / nodes mentioning
+    # the entity), so an entity few memories mention counts for more than
+    # one most memories mention. false ranks by how many of them it mentions.
+    rarity_weighting: true
 
     system_prompt: |
       You are a named entity recognition system. You find the named entities in a text and classify each one.

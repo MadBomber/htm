@@ -11,6 +11,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Run `htm db migrate`.** Migration `00017` creates the `recall_logs` table. The table stays empty unless `recall_log.enabled` is set.
 
 ### Added
+- **Proposition extraction is given context** (#134). See `docs/guides/propositions.md`.
+  - The proposition prompt has four new placeholders: `%{preceding_context}` (the previous chunk of the same file, for resolving references only), `%{observed_on}` (the node's `occurred_at`), `%{speaker}` (the node's `metadata.speaker`) and `%{existing}` (the nearest stored propositions, for avoiding duplicates only). `HTM::PropositionContext` builds them.
+  - New prompt rules: relative time phrases become absolute dates counted from `%{observed_on}`, one date per proposition, a change is kept as one proposition, the speaker of a conversation is named, and what a document says is extracted rather than the fact that it was shared.
+  - The speaker is stored as `metadata.speaker` of the proposition node, so `recall(..., metadata: { speaker: "user" })` filters on it. The extractor marks it with `[speaker: NAME]`; a proposition without a marker takes its source node's `metadata.speaker`.
+  - New settings: `proposition.context_limit` (1000 characters; `0` gives no preceding context) and `proposition.existing_limit` (0, off: above 0, each extraction costs one vector query).
+  - `HTM.extract_propositions` and `HTM::PropositionService.extract` take the context (`preceding_context:`, `observed_on:`, `speaker:`, `existing:`); `HTM::PropositionService.extract_attributed` returns each proposition with its speaker.
+  - Preceding context is found for file chunks only. There are no sessions yet, so the turns before a remembered conversation turn are not looked up; pass them to `HTM.extract_propositions`.
 - **`recall(explain: true)` shows which search found each result** (#137). Each result gains an `explain` hash: its rank and raw score in each search that found it (`searches`), what each search added to the RRF score (`rrf_term`), the fused `rrf_score`, and `adjustments` for stages that score the results again after the search. See `docs/guides/recalling-memories.md`.
   - Works with every strategy. `:vector` and `:fulltext` give the same hash with their one search and no RRF score; `with_relevance: true` records its relevance score as an adjustment.
   - `explain: true` returns full node hashes, as `raw: true` does. Without it, results are exactly as before and no extra work is done.
@@ -21,6 +28,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - Retention by count and by age: `recall_log.max_rows` (10000) and `recall_log.max_age_days` (90), each turned off with `0`, applied once every `recall_log.prune_every` (100) logged recalls.
   - With the setting off, `recall` makes no write and no extra query. A log write that fails is logged as a warning and never fails the recall.
 - `HTM::InputValidator.boolean!`.
+
+### Changed
+- **A custom `config.proposition_extractor` may take the context as a second argument.** One that takes only the text is called as before, and a custom prompt with only `%{text}` keeps working.
+- **`GeneratePropositionsJob` calls `HTM::PropositionService.extract_attributed`**, not `extract`. A test that stubs `extract` to drive the job must stub `extract_attributed`.
+- **Hybrid search weighs the entities a query names by how rare they are** (#136). The entity source ranked a memory by how many of the named entities it mentions, so an entity mentioned in most of memory counted as much as one mentioned in six memories, and its memories filled the source's candidate list. Each named entity now weighs `ln(1 + active memories / memories mentioning it)`, a memory is ranked by the sum of the weights of the ones it mentions, and memories with the same sum still share a rank. The counts are the `mention_count` that `htm.entities` reports (merged entities count as one, forgotten memories are not counted), and they are read inside the one search statement. `entity_rank` and `entity_matches` keep their meaning. Set `entity.rarity_weighting: false` (`HTM_ENTITY__RARITY_WEIGHTING=false`) for the old ranking. See `docs/guides/entities.md`.
 
 ## [0.2.0] - 2026-12-06
 

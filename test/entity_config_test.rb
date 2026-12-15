@@ -31,6 +31,16 @@ class EntityConfigTest < Minitest::Test
     assert_in_delta 0.8, config.entity_fuzzy_threshold
   end
 
+  def test_rarity_weighting_is_on_by_default_and_can_be_turned_off
+    config = HTM::Config.new
+
+    assert_equal [true, true], [config.entity.rarity_weighting, config.entity_rarity_weighting]
+
+    config = with_env('HTM_ENTITY__RARITY_WEIGHTING' => 'false') { HTM::Config.new }
+
+    assert_equal [false, false], [config.entity.rarity_weighting, config.entity_rarity_weighting]
+  end
+
   def test_provider_and_model_default_to_the_tag_settings
     config = HTM::Config.new
     config.tag.provider = :openai
