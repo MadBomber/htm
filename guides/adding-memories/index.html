@@ -2616,6 +2616,23 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="How Remember Works">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#restatements-and-near-duplicates" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Restatements and near duplicates
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
       
         <li class="md-nav__item">
@@ -7466,6 +7483,23 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="How Remember Works">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#restatements-and-near-duplicates" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Restatements and near duplicates
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
       
         <li class="md-nav__item">
@@ -8046,7 +8080,7 @@
 <ol>
 <li><strong>Validation</strong>: Content, tags, metadata, times, status and confidence are checked (<code>HTM::ValidationError</code> on bad input)</li>
 <li><strong>Content hashing</strong>: A SHA-256 hash of the content is computed</li>
-<li><strong>Deduplication check</strong>: If an active node has the same hash, it is reused. A forgotten (soft-deleted) node with the same hash is restored and reused, unless a supersede, merge or archive retired it; restating a retired state creates a new node</li>
+<li><strong>Deduplication check</strong>: If an active node has the same hash, it is reused and its <code>restated_count</code> goes up by one. A forgotten (soft-deleted) node with the same hash is restored and reused, unless a supersede, merge or archive retired it; restating a retired state creates a new node</li>
 <li><strong>Node creation/linking</strong>: Create a new node (with its event time, status and confidence) OR link the robot to the existing node; manual <code>tags:</code> are linked either way</li>
 <li><strong>Working memory</strong>: Add node to working memory (evict if needed)</li>
 <li><strong>Background jobs</strong>: For a new node, enqueue embedding, tag and (when enabled) proposition and entity extraction (async)</li>
@@ -8057,8 +8091,17 @@
 </span><span id="__span-1-4"><a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a>
 </span><span id="__span-1-5"><a id="__codelineno-1-5" name="__codelineno-1-5" href="#__codelineno-1-5"></a><span class="c1"># Same content remembered again (by same or different robot)</span>
 </span><span id="__span-1-6"><a id="__codelineno-1-6" name="__codelineno-1-6" href="#__codelineno-1-6"></a><span class="n">node_id</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">htm</span><span class="o">.</span><span class="n">remember</span><span class="p">(</span><span class="s2">"PostgreSQL supports vector similarity search"</span><span class="p">)</span>
-</span><span id="__span-1-7"><a id="__codelineno-1-7" name="__codelineno-1-7" href="#__codelineno-1-7"></a><span class="c1"># =&gt; 123 (same node_id returned; the robot's remember_count goes up)</span>
+</span><span id="__span-1-7"><a id="__codelineno-1-7" name="__codelineno-1-7" href="#__codelineno-1-7"></a><span class="c1"># =&gt; 123 (same node_id returned; the robot's remember_count and the node's restated_count go up)</span>
 </span></code></pre></div>
+<h3 id="restatements-and-near-duplicates">Restatements and near duplicates<a class="headerlink" href="#restatements-and-near-duplicates" title="Permanent link">&para;</a></h3>
+<p>Every node counts how often it was stated in <code>restated_count</code>. It starts at 1 and goes up when:</p>
+<ul>
+<li>the same content is remembered again (by any robot), or a forgotten node is restored that way;</li>
+<li>the propositions job extracts a proposition already stored from another source (the proposition is linked <code>derived_from</code> that source too, so a re-run over the same source counts nothing). File chunks and their propositions are left out: a file's re-sync replaces them;</li>
+<li>a near duplicate is merged into the node: the node takes the other's count.</li>
+</ul>
+<p><code>restated_count</code> is separate from <code>access_count</code>, which counts how often a search returned the node. Relevance scoring weighs both (<code>relevance.restated_weight</code> and <code>relevance.access_weight</code>, 0.05 each; the restatement score is <code>log(count) / log(32)</code>, capped at 1), and the archivist leaves alone a memory stated more than <code>robots.archivist.max_restated_count</code> times.</p>
+<p><strong>Near-duplicate merge</strong> (<code>dedup.enabled</code>, off by default). When a node's embedding is stored, its nearest neighbor at or below <code>dedup.max_distance</code> (cosine) is merged with it without an LLM call: the text with more distinct words survives (then the longer, then the older one), the other is soft-deleted and linked <code>merged_into</code> it, and the survivor takes its tags, robot links, counts and event span. A pair is left alone when either is a file chunk or a proposition of one, when only one is a proposition or both are propositions of one source, when they are known different ways or one has a <code>valid_until</code>, when their entities disagree (with entity extraction on, the merge waits until both have been examined), or when their texts differ in numbers, negation or weekday and month names. Whatever it leaves alone, the consolidator team can still judge. The merge link's <code>process</code> is <code>dedup</code>.</p>
 <h2 id="content-types">Content Types<a class="headerlink" href="#content-types" title="Permanent link">&para;</a></h2>
 <p>HTM doesn't enforce content types - just store meaningful text that stands alone:</p>
 <h3 id="facts">Facts<a class="headerlink" href="#facts" title="Permanent link">&para;</a></h3>

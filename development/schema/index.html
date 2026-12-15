@@ -8328,7 +8328,7 @@
 </tr>
 </tbody>
 </table>
-<p>The node foreign keys cascade, so a purged node takes its links with it; <code>robot_id</code> is set to NULL when its robot is deleted. CHECK constraints limit <code>kind</code> and <code>transition</code> to the values above and forbid self-links. The unique <code>(from_node_id, to_node_id, kind)</code> index keeps one row per relationship. <code>process</code> records what wrote a link (<code>caller</code>, <code>proposition_job</code>, <code>consolidator</code>, <code>archivist</code>, <code>contradiction_detector</code>). The first three kinds are the history links that <code>HTM::Timeline</code> walks with a depth-bounded recursive CTE. Migration <code>00013</code> backfilled them from the <code>metadata</code> keys they replace (<code>supersedes</code>, <code>superseded_by</code>, <code>superseded_reason</code>, <code>merged_into</code>, <code>archived_into</code>, <code>digest_of</code>, <code>source_node_id</code>).</p>
+<p>The node foreign keys cascade, so a purged node takes its links with it; <code>robot_id</code> is set to NULL when its robot is deleted. CHECK constraints limit <code>kind</code> and <code>transition</code> to the values above and forbid self-links. The unique <code>(from_node_id, to_node_id, kind)</code> index keeps one row per relationship. <code>process</code> records what wrote a link (<code>caller</code>, <code>proposition_job</code>, <code>consolidator</code>, <code>archivist</code>, <code>contradiction_detector</code>, <code>dedup</code>). The first three kinds are the history links that <code>HTM::Timeline</code> walks with a depth-bounded recursive CTE. Migration <code>00013</code> backfilled them from the <code>metadata</code> keys they replace (<code>supersedes</code>, <code>superseded_by</code>, <code>superseded_reason</code>, <code>merged_into</code>, <code>archived_into</code>, <code>digest_of</code>, <code>source_node_id</code>).</p>
 <h3 id="recall-log">Recall Log<a class="headerlink" href="#recall-log" title="Permanent link">&para;</a></h3>
 <p><code>recall_logs</code> (migration <code>00017</code>) records which recall returned which nodes. It is written only while <code>recall_log.enabled</code> is set, which it is not by default; see <a href="../../guides/recalling-memories/#the-recall-log">The Recall Log</a>.</p>
 <table>
@@ -8604,7 +8604,7 @@
 <p>Content deduplication is enforced via SHA-256 hashing in the <code>nodes</code> table:</p>
 <ol>
 <li>When <code>remember()</code> is called, a SHA-256 hash of the content is computed</li>
-<li>If an active node with the same <code>content_hash</code> exists, it is reused; otherwise a plainly forgotten one is restored. Nodes retired by a history link stay retired, so <code>idx_nodes_content_hash_unique</code> is unique only among active nodes (<code>WHERE deleted_at IS NULL</code>)</li>
+<li>If an active node with the same <code>content_hash</code> exists, it is reused and its <code>restated_count</code> goes up by one; otherwise a plainly forgotten one is restored. Nodes retired by a history link stay retired, so <code>idx_nodes_content_hash_unique</code> is unique only among active nodes (<code>WHERE deleted_at IS NULL</code>)</li>
 <li>A new <code>robot_nodes</code> association is created (or updated if it already exists)</li>
 <li>This ensures identical memories are stored once but can be "remembered" by multiple robots</li>
 </ol>
