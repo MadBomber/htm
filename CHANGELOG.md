@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- **`recall(explain: true)` shows which search found each result** (#137). Each result gains an `explain` hash: its rank and raw score in each search that found it (`searches`), what each search added to the RRF score (`rrf_term`), the fused `rrf_score`, and `adjustments` for stages that score the results again after the search. See `docs/guides/recalling-memories.md`.
+  - Works with every strategy. `:vector` and `:fulltext` give the same hash with their one search and no RRF score; `with_relevance: true` records its relevance score as an adjustment.
+  - `explain: true` returns full node hashes, as `raw: true` does. Without it, results are exactly as before and no extra work is done.
+  - The hybrid entries are built from `HybridSearch::RrfSql::SOURCES`, so a new search source is explained without a change to the explain code.
+  - `LongTermMemory#search`, `#search_fulltext`, `#search_hybrid` and `#search_with_relevance` take `explain:`; `HTM::NodeView.recall_options` passes it and `recall_entry` carries the hash through.
+- `HTM::InputValidator.boolean!`.
+
 ## [0.2.0] - 2026-12-06
 
 HTM can now record who and what each memory is about (named entity recognition), and the `htm` command line and MCP server have left this gem for one of their own, [htm-cli](https://github.com/MadBomber/htm-cli). This gem is now the library alone. Tags and relationship edges also changed. The two gems release together: htm-cli 0.2.x runs against htm 0.2.x.

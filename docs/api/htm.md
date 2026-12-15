@@ -247,7 +247,8 @@ recall(
   as_of: nil,
   include_history: false,
   status: nil,
-  min_confidence: nil
+  min_confidence: nil,
+  explain: false
 )
 ```
 
@@ -268,6 +269,7 @@ recall(
 | `include_history` | Boolean | `false` | Follow each result with the earlier states it replaced. Raw rows gain `status` and `history_note`; strings are prefixed with the note, e.g. `"(superseded by #41 on 2026-03-03: moved) Alice lives in Paris"`. Earlier states do not join working memory, and the result can be longer than `limit` |
 | `status` | Symbol, String, Array | `nil` | Only memories with these epistemic statuses (an array or a comma-separated string). Raw rows always carry `epistemic_status`, `confidence`, `evidence` and `conflicts` |
 | `min_confidence` | Float | `nil` | Only memories at least this confident; an unrated memory counts as 1.0 |
+| `explain` | Boolean | `false` | Add an `explain` hash to each result: its rank and raw score in each search that found it, its RRF score (hybrid) and any later adjustment. Returns full node hashes, as `raw: true` does. See [Explaining Results](../guides/recalling-memories.md#explaining-results) |
 
 #### Timeframe Formats
 
@@ -342,7 +344,7 @@ When `raw: true`, each hash has String keys:
 
 #### Raises
 
-- `HTM::ValidationError` - an invalid option value (strategy, timeframe type, limit, `query_tags`, metadata, `time_axis`, `as_of`, `status`, `min_confidence`)
+- `HTM::ValidationError` - an invalid option value (strategy, timeframe type, limit, `query_tags`, metadata, `time_axis`, `as_of`, `status`, `min_confidence`, `explain`)
 - `ArgumentError` - an unknown option
 
 #### Examples

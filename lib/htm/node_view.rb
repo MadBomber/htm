@@ -262,8 +262,9 @@ class HTM
     # Keyword options for HTM#recall (raw rows); +filters+ are the optional
     # timeframe:, metadata:, query_tags:, with_relevance:, time_axis: (event
     # or recorded), as_of: (ISO8601 or natural language), include_history:,
-    # status: (epistemic statuses), min_confidence: and the entity filters
-    # entity:, entities:, entity_match: and entity_type:
+    # status: (epistemic statuses), min_confidence:, explain: (true to get each
+    # row's 'explain' hash) and the entity filters entity:, entities:,
+    # entity_match: and entity_type:
     def recall_options(limit:, strategy:, **filters)
       {
         limit:, strategy: strategy.to_s.to_sym, raw: true,
@@ -271,7 +272,7 @@ class HTM
         query_tags: filters.fetch(:query_tags, nil) || [], with_relevance: filters[:with_relevance] == true,
         time_axis: filters.fetch(:time_axis, nil) || :event, as_of: filters[:as_of],
         include_history: filters[:include_history] == true, status: filters[:status],
-        min_confidence: filters[:min_confidence], **entity_options(filters)
+        min_confidence: filters[:min_confidence], explain: filters[:explain] == true, **entity_options(filters)
       }
     end
 
@@ -295,7 +296,9 @@ class HTM
       end
     end
 
-    # One recall result: +node+'s columns and entities with +row+'s content, scores and history note
+    # One recall result: +node+'s columns and entities with +row+'s content,
+    # scores and history note, and its explain hash (string keys, see
+    # HTM::LongTermMemory::SearchExplanation) when the recall was explained
     def recall_entry(row, node, entities)
       {
         id:               node.id,
@@ -313,7 +316,8 @@ class HTM
         epistemic_status: node.epistemic_status,
         confidence:       node.confidence,
         evidence:         row['evidence'] || [],
-        conflicts:        row['conflicts'] || []
+        conflicts:        row['conflicts'] || [],
+        explain:          row['explain']
       }.compact
     end
 

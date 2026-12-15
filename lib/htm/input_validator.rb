@@ -106,6 +106,16 @@ class HTM
       raise ValidationError, "#{stop} must not be before #{start}"
     end
 
+    # @param value [Object] Value that must be true or false
+    # @param name [String] Argument name for the error message
+    # @return [Boolean] the value
+    # @raise [ValidationError] unless value is true or false
+    def self.boolean!(value, name)
+      raise ValidationError, "#{name} must be true or false" unless [true, false].include?(value)
+
+      value
+    end
+
     # @param value [Object] Value that must be a positive Integer
     # @param name [String] Argument name for the error message
     # @raise [ValidationError] unless value is a positive Integer

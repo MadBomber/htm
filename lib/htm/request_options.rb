@@ -4,7 +4,7 @@ class HTM
   # RecallQuery's fields: HTM#recall's topic and options (the class is below)
   RecallQuery = Data.define(
     :topic, :timeframe, :limit, :strategy, :with_relevance, :query_tags, :raw, :metadata, :time_axis, :as_of,
-    :include_history, :status, :min_confidence, :entity, :entities, :entity_match, :entity_type
+    :include_history, :status, :min_confidence, :entity, :entities, :entity_match, :entity_type, :explain
   )
 
   # A caller's confirmation of a destructive operation. Only the Symbol
@@ -63,7 +63,7 @@ class HTM
     DEFAULTS = {
       timeframe: nil, limit: 20, strategy: :fulltext, with_relevance: false, query_tags: [].freeze, raw: false,
       metadata: {}.freeze, time_axis: :event, as_of: nil, include_history: false, status: nil, min_confidence: nil,
-      entity: nil, entities: nil, entity_match: :any, entity_type: nil
+      entity: nil, entities: nil, entity_match: :any, entity_type: nil, explain: false
     }.freeze
 
     # @param topic [String] Topic to search for
@@ -82,14 +82,17 @@ class HTM
     # The options whose values are normalized as they are checked
     #
     # @param given [Hash] every recall option (see DEFAULTS)
-    # @return [Hash] time_axis:, as_of:, include_history:, status:, min_confidence:, entity_match:, entity_type:
+    # @return [Hash] time_axis:, as_of:, include_history:, status:, min_confidence:, entity_match:,
+    #   entity_type:, explain:, and raw: (true with explain: only a node hash can carry the explanation)
     # @raise [ValidationError] for an invalid value
     def self.checked(given)
+      explain = InputValidator.boolean!(given[:explain], 'explain')
       {
         time_axis: InputValidator.time_axis!(given[:time_axis]), as_of: InputValidator.time!(given[:as_of], 'as_of'),
         include_history: given[:include_history] == true, status: HTM::Epistemics.statuses!(given[:status]),
         min_confidence: HTM::Epistemics.confidence!(given[:min_confidence], 'min_confidence'),
-        entity_match: HTM::EntityScope.match!(given[:entity_match]), entity_type: HTM::EntityScope.types!(given[:entity_type])
+        entity_match: HTM::EntityScope.match!(given[:entity_match]), entity_type: HTM::EntityScope.types!(given[:entity_type]),
+        explain:, raw: explain || given[:raw]
       }
     end
 
@@ -132,11 +135,15 @@ class HTM
       normalized_timeframe, query = search_scope
       filters = SearchFilters.build(timeframe: normalized_timeframe, metadata:, time_axis:, as_of:, statuses: status,
                                     min_confidence:, **entity_filters)
-      base = { query:, limit:, filters: }
+      base = { query:, limit:, filters:, **explain_kwargs }
       return base.merge(query_tags:, embedding_service:) if with_relevance
 
       semantic? ? base.merge(embedding_service:) : base
     end
+
+    # @return [Hash] explain: true when the results are to be explained, else
+    #   nothing: a search that is not explained is called as it always was
+    def explain_kwargs = explain ? { explain: true } : {}
 
     # @return [Hash] the entity filters: entity:, entities:, entity_match:, entity_type:
     def entity_filters = { entity:, entities:, entity_match:, entity_type: }

@@ -72,6 +72,10 @@ class HTM
           # @return [String] the source's id column in rrf_scores
           def id = "#{name}.id"
 
+          # @return [String] the result column holding the node's rank in this source
+          #   (the alias its first score field gives the rank, e.g. "fulltext_rank")
+          def rank_key = score_fields.first[/ as (\w+)\z/, 1]
+
           # @return [String] the source's RRF term: 1/(k + rank), 0 when it did not rank the node
           def rank_term = "COALESCE(1.0/(#{RRF_K} + #{name}.rank), 0)"
 
@@ -305,20 +309,23 @@ class HTM
       # @param candidate_limit [Integer] Base candidates per search; each search
       #   (fulltext, tags, vector) takes candidate_limit * CANDIDATE_MULTIPLIER
       # @param filters [HTM::SearchFilters] timeframe, metadata, time axis and as_of
+      # @param explain [Boolean, nil] true adds 'explain' to each node: its rank and raw score
+      #   in each search that found it, and its RRF score (see SearchExplanation)
       # @return [Array<Hash>] Matching nodes
       #
-      def search_hybrid(query:, limit:, embedding_service:, candidate_limit: 100, filters: HTM::SearchFilters.none)
+      def search_hybrid(query:, limit:, embedding_service:, candidate_limit: 100, filters: HTM::SearchFilters.none, explain: nil)
         # Enforce limits to prevent DoS
         safe_limit = limit.to_i.clamp(1, MAX_HYBRID_LIMIT)
         safe_candidates = [candidate_limit.to_i, 1].max
 
-        HTM::Telemetry.measure(HTM::Telemetry.search_latency, 'strategy' => 'hybrid') do
+        rows = HTM::Telemetry.measure(HTM::Telemetry.search_latency, 'strategy' => 'hybrid') do
           @cache.fetch(:hybrid, query, safe_limit, safe_candidates, *filters.cache_key) do
             search_hybrid_rrf(query, embedding_service,
                               filter_sql: build_rrf_filter_sql(filters),
                               limits: { candidate_limit: safe_candidates * CANDIDATE_MULTIPLIER, limit: safe_limit })
           end
         end
+        SearchExplanation.for(explain).hybrid(rows)
       end
 
       private

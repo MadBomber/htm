@@ -76,17 +76,23 @@ class HTM
       # @param query_tags [Array<String>] Tags to match
       # @param embedding_service [Object, nil] Service to generate embeddings
       # @param filters [HTM::SearchFilters] timeframe, metadata, time axis and as_of
+      # @param explain [Boolean, nil] true adds 'explain' to each node: its rank and
+      #   raw score in the search that found the candidates, and the relevance
+      #   score as an adjustment (see SearchExplanation)
       # @return [Array<Hash>] Nodes with relevance scores
       #
-      def search_with_relevance(query: nil, query_tags: [], limit: 20, embedding_service: nil, filters: HTM::SearchFilters.none)
-        candidates = relevance_candidates(query, embedding_service, { filters:, limit: limit * 2 })
+      def search_with_relevance(query: nil, query_tags: [], limit: 20, embedding_service: nil, filters: HTM::SearchFilters.none,
+                                explain: nil)
+        explanation = SearchExplanation.for(explain)
+        # Explained before normalizing, while the candidates hold their raw scores
+        candidates = explanation.candidates(relevance_candidates(query, embedding_service, { filters:, limit: limit * 2 }))
 
         # Normalize similarity and text_rank to [0,1] across all candidates
         # before scoring so weighted sum is unbiased (ts_rank is unbounded,
         # similarity is already [0,1] but may be narrow)
         normalize_scores_batch(candidates)
 
-        enrich_nodes_with_relevance(candidates, query_tags:).take(limit)
+        explanation.adjusted(enrich_nodes_with_relevance(candidates, query_tags:).take(limit), 'relevance', 'relevance')
       end
 
       # Fetch candidates by timeframe using raw SQL (avoids ORM overhead)

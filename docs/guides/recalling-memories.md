@@ -519,6 +519,63 @@ htm.recall(
 ).each { |m| puts "#{m['relevance'].round(2)} #{m['content']}" }
 ```
 
+## Explaining Results
+
+`explain: true` shows why each memory was returned: which searches found it, where each ranked it and on what score. It returns full node hashes, as `raw: true` does, each with an `'explain'` hash.
+
+```ruby
+memories = htm.recall("pgvector index limits", strategy: :hybrid, explain: true)
+
+memories.first['explain']
+# => {
+#   "strategy"    => "hybrid",
+#   "searches"    => {
+#     "fulltext" => { "rank" => 1,  "score" => 1.2683, "score_name" => "text_rank",  "rrf_term" => 0.016393 },
+#     "vector"   => { "rank" => 10, "score" => 0.0398, "score_name" => "similarity", "rrf_term" => 0.014286 }
+#   },
+#   "rrf_score"   => 0.030679,
+#   "adjustments" => []
+# }
+```
+
+| Key | Meaning |
+|-----|---------|
+| `strategy` | The search that ran: `hybrid`, `vector` or `fulltext` |
+| `searches` | One entry for each search that found the memory. A search that did not find it has no entry |
+| `searches[name]['rank']` | The memory's rank in that search, 1 being the best |
+| `searches[name]['score']`, `['score_name']` | The raw score that search ranked it on, and what the score is: `text_rank` (full-text), `similarity` (vector), `tag_match_count` (tags, with the tags under `matched_tags`), `entity_matches` (entities) |
+| `searches[name]['rrf_term']` | Hybrid only: what the search added to the RRF score, `1 / (60 + rank)` |
+| `rrf_score` | Hybrid only: the fused score the results are ordered by, the sum of the `rrf_term`s. `nil` for `:vector` and `:fulltext` |
+| `adjustments` | Stages that scored the memory again after the search, in the order they ran, each `{ "stage" => name, "score" => value }`. Empty unless such a stage ran |
+
+A memory found by one search only has one entry, so a missing entry answers "why was this not ranked higher":
+
+```ruby
+memories.each do |m|
+  found_by = m['explain']['searches'].map { |name, search| "#{name} ##{search['rank']}" }
+  puts "#{m['id']}: #{found_by.join(', ')}"
+end
+# 1905: fulltext #1, vector #10
+# 1904: vector #45            <- never says "pgvector", so full-text search missed it
+```
+
+`:vector` and `:fulltext` give the same hash with their one search and no RRF score:
+
+```ruby
+htm.recall("pgvector index limits", strategy: :vector, explain: true).first['explain']
+# => { "strategy" => "vector", "rrf_score" => nil, "adjustments" => [],
+#      "searches" => { "vector" => { "rank" => 1, "score" => 0.83, "score_name" => "similarity" } } }
+```
+
+With `with_relevance: true` the search entry holds the rank and raw score of the candidate search, and the relevance score that reordered the results is the adjustment:
+
+```ruby
+htm.recall("pgvector index limits", with_relevance: true, explain: true).first['explain']['adjustments']
+# => [{ "stage" => "relevance", "score" => 5.11 }]
+```
+
+Without `explain` the results are exactly what they were, and no extra work is done: the explanation is built from columns the search already returns, so it costs no query. Earlier states added by `include_history: true` were not found by the search and have no `explain`. `HTM::NodeView.recall_entries` carries the hash through as `explain:`.
+
 ## Advanced Query Patterns
 
 ### Pattern 1: Multi-Topic Search
@@ -736,7 +793,7 @@ memory = {
 }
 ```
 
-With `include_history: true`, earlier states also carry a `history_note`.
+With `include_history: true`, earlier states also carry a `history_note`. With `explain: true`, each memory also carries an `explain` hash (see [Explaining Results](#explaining-results)).
 
 When using `raw: false` (default), `recall` returns just the content strings:
 
