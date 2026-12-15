@@ -1,0 +1,71 @@
+{
+  "recorded_from": "20261215-181243-baseline",
+  "corpus_sha256": "2dbf7d16665106347cbdd266e66a61bc7983bfd542d3a96692ddf790c7f04f1a",
+  "settings": {
+    "source.fulltext": true,
+    "source.tags": true,
+    "source.vector": true,
+    "source.entities": true,
+    "enrichment.propositions": false,
+    "enrichment.entities": true,
+    "embedding": "lexical",
+    "enrichment": "deterministic",
+    "timeframe": "window",
+    "limit": 10,
+    "cutoffs": [
+      1,
+      3,
+      5,
+      10
+    ],
+    "answer_model": null,
+    "judge_model": null
+  },
+  "margin": 0.02,
+  "minimums": {
+    "all": {
+      "recall@1": 0.5411,
+      "recall@3": 0.8467,
+      "recall@5": 0.9133,
+      "recall@10": 0.9467,
+      "mrr": 0.7672
+    },
+    "by_kind": {
+      "single_fact": {
+        "recall@1": 0.3133,
+        "recall@3": 0.8133,
+        "recall@5": 0.8133,
+        "recall@10": 0.8133,
+        "mrr": 0.5356
+      },
+      "multi_session": {
+        "recall@1": 0.3689,
+        "recall@3": 0.6467,
+        "recall@5": 0.8133,
+        "recall@10": 0.98,
+        "mrr": 0.8467
+      },
+      "temporal": {
+        "recall@1": 0.98,
+        "recall@3": 0.98,
+        "recall@5": 0.98,
+        "recall@10": 0.98,
+        "mrr": 0.98
+      },
+      "knowledge_update": {
+        "recall@1": 0.3133,
+        "recall@3": 0.8133,
+        "recall@5": 0.98,
+        "recall@10": 0.98,
+        "mrr": 0.605
+      },
+      "entity": {
+        "recall@1": 0.73,
+        "recall@3": 0.98,
+        "recall@5": 0.98,
+        "recall@10": 0.98,
+        "mrr": 0.8689
+      }
+    }
+  }
+}

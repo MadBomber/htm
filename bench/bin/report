@@ -1,0 +1,18 @@
+#!/usr/bin/env ruby
+# frozen_string_literal: true
+
+# Prints the report of a benchmark run, or compares two.
+#
+#   bench/bin/report                     # the latest run
+#   bench/bin/report 20261215-101500     # a run (or the start of its id)
+#   bench/bin/report previous latest     # two runs side by side
+
+$LOAD_PATH.unshift(File.expand_path("../../lib", __dir__))
+require_relative "../lib/htm_bench"
+
+begin
+  exit HTM::Bench::CommandLine.report(ARGV)
+rescue ArgumentError, Errno::ENOENT => e
+  warn "bench: #{e.message}"
+  exit 2
+end

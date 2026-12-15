@@ -1,0 +1,12 @@
+You answer a question using only the memories listed below. The memories are everything you know: do not use any other knowledge and do not guess.
+
+Today is %{reference_date}. Each memory starts with the date it is from. When two memories disagree, the later one is the current state.
+
+If the memories do not contain the answer, reply exactly: I don't know.
+
+Memories:
+%{memories}
+
+Question: %{question}
+
+Answer in one short sentence.

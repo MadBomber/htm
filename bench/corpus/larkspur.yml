@@ -1,0 +1,248 @@
+# The recall benchmark's own corpus (see docs/development/benchmark.md).
+#
+# Larkspur Fieldworks, a small survey-drone company, over twelve weekly
+# meetings in early 2026. Everything here is fiction written for this
+# benchmark: the people, companies and places do not exist.
+#
+# Built to have what a memory benchmark needs: one dominant entity (Mara
+# Ellison speaks in every session) and many rare ones; facts that are
+# updated later (a budget, a deadline, a software version, a fleet size);
+# answers spread over several sessions; questions that name a time
+# ("last week") with near-duplicate facts outside that time; questions
+# whose wording shares few words with the turn that answers them; and
+# questions memory cannot answer.
+#
+# Changing anything here changes the corpus's SHA-256, so results and
+# thresholds recorded before the change no longer compare with runs after
+# it: bump "version" and record the thresholds again.
+name: larkspur
+version: "1"
+description: Weekly operations meetings of a fictional survey-drone company, January to March 2026
+tuning_subset: tune
+
+taxonomy:
+  "fleet:hardware": [gimbal, propeller, props, motor, airframe, magnetometer]
+  "fleet:batteries": [battery, packs]
+  "client:corvane": [Corvane, Halvorsen, Ingrid]
+  "client:brannock": [Brannock, reservoir, Felix]
+  "safety": [safety, hiker, spotter, waiver, drill]
+  "finance": [budget, invoice, dollars, quote]
+  "software": [Skyward, Meshwright, software]
+  "imaging:thermal": [thermal, Lumen]
+
+entities:
+  - { name: Mara Ellison, type: person, aliases: [Mara] }
+  - { name: Dev Okafor, type: person, aliases: [Dev] }
+  - { name: Priya Nandakumar, type: person, aliases: [Priya] }
+  - { name: Tomasz Wierzbicki, type: person, aliases: [Tomasz] }
+  - { name: Oluwaseun Adeyemi, type: person, aliases: [Oluwaseun] }
+  - { name: Rhiannon Pugh, type: person, aliases: [Rhiannon] }
+  - { name: Ingrid Solberg, type: person, aliases: [Ingrid] }
+  - { name: Felix Marchetti, type: person, aliases: [Felix] }
+  - { name: Corvane Energy, type: organization, aliases: [Corvane] }
+  - { name: Brannock County water authority, type: organization, aliases: [Brannock] }
+  - { name: Voltreach, type: organization }
+  - { name: Halvorsen Ridge, type: location, aliases: [Halvorsen] }
+  - { name: Kettering Moor, type: location }
+  - { name: Kestrel X4, type: product, aliases: [Kestrel] }
+  - { name: Heron, type: product }
+  - { name: Skyward Plan, type: product }
+
+sessions:
+  - id: s01
+    date: 2026-01-05
+    turns:
+      - { id: s01-1, speaker: Mara, text: "Welcome back everyone. Our first contract of the year is the Halvorsen Ridge wind farm survey for Corvane Energy." }
+      - { id: s01-2, speaker: Dev, text: "How many turbines does Corvane want inspected on Halvorsen Ridge?" }
+      - { id: s01-3, speaker: Mara, text: "Forty-two turbines, blade and nacelle imagery, delivered within six weeks of the first flight." }
+      - { id: s01-4, speaker: Priya, text: "Our fleet is four Kestrel X4 quadcopters and one fixed-wing Heron for the long transects." }
+      - { id: s01-5, speaker: Mara, text: "The budget for the Halvorsen job is 180,000 dollars, and Corvane pays thirty percent up front." }
+      - { id: s01-6, speaker: Dev, text: "I will draft the flight plans once the wind data for the ridge comes in." }
+
+  - id: s02
+    date: 2026-01-12
+    turns:
+      - { id: s02-1, speaker: Priya, text: "Kestrel unit three came back from the bench with a cracked gimbal mount." }
+      - { id: s02-2, speaker: Priya, text: "The replacement gimbal is a Sorell G2 and ships from Tallinn in about ten days." }
+      - { id: s02-3, speaker: Mara, text: "Until then, fly unit three only on mapping runs that do not need the stabilized camera." }
+      - { id: s02-4, speaker: Dev, text: "Propeller wear on unit one was past the service limit, so I swapped all four props this morning." }
+      - { id: s02-5, speaker: Priya, text: "We should log battery cycles. Pack B7 is at 410 cycles and starting to sag under load." }
+      - { id: s02-6, speaker: Mara, text: "Retire any battery pack past 400 cycles. Order six new packs from Voltreach." }
+
+  - id: s03
+    date: 2026-01-20
+    turns:
+      - { id: s03-1, speaker: Tomasz, text: "Corvane asked to move the first Halvorsen flight to February 2 because of an access road closure." }
+      - { id: s03-2, speaker: Mara, text: "Fine, February 2 it is. Tell Ingrid Solberg, our project manager at Corvane, that we confirm the new date." }
+      - { id: s03-3, speaker: Tomasz, text: "Ingrid also wants thermal imagery of the substation, which is outside the original scope." }
+      - { id: s03-4, speaker: Mara, text: "Quote the substation thermal work separately at 14,000 dollars." }
+      - { id: s03-5, speaker: Dev, text: "Thermal work needs the Heron carrying the Lumen T640 camera, not the quadcopters." }
+
+  - id: s04
+    date: 2026-01-27
+    turns:
+      - { id: s04-1, speaker: Dev, text: "The aviation authority granted our beyond-visual-line-of-sight waiver for the ridge, valid until June 30." }
+      - { id: s04-2, speaker: Mara, text: "Keep a printed copy of the waiver in every field kit." }
+      - { id: s04-3, speaker: Priya, text: "Wind on the ridge gusts above 35 kilometers per hour most afternoons, so plan morning flights." }
+      - { id: s04-4, speaker: Dev, text: "Our ground station runs Skyward Plan version 4.2." }
+      - { id: s04-5, speaker: Mara, text: "Oluwaseun Adeyemi joins us as safety officer for the season, starting this week." }
+
+  - id: s05
+    date: 2026-02-02
+    turns:
+      - { id: s05-1, speaker: Dev, text: "First Halvorsen flight done. We covered turbines one through nine before the wind picked up." }
+      - { id: s05-2, speaker: Priya, text: "Unit two lost GPS lock twice near turbine seven; its magnetometer needs recalibrating." }
+      - { id: s05-3, speaker: Mara, text: "Good start. Upload the imagery to the Corvane portal tonight." }
+      - { id: s05-4, speaker: Oluwaseun, text: "A hiker walked under the flight path at turbine four, and we paused for six minutes." }
+      - { id: s05-5, speaker: Oluwaseun, text: "From now on we post a spotter at the trailhead during every flight." }
+
+  - id: s06
+    date: 2026-02-09
+    turns:
+      - { id: s06-1, speaker: Priya, text: "The Sorell gimbal arrived and unit three is back in full service." }
+      - { id: s06-2, speaker: Dev, text: "We have finished twenty-four of the forty-two turbines." }
+      - { id: s06-3, speaker: Mara, text: "The Halvorsen budget is now 194,000 dollars, since Corvane approved the substation thermal work." }
+      - { id: s06-4, speaker: Tomasz, text: "Corvane signed the change order for the substation on Friday." }
+      - { id: s06-5, speaker: Priya, text: "Voltreach delivered the six new battery packs, and pack B7 is retired." }
+
+  - id: s07
+    date: 2026-02-17
+    turns:
+      - { id: s07-1, speaker: Tomasz, text: "A new lead: the Brannock County water authority wants a reservoir shoreline erosion survey." }
+      - { id: s07-2, speaker: Mara, text: "Set up a call for next Tuesday with Felix Marchetti, the engineer who runs the Brannock reservoir." }
+      - { id: s07-3, speaker: Dev, text: "The reservoir shoreline is about 23 kilometers; the Heron can cover that in two sorties." }
+      - { id: s07-4, speaker: Mara, text: "Brannock has a budget ceiling of 60,000 dollars, so keep the proposal lean." }
+
+  - id: s08
+    date: 2026-02-24
+    turns:
+      - { id: s08-1, speaker: Dev, text: "All forty-two Halvorsen turbines are imaged. Two blades on turbine thirty-one show leading-edge erosion." }
+      - { id: s08-2, speaker: Mara, text: "Flag turbine thirty-one as urgent in the report to Ingrid." }
+      - { id: s08-3, speaker: Priya, text: "The Lumen thermal camera found a hot spot on transformer B at the substation." }
+      - { id: s08-4, speaker: Oluwaseun, text: "No safety incidents this week; the trailhead spotter turned back three hikers." }
+      - { id: s08-5, speaker: Mara, text: "The Halvorsen report is due to Corvane on March 13." }
+
+  - id: s09
+    date: 2026-03-03
+    turns:
+      - { id: s09-1, speaker: Mara, text: "Dev moves over to lead the Brannock reservoir survey, and Rhiannon Pugh takes over as Halvorsen pilot." }
+      - { id: s09-2, speaker: Rhiannon, text: "I flew for a utility inspection firm in Cardiff for five years before joining Larkspur." }
+      - { id: s09-3, speaker: Priya, text: "We upgraded the ground station to Skyward Plan version 5.0 over the weekend." }
+      - { id: s09-4, speaker: Dev, text: "Brannock signed at 58,500 dollars, and reservoir flights start March 16." }
+      - { id: s09-5, speaker: Mara, text: "Our photogrammetry is processed in Meshwright now instead of the old desktop tool." }
+
+  - id: s10
+    date: 2026-03-10
+    turns:
+      - { id: s10-1, speaker: Rhiannon, text: "Reflights of turbines seven and eight are done; the GPS problem on unit two is fixed." }
+      - { id: s10-2, speaker: Priya, text: "Motor three on unit four runs hot, so I am replacing it with a spare from the Tarvo kit." }
+      - { id: s10-3, speaker: Mara, text: "The Halvorsen report deadline moved to March 20, because Corvane wants the substation results in the same report." }
+      - { id: s10-4, speaker: Oluwaseun, text: "We ran the lost-link drill with every pilot; the average recovery time was 48 seconds." }
+
+  - id: s11
+    date: 2026-03-17
+    turns:
+      - { id: s11-1, speaker: Dev, text: "The first Brannock sortie flew the north shore; erosion is worst near the old boat ramp." }
+      - { id: s11-2, speaker: Felix, text: "The water authority wants the boat ramp section surveyed again after the spring melt." }
+      - { id: s11-3, speaker: Dev, text: "The Heron's flight time dropped to 95 minutes in the cold, down from 110." }
+      - { id: s11-4, speaker: Mara, text: "Ingrid confirmed that Corvane received the final Halvorsen report this morning." }
+
+  - id: s12
+    date: 2026-03-24
+    turns:
+      - { id: s12-1, speaker: Mara, text: "Corvane paid the final Halvorsen invoice; the job closed at 191,500 dollars, under budget." }
+      - { id: s12-2, speaker: Priya, text: "The fleet now stands at five Kestrel X4 quadcopters, after we bought a spare airframe." }
+      - { id: s12-3, speaker: Rhiannon, text: "For the next wind farm we should carry a second Lumen camera." }
+      - { id: s12-4, speaker: Oluwaseun, text: "Season safety summary: zero incidents and one near miss, the hiker at turbine four." }
+      - { id: s12-5, speaker: Mara, text: "Next quarter we bid on the Kettering Moor solar array inspection." }
+
+questions:
+  # single_fact: one turn holds the answer
+  - { id: q01, kind: single_fact, subset: tune, reference_date: 2026-03-31,
+      question: "Where does the Sorell gimbal ship from?", answer: "Tallinn", evidence: [s02-2] }
+  - { id: q02, kind: single_fact, subset: held_out, reference_date: 2026-03-31,
+      question: "Which camera does the thermal work need?", answer: "The Lumen T640, carried by the Heron", evidence: [s03-5] }
+  - { id: q03, kind: single_fact, subset: tune, reference_date: 2026-03-31,
+      question: "How many turbines are in the Halvorsen Ridge survey?", answer: "Forty-two", evidence: [s01-3] }
+  - { id: q04, kind: single_fact, subset: held_out, reference_date: 2026-03-31,
+      question: "When does our permission to fly out of sight of the pilot expire?", answer: "June 30", evidence: [s04-1] }
+  - { id: q05, kind: single_fact, subset: tune, reference_date: 2026-03-31,
+      question: "Which turbine has blades with leading-edge erosion?", answer: "Turbine thirty-one", evidence: [s08-1] }
+  - { id: q06, kind: single_fact, subset: held_out, reference_date: 2026-03-31,
+      question: "What electrical fault turned up in the heat scan of the substation?", answer: "A hot spot on transformer B", evidence: [s08-3] }
+
+  # multi_session: the answer needs turns from more than one session
+  - { id: q07, kind: multi_session, subset: tune, reference_date: 2026-03-31,
+      question: "Which pilots have flown the Halvorsen survey?", answer: "Dev Okafor, then Rhiannon Pugh", evidence: [s05-1, s09-1] }
+  - { id: q08, kind: multi_session, subset: held_out, reference_date: 2026-03-31,
+      question: "What went wrong with the GPS on unit two, and was it fixed?",
+      answer: "It lost GPS lock near turbine seven; the problem was fixed and turbines seven and eight were reflown", evidence: [s05-2, s10-1] }
+  - { id: q09, kind: multi_session, subset: tune, reference_date: 2026-03-31,
+      question: "What happened to battery pack B7?", answer: "It reached 410 cycles and sagged under load, and was retired when the new Voltreach packs arrived",
+      evidence: [s02-5, s06-5] }
+  - { id: q10, kind: multi_session, subset: held_out, reference_date: 2026-03-31,
+      question: "How was the cracked gimbal mount on unit three resolved?", answer: "A replacement Sorell G2 gimbal arrived and unit three went back into full service",
+      evidence: [s02-1, s06-1] }
+  - { id: q11, kind: multi_session, subset: tune, reference_date: 2026-03-31,
+      question: "What happened with hikers near the turbines?",
+      answer: "A hiker walked under the flight path at turbine four; afterwards a trailhead spotter turned back three hikers",
+      evidence: [s05-4, s08-4, s12-4] }
+  - { id: q12, kind: multi_session, subset: held_out, reference_date: 2026-03-31,
+      question: "How did the substation thermal work get added and approved?",
+      answer: "Ingrid asked for it outside the original scope; Corvane signed a change order for it", evidence: [s03-3, s06-4] }
+
+  # temporal: the question names a time, and similar facts lie outside it
+  - { id: q13, kind: temporal, subset: tune, reference_date: 2026-02-12, time_phrase: last week,
+      question: "How many turbines did we cover on the flight last week?", answer: "Turbines one through nine", evidence: [s05-1] }
+  - { id: q14, kind: temporal, subset: held_out, reference_date: 2026-03-11, time_phrase: yesterday,
+      question: "Which motor did Priya replace yesterday?", answer: "Motor three on unit four, with a spare from the Tarvo kit", evidence: [s10-2] }
+  - { id: q15, kind: temporal, subset: tune, reference_date: 2026-03-05, time_phrase: 2 days ago,
+      question: "What changed on the ground station 2 days ago?", answer: "It was upgraded to Skyward Plan version 5.0", evidence: [s09-3] }
+  - { id: q16, kind: temporal, subset: held_out, reference_date: 2026-02-28, time_phrase: this week,
+      question: "What did the safety officer report this week?", answer: "No safety incidents; the trailhead spotter turned back three hikers", evidence: [s08-4] }
+  - { id: q17, kind: temporal, subset: tune, reference_date: 2026-01-31, time_phrase: last 10 days,
+      question: "What did Mara ask us to keep in the field kits in the last 10 days?", answer: "A printed copy of the waiver", evidence: [s04-2] }
+  - { id: q18, kind: temporal, subset: held_out, reference_date: 2026-03-20, time_phrase: this month,
+      question: "Who took over the Halvorsen flying this month?", answer: "Rhiannon Pugh", evidence: [s09-1] }
+
+  # knowledge_update: a later turn replaces an earlier fact; the later one is the evidence
+  - { id: q19, kind: knowledge_update, subset: tune, reference_date: 2026-03-01,
+      question: "What is the budget for the Halvorsen job?", answer: "194,000 dollars (raised from 180,000)", evidence: [s06-3] }
+  - { id: q20, kind: knowledge_update, subset: held_out, reference_date: 2026-03-31,
+      question: "Which version of Skyward Plan does the ground station run?", answer: "Version 5.0", evidence: [s09-3] }
+  - { id: q21, kind: knowledge_update, subset: tune, reference_date: 2026-03-15,
+      question: "When is the Halvorsen report due?", answer: "March 20 (moved from March 13)", evidence: [s10-3] }
+  - { id: q22, kind: knowledge_update, subset: held_out, reference_date: 2026-03-31,
+      question: "How many Kestrel quadcopters does the fleet have?", answer: "Five", evidence: [s12-2] }
+  - { id: q23, kind: knowledge_update, subset: tune, reference_date: 2026-03-31,
+      question: "What do we use to process photogrammetry?", answer: "Meshwright", evidence: [s09-5] }
+  - { id: q24, kind: knowledge_update, subset: held_out, reference_date: 2026-03-31,
+      question: "How long can the Heron stay airborne on one charge?", answer: "About 95 minutes in the cold (down from 110)", evidence: [s11-3] }
+
+  # entity: about one of the rarely named entities
+  - { id: q25, kind: entity, subset: tune, reference_date: 2026-03-31,
+      question: "Who is Ingrid Solberg?", answer: "The project manager at Corvane Energy", evidence: [s03-2] }
+  - { id: q26, kind: entity, subset: held_out, reference_date: 2026-03-31,
+      question: "Where did Rhiannon work before Larkspur?", answer: "At a utility inspection firm in Cardiff, for five years", evidence: [s09-2] }
+  - { id: q27, kind: entity, subset: tune, reference_date: 2026-03-31,
+      question: "Who is Felix Marchetti?", answer: "The engineer who runs the Brannock reservoir", evidence: [s07-2] }
+  - { id: q28, kind: entity, subset: held_out, reference_date: 2026-03-31,
+      question: "What did Voltreach supply?", answer: "Six new battery packs", evidence: [s02-6, s06-5] }
+  - { id: q29, kind: entity, subset: tune, reference_date: 2026-03-31,
+      question: "What is Oluwaseun Adeyemi's role?", answer: "Safety officer for the season", evidence: [s04-5] }
+  - { id: q30, kind: entity, subset: held_out, reference_date: 2026-03-31,
+      question: "What is happening at Kettering Moor?", answer: "Larkspur will bid next quarter on its solar array inspection", evidence: [s12-5] }
+
+  # abstention: memory does not hold the answer
+  - { id: q31, kind: abstention, subset: tune, reference_date: 2026-03-31,
+      question: "What hourly rate do we charge the Brannock County water authority?", answer: "Not in memory" }
+  - { id: q32, kind: abstention, subset: held_out, reference_date: 2026-03-31,
+      question: "Which insurance company covers the drone fleet?", answer: "Not in memory" }
+  - { id: q33, kind: abstention, subset: tune, reference_date: 2026-03-31,
+      question: "What did the Corvane chief executive say about the report?", answer: "Not in memory" }
+  - { id: q34, kind: abstention, subset: held_out, reference_date: 2026-03-31,
+      question: "How much did the Sorell gimbal cost?", answer: "Not in memory" }
+  - { id: q35, kind: abstention, subset: tune, reference_date: 2026-03-31,
+      question: "When do the Kettering Moor flights start?", answer: "Not in memory" }
+  - { id: q36, kind: abstention, subset: held_out, reference_date: 2026-03-31,
+      question: "What is Dev Okafor's home town?", answer: "Not in memory" }

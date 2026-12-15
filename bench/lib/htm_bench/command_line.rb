@@ -1,0 +1,169 @@
+# frozen_string_literal: true
+
+require "optparse"
+require_relative "adapters"
+require_relative "answering"
+require_relative "locomo"
+require_relative "report"
+require_relative "result"
+require_relative "runner"
+require_relative "settings"
+require_relative "thresholds"
+
+class HTM
+  module Bench
+    # What bench/bin/run and bench/bin/report do
+    module CommandLine
+      DEFAULT_CORPUS = File.expand_path("../../corpus/larkspur.yml", __dir__)
+      REPO_ROOT = File.expand_path("../../..", __dir__)
+      SWITCH_VALUES = { "on" => true, "off" => false }.freeze
+
+      # What one invocation asks for
+      #
+      # @!attribute adapter [String] dataset adapter name
+      # @!attribute corpus [String] path the adapter reads
+      # @!attribute label [String, nil] added to the run id
+      # @!attribute settings [Settings]
+      # @!attribute results_dir [String, nil] nil for bench/results
+      # @!attribute check [Boolean] fail when the run is below the recorded thresholds
+      # @!attribute record_thresholds [Boolean] record thresholds from this run
+      # @!attribute margin [Float] for record_thresholds
+      Options = Data.define(:adapter, :corpus, :label, :settings, :results_dir, :check, :record_thresholds, :margin)
+
+      class << self
+        # @param argv [Array<String>]
+        # @return [Options]
+        # @raise [OptionParser::ParseError, ArgumentError] for options it cannot use
+        def parse(argv)
+          values = { adapter: "native", corpus: DEFAULT_CORPUS, label: nil, results_dir: nil, check: false,
+                     record_thresholds: false, margin: 0.02 }
+          overrides = {}
+          parser(values, overrides).parse!(argv.dup)
+          Options.new(**values, settings: Settings.build(**overrides))
+        end
+
+        # @return [String] the usage text
+        def help = parser({}, {}).help
+
+        # One run: ingest, ask, write result.json and run.log, print the
+        # report; then, when asked, check or record the thresholds
+        #
+        # @param argv [Array<String>] see .help
+        # @param out [IO] where the report goes
+        # @return [Integer] the exit status: 0, or 1 when --check finds a regression
+        def run(argv, out: $stdout)
+          options = parse(argv)
+          corpus = Adapters.load(options.adapter, options.corpus)
+          result = execute(options, corpus)
+          out.write(Report.run(result), "\nResult: #{Store.new(results_dir(options)).write(result)}\n")
+          finish(options, result, out)
+        end
+
+        # Prints one run's report, or the comparison of two
+        #
+        # @param names [Array<String>] none (the latest run), one, or two run
+        #   ids (or starts of them, "latest", "previous", or result files)
+        # @param out [IO]
+        # @param store [Store]
+        # @return [Integer] the exit status
+        def report(names, out: $stdout, store: Store.new)
+          results = (names.empty? ? ["latest"] : names).map { store.load(it) }
+          raise ArgumentError, "report takes at most two runs" if results.size > 2
+
+          out.write(results.one? ? Report.run(results.first) : Report.compare(*results))
+          0
+        end
+
+        # @param options [Options]
+        # @param corpus [Corpus]
+        # @param now [Time]
+        # @return [Hash] the result (see Result.build)
+        def execute(options, corpus, now: Time.now)
+          run_id = Result.run_id(now, options.label)
+          store = Store.new(results_dir(options))
+          store.start(run_id)
+          started = Time.now.utc
+          run = File.open(store.log_path(run_id), "w") do |io|
+            Runner.new(corpus:, settings: options.settings, log: RunLog.new(io), answering: answering(options.settings)).call
+          end
+          Result.build(run_id:, corpus:, settings: options.settings, run:, stamp: stamp(options, started))
+        end
+
+        # @param settings [Settings]
+        # @return [Answering, nil] nil in a tier-1 run
+        def answering(settings)
+          Answering.new(answer: Chat.build(settings.answer_model), judge: Chat.build(settings.judge_model)) if settings.tier2?
+        end
+
+        # @param options [Options]
+        # @param started [Time]
+        # @return [Hash] what identifies the run besides its settings and corpus
+        def stamp(options, started)
+          { "htm_version" => HTM::VERSION, "git" => Git.describe(REPO_ROOT), "adapter" => options.adapter,
+            "started_at" => started.iso8601, "finished_at" => Time.now.utc.iso8601,
+            "judge_prompt_sha256" => (Prompts.judge_sha256 if options.settings.tier2?) }
+        end
+
+        private
+
+        def results_dir(options) = options.results_dir || Store::DEFAULT_DIRECTORY
+
+        def finish(options, result, out)
+          if options.record_thresholds
+            out.write("Thresholds recorded: #{Thresholds.write(Thresholds.record(result, margin: options.margin))}\n")
+          end
+          return 0 unless options.check
+
+          failures = Thresholds.failures(result, Thresholds.load)
+          out.write(failures.empty? ? "Check passed.\n" : "Check FAILED:\n#{failures.map { "  #{it}\n" }.join}")
+          failures.empty? ? 0 : 1
+        end
+
+        def parser(values, overrides)
+          OptionParser.new do |opts|
+            opts.banner = "Usage: bench/bin/run [options]   (asgard bench run [options])"
+            dataset_options(opts, values)
+            switch_options(opts, overrides)
+            model_options(opts, overrides)
+            output_options(opts, values)
+          end
+        end
+
+        def dataset_options(opts, values)
+          opts.separator "\nDataset:"
+          opts.on("--adapter NAME", "Dataset adapter (default native; known: #{Adapters.names.join(', ')})") { values[:adapter] = it }
+          opts.on("--corpus PATH", "What the adapter reads (default bench/corpus/larkspur.yml)") { values[:corpus] = it }
+        end
+
+        def switch_options(opts, overrides)
+          opts.separator "\nSwitches (the baseline: every source on, entities on, propositions off):"
+          opts.on("--without-source NAMES", Array, "Leave hybrid search sources out: #{KNOWN_SOURCES.join(', ')}") do |names|
+            overrides[:disabled_sources] = [*overrides[:disabled_sources], *names].uniq
+          end
+          opts.on("--propositions on|off", SWITCH_VALUES, "Proposition extraction (default off)") { overrides[:propositions] = it }
+          opts.on("--entities on|off", SWITCH_VALUES, "Entity extraction (default on)") { overrides[:entities] = it }
+          opts.on("--embedding KIND", EMBEDDINGS, "lexical (default, no model) or configured") { overrides[:embedding] = it }
+          opts.on("--enrichment KIND", ENRICHMENTS, "deterministic (default, no model) or configured") { overrides[:enrichment] = it }
+          opts.on("--timeframe MODE", TIMEFRAMES, "window (default: a question's time phrase) or bound") { overrides[:timeframe] = it }
+          opts.on("--limit N", Integer, "Results asked of recall (default 10)") { overrides[:limit] = it }
+          opts.on("--cutoffs LIST", Array, "k values of recall@k (default 1,3,5,10)") { overrides[:cutoffs] = it.map { Integer(it) } }
+        end
+
+        def model_options(opts, overrides)
+          opts.separator "\nTier 2 (answers judged by a model; give both or neither):"
+          opts.on("--answer-model PROVIDER/MODEL", "The model that answers from what recall returned") { overrides[:answer_model] = it }
+          opts.on("--judge-model PROVIDER/MODEL", "The model that grades the answer") { overrides[:judge_model] = it }
+        end
+
+        def output_options(opts, values)
+          opts.separator "\nOutput:"
+          opts.on("--label TEXT", "Added to the run id") { values[:label] = it }
+          opts.on("--results-dir PATH", "Where results go (default bench/results)") { values[:results_dir] = it }
+          opts.on("--check", "Fail when tier-1 numbers fall below bench/thresholds.json") { values[:check] = true }
+          opts.on("--record-thresholds", "Record bench/thresholds.json from this run") { values[:record_thresholds] = true }
+          opts.on("--margin X", Float, "Below the measured value, for --record-thresholds (default 0.02)") { values[:margin] = it }
+        end
+      end
+    end
+  end
+end

@@ -5,7 +5,7 @@ require 'asgard'
 require 'open3'
 require 'stringio'
 
-# Loads the repo-only task files (test, examples, doc) into this process's
+# Loads the repo-only task files (test, examples, doc, bench) into this process's
 # asgard Tasks class once. Not .loki itself, which also imports the shared
 # dev/ files.
 module HTMLokiFiles
@@ -13,7 +13,7 @@ module HTMLokiFiles
 
   def self.load!
     @load ||= begin
-      %w[test.loki examples.loki doc.loki].each { import File.join(Asgard.glob_escape(ROOT), it) }
+      %w[test.loki examples.loki doc.loki bench.loki].each { import File.join(Asgard.glob_escape(ROOT), it) }
       true
     end
   end
@@ -25,7 +25,7 @@ class LokiTasksTest < Minitest::Test
   end
 
   def test_subcommands_are_registered
-    %w[examples doc].each do |name|
+    %w[examples doc bench].each do |name|
       assert_includes Tasks.subcommands, name
     end
   end
@@ -33,7 +33,8 @@ class LokiTasksTest < Minitest::Test
   def test_each_group_has_the_converted_tasks
     expected = {
       ExamplesCommands => %w[setup reset basic timeframe_demo all status],
-      DocCommands => %w[db yard yard_server yard_stats fix_anchors clean all]
+      DocCommands => %w[db yard yard_server yard_stats fix_anchors clean all],
+      BenchCommands => %w[setup run_bench report check]
     }
 
     expected.each do |klass, commands|
@@ -75,6 +76,15 @@ class LokiTasksTest < Minitest::Test
 
     assert command.start_with?("bundle exec ruby")
     assert command.end_with?("--")
+  end
+
+  def test_bench_runs_always_use_the_bench_database
+    command = nil
+    capture_io { command = BenchCommands.new.send(:bench_command, 'run', ['--without-source', 'vector']) }
+
+    service = ENV.fetch('HTM_SERVICE__NAME', 'htm')
+    assert_match(%r{\AHTM_ENV=bench HTM_DATABASE__URL=postgresql://\S+@localhost:5432/#{service}_bench }, command)
+    assert command.end_with?("bundle exec ruby bench/bin/run --without-source vector")
   end
 
   def test_worker_env_names_the_workers_own_service_and_database

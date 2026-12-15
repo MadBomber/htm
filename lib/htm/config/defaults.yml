@@ -564,3 +564,12 @@ examples:
     backend: :inline
   log_level: :info
   telemetry_enabled: false
+
+# =============================================================================
+# Bench Environment Overrides (for the recall benchmark, bench/ and bench.loki)
+# =============================================================================
+bench:
+  job:
+    backend: :inline
+  log_level: :warn
+  telemetry_enabled: false

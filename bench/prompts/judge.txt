@@ -1,0 +1,13 @@
+You are grading an answer to a question against a reference answer.
+
+Question: %{question}
+Reference answer: %{reference}
+Answer to grade: %{answer}
+
+Rules:
+- The answer is CORRECT when it states the same fact as the reference answer. Wording, extra detail and formatting do not matter.
+- The answer is INCORRECT when it states a different fact, leaves out the fact the question asks for, or gives an outdated value where the reference gives the current one.
+- When the reference answer says the information is not available, the answer is CORRECT only if it also says it does not know, and INCORRECT if it gives any specific answer.
+- When the reference answer gives a fact, an answer that says it does not know is INCORRECT.
+
+Reply with one word: CORRECT or INCORRECT.
