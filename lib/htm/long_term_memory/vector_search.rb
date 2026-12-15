@@ -23,17 +23,20 @@ class HTM
       # @param limit [Integer] Maximum results (capped at MAX_VECTOR_LIMIT)
       # @param embedding_service [Object] Service to generate embeddings
       # @param filters [HTM::SearchFilters] timeframe, metadata, time axis and as_of
+      # @param explain [Boolean, nil] true adds 'explain' to each node: its rank and
+      #   similarity in this search (see SearchExplanation)
       # @return [Array<Hash>] Matching nodes
       #
-      def search(query:, limit:, embedding_service:, filters: HTM::SearchFilters.none)
+      def search(query:, limit:, embedding_service:, filters: HTM::SearchFilters.none, explain: nil)
         # Enforce limit to prevent DoS
         safe_limit = limit.to_i.clamp(1, MAX_VECTOR_LIMIT)
 
-        HTM::Telemetry.measure(HTM::Telemetry.search_latency, 'strategy' => 'vector') do
+        rows = HTM::Telemetry.measure(HTM::Telemetry.search_latency, 'strategy' => 'vector') do
           @cache.fetch(:search, query, safe_limit, *filters.cache_key) do
             search_uncached(query:, limit: safe_limit, embedding_service:, filters:)
           end
         end
+        SearchExplanation.for(explain).single(rows, :vector)
       end
 
       private

@@ -259,7 +259,8 @@ search(
   query:,
   limit:,
   embedding_service:,
-  filters: HTM::SearchFilters.none
+  filters: HTM::SearchFilters.none,
+  explain: nil
 )
 ```
 
@@ -271,6 +272,7 @@ search(
 | `limit` | Integer | *required* | Maximum results (clamped to 1..1000) |
 | `embedding_service` | Object | *required* | Responds to `embed(text)`; `HTM` itself works |
 | `filters` | HTM::SearchFilters | `HTM::SearchFilters.none` | Timeframe, metadata, time axis, `as_of`, statuses and minimum confidence (see [Search Filters](#search-filters)) |
+| `explain` | Boolean | `nil` | `true` adds `"explain"` to each node: its rank and similarity in this search (see [Explaining a Search](#explaining-a-search)) |
 
 #### Returns
 
@@ -319,7 +321,8 @@ Full-text search using PostgreSQL's text search (`tsvector`), with trigram simil
 search_fulltext(
   query:,
   limit:,
-  filters: HTM::SearchFilters.none
+  filters: HTM::SearchFilters.none,
+  explain: nil
 )
 ```
 
@@ -330,6 +333,7 @@ search_fulltext(
 | `query` | String | *required* | Search query |
 | `limit` | Integer | *required* | Maximum results (clamped to 1..1000) |
 | `filters` | HTM::SearchFilters | `HTM::SearchFilters.none` | See [Search Filters](#search-filters) |
+| `explain` | Boolean | `nil` | `true` adds `"explain"` to each node: its rank and text score in this search (see [Explaining a Search](#explaining-a-search)) |
 
 #### Returns
 
@@ -372,7 +376,8 @@ search_hybrid(
   limit:,
   embedding_service:,
   candidate_limit: 100,
-  filters: HTM::SearchFilters.none
+  filters: HTM::SearchFilters.none,
+  explain: nil
 )
 ```
 
@@ -385,6 +390,7 @@ search_hybrid(
 | `embedding_service` | Object | *required* | Responds to `embed(text)`; `HTM` itself works |
 | `candidate_limit` | Integer | `100` | Base candidates per search; fulltext, tag and vector each take `candidate_limit × 3` from all nodes before RRF fusion |
 | `filters` | HTM::SearchFilters | `HTM::SearchFilters.none` | See [Search Filters](#search-filters) |
+| `explain` | Boolean | `nil` | `true` adds `"explain"` to each node: its rank and raw score in each search that found it, and its RRF score (see [Explaining a Search](#explaining-a-search)) |
 
 #### Returns
 
@@ -440,6 +446,30 @@ end
 ```
 
 ---
+
+### Explaining a Search {: #explaining-a-search }
+
+`search`, `search_fulltext`, `search_hybrid` and `search_with_relevance` take `explain: true`, which adds an `"explain"` hash to each node (built by `HTM::LongTermMemory::SearchExplanation`):
+
+```ruby
+{
+  "strategy"    => "hybrid",             # "hybrid", "vector" or "fulltext"
+  "searches"    => {                     # one entry for each search that found the node
+    "fulltext" => { "rank" => 3, "score" => 1.06, "score_name" => "text_rank", "rrf_term" => 0.015873 },
+    "tags"     => { "rank" => 1, "score" => 2, "score_name" => "tag_match_count",
+                    "matched_tags" => ["database", "database:postgresql"], "rrf_term" => 0.016393 },
+    "vector"   => { "rank" => 2, "score" => 0.87, "score_name" => "similarity", "rrf_term" => 0.016129 },
+    "entities" => { "rank" => 1, "score" => 2, "score_name" => "entity_matches", "rrf_term" => 0.016393 }
+  },
+  "rrf_score"   => 0.064788,             # nil when one search ran alone
+  "adjustments" => []                    # [{ "stage" => "relevance", "score" => 7.2 }] from search_with_relevance
+}
+```
+
+- The hybrid entries are built from `HybridSearch::RrfSql::SOURCES`, so a search added there is explained without a change to the explain code. An entry's `score` is what the source's ranked CTE carries for the node (`ranked_column`), named by the column it is ranked on (`order`); a list counts as its size and is kept under its own name.
+- A search that ran alone (`search`, `search_fulltext`) gives one entry: the node's position in the results and its raw score, with no `rrf_term`.
+- `adjustments` lists the stages that scored the nodes again after the search, in order. `search_with_relevance` is the only one today; a later stage (reranking) appends its own `{ "stage" =>, "score" => }`.
+- The hash is built after the query cache from columns the search already returns: it runs no query, and the cached rows are not changed. Without `explain` the rows are exactly as before.
 
 ### Search Filters {: #search-filters }
 
