@@ -482,7 +482,7 @@ An entity is given by name, alias, id or `HTM::Models::Entity`. An unknown entit
 
 ## Combining Search with Filters
 
-While `recall` handles timeframes, topics, metadata, epistemic status and confidence in the database, you can filter the raw rows further. Raw rows carry `id`, `content`, `access_count`, `created_at`, `occurred_at`, `token_count`, the strategy's scores, and `epistemic_status`, `confidence`, `evidence` and `conflicts`; they do not include `metadata` (filter on it with `metadata:`). All robots share one memory, so rows have no robot field.
+While `recall` handles timeframes, topics, metadata, epistemic status and confidence in the database, you can filter the raw rows further. Raw rows carry `id`, `content`, `access_count`, `restated_count`, `created_at`, `occurred_at`, `token_count`, the strategy's scores, and `epistemic_status`, `confidence`, `evidence` and `conflicts`; they do not include `metadata` (filter on it with `metadata:`). All robots share one memory, so rows have no robot field.
 
 ```ruby
 # Recall memories with full data
@@ -507,7 +507,7 @@ uncontested = memories.select { |m| m['conflicts'].empty? }
 
 ## Relevance Scoring
 
-`with_relevance: true` adds a `relevance` score (0 to 10) and the node's `tags` to each row and orders by it. The score weighs semantic similarity, tag overlap with `query_tags:`, recency and access frequency (weights under `relevance:` in the [configuration](configuration.md)). Candidates come from vector search for `strategy: :vector` or `:hybrid`, from full-text search otherwise.
+`with_relevance: true` adds a `relevance` score (0 to 10) and the node's `tags` to each row and orders by it. The score weighs semantic similarity, tag overlap with `query_tags:`, recency, access frequency and how often the memory was stated (weights under `relevance:` in the [configuration](configuration.md)). Candidates come from vector search for `strategy: :vector` or `:hybrid`, from full-text search otherwise.
 
 ```ruby
 htm.recall(
@@ -815,6 +815,7 @@ memory = {
   'id' => 123,                              # Database ID
   'content' => "Decision text...",          # The memory content
   'access_count' => 4,                      # Times recalled
+  'restated_count' => 2,                    # Times stated
   'created_at' => 2026-01-15 10:30:00 UTC,  # When HTM stored it (Time)
   'occurred_at' => 2026-01-14 09:00:00 UTC, # When it happened (Time)
   'token_count' => 150,                     # Token count

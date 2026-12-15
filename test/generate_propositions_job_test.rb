@@ -142,6 +142,42 @@ class GeneratePropositionsJobTest < Minitest::Test
     assert_equal "inferred", proposition.time_source
   end
 
+  def test_a_proposition_another_source_states_again_is_counted_once
+    text = "#{@prefix} restated."
+    other = HTM::Models::Node.create(content: "#{@prefix} other source", token_count: 3)
+    stub_extracted_propositions([text]) do
+      HTM::Jobs::GeneratePropositionsJob.perform(node_id: @source.id, robot_id: @robot.id)
+      2.times { HTM::Jobs::GeneratePropositionsJob.perform(node_id: other.id, robot_id: @robot.id) }
+    end
+
+    proposition = HTM::Models::Node.first(content: text)
+    assert_equal 2, proposition.restated_count, "the re-run over the other source counts nothing"
+    assert_equal [@source.id, other.id].sort, derived_from(proposition).sort
+  end
+
+  def test_a_plain_node_holding_the_text_is_not_counted
+    text = "#{@prefix} plain."
+    plain = HTM::Models::Node.create(content: text, token_count: 3)
+
+    refute HTM::Jobs::GeneratePropositionsJob.restated?(plain, @source)
+    assert_equal 1, plain.refresh.restated_count
+  end
+
+  def test_file_chunks_on_either_side_are_not_counted
+    file = HTM::Models::FileSource.create(file_path: "/nonexistent/#{@prefix}.md", file_hash: @prefix,
+                                          mtime: Time.now, last_synced_at: Time.now)
+    chunk = HTM::Models::Node.create(content: "#{@prefix} chunk", token_count: 3, source_id: file.id)
+    from_chunk = HTM::Models::Node.create_proposition("#{@prefix} from a chunk.", source: chunk, robot_id: @robot.id)
+    from_source = HTM::Models::Node.create_proposition("#{@prefix} from a node.", source: @source, robot_id: @robot.id)
+
+    refute HTM::Jobs::GeneratePropositionsJob.restated?(from_chunk, @source), "a chunk's proposition"
+    refute HTM::Jobs::GeneratePropositionsJob.restated?(from_source, chunk), "stated again by a chunk"
+    assert_equal [1, 1], [from_chunk.refresh.restated_count, from_source.refresh.restated_count]
+  ensure
+    HTM::Models::Node.dataset.unfiltered.where(source_id: file.id).update(source_id: nil) if file
+    file&.destroy
+  end
+
   private
 
   def derived_from(node)

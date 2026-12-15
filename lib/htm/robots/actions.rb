@@ -60,12 +60,14 @@ class HTM
 
       # Merges duplicate nodes into one
       #
-      # The kept node takes the dropped nodes' tags, robot links and access
-      # counts, and its event span widens to cover theirs; with +content+ it
+      # The kept node takes the dropped nodes' tags, robot links, access counts
+      # and restated counts, and its event span widens to cover theirs
+      # (HTM::NodeMerge.fold, under the merge lock, so two merges of the same
+      # nodes cannot both happen); with +content+ it
       # is rewritten and re-embedded and re-tagged, and its old wording is
       # kept as a soft-deleted version node it supersedes (transition changed).
       # Entity mentions follow the wording: the kept node takes the dropped
-      # nodes' mentions that its content names (absorb_node), and when it is
+      # nodes' mentions that its content names (HTM::NodeMerge.absorb_node), and when it is
       # rewritten its mentions are renewed (renew_mentions).
       # Rewritten content is the robot's own conclusion: the kept node becomes
       # inferred, takes the lowest confidence among the merged nodes and
@@ -81,10 +83,10 @@ class HTM
       def merge_nodes(keep_id:, drop_ids:, content: nil, robot_id: nil)
         drop_ids = drop_ids!(keep_id, drop_ids)
         HTM.db.transaction do
+          HTM::NodeMerge.lock
           keep = active_node!(keep_id)
           drops = drop_ids.map { active_node!(it) }
-          drops.each { fold_node(keep, it, robot_id) }
-          widen_span(keep, drops)
+          HTM::NodeMerge.fold(keep, drops, robot_id:)
           rewrite_content(keep.refresh, content, robot_id:, sources: drops) if content && content.strip != keep.content
           { kept: keep.id, dropped: drop_ids }
         end
@@ -219,15 +221,6 @@ class HTM
         digest_id
       end
 
-      # Stretches +keep+'s event span over +drops+' (earliest start, latest
-      # end), without touching updated_at
-      def widen_span(keep, drops)
-        span = HTM::EventTime.derived_from([keep, *drops])
-        return if span[:occurred_at] == keep.occurred_at && span[:occurred_until] == keep.occurred_until
-
-        HTM.db[:nodes].where(id: keep.id).update(span.slice(:occurred_at, :occurred_until, :time_source))
-      end
-
       # Ends +stale+'s validity where +current+'s begins, when that is after
       # +stale+ began and +stale+ has no end yet
       def close_validity(stale, current)
@@ -288,36 +281,6 @@ class HTM
 
       def active_node!(id)
         HTM::Models::Node.first(id: id.to_i) || raise(ArgumentError, "no active node #{id}")
-      end
-
-      # Moves +drop+ into +keep+, then retires it, linked merged_into +keep+
-      def fold_node(keep, drop, robot_id)
-        absorb_node(keep, drop)
-        retire_node(drop, from: drop.id, to: keep.id, kind: 'merged_into', robot_id:)
-      end
-
-      # Moves +drop+'s tags, robot links and access count onto +keep+, and
-      # copies its entity mentions that +keep+'s content names
-      # (HTM::Models::NodeEntity.carry)
-      def absorb_node(keep, drop)
-        keep_id = keep.id
-        drop_id = drop.id
-        drop.tags.each { HTM::Models::NodeTag.link(node_id: keep_id, tag_id: it.id) }
-        HTM::Models::NodeEntity.carry(keep, [drop_id])
-        HTM::Models::RobotNode.where(node_id: drop_id).all.each { move_robot_link(it, keep_id) }
-        HTM.db[:nodes].where(id: keep_id).update(access_count: Sequel[:access_count] + drop.access_count.to_i)
-      end
-
-      # Points +link+ at node +keep_id+, folding it into the robot's existing
-      # link to that node when there is one
-      def move_robot_link(link, keep_id)
-        existing = HTM::Models::RobotNode.first(robot_id: link.robot_id, node_id: keep_id)
-        if existing
-          existing.update(remember_count: existing.remember_count.to_i + link.remember_count.to_i)
-          link.update(deleted_at: Time.now)
-        else
-          link.update(node_id: keep_id)
-        end
       end
 
       # Columns a version node copies from the node it records

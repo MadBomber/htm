@@ -113,7 +113,7 @@ class RobotsTeamsTest < Minitest::Test
   def test_consolidator_sends_only_close_pairs_to_a_robot
     team = HTM::Robots::Teams::Consolidator.new(settings: HTM::Robots.settings)
 
-    HTM::Robots::EntityAgreement.stub(:nodes_disagree?, false) do
+    HTM::EntityAgreement.stub(:nodes_disagree?, false) do
       assert team.needs_robot?(other_id: 2, distance: 0.05)
       refute team.needs_robot?(other_id: 2, distance: 0.2)
       refute team.needs_robot?(other_id: nil, distance: nil)
@@ -123,7 +123,7 @@ class RobotsTeamsTest < Minitest::Test
   def test_consolidator_clears_a_close_pair_whose_entities_disagree
     team = HTM::Robots::Teams::Consolidator.new(settings: HTM::Robots.settings)
 
-    HTM::Robots::EntityAgreement.stub(:nodes_disagree?, true) do
+    HTM::EntityAgreement.stub(:nodes_disagree?, true) do
       refute team.needs_robot?(node_id: 1, other_id: 2, distance: 0.05)
     end
   end

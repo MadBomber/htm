@@ -1,14 +1,14 @@
 # frozen_string_literal: true
 
-require_relative '../test_helper'
-require_relative '../entity_test_support'
+require_relative 'test_helper'
+require_relative 'entity_test_support'
 require 'minitest/mock'
 
-# HTM::Robots::EntityAgreement, and the two teams that judge pairs by it
+# HTM::EntityAgreement, and the two teams that judge pairs by it
 class RobotsEntityAgreementTest < Minitest::Test
   include EntityTestSupport
 
-  AGREEMENT = HTM::Robots::EntityAgreement
+  AGREEMENT = HTM::EntityAgreement
   Named     = Struct.new(:id, :entity_type)
 
   ALICE  = Named.new(1, 'person')

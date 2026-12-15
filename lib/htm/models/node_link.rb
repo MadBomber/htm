@@ -22,7 +22,7 @@ class HTM
     class NodeLink < Sequel::Model(:node_links)
       KINDS         = %w[supersedes merged_into archived_into derived_from refers_to confirms contradicts].freeze
       HISTORY_KINDS = %w[supersedes merged_into archived_into].freeze
-      PROCESSES     = %w[caller proposition_job archivist consolidator contradiction_detector].freeze
+      PROCESSES     = %w[caller proposition_job archivist consolidator contradiction_detector dedup].freeze
       TRANSITIONS   = HTM::TRANSITIONS
 
       many_to_one :from_node, class: 'HTM::Models::Node', key: :from_node_id
