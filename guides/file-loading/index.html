@@ -895,6 +895,8 @@
       
         
       
+        
+      
     
     
     
@@ -1174,6 +1176,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#secrets-in-files" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Secrets in Files
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#yaml-frontmatter" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1447,6 +1460,34 @@
     
   
     Named Entities
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../write-gate/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Write Gate and Hygiene
   
 
     
@@ -7266,6 +7307,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#secrets-in-files" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Secrets in Files
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#yaml-frontmatter" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -7639,6 +7691,8 @@
 <div class="language-ruby highlight"><pre><span></span><code><span id="__span-4-1"><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="n">count</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">htm</span><span class="o">.</span><span class="n">unload_file</span><span class="p">(</span><span class="s2">"docs/guide.md"</span><span class="p">)</span>
 </span><span id="__span-4-2"><a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a><span class="nb">puts</span><span class="w"> </span><span class="s2">"Removed </span><span class="si">#{</span><span class="n">count</span><span class="si">}</span><span class="s2"> chunks"</span>
 </span></code></pre></div>
+<h2 id="secrets-in-files">Secrets in Files<a class="headerlink" href="#secrets-in-files" title="Permanent link">&para;</a></h2>
+<p>Loaded files never go through the write gate's noise signals: a document may legitimately hold a stack trace. With the gate on (<code>write_gate.mode</code> <code>warn</code> or <code>strict</code>) they are still checked for secrets: <code>strict</code> refuses the whole file with <code>HTM::RejectedError</code> before any chunk is stored, <code>warn</code> loads it and stamps the chunks concerned. <code>write_gate.check_files: false</code> turns the check off. See <a href="../write-gate/#loading-files">Write Gate and Hygiene</a>.</p>
 <h2 id="yaml-frontmatter">YAML Frontmatter<a class="headerlink" href="#yaml-frontmatter" title="Permanent link">&para;</a></h2>
 <p>Files with YAML frontmatter have it extracted and stored on the file source. The frontmatter is not part of any chunk's text, so it is not embedded, tagged or split into propositions. A <code>date:</code> key sets the chunks' event time.</p>
 <div class="language-markdown highlight"><pre><span></span><code><span id="__span-5-1"><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a>---
