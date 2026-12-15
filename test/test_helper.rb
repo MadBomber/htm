@@ -196,6 +196,19 @@ def configure_htm_with_mocks(dimensions: 768)
   mock_service
 end
 
+# Runs the block with HTM::PropositionService.extract_attributed (what
+# GeneratePropositionsJob calls) returning the given propositions, so no
+# extractor is called
+#
+# @param texts [Array<String>] the propositions
+# @param speaker [String, nil] who said each of them
+# @return [Object] the block's value
+#
+def stub_extracted_propositions(texts, speaker: nil, &)
+  propositions = texts.map { HTM::PropositionService::Proposition.new(text: it, speaker:) }
+  HTM::PropositionService.stub(:extract_attributed, propositions, &)
+end
+
 # Reset HTM configuration to defaults (with mock services)
 def reset_htm_configuration
   HTM.reset_configuration!

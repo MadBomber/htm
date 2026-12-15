@@ -391,15 +391,25 @@ class HTM
       # @param text [String] the proposition
       # @param source [Node] the node it was extracted from
       # @param robot_id [Integer] the robot it is linked to
+      # @param speaker [String, nil] who said it, stored as metadata.speaker
       # @return [Node] the new proposition node
       #
-      def self.create_proposition(text, source:, robot_id:)
+      def self.create_proposition(text, source:, robot_id:, speaker: nil)
         node = create(content: text, token_count: HTM.count_tokens(text), epistemic_status: 'extracted',
-                      **HTM::EventTime.for_derived_text(text, source))
+                      **proposition_metadata(speaker), **HTM::EventTime.for_derived_text(text, source))
         node_id = node.id
         HTM::Models::NodeLink.link(from: node_id, to: source.id, kind: :derived_from, process: :proposition_job)
         HTM::Models::RobotNode.find_or_create(robot_id:, node_id:)
         node
+      end
+
+      # The metadata column of a new proposition
+      #
+      # @param speaker [String, nil] who said it
+      # @return [Hash] metadata: with the speaker, or no columns without one
+      #
+      def self.proposition_metadata(speaker)
+        speaker ? { metadata: { 'speaker' => speaker } } : {}
       end
 
       # Find a node by content hash, or return nil

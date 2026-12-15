@@ -8,6 +8,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- **Proposition extraction is given context** (#134). See `docs/guides/propositions.md`.
+  - The proposition prompt has four new placeholders: `%{preceding_context}` (the previous chunk of the same file, for resolving references only), `%{observed_on}` (the node's `occurred_at`), `%{speaker}` (the node's `metadata.speaker`) and `%{existing}` (the nearest stored propositions, for avoiding duplicates only). `HTM::PropositionContext` builds them.
+  - New prompt rules: relative time phrases become absolute dates counted from `%{observed_on}`, one date per proposition, a change is kept as one proposition, the speaker of a conversation is named, and what a document says is extracted rather than the fact that it was shared.
+  - The speaker is stored as `metadata.speaker` of the proposition node, so `recall(..., metadata: { speaker: "user" })` filters on it. The extractor marks it with `[speaker: NAME]`; a proposition without a marker takes its source node's `metadata.speaker`.
+  - New settings: `proposition.context_limit` (1000 characters; `0` gives no preceding context) and `proposition.existing_limit` (0, off: above 0, each extraction costs one vector query).
+  - `HTM.extract_propositions` and `HTM::PropositionService.extract` take the context (`preceding_context:`, `observed_on:`, `speaker:`, `existing:`); `HTM::PropositionService.extract_attributed` returns each proposition with its speaker.
+  - Preceding context is found for file chunks only. There are no sessions yet, so the turns before a remembered conversation turn are not looked up; pass them to `HTM.extract_propositions`.
 - **Write gate** (#143): a deterministic check (patterns and arithmetic, no LLM call) that keeps noise and secrets out of memory. See `docs/guides/write-gate.md`.
   - `HTM::WriteGate.assess(content)` returns a noise score from 0 to 1, the reasons and the labels of any secrets. Signals: terminal and package-manager output, stack traces, trivial acknowledgements, long dumps. The score is the highest signal, not the sum; a keep-word ("decision", "prefer", "convention", "always", "never") caps it; a secret overrides the cap.
   - Secrets are found by specific shapes only: AWS, GitHub, GitLab, OpenAI, Anthropic, Slack, Stripe, Google, HuggingFace, npm and SendGrid keys, JWTs, private key blocks, and connection strings with a password (`HTM::WriteGate::Secrets::LABELS`). The secret itself is never written to a log line, an error, a reason or metadata: only its label.
@@ -15,6 +22,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - `remember(gate:)` narrows one call to `:secrets` or `:none`.
   - Loaded files never go through the noise signals. With the gate on they are checked for secrets: `strict` refuses the whole file before any chunk is stored (`write_gate.check_files: false` turns this off).
 - **Hygiene audit** (#143): `htm.hygiene_audit` lists the stored nodes the gate objects to, read-only and in batches; `htm.hygiene_clean(candidates, confirm: :confirmed)` soft-deletes the noise (a dry run without the confirmation; `restore` undoes it) and never removes a node that holds a secret.
+
+### Changed
+- **A custom `config.proposition_extractor` may take the context as a second argument.** One that takes only the text is called as before, and a custom prompt with only `%{text}` keeps working.
+- **`GeneratePropositionsJob` calls `HTM::PropositionService.extract_attributed`**, not `extract`. A test that stubs `extract` to drive the job must stub `extract_attributed`.
 
 ## [0.2.0] - 2026-12-06
 

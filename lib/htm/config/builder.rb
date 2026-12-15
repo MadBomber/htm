@@ -97,6 +97,38 @@ class HTM
             .reject(&:empty?)
       end
 
+      # What a proposition prompt placeholder shows when its value is missing
+      PROPOSITION_BLANKS = { preceding_context: '(none)', observed_on: '(unknown)', speaker: '(unknown)',
+                             existing: '(none)' }.freeze
+
+      # The values of the proposition prompt's context placeholders, each as
+      # the text the prompt shows
+      #
+      # @param context [Hash, nil] preceding_context:, observed_on:, speaker:,
+      #   existing: (see HTM::PropositionContext); Symbol or String keys, any may be missing
+      # @return [Hash{Symbol => String}] one entry per key of PROPOSITION_BLANKS
+      def self.proposition_prompt_values(context)
+        given = context.to_h.transform_keys(&:to_sym)
+        shown = { preceding_context: given[:preceding_context].to_s.strip, observed_on: observed_on(given[:observed_on]),
+                  speaker: given[:speaker].to_s.strip, existing: bullet_lines(given[:existing]) }
+        PROPOSITION_BLANKS.to_h { |key, blank| [key, shown[key].empty? ? blank : shown[key]] }
+      end
+
+      # A date as the proposition prompt shows it, with its weekday so that
+      # "last Friday" can be counted from it
+      #
+      # @param date [Time, Date, String, nil] a String is shown as given
+      # @return [String] e.g. "2026-12-15 (Tuesday)"; "" for nil
+      def self.observed_on(date) = date.respond_to?(:strftime) ? date.strftime('%Y-%m-%d (%A)') : date.to_s.strip
+
+      # One "- item" line per non-blank item
+      #
+      # @param items [Array<String>, String, nil]
+      # @return [String]
+      def self.bullet_lines(items)
+        Array(items).map { it.to_s.strip }.reject(&:empty?).map { "- #{it}" }.join("\n")
+      end
+
       # One "- type: name; name" line per entity type that has names
       #
       # @param entities [Hash{String => Array<String>}, nil] known entity names by type
@@ -168,11 +200,14 @@ class HTM
         end
       end
 
+      # The default proposition extractor. Its second argument is what
+      # HTM::PropositionContext knows about the text (preceding_context:,
+      # observed_on:, speaker:, existing:); it fills the prompt's placeholders.
       def build_default_proposition_extractor
-        lambda do |text|
+        lambda do |text, context = {}|
           configure_ruby_llm(proposition_provider)
 
-          prompt = build_proposition_extraction_prompt(text)
+          prompt = build_proposition_extraction_prompt(text, context)
           system_prompt = build_proposition_system_prompt
 
           chat = Builder.ruby_llm_context(proposition_timeout).chat(model: proposition_model, provider: proposition_provider)
@@ -256,8 +291,15 @@ class HTM
         tag.system_prompt.to_s.strip
       end
 
-      def build_proposition_extraction_prompt(text)
-        proposition.user_prompt_template % { text: text }
+      # The proposition prompt for +text+. A template that leaves a
+      # placeholder out (a prompt written before the placeholder existed, with
+      # only %{text}) is filled just the same: the unused values are ignored.
+      #
+      # @param text [String] the content to extract propositions from
+      # @param context [Hash, nil] see Builder.proposition_prompt_values
+      # @return [String]
+      def build_proposition_extraction_prompt(text, context = {})
+        proposition.user_prompt_template % { text:, **Builder.proposition_prompt_values(context) }
       end
 
       def build_proposition_system_prompt

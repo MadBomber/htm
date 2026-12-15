@@ -316,4 +316,160 @@ class PropositionServiceTest < Minitest::Test
     assert HTM::PropositionService.keep_proposition?("Neil Armstrong walked on the Moon.")
     refute HTM::PropositionService.keep_proposition?("Please provide the text to analyze.")
   end
+  # Tests for extraction with context
+
+  def test_extract_gives_the_context_to_an_extractor_that_takes_one
+    seen = nil
+    HTM.configuration.proposition_extractor = lambda { |_text, context|
+      seen = context
+      ["Neil Armstrong walked on the Moon in 1969."]
+    }
+    context = { preceding_context: "Apollo 11 landed.", observed_on: Time.utc(2026, 12, 15) }
+
+    assert_equal ["Neil Armstrong walked on the Moon in 1969."], HTM::PropositionService.extract("He walked on it.", context:)
+    assert_equal context, seen
+  end
+
+  def test_extract_calls_a_one_argument_extractor_without_the_context
+    HTM.configuration.proposition_extractor = ->(text) { ["#{text} walked on the Moon in 1969."] }
+
+    assert_equal ["Neil Armstrong walked on the Moon in 1969."],
+                 HTM::PropositionService.extract("Neil Armstrong", context: { preceding_context: "Apollo 11 landed." })
+  end
+
+  def test_extract_returns_texts_without_their_speaker_markers
+    HTM.configuration.proposition_extractor = ->(_text) { "- [speaker: User] The user moved the invoices to the new API." }
+
+    assert_equal ["The user moved the invoices to the new API."], HTM::PropositionService.extract("We did that.")
+  end
+
+  def test_extract_attributed_returns_each_proposition_with_its_speaker
+    HTM.configuration.proposition_extractor = lambda { |_text|
+      <<~REPLY
+        - [speaker: assistant] The assistant suggested moving the invoices to the new API.
+        - [speaker: user] The user said that the billing runs on Stripe.
+        - The billing export is a nightly job.
+      REPLY
+    }
+
+    propositions = HTM::PropositionService.extract_attributed("a conversation")
+
+    assert_equal ["assistant", "user", nil], propositions.map(&:speaker)
+    assert_equal "The billing export is a nightly job.", propositions.last.text
+  end
+
+  def test_extract_attributed_uses_the_context_speaker_for_unmarked_propositions
+    HTM.configuration.proposition_extractor = lambda { |_text|
+      ["The user moved the invoices to the new API.", "[speaker: assistant] The assistant suggested a rollback of the change."]
+    }
+
+    propositions = HTM::PropositionService.extract_attributed("We did that.", context: { speaker: "User" })
+
+    assert_equal %w[user assistant], propositions.map(&:speaker)
+  end
+
+  def test_extract_attributed_wraps_an_extractor_failure
+    HTM.configuration.proposition_extractor = ->(_text) { raise "model offline" }
+
+    error = assert_raises(HTM::PropositionError) { HTM::PropositionService.extract_attributed("test content") }
+    assert_match(/model offline/, error.message)
+  end
+
+  def test_htm_extract_propositions_passes_its_keywords_as_context
+    seen = nil
+    HTM.configuration.proposition_extractor = lambda { |_text, context|
+      seen = context
+      ["[speaker: user] The user moved the invoices on December 14, 2026."]
+    }
+
+    propositions = HTM.extract_propositions("We did that yesterday.", preceding_context: "Assistant: move the invoices.",
+                                                                      observed_on: "2026-12-15", speaker: "user")
+
+    assert_equal ["The user moved the invoices on December 14, 2026."], propositions
+    assert_equal({ preceding_context: "Assistant: move the invoices.", observed_on: "2026-12-15", speaker: "user" }, seen)
+  end
+
+  # Tests for call_extractor and takes_context?
+
+  def test_takes_context_reads_the_extractor_parameters
+    service = HTM::PropositionService
+
+    refute service.takes_context?(->(text) { text })
+    assert service.takes_context?(->(text, context) { [text, context] })
+    assert service.takes_context?(->(text, context = {}) { [text, context] })
+    assert service.takes_context?(->(*args) { args })
+    refute service.takes_context?(->(text, limit: 1) { [text, limit] })
+    assert service.takes_context?(proc { |text, context| [text, context] })
+  end
+
+  def test_takes_context_reads_the_call_method_of_an_object
+    one = Class.new { def call(text) = [text] }.new
+    two = Class.new { def call(text, context = {}) = [text, context] }.new
+
+    refute HTM::PropositionService.takes_context?(one)
+    assert HTM::PropositionService.takes_context?(two)
+    assert HTM::PropositionService.takes_context?(two.method(:call))
+  end
+
+  def test_call_extractor_passes_what_the_extractor_takes
+    service = HTM::PropositionService
+
+    assert_equal ["text"], service.call_extractor(->(text) { [text] }, "text", { speaker: "user" })
+    assert_equal ["text", { speaker: "user" }],
+                 service.call_extractor(->(text, context) { [text, context] }, "text", { speaker: "user" })
+  end
+
+  # Tests for speakers
+
+  def test_normalize_speaker_trims_and_lowercases
+    assert_equal "user", HTM::PropositionService.normalize_speaker("  User ")
+    assert_equal "alice chen", HTM::PropositionService.normalize_speaker("Alice Chen")
+    assert_equal "assistant", HTM::PropositionService.normalize_speaker(:assistant)
+  end
+
+  def test_normalize_speaker_is_nil_when_nobody_is_named
+    [nil, "", "  ", "none", "Unknown", "(unknown)", "N/A"].each do |name|
+      assert_nil HTM::PropositionService.normalize_speaker(name), "for #{name.inspect}"
+    end
+  end
+
+  def test_context_speaker_reads_either_key
+    assert_equal "user", HTM::PropositionService.context_speaker(speaker: "User")
+    assert_equal "user", HTM::PropositionService.context_speaker("speaker" => "user")
+    assert_nil HTM::PropositionService.context_speaker({})
+    assert_nil HTM::PropositionService.context_speaker(nil)
+  end
+
+  def test_attribute_splits_the_marker_from_the_text
+    proposition = HTM::PropositionService.attribute("[speaker: Assistant]  The assistant suggested a rollback.")
+
+    assert_equal "The assistant suggested a rollback.", proposition.text
+    assert_equal "assistant", proposition.speaker
+  end
+
+  def test_attribute_without_a_marker_uses_the_default_speaker
+    assert_equal ["Billing runs on Stripe.", nil], HTM::PropositionService.attribute(" Billing runs on Stripe. ").to_h.values
+    assert_equal "user", HTM::PropositionService.attribute("Billing runs on Stripe.", default_speaker: "user").speaker
+  end
+
+  def test_attribute_with_an_empty_marker_uses_the_default_speaker
+    proposition = HTM::PropositionService.attribute("[speaker: unknown] Billing runs on Stripe.", default_speaker: "user")
+
+    assert_equal ["Billing runs on Stripe.", "user"], [proposition.text, proposition.speaker]
+  end
+
+  def test_attribute_leaves_other_brackets_in_the_text
+    text = "[RFC 9110] defines the semantics of HTTP."
+
+    assert_equal [text, nil], HTM::PropositionService.attribute(text).to_h.values
+  end
+
+  def test_attribute_all_drops_invalid_and_repeated_texts
+    propositions = HTM::PropositionService.attribute_all(
+      ["[speaker: user] The user moved the invoices to the new API.", "[speaker: user] Too short",
+       "The user moved the invoices to the new API.", "Please provide the text to analyze for me."]
+    )
+
+    assert_equal([["The user moved the invoices to the new API.", "user"]], propositions.map { [it.text, it.speaker] })
+  end
 end

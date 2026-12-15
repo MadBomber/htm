@@ -79,6 +79,7 @@ component :services, in: %w[
   lib/htm/embedding_service.rb
   lib/htm/tag_service.rb
   lib/htm/proposition_service.rb
+  lib/htm/proposition_context.rb
   lib/htm/entity_service.rb
   lib/htm/entity_disambiguator.rb
   lib/htm/entity_resolver.rb

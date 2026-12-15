@@ -379,7 +379,7 @@ class MarkdownLoaderTest < Minitest::Test
     fact = "Delta fact #{SecureRandom.hex(8)}."
     HTM.configuration.proposition.enabled = true
 
-    chunk_id = HTM::PropositionService.stub(:extract, [fact]) { load_chunk_ids(path).first }
+    chunk_id = stub_extracted_propositions([fact]) { load_chunk_ids(path).first }
     proposition = HTM::Models::Node.first(content: fact)
     (@propositions ||= []) << proposition&.id
 

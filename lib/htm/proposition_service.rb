@@ -13,7 +13,14 @@ class HTM
   # - Includes relevant dates/qualifiers
   # - Contains one subject-predicate relationship
   #
-  # The actual LLM call is delegated to HTM.configuration.proposition_extractor
+  # The actual LLM call is delegated to HTM.configuration.proposition_extractor.
+  # An extractor that takes a second argument is also given the context of
+  # the text (see HTM::PropositionContext): what precedes it, the date it is
+  # from, who said it and the propositions already stored.
+  #
+  # A proposition that begins with a "[speaker: NAME]" marker was said by
+  # NAME in a conversation; .extract_attributed returns the speaker beside
+  # the text, .extract returns the text alone.
   #
   # @example
   #   propositions = HTM::PropositionService.extract(
@@ -41,31 +48,121 @@ class HTM
       /no text provided/i
     ].freeze
 
+    # A proposition and who said it
+    #
+    # @!attribute text [String] the proposition, without its speaker marker
+    # @!attribute speaker [String, nil] who said it (lowercase), nil when unknown
+    Proposition = Data.define(:text, :speaker)
+
+    # The marker an extractor puts before a proposition taken from a
+    # conversation: "[speaker: user] The user said ..."
+    SPEAKER_MARKER = /\A\[speaker:([^\]\n]*)\]\s*/i
+
+    # Speaker names that mean nobody was named
+    NO_SPEAKER = ['', 'none', 'unknown', 'n/a', '(none)', '(unknown)'].freeze
+
     extend HTM::CircuitBreaker::Guarded
 
     # Extract propositions from text content
     #
     # @param content [String] Text to analyze
+    # @param context [Hash] What is known about the text (see .extract_attributed)
     # @return [Array<String>] Array of atomic propositions
     # @raise [CircuitBreakerOpenError] If circuit breaker is open
     # @raise [PropositionError] If extraction fails
     #
-    def self.extract(content)
+    def self.extract(content, context: {}) = extract_attributed(content, context:).map(&:text)
+
+    # Extract propositions from text content, each with its speaker
+    #
+    # @param content [String] Text to analyze
+    # @param context [Hash] What is known about the text, all optional:
+    #   preceding_context: [String] the text just before it, observed_on:
+    #   [Time, Date, String] the date it is from, speaker: [String] who said
+    #   it, existing: [Array<String>] propositions already stored
+    # @return [Array<Proposition>] valid propositions, one per distinct text;
+    #   a proposition with no marker of its own takes the context's speaker
+    # @raise [CircuitBreakerOpenError] If circuit breaker is open
+    # @raise [PropositionError] If extraction fails
+    #
+    def self.extract_attributed(content, context: {})
       # Use circuit breaker to protect against cascading failures
       raw_propositions = circuit_breaker.call do
-        HTM.configuration.proposition_extractor.call(content)
+        call_extractor(HTM.configuration.proposition_extractor, content, context)
       end
 
-      # Parse response (may be string or array)
-      parsed_propositions = parse_propositions(raw_propositions)
-
-      # Validate and filter propositions
-      validate_and_filter_propositions(parsed_propositions)
+      attribute_all(parse_propositions(raw_propositions), default_speaker: context_speaker(context))
     rescue HTM::CircuitBreakerOpenError, HTM::PropositionError
       raise
     rescue StandardError => e
       HTM.logger.error "PropositionService: Failed to extract propositions: #{e.message}"
       raise HTM::PropositionError, "Proposition extraction failed: #{e.message}"
+    end
+
+    # Call +extractor+ with the content, and with the context when it takes one
+    #
+    # @param extractor [#call] takes (content) or (content, context)
+    # @param content [String]
+    # @param context [Hash]
+    # @return [String, Array] the extractor's reply
+    #
+    def self.call_extractor(extractor, content, context)
+      takes_context?(extractor) ? extractor.call(content, context) : extractor.call(content)
+    end
+
+    # True when +extractor+ accepts a second positional argument. A custom
+    # extractor written as ->(text) { ... } does not, and is not given one.
+    #
+    # @param extractor [Proc, Method, #call]
+    # @return [Boolean]
+    #
+    def self.takes_context?(extractor)
+      callable = extractor.respond_to?(:parameters) ? extractor : extractor.method(:call)
+      kinds = callable.parameters.map(&:first)
+      kinds.include?(:rest) || kinds.count { %i[req opt].include?(it) } >= 2
+    end
+
+    # The speaker a context names
+    #
+    # @param context [Hash, nil] speaker: under a Symbol or String key
+    # @return [String, nil]
+    #
+    def self.context_speaker(context)
+      given = context.to_h
+      normalize_speaker(given[:speaker] || given['speaker'])
+    end
+
+    # A speaker's name as it is stored: trimmed and lowercase, so that
+    # "User" and "user" filter alike
+    #
+    # @param name [String, Symbol, nil]
+    # @return [String, nil] nil when no speaker is named
+    #
+    def self.normalize_speaker(name)
+      speaker = name.to_s.strip.downcase
+      speaker unless NO_SPEAKER.include?(speaker)
+    end
+
+    # Split a proposition line into its text and its speaker
+    #
+    # @param line [String] a proposition, with or without a speaker marker
+    # @param default_speaker [String, nil] the speaker of a line without a marker
+    # @return [Proposition]
+    #
+    def self.attribute(line, default_speaker: nil)
+      marker = line.match(SPEAKER_MARKER) or return Proposition.new(text: line.strip, speaker: default_speaker)
+
+      Proposition.new(text: marker.post_match.strip, speaker: normalize_speaker(marker[1]) || default_speaker)
+    end
+
+    # Attribute each parsed line, then keep the valid, distinct propositions
+    #
+    # @param lines [Array<String>] parsed proposition lines
+    # @param default_speaker [String, nil] the speaker of lines without a marker
+    # @return [Array<Proposition>] the first proposition of each distinct text
+    #
+    def self.attribute_all(lines, default_speaker: nil)
+      lines.map { attribute(it, default_speaker:) }.select { keep_proposition?(it.text) }.uniq(&:text)
     end
 
     # Parse proposition response (handles string or array input)
