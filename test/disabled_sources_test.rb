@@ -52,8 +52,12 @@ class DisabledSourcesTest < Minitest::Test
   def test_a_disabled_source_ranks_nothing
     HTM.configure { it.search.disabled_sources = [:fulltext] }
 
-    assert_equal %w[vector], sources_of(found.first)
-    assert_nil found.first['fulltext_rank']
+    # Rows from other tests may outrank this node by vector alone, so every row is checked
+    rows = @htm.recall(@word, strategy: :hybrid, limit: 50, raw: true)
+
+    refute_empty rows
+    refute(rows.any? { sources_of(it).include?('fulltext') })
+    assert(rows.all? { it['fulltext_rank'].nil? })
   end
 
   def test_a_disabled_vector_source_does_not_embed_the_query

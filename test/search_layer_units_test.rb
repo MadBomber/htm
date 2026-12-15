@@ -318,7 +318,7 @@ class SearchLayerUnitsTest < Minitest::Test
     source = RrfSql::SOURCES.fetch(:vector)
 
     assert_equal "COALESCE(1.0/(60 + vr.rank), 0)", source.rank_term
-    assert_includes source.ranked_cte, "SELECT id, similarity, ROW_NUMBER() OVER (ORDER BY similarity DESC) as rank"
+    assert_includes source.ranked_cte, "SELECT id, similarity, ROW_NUMBER() OVER (ORDER BY similarity DESC, id DESC) as rank"
     assert_equal 'vector_ranked vr', source.from_entry(nil)
   end
 
