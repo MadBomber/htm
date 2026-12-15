@@ -332,6 +332,20 @@ event_time:
 
 See [Event Time](event-time.md).
 
+### Write Gate Configuration
+
+Access: `HTM.config.write_gate_mode`, `write_gate_noise_threshold`, `write_gate_ignore_patterns` (as `Regexp`s), `write_gate_check_files`
+
+```yaml
+write_gate:
+  mode: :off             # :off, :warn (store, log and stamp) or :strict (raise HTM::RejectedError)
+  noise_threshold: 0.7   # noise score at which content is flagged
+  ignore_patterns: []    # regular expressions; content matching one is flagged
+  check_files: true      # with the gate on, check loaded files for secrets (never for noise)
+```
+
+Write the mode as a symbol or in quotes: a bare `off` is YAML for `false` (read as off all the same). See [Write Gate and Hygiene](write-gate.md).
+
 ### Circuit Breaker Configuration
 
 Access: `HTM.config.circuit_breaker.failure_threshold`, etc.
@@ -559,6 +573,15 @@ service:
 | Variable | Default | Description |
 |----------|---------|-------------|
 | `HTM_EVENT_TIME__INFER` | `true` | Infer `occurred_at` from times the content states |
+
+### Write Gate
+
+| Variable | Default | Description |
+|----------|---------|-------------|
+| `HTM_WRITE_GATE__MODE` | `off` | `off`, `warn` or `strict` |
+| `HTM_WRITE_GATE__NOISE_THRESHOLD` | `0.7` | Noise score at which content is flagged |
+| `HTM_WRITE_GATE__IGNORE_PATTERNS` | none | One regular expression (use a config file for several) |
+| `HTM_WRITE_GATE__CHECK_FILES` | `true` | Check loaded files for secrets when the gate is on |
 
 ### Circuit Breaker
 

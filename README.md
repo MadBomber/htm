@@ -183,6 +183,7 @@ For MCP integration, database setup, and configuration options, see the [full do
 | **Epistemic Status** | Each memory is asserted, extracted, inferred or a hypothesis, with evidence and confidence; `confirm` and `first_mention` |
 | **Explainable Recall** | `recall(explain: true)` shows each result's rank and score in every search that found it; an optional recall log records which query returned which memories |
 | **Named Entities** | Optional LLM extraction of the people, organizations, places, products and events a memory names, resolved to one record each; recall, timelines and reports by entity |
+| **Write Gate** | Optional deterministic check that keeps terminal output, stack traces and secrets out of memory (`write_gate.mode`), with an audit for what is already stored |
 | **Auto-Tagging** | LLM extracts hierarchical tags automatically |
 | **Auto-Relationships** | Tag and entity co-occurrence edges computed after tagging and entity extraction |
 | **Robot Groups** | High-availability with failover |

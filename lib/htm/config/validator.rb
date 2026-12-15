@@ -14,6 +14,7 @@ class HTM
       SUPPORTED_JOB_BACKENDS = %i[active_job sidekiq inline thread fiber].freeze
       SUPPORTED_WEEK_STARTS = %i[sunday monday].freeze
       SUPPORTED_ENTITY_RESOLUTIONS = %i[exact fuzzy auto].freeze
+      SUPPORTED_WRITE_GATE_MODES = %i[off warn strict].freeze
 
       # Settings that must be callable
       CALLABLES = %i[
@@ -48,6 +49,7 @@ class HTM
         validate_week_start
         validate_relevance_weights
         validate_entity_resolution
+        validate_write_gate
       end
 
       def validate_providers
@@ -72,6 +74,16 @@ class HTM
 
       def validate_entity_resolution
         validate_choice('entity.resolution', entity_resolution, SUPPORTED_ENTITY_RESOLUTIONS)
+      end
+
+      def validate_write_gate
+        validate_choice('write_gate.mode', write_gate_mode, SUPPORTED_WRITE_GATE_MODES)
+        threshold = write_gate_noise_threshold
+        raise_validation_error("write_gate.noise_threshold must be between 0 and 1 (got #{threshold})") unless (0.0..1.0).cover?(threshold)
+
+        write_gate_ignore_patterns
+      rescue RegexpError => e
+        raise_validation_error("write_gate.ignore_patterns holds an invalid regular expression (#{e.message})")
       end
 
       def validate_relevance_weights

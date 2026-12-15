@@ -24,6 +24,22 @@ class HTM
       # @return [Array<String>]
       def self.list(value) = (value.is_a?(String) ? value.split(/[\s,]+/) : Array(value)).map(&:to_s).reject(&:empty?)
 
+      # write_gate.mode as a Symbol. A bare `off` in YAML arrives as false.
+      #
+      # @param value [Symbol, String, Boolean, nil]
+      # @return [Symbol] :off for nil and false
+      def self.gate_mode(value) = value ? value.to_s.strip.downcase.to_sym : :off
+
+      # Regular expressions from their sources. A String is one pattern, never
+      # split: a pattern may hold commas and spaces.
+      #
+      # @param value [Array<String, Regexp>, String, Regexp, nil]
+      # @return [Array<Regexp>]
+      # @raise [RegexpError] for a source that is not a regular expression
+      def self.patterns(value)
+        Array(value).reject { it.to_s.empty? }.map { it.is_a?(Regexp) ? it : Regexp.new(it.to_s) }
+      end
+
       # reader => [section, key, conversion]
       SECTION_READERS = {
         embedding_provider: [:embedding, :provider, TO_SYM],
@@ -53,6 +69,10 @@ class HTM
         chunk_size: [:chunking, :chunk_size, TO_I],
         chunk_overlap: [:chunking, :chunk_overlap, TO_I],
         infer_event_time: %i[event_time infer],
+        write_gate_mode: [:write_gate, :mode, method(:gate_mode)],
+        write_gate_noise_threshold: [:write_gate, :noise_threshold, TO_F],
+        write_gate_ignore_patterns: [:write_gate, :ignore_patterns, method(:patterns)],
+        write_gate_check_files: %i[write_gate check_files],
         circuit_breaker_failure_threshold: [:circuit_breaker, :failure_threshold, TO_I],
         circuit_breaker_reset_timeout: [:circuit_breaker, :reset_timeout, TO_I],
         circuit_breaker_half_open_max_calls: [:circuit_breaker, :half_open_max_calls, TO_I],

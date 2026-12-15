@@ -157,6 +157,7 @@ remember(content, tags: [], metadata: {},
 | `status` | Symbol, String | `:asserted` | How it is known: `:asserted`, `:extracted`, `:inferred` or `:hypothesis` (applies to a new node only). See [Epistemic Status](../guides/epistemic-status.md) |
 | `confidence` | Float | `nil` | Confidence in it, 0 to 1 (unrated when nil; applies to a new node only) |
 | `evidence` | Integer, Array\<Integer\> | `nil` | Nodes it rests on; each is linked `derived_from` in the same transaction (also when the content was already stored) |
+| `gate` | Symbol | `:all` | What the write gate examines when `write_gate.mode` is `warn` or `strict`: `:all`, `:secrets` or `:none`. In `strict` mode flagged content raises `HTM::RejectedError` and nothing is stored. See [Write Gate and Hygiene](../guides/write-gate.md) |
 
 #### Returns
 
@@ -834,6 +835,20 @@ end
 
 ---
 
+### `hygiene_audit(**options)` {: #hygiene_audit }
+
+Lists the active nodes the write gate objects to: noise (`action: :remove`) and nodes that hold a secret (`action: :review`). Read-only; reads the nodes in batches. Options: `threshold:`, `limit:`, `after_id:`, `batch_size:`, `stamped_only:`.
+
+Returns `{ scanned:, last_id:, candidates: }`, each candidate `{ node_id:, score:, reasons:, secrets:, action:, preview: }`.
+
+### `hygiene_clean(candidates, confirm:, threshold:)` {: #hygiene_clean }
+
+Soft-deletes the noise among `candidates` (node ids or audit candidates). A dry run unless `confirm: :confirmed`. Every node is scored again; a node that holds a secret is never removed. `restore` undoes a removal.
+
+Returns `{ dry_run:, remove:, removed:, secrets:, skipped: }`.
+
+See [Write Gate and Hygiene](../guides/write-gate.md).
+
 ## Error Handling
 
 ### ArgumentError
@@ -854,6 +869,15 @@ htm.forget(nil)
 # Invalid timeframe
 htm.recall("test", timeframe: 123)
 # => HTM::ValidationError: Invalid timeframe type: Integer. Expected nil, Range, Array<Range>, Date, DateTime, Time, String, or :auto
+```
+
+### HTM::RejectedError
+
+An `HTM::ValidationError` raised by `remember` and `load_file` when `write_gate.mode` is `strict` and the content is noise or holds a secret. Nothing was stored. `reasons`, `secrets` (labels, never the secret) and `score` say why.
+
+```ruby
+htm.remember(stack_trace)
+# => HTM::RejectedError: Content was flagged by the write gate: looks like a stack trace; not stored
 ```
 
 ### HTM::NotFoundError

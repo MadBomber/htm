@@ -20,6 +20,7 @@ require_relative "htm/entity_service"
 require_relative "htm/entity_resolver"
 require_relative "htm/entity_propagation"
 require_relative "htm/enrichment_stamp"
+require_relative "htm/write_gate"
 require_relative "htm/entity_lookup"
 require_relative "htm/entity_scope"
 require_relative "htm/timeframe_extractor"
@@ -44,6 +45,8 @@ require_relative "htm/node_enrichment"
 require_relative "htm/file_memory"
 require_relative "htm/knowledge_memory"
 require_relative "htm/entity_memory"
+require_relative "htm/hygiene"
+require_relative "htm/hygiene_memory"
 require_relative "htm/class_methods"
 require_relative "htm/startup_prompt"
 require_relative "htm/tag_tree"
@@ -86,6 +89,7 @@ class HTM
   include FileMemory
   include KnowledgeMemory
   include EntityMemory
+  include HygieneMemory
 
   attr_reader :robot_id, :robot_name, :working_memory, :long_term_memory
 
@@ -158,7 +162,11 @@ class HTM
   #   way). They are linked at once, whatever entity.enabled says, and reach
   #   the node's propositions. Extraction still runs when it is enabled: it adds the
   #   entities the caller did not list, and a repeated link changes nothing.
+  # @param gate [Symbol] What the write gate examines when write_gate.mode is warn or strict:
+  #   :all (default), :secrets (secrets only, as for a file chunk) or :none
   # @return [Integer] Database ID of the memory node
+  # @raise [RejectedError] in write_gate.mode strict, when the content is noise or holds a
+  #   secret; nothing is stored, sent to a provider or enqueued (see HTM::WriteGate)
   # @raise [ValidationError] If content is nil, empty, or exceeds maximum size, a
   #   superseded id is not an active node, an evidence id is unknown, the status
   #   or confidence is invalid, or entities is not a list of { name:, type: }
@@ -188,11 +196,13 @@ class HTM
   #   htm.remember("Kickoff with Globex", entities: [{ name: "Globex", type: :organization }])
   #
   def remember(content, tags: [], metadata: {}, occurred_at: nil, occurred_until: nil, valid_from: nil, valid_until: nil,
-               supersedes: nil, reason: nil, transition: nil, status: :asserted, confidence: nil, evidence: nil, entities: [])
+               supersedes: nil, reason: nil, transition: nil, status: :asserted, confidence: nil, evidence: nil, entities: [],
+               gate: :all)
     content = InputValidator.remember_content!(content)
     InputValidator.tags!(tags)
     InputValidator.metadata!(metadata)
     times = InputValidator.event_times!(occurred_at:, occurred_until:, valid_from:, valid_until:)
+    metadata = HTM::WriteGate.stamped(metadata, HTM::WriteGate.screen(content, scope: gate))
     known = known_entities(entities)
     result = store_node(content, metadata:, event_time: HTM::EventTime.for_content(content, **times),
                                  knowledge: knowledge(status, confidence, evidence),

@@ -367,6 +367,7 @@ class HTM
       validate_week_start
       validate_relevance_weights
       validate_entity_resolution
+      validate_write_gate
     end
 
     private

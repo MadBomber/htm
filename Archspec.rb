@@ -50,6 +50,8 @@ component :foundation, in: %w[
   lib/htm/timeframe_extractor/**/*.rb
   lib/htm/entity_text.rb
   lib/htm/enrichment_stamp.rb
+  lib/htm/write_gate.rb
+  lib/htm/write_gate/**/*.rb
 ]
 
 component :configuration, in: %w[lib/htm/config.rb lib/htm/config/**/*.rb]
@@ -70,6 +72,7 @@ component :domain, in: %w[
   lib/htm/entity_lookup.rb
   lib/htm/timeline.rb
   lib/htm/tag_tree.rb
+  lib/htm/hygiene.rb
   lib/htm/recall_log.rb
 ]
 
@@ -106,6 +109,7 @@ component :facade, in: %w[
   lib/htm/input_validator.rb
   lib/htm/request_options.rb
   lib/htm/entity_memory.rb
+  lib/htm/hygiene_memory.rb
   lib/htm/file_memory.rb
   lib/htm/knowledge_memory.rb
   lib/htm/node_view.rb

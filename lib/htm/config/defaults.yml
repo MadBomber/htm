@@ -351,6 +351,37 @@ defaults:
     infer: true
 
   # ---------------------------------------------------------------------------
+  # Write Gate (keeps noise and secrets out of memory; HTM::WriteGate)
+  # Access: HTM.config.write_gate.mode (or HTM.config.write_gate_mode), etc.
+  #
+  # Deterministic (patterns and arithmetic, no LLM call). Content is noise
+  # when its score reaches noise_threshold: terminal and package-manager
+  # output, stack traces, bare acknowledgements, long dumps. A secret (API
+  # key, token, private key block, URL with a password) is always flagged.
+  #
+  # mode:
+  #   off    - nothing is examined (default)
+  #   warn   - flagged content is stored, logged, and stamped in metadata.write_gate
+  #   strict - flagged content raises HTM::RejectedError before anything is
+  #            stored, sent to a provider or enqueued
+  #
+  # Write the mode as a symbol or in quotes: a bare `off` is YAML for false
+  # (HTM reads that as off all the same).
+  #
+  # ignore_patterns: regular expressions; content matching one is flagged
+  #   whatever else it says. A list here, one pattern in
+  #   HTM_WRITE_GATE__IGNORE_PATTERNS.
+  # check_files: loaded files never go through the noise signals (a document
+  #   may hold a stack trace); with this on they are still checked for
+  #   secrets whenever mode is warn or strict.
+  # ---------------------------------------------------------------------------
+  write_gate:
+    mode: :off
+    noise_threshold: 0.7
+    ignore_patterns: []
+    check_files: true
+
+  # ---------------------------------------------------------------------------
   # Circuit Breaker Configuration
   # Access: HTM.config.circuit_breaker.failure_threshold, etc.
   # ---------------------------------------------------------------------------
