@@ -1,6 +1,6 @@
 # Robot Teams
 
-HTM ships five background teams of [robot_lab](https://github.com/MadBomber/robot_lab) robots that keep long-term memory in shape while your robots use it. Each team watches for one kind of problem, and its robots fix what they find directly. Nothing waits for review.
+HTM ships six background teams of [robot_lab](https://github.com/MadBomber/robot_lab) robots that keep long-term memory in shape while your robots use it. Each team watches for one kind of problem, and its robots fix what they find directly. Nothing waits for review.
 
 | Team | Looks for | Acts with |
 | --- | --- | --- |
@@ -9,15 +9,16 @@ HTM ships five background teams of [robot_lab](https://github.com/MadBomber/robo
 | `contradiction_detector` | Memories about the same subject that cannot both be true now | `supersede_node`: retires the outdated memory and records which one replaced it and why. `record_conflict`: marks two memories as contradicting when neither should win |
 | `archivist` | Old, rarely used memories that share a tag | `archive_nodes`: writes one digest memory that keeps the durable facts and retires the originals |
 | `entity_curator` | [Entity](entities.md) records that name the same person, organization, place, product or event | `merge_entities`: the duplicate's name, aliases and mentions count for the survivor from then on. `alias_entity`: records another spelling. `keep_entities_separate`: marks two similar names as different things |
+| `profile_keeper` | New memories that mention an entity with a [profile](profiles.md) | `add_profile_entry`, `edit_profile_entry`, `remove_profile_entry`: one change to the profile, with the memory as the source of what it writes. Removals are soft deletes (`htm.profile_restore(id)`) |
 
 Every team can also `pass`, which leaves memory unchanged.
 
 ## How a team works
 
-1. **Find candidates with SQL.** Nothing here calls an LLM. The tag curator uses pg_trgm name similarity. The consolidator and contradiction detector use pgvector nearest neighbors. The archivist uses last access time, access count and tags. The entity curator uses pg_trgm similarity of entity names and aliases, and also pairs a name with one that contains it ("Acme" and "Acme Inc").
+1. **Find candidates with SQL.** Nothing here calls an LLM. The tag curator uses pg_trgm name similarity. The consolidator and contradiction detector use pgvector nearest neighbors. The archivist uses last access time, access count and tags. The entity curator uses pg_trgm similarity of entity names and aliases, and also pairs a name with one that contains it ("Acme" and "Acme Inc"). The profile keeper takes memories recorded after a profile's oldest entry that mention its entity and are stated or extracted, never inferred; an entity with no profile gives it no cases.
 2. **Clear the obvious cases.** A memory with no close neighbor, or a cold group too small to digest, is marked reviewed without asking a model. The entity curator merges a pair whose names are obviously the same (the same spelling, a person with and without a title, an organization with and without its legal form) without asking one either, and never merges entities of different types; see [Named Entities](entities.md#robot-teams).
 3. **Ask a fresh robot.** Every remaining case goes to a new robot that has the team's tools and a `pass` tool. It decides by calling one of them: the first call that succeeds ends the robot's turn, while a refused call (an unknown id, an entity outside the case, a merge that would join two legal forms) is reported back so the robot can choose again. A robot that fails, for example by calling tools too many times, is logged and its case is left unreviewed for the next cycle; the rest of the batch goes on. No case sees another case's conversation.
-4. **Mark the case reviewed.** The stamp is stored in the node's `metadata.robot_review.<team>` without touching `updated_at`. A memory comes back to a team only after it changes. Tag pairs have nowhere to store a stamp, so reviewed pairs are remembered for the life of the process. An entity pair is stamped in the `metadata` of its lower-id entity and is never examined again, so a merge you undo is not made again.
+4. **Mark the case reviewed.** The stamp is stored in the node's `metadata.robot_review.<team>` without touching `updated_at`. A memory comes back to a team only after it changes. Tag pairs have nowhere to store a stamp, so reviewed pairs are remembered for the life of the process. The profile keeper stamps `metadata.robot_review.profile_keeper.<entity id>`, one stamp per entity a memory mentions. An entity pair is stamped in the `metadata` of its lower-id entity and is never examined again, so a merge you undo is not made again.
 
 Every removal is a soft delete, so `htm.restore(id)` undoes any robot decision and `purge_deleted` clears them out for good. An entity merge removes nothing: it sets `merged_into_id`, and `htm.unmerge_entity(name)` undoes it. Each removal writes a row to `node_links` recording what replaced the memory, which robot did it, and why. These links make up the memory's [timeline](timeline.md):
 
@@ -75,7 +76,7 @@ The teams default to the tag-extraction provider and model. That model has to ma
 robots:
   provider: ~            # defaults to tag.provider
   model: ~               # defaults to tag.model
-  teams: tag_curator,consolidator,contradiction_detector,archivist,entity_curator
+  teams: tag_curator,consolidator,contradiction_detector,archivist,entity_curator,profile_keeper
   batch_size: 5          # cases per team per cycle
   idle_seconds: 60
 
@@ -106,3 +107,4 @@ The distance thresholds depend on the embedding model. With `text-embedding-nomi
 - **Archivist:** digests (no digest of a digest), propositions (they belong to their source memory), and file chunks (they are re-synced from their file).
 - **Entity curator:** mentions. A merge never rewrites which entity a memory was linked to, and merged or soft-deleted entities are not candidates.
 - **Consolidator and contradiction detector:** a proposition is never compared with the memory it was extracted from, or with another proposition from the same source.
+- **Profile keeper:** profiles it was not asked about, and entities without a profile: it maintains profiles and never starts one. Its tools act only on the case's entity and only on entries shown to it, and cannot write an entry without the case's memory as a source, so it never records an instruction nobody gave. See [Entity Profiles](profiles.md#the-profile-keeper).

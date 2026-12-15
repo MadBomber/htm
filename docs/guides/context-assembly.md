@@ -137,6 +137,21 @@ The nodes are joined with blank lines. Each node is prefixed with how it is know
 
 The same context is available from the shell with `htm wm context` and from the MCP server with the `assemble_context` tool.
 
+### A profile first
+
+Pass an entity as `profile:` to put its [profile](profiles.md), the short list of durable statements kept about it, at the head of the context:
+
+```ruby
+context = htm.working_memory.assemble_context(strategy: :balanced, max_tokens: 4_000, profile: "Maria Okafor")
+# => "Profile of Maria Okafor (person), recalled from memory:
+#     - IDENTITY: Maria Okafor is a structural engineer in Lagos
+#     - INSTRUCTION: Give measurements in metric units
+#
+#     [stated 2026-11-21] ..."
+```
+
+The profile is not a node of working memory, so it is never evicted, but its tokens count against `max_tokens` and are taken first; the memories get what is left. A profile too long for the budget is cut by whole entries (attributes first, identity last), a warning is logged, and no memories are added, so a memory never takes room a profile entry could not get. Without `profile:` the context is exactly as before. `htm wm context` and the MCP `assemble_context` tool do not take a profile yet.
+
 ## Assembly Strategies
 
 HTM provides three strategies for assembling context, each optimized for different use cases.
