@@ -49,6 +49,7 @@ class HTM
         entity_context_limit: [:entity, :context_limit, TO_I],
         entity_max_name_length: [:entity, :max_name_length, TO_I],
         entity_frontmatter_people: [:entity, :frontmatter_people, method(:list)],
+        entity_rarity_weighting: %i[entity rarity_weighting],
         chunk_size: [:chunking, :chunk_size, TO_I],
         chunk_overlap: [:chunking, :chunk_overlap, TO_I],
         infer_event_time: %i[event_time infer],

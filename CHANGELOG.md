@@ -19,6 +19,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 - **A custom `config.proposition_extractor` may take the context as a second argument.** One that takes only the text is called as before, and a custom prompt with only `%{text}` keeps working.
 - **`GeneratePropositionsJob` calls `HTM::PropositionService.extract_attributed`**, not `extract`. A test that stubs `extract` to drive the job must stub `extract_attributed`.
+- **Hybrid search weighs the entities a query names by how rare they are** (#136). The entity source ranked a memory by how many of the named entities it mentions, so an entity mentioned in most of memory counted as much as one mentioned in six memories, and its memories filled the source's candidate list. Each named entity now weighs `ln(1 + active memories / memories mentioning it)`, a memory is ranked by the sum of the weights of the ones it mentions, and memories with the same sum still share a rank. The counts are the `mention_count` that `htm.entities` reports (merged entities count as one, forgotten memories are not counted), and they are read inside the one search statement. `entity_rank` and `entity_matches` keep their meaning. Set `entity.rarity_weighting: false` (`HTM_ENTITY__RARITY_WEIGHTING=false`) for the old ranking. See `docs/guides/entities.md`.
 
 ## [0.2.0] - 2026-12-06
 

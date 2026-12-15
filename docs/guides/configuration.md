@@ -257,6 +257,7 @@ entity:
   fuzzy_threshold: 0.8      # pg_trgm similarity for fuzzy and auto
   context_limit: 20         # Known entity names per type shown to the extractor
   max_name_length: 200      # Longer names are dropped
+  rarity_weighting: true    # Hybrid search weighs a named entity by how rare it is (false: every entity counts the same)
 
   system_prompt: |
     You are a named entity recognition system...

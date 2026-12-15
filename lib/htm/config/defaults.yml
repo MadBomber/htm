@@ -269,6 +269,11 @@ defaults:
     frontmatter_people:      # frontmatter keys naming people (authors) linked to a file's first chunk
       - author
       - authors
+    # Hybrid search's entity source: rank a node by the summed rarity of the
+    # query's entities it mentions, ln(1 + active nodes / nodes mentioning
+    # the entity), so an entity few memories mention counts for more than
+    # one most memories mention. false ranks by how many of them it mentions.
+    rarity_weighting: true
 
     system_prompt: |
       You are a named entity recognition system. You find the named entities in a text and classify each one.

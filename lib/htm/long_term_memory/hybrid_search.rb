@@ -12,8 +12,11 @@ class HTM
     # 3. Tag-based search for hierarchical category matching
     # 4. Entity search: when the query names entities memory knows (by name
     #    or alias, see HTM::EntityLookup.named_in), the nodes mentioning them.
-    #    Nodes are ranked by how many of the named entities they mention, and
-    #    nodes mentioning equally many share a rank, so each gets the same boost.
+    #    Nodes are ranked by the summed rarity weight of the named entities
+    #    they mention (EntityRarity), so an entity few nodes mention counts for
+    #    more than one most nodes mention; with entity.rarity_weighting off, by
+    #    how many of them they mention. Nodes of equal weight (or count) share
+    #    a rank, so each gets the same boost.
     #
     # No search filters another: a node that is semantically close to the
     # query but shares no keyword or tag with it is still found.
@@ -119,8 +122,14 @@ class HTM
         # @!attribute additional_sql_n [String] Extra WHERE conditions (with 'n.' alias)
         # @!attribute candidate_limit [Integer] Max candidates per source
         # @!attribute limit [Integer] Final result limit
+        # @!attribute rarity_weighting [Boolean] Rank entity candidates by rarity weight
+        #   (EntityRarity) instead of by how many named entities they mention; false when not given
         Query = Data.define(:query_literal, :embedding_literal, :tag_literals, :entity_values,
-                            :additional_sql, :additional_sql_n, :candidate_limit, :limit) do
+                            :additional_sql, :additional_sql_n, :candidate_limit, :limit, :rarity_weighting) do
+          # @param rarity_weighting [Boolean]
+          # @param parts [Hash] the other members
+          def initialize(rarity_weighting: false, **parts) = super
+
           # @return [Boolean] true when tag candidates take part
           def tags? = !tag_literals.nil?
 
@@ -132,7 +141,15 @@ class HTM
 
           # @return [Array<Source>] the sources taking part, in join order
           def sources
-            SOURCES.values_at(*[:fulltext, (:tags if tags?), (:vector if embedding?), (:entities if entities?)].compact)
+            SOURCES.merge(entities: entity_source)
+                   .values_at(*[:fulltext, (:tags if tags?), (:vector if embedding?), (:entities if entities?)].compact)
+          end
+
+          # @return [Source] the entity source, ranked on the rarity weight
+          #   when rarity_weighting, else on entity_matches
+          def entity_source
+            source = SOURCES.fetch(:entities)
+            rarity_weighting ? source.with(order: EntityRarity::WEIGHT_COLUMN) : source
           end
 
           # @return [String] Complete SQL query
@@ -239,10 +256,14 @@ class HTM
           # The nodes mentioning the entities the query names, those mentioning
           # the most of them first. A mention counts for the named entity its
           # entity belongs to (the family), so merged names count once.
+          # With rarity_weighting the nodes are ordered by the summed weight
+          # of those entities instead (see EntityRarity).
           #
-          # @return [String, nil] the entity_candidates CTE; nil without named entities
+          # @return [String, nil] the entity_candidates CTE (with rarity_weighting,
+          #   preceded by the CTEs it reads); nil without named entities
           def entity_candidates_cte
             return unless entities?
+            return EntityRarity.ctes(entity_values:, additional_sql_n:, candidate_limit:) if rarity_weighting
 
             <<~SQL.chomp
               entity_candidates AS (
@@ -313,7 +334,7 @@ class HTM
         safe_candidates = [candidate_limit.to_i, 1].max
 
         HTM::Telemetry.measure(HTM::Telemetry.search_latency, 'strategy' => 'hybrid') do
-          @cache.fetch(:hybrid, query, safe_limit, safe_candidates, *filters.cache_key) do
+          @cache.fetch(:hybrid, query, safe_limit, safe_candidates, HTM.config.entity_rarity_weighting, *filters.cache_key) do
             search_hybrid_rrf(query, embedding_service,
                               filter_sql: build_rrf_filter_sql(filters),
                               limits: { candidate_limit: safe_candidates * CANDIDATE_MULTIPLIER, limit: safe_limit })
@@ -342,7 +363,8 @@ class HTM
         tag_info = extract_rrf_tag_info(query)
         literals = build_rrf_literals(query, tag_info[:search_tags], embedding_service.embed(query))
         sql = build_hybrid_cte_sql(**literals, **filter_sql, **limits.transform_values(&:to_i),
-                                   entity_values: EntitySignal.values(HTM::EntityLookup.named_in(query)))
+                                   entity_values: EntitySignal.values(HTM::EntityLookup.named_in(query)),
+                                   rarity_weighting: HTM.config.entity_rarity_weighting)
 
         top_results = post_process_rrf_results(HTM.db.fetch(sql).all, tag_info[:tag_depth_map])
         track_access(top_results.map { it['id'] })
