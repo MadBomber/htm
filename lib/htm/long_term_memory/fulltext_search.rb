@@ -30,17 +30,20 @@ class HTM
       # @param query [String] Search query
       # @param limit [Integer] Maximum results (capped at MAX_FULLTEXT_LIMIT)
       # @param filters [HTM::SearchFilters] timeframe, metadata, time axis and as_of
+      # @param explain [Boolean, nil] true adds 'explain' to each node: its rank and text
+      #   score in this search (see SearchExplanation)
       # @return [Array<Hash>] Matching nodes
       #
-      def search_fulltext(query:, limit:, filters: HTM::SearchFilters.none)
+      def search_fulltext(query:, limit:, filters: HTM::SearchFilters.none, explain: nil)
         # Enforce limit to prevent DoS
         safe_limit = limit.to_i.clamp(1, MAX_FULLTEXT_LIMIT)
 
-        HTM::Telemetry.measure(HTM::Telemetry.search_latency, 'strategy' => 'fulltext') do
+        rows = HTM::Telemetry.measure(HTM::Telemetry.search_latency, 'strategy' => 'fulltext') do
           @cache.fetch(:fulltext, query, safe_limit, *filters.cache_key) do
             search_fulltext_uncached(query:, limit: safe_limit, filters:)
           end
         end
+        SearchExplanation.for(explain).single(rows, :fulltext)
       end
 
       private

@@ -920,6 +920,18 @@ end
 
 To filter on how certain a memory is rather than how well it matches, pass `min_confidence:` or `status:` to `recall`; see [Epistemic Status](epistemic-status.md).
 
+### 4. Seeing What Each Search Contributed
+
+`recall(..., explain: true)` adds an `explain` hash to every result: its rank and raw score in each search that found it, each search's share of the RRF score, and the fused score. Use it to judge a weight, a threshold or a new search source by what each source contributed, not by guessing from the final order. See [Explaining Results](recalling-memories.md#explaining-results).
+
+```ruby
+htm.recall("pgvector index limits", strategy: :hybrid, explain: true).each do |m|
+  puts "#{m['id']}: #{m['explain']['searches'].transform_values { |search| search['rank'] }}"
+end
+# 1905: {"fulltext"=>1, "vector"=>10}
+# 1904: {"vector"=>45}
+```
+
 ## Troubleshooting
 
 ### No Results with Vector Search
