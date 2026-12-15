@@ -830,6 +830,33 @@ Returns `{ dry_run:, remove:, removed:, secrets:, skipped: }`.
 
 See [Write Gate and Hygiene](../guides/write-gate.md).
 
+### `profile(entity, type:, removed:)` {: #profile }
+
+An entity's profile: the short list of durable statements kept about it, placed ahead of recalled memories in a context. `entity` is a name, alias, id or `HTM::Models::Entity`; `removed: true` also lists the removed entries under `:removed`.
+
+Returns `{ entity: { id:, name:, type: }, entries:, limits: { max_entries:, max_entry_length: }, counts: { entries:, active:, unsupported:, over_limit:, room: } }`. Each entry is `{ id:, entity_id:, kind:, content:, source_node_ids:, forgotten_source_ids:, status:, robot_id:, created_at:, updated_at: }`; only `:active` entries go into a context.
+
+### `profile_add(entity, kind:, content:, sources:, type:)` {: #profile_add }
+
+Adds an entry. `kind` is `:identity`, `:attribute`, `:relationship` or `:instruction`; `sources` are the ids of the memories it comes from, and an instruction needs at least one. Returns the entry. Raises `HTM::ProfileError` (an `HTM::ValidationError` with a `reason`) when the write breaks a rule: unknown kind, empty or too long content, full profile, duplicate, unknown source, instruction without a source.
+
+### `profile_edit(entry_id, content:, kind:, sources:)` / `profile_remove(entry_id)` / `profile_restore(entry_id)` {: #profile_edit }
+
+Change, soft-delete or put back one entry. What `profile_edit` is not given stays as it is. Raise `HTM::ValidationError` for an `entry_id` that is not a positive Integer and `HTM::NotFoundError` when there is no such entry.
+
+### `profile_context(entity, max_tokens:, type:)` {: #profile_context }
+
+The profile as the text that goes at the head of a context: a header line, then one line per active entry. Cut to whole entries when `max_tokens` is given. To get it together with working memory, use `working_memory.assemble_context(strategy:, profile: entity)`.
+
+```ruby
+note = htm.remember("Maria Okafor said: always give me measurements in metric units")
+htm.profile_add("Maria Okafor", kind: :instruction, content: "Give measurements in metric units", sources: [note])
+htm.profile_context("Maria Okafor")
+# => "Profile of Maria Okafor (person), recalled from memory:\n- INSTRUCTION: Give measurements in metric units"
+```
+
+See [Entity Profiles](../guides/profiles.md).
+
 ## Error Handling
 
 ### ArgumentError
@@ -859,6 +886,15 @@ An `HTM::ValidationError` raised by `remember` and `load_file` when `write_gate.
 ```ruby
 htm.remember(stack_trace)
 # => HTM::RejectedError: Content was flagged by the write gate: looks like a stack trace; not stored
+```
+
+### HTM::ProfileError
+
+An `HTM::ValidationError` raised by the profile writes when one breaks a rule. `reason` is a Symbol (`:profile_full`, `:duplicate`, `:instruction_without_source`, ...) and the message says what the limit is.
+
+```ruby
+htm.profile_add("Maria Okafor", kind: :instruction, content: "Use metric units")
+# => HTM::ProfileError: an instruction is recorded only when it was explicitly given: cite the memory that gives it in sources (at least one active node)
 ```
 
 ### HTM::NotFoundError
