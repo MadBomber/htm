@@ -53,6 +53,7 @@ require_relative "htm/class_methods"
 require_relative "htm/startup_prompt"
 require_relative "htm/tag_tree"
 require_relative "htm/timeline"
+require_relative "htm/recall_log"
 
 require "pg"
 require "securerandom"
@@ -247,9 +248,16 @@ class HTM
   # @param entity_match [Symbol] :any (default) of the entities, or :all of them
   # @param entity_type [String, Symbol, Array, nil] Only memories that mention an entity of the
   #   type(s); also the types an entity name is looked up in
+  # @param explain [Boolean] Add 'explain' to each result: its rank and raw score in each search
+  #   that found it, its RRF score (hybrid) and any later adjustment. Returns full node hashes,
+  #   as raw: true does. See HTM::LongTermMemory::SearchExplanation for the hash.
   # @return [Array<String>, Array<Hash>] Content strings (raw: false) or full node hashes (raw: true);
   #   raw hashes include 'epistemic_status', 'confidence', 'evidence' and 'conflicts'
   # @raise [ValidationError] for an invalid option value
+  #
+  # While recall_log.enabled is set (it is off by default), each recall is also written to the
+  # recall log: the query, its options, this robot and the returned node ids with their scores,
+  # never their content. Read it with HTM::RecallLog.recent and HTM::RecallLog.for_node.
   #
   # @example Basic usage - no time filter (returns content strings)
   #   memories = htm.recall("PostgreSQL")
@@ -285,19 +293,29 @@ class HTM
   #   htm.recall("contracts", entities: ["Globex", "Acme Corp"], entity_match: :all)
   #   htm.recall("outages", entity_type: :service, timeframe: "last month")
   #
+  # @example Why each memory was returned
+  #   htm.recall("pgvector index limits", strategy: :hybrid, explain: true).first['explain']
+  #   # => { 'strategy' => 'hybrid', 'rrf_score' => 0.0325, 'adjustments' => [],
+  #   #      'searches' => { 'fulltext' => { 'rank' => 2, 'score' => 1.06, 'score_name' => 'text_rank', 'rrf_term' => 0.0161 },
+  #   #                      'vector'   => { 'rank' => 1, 'score' => 0.83, 'score_name' => 'similarity', 'rrf_term' => 0.0164 } } }
+  #
   def recall(topic, timeframe: nil, limit: 20, strategy: :fulltext, with_relevance: false,
              query_tags: [], raw: false, metadata: {}, time_axis: :event, as_of: nil, include_history: false,
-             status: nil, min_confidence: nil, entity: nil, entities: nil, entity_match: :any, entity_type: nil)
+             status: nil, min_confidence: nil, entity: nil, entities: nil, entity_match: :any, entity_type: nil,
+             explain: false)
     query = HTM::RecallQuery.build(topic, timeframe:, limit:, strategy:, with_relevance:,
                                           query_tags:, raw:, metadata:, time_axis:, as_of:, include_history:,
-                                          status:, min_confidence:, entity:, entities:, entity_match:, entity_type:)
+                                          status:, min_confidence:, entity:, entities:, entity_match:, entity_type:,
+                                          explain:)
     nodes = query.search(@long_term_memory)
 
     # Add to working memory (evict if needed); earlier states never go there
     nodes.each { add_to_working_memory(it) }
 
     update_robot_activity
-    query.present(query.annotate(query.with_history(nodes)))
+    found = query.annotate(query.with_history(nodes))
+    query.log(found, robot_id: @robot_id)
+    query.present(found)
   end
 
   # Forget a memory node (soft delete by default, permanent delete requires confirmation)

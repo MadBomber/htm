@@ -57,6 +57,7 @@ For detailed table definitions, columns, indexes, and constraints, see the auto-
 | Table | Description | Details |
 |-------|-------------|---------|
 | [schema_migrations](../database/schema_migrations.md) | Migration tracking for `HTM::Database` | One `version` row per applied `db/migrate/` file |
+| `recall_logs` | The optional [recall log](#recall-log): one row per recall | Query, filters, robot and the returned node ids with their scores; written only while `recall_log.enabled` is set |
 
 For the complete as-built schema (every table, column, index, foreign key and trigger, plus a data element index of every column), see the [Database Tables Overview](../database/INDEX.md).
 
@@ -86,6 +87,34 @@ For the complete as-built schema (every table, column, index, foreign key and tr
 | `contradicts` | node → node | An unresolved conflict recorded by the contradiction detector; both stay active |
 
 The node foreign keys cascade, so a purged node takes its links with it; `robot_id` is set to NULL when its robot is deleted. CHECK constraints limit `kind` and `transition` to the values above and forbid self-links. The unique `(from_node_id, to_node_id, kind)` index keeps one row per relationship. `process` records what wrote a link (`caller`, `proposition_job`, `consolidator`, `archivist`, `contradiction_detector`). The first three kinds are the history links that `HTM::Timeline` walks with a depth-bounded recursive CTE. Migration `00013` backfilled them from the `metadata` keys they replace (`supersedes`, `superseded_by`, `superseded_reason`, `merged_into`, `archived_into`, `digest_of`, `source_node_id`).
+
+### Recall Log
+
+`recall_logs` (migration `00017`) records which recall returned which nodes. It is written only while `recall_log.enabled` is set, which it is not by default; see [The Recall Log](../guides/recalling-memories.md#the-recall-log).
+
+| Column | Type | Description |
+|--------|------|-------------|
+| `id` | bigint | Primary key |
+| `robot_id` | bigint | FK → robots.id (ON DELETE SET NULL). The robot that recalled |
+| `query` | text | The topic given to `recall`, as given (not null) |
+| `strategy` | text | `vector`, `fulltext` or `hybrid` (not null) |
+| `filters` | jsonb | The recall options that were set: timeframe, limit, metadata, entity filters, ... (not null, default `{}`) |
+| `results` | jsonb | The nodes returned, in order: `[{"id": 42, "score": 0.03}]`, with `relevance` when scored (not null, default `[]`) |
+| `node_ids` | bigint[] | The ids of `results`, in order (not null, default `{}`) |
+| `result_count` | integer | How many nodes the recall returned |
+| `created_at` | timestamptz | When the recall ran (not null, default now) |
+
+- `idx_recall_logs_node_ids`: GIN on `node_ids`, for "which recalls returned node N" (`node_ids @> ARRAY[N]`).
+- `idx_recall_logs_created_at` serves pruning by age; pruning by count walks the primary key.
+- `idx_recall_logs_robot` on `robot_id`.
+
+**Invariants:**
+
+- **No memory content.** A row holds node ids and scores, never `nodes.content`. The query text is stored.
+- **`node_ids` is not a foreign key.** A row keeps the id of a node that was later purged; readers that need the node look it up.
+- **Retention is by count and by age**: `recall_log.max_rows` and `recall_log.max_age_days`, each turned off with `0`, applied once every `recall_log.prune_every` logged recalls (`HTM::RecallLog.prune!`).
+
+**Ruby model:** `HTM::Models::RecallLog`; the API is `HTM::RecallLog` (`record`, `recent`, `for_node`, `prune!`).
 
 ### Named Entities
 
@@ -566,8 +595,10 @@ The schema is managed through Sequel migrations in `db/migrate/`, run in order b
 13. `00013_create_node_links.rb` - Creates node_links
 14. `00014_add_epistemic_status.rb` - Adds `epistemic_status` and `confidence`, and the `process`/`prior_status` link columns
 15. `00015_create_entities.rb` - Creates entities, entity_aliases and node_entities
+16. `00016_link_most_specific_tags.rb` - Keeps only each node's most specific tag links and deletes the tag-based edges
+17. `00017_create_recall_logs.rb` - Creates recall_logs
 
-Each file defines a subclass of `HTM::Migration` (`lib/htm/migration.rb`) with `up` and `down` methods that use Sequel's schema DSL (`create_table`, `alter_table`, `add_index`) and `run` for raw SQL. A new migration takes the next number (`00016_...rb`).
+Each file defines a subclass of `HTM::Migration` (`lib/htm/migration.rb`) with `up` and `down` methods that use Sequel's schema DSL (`create_table`, `alter_table`, `add_index`) and `run` for raw SQL. A new migration takes the next number (`00018_...rb`).
 
 To check which migrations have run:
 ```bash
