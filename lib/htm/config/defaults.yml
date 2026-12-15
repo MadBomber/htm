@@ -382,6 +382,19 @@ defaults:
     check_files: true
 
   # ---------------------------------------------------------------------------
+  # Profile Configuration
+  # Access: HTM.config.profile.max_entries, HTM.config.profile_max_entries
+  #
+  # A profile is the short list of durable statements kept about one entity
+  # and placed ahead of recalled memories in a context (htm.profile,
+  # WorkingMemory#assemble_context(profile:)). Both limits are checked on
+  # every write; a write that breaks one is refused with the reason.
+  # ---------------------------------------------------------------------------
+  profile:
+    max_entries: 40          # entries per profile; a full profile takes no new entry
+    max_entry_length: 200    # characters per entry
+
+  # ---------------------------------------------------------------------------
   # Circuit Breaker Configuration
   # Access: HTM.config.circuit_breaker.failure_threshold, etc.
   # ---------------------------------------------------------------------------

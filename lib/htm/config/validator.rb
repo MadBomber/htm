@@ -86,6 +86,12 @@ class HTM
         raise_validation_error("write_gate.ignore_patterns holds an invalid regular expression (#{e.message})")
       end
 
+      def validate_profile_limits
+        { 'profile.max_entries' => profile_max_entries, 'profile.max_entry_length' => profile_max_entry_length }.each do |name, value|
+          raise_validation_error("#{name} must be a positive whole number (got #{value})") unless value.positive?
+        end
+      end
+
       def validate_relevance_weights
         total = relevance_semantic_weight + relevance_tag_weight +
                 relevance_recency_weight + relevance_access_weight

@@ -73,6 +73,8 @@ class HTM
         write_gate_noise_threshold: [:write_gate, :noise_threshold, TO_F],
         write_gate_ignore_patterns: [:write_gate, :ignore_patterns, method(:patterns)],
         write_gate_check_files: %i[write_gate check_files],
+        profile_max_entries: [:profile, :max_entries, TO_I],
+        profile_max_entry_length: [:profile, :max_entry_length, TO_I],
         circuit_breaker_failure_threshold: [:circuit_breaker, :failure_threshold, TO_I],
         circuit_breaker_reset_timeout: [:circuit_breaker, :reset_timeout, TO_I],
         circuit_breaker_half_open_max_calls: [:circuit_breaker, :half_open_max_calls, TO_I],
