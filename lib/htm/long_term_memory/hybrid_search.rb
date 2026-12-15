@@ -62,11 +62,14 @@ class HTM
         # @!attribute score_fields [Array<String>] Its fields in rrf_scores
         # @!attribute select_fields [Array<String>] Its fields in the final SELECT
         Source = Data.define(:name, :table, :from, :ranked_column, :order, :ranking, :score_fields, :select_fields) do
-          # @return [String] the ranked CTE
+          # @return [String] the ranked CTE. ROW_NUMBER() breaks ties by id (newest
+          #   first, as the final order does) so equal scores rank the same way
+          #   whatever plan the query gets; DENSE_RANK() keeps ties together.
           def ranked_cte
+            tiebreak = ranking == 'ROW_NUMBER()' ? ', id DESC' : ''
             <<~SQL.chomp
               #{table} AS (
-                SELECT id, #{ranked_column}, #{ranking} OVER (ORDER BY #{order} DESC) as rank
+                SELECT id, #{ranked_column}, #{ranking} OVER (ORDER BY #{order} DESC#{tiebreak}) as rank
                 FROM #{from}
               )
             SQL
@@ -214,7 +217,7 @@ class HTM
                 SELECT * FROM tsvector_matches
                 UNION ALL
                 SELECT * FROM trigram_matches
-                ORDER BY text_rank DESC
+                ORDER BY text_rank DESC, id DESC
                 LIMIT #{candidate_limit}
               )
             SQL
