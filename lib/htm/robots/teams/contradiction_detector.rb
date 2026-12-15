@@ -10,7 +10,7 @@ class HTM
       # between consolidator.max_distance (closer is a duplicate) and
       # contradiction_detector.max_distance, that share at least one tag.
       # When both memories mention entities they must also share one
-      # (EntityAgreement): memories about different people or things do not
+      # (HTM::EntityAgreement): memories about different people or things do not
       # contradict each other.
       class ContradictionDetector < Team
         SLUG = 'contradiction_detector'
@@ -65,8 +65,8 @@ class HTM
         # @return [Array<Hash>] :node_id and :others
         def same_subject(neighbors)
           paired   = neighbors.reject { |_node_id, others| others.empty? }
-          entities = paired.empty? ? {} : EntityAgreement.entities_by_node(paired.flatten(2))
-          neighbors.map { |node_id, others| { node_id:, others: EntityAgreement.related_ids(node_id, others, entities) } }
+          entities = paired.empty? ? {} : HTM::EntityAgreement.entities_by_node(paired.flatten(2))
+          neighbors.map { |node_id, others| { node_id:, others: HTM::EntityAgreement.related_ids(node_id, others, entities) } }
         end
 
         # Farther than a duplicate, close enough to be about the same subject

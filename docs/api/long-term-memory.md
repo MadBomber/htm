@@ -278,7 +278,7 @@ search(
 
 - `Array<Hash>` - Active nodes with an embedding, sorted by similarity (highest first); `[]` if the embedding service returns no embedding
 
-Access is tracked (`access_count`, `last_accessed`) for every returned node.
+Access is tracked (`access_count`, `last_accessed`) for every returned node, once per call, also when the result comes from the query cache; `updated_at` is left alone.
 
 #### Hash Structure
 
@@ -694,10 +694,11 @@ Candidates (`limit × 2`) come from vector search when both `query` and `embeddi
 
 ```ruby
 relevance = (semantic × relevance_semantic_weight + tag × relevance_tag_weight +
-             recency × relevance_recency_weight + access × relevance_access_weight) × 10   # clamped to 0..10
+             recency × relevance_recency_weight + access × relevance_access_weight +
+             restated × relevance_restated_weight) × 10   # clamped to 0..10
 ```
 
-with the weights and the recency half-life from `HTM.configuration`. Tag score is the hierarchical Jaccard similarity of `query_tags` and the node's tags. Returns the top `limit` nodes, each with `relevance` and `tags`, highest relevance first.
+with the weights and the recency half-life from `HTM.configuration`. The restated score is `log(restated_count) / log(32)`, capped at 1. Tag score is the hierarchical Jaccard similarity of `query_tags` and the node's tags. Returns the top `limit` nodes, each with `relevance` and `tags`, highest relevance first.
 
 ---
 
@@ -855,6 +856,7 @@ Primary memory storage:
 - `content` - TEXT (the memory content)
 - `content_hash` - VARCHAR(64) (SHA-256 for deduplication; unique among active nodes)
 - `access_count` - INTEGER (retrieval count)
+- `restated_count` - INTEGER (how often the memory was stated; starts at 1)
 - `token_count` - INTEGER
 - `embedding` - sparsevec(2000)
 - `embedding_dimension` - INTEGER

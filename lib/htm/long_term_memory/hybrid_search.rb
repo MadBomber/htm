@@ -333,7 +333,7 @@ class HTM
 
           # @return [Array<String>] the columns of the final SELECT
           def select_fields
-            ["rrf.id", "n.content", "n.access_count", "n.created_at", "n.occurred_at", "n.token_count",
+            ["rrf.id", "n.content", "n.access_count", "n.restated_count", "n.created_at", "n.occurred_at", "n.token_count",
              "rrf.rrf_score", *sources.flat_map(&:select_fields)]
           end
         end
@@ -349,7 +349,7 @@ class HTM
       # @param filters [HTM::SearchFilters] timeframe, metadata, time axis and as_of
       # @param explain [Boolean, nil] true adds 'explain' to each node: its rank and raw score
       #   in each search that found it, and its RRF score (see SearchExplanation)
-      # @return [Array<Hash>] Matching nodes
+      # @return [Array<Hash>] Matching nodes; each is recorded as accessed, cached result or not
       #
       def search_hybrid(query:, limit:, embedding_service:, candidate_limit: 100, filters: HTM::SearchFilters.none, explain: nil)
         # Enforce limits to prevent DoS
@@ -364,7 +364,7 @@ class HTM
                               limits: { candidate_limit: safe_candidates * CANDIDATE_MULTIPLIER, limit: safe_limit })
           end
         end
-        SearchExplanation.for(explain).hybrid(rows)
+        accessed(SearchExplanation.for(explain).hybrid(rows))
       end
 
       private
@@ -394,9 +394,7 @@ class HTM
                                       rarity_weighting: HTM.config.entity_rarity_weighting, disabled_sources:)
         return [] if rrf_query.sources.empty?
 
-        top_results = post_process_rrf_results(HTM.db.fetch(rrf_query.to_sql).all, tag_info[:tag_depth_map])
-        track_access(top_results.map { it['id'] })
-        top_results
+        post_process_rrf_results(HTM.db.fetch(rrf_query.to_sql).all, tag_info[:tag_depth_map])
       end
 
       # @param query [String] Search query
@@ -699,7 +697,7 @@ class HTM
         # @return [Hash] an entry with the node's fields and no score yet
         #
         def blank_entry(result)
-          %w[id content access_count created_at occurred_at token_count].to_h { [it, result[it]] }.merge(
+          %w[id content access_count restated_count created_at occurred_at token_count].to_h { [it, result[it]] }.merge(
             'similarity' => 0.0, 'text_rank' => 0.0, 'tag_depth_score' => 0.0, 'matched_tags' => [],
             'rrf_score' => 0.0, 'vector_rank' => nil, 'fulltext_rank' => nil, 'tag_rank' => nil, 'sources' => []
           )

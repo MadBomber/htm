@@ -245,7 +245,7 @@ class HTM
       def vector_search_sql(filters = [])
         conditions = ["embedding IS NOT NULL", "deleted_at IS NULL", *filters]
         <<~SQL
-          SELECT id, content, access_count, created_at, occurred_at, token_count,
+          SELECT id, content, access_count, restated_count, created_at, occurred_at, token_count,
                  1 - (embedding <=> ?::sparsevec) as similarity
           FROM nodes
           WHERE #{conditions.join(' AND ')}

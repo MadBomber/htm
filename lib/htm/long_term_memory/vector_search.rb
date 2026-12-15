@@ -25,7 +25,7 @@ class HTM
       # @param filters [HTM::SearchFilters] timeframe, metadata, time axis and as_of
       # @param explain [Boolean, nil] true adds 'explain' to each node: its rank and
       #   similarity in this search (see SearchExplanation)
-      # @return [Array<Hash>] Matching nodes
+      # @return [Array<Hash>] Matching nodes; each is recorded as accessed, cached result or not
       #
       def search(query:, limit:, embedding_service:, filters: HTM::SearchFilters.none, explain: nil)
         # Enforce limit to prevent DoS
@@ -36,18 +36,19 @@ class HTM
             search_uncached(query:, limit: safe_limit, embedding_service:, filters:)
           end
         end
-        SearchExplanation.for(explain).single(rows, :vector)
+        accessed(SearchExplanation.for(explain).single(rows, :vector))
       end
 
       private
 
-      # Uncached vector similarity search: the nearest rows, with access tracked
+      # Uncached vector similarity search: the nearest rows. Access is
+      # recorded by the public searches, for the rows they return.
       #
       # Takes the keyword arguments of #fetch_vector_rows.
       #
       # @return [Array<Hash>] Matching nodes
       #
-      def search_uncached(...) = accessed_rows(fetch_vector_rows(...))
+      def search_uncached(...) = fetch_vector_rows(...)
 
       # Nodes nearest +query+ by cosine distance, without access tracking
       #

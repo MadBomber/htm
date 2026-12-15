@@ -6,6 +6,7 @@ require_relative '../entity_service'
 require_relative '../entity_resolver'
 require_relative '../entity_propagation'
 require_relative '../enrichment_stamp'
+require_relative '../near_duplicate'
 
 require_relative 'node_lookup'
 require_relative 'failure_logging'
@@ -102,14 +103,18 @@ class HTM
         private
 
         # Extract the node's mentions, link them, stamp the node as examined,
-        # record success, then pass them down to the node's propositions
+        # record success, then pass them down to the node's propositions. The
+        # write-time merge of near duplicates waited for these entities
+        # (HTM::NearDuplicate.after_entities); a node it folds away is not related.
         def recognize(node, timer)
           linked = record(node, HTM::EntityService.extract(node.content, existing_entities:))
           timer.success
-          HTM.logger.info "GenerateEntitiesJob: Linked #{linked.size} entity mentions to node #{node.id}"
+          node_id = node.id
+          HTM.logger.info "GenerateEntitiesJob: Linked #{linked.size} entity mentions to node #{node_id}"
 
           HTM::EntityPropagation.to_propositions(node)
-          relate(node, linked)
+          folded = HTM::NearDuplicate.after_entities(node).map { it[:dropped] }
+          relate(node, linked) unless folded.include?(node_id)
         end
 
         # Link the extracted +mentions+ (there may be none) to the node and

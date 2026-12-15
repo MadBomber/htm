@@ -75,6 +75,8 @@ component :domain, in: %w[
   lib/htm/timeline.rb
   lib/htm/tag_tree.rb
   lib/htm/hygiene.rb
+  lib/htm/node_merge.rb
+  lib/htm/entity_agreement.rb
   lib/htm/recall_log.rb
 ]
 
@@ -97,7 +99,7 @@ component :working_memory, in: %w[
   lib/htm/working_memory_channel.rb
 ]
 
-component :jobs, in: %w[lib/htm/jobs/**/*.rb lib/htm/job_adapter.rb lib/htm/node_enrichment.rb]
+component :jobs, in: %w[lib/htm/jobs/**/*.rb lib/htm/job_adapter.rb lib/htm/node_enrichment.rb lib/htm/near_duplicate.rb]
 
 component :enrichment_jobs, in: "lib/htm/jobs/generate_*_job.rb"
 

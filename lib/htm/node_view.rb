@@ -160,6 +160,7 @@ class HTM
         metadata:            metadata_of(node),
         token_count:         node.token_count,
         access_count:        node.access_count,
+        restated_count:      node.restated_count,
         updated_at:          node.updated_at&.iso8601,
         last_accessed:       node.last_accessed&.iso8601,
         deleted_at:          node.deleted_at&.iso8601,

@@ -32,7 +32,7 @@ class HTM
       # @param filters [HTM::SearchFilters] timeframe, metadata, time axis and as_of
       # @param explain [Boolean, nil] true adds 'explain' to each node: its rank and text
       #   score in this search (see SearchExplanation)
-      # @return [Array<Hash>] Matching nodes
+      # @return [Array<Hash>] Matching nodes; each is recorded as accessed, cached result or not
       #
       def search_fulltext(query:, limit:, filters: HTM::SearchFilters.none, explain: nil)
         # Enforce limit to prevent DoS
@@ -43,7 +43,7 @@ class HTM
             search_fulltext_uncached(query:, limit: safe_limit, filters:)
           end
         end
-        SearchExplanation.for(explain).single(rows, :fulltext)
+        accessed(SearchExplanation.for(explain).single(rows, :fulltext))
       end
 
       private
@@ -54,7 +54,8 @@ class HTM
       # 1. tsvector matches (stemmed words, high priority)
       # 2. trigram matches (fuzzy/partial, lower priority fallback)
       #
-      # Deduplicates by taking highest score per node.
+      # Deduplicates by taking highest score per node. Access is recorded by
+      # the public searches, for the rows they return.
       #
       # @param query [String] Search query
       # @param limit [Integer] Maximum results
@@ -70,7 +71,7 @@ class HTM
         sql = <<~SQL
           WITH tsvector_matches AS (
             -- Primary: tsvector full-text search (stemmed word matching)
-            SELECT id, content, access_count, created_at, occurred_at, token_count,
+            SELECT id, content, access_count, restated_count, created_at, occurred_at, token_count,
                    (? + ts_rank(to_tsvector('english', content), plainto_tsquery('english', ?))) as score,
                    'tsvector' as match_type
             FROM nodes
@@ -80,7 +81,7 @@ class HTM
           ),
           trigram_matches AS (
             -- Fallback: trigram fuzzy matching (typos, partial words)
-            SELECT id, content, access_count, created_at, occurred_at, token_count,
+            SELECT id, content, access_count, restated_count, created_at, occurred_at, token_count,
                    similarity(content, ?) as score,
                    'trigram' as match_type
             FROM nodes
@@ -94,10 +95,10 @@ class HTM
             UNION ALL
             SELECT * FROM trigram_matches
           )
-          SELECT id, content, access_count, created_at, occurred_at, token_count,
+          SELECT id, content, access_count, restated_count, created_at, occurred_at, token_count,
                  MAX(score) as rank, match_type
           FROM combined
-          GROUP BY id, content, access_count, created_at, occurred_at, token_count, match_type
+          GROUP BY id, content, access_count, restated_count, created_at, occurred_at, token_count, match_type
           ORDER BY rank DESC
           LIMIT ?
         SQL
@@ -113,7 +114,7 @@ class HTM
           limit                            # limit
         ).all
 
-        accessed_rows(rows)
+        rows.map { it.transform_keys(&:to_s) }
       end
     end
   end

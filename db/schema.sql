@@ -390,7 +390,7 @@ COMMENT ON COLUMN public.node_links.robot_id IS 'Robot that recorded the link (N
 -- Name: COLUMN node_links.process; Type: COMMENT; Schema: public; Owner: -
 --
 
-COMMENT ON COLUMN public.node_links.process IS 'What made the link: caller, proposition_job, archivist, consolidator, contradiction_detector';
+COMMENT ON COLUMN public.node_links.process IS 'What made the link: caller, proposition_job, archivist, consolidator, contradiction_detector, dedup';
 
 --
 -- Name: COLUMN node_links.prior_status; Type: COMMENT; Schema: public; Owner: -
@@ -564,10 +564,12 @@ CREATE TABLE public.nodes (
     time_source text DEFAULT 'recorded'::text NOT NULL,
     epistemic_status text DEFAULT 'asserted'::text NOT NULL,
     confidence real,
+    restated_count integer DEFAULT 1 NOT NULL,
     CONSTRAINT check_embedding_dimension CHECK (((embedding_dimension IS NULL) OR ((embedding_dimension > 0) AND (embedding_dimension <= 2000)))),
     CONSTRAINT chk_nodes_confidence CHECK (((confidence IS NULL) OR ((confidence >= (0)::double precision) AND (confidence <= (1)::double precision)))),
     CONSTRAINT chk_nodes_epistemic_status CHECK ((epistemic_status = ANY (ARRAY['asserted'::text, 'extracted'::text, 'inferred'::text, 'hypothesis'::text]))),
     CONSTRAINT chk_nodes_occurred_span CHECK (((occurred_until IS NULL) OR (occurred_until >= occurred_at))),
+    CONSTRAINT chk_nodes_restated_count CHECK ((restated_count >= 1)),
     CONSTRAINT chk_nodes_time_source CHECK ((time_source = ANY (ARRAY['recorded'::text, 'stated'::text, 'inferred'::text, 'derived'::text, 'frontmatter'::text, 'file'::text]))),
     CONSTRAINT chk_nodes_valid_span CHECK (((valid_until IS NULL) OR (valid_until >= COALESCE(valid_from, occurred_at))))
 );
@@ -699,6 +701,12 @@ COMMENT ON COLUMN public.nodes.epistemic_status IS 'How the content is known: as
 --
 
 COMMENT ON COLUMN public.nodes.confidence IS 'Optional confidence in the content, 0.0 to 1.0 (NULL when unrated)';
+
+--
+-- Name: COLUMN nodes.restated_count; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.nodes.restated_count IS 'Times this memory has been stated: 1, plus exact repeats, plus the counts of near-duplicates merged into it';
 
 --
 -- Name: nodes_id_seq; Type: SEQUENCE; Schema: public; Owner: -
@@ -1380,6 +1388,12 @@ CREATE INDEX idx_nodes_not_deleted_created_at ON public.nodes USING btree (creat
 --
 
 CREATE INDEX idx_nodes_occurred_at ON public.nodes USING btree (occurred_at);
+
+--
+-- Name: idx_nodes_restated_count; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX idx_nodes_restated_count ON public.nodes USING btree (restated_count);
 
 --
 -- Name: idx_nodes_source_chunk_position; Type: INDEX; Schema: public; Owner: -

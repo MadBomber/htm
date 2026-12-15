@@ -346,6 +346,18 @@ write_gate:
 
 Write the mode as a symbol or in quotes: a bare `off` is YAML for `false` (read as off all the same). See [Write Gate and Hygiene](write-gate.md).
 
+### Near-Duplicate Merge Configuration
+
+Access: `HTM.config.dedup_enabled`, `HTM.config.dedup_max_distance`
+
+```yaml
+dedup:
+  enabled: false       # merge a new node with a near duplicate when its embedding is stored
+  max_distance: 0.05   # cosine distance (0 to 1) at or below which two memories are one
+```
+
+Off by default: `max_distance` has not been measured against an embedding model yet. Exact repeats are counted in `restated_count` whatever this is set to. See [Restatements and near duplicates](adding-memories.md#restatements-and-near-duplicates).
+
 ### Profile Configuration
 
 Access: `HTM.config.profile_max_entries`, `HTM.config.profile_max_entry_length`
@@ -378,11 +390,12 @@ relevance:
   semantic_weight: 0.5      # Vector similarity weight
   tag_weight: 0.3           # Tag overlap weight
   recency_weight: 0.1       # Temporal freshness weight
-  access_weight: 0.1        # Access frequency weight
+  access_weight: 0.05       # Access frequency weight (how often it was recalled)
+  restated_weight: 0.05     # Restatement weight (how often it was stated, restated_count)
   recency_half_life_hours: 168.0  # Decay half-life (1 week)
 ```
 
-The four weights must sum to 1.0; config files and environment variables that break this fail when the configuration loads. These weights score `recall(..., with_relevance: true)`.
+The five weights must sum to 1.0; config files and environment variables that break this fail when the configuration loads. These weights score `recall(..., with_relevance: true)`.
 
 ### Hybrid Search Configuration
 
@@ -492,7 +505,8 @@ robots:
     max_distance: 0.25      # Neighbors between consolidator.max_distance and this may conflict
   archivist:
     cold_after_days: 90     # Not accessed for this long...
-    max_access_count: 1     # ...and used at most this often
+    max_access_count: 1     # ...used at most this often...
+    max_restated_count: 1   # ...and stated at most this often
     min_group: 3            # Memories needed under one tag before a digest is written
     max_group: 12           # Most memories in one digest
   entity_curator:
@@ -611,6 +625,13 @@ service:
 | `HTM_WRITE_GATE__IGNORE_PATTERNS` | none | One regular expression (use a config file for several) |
 | `HTM_WRITE_GATE__CHECK_FILES` | `true` | Check loaded files for secrets when the gate is on |
 
+### Near-Duplicate Merge
+
+| Variable | Default | Description |
+|----------|---------|-------------|
+| `HTM_DEDUP__ENABLED` | `false` | Merge near duplicates when their embeddings are stored |
+| `HTM_DEDUP__MAX_DISTANCE` | `0.05` | Cosine distance at or below which two memories are one |
+
 ### Profiles
 
 | Variable | Default | Description |
@@ -633,7 +654,8 @@ service:
 | `HTM_RELEVANCE__SEMANTIC_WEIGHT` | Vector similarity weight | `0.5` |
 | `HTM_RELEVANCE__TAG_WEIGHT` | Tag overlap weight | `0.3` |
 | `HTM_RELEVANCE__RECENCY_WEIGHT` | Freshness weight | `0.1` |
-| `HTM_RELEVANCE__ACCESS_WEIGHT` | Access frequency weight | `0.1` |
+| `HTM_RELEVANCE__ACCESS_WEIGHT` | Access frequency weight | `0.05` |
+| `HTM_RELEVANCE__RESTATED_WEIGHT` | Restatement weight | `0.05` |
 | `HTM_RELEVANCE__RECENCY_HALF_LIFE_HOURS` | Decay half-life | `168.0` |
 
 ### Hybrid Search
