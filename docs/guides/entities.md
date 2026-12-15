@@ -123,6 +123,7 @@ A merge only sets `merged_into_id` on the merged entity. Its row, its aliases an
 - Entities of different types are never merged: `merge_entities` raises `HTM::EntityError` ("entities of different types are different things").
 - `unmerge_entity` takes the merged entity's own name or id. It raises `HTM::EntityError` when another entity has taken that name and type in the meantime.
 - `alias_entity` raises `HTM::EntityError` when the alias is another entity's name. Merge the two instead.
+- A merge rewrites no [profile](profiles.md) entry either: the target's profile lists its own entries first, then those of the entities merged into it, and `unmerge_entity` gives them back. Entries past `profile.max_entries` are marked `:over_limit` and left out of contexts.
 
 ## Propositions
 
@@ -252,7 +253,7 @@ The return values are plain Hashes with `Time` objects. `HTM::NodeView.entity_vi
 
 `add_entity` reaches the memory's propositions that name the entity. `remove_entity` takes the inherited mention away from those propositions again, unless another source of the proposition still mentions the entity.
 
-`delete_entity` is for an entity made by mistake, or left behind once nothing mentions it. Afterwards no lookup finds its name, so it no longer makes a shared name ambiguous, and statistics do not count it. It raises `HTM::EntityError` while active memories mention the entity (use `forget_entity` or `remove_entity` first) or while other entities are merged into it (unmerge them first).
+`delete_entity` is for an entity made by mistake, or left behind once nothing mentions it. Afterwards no lookup finds its name, so it no longer makes a shared name ambiguous, and statistics do not count it. It raises `HTM::EntityError` while active memories mention the entity (use `forget_entity` or `remove_entity` first) or while other entities are merged into it (unmerge them first), or while it has a [profile](profiles.md) (`profile_remove` its entries first; the error lists them).
 
 ```ruby
 htm.entities(unmentioned: true)
@@ -327,14 +328,14 @@ report[:nodes].first
 
 `nodes` lists the active memories, oldest event first, each with the spellings it uses (`mentioned_as`). `counts[:deleted_nodes]` is the number of soft-deleted memories that still mention the entity. They are still stored until they are purged.
 
-`forget_entity` soft-deletes every active memory that mentions the entity, in one transaction:
+`forget_entity` soft-deletes every active memory that mentions the entity, and every entry of its [profile](profiles.md), in one transaction:
 
 ```ruby
 ids = htm.forget_entity("Alice Chen", confirm: :confirmed)
 ids.each { htm.restore(it) }   # undo
 ```
 
-It needs `confirm: :confirmed` and raises `ArgumentError` without it. The entity's own row, with its name and aliases, stays, so `restore` brings the memories back with their mentions; `delete_entity` removes the row once nothing mentions it. A forgotten entity's name is no longer sent to the extractor as a known name. To remove the data for good, purge the soft-deleted memories as described in [Long-term Memory](long-term-memory.md).
+It needs `confirm: :confirmed` and raises `ArgumentError` without it. The entity's own row, with its name and aliases, stays, so `restore` brings the memories back with their mentions (but not the profile: `profile_restore` brings an entry back); `delete_entity` removes the row once nothing mentions it. A forgotten entity's name is no longer sent to the extractor as a known name. To remove the data for good, purge the soft-deleted memories as described in [Long-term Memory](long-term-memory.md).
 
 ## Robot teams
 
@@ -588,6 +589,7 @@ Migration `00015` creates the three tables. Run `htm db migrate`. Existing memor
 - [Memory Timelines](timeline.md) and [Epistemic Status](epistemic-status.md)
 - [Propositions](propositions.md)
 - [Robot Teams](robot-teams.md)
+- [Entity Profiles](profiles.md)
 - [Database Schema](../development/schema.md#named-entities)
 - [Entities example](../examples/entities.md): `examples/13_entities_demo.rb`
 - ADR-020: Named Entity Recognition

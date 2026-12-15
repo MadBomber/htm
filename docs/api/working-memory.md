@@ -264,12 +264,12 @@ long_term_memory.mark_evicted(robot_id: robot_id, node_ids: evicted_keys)
 
 ---
 
-### `assemble_context(strategy:, max_tokens:)` {: #assemble_context }
+### `assemble_context(strategy:, max_tokens:, profile:)` {: #assemble_context }
 
 Assemble context string for LLM consumption.
 
 ```ruby
-assemble_context(strategy:, max_tokens: nil)
+assemble_context(strategy:, max_tokens: nil, profile: nil)
 ```
 
 #### Parameters
@@ -278,6 +278,7 @@ assemble_context(strategy:, max_tokens: nil)
 |-----------|------|---------|-------------|
 | `strategy` | Symbol | *required* | Assembly strategy (`:recent`, `:frequent`, `:balanced`) |
 | `max_tokens` | Integer | this memory's `max_tokens` | Token budget for the assembled context |
+| `profile` | String, Integer, `HTM::Models::Entity`, `HTM::Profile` | `nil` | An entity (name, alias, id or record) whose [profile](../guides/profiles.md) goes first. It is not part of working memory and is never evicted, but it counts against `max_tokens`. A profile too long for the budget is cut by whole entries, a warning is logged and no memories are added |
 
 #### Assembly Strategies
 
@@ -311,6 +312,7 @@ Each node read from the database is prefixed with how it is known and when, e.g.
 #### Raises
 
 - `ArgumentError` - unknown strategy
+- `HTM::NotFoundError`, `HTM::EntityError` - a `profile:` that names no entity, or several
 
 #### Examples
 

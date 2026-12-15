@@ -346,6 +346,18 @@ write_gate:
 
 Write the mode as a symbol or in quotes: a bare `off` is YAML for `false` (read as off all the same). See [Write Gate and Hygiene](write-gate.md).
 
+### Profile Configuration
+
+Access: `HTM.config.profile_max_entries`, `HTM.config.profile_max_entry_length`
+
+```yaml
+profile:
+  max_entries: 40          # entries per profile; a full profile takes no new entry
+  max_entry_length: 200    # characters per entry
+```
+
+Both are checked on every profile write, and both must be positive whole numbers. Lowering `max_entries` changes nothing stored: the entries past the new limit are left out of contexts until some are removed. See [Entity Profiles](profiles.md).
+
 ### Circuit Breaker Configuration
 
 Access: `HTM.config.circuit_breaker.failure_threshold`, etc.
@@ -468,7 +480,7 @@ Access: `HTM.config.robots.batch_size`, `HTM.config.robots.consolidator.max_dist
 robots:
   provider: ~               # Defaults to tag.provider; the model must support tool calls
   model: ~                  # Defaults to tag.model
-  teams: tag_curator,consolidator,contradiction_detector,archivist,entity_curator
+  teams: tag_curator,consolidator,contradiction_detector,archivist,entity_curator,profile_keeper
   batch_size: 5             # Cases per team per cycle
   idle_seconds: 60          # Pause after a cycle that found nothing to do
 
@@ -599,6 +611,13 @@ service:
 | `HTM_WRITE_GATE__IGNORE_PATTERNS` | none | One regular expression (use a config file for several) |
 | `HTM_WRITE_GATE__CHECK_FILES` | `true` | Check loaded files for secrets when the gate is on |
 
+### Profiles
+
+| Variable | Default | Description |
+|----------|---------|-------------|
+| `HTM_PROFILE__MAX_ENTRIES` | `40` | Entries per profile |
+| `HTM_PROFILE__MAX_ENTRY_LENGTH` | `200` | Characters per entry |
+
 ### Circuit Breaker
 
 | Variable | Description | Default |
@@ -638,7 +657,7 @@ service:
 |----------|-------------|---------|
 | `HTM_ROBOTS__PROVIDER` | LLM provider for the teams | tag provider |
 | `HTM_ROBOTS__MODEL` | Model (must support tool calls) | tag model |
-| `HTM_ROBOTS__TEAMS` | Teams to run | `tag_curator,consolidator,contradiction_detector,archivist,entity_curator` |
+| `HTM_ROBOTS__TEAMS` | Teams to run | `tag_curator,consolidator,contradiction_detector,archivist,entity_curator,profile_keeper` |
 | `HTM_ROBOTS__ENTITY_CURATOR__MIN_SIMILARITY` | Name similarity at which two entities are compared (a name contained in another is compared regardless) | `0.6` |
 | `HTM_ROBOTS__BATCH_SIZE` | Cases per team per cycle | `5` |
 | `HTM_ROBOTS__IDLE_SECONDS` | Pause after an idle cycle | `60` |

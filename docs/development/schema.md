@@ -39,6 +39,7 @@ For detailed table definitions, columns, indexes, and constraints, see the auto-
 | [tags](../database/tags.md) | Unique hierarchical tag names for categorization | Colon-separated namespaces (e.g., `ai:llm:embeddings`) |
 | [file_sources](../database/file_sources.md) | Source file metadata for loaded documents | Path, mtime, frontmatter, sync tracking |
 | [entities](../database/entities.md) | Named entities: one row per real-world person, organization, place, product or event | Canonical name and type; `merged_into_id` for reversible merges; see [Named Entities](#named-entities) |
+| profile_entries | Entity profiles: short, capped lists of durable statements about one entity | Kind, one-line content, source node ids (`bigint[]`), writing robot; soft delete; see [Profile Entries](#profile-entries) |
 
 ### Join Tables
 
@@ -175,6 +176,34 @@ alice.nodes                                                    # active nodes me
 HTM::Models::Node.mentioning(alice).count
 HTM::Models::Entity.most_mentioned(type: :person, limit: 10)   # each with mention_count, first_seen_at, last_seen_at
 ```
+
+### Profile Entries
+
+**`profile_entries`** (migration `00019`; see the [Entity Profiles guide](../guides/profiles.md)) holds one statement about one entity per row.
+
+| Column | Type | Description |
+|--------|------|-------------|
+| `id` | bigint | Primary key |
+| `entity_id` | bigint | FK → entities.id (ON DELETE CASCADE). The entity the entry was written for |
+| `kind` | text | `identity`, `instruction`, `relationship` or `attribute` (not null; checked in code) |
+| `content` | text | The statement, on one line (not null; its length limit is a setting, checked in code) |
+| `source_node_ids` | bigint[] | Ids of the nodes it came from (not null, default `{}`); no foreign key |
+| `robot_id` | bigint | FK → robots.id (ON DELETE SET NULL). The robot that wrote it |
+| `created_at`, `updated_at` | timestamptz | Not null, default now |
+| `deleted_at` | timestamptz | Soft delete timestamp (`profile_remove`, `forget_entity`) |
+
+- `idx_profile_entries_entity` on `(entity_id, created_at, id)`: a profile in the order it was written.
+- `idx_profile_entries_sources`: GIN on `source_node_ids`, for "entries citing node N".
+- The `profile_entries_node_purged` trigger (AFTER DELETE ON nodes) takes a permanently deleted node out of every entry's `source_node_ids` and deletes an entry left with no source.
+
+**Invariants:**
+
+- **A merge never rewrites an entry.** A profile is read over the entity's family, its own entries first, so clearing `merged_into_id` gives every entity its entries back.
+- **A soft-deleted node stays cited.** An entry whose sources are all inactive is read as unsupported and left out of contexts; restoring a source brings it back.
+- **Limits are settings, not constraints.** `profile.max_entries` and `profile.max_entry_length` are checked by `HTM::Profile::Rules` on every write; entries past `max_entries` (after a merge or a lowered setting) are read as over the limit.
+- **The profile keeper stamps the node**, under `nodes.metadata.robot_review.profile_keeper.<entity id>`.
+
+**Ruby model:** `HTM::Models::ProfileEntry`; the domain is `HTM::Profile`.
 
 ### Content Deduplication
 

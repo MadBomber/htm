@@ -111,6 +111,19 @@ class HTM
     #   - :frequent - Most frequently accessed (LFU)
     #   - :balanced - Combines frequency × recency
     # @param max_tokens [Integer] Optional token limit (default: this memory's limit)
+    # @param profile [HTM::Profile, HTM::Models::Entity, Integer, String, nil] An entity
+    #   (record, id, name or alias) or its profile. The profile goes first, ahead
+    #   of every memory (see HTM::Profile#to_context). It is not a node of
+    #   working memory, so eviction never touches it, and its tokens are taken
+    #   from max_tokens before the memories are fitted. A profile too long for
+    #   max_tokens is cut to the whole entries that fit, in context order
+    #   (identity, instruction, relationship, attribute), a warning is logged,
+    #   and no memory is added: the profile outranks every memory, so a memory
+    #   never takes room an entry of the profile could not get. max_tokens is
+    #   never exceeded. A profile with no active entry adds nothing. Without
+    #   profile: the context is the memories alone, exactly as before.
+    # @raise [HTM::NotFoundError, HTM::EntityError] for a profile: naming no
+    #   entity, or several
     # @return [String] Assembled context. Each node is prefixed with how it
     #   is known and when, e.g. "[stated 2026-11-21]" or
     #   "[inferred from #88, 2026-11-22, confidence 0.60]" (see
@@ -118,7 +131,9 @@ class HTM
     #   memory (superseded, merged, archived) also gets a note saying so,
     #   e.g. "(superseded by #41 on 2026-03-03: moved)".
     #
-    def assemble_context(strategy:, max_tokens: @max_tokens)
+    def assemble_context(strategy:, max_tokens: @max_tokens, profile: nil)
+      return under_profile(profile, strategy:, max_tokens:) if profile
+
       pairs = @mutex.synchronize { @store.ordered_pairs(strategy) }
       klass = self.class
       prefixes = klass.context_prefixes(pairs.map(&:first))
@@ -127,6 +142,23 @@ class HTM
         prefix.empty? ? entry : entry.with(value: [*prefix, entry.value].join(' '))
       end
       klass.fit_to_budget(entries, max_tokens).join("\n\n")
+    end
+
+    # The context with a profile at its head: the profile's block, then the
+    # memories that fit what is left of the budget. A profile cut to fit the
+    # budget is the whole context.
+    #
+    # @param profile [HTM::Profile, HTM::Models::Entity, Integer, String] see #assemble_context
+    # @param strategy [Symbol]
+    # @param max_tokens [Integer]
+    # @return [String]
+    #
+    def under_profile(profile, strategy:, max_tokens:)
+      block = HTM::Profile.for(profile).context_block(max_tokens)
+      return block.text if block.dropped.positive?
+
+      memories = assemble_context(strategy:, max_tokens: max_tokens - block.token_count)
+      [block.text, memories].reject(&:empty?).join("\n\n")
     end
 
     # The notes assemble_context puts before each node's text
