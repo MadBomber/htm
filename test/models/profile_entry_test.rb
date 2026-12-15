@@ -8,7 +8,6 @@ require_relative '../entity_test_support'
 class ProfileEntryTest < Minitest::Test
   include EntityTestSupport
 
-
   def setup
     super
     @maria = entity('Maria Okafor')
