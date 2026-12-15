@@ -339,6 +339,7 @@ nav:
       - development/index.md
       - Setup: development/setup.md
       - Testing: development/testing.md
+      - Recall Benchmark: development/benchmark.md
       - Contributing: development/contributing.md
       - Asgard Tasks Reference: development/asgard-tasks.md
       - Database Schema: development/schema.md

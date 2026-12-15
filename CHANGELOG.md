@@ -35,11 +35,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - Retention by count and by age: `recall_log.max_rows` (10000) and `recall_log.max_age_days` (90), each turned off with `0`, applied once every `recall_log.prune_every` (100) logged recalls.
   - With the setting off, `recall` makes no write and no extra query. A log write that fails is logged as a warning and never fails the recall.
 - `HTM::InputValidator.boolean!`.
+- **Recall benchmark** (#139), for developing HTM: `bench/` and `asgard bench setup|run|report|check`, against its own `htm_bench` database. It is not in the gem. See `docs/development/benchmark.md`.
+  - Tier 1 needs no model and costs nothing: a hash-based lexical embedding and deterministic tags and entities from the corpus's own lists, so two runs give the same numbers. It reports recall@1/3/5/10, MRR, which search sources found the evidence, latency and tokens returned, overall, per question kind and for the tuning and held-out subsets.
+  - `bench/corpus/larkspur.yml`, a fictional corpus of 12 meetings, 59 turns and 36 questions, and `bench/thresholds.json`, the floor `asgard bench check` holds a run to.
+  - Switches for one-source ablations (`--without-source`), propositions, entities, the configured embedding and enrichment models, and tier 2 (`--answer-model`, `--judge-model`: a model answers from what recall returned and another grades it).
+  - A LoCoMo adapter (`--adapter locomo`) reads a copy of the dataset downloaded separately. LoCoMo is CC BY-NC 4.0: non-commercial use only. No dataset is in the repository.
+- **`search.disabled_sources`** (`HTM_SEARCH__DISABLED_SOURCES`): the hybrid search sources (`fulltext`, `tags`, `vector`, `entities`) left out of the fusion. Empty by default. It exists for measuring what one source contributes.
+- **A `bench` environment** in `lib/htm/config/defaults.yml` (database `htm_bench`) for the benchmark: inline jobs, warnings only, no telemetry.
 
 ### Changed
 - **A custom `config.proposition_extractor` may take the context as a second argument.** One that takes only the text is called as before, and a custom prompt with only `%{text}` keeps working.
 - **`GeneratePropositionsJob` calls `HTM::PropositionService.extract_attributed`**, not `extract`. A test that stubs `extract` to drive the job must stub `extract_attributed`.
 - **Hybrid search weighs the entities a query names by how rare they are** (#136). The entity source ranked a memory by how many of the named entities it mentions, so an entity mentioned in most of memory counted as much as one mentioned in six memories, and its memories filled the source's candidate list. Each named entity now weighs `ln(1 + active memories / memories mentioning it)`, a memory is ranked by the sum of the weights of the ones it mentions, and memories with the same sum still share a rank. The counts are the `mention_count` that `htm.entities` reports (merged entities count as one, forgotten memories are not counted), and they are read inside the one search statement. `entity_rank` and `entity_matches` keep their meaning. Set `entity.rarity_weighting: false` (`HTM_ENTITY__RARITY_WEIGHTING=false`) for the old ranking. See `docs/guides/entities.md`.
+- **Hybrid search ranks equal scores the same way every time.** Within the fulltext, tag and vector sources, memories with the same score now take their ranks newest first, as the final ordering already did, and the fulltext candidate list breaks ties the same way. Before, the order of ties depended on the query plan, so the same search over the same memories could rank differently once PostgreSQL had refreshed its table statistics. The entity source still gives memories with the same score the same rank.
 
 ## [0.2.0] - 2026-12-06
 

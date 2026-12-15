@@ -7,6 +7,7 @@ HTM's operational commands (`db`, `enrich`, `files`, `robots`, `tags`) are not a
 | File | Tasks |
 |------|-------|
 | `test.loki` | `test`, `test_verbose`, `test_check`, `test_dbs`, `stats` |
+| `bench.loki` | `bench setup`, `bench run`, `bench report`, `bench check` |
 | `examples.loki` | `examples ...` |
 | `doc.loki` | HTM's additions to the shared `doc` group |
 | `htm_cli.loki` | No tasks: makes htm-cli loadable by the two above |
@@ -58,6 +59,25 @@ asgard test_dbs
 ```
 
 `test_check` runs one process per worker (`PARALLEL_TEST_PROCESSORS`, else the CPU count capped at 8). Worker 1 uses `htm_test`; worker N uses `htmN_test`, because `test/test_helper.rb` sets its service name to `htmN` so the `{service}_{environment}` naming rule holds. Before each run `test_check` creates a missing worker database and migrates one whose schema is behind `htm_test`'s; `test_dbs` does the same on demand.
+
+## Benchmark (`bench.loki`)
+
+The [recall benchmark](benchmark.md) always runs against `<service>_bench` (`htm_bench`): the tasks set `HTM_ENV=bench` and its database URL, and a run empties that database before and after it.
+
+| Task | What it does |
+|------|--------------|
+| `bench setup` | Create `htm_bench` and set up its schema |
+| `bench run [OPTIONS]` | Run the benchmark once (`bench/bin/run`); the options are those of `bench/bin/run --help` |
+| `bench report [RUN] [RUN]` | Print the latest run's report, a given run's, or two runs side by side |
+| `bench check` | Run the baseline and fail when it falls below `bench/thresholds.json` |
+
+```bash
+asgard bench setup
+asgard bench run --label baseline
+asgard bench run --without-source vector --label no-vector
+asgard bench report
+asgard bench check
+```
 
 ## Shared tasks (`../repo_dev.loki`)
 
