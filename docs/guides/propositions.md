@@ -19,7 +19,11 @@ A proposition is an atomic factual statement that:
 - Is **understandable without context**
 - Uses **full names**, not pronouns
 - Includes relevant **dates, times, and qualifiers**
+- States dates **absolutely** ("on December 14, 2026", not "yesterday"), one date per proposition
 - Contains **one subject-predicate relationship**
+- Keeps a **change** whole ("The team switched from Redis to Valkey in March 2026"), not only the new state
+- **Names the speaker** when the source is a conversation ("The assistant suggested...")
+- Says **what a document says**, not that a document was shared
 
 ### Example
 
@@ -52,6 +56,8 @@ end
 ```
 
 `proposition.min_length` (10 characters), `proposition.max_length` (1000 characters) and `proposition.min_words` (5 words) bound what counts as a proposition; lines from the LLM outside these limits are dropped.
+
+`proposition.context_limit` (1000 characters) and `proposition.existing_limit` (0, off) set how much the extractor is shown around the content: see [Context for the Extractor](#context-for-the-extractor).
 
 ### Provider Options
 
@@ -93,7 +99,8 @@ sequenceDiagram
     HTM->>Database: Save original node
     HTM->>Job: Enqueue (background)
     HTM-->>User: node_id
-    Job->>PropositionService: extract(content)
+    Job->>Database: Read context (previous chunk, date, speaker)
+    Job->>PropositionService: extract_attributed(content, context)
     PropositionService->>LLM: Parse into atomic facts
     LLM-->>PropositionService: ["Prop 1", "Prop 2", ...]
     loop For each proposition
@@ -108,6 +115,63 @@ Proposition nodes have the [epistemic status](epistemic-status.md) `extracted`: 
 A proposition takes its source's [event time](event-time.md) (`time_source: 'derived'`), unless it states its own ("... in March 2025"), which is read relative to when the source was recorded.
 
 A proposition also inherits its source's [named entities](entities.md#propositions): each entity the source mentions is linked to the proposition when the proposition's text names it (by canonical name, alias or the spelling the source used). No LLM is called for this, and it happens whether or not entity extraction is enabled, so entities linked by hand are inherited too.
+
+## Context for the Extractor
+
+A node's content alone often cannot be turned into facts that stand on their own: "We did that yesterday, it broke the export" names nothing and has no date. So the job gives the extractor four more things, each a placeholder in `proposition.user_prompt_template`:
+
+| Placeholder | What it holds | Where it comes from | Used for |
+|-------------|---------------|---------------------|----------|
+| `%{preceding_context}` | The text just before the content | The previous chunk of the same file, cut to its last `proposition.context_limit` characters | Resolving references ("it", "that change"). Nothing is extracted from it |
+| `%{observed_on}` | The date the content is from, e.g. `2026-12-15 (Tuesday)` | The node's `occurred_at` | Rewriting "yesterday" and "last week" as absolute dates |
+| `%{speaker}` | Who said the content | The node's `metadata.speaker`, when the caller set it | Naming the speaker of a conversation turn |
+| `%{existing}` | The nearest propositions already stored | A vector search from the node's embedding, `proposition.existing_limit` results | Avoiding duplicates only |
+
+A value that is not known is shown as `(none)` or `(unknown)`. `HTM::PropositionContext.for(node)` builds the four values.
+
+```ruby
+HTM.configure do |config|
+  config.proposition.context_limit = 2000   # characters of preceding context; 0 gives none
+  config.proposition.existing_limit = 5     # nearest stored propositions; 0 (the default) is off
+end
+```
+
+**Limits of each value:**
+
+- **Preceding context is found for file chunks only.** HTM has no sessions yet, so it cannot tell which earlier memories belong to the same conversation as a remembered turn. If you have the conversation, extract with it yourself (see [Direct Extraction](#direct-extraction)).
+- **`%{existing}` is off by default** because it costs one vector query per extraction. It uses the embedding the node already has and never generates one, so a node whose embedding job has not finished yet gets an empty list. That is the usual case with an asynchronous job backend, where the embedding and proposition jobs of a new node run side by side.
+- **The date is the node's event time**, not today's date: a file loaded in June with `date: 2026-03-03` in its frontmatter has its "yesterday" read as March 2.
+
+### Speakers
+
+The prompt asks the extractor to begin a proposition taken from a conversation with a marker: `[speaker: assistant] The assistant suggested moving the invoices to the new API.` HTM removes the marker from the text and stores the name, in lowercase, as `metadata.speaker` of the proposition node. A proposition without a marker takes the speaker of its source node, if that node has one. Other propositions have no `speaker` key.
+
+```ruby
+htm.remember("You could move the invoices to the new API next week.", metadata: { speaker: "assistant" })
+htm.remember("Our billing runs on Stripe.", metadata: { speaker: "user" })
+
+# What the user stated, without what the assistant proposed
+htm.recall("billing", metadata: { speaker: "user" })
+```
+
+The metadata filter matches the source nodes and their propositions alike, since both carry `speaker`.
+
+### Custom Prompts and Extractors
+
+A prompt of your own may use any of the placeholders or none of them. A prompt written with only `%{text}` keeps working; the other values are then not shown to the model.
+
+A custom `config.proposition_extractor` is called with the content, and with the context as a second argument when it takes one:
+
+```ruby
+config.proposition_extractor = ->(text) { MyService.propositions(text) }
+
+config.proposition_extractor = lambda do |text, context|
+  # context: { preceding_context: String, observed_on: Time, speaker: String or nil, existing: Array<String> }
+  MyService.propositions(text, before: context[:preceding_context], date: context[:observed_on])
+end
+```
+
+It returns an Array of Strings (or one String, a proposition per line); a `[speaker: NAME]` marker at the start of a proposition is read as described above.
 
 ## Usage
 
@@ -145,6 +209,21 @@ propositions = HTM.extract_propositions(
 # Manually store if needed
 propositions.each { |p| htm.remember(p) }
 ```
+
+Direct extraction knows nothing about the text but what you pass. Give it the [context](#context-for-the-extractor) as keywords, all optional; this is how to supply the earlier turns of a conversation:
+
+```ruby
+HTM.extract_propositions(
+  "We did that yesterday, it broke the export.",
+  preceding_context: "User: Our billing runs on Stripe.\nAssistant: You could move the invoices to the new API next week.",
+  observed_on: Date.new(2026, 12, 15),
+  speaker: "user"
+)
+# => ["The user moved the invoices to the new API on December 14, 2026.",
+#     "Moving the invoices to the new API broke the export on December 14, 2026."]
+```
+
+`HTM::PropositionService.extract_attributed(text, context: { ... })` returns the same propositions as `Proposition` values with `text` and `speaker`.
 
 ### Querying Propositions
 
@@ -216,8 +295,7 @@ Proposition extraction increases storage:
 
 **Less suitable:**
 - Simple, atomic statements
-- Conversational content
-- Content where context is critical
+- Conversation turns stored one at a time: HTM cannot find the turns before one (see [Context for the Extractor](#context-for-the-extractor)), so a turn that only refers back ("we did that") yields little
 
 ### Quality Tuning
 
