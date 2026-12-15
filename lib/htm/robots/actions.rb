@@ -213,7 +213,7 @@ class HTM
       # spanning their event times; returns its id
       def remember_digest(htm, nodes, summary, confidence)
         span      = HTM::EventTime.derived_from(nodes)
-        digest_id = htm.remember(summary, tags: shared_tags(nodes), status: :inferred,
+        digest_id = htm.remember(summary, tags: shared_tags(nodes), status: :inferred, gate: :secrets,
                                           confidence: confidence!(confidence), **span.slice(:occurred_at, :occurred_until))
         HTM.db[:nodes].where(id: digest_id).update(time_source: 'derived')
         digest_id

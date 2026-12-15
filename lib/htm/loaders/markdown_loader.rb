@@ -116,6 +116,7 @@ class HTM
 
       # Sync a file's chunks and record the sync on its file source
       def sync_file(document, source = find_source(document))
+        screen_secrets!(document)
         frontmatter, body = extract_frontmatter(document.content)
         # The frontmatter is kept on the file source only: in chunk text it
         # would be embedded, tagged and split into propositions as if it
@@ -128,6 +129,16 @@ class HTM
         source.update(**document.source_attributes, frontmatter:, last_synced_at: Time.now)
         FrontmatterPeople.link(@htm, source, frontmatter)
         result.merge(file_path: path, file_source_id: source.id, skipped: false)
+      end
+
+      # In write_gate.mode strict, refuse a file that holds a secret before any
+      # of its chunks is stored (warn mode logs and stamps chunk by chunk)
+      #
+      # @raise [HTM::RejectedError] naming the file and the labels, never the secret
+      def screen_secrets!(document)
+        return unless HTM.config.write_gate_mode == :strict
+
+        HTM::WriteGate.screen(document.content, scope: HTM::WriteGate.file_scope, subject: "File #{document.path}")
       end
 
       def find_source(document) = HTM::Models::FileSource.first(file_path: document.path)
