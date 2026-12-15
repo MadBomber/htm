@@ -950,7 +950,7 @@ end
 | `HTM.test?`, `HTM.development?`, `HTM.production?` | Boolean | Environment checks |
 | `HTM.embed(text)` | Array\<Float\> | Embedding from the configured provider, via `EmbeddingService.generate` |
 | `HTM.extract_tags(text, existing_ontology: [])` | Array\<String\> | Tags from the configured tag provider, via `TagService.extract` |
-| `HTM.extract_propositions(text)` | Array\<String\> | Atomic propositions, via `PropositionService.extract` |
+| `HTM.extract_propositions(text, preceding_context: nil, observed_on: nil, speaker: nil, existing: nil)` | Array\<String\> | Atomic propositions, via `PropositionService.extract`; the keywords are the optional [context](../guides/propositions.md#context-for-the-extractor) of the text |
 | `HTM.count_tokens(text)` | Integer | Token count from the configured counter; raises `HTM::ValidationError` if counting fails |
 | `HTM.startup_prompt(robot_name: nil, user: ENV['USER'], channel: :api)` | String | System prompt telling a robot how to use HTM (`channel: :mcp` adds the MCP tool guidance) |
 | `HTM.logger` | Logger | The configured logger |

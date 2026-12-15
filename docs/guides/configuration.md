@@ -210,21 +210,34 @@ proposition:
   min_length: 10            # Shortest proposition kept (characters)
   max_length: 1000          # Longest proposition kept (characters)
   min_words: 5              # Fewest words in a kept proposition
+  context_limit: 1000       # Characters of preceding context shown to the extractor (0 = none)
+  existing_limit: 0         # Nearest stored propositions shown to the extractor (0 = off;
+                            # above 0, each extraction costs one vector query)
 
   system_prompt: |
     You are an atomic fact extraction system...
 
   user_prompt_template: |
-    Extract all ATOMIC factual propositions...
+    Extract ATOMIC factual propositions...
+    OBSERVED ON: %{observed_on}
+    SPEAKER: %{speaker}
+    PRECEDING CONTEXT (for resolving references only):
+    %{preceding_context}
+    EXISTING PROPOSITIONS (already stored):
+    %{existing}
     TEXT: %{text}
     ...
 ```
+
+A template may leave out any placeholder: one with only `%{text}` works. See [Context for the Extractor](propositions.md#context-for-the-extractor) for what each holds.
 
 **Environment variables:**
 ```bash
 HTM_PROPOSITION__ENABLED=false
 HTM_PROPOSITION__PROVIDER=openai
 HTM_PROPOSITION__MODEL=gpt-4o-mini
+HTM_PROPOSITION__CONTEXT_LIMIT=2000
+HTM_PROPOSITION__EXISTING_LIMIT=5
 ```
 
 ### Entity Extraction Configuration
@@ -487,6 +500,8 @@ service:
 | `HTM_PROPOSITION__PROVIDER` | LLM provider | `lms` |
 | `HTM_PROPOSITION__MODEL` | Model name | `google/gemma-3-4b` |
 | `HTM_PROPOSITION__TIMEOUT` | Timeout (seconds) | `180` |
+| `HTM_PROPOSITION__CONTEXT_LIMIT` | Characters of preceding context shown to the extractor (`0` = none) | `1000` |
+| `HTM_PROPOSITION__EXISTING_LIMIT` | Nearest stored propositions shown to the extractor (`0` = off) | `0` |
 
 ### Entity Extraction
 
@@ -622,7 +637,7 @@ HTM.configure do |config|
     MyService.extract_tags(text)  # Must return Array<String>
   end
 
-  config.proposition_extractor = ->(text) { MyService.propositions(text) }  # Array<String>
+  config.proposition_extractor = ->(text) { MyService.propositions(text) }  # Array<String>; ->(text, context) also gets the context
   config.entity_extractor = ->(text, existing_entities) { MyService.entities(text) }  # Array<Hash>: text, type, canonical_name
   config.entity_disambiguator = ->(mention, context, candidates) { nil }    # a candidate id or name; nil when unsure
   config.token_counter = ->(text) { text.split.size }                       # Integer

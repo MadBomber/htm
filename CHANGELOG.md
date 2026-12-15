@@ -7,6 +7,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- **Proposition extraction is given context** (#134). See `docs/guides/propositions.md`.
+  - The proposition prompt has four new placeholders: `%{preceding_context}` (the previous chunk of the same file, for resolving references only), `%{observed_on}` (the node's `occurred_at`), `%{speaker}` (the node's `metadata.speaker`) and `%{existing}` (the nearest stored propositions, for avoiding duplicates only). `HTM::PropositionContext` builds them.
+  - New prompt rules: relative time phrases become absolute dates counted from `%{observed_on}`, one date per proposition, a change is kept as one proposition, the speaker of a conversation is named, and what a document says is extracted rather than the fact that it was shared.
+  - The speaker is stored as `metadata.speaker` of the proposition node, so `recall(..., metadata: { speaker: "user" })` filters on it. The extractor marks it with `[speaker: NAME]`; a proposition without a marker takes its source node's `metadata.speaker`.
+  - New settings: `proposition.context_limit` (1000 characters; `0` gives no preceding context) and `proposition.existing_limit` (0, off: above 0, each extraction costs one vector query).
+  - `HTM.extract_propositions` and `HTM::PropositionService.extract` take the context (`preceding_context:`, `observed_on:`, `speaker:`, `existing:`); `HTM::PropositionService.extract_attributed` returns each proposition with its speaker.
+  - Preceding context is found for file chunks only. There are no sessions yet, so the turns before a remembered conversation turn are not looked up; pass them to `HTM.extract_propositions`.
+
+### Changed
+- **A custom `config.proposition_extractor` may take the context as a second argument.** One that takes only the text is called as before, and a custom prompt with only `%{text}` keeps working.
+- **`GeneratePropositionsJob` calls `HTM::PropositionService.extract_attributed`**, not `extract`. A test that stubs `extract` to drive the job must stub `extract_attributed`.
+
 ## [0.2.0] - 2026-12-06
 
 HTM can now record who and what each memory is about (named entity recognition), and the `htm` command line and MCP server have left this gem for one of their own, [htm-cli](https://github.com/MadBomber/htm-cli). This gem is now the library alone. Tags and relationship edges also changed. The two gems release together: htm-cli 0.2.x runs against htm 0.2.x.
