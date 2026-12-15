@@ -36,9 +36,22 @@ class HTM
         SELECT id FROM family ORDER BY id
       SQL
 
+      # What a mention count is, wherever one is computed in SQL: for each
+      # root_id, the distinct active nodes mentioning any of its ids.
+      # %<members>s is a FROM item named r with the columns id (an entity)
+      # and root_id (the entity it counts for); %<columns>s adds columns
+      # (each with its leading comma) after mention_count.
+      MENTIONS_SQL = <<~SQL.chomp
+        SELECT r.root_id, COUNT(DISTINCT n.id) AS mention_count%<columns>s
+        FROM %<members>s
+        JOIN node_entities ne ON ne.entity_id = r.id
+        JOIN nodes n ON n.id = ne.node_id AND n.deleted_at IS NULL
+        GROUP BY r.root_id
+      SQL
+
       # Each canonical entity with how often and when active nodes mention
       # its family; %<filter>s narrows the canonical entities
-      STATS_SQL = <<~SQL
+      STATS_SQL = <<~SQL.freeze
         WITH RECURSIVE roots(id, root_id) AS (
           SELECT id, id FROM entities WHERE merged_into_id IS NULL AND deleted_at IS NULL %<filter>s
           UNION ALL
@@ -47,12 +60,8 @@ class HTM
         SELECT e.*, s.mention_count, s.first_seen_at, s.last_seen_at
         FROM entities e
         JOIN (
-          SELECT r.root_id, COUNT(DISTINCT n.id) AS mention_count,
-                 MIN(n.occurred_at) AS first_seen_at, MAX(n.occurred_at) AS last_seen_at
-          FROM roots r
-          JOIN node_entities ne ON ne.entity_id = r.id
-          JOIN nodes n ON n.id = ne.node_id AND n.deleted_at IS NULL
-          GROUP BY r.root_id
+          #{format(MENTIONS_SQL, members: 'roots r',
+                                 columns: ', MIN(n.occurred_at) AS first_seen_at, MAX(n.occurred_at) AS last_seen_at')}
         ) s ON s.root_id = e.id
         ORDER BY s.mention_count DESC, s.last_seen_at DESC, e.id
         LIMIT ?

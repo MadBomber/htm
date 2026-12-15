@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+- **Hybrid search weighs the entities a query names by how rare they are** (#136). The entity source ranked a memory by how many of the named entities it mentions, so an entity mentioned in most of memory counted as much as one mentioned in six memories, and its memories filled the source's candidate list. Each named entity now weighs `ln(1 + active memories / memories mentioning it)`, a memory is ranked by the sum of the weights of the ones it mentions, and memories with the same sum still share a rank. The counts are the `mention_count` that `htm.entities` reports (merged entities count as one, forgotten memories are not counted), and they are read inside the one search statement. `entity_rank` and `entity_matches` keep their meaning. Set `entity.rarity_weighting: false` (`HTM_ENTITY__RARITY_WEIGHTING=false`) for the old ranking. See `docs/guides/entities.md`.
+
 ## [0.2.0] - 2026-12-06
 
 HTM can now record who and what each memory is about (named entity recognition), and the `htm` command line and MCP server have left this gem for one of their own, [htm-cli](https://github.com/MadBomber/htm-cli). This gem is now the library alone. Tags and relationship edges also changed. The two gems release together: htm-cli 0.2.x runs against htm 0.2.x.

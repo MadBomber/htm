@@ -198,6 +198,49 @@ class SearchLayerUnitsTest < Minitest::Test
     assert_includes query.to_sql, "COALESCE(1.0/(60 + fr.rank), 0) + COALESCE(1.0/(60 + er.rank), 0) as rrf_score"
   end
 
+  def test_without_rarity_weighting_the_entity_search_is_the_count_based_one
+    query = rrf_query(entity_values: '(7, 7), (9, 7)')
+
+    refute query.rarity_weighting
+    assert_same RrfSql::SOURCES.fetch(:entities), query.entity_source
+    assert_equal <<~SQL.chomp, query.entity_candidates_cte
+      entity_candidates AS (
+        SELECT n.id, count(DISTINCT named.entity_id) as entity_matches
+        FROM nodes n
+        JOIN node_entities ne ON ne.node_id = n.id
+        JOIN (VALUES (7, 7), (9, 7)) AS named(member_id, entity_id) ON named.member_id = ne.entity_id
+        WHERE n.deleted_at IS NULL
+        AND n.x = 1
+        GROUP BY n.id
+        ORDER BY entity_matches DESC, n.id DESC
+        LIMIT 30
+      )
+    SQL
+    refute_includes query.to_sql, 'entity_weight'
+  end
+
+  def test_rarity_weighting_ranks_the_entity_source_on_the_weight
+    skip_without_database # the mention count's SQL comes from the Entity model, which loads on connecting
+
+    query = rrf_query(entity_values: '(7, 7), (9, 7)').with(rarity_weighting: true)
+    rarity = HTM::LongTermMemory::EntityRarity
+
+    assert_equal 'entity_weight', query.entity_source.order
+    assert_equal RrfSql::SOURCES.fetch(:entities).with(order: 'entity_weight'), query.sources.last
+    assert_equal rarity.ctes(entity_values: '(7, 7), (9, 7)', additional_sql_n: 'AND n.x = 1', candidate_limit: 30),
+                 query.entity_candidates_cte
+    assert_includes query.to_sql, "SELECT id, entity_matches, DENSE_RANK() OVER (ORDER BY entity_weight DESC) as rank"
+    assert_includes query.to_sql, 'COALESCE(rrf.entity_matches, 0) as entity_matches'
+    assert_equal 1, query.to_sql.scan(/^WITH /).size
+  end
+
+  def test_rarity_weighting_changes_nothing_without_named_entities
+    query = rrf_query.with(rarity_weighting: true)
+
+    assert_nil query.entity_candidates_cte
+    assert_equal %w[fr], query.sources.map(&:name)
+  end
+
   def test_without_named_entities_the_query_has_no_entity_search
     skip_without_database # the tag search's SQL comes from the Tag model, which loads on connecting
 
