@@ -47,6 +47,7 @@ class BenchResultTest < Minitest::Test
     assert_includes report, 'Run r1'
     assert_match(/^all\s+2\s+2\s+0\.5\s+1\s+0\.75/, report)
     assert_match(/^single_fact\s+2\s+2\s+0\.5/, report)
+    assert_match(/^c2\s+2\s+2\s+0\.5/, report)
     assert_includes report, 'Caveat: lexical'
   end
 
@@ -73,6 +74,16 @@ class BenchResultTest < Minitest::Test
 
     assert_includes failures, 'all recall@1: 0.25, below the threshold 0.48'
     assert_includes failures, 'single_fact recall@1: 0.25, below the threshold 0.48'
+    assert_includes failures, 'c1 recall@1: 0.25, below the threshold 0.48'
+  end
+
+  def test_a_run_of_some_subsets_is_checked_on_those_alone
+    thresholds = B::Thresholds.record(result('r1'))
+    partial = result('r2', recall: 0.25, subsets: %w[c2])
+    partial['metrics']['by_subset']['c2'] = result('r1').dig('metrics', 'by_subset', 'c2')
+
+    assert_empty B::Thresholds.failures(partial, thresholds)
+    assert_equal ['c3: no thresholds were recorded for it'], B::Thresholds.failures(result('r3', subsets: %w[c3]), thresholds)
   end
 
   def test_a_run_on_other_settings_or_another_corpus_cannot_be_checked
@@ -88,7 +99,7 @@ class BenchResultTest < Minitest::Test
 
   private
 
-  def result(run_id, recall: 0.5)
+  def result(run_id, recall: 0.5, subsets: %w[c1 c2])
     retrieval = { 'scored' => 2, 'recall@1' => recall, 'recall@3' => 1.0, 'mrr' => 0.75, 'found_by' => { 'vector' => 1.0 } }
     summary = { 'questions' => 2, 'retrieval' => retrieval.merge('by_kind' => { 'single_fact' => retrieval }),
                 'answers' => nil, 'latency_ms' => { 'p50' => 1.0, 'p95' => 2.0 }, 'tokens' => { 'mean' => 10.0 } }
@@ -97,6 +108,6 @@ class BenchResultTest < Minitest::Test
                     'kinds' => { 'single_fact' => 2 } },
       'settings' => { 'limit' => 10, 'timeframe' => 'window', 'cutoffs' => [1, 3] }, 'models' => { 'embedding' => 'lexical' },
       'tiers' => [1], 'deterministic' => true, 'caveat' => 'lexical', 'ingest' => { 'nodes' => 2, 'seconds' => 0.1 },
-      'metrics' => { 'all' => summary } }
+      'metrics' => { 'all' => summary, 'by_subset' => subsets.to_h { [it, summary] } } }
   end
 end

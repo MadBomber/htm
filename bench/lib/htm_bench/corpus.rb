@@ -11,24 +11,44 @@ class HTM
     KINDS = %w[single_fact multi_session temporal knowledge_update entity abstention open_domain].freeze
 
     # What the harness runs: dated conversations and the questions asked
-    # about them. Every dataset adapter (see Adapters) builds one of these;
-    # nothing else in the harness knows where the data came from.
+    # about them, ingested into one empty database. Every dataset adapter
+    # (see Adapters) builds these; nothing else in the harness knows where
+    # the data came from. A run of several corpora (LoCoMo's conversations)
+    # runs each on its own and pools their questions.
     #
     # @!attribute name [String] Short name, stamped on results
     # @!attribute version [String] Version of the data
     # @!attribute description [String]
     # @!attribute sessions [Array<Session>] In the order they are ingested
     # @!attribute questions [Array<Question>]
-    # @!attribute tuning_subset [String, nil] The subset settings are tuned on;
-    #   scores are also reported with it left out
     # @!attribute taxonomy [Hash{String => Array<String>}] tag => the words that
     #   mean it, for the deterministic tag extractor (may be empty)
     # @!attribute entities [Array<Hash>] { "name", "type", "aliases" } of the
     #   entities the conversations name, for the deterministic entity extractor
     #   (may be empty)
     # @!attribute fingerprint [String] SHA-256 of the data the corpus was built from
-    Corpus = Data.define(:name, :version, :description, :sessions, :questions, :tuning_subset, :taxonomy, :entities,
-                         :fingerprint) do
+    # @!attribute left_out [Integer] Questions of the data the adapter could not use
+    Corpus = Data.define(:name, :version, :description, :sessions, :questions, :taxonomy, :entities, :fingerprint,
+                         :left_out) do
+      # What a result says about corpora run one after another
+      #
+      # @param corpora [Array<Corpus>] at least one
+      # @return [Hash] the one corpus's stamp, or the sums of several, with
+      #   "subsets" (every subset their questions are in) and "sha256" (their
+      #   common fingerprint, or one over all of them)
+      def self.stamp(corpora)
+        return corpora.first.stamp if corpora.one?
+
+        stamps = corpora.map(&:stamp)
+        prints = corpora.map(&:fingerprint).uniq
+        { "name" => "#{corpora.first.version} (#{corpora.size} corpora)", "version" => corpora.first.version,
+          "description" => stamps.map { it["description"] }.uniq.join("; "),
+          "sha256" => prints.one? ? prints.first : Digest::SHA256.hexdigest(prints.join),
+          **%w[sessions turns questions left_out].to_h { |key| [key, stamps.sum { it[key] }] },
+          "subsets" => stamps.flat_map { it["subsets"] },
+          "kinds" => stamps.map { it["kinds"] }.reduce { |sum, kinds| sum.merge(kinds) { |_kind, a, b| a + b } } }
+      end
+
       # @return [Array<Turn>] every turn, in ingest order
       def turns = sessions.flat_map(&:turns)
 
@@ -38,7 +58,7 @@ class HTM
       # @return [Hash] what a result says about the corpus
       def stamp
         { "name" => name, "version" => version, "description" => description, "sha256" => fingerprint, "sessions" => sessions.size,
-          "turns" => turns.size, "questions" => questions.size, "tuning_subset" => tuning_subset,
+          "turns" => turns.size, "questions" => questions.size, "left_out" => left_out, "subsets" => subsets,
           "kinds" => questions.map(&:kind).tally }
       end
 
@@ -47,8 +67,7 @@ class HTM
         ids = turns.map(&:id)
         [*duplicates(ids, "turn id"), *duplicates(turns.map(&:content), "turn content"),
          *duplicates(questions.map(&:id), "question id"),
-         *questions.flat_map { it.problems(ids) },
-         *("tuning subset #{tuning_subset.inspect} has no questions" if tuning_subset && !subsets.include?(tuning_subset))]
+         *questions.flat_map { it.problems(ids) }]
       end
 
       # @return [Corpus] self
@@ -88,7 +107,8 @@ class HTM
     #
     # @!attribute id [String]
     # @!attribute kind [String] One of KINDS
-    # @!attribute subset [String] The named subset it belongs to
+    # @!attribute subset [String] The named subset it belongs to; results are
+    #   also reported for each subset (a LoCoMo question's is its conversation)
     # @!attribute text [String] The question, as asked of recall
     # @!attribute reference_date [Date] The day it is asked: nothing later is visible
     # @!attribute time_phrase [String, nil] The relative time the question names ("last week")

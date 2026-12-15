@@ -40,16 +40,15 @@ class BenchMetricsTest < Minitest::Test
     assert_equal({ 'fulltext' => 0.5, 'vector' => 1.0 }, retrieval['found_by'])
   end
 
-  def test_splits_report_the_tuning_subset_and_the_rest_apart
-    rows = [{ subset: 'tune', kind: 'single_fact', ranked: %w[a], evidence: %w[a], latency_ms: 1.0, tokens: 3 },
-            { subset: 'held_out', kind: 'single_fact', ranked: %w[x], evidence: %w[a], latency_ms: 2.0, tokens: 5 }]
-    splits = M.splits(rows, tuning_subset: 'tune', cutoffs: [1])
+  def test_splits_report_every_question_and_each_subset
+    rows = [{ subset: 'conv-1', kind: 'single_fact', ranked: %w[a], evidence: %w[a], latency_ms: 1.0, tokens: 3 },
+            { subset: 'conv-2', kind: 'single_fact', ranked: %w[x], evidence: %w[a], latency_ms: 2.0, tokens: 5 }]
+    splits = M.splits(rows, cutoffs: [1])
 
     assert_in_delta 0.5, splits.dig('all', 'retrieval', 'recall@1')
-    assert_in_delta 1.0, splits.dig('tuning', 'retrieval', 'recall@1')
-    assert_in_delta 0.0, splits.dig('held_out', 'retrieval', 'recall@1')
+    assert_in_delta 1.0, splits.dig('by_subset', 'conv-1', 'retrieval', 'recall@1')
+    assert_in_delta 0.0, splits.dig('by_subset', 'conv-2', 'retrieval', 'recall@1')
     assert_nil splits.dig('all', 'answers')
-    assert_equal ['all'], M.splits(rows, tuning_subset: nil).keys
   end
 
   def test_accuracy_counts_only_judged_rows

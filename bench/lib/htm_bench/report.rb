@@ -6,8 +6,6 @@ class HTM
     # latency and tokens are always separate columns; nothing here combines
     # them into one score.
     module Report
-      SPLITS = %w[all tuning held_out].freeze
-
       class << self
         # @param result [Hash] a result (see Result.build)
         # @return [String] the run's report
@@ -16,7 +14,7 @@ class HTM
             #{header(result)}
 
             #{table(['split', 'questions', 'scored', *retrieval_keys(result), 'accuracy', 'latency p50 ms', 'latency p95 ms', 'tokens mean'],
-                    splits(result).map { |name| split_row(name, result.dig('metrics', name)) })}
+                    splits(result).map { |name, summary| split_row(name, summary) })}
 
             By kind (all questions):
             #{table(['kind', 'questions', 'scored', *retrieval_keys(result), 'accuracy'], kind_rows(result))}
@@ -90,7 +88,7 @@ class HTM
           <<~HEADER.chomp
             Run #{result['run_id']}
             HTM #{result['htm_version']}, commit #{git['commit'].to_s[0, 12]}#{' (uncommitted changes)' if git['dirty']}
-            Corpus #{corpus['name']} v#{corpus['version']} (sha256 #{corpus['sha256'].to_s[0, 12]}): #{corpus['sessions']} sessions, #{corpus['turns']} turns, #{corpus['questions']} questions
+            Corpus #{corpus['name']} v#{corpus['version']} (sha256 #{corpus['sha256'].to_s[0, 12]}): #{corpus['sessions']} sessions, #{corpus['turns']} turns, #{corpus['questions']} questions#{" (#{corpus['left_out']} left out for want of evidence)" if corpus['left_out'].to_i.positive?}
             Data: #{corpus['description']}
             Ingest: #{result.dig('ingest', 'nodes')} nodes in #{result.dig('ingest', 'seconds')} s
             Models: #{result.fetch('models').compact.map { |role, model| "#{role} #{model}" }.join('; ')}
@@ -99,7 +97,12 @@ class HTM
           HEADER
         end
 
-        def splits(result) = SPLITS.select { result.fetch('metrics').key?(it) }
+        # "all", then each subset when there is more than one
+        def splits(result)
+          metrics = result.fetch('metrics')
+          subsets = metrics.fetch('by_subset', {})
+          { 'all' => metrics.fetch('all'), **(subsets.size > 1 ? subsets : {}) }
+        end
 
         def split_row(name, summary)
           retrieval = summary.fetch('retrieval')
@@ -141,10 +144,10 @@ class HTM
         end
 
         def comparison_rows(first, second)
-          (splits(first) & splits(second)).flat_map do |split|
-            a = first.dig('metrics', split)
-            b = second.dig('metrics', split)
-            compared_numbers(a, b).map { |metric, (x, y)| [split, metric, x, y, change(x, y)] }
+          a_splits = splits(first)
+          b_splits = splits(second)
+          (a_splits.keys & b_splits.keys).flat_map do |split|
+            compared_numbers(a_splits[split], b_splits[split]).map { |metric, (x, y)| [split, metric, x, y, change(x, y)] }
           end
         end
 

@@ -13,8 +13,11 @@ class HTM
     # numbers say nothing about a regression.
     #
     # Only retrieval numbers are checked: recall@k and MRR over every
-    # question and for each kind. Latency depends on the machine and is
-    # reported, never checked.
+    # question, for each kind and for each subset (LoCoMo conversation).
+    # A run of every subset the thresholds were recorded on is checked on
+    # all three; a run of some of them (one conversation, as the Minitest
+    # regression test does) only on its subsets. Latency depends on the
+    # machine and is reported, never checked.
     module Thresholds
       PATH = File.expand_path("../../thresholds.json", __dir__)
       DEFAULT_MARGIN = 0.02
@@ -34,14 +37,17 @@ class HTM
 
         # @param result [Hash] a tier-1 result (see Result.build)
         # @param margin [Float] how far below the measured value a threshold is set
-        # @return [Hash] "recorded_from", "corpus_sha256", "settings", "margin" and
-        #   "minimums" ("all" and "by_kind", each metric => lowest value allowed)
+        # @return [Hash] "recorded_from", "corpus_sha256", "subsets", "settings",
+        #   "margin" and "minimums" ("all", "by_kind" and "by_subset", each
+        #   metric => lowest value allowed)
         def record(result, margin: DEFAULT_MARGIN)
           retrieval = result.dig("metrics", "all", "retrieval")
+          subsets = result.dig("metrics", "by_subset") || {}
           { "recorded_from" => result.fetch("run_id"), "corpus_sha256" => result.dig("corpus", "sha256"),
-            "settings" => result.fetch("settings"), "margin" => margin,
+            "subsets" => subsets.keys, "settings" => result.fetch("settings"), "margin" => margin,
             "minimums" => { "all" => minimums(retrieval, margin),
-                            "by_kind" => retrieval.fetch("by_kind").transform_values { minimums(it, margin) }.reject { _2.empty? } } }
+                            "by_kind" => retrieval.fetch("by_kind").transform_values { minimums(it, margin) }.reject { _2.empty? },
+                            "by_subset" => subsets.transform_values { minimums(it.fetch("retrieval"), margin) } } }
         end
 
         # @param result [Hash] a result
@@ -51,11 +57,7 @@ class HTM
           mismatch = comparability(result, thresholds)
           return mismatch unless mismatch.empty?
 
-          retrieval = result.dig("metrics", "all", "retrieval")
-          below(retrieval, thresholds.dig("minimums", "all"), "all") +
-            thresholds.dig("minimums", "by_kind").flat_map do |kind, minimums|
-              below(retrieval.dig("by_kind", kind) || {}, minimums, kind)
-            end
+          subset_failures(result, thresholds) + (complete?(result, thresholds) ? overall_failures(result, thresholds) : [])
         end
 
         # @param result [Hash]
@@ -69,7 +71,31 @@ class HTM
            *("settings differ from those the thresholds were recorded with: #{differing.join(', ')}" if differing.any?)]
         end
 
+        # @param result [Hash]
+        # @param thresholds [Hash]
+        # @return [Boolean] true when the run has every subset the thresholds were recorded on
+        def complete?(result, thresholds) = (thresholds.fetch("subsets", []) - subsets_of(result)).empty?
+
         private
+
+        def subsets_of(result) = (result.dig("metrics", "by_subset") || {}).keys
+
+        def overall_failures(result, thresholds)
+          retrieval = result.dig("metrics", "all", "retrieval")
+          below(retrieval, thresholds.dig("minimums", "all"), "all") +
+            thresholds.dig("minimums", "by_kind").flat_map do |kind, minimums|
+              below(retrieval.dig("by_kind", kind) || {}, minimums, kind)
+            end
+        end
+
+        def subset_failures(result, thresholds)
+          recorded = thresholds.dig("minimums", "by_subset") || {}
+          subsets_of(result).flat_map do |subset|
+            next ["#{subset}: no thresholds were recorded for it"] unless recorded.key?(subset)
+
+            below(result.dig("metrics", "by_subset", subset, "retrieval"), recorded[subset], subset)
+          end
+        end
 
         def minimums(retrieval, margin)
           retrieval.select { |name, value| (name.start_with?("recall@") || name == "mrr") && value }

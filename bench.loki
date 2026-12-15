@@ -3,9 +3,13 @@
 # The recall benchmark (bench/, docs/development/benchmark.md), always
 # against the <service>_bench database: a run empties it.
 #
+# Its data is LoCoMo (CC BY-NC 4.0: non-commercial use only), downloaded
+# to bench/data/ when it is needed and never committed.
+#
 #   asgard bench setup                    # create htm_bench and its schema
-#   asgard bench run                      # tier 1: the baseline, no model
-#   asgard bench run --without-source vector --label no-vector
+#   asgard bench fetch                    # download and verify LoCoMo (run does it when missing)
+#   asgard bench run                      # tier 1: the baseline over the 10 conversations, no model
+#   asgard bench run --conversations conv-26 --without-source vector --label no-vector
 #   asgard bench report                   # the latest run again
 #   asgard bench report previous latest   # two runs side by side
 #   asgard bench check                    # the baseline against bench/thresholds.json
@@ -25,6 +29,9 @@ class BenchCommands < Tasks
       HTM::Database.setup
     end
   end
+
+  desc "fetch", "Download LoCoMo to bench/data/ and verify it (CC BY-NC 4.0, non-commercial use only)"
+  def fetch = sh(bench_command("fetch", [], env: false))
 
   # "run" is a name Thor reserves, so the task is run_bench, mapped to "run"
   desc "run [OPTIONS]", "Run the benchmark once against the bench database (bench/bin/run --help lists the options)"

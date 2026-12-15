@@ -4,6 +4,7 @@ require "fileutils"
 require "json"
 require "open3"
 require "time"
+require_relative "corpus"
 require_relative "lexical_embedding"
 require_relative "metrics"
 
@@ -37,18 +38,18 @@ class HTM
     module Result
       class << self
         # @param run_id [String]
-        # @param corpus [Corpus]
+        # @param corpora [Array<Corpus>] run one after another
         # @param settings [Settings]
-        # @param run [Hash] what Runner#call returned
+        # @param run [Hash] what the runs gave, pooled (see Runner.pool)
         # @param stamp [Hash] "htm_version", "git", "started_at", "finished_at",
         #   "judge_prompt_sha256" (nil in a tier-1 run) and whatever else identifies the run
         # @return [Hash] the result, String-keyed, ready for JSON
-        def build(run_id:, corpus:, settings:, run:, stamp:)
+        def build(run_id:, corpora:, settings:, run:, stamp:)
           lexical = settings.embedding == "lexical"
-          { "run_id" => run_id, **stamp, "corpus" => corpus.stamp, "settings" => settings.to_h, "models" => run.fetch(:models),
+          { "run_id" => run_id, **stamp, "corpus" => Corpus.stamp(corpora), "settings" => settings.to_h, "models" => run.fetch(:models),
             "tiers" => settings.tier2? ? [1, 2] : [1], "deterministic" => settings.deterministic?,
             "caveat" => (LexicalEmbedding::CAVEAT if lexical), "ingest" => run.fetch(:ingest),
-            "metrics" => Metrics.splits(run.fetch(:rows), tuning_subset: corpus.tuning_subset, cutoffs: settings.cutoffs) }
+            "metrics" => Metrics.splits(run.fetch(:rows), cutoffs: settings.cutoffs) }
         end
 
         # @param time [Time]

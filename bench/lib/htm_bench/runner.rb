@@ -180,6 +180,17 @@ class HTM
     # finished when remember returns, so there is nothing to wait for
     # between ingest and the questions.
     class Runner
+      # The runs of several corpora as one
+      #
+      # @param runs [Array<Hash>] what #call returned for each corpus
+      # @return [Hash] rows: (every run's), models: (the first run's; every
+      #   run has the same settings), ingest: ("nodes" and "seconds" summed)
+      def self.pool(runs)
+        { rows: runs.flat_map { it.fetch(:rows) }, models: runs.first.fetch(:models),
+          ingest: { "nodes" => runs.sum { it.dig(:ingest, "nodes") },
+                    "seconds" => runs.sum { it.dig(:ingest, "seconds") }.round(3) } }
+      end
+
       # @param corpus [Corpus]
       # @param settings [Settings]
       # @param log [#call] given one Hash per event (see RunLog)

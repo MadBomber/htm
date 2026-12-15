@@ -2,6 +2,7 @@
 
 require_relative '../test_helper'
 require_relative '../../bench/lib/htm_bench'
+require 'fileutils'
 
 # The LoCoMo adapter, on a made-up conversation in LoCoMo's format (the
 # dataset itself is never in the repository)
@@ -21,12 +22,15 @@ class BenchLocomoTest < Minitest::Test
   def test_questions_map_categories_and_clean_their_evidence
     questions = L.new.build(sample, fingerprint: 'f').questions.to_h { [it.id, it] }
 
-    assert_equal %w[q1 q2 q4], questions.keys
-    assert_equal %w[D1:1 D2:1], questions['q1'].evidence
-    assert_equal 'multi_session', questions['q1'].kind
-    assert_equal '2023', questions['q2'].answer
-    assert_equal Date.new(2023, 5, 10), questions['q2'].reference_date
-    assert_equal ['abstention', [], L::NOT_MENTIONED], [questions['q4'].kind, questions['q4'].evidence, questions['q4'].answer]
+    assert_equal %w[conv-1/q1 conv-1/q2 conv-1/q4], questions.keys
+    assert_equal %w[D1:1 D2:1], questions['conv-1/q1'].evidence
+    assert_equal %w[multi_session conv-1], questions['conv-1/q1'].to_h.values_at(:kind, :subset)
+    assert_equal '2023', questions['conv-1/q2'].answer
+    assert_equal Date.new(2023, 5, 10), questions['conv-1/q2'].reference_date
+    q4 = questions['conv-1/q4']
+
+    assert_equal ['abstention', [], L::NOT_MENTIONED], [q4.kind, q4.evidence, q4.answer]
+    assert_equal 1, L.new.build(sample, fingerprint: 'f').left_out
   end
 
   def test_a_repeated_turn_is_left_out_and_its_evidence_moves_to_the_first
@@ -34,6 +38,20 @@ class BenchLocomoTest < Minitest::Test
 
     refute_includes corpus.turns.map(&:id), 'D1:3'
     assert_equal %w[D1:2], corpus.questions[1].evidence
+  end
+
+  def test_the_file_gives_every_conversation_or_the_ones_named
+    file = File.expand_path("../../tmp/locomo-test-#{Process.pid}.json", __dir__)
+    FileUtils.mkdir_p(File.dirname(file))
+    File.write(file, JSON.generate([sample, sample.merge('sample_id' => 'conv-2')]))
+    fingerprint = Digest::SHA256.file(file).hexdigest
+
+    assert_equal %w[locomo-conv-1 locomo-conv-2], L.new.load(file).map(&:name)
+    assert_equal %w[locomo-conv-2], L.new.load("#{file}#conv-2").map(&:name)
+    assert_equal [fingerprint], L.new.load(file).map(&:fingerprint).uniq
+    assert_raises(ArgumentError) { L.new.load("#{file}#conv-9") }
+  ensure
+    FileUtils.rm_f(file)
   end
 
   def test_session_dates_are_read_as_utc

@@ -15,12 +15,14 @@ class HTM
       # Attribution-NonCommercial 4.0 (CC BY-NC 4.0;
       # https://github.com/snap-research/locomo/blob/main/LICENSE.txt). Use
       # it for non-commercial purposes only, and credit the authors. It is
-      # never copied into this repository: download data/locomo10.json from
-      # https://github.com/snap-research/locomo yourself and point --corpus
-      # at it.
+      # never copied into this repository: `asgard bench fetch` downloads
+      # data/locomo10.json from https://github.com/snap-research/locomo
+      # when it is needed (see Dataset).
       #
-      # Each conversation is its own corpus, named by its sample_id after a
-      # "#": --corpus /path/to/locomo10.json#conv-26.
+      # Each conversation is its own corpus, ingested on its own, and its
+      # questions' subset is its sample_id. The path names the file, and
+      # after a "#" the conversations to run, comma-separated
+      # (locomo10.json#conv-26,conv-30); without one, every conversation.
       #
       # The mapping:
       # - a session's turns start at its session_N_date_time, one minute apart
@@ -41,35 +43,38 @@ class HTM
         DATE_TIME = /(?<hour>\d{1,2}):(?<minute>\d{2})\s*(?<half>am|pm)\s+on\s+(?<day>\d{1,2})\s+(?<month>[A-Za-z]+),?\s+(?<year>\d{4})/i
         DIALOG_ID = /D\d+:\d+/
 
-        # @param path [String] "locomo10.json#SAMPLE_ID"
-        # @return [Corpus] validated
-        # @raise [ArgumentError] without a sample id, or for one the file does not have
+        # @param path [String] "locomo10.json", or "locomo10.json#ID,ID..." for
+        #   some of its conversations
+        # @return [Array<Corpus>] one per conversation, in the order named
+        #   (the file's order without a "#"), each validated
+        # @raise [ArgumentError] for a conversation the file does not have
         def load(path)
-          file, sample_id = path.split("#", 2)
+          file, wanted = path.split("#", 2)
           source = File.read(file)
-          samples = JSON.parse(source)
-          ids = samples.map { it["sample_id"] }
-          raise ArgumentError, "name a LoCoMo conversation after a '#': #{file}#ID, ID one of #{ids.join(', ')}" if sample_id.to_s.empty?
+          samples = JSON.parse(source).to_h { [it["sample_id"], it] }
+          ids = wanted.to_s.split(",").map(&:strip).reject(&:empty?)
+          unknown = ids - samples.keys
+          raise ArgumentError, "#{file} has no conversation #{unknown.join(', ')}; it has #{samples.keys.join(', ')}" if unknown.any?
 
-          sample = samples.find { it["sample_id"] == sample_id }
-          raise ArgumentError, "#{file} has no sample #{sample_id}; it has #{ids.join(', ')}" unless sample
-
-          build(sample, fingerprint: Digest::SHA256.hexdigest("#{source}##{sample_id}"))
+          fingerprint = Digest::SHA256.hexdigest(source)
+          (ids.empty? ? samples.values : samples.values_at(*ids)).map { build(it, fingerprint:) }
         end
 
         # @param sample [Hash] one entry of locomo10.json
-        # @param fingerprint [String]
+        # @param fingerprint [String] SHA-256 of the file
         # @return [Corpus] validated
         def build(sample, fingerprint:)
           conversation = sample.fetch("conversation")
           sessions, aliases = sessions(conversation)
           known = sessions.flat_map(&:turns).to_set(&:id)
-          questions = sample.fetch("qa").each_with_index.filter_map { |qa, index| question(qa, "q#{index + 1}", aliases, known, sessions) }
-          dropped = sample.fetch("qa").size - questions.size
+          id = sample.fetch("sample_id")
+          questions = sample.fetch("qa").each_with_index.filter_map do |qa, index|
+            question(qa, "#{id}/q#{index + 1}", id, aliases:, known:, sessions:)
+          end
           people = conversation.values_at("speaker_a", "speaker_b").compact.uniq.map { { "name" => it, "type" => "person" } }
-          Corpus.new(name: "locomo-#{sample.fetch('sample_id')}", version: "locomo10", tuning_subset: nil, taxonomy: {},
-                     description: "LoCoMo #{sample['sample_id']}, #{LICENCE}; #{dropped} questions left out for want of evidence",
-                     sessions:, questions:, fingerprint:, entities: people).validate!
+          Corpus.new(name: "locomo-#{id}", version: "locomo10", description: "LoCoMo, #{LICENCE}", taxonomy: {},
+                     sessions:, questions:, fingerprint:, entities: people,
+                     left_out: sample.fetch("qa").size - questions.size).validate!
         end
 
         # @param conversation [Hash]
@@ -99,17 +104,19 @@ class HTM
 
         # @param qa [Hash] "question", "answer" (or "adversarial_answer"), "evidence", "category"
         # @param id [String]
+        # @param conversation [String] its sample_id: the question's subset
         # @param aliases [Hash{String => String}]
         # @param known [Set<String>] the turn ids
         # @param sessions [Array<Session>]
         # @return [Question, nil] nil when it has no evidence the conversation holds
-        def question(qa, id, aliases, known, sessions)
+        def question(qa, id, conversation, aliases:, known:, sessions:)
           kind = CATEGORIES.fetch(qa.fetch("category"))
           abstention = kind == "abstention"
           evidence = abstention ? [] : evidence(qa["evidence"], aliases, known)
           return nil if !abstention && evidence.empty?
 
-          Question.new(id:, kind:, subset: "all", text: qa.fetch("question"), reference_date: sessions.last.turns.last.time.to_date + 1,
+          Question.new(id:, kind:, subset: conversation, text: qa.fetch("question"),
+                       reference_date: sessions.last.turns.last.time.to_date + 1,
                        time_phrase: nil, answer: abstention ? NOT_MENTIONED : qa.fetch("answer").to_s, evidence:)
         end
 

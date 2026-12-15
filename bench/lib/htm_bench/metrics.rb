@@ -125,19 +125,15 @@ class HTM
             "tokens" => distribution(rows.map { it[:tokens] }) }
         end
 
-        # The summaries a result reports: every question, the tuning subset,
-        # and every question outside it
+        # The summaries a result reports: every question, and the questions
+        # of each subset (a LoCoMo run's subsets are its conversations)
         #
         # @param rows [Array<Hash>] question rows, each with :subset
-        # @param tuning_subset [String, nil] the subset settings were tuned on
         # @param cutoffs [Array<Integer>] the k values
-        # @return [Hash] "all", and with a tuning subset "tuning" and "held_out"
-        def splits(rows, tuning_subset:, cutoffs: DEFAULT_KS)
-          all = { "all" => summary(rows, cutoffs:) }
-          return all unless tuning_subset
-
-          tuning, held_out = rows.partition { it[:subset] == tuning_subset }
-          all.merge("tuning" => summary(tuning, cutoffs:), "held_out" => summary(held_out, cutoffs:))
+        # @return [Hash] "all", and "by_subset" (subset => its summary)
+        def splits(rows, cutoffs: DEFAULT_KS)
+          { "all" => summary(rows, cutoffs:),
+            "by_subset" => rows.group_by { it[:subset] }.transform_values { summary(it, cutoffs:) } }
         end
 
         # @param value [Numeric, nil]

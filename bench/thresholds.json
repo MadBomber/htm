@@ -1,6 +1,18 @@
 {
-  "recorded_from": "20261215-181243-baseline",
-  "corpus_sha256": "2dbf7d16665106347cbdd266e66a61bc7983bfd542d3a96692ddf790c7f04f1a",
+  "recorded_from": "20261215-190425-baseline",
+  "corpus_sha256": "79fa87e90f04081343b8c8debecb80a9a6842b76a7aa537dc9fdf651ea698ff4",
+  "subsets": [
+    "conv-26",
+    "conv-30",
+    "conv-41",
+    "conv-42",
+    "conv-43",
+    "conv-44",
+    "conv-47",
+    "conv-48",
+    "conv-49",
+    "conv-50"
+  ],
   "settings": {
     "source.fulltext": true,
     "source.tags": true,
@@ -24,47 +36,112 @@
   "margin": 0.02,
   "minimums": {
     "all": {
-      "recall@1": 0.5411,
-      "recall@3": 0.8467,
-      "recall@5": 0.9133,
-      "recall@10": 0.9467,
-      "mrr": 0.7672
+      "recall@1": 0.1365,
+      "recall@3": 0.2231,
+      "recall@5": 0.2626,
+      "recall@10": 0.3234,
+      "mrr": 0.2134
     },
     "by_kind": {
-      "single_fact": {
-        "recall@1": 0.3133,
-        "recall@3": 0.8133,
-        "recall@5": 0.8133,
-        "recall@10": 0.8133,
-        "mrr": 0.5356
+      "temporal": {
+        "recall@1": 0.1633,
+        "recall@3": 0.279,
+        "recall@5": 0.2982,
+        "recall@10": 0.354,
+        "mrr": 0.2403
+      },
+      "open_domain": {
+        "recall@1": 0.0398,
+        "recall@3": 0.0651,
+        "recall@5": 0.0742,
+        "recall@10": 0.1213,
+        "mrr": 0.0888
       },
       "multi_session": {
-        "recall@1": 0.3689,
-        "recall@3": 0.6467,
-        "recall@5": 0.8133,
-        "recall@10": 0.98,
-        "mrr": 0.8467
+        "recall@1": 0.0185,
+        "recall@3": 0.0351,
+        "recall@5": 0.0584,
+        "recall@10": 0.1106,
+        "mrr": 0.1129
       },
-      "temporal": {
-        "recall@1": 0.98,
-        "recall@3": 0.98,
-        "recall@5": 0.98,
-        "recall@10": 0.98,
-        "mrr": 0.98
+      "single_fact": {
+        "recall@1": 0.1764,
+        "recall@3": 0.2822,
+        "recall@5": 0.3381,
+        "recall@10": 0.4053,
+        "mrr": 0.2505
+      }
+    },
+    "by_subset": {
+      "conv-26": {
+        "recall@1": 0.0567,
+        "recall@3": 0.1617,
+        "recall@5": 0.2156,
+        "recall@10": 0.2689,
+        "mrr": 0.1297
       },
-      "knowledge_update": {
-        "recall@1": 0.3133,
-        "recall@3": 0.8133,
-        "recall@5": 0.98,
-        "recall@10": 0.98,
-        "mrr": 0.605
+      "conv-30": {
+        "recall@1": 0.2207,
+        "recall@3": 0.3751,
+        "recall@5": 0.4059,
+        "recall@10": 0.5191,
+        "mrr": 0.3205
       },
-      "entity": {
-        "recall@1": 0.73,
-        "recall@3": 0.98,
-        "recall@5": 0.98,
-        "recall@10": 0.98,
-        "mrr": 0.8689
+      "conv-41": {
+        "recall@1": 0.1491,
+        "recall@3": 0.2214,
+        "recall@5": 0.2302,
+        "recall@10": 0.2735,
+        "mrr": 0.2108
+      },
+      "conv-42": {
+        "recall@1": 0.139,
+        "recall@3": 0.2386,
+        "recall@5": 0.2838,
+        "recall@10": 0.3342,
+        "mrr": 0.2169
+      },
+      "conv-43": {
+        "recall@1": 0.1584,
+        "recall@3": 0.2398,
+        "recall@5": 0.2829,
+        "recall@10": 0.363,
+        "mrr": 0.242
+      },
+      "conv-44": {
+        "recall@1": 0.1128,
+        "recall@3": 0.1957,
+        "recall@5": 0.2461,
+        "recall@10": 0.2854,
+        "mrr": 0.1727
+      },
+      "conv-47": {
+        "recall@1": 0.1389,
+        "recall@3": 0.2467,
+        "recall@5": 0.2889,
+        "recall@10": 0.3156,
+        "mrr": 0.2307
+      },
+      "conv-48": {
+        "recall@1": 0.141,
+        "recall@3": 0.2195,
+        "recall@5": 0.2546,
+        "recall@10": 0.3377,
+        "mrr": 0.2238
+      },
+      "conv-49": {
+        "recall@1": 0.1232,
+        "recall@3": 0.1879,
+        "recall@5": 0.2307,
+        "recall@10": 0.3298,
+        "mrr": 0.2079
+      },
+      "conv-50": {
+        "recall@1": 0.1531,
+        "recall@3": 0.2047,
+        "recall@5": 0.244,
+        "recall@10": 0.2773,
+        "mrr": 0.2118
       }
     }
   }

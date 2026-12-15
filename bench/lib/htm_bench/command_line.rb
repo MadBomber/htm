@@ -3,6 +3,7 @@
 require "optparse"
 require_relative "adapters"
 require_relative "answering"
+require_relative "dataset"
 require_relative "locomo"
 require_relative "report"
 require_relative "result"
@@ -14,28 +15,38 @@ class HTM
   module Bench
     # What bench/bin/run and bench/bin/report do
     module CommandLine
-      DEFAULT_CORPUS = File.expand_path("../../corpus/larkspur.yml", __dir__)
       REPO_ROOT = File.expand_path("../../..", __dir__)
       SWITCH_VALUES = { "on" => true, "off" => false }.freeze
 
       # What one invocation asks for
       #
       # @!attribute adapter [String] dataset adapter name
-      # @!attribute corpus [String] path the adapter reads
+      # @!attribute corpus [String, nil] path the adapter reads; nil for the
+      #   LoCoMo download (see Dataset), fetched when it is missing
+      # @!attribute conversations [Array<String>] the LoCoMo conversations to
+      #   run; empty for all of them
       # @!attribute label [String, nil] added to the run id
       # @!attribute settings [Settings]
       # @!attribute results_dir [String, nil] nil for bench/results
       # @!attribute check [Boolean] fail when the run is below the recorded thresholds
       # @!attribute record_thresholds [Boolean] record thresholds from this run
       # @!attribute margin [Float] for record_thresholds
-      Options = Data.define(:adapter, :corpus, :label, :settings, :results_dir, :check, :record_thresholds, :margin)
+      Options = Data.define(:adapter, :corpus, :conversations, :label, :settings, :results_dir, :check, :record_thresholds,
+                            :margin) do
+        # @return [String] what the adapter is given: the path, then "#" and
+        #   the conversations when some are named
+        def source
+          path = corpus || Dataset.path
+          conversations.empty? ? path : "#{path}##{conversations.join(',')}"
+        end
+      end
 
       class << self
         # @param argv [Array<String>]
         # @return [Options]
         # @raise [OptionParser::ParseError, ArgumentError] for options it cannot use
         def parse(argv)
-          values = { adapter: "native", corpus: DEFAULT_CORPUS, label: nil, results_dir: nil, check: false,
+          values = { adapter: "locomo", corpus: nil, conversations: [], label: nil, results_dir: nil, check: false,
                      record_thresholds: false, margin: 0.02 }
           overrides = {}
           parser(values, overrides).parse!(argv.dup)
@@ -53,10 +64,19 @@ class HTM
         # @return [Integer] the exit status: 0, or 1 when --check finds a regression
         def run(argv, out: $stdout)
           options = parse(argv)
-          corpus = Adapters.load(options.adapter, options.corpus)
-          result = execute(options, corpus)
+          Dataset.fetch(out:) if options.corpus.nil? && !Dataset.present?
+          result = execute(options, Adapters.load(options.adapter, options.source))
           out.write(Report.run(result), "\nResult: #{Store.new(results_dir(options)).write(result)}\n")
           finish(options, result, out)
+        end
+
+        # Downloads LoCoMo unless it is already there (see Dataset)
+        #
+        # @param out [IO]
+        # @return [Integer] the exit status
+        def fetch(out: $stdout)
+          Dataset.fetch(out:)
+          0
         end
 
         # Prints one run's report, or the comparison of two
@@ -74,19 +94,23 @@ class HTM
           0
         end
 
+        # Runs each corpus on its own, one after another, and pools them
+        #
         # @param options [Options]
-        # @param corpus [Corpus]
+        # @param corpora [Array<Corpus>]
         # @param now [Time]
         # @return [Hash] the result (see Result.build)
-        def execute(options, corpus, now: Time.now)
+        def execute(options, corpora, now: Time.now)
           run_id = Result.run_id(now, options.label)
           store = Store.new(results_dir(options))
           store.start(run_id)
           started = Time.now.utc
-          run = File.open(store.log_path(run_id), "w") do |io|
-            Runner.new(corpus:, settings: options.settings, log: RunLog.new(io), answering: answering(options.settings)).call
+          answering = answering(options.settings)
+          runs = File.open(store.log_path(run_id), "w") do |io|
+            log = RunLog.new(io)
+            corpora.map { Runner.new(corpus: it, settings: options.settings, log:, answering:).call }
           end
-          Result.build(run_id:, corpus:, settings: options.settings, run:, stamp: stamp(options, started))
+          Result.build(run_id:, corpora:, settings: options.settings, run: Runner.pool(runs), stamp: stamp(options, started))
         end
 
         # @param settings [Settings]
@@ -131,8 +155,11 @@ class HTM
 
         def dataset_options(opts, values)
           opts.separator "\nDataset:"
-          opts.on("--adapter NAME", "Dataset adapter (default native; known: #{Adapters.names.join(', ')})") { values[:adapter] = it }
-          opts.on("--corpus PATH", "What the adapter reads (default bench/corpus/larkspur.yml)") { values[:corpus] = it }
+          opts.on("--adapter NAME", "Dataset adapter (default locomo; known: #{Adapters.names.join(', ')})") { values[:adapter] = it }
+          opts.on("--corpus PATH", "What the adapter reads (default the LoCoMo download, fetched when missing)") { values[:corpus] = it }
+          opts.on("--conversations LIST", Array, "LoCoMo conversations to run, e.g. conv-26,conv-30 (default all)") do |ids|
+            values[:conversations] = [*values[:conversations], *ids].uniq
+          end
         end
 
         def switch_options(opts, overrides)

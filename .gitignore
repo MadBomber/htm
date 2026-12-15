@@ -86,5 +86,6 @@ config/htm.local.yml
 tags_graph.html
 Gemfile.local.lock
 
-# Benchmark run results (bench/bin/run)
+# Benchmark run results (bench/bin/run), and its downloaded data (bench/bin/fetch)
 /bench/results/
+/bench/data/

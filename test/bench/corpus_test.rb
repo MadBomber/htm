@@ -3,47 +3,28 @@
 require_relative '../test_helper'
 require_relative '../../bench/lib/htm_bench'
 
-# The corpus, the native adapter, the settings and the command line
+# The corpus, the adapter registry, the settings and the command line
 class BenchCorpusTest < Minitest::Test
   B = HTM::Bench
 
-  def test_larkspur_is_a_usable_corpus_with_every_kind_of_question
-    corpus = B::Adapters.load(:native, B::CommandLine::DEFAULT_CORPUS)
-
-    assert_empty corpus.problems
-    assert_equal (B::KINDS - %w[open_domain]).sort, corpus.questions.map(&:kind).uniq.sort
-    assert_equal %w[held_out tune], corpus.subsets.sort
-  end
-
-  def test_every_evidence_turn_is_inside_its_questions_timeframe
-    corpus = B::Adapters.load(:native, B::CommandLine::DEFAULT_CORPUS)
-    times = corpus.turns.to_h { [it.id, it.time] }
-    outside = corpus.questions.flat_map do |question|
-      timeframe = B::ReferenceTime.timeframe(question.reference_date, phrase: question.time_phrase)
-      question.evidence.reject { timeframe.cover?(times.fetch(it)) }.map { "#{question.id}: #{it}" }
-    end
-
-    assert_empty outside
-  end
-
-  def test_turns_without_a_time_follow_each_other_from_nine
-    corpus = native(turns: [{ 'id' => 't1', 'speaker' => 'A', 'text' => 'one' },
-                            { 'id' => 't2', 'speaker' => 'B', 'text' => 'two' }])
-
-    assert_equal [Time.utc(2026, 1, 5, 9), Time.utc(2026, 1, 5, 9, 1)], corpus.turns.map(&:time)
-    assert_equal 'A: one', corpus.turns.first.content
-  end
-
   def test_problems_are_named
-    error = assert_raises(ArgumentError) do
-      native(turns: [{ 'id' => 't1', 'speaker' => 'A', 'text' => 'same' }, { 'id' => 't1', 'speaker' => 'A', 'text' => 'same' }],
-             questions: [{ 'id' => 'q1', 'kind' => 'abstention', 'question' => '?', 'reference_date' => '2026-02-01',
-                           'answer' => 'no', 'evidence' => ['t9'] }])
-    end
+    turn = B::Turn.new(id: 't1', session_id: 's1', speaker: 'A', time: Time.utc(2026, 1, 5), text: 'same')
+    question = B::Question.new(id: 'q1', kind: 'abstention', subset: 'c1', text: '?', reference_date: Date.new(2026, 2, 1),
+                               time_phrase: nil, answer: 'no', evidence: ['t9'])
+    error = assert_raises(ArgumentError) { corpus('tiny', turns: [turn, turn], questions: [question]).validate! }
 
     assert_includes error.message, 'duplicate turn id: t1'
     assert_includes error.message, 'q1: evidence names unknown turns t9'
     assert_includes error.message, 'q1: an abstention question has no evidence'
+  end
+
+  def test_corpora_run_together_are_stamped_with_their_sums
+    stamp = B::Corpus.stamp([corpus('c1', left_out: 2), corpus('c2', left_out: 1)])
+
+    assert_equal %w[c1 c2], stamp['subsets']
+    assert_equal [2, 2, 3, 'f'], stamp.values_at('turns', 'questions', 'left_out', 'sha256')
+    assert_equal({ 'single_fact' => 2 }, stamp['kinds'])
+    assert_equal corpus('c1').stamp, B::Corpus.stamp([corpus('c1')])
   end
 
   def test_an_adapter_needs_load
@@ -71,13 +52,19 @@ class BenchCorpusTest < Minitest::Test
     assert_raises(OptionParser::InvalidArgument) { B::CommandLine.parse(%w[--embedding semantic]) }
   end
 
+  def test_locomo_is_the_default_and_conversations_can_be_named
+    assert_equal B::Dataset.path, B::CommandLine.parse([]).source
+    assert_equal 'locomo', B::CommandLine.parse([]).adapter
+    assert_equal 'x.json#conv-26,conv-30', B::CommandLine.parse(%w[--corpus x.json --conversations conv-26,conv-30]).source
+  end
+
   private
 
-  def native(turns:, questions: nil)
-    questions ||= [{ 'id' => 'q1', 'kind' => 'single_fact', 'question' => '?', 'reference_date' => '2026-02-01',
-                     'answer' => 'one', 'evidence' => [turns.first['id']] }]
-    B::Adapters::Native.new.build({ 'name' => 'tiny', 'version' => 1,
-                                    'sessions' => [{ 'id' => 's1', 'date' => '2026-01-05', 'turns' => turns }],
-                                    'questions' => questions }, fingerprint: 'f')
+  def corpus(subset, turns: nil, questions: nil, left_out: 0)
+    turns ||= [B::Turn.new(id: "#{subset}-t1", session_id: 's1', speaker: 'A', time: Time.utc(2026, 1, 5), text: subset)]
+    questions ||= [B::Question.new(id: "#{subset}-q1", kind: 'single_fact', subset:, text: '?', reference_date: Date.new(2026, 2, 1),
+                                   time_phrase: nil, answer: subset, evidence: [turns.first.id])]
+    B::Corpus.new(name: subset, version: '1', description: 'tiny', sessions: [B::Session.new(id: 's1', turns:)], questions:,
+                  taxonomy: {}, entities: [], fingerprint: 'f', left_out:)
   end
 end
