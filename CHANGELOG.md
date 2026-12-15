@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- **Write gate** (#143): a deterministic check (patterns and arithmetic, no LLM call) that keeps noise and secrets out of memory. See `docs/guides/write-gate.md`.
+  - `HTM::WriteGate.assess(content)` returns a noise score from 0 to 1, the reasons and the labels of any secrets. Signals: terminal and package-manager output, stack traces, trivial acknowledgements, long dumps. The score is the highest signal, not the sum; a keep-word ("decision", "prefer", "convention", "always", "never") caps it; a secret overrides the cap.
+  - Secrets are found by specific shapes only: AWS, GitHub, GitLab, OpenAI, Anthropic, Slack, Stripe, Google, HuggingFace, npm and SendGrid keys, JWTs, private key blocks, and connection strings with a password (`HTM::WriteGate::Secrets::LABELS`). The secret itself is never written to a log line, an error, a reason or metadata: only its label.
+  - `write_gate.mode`: `off` (default; nothing is examined), `warn` (store, log, stamp `metadata.write_gate`) or `strict` (raise `HTM::RejectedError`, an `HTM::ValidationError`, before anything is stored, sent to a provider or enqueued). Also `write_gate.noise_threshold` (0.7), `write_gate.ignore_patterns` and `write_gate.check_files`.
+  - `remember(gate:)` narrows one call to `:secrets` or `:none`.
+  - Loaded files never go through the noise signals. With the gate on they are checked for secrets: `strict` refuses the whole file before any chunk is stored (`write_gate.check_files: false` turns this off).
+- **Hygiene audit** (#143): `htm.hygiene_audit` lists the stored nodes the gate objects to, read-only and in batches; `htm.hygiene_clean(candidates, confirm: :confirmed)` soft-deletes the noise (a dry run without the confirmation; `restore` undoes it) and never removes a node that holds a secret.
+
 ## [0.2.0] - 2026-12-06
 
 HTM can now record who and what each memory is about (named entity recognition), and the `htm` command line and MCP server have left this gem for one of their own, [htm-cli](https://github.com/MadBomber/htm-cli). This gem is now the library alone. Tags and relationship edges also changed. The two gems release together: htm-cli 0.2.x runs against htm 0.2.x.

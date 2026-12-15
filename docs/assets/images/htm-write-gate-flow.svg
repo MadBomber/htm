@@ -1,0 +1,67 @@
+<svg viewBox="0 0 900 430" xmlns="http://www.w3.org/2000/svg" style="background: transparent;" font-family="Helvetica, Arial, sans-serif">
+  <title>The write gate on the way into memory</title>
+  <defs>
+    <marker id="wg-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 0 L 10 5 L 0 10 z" fill="#9aa4b2"/>
+    </marker>
+  </defs>
+
+  <!-- content -->
+  <rect x="20" y="170" width="130" height="60" rx="8" fill="#1f2937" stroke="#60a5fa" stroke-width="2"/>
+  <text x="85" y="196" text-anchor="middle" fill="#e5e7eb" font-size="14" font-weight="bold">remember</text>
+  <text x="85" y="215" text-anchor="middle" fill="#9aa4b2" font-size="12">content</text>
+
+  <!-- gate -->
+  <rect x="200" y="70" width="250" height="260" rx="10" fill="#111827" stroke="#f59e0b" stroke-width="2"/>
+  <text x="325" y="96" text-anchor="middle" fill="#fbbf24" font-size="15" font-weight="bold">HTM::WriteGate.assess</text>
+  <text x="325" y="114" text-anchor="middle" fill="#9aa4b2" font-size="11">patterns and arithmetic, no LLM</text>
+
+  <rect x="216" y="128" width="218" height="26" rx="5" fill="#1f2937" stroke="#a78bfa"/>
+  <text x="325" y="146" text-anchor="middle" fill="#ddd6fe" font-size="12">terminal output</text>
+  <rect x="216" y="160" width="218" height="26" rx="5" fill="#1f2937" stroke="#a78bfa"/>
+  <text x="325" y="178" text-anchor="middle" fill="#ddd6fe" font-size="12">stack trace</text>
+  <rect x="216" y="192" width="218" height="26" rx="5" fill="#1f2937" stroke="#a78bfa"/>
+  <text x="325" y="210" text-anchor="middle" fill="#ddd6fe" font-size="12">acknowledgement</text>
+  <rect x="216" y="224" width="218" height="26" rx="5" fill="#1f2937" stroke="#a78bfa"/>
+  <text x="325" y="242" text-anchor="middle" fill="#ddd6fe" font-size="12">dump</text>
+  <text x="325" y="268" text-anchor="middle" fill="#9aa4b2" font-size="11">highest signal, capped by a keep-word</text>
+  <rect x="216" y="280" width="218" height="34" rx="5" fill="#1f2937" stroke="#f87171"/>
+  <text x="325" y="295" text-anchor="middle" fill="#fecaca" font-size="12">secrets and ignore_patterns</text>
+  <text x="325" y="309" text-anchor="middle" fill="#9aa4b2" font-size="10">never capped; labels only</text>
+
+  <line x1="150" y1="200" x2="198" y2="200" stroke="#9aa4b2" stroke-width="2" marker-end="url(#wg-arrow)"/>
+
+  <!-- modes -->
+  <rect x="520" y="40" width="150" height="56" rx="8" fill="#1f2937" stroke="#9aa4b2" stroke-width="2"/>
+  <text x="595" y="64" text-anchor="middle" fill="#e5e7eb" font-size="14" font-weight="bold">off</text>
+  <text x="595" y="82" text-anchor="middle" fill="#9aa4b2" font-size="11">gate not consulted</text>
+
+  <rect x="520" y="172" width="150" height="56" rx="8" fill="#1f2937" stroke="#fbbf24" stroke-width="2"/>
+  <text x="595" y="196" text-anchor="middle" fill="#e5e7eb" font-size="14" font-weight="bold">warn</text>
+  <text x="595" y="214" text-anchor="middle" fill="#9aa4b2" font-size="11">log, stamp metadata</text>
+
+  <rect x="520" y="304" width="150" height="56" rx="8" fill="#1f2937" stroke="#f87171" stroke-width="2"/>
+  <text x="595" y="328" text-anchor="middle" fill="#e5e7eb" font-size="14" font-weight="bold">strict</text>
+  <text x="595" y="346" text-anchor="middle" fill="#9aa4b2" font-size="11">flagged content raises</text>
+
+  <path d="M 85 170 L 85 68 L 518 68" fill="none" stroke="#9aa4b2" stroke-width="2" stroke-dasharray="6 4" marker-end="url(#wg-arrow)"/>
+  <line x1="450" y1="200" x2="518" y2="200" stroke="#9aa4b2" stroke-width="2" marker-end="url(#wg-arrow)"/>
+  <path d="M 450 300 L 485 300 L 485 332 L 518 332" fill="none" stroke="#9aa4b2" stroke-width="2" marker-end="url(#wg-arrow)"/>
+
+  <!-- outcomes -->
+  <rect x="730" y="100" width="150" height="70" rx="8" fill="#064e3b" stroke="#34d399" stroke-width="2"/>
+  <text x="805" y="126" text-anchor="middle" fill="#d1fae5" font-size="14" font-weight="bold">stored</text>
+  <text x="805" y="144" text-anchor="middle" fill="#a7f3d0" font-size="11">then embedding, tags,</text>
+  <text x="805" y="158" text-anchor="middle" fill="#a7f3d0" font-size="11">propositions, entities</text>
+
+  <rect x="730" y="297" width="150" height="70" rx="8" fill="#7f1d1d" stroke="#f87171" stroke-width="2"/>
+  <text x="805" y="323" text-anchor="middle" fill="#fee2e2" font-size="14" font-weight="bold">RejectedError</text>
+  <text x="805" y="341" text-anchor="middle" fill="#fecaca" font-size="11">nothing stored, no</text>
+  <text x="805" y="355" text-anchor="middle" fill="#fecaca" font-size="11">provider call, no job</text>
+
+  <path d="M 670 68 L 805 68 L 805 98" fill="none" stroke="#34d399" stroke-width="2" marker-end="url(#wg-arrow)"/>
+  <path d="M 670 200 L 805 200 L 805 172" fill="none" stroke="#34d399" stroke-width="2" marker-end="url(#wg-arrow)"/>
+  <line x1="670" y1="332" x2="728" y2="332" stroke="#f87171" stroke-width="2" marker-end="url(#wg-arrow)"/>
+  <path d="M 640 304 L 640 262 L 760 262 L 760 172" fill="none" stroke="#34d399" stroke-width="2" stroke-dasharray="6 4" marker-end="url(#wg-arrow)"/>
+  <text x="700" y="256" text-anchor="middle" fill="#9aa4b2" font-size="10">not flagged</text>
+</svg>

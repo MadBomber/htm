@@ -106,6 +106,10 @@ count = htm.unload_file("docs/guide.md")
 puts "Removed #{count} chunks"
 ```
 
+## Secrets in Files
+
+Loaded files never go through the write gate's noise signals: a document may legitimately hold a stack trace. With the gate on (`write_gate.mode` `warn` or `strict`) they are still checked for secrets: `strict` refuses the whole file with `HTM::RejectedError` before any chunk is stored, `warn` loads it and stamps the chunks concerned. `write_gate.check_files: false` turns the check off. See [Write Gate and Hygiene](write-gate.md#loading-files).
+
 ## YAML Frontmatter
 
 Files with YAML frontmatter have it extracted and stored on the file source. The frontmatter is not part of any chunk's text, so it is not embedded, tagged or split into propositions. A `date:` key sets the chunks' event time.
