@@ -10442,9 +10442,9 @@
 <td>Tags from the configured tag provider, via <code>TagService.extract</code></td>
 </tr>
 <tr>
-<td><code>HTM.extract_propositions(text)</code></td>
+<td><code>HTM.extract_propositions(text, preceding_context: nil, observed_on: nil, speaker: nil, existing: nil)</code></td>
 <td>Array\&lt;String&gt;</td>
-<td>Atomic propositions, via <code>PropositionService.extract</code></td>
+<td>Atomic propositions, via <code>PropositionService.extract</code>; the keywords are the optional <a href="../../guides/propositions/#context-for-the-extractor">context</a> of the text</td>
 </tr>
 <tr>
 <td><code>HTM.count_tokens(text)</code></td>

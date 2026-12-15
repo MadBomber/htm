@@ -1180,6 +1180,45 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#context-for-the-extractor" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Context for the Extractor
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Context for the Extractor">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#speakers" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Speakers
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#custom-prompts-and-extractors" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Custom Prompts and Extractors
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#usage" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -7351,6 +7390,45 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#context-for-the-extractor" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Context for the Extractor
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Context for the Extractor">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#speakers" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Speakers
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#custom-prompts-and-extractors" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Custom Prompts and Extractors
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#usage" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -7632,7 +7710,11 @@
 <li>Is <strong>understandable without context</strong></li>
 <li>Uses <strong>full names</strong>, not pronouns</li>
 <li>Includes relevant <strong>dates, times, and qualifiers</strong></li>
+<li>States dates <strong>absolutely</strong> ("on December 14, 2026", not "yesterday"), one date per proposition</li>
 <li>Contains <strong>one subject-predicate relationship</strong></li>
+<li>Keeps a <strong>change</strong> whole ("The team switched from Redis to Valkey in March 2026"), not only the new state</li>
+<li><strong>Names the speaker</strong> when the source is a conversation ("The assistant suggested...")</li>
+<li>Says <strong>what a document says</strong>, not that a document was shared</li>
 </ul>
 <h3 id="example">Example<a class="headerlink" href="#example" title="Permanent link">&para;</a></h3>
 <p><strong>Original text:</strong></p>
@@ -7659,6 +7741,7 @@
 </span><span id="__span-0-9"><a id="__codelineno-0-9" name="__codelineno-0-9" href="#__codelineno-0-9"></a><span class="c1"># HTM_PROPOSITION__ENABLED=false</span>
 </span></code></pre></div>
 <p><code>proposition.min_length</code> (10 characters), <code>proposition.max_length</code> (1000 characters) and <code>proposition.min_words</code> (5 words) bound what counts as a proposition; lines from the LLM outside these limits are dropped.</p>
+<p><code>proposition.context_limit</code> (1000 characters) and <code>proposition.existing_limit</code> (0, off) set how much the extractor is shown around the content: see <a href="#context-for-the-extractor">Context for the Extractor</a>.</p>
 <h3 id="provider-options">Provider Options<a class="headerlink" href="#provider-options" title="Permanent link">&para;</a></h3>
 <p>Proposition extraction uses LLM chat completion. Configure your preferred provider:</p>
 <table>
@@ -7717,7 +7800,8 @@
     HTM-&gt;&gt;Database: Save original node
     HTM-&gt;&gt;Job: Enqueue (background)
     HTM--&gt;&gt;User: node_id
-    Job-&gt;&gt;PropositionService: extract(content)
+    Job-&gt;&gt;Database: Read context (previous chunk, date, speaker)
+    Job-&gt;&gt;PropositionService: extract_attributed(content, context)
     PropositionService-&gt;&gt;LLM: Parse into atomic facts
     LLM--&gt;&gt;PropositionService: ["Prop 1", "Prop 2", ...]
     loop For each proposition
@@ -7727,52 +7811,133 @@
 <p>Proposition nodes have the <a href="../epistemic-status/">epistemic status</a> <code>extracted</code>: they restate their source rather than adding anything to it. (A file chunk is also <code>extracted</code>; a proposition is an extracted node with no <code>source_id</code>.) Each one also gets a <code>derived_from</code> row in <code>node_links</code>, with <code>process: 'proposition_job'</code>, that points at the node it was extracted from. Permanently deleting the source removes the link, and <code>htm db purge_all</code> then deletes the orphaned propositions it leaves behind. A proposition whose text is already stored is not created twice.</p>
 <p>A proposition takes its source's <a href="../event-time/">event time</a> (<code>time_source: 'derived'</code>), unless it states its own ("... in March 2025"), which is read relative to when the source was recorded.</p>
 <p>A proposition also inherits its source's <a href="../entities/#propositions">named entities</a>: each entity the source mentions is linked to the proposition when the proposition's text names it (by canonical name, alias or the spelling the source used). No LLM is called for this, and it happens whether or not entity extraction is enabled, so entities linked by hand are inherited too.</p>
+<h2 id="context-for-the-extractor">Context for the Extractor<a class="headerlink" href="#context-for-the-extractor" title="Permanent link">&para;</a></h2>
+<p>A node's content alone often cannot be turned into facts that stand on their own: "We did that yesterday, it broke the export" names nothing and has no date. So the job gives the extractor four more things, each a placeholder in <code>proposition.user_prompt_template</code>:</p>
+<table>
+<thead>
+<tr>
+<th>Placeholder</th>
+<th>What it holds</th>
+<th>Where it comes from</th>
+<th>Used for</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>%{preceding_context}</code></td>
+<td>The text just before the content</td>
+<td>The previous chunk of the same file, cut to its last <code>proposition.context_limit</code> characters</td>
+<td>Resolving references ("it", "that change"). Nothing is extracted from it</td>
+</tr>
+<tr>
+<td><code>%{observed_on}</code></td>
+<td>The date the content is from, e.g. <code>2026-12-15 (Tuesday)</code></td>
+<td>The node's <code>occurred_at</code></td>
+<td>Rewriting "yesterday" and "last week" as absolute dates</td>
+</tr>
+<tr>
+<td><code>%{speaker}</code></td>
+<td>Who said the content</td>
+<td>The node's <code>metadata.speaker</code>, when the caller set it</td>
+<td>Naming the speaker of a conversation turn</td>
+</tr>
+<tr>
+<td><code>%{existing}</code></td>
+<td>The nearest propositions already stored</td>
+<td>A vector search from the node's embedding, <code>proposition.existing_limit</code> results</td>
+<td>Avoiding duplicates only</td>
+</tr>
+</tbody>
+</table>
+<p>A value that is not known is shown as <code>(none)</code> or <code>(unknown)</code>. <code>HTM::PropositionContext.for(node)</code> builds the four values.</p>
+<div class="language-ruby highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="no">HTM</span><span class="o">.</span><span class="n">configure</span><span class="w"> </span><span class="k">do</span><span class="w"> </span><span class="o">|</span><span class="n">config</span><span class="o">|</span>
+</span><span id="__span-2-2"><a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a><span class="w">  </span><span class="n">config</span><span class="o">.</span><span class="n">proposition</span><span class="o">.</span><span class="n">context_limit</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">2000</span><span class="w">   </span><span class="c1"># characters of preceding context; 0 gives none</span>
+</span><span id="__span-2-3"><a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a><span class="w">  </span><span class="n">config</span><span class="o">.</span><span class="n">proposition</span><span class="o">.</span><span class="n">existing_limit</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">5</span><span class="w">     </span><span class="c1"># nearest stored propositions; 0 (the default) is off</span>
+</span><span id="__span-2-4"><a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a><span class="k">end</span>
+</span></code></pre></div>
+<p><strong>Limits of each value:</strong></p>
+<ul>
+<li><strong>Preceding context is found for file chunks only.</strong> HTM has no sessions yet, so it cannot tell which earlier memories belong to the same conversation as a remembered turn. If you have the conversation, extract with it yourself (see <a href="#direct-extraction">Direct Extraction</a>).</li>
+<li><strong><code>%{existing}</code> is off by default</strong> because it costs one vector query per extraction. It uses the embedding the node already has and never generates one, so a node whose embedding job has not finished yet gets an empty list. That is the usual case with an asynchronous job backend, where the embedding and proposition jobs of a new node run side by side.</li>
+<li><strong>The date is the node's event time</strong>, not today's date: a file loaded in June with <code>date: 2026-03-03</code> in its frontmatter has its "yesterday" read as March 2.</li>
+</ul>
+<h3 id="speakers">Speakers<a class="headerlink" href="#speakers" title="Permanent link">&para;</a></h3>
+<p>The prompt asks the extractor to begin a proposition taken from a conversation with a marker: <code>[speaker: assistant] The assistant suggested moving the invoices to the new API.</code> HTM removes the marker from the text and stores the name, in lowercase, as <code>metadata.speaker</code> of the proposition node. A proposition without a marker takes the speaker of its source node, if that node has one. Other propositions have no <code>speaker</code> key.</p>
+<div class="language-ruby highlight"><pre><span></span><code><span id="__span-3-1"><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="n">htm</span><span class="o">.</span><span class="n">remember</span><span class="p">(</span><span class="s2">"You could move the invoices to the new API next week."</span><span class="p">,</span><span class="w"> </span><span class="ss">metadata</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="ss">speaker</span><span class="p">:</span><span class="w"> </span><span class="s2">"assistant"</span><span class="w"> </span><span class="p">})</span>
+</span><span id="__span-3-2"><a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a><span class="n">htm</span><span class="o">.</span><span class="n">remember</span><span class="p">(</span><span class="s2">"Our billing runs on Stripe."</span><span class="p">,</span><span class="w"> </span><span class="ss">metadata</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="ss">speaker</span><span class="p">:</span><span class="w"> </span><span class="s2">"user"</span><span class="w"> </span><span class="p">})</span>
+</span><span id="__span-3-3"><a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a>
+</span><span id="__span-3-4"><a id="__codelineno-3-4" name="__codelineno-3-4" href="#__codelineno-3-4"></a><span class="c1"># What the user stated, without what the assistant proposed</span>
+</span><span id="__span-3-5"><a id="__codelineno-3-5" name="__codelineno-3-5" href="#__codelineno-3-5"></a><span class="n">htm</span><span class="o">.</span><span class="n">recall</span><span class="p">(</span><span class="s2">"billing"</span><span class="p">,</span><span class="w"> </span><span class="ss">metadata</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="ss">speaker</span><span class="p">:</span><span class="w"> </span><span class="s2">"user"</span><span class="w"> </span><span class="p">})</span>
+</span></code></pre></div>
+<p>The metadata filter matches the source nodes and their propositions alike, since both carry <code>speaker</code>.</p>
+<h3 id="custom-prompts-and-extractors">Custom Prompts and Extractors<a class="headerlink" href="#custom-prompts-and-extractors" title="Permanent link">&para;</a></h3>
+<p>A prompt of your own may use any of the placeholders or none of them. A prompt written with only <code>%{text}</code> keeps working; the other values are then not shown to the model.</p>
+<p>A custom <code>config.proposition_extractor</code> is called with the content, and with the context as a second argument when it takes one:</p>
+<div class="language-ruby highlight"><pre><span></span><code><span id="__span-4-1"><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="n">config</span><span class="o">.</span><span class="n">proposition_extractor</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="o">-&gt;</span><span class="p">(</span><span class="n">text</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="no">MyService</span><span class="o">.</span><span class="n">propositions</span><span class="p">(</span><span class="n">text</span><span class="p">)</span><span class="w"> </span><span class="p">}</span>
+</span><span id="__span-4-2"><a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a>
+</span><span id="__span-4-3"><a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a><span class="n">config</span><span class="o">.</span><span class="n">proposition_extractor</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nb">lambda</span><span class="w"> </span><span class="k">do</span><span class="w"> </span><span class="o">|</span><span class="n">text</span><span class="p">,</span><span class="w"> </span><span class="n">context</span><span class="o">|</span>
+</span><span id="__span-4-4"><a id="__codelineno-4-4" name="__codelineno-4-4" href="#__codelineno-4-4"></a><span class="w">  </span><span class="c1"># context: { preceding_context: String, observed_on: Time, speaker: String or nil, existing: Array&lt;String&gt; }</span>
+</span><span id="__span-4-5"><a id="__codelineno-4-5" name="__codelineno-4-5" href="#__codelineno-4-5"></a><span class="w">  </span><span class="no">MyService</span><span class="o">.</span><span class="n">propositions</span><span class="p">(</span><span class="n">text</span><span class="p">,</span><span class="w"> </span><span class="ss">before</span><span class="p">:</span><span class="w"> </span><span class="n">context</span><span class="o">[</span><span class="ss">:preceding_context</span><span class="o">]</span><span class="p">,</span><span class="w"> </span><span class="ss">date</span><span class="p">:</span><span class="w"> </span><span class="n">context</span><span class="o">[</span><span class="ss">:observed_on</span><span class="o">]</span><span class="p">)</span>
+</span><span id="__span-4-6"><a id="__codelineno-4-6" name="__codelineno-4-6" href="#__codelineno-4-6"></a><span class="k">end</span>
+</span></code></pre></div>
+<p>It returns an Array of Strings (or one String, a proposition per line); a <code>[speaker: NAME]</code> marker at the start of a proposition is read as described above.</p>
 <h2 id="usage">Usage<a class="headerlink" href="#usage" title="Permanent link">&para;</a></h2>
 <h3 id="basic-usage">Basic Usage<a class="headerlink" href="#basic-usage" title="Permanent link">&para;</a></h3>
-<div class="language-ruby highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="n">htm</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="no">HTM</span><span class="o">.</span><span class="n">new</span><span class="p">(</span><span class="ss">robot_name</span><span class="p">:</span><span class="w"> </span><span class="s2">"Proposition Demo"</span><span class="p">)</span>
-</span><span id="__span-2-2"><a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a>
-</span><span id="__span-2-3"><a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a><span class="c1"># With extraction enabled (the default), this creates multiple nodes</span>
-</span><span id="__span-2-4"><a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a><span class="n">node_id</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">htm</span><span class="o">.</span><span class="n">remember</span><span class="p">(</span>
-</span><span id="__span-2-5"><a id="__codelineno-2-5" name="__codelineno-2-5" href="#__codelineno-2-5"></a><span class="w">  </span><span class="s2">"PostgreSQL 16 was released in September 2023 with improved query performance and new JSON features."</span>
-</span><span id="__span-2-6"><a id="__codelineno-2-6" name="__codelineno-2-6" href="#__codelineno-2-6"></a><span class="p">)</span>
-</span><span id="__span-2-7"><a id="__codelineno-2-7" name="__codelineno-2-7" href="#__codelineno-2-7"></a>
-</span><span id="__span-2-8"><a id="__codelineno-2-8" name="__codelineno-2-8" href="#__codelineno-2-8"></a><span class="c1"># The original node is stored at once; the job then adds propositions such as:</span>
-</span><span id="__span-2-9"><a id="__codelineno-2-9" name="__codelineno-2-9" href="#__codelineno-2-9"></a><span class="c1"># - "PostgreSQL 16 was released in September 2023."</span>
-</span><span id="__span-2-10"><a id="__codelineno-2-10" name="__codelineno-2-10" href="#__codelineno-2-10"></a><span class="c1"># - "PostgreSQL 16 includes improved query performance."</span>
-</span><span id="__span-2-11"><a id="__codelineno-2-11" name="__codelineno-2-11" href="#__codelineno-2-11"></a><span class="c1"># - "PostgreSQL 16 includes new JSON features."</span>
+<div class="language-ruby highlight"><pre><span></span><code><span id="__span-5-1"><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a><span class="n">htm</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="no">HTM</span><span class="o">.</span><span class="n">new</span><span class="p">(</span><span class="ss">robot_name</span><span class="p">:</span><span class="w"> </span><span class="s2">"Proposition Demo"</span><span class="p">)</span>
+</span><span id="__span-5-2"><a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a>
+</span><span id="__span-5-3"><a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a><span class="c1"># With extraction enabled (the default), this creates multiple nodes</span>
+</span><span id="__span-5-4"><a id="__codelineno-5-4" name="__codelineno-5-4" href="#__codelineno-5-4"></a><span class="n">node_id</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">htm</span><span class="o">.</span><span class="n">remember</span><span class="p">(</span>
+</span><span id="__span-5-5"><a id="__codelineno-5-5" name="__codelineno-5-5" href="#__codelineno-5-5"></a><span class="w">  </span><span class="s2">"PostgreSQL 16 was released in September 2023 with improved query performance and new JSON features."</span>
+</span><span id="__span-5-6"><a id="__codelineno-5-6" name="__codelineno-5-6" href="#__codelineno-5-6"></a><span class="p">)</span>
+</span><span id="__span-5-7"><a id="__codelineno-5-7" name="__codelineno-5-7" href="#__codelineno-5-7"></a>
+</span><span id="__span-5-8"><a id="__codelineno-5-8" name="__codelineno-5-8" href="#__codelineno-5-8"></a><span class="c1"># The original node is stored at once; the job then adds propositions such as:</span>
+</span><span id="__span-5-9"><a id="__codelineno-5-9" name="__codelineno-5-9" href="#__codelineno-5-9"></a><span class="c1"># - "PostgreSQL 16 was released in September 2023."</span>
+</span><span id="__span-5-10"><a id="__codelineno-5-10" name="__codelineno-5-10" href="#__codelineno-5-10"></a><span class="c1"># - "PostgreSQL 16 includes improved query performance."</span>
+</span><span id="__span-5-11"><a id="__codelineno-5-11" name="__codelineno-5-11" href="#__codelineno-5-11"></a><span class="c1"># - "PostgreSQL 16 includes new JSON features."</span>
 </span></code></pre></div>
 <h3 id="direct-extraction">Direct Extraction<a class="headerlink" href="#direct-extraction" title="Permanent link">&para;</a></h3>
 <p>You can extract propositions without storing them (<code>HTM.extract_propositions</code> calls <code>HTM::PropositionService.extract</code> directly, whether or not <code>proposition.enabled</code> is set):</p>
-<div class="language-ruby highlight"><pre><span></span><code><span id="__span-3-1"><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="n">propositions</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="no">HTM</span><span class="o">.</span><span class="n">extract_propositions</span><span class="p">(</span>
-</span><span id="__span-3-2"><a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a><span class="w">  </span><span class="s2">"Ruby 3.3 introduced YJIT improvements and the Prism parser."</span>
-</span><span id="__span-3-3"><a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a><span class="p">)</span>
-</span><span id="__span-3-4"><a id="__codelineno-3-4" name="__codelineno-3-4" href="#__codelineno-3-4"></a><span class="c1"># =&gt; [</span>
-</span><span id="__span-3-5"><a id="__codelineno-3-5" name="__codelineno-3-5" href="#__codelineno-3-5"></a><span class="c1">#   "Ruby 3.3 introduced YJIT improvements.",</span>
-</span><span id="__span-3-6"><a id="__codelineno-3-6" name="__codelineno-3-6" href="#__codelineno-3-6"></a><span class="c1">#   "Ruby 3.3 introduced the Prism parser.",</span>
-</span><span id="__span-3-7"><a id="__codelineno-3-7" name="__codelineno-3-7" href="#__codelineno-3-7"></a><span class="c1">#   "YJIT is a just-in-time compiler for Ruby.",</span>
-</span><span id="__span-3-8"><a id="__codelineno-3-8" name="__codelineno-3-8" href="#__codelineno-3-8"></a><span class="c1">#   "Prism is a parser for Ruby."</span>
-</span><span id="__span-3-9"><a id="__codelineno-3-9" name="__codelineno-3-9" href="#__codelineno-3-9"></a><span class="c1"># ]</span>
-</span><span id="__span-3-10"><a id="__codelineno-3-10" name="__codelineno-3-10" href="#__codelineno-3-10"></a>
-</span><span id="__span-3-11"><a id="__codelineno-3-11" name="__codelineno-3-11" href="#__codelineno-3-11"></a><span class="c1"># Manually store if needed</span>
-</span><span id="__span-3-12"><a id="__codelineno-3-12" name="__codelineno-3-12" href="#__codelineno-3-12"></a><span class="n">propositions</span><span class="o">.</span><span class="n">each</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="o">|</span><span class="nb">p</span><span class="o">|</span><span class="w"> </span><span class="n">htm</span><span class="o">.</span><span class="n">remember</span><span class="p">(</span><span class="nb">p</span><span class="p">)</span><span class="w"> </span><span class="p">}</span>
+<div class="language-ruby highlight"><pre><span></span><code><span id="__span-6-1"><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a><span class="n">propositions</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="no">HTM</span><span class="o">.</span><span class="n">extract_propositions</span><span class="p">(</span>
+</span><span id="__span-6-2"><a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a><span class="w">  </span><span class="s2">"Ruby 3.3 introduced YJIT improvements and the Prism parser."</span>
+</span><span id="__span-6-3"><a id="__codelineno-6-3" name="__codelineno-6-3" href="#__codelineno-6-3"></a><span class="p">)</span>
+</span><span id="__span-6-4"><a id="__codelineno-6-4" name="__codelineno-6-4" href="#__codelineno-6-4"></a><span class="c1"># =&gt; [</span>
+</span><span id="__span-6-5"><a id="__codelineno-6-5" name="__codelineno-6-5" href="#__codelineno-6-5"></a><span class="c1">#   "Ruby 3.3 introduced YJIT improvements.",</span>
+</span><span id="__span-6-6"><a id="__codelineno-6-6" name="__codelineno-6-6" href="#__codelineno-6-6"></a><span class="c1">#   "Ruby 3.3 introduced the Prism parser.",</span>
+</span><span id="__span-6-7"><a id="__codelineno-6-7" name="__codelineno-6-7" href="#__codelineno-6-7"></a><span class="c1">#   "YJIT is a just-in-time compiler for Ruby.",</span>
+</span><span id="__span-6-8"><a id="__codelineno-6-8" name="__codelineno-6-8" href="#__codelineno-6-8"></a><span class="c1">#   "Prism is a parser for Ruby."</span>
+</span><span id="__span-6-9"><a id="__codelineno-6-9" name="__codelineno-6-9" href="#__codelineno-6-9"></a><span class="c1"># ]</span>
+</span><span id="__span-6-10"><a id="__codelineno-6-10" name="__codelineno-6-10" href="#__codelineno-6-10"></a>
+</span><span id="__span-6-11"><a id="__codelineno-6-11" name="__codelineno-6-11" href="#__codelineno-6-11"></a><span class="c1"># Manually store if needed</span>
+</span><span id="__span-6-12"><a id="__codelineno-6-12" name="__codelineno-6-12" href="#__codelineno-6-12"></a><span class="n">propositions</span><span class="o">.</span><span class="n">each</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="o">|</span><span class="nb">p</span><span class="o">|</span><span class="w"> </span><span class="n">htm</span><span class="o">.</span><span class="n">remember</span><span class="p">(</span><span class="nb">p</span><span class="p">)</span><span class="w"> </span><span class="p">}</span>
 </span></code></pre></div>
+<p>Direct extraction knows nothing about the text but what you pass. Give it the <a href="#context-for-the-extractor">context</a> as keywords, all optional; this is how to supply the earlier turns of a conversation:</p>
+<div class="language-ruby highlight"><pre><span></span><code><span id="__span-7-1"><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a><span class="no">HTM</span><span class="o">.</span><span class="n">extract_propositions</span><span class="p">(</span>
+</span><span id="__span-7-2"><a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a><span class="w">  </span><span class="s2">"We did that yesterday, it broke the export."</span><span class="p">,</span>
+</span><span id="__span-7-3"><a id="__codelineno-7-3" name="__codelineno-7-3" href="#__codelineno-7-3"></a><span class="w">  </span><span class="ss">preceding_context</span><span class="p">:</span><span class="w"> </span><span class="s2">"User: Our billing runs on Stripe.</span><span class="se">\n</span><span class="s2">Assistant: You could move the invoices to the new API next week."</span><span class="p">,</span>
+</span><span id="__span-7-4"><a id="__codelineno-7-4" name="__codelineno-7-4" href="#__codelineno-7-4"></a><span class="w">  </span><span class="ss">observed_on</span><span class="p">:</span><span class="w"> </span><span class="no">Date</span><span class="o">.</span><span class="n">new</span><span class="p">(</span><span class="mi">2026</span><span class="p">,</span><span class="w"> </span><span class="mi">12</span><span class="p">,</span><span class="w"> </span><span class="mi">15</span><span class="p">),</span>
+</span><span id="__span-7-5"><a id="__codelineno-7-5" name="__codelineno-7-5" href="#__codelineno-7-5"></a><span class="w">  </span><span class="ss">speaker</span><span class="p">:</span><span class="w"> </span><span class="s2">"user"</span>
+</span><span id="__span-7-6"><a id="__codelineno-7-6" name="__codelineno-7-6" href="#__codelineno-7-6"></a><span class="p">)</span>
+</span><span id="__span-7-7"><a id="__codelineno-7-7" name="__codelineno-7-7" href="#__codelineno-7-7"></a><span class="c1"># =&gt; ["The user moved the invoices to the new API on December 14, 2026.",</span>
+</span><span id="__span-7-8"><a id="__codelineno-7-8" name="__codelineno-7-8" href="#__codelineno-7-8"></a><span class="c1">#     "Moving the invoices to the new API broke the export on December 14, 2026."]</span>
+</span></code></pre></div>
+<p><code>HTM::PropositionService.extract_attributed(text, context: { ... })</code> returns the same propositions as <code>Proposition</code> values with <code>text</code> and <code>speaker</code>.</p>
 <h3 id="querying-propositions">Querying Propositions<a class="headerlink" href="#querying-propositions" title="Permanent link">&para;</a></h3>
-<div class="language-ruby highlight"><pre><span></span><code><span id="__span-4-1"><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="c1"># Find all proposition nodes</span>
-</span><span id="__span-4-2"><a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a><span class="n">propositions</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="no">HTM</span><span class="o">::</span><span class="no">Models</span><span class="o">::</span><span class="no">Node</span><span class="o">.</span><span class="n">propositions</span>
-</span><span id="__span-4-3"><a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a>
-</span><span id="__span-4-4"><a id="__codelineno-4-4" name="__codelineno-4-4" href="#__codelineno-4-4"></a><span class="c1"># Find propositions from a specific source (derived_from links)</span>
-</span><span id="__span-4-5"><a id="__codelineno-4-5" name="__codelineno-4-5" href="#__codelineno-4-5"></a><span class="n">related</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="no">HTM</span><span class="o">::</span><span class="no">Models</span><span class="o">::</span><span class="no">Node</span><span class="o">.</span><span class="n">from_sources</span><span class="p">(</span><span class="o">[</span><span class="mi">123</span><span class="o">]</span><span class="p">)</span>
-</span><span id="__span-4-6"><a id="__codelineno-4-6" name="__codelineno-4-6" href="#__codelineno-4-6"></a>
-</span><span id="__span-4-7"><a id="__codelineno-4-7" name="__codelineno-4-7" href="#__codelineno-4-7"></a><span class="c1"># Include propositions in recall (default behavior)</span>
-</span><span id="__span-4-8"><a id="__codelineno-4-8" name="__codelineno-4-8" href="#__codelineno-4-8"></a><span class="n">results</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">htm</span><span class="o">.</span><span class="n">recall</span><span class="p">(</span><span class="s2">"PostgreSQL features"</span><span class="p">,</span><span class="w"> </span><span class="ss">strategy</span><span class="p">:</span><span class="w"> </span><span class="ss">:hybrid</span><span class="p">)</span>
+<div class="language-ruby highlight"><pre><span></span><code><span id="__span-8-1"><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a><span class="c1"># Find all proposition nodes</span>
+</span><span id="__span-8-2"><a id="__codelineno-8-2" name="__codelineno-8-2" href="#__codelineno-8-2"></a><span class="n">propositions</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="no">HTM</span><span class="o">::</span><span class="no">Models</span><span class="o">::</span><span class="no">Node</span><span class="o">.</span><span class="n">propositions</span>
+</span><span id="__span-8-3"><a id="__codelineno-8-3" name="__codelineno-8-3" href="#__codelineno-8-3"></a>
+</span><span id="__span-8-4"><a id="__codelineno-8-4" name="__codelineno-8-4" href="#__codelineno-8-4"></a><span class="c1"># Find propositions from a specific source (derived_from links)</span>
+</span><span id="__span-8-5"><a id="__codelineno-8-5" name="__codelineno-8-5" href="#__codelineno-8-5"></a><span class="n">related</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="no">HTM</span><span class="o">::</span><span class="no">Models</span><span class="o">::</span><span class="no">Node</span><span class="o">.</span><span class="n">from_sources</span><span class="p">(</span><span class="o">[</span><span class="mi">123</span><span class="o">]</span><span class="p">)</span>
+</span><span id="__span-8-6"><a id="__codelineno-8-6" name="__codelineno-8-6" href="#__codelineno-8-6"></a>
+</span><span id="__span-8-7"><a id="__codelineno-8-7" name="__codelineno-8-7" href="#__codelineno-8-7"></a><span class="c1"># Include propositions in recall (default behavior)</span>
+</span><span id="__span-8-8"><a id="__codelineno-8-8" name="__codelineno-8-8" href="#__codelineno-8-8"></a><span class="n">results</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">htm</span><span class="o">.</span><span class="n">recall</span><span class="p">(</span><span class="s2">"PostgreSQL features"</span><span class="p">,</span><span class="w"> </span><span class="ss">strategy</span><span class="p">:</span><span class="w"> </span><span class="ss">:hybrid</span><span class="p">)</span>
 </span></code></pre></div>
 <h2 id="recursion-prevention">Recursion Prevention<a class="headerlink" href="#recursion-prevention" title="Permanent link">&para;</a></h2>
 <p>Proposition nodes do <strong>not</strong> trigger further proposition extraction. This prevents infinite recursion: the job stores propositions directly, without <code>remember</code>, and skips any node it made itself (one with a <code>derived_from</code> link whose <code>process</code> is <code>proposition_job</code>). Every node <code>remember</code> newly stores gets the job, file chunks included, so a loaded file yields propositions; a <code>remember</code> that matched an existing node does not:</p>
-<div class="language-ruby highlight"><pre><span></span><code><span id="__span-5-1"><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a><span class="c1"># Original node → triggers proposition extraction</span>
-</span><span id="__span-5-2"><a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a><span class="n">htm</span><span class="o">.</span><span class="n">remember</span><span class="p">(</span><span class="s2">"Complex statement about many things."</span><span class="p">)</span>
-</span><span id="__span-5-3"><a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a>
-</span><span id="__span-5-4"><a id="__codelineno-5-4" name="__codelineno-5-4" href="#__codelineno-5-4"></a><span class="c1"># Proposition nodes → do NOT trigger extraction</span>
-</span><span id="__span-5-5"><a id="__codelineno-5-5" name="__codelineno-5-5" href="#__codelineno-5-5"></a><span class="c1"># (they are stored by the job, never through remember)</span>
+<div class="language-ruby highlight"><pre><span></span><code><span id="__span-9-1"><a id="__codelineno-9-1" name="__codelineno-9-1" href="#__codelineno-9-1"></a><span class="c1"># Original node → triggers proposition extraction</span>
+</span><span id="__span-9-2"><a id="__codelineno-9-2" name="__codelineno-9-2" href="#__codelineno-9-2"></a><span class="n">htm</span><span class="o">.</span><span class="n">remember</span><span class="p">(</span><span class="s2">"Complex statement about many things."</span><span class="p">)</span>
+</span><span id="__span-9-3"><a id="__codelineno-9-3" name="__codelineno-9-3" href="#__codelineno-9-3"></a>
+</span><span id="__span-9-4"><a id="__codelineno-9-4" name="__codelineno-9-4" href="#__codelineno-9-4"></a><span class="c1"># Proposition nodes → do NOT trigger extraction</span>
+</span><span id="__span-9-5"><a id="__codelineno-9-5" name="__codelineno-9-5" href="#__codelineno-9-5"></a><span class="c1"># (they are stored by the job, never through remember)</span>
 </span></code></pre></div>
 <h2 id="performance-considerations">Performance Considerations<a class="headerlink" href="#performance-considerations" title="Permanent link">&para;</a></h2>
 <h3 id="processing-time">Processing Time<a class="headerlink" href="#processing-time" title="Permanent link">&para;</a></h3>
@@ -7801,13 +7966,13 @@
 </table>
 <h3 id="async-processing">Async Processing<a class="headerlink" href="#async-processing" title="Permanent link">&para;</a></h3>
 <p>With an async job backend (the default is <code>:fiber</code>), extraction happens in the background:</p>
-<div class="language-ruby highlight"><pre><span></span><code><span id="__span-6-1"><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a><span class="no">HTM</span><span class="o">.</span><span class="n">configure</span><span class="w"> </span><span class="k">do</span><span class="w"> </span><span class="o">|</span><span class="n">config</span><span class="o">|</span>
-</span><span id="__span-6-2"><a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a><span class="w">  </span><span class="n">config</span><span class="o">.</span><span class="n">proposition</span><span class="o">.</span><span class="n">enabled</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="kp">true</span>
-</span><span id="__span-6-3"><a id="__codelineno-6-3" name="__codelineno-6-3" href="#__codelineno-6-3"></a><span class="w">  </span><span class="n">config</span><span class="o">.</span><span class="n">job</span><span class="o">.</span><span class="n">backend</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="ss">:fiber</span><span class="w">  </span><span class="c1"># or :active_job, :sidekiq, :thread; :inline runs it synchronously</span>
-</span><span id="__span-6-4"><a id="__codelineno-6-4" name="__codelineno-6-4" href="#__codelineno-6-4"></a><span class="k">end</span>
-</span><span id="__span-6-5"><a id="__codelineno-6-5" name="__codelineno-6-5" href="#__codelineno-6-5"></a>
-</span><span id="__span-6-6"><a id="__codelineno-6-6" name="__codelineno-6-6" href="#__codelineno-6-6"></a><span class="c1"># Returns immediately, propositions created async</span>
-</span><span id="__span-6-7"><a id="__codelineno-6-7" name="__codelineno-6-7" href="#__codelineno-6-7"></a><span class="n">node_id</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">htm</span><span class="o">.</span><span class="n">remember</span><span class="p">(</span><span class="s2">"Complex content..."</span><span class="p">)</span>
+<div class="language-ruby highlight"><pre><span></span><code><span id="__span-10-1"><a id="__codelineno-10-1" name="__codelineno-10-1" href="#__codelineno-10-1"></a><span class="no">HTM</span><span class="o">.</span><span class="n">configure</span><span class="w"> </span><span class="k">do</span><span class="w"> </span><span class="o">|</span><span class="n">config</span><span class="o">|</span>
+</span><span id="__span-10-2"><a id="__codelineno-10-2" name="__codelineno-10-2" href="#__codelineno-10-2"></a><span class="w">  </span><span class="n">config</span><span class="o">.</span><span class="n">proposition</span><span class="o">.</span><span class="n">enabled</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="kp">true</span>
+</span><span id="__span-10-3"><a id="__codelineno-10-3" name="__codelineno-10-3" href="#__codelineno-10-3"></a><span class="w">  </span><span class="n">config</span><span class="o">.</span><span class="n">job</span><span class="o">.</span><span class="n">backend</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="ss">:fiber</span><span class="w">  </span><span class="c1"># or :active_job, :sidekiq, :thread; :inline runs it synchronously</span>
+</span><span id="__span-10-4"><a id="__codelineno-10-4" name="__codelineno-10-4" href="#__codelineno-10-4"></a><span class="k">end</span>
+</span><span id="__span-10-5"><a id="__codelineno-10-5" name="__codelineno-10-5" href="#__codelineno-10-5"></a>
+</span><span id="__span-10-6"><a id="__codelineno-10-6" name="__codelineno-10-6" href="#__codelineno-10-6"></a><span class="c1"># Returns immediately, propositions created async</span>
+</span><span id="__span-10-7"><a id="__codelineno-10-7" name="__codelineno-10-7" href="#__codelineno-10-7"></a><span class="n">node_id</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">htm</span><span class="o">.</span><span class="n">remember</span><span class="p">(</span><span class="s2">"Complex content..."</span><span class="p">)</span>
 </span></code></pre></div>
 <h3 id="storage-impact">Storage Impact<a class="headerlink" href="#storage-impact" title="Permanent link">&para;</a></h3>
 <p>Proposition extraction increases storage:</p>
@@ -7824,35 +7989,34 @@
 - Content that will be queried for specific facts</p>
 <p><strong>Less suitable:</strong>
 - Simple, atomic statements
-- Conversational content
-- Content where context is critical</p>
+- Conversation turns stored one at a time: HTM cannot find the turns before one (see <a href="#context-for-the-extractor">Context for the Extractor</a>), so a turn that only refers back ("we did that") yields little</p>
 <h3 id="quality-tuning">Quality Tuning<a class="headerlink" href="#quality-tuning" title="Permanent link">&para;</a></h3>
 <p>Use a capable model for better extraction:</p>
-<div class="language-ruby highlight"><pre><span></span><code><span id="__span-7-1"><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a><span class="c1"># Higher quality (slower, costs more)</span>
-</span><span id="__span-7-2"><a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a><span class="n">config</span><span class="o">.</span><span class="n">proposition</span><span class="o">.</span><span class="n">provider</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="ss">:openai</span>
-</span><span id="__span-7-3"><a id="__codelineno-7-3" name="__codelineno-7-3" href="#__codelineno-7-3"></a><span class="n">config</span><span class="o">.</span><span class="n">proposition</span><span class="o">.</span><span class="n">model</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s1">'gpt-4o'</span>
-</span><span id="__span-7-4"><a id="__codelineno-7-4" name="__codelineno-7-4" href="#__codelineno-7-4"></a>
-</span><span id="__span-7-5"><a id="__codelineno-7-5" name="__codelineno-7-5" href="#__codelineno-7-5"></a><span class="c1"># Balanced (faster, local)</span>
-</span><span id="__span-7-6"><a id="__codelineno-7-6" name="__codelineno-7-6" href="#__codelineno-7-6"></a><span class="n">config</span><span class="o">.</span><span class="n">proposition</span><span class="o">.</span><span class="n">provider</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="ss">:lms</span>
-</span><span id="__span-7-7"><a id="__codelineno-7-7" name="__codelineno-7-7" href="#__codelineno-7-7"></a><span class="n">config</span><span class="o">.</span><span class="n">proposition</span><span class="o">.</span><span class="n">model</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s1">'google/gemma-3-4b'</span>
+<div class="language-ruby highlight"><pre><span></span><code><span id="__span-11-1"><a id="__codelineno-11-1" name="__codelineno-11-1" href="#__codelineno-11-1"></a><span class="c1"># Higher quality (slower, costs more)</span>
+</span><span id="__span-11-2"><a id="__codelineno-11-2" name="__codelineno-11-2" href="#__codelineno-11-2"></a><span class="n">config</span><span class="o">.</span><span class="n">proposition</span><span class="o">.</span><span class="n">provider</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="ss">:openai</span>
+</span><span id="__span-11-3"><a id="__codelineno-11-3" name="__codelineno-11-3" href="#__codelineno-11-3"></a><span class="n">config</span><span class="o">.</span><span class="n">proposition</span><span class="o">.</span><span class="n">model</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s1">'gpt-4o'</span>
+</span><span id="__span-11-4"><a id="__codelineno-11-4" name="__codelineno-11-4" href="#__codelineno-11-4"></a>
+</span><span id="__span-11-5"><a id="__codelineno-11-5" name="__codelineno-11-5" href="#__codelineno-11-5"></a><span class="c1"># Balanced (faster, local)</span>
+</span><span id="__span-11-6"><a id="__codelineno-11-6" name="__codelineno-11-6" href="#__codelineno-11-6"></a><span class="n">config</span><span class="o">.</span><span class="n">proposition</span><span class="o">.</span><span class="n">provider</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="ss">:lms</span>
+</span><span id="__span-11-7"><a id="__codelineno-11-7" name="__codelineno-11-7" href="#__codelineno-11-7"></a><span class="n">config</span><span class="o">.</span><span class="n">proposition</span><span class="o">.</span><span class="n">model</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s1">'google/gemma-3-4b'</span>
 </span></code></pre></div>
 <h3 id="selective-extraction">Selective Extraction<a class="headerlink" href="#selective-extraction" title="Permanent link">&para;</a></h3>
 <p>Enable/disable per operation if needed:</p>
-<div class="language-ruby highlight"><pre><span></span><code><span id="__span-8-1"><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a><span class="c1"># Temporarily disable for specific content</span>
-</span><span id="__span-8-2"><a id="__codelineno-8-2" name="__codelineno-8-2" href="#__codelineno-8-2"></a><span class="n">original_setting</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="no">HTM</span><span class="o">.</span><span class="n">config</span><span class="o">.</span><span class="n">proposition</span><span class="o">.</span><span class="n">enabled</span>
-</span><span id="__span-8-3"><a id="__codelineno-8-3" name="__codelineno-8-3" href="#__codelineno-8-3"></a><span class="no">HTM</span><span class="o">.</span><span class="n">config</span><span class="o">.</span><span class="n">proposition</span><span class="o">.</span><span class="n">enabled</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="kp">false</span>
-</span><span id="__span-8-4"><a id="__codelineno-8-4" name="__codelineno-8-4" href="#__codelineno-8-4"></a><span class="n">htm</span><span class="o">.</span><span class="n">remember</span><span class="p">(</span><span class="s2">"Simple fact that doesn't need decomposition."</span><span class="p">)</span>
-</span><span id="__span-8-5"><a id="__codelineno-8-5" name="__codelineno-8-5" href="#__codelineno-8-5"></a><span class="no">HTM</span><span class="o">.</span><span class="n">config</span><span class="o">.</span><span class="n">proposition</span><span class="o">.</span><span class="n">enabled</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">original_setting</span>
+<div class="language-ruby highlight"><pre><span></span><code><span id="__span-12-1"><a id="__codelineno-12-1" name="__codelineno-12-1" href="#__codelineno-12-1"></a><span class="c1"># Temporarily disable for specific content</span>
+</span><span id="__span-12-2"><a id="__codelineno-12-2" name="__codelineno-12-2" href="#__codelineno-12-2"></a><span class="n">original_setting</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="no">HTM</span><span class="o">.</span><span class="n">config</span><span class="o">.</span><span class="n">proposition</span><span class="o">.</span><span class="n">enabled</span>
+</span><span id="__span-12-3"><a id="__codelineno-12-3" name="__codelineno-12-3" href="#__codelineno-12-3"></a><span class="no">HTM</span><span class="o">.</span><span class="n">config</span><span class="o">.</span><span class="n">proposition</span><span class="o">.</span><span class="n">enabled</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="kp">false</span>
+</span><span id="__span-12-4"><a id="__codelineno-12-4" name="__codelineno-12-4" href="#__codelineno-12-4"></a><span class="n">htm</span><span class="o">.</span><span class="n">remember</span><span class="p">(</span><span class="s2">"Simple fact that doesn't need decomposition."</span><span class="p">)</span>
+</span><span id="__span-12-5"><a id="__codelineno-12-5" name="__codelineno-12-5" href="#__codelineno-12-5"></a><span class="no">HTM</span><span class="o">.</span><span class="n">config</span><span class="o">.</span><span class="n">proposition</span><span class="o">.</span><span class="n">enabled</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">original_setting</span>
 </span></code></pre></div>
 <h2 id="command-line">Command Line<a class="headerlink" href="#command-line" title="Permanent link">&para;</a></h2>
-<div class="language-bash highlight"><pre><span></span><code><span id="__span-9-1"><a id="__codelineno-9-1" name="__codelineno-9-1" href="#__codelineno-9-1"></a><span class="c1"># Rebuild all propositions (deletes every proposition node and extracts them again)</span>
-</span><span id="__span-9-2"><a id="__codelineno-9-2" name="__codelineno-9-2" href="#__codelineno-9-2"></a>htm<span class="w"> </span>db<span class="w"> </span>rebuild_propositions
-</span><span id="__span-9-3"><a id="__codelineno-9-3" name="__codelineno-9-3" href="#__codelineno-9-3"></a>
-</span><span id="__span-9-4"><a id="__codelineno-9-4" name="__codelineno-9-4" href="#__codelineno-9-4"></a><span class="c1"># Extract propositions from nodes that have none yet</span>
-</span><span id="__span-9-5"><a id="__codelineno-9-5" name="__codelineno-9-5" href="#__codelineno-9-5"></a>htm<span class="w"> </span>enrich<span class="w"> </span>process_propositions
-</span><span id="__span-9-6"><a id="__codelineno-9-6" name="__codelineno-9-6" href="#__codelineno-9-6"></a>
-</span><span id="__span-9-7"><a id="__codelineno-9-7" name="__codelineno-9-7" href="#__codelineno-9-7"></a><span class="c1"># Break text into propositions without storing them (--remember stores each one)</span>
-</span><span id="__span-9-8"><a id="__codelineno-9-8" name="__codelineno-9-8" href="#__codelineno-9-8"></a>htm<span class="w"> </span>propositions<span class="w"> </span><span class="s2">"Ruby 3.3 introduced YJIT improvements and the Prism parser."</span>
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-13-1"><a id="__codelineno-13-1" name="__codelineno-13-1" href="#__codelineno-13-1"></a><span class="c1"># Rebuild all propositions (deletes every proposition node and extracts them again)</span>
+</span><span id="__span-13-2"><a id="__codelineno-13-2" name="__codelineno-13-2" href="#__codelineno-13-2"></a>htm<span class="w"> </span>db<span class="w"> </span>rebuild_propositions
+</span><span id="__span-13-3"><a id="__codelineno-13-3" name="__codelineno-13-3" href="#__codelineno-13-3"></a>
+</span><span id="__span-13-4"><a id="__codelineno-13-4" name="__codelineno-13-4" href="#__codelineno-13-4"></a><span class="c1"># Extract propositions from nodes that have none yet</span>
+</span><span id="__span-13-5"><a id="__codelineno-13-5" name="__codelineno-13-5" href="#__codelineno-13-5"></a>htm<span class="w"> </span>enrich<span class="w"> </span>process_propositions
+</span><span id="__span-13-6"><a id="__codelineno-13-6" name="__codelineno-13-6" href="#__codelineno-13-6"></a>
+</span><span id="__span-13-7"><a id="__codelineno-13-7" name="__codelineno-13-7" href="#__codelineno-13-7"></a><span class="c1"># Break text into propositions without storing them (--remember stores each one)</span>
+</span><span id="__span-13-8"><a id="__codelineno-13-8" name="__codelineno-13-8" href="#__codelineno-13-8"></a>htm<span class="w"> </span>propositions<span class="w"> </span><span class="s2">"Ruby 3.3 introduced YJIT improvements and the Prism parser."</span>
 </span></code></pre></div>
 <h2 id="related-documentation">Related Documentation<a class="headerlink" href="#related-documentation" title="Permanent link">&para;</a></h2>
 <ul>
