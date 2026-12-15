@@ -10,6 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Upgrading
 - **Run `htm db migrate`.** Migration `00017` creates the `recall_logs` table. The table stays empty unless `recall_log.enabled` is set.
 - **Migration `00018` adds `nodes.restated_count`** and backfills it from `robot_nodes.remember_count` (#135).
+- **Migration `00019` creates `profile_entries`** and the `profile_entries_node_purged` trigger (#142).
 - **Custom relevance weights must now include `relevance.restated_weight`** in the sum of 1.0 (#135). The defaults move `access_weight` from 0.1 to 0.05 and give `restated_weight` 0.05.
 
 ### Added
@@ -40,6 +41,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - Retention by count and by age: `recall_log.max_rows` (10000) and `recall_log.max_age_days` (90), each turned off with `0`, applied once every `recall_log.prune_every` (100) logged recalls.
   - With the setting off, `recall` makes no write and no extra query. A log write that fails is logged as a warning and never fails the recall.
 - `HTM::InputValidator.boolean!`.
+- **Entity profiles** (#142): a short, capped list of durable statements kept about one entity (most often the user) and placed ahead of recalled memories in a context, so a robot has it on every turn. See `docs/guides/profiles.md`.
+  - `htm.profile(entity, removed:)`, `profile_add(entity, kind:, content:, sources:)`, `profile_edit`, `profile_remove` (a soft delete), `profile_restore` and `profile_context(entity, max_tokens:)`. An entity is named by its name, an alias, its id or its record. One profile per entity, shared by every robot; each entry records its sources (node ids) and the robot that wrote it.
+  - Kinds: `identity`, `instruction`, `relationship`, `attribute`, listed in that order. Every write goes through `HTM::Profile::Writer` and is checked by `HTM::Profile::Rules`; a write that breaks a rule raises `HTM::ProfileError` (an `HTM::ValidationError`) with a message saying what the limit is and a `reason`: unknown kind, empty or too long content, full profile (nothing is evicted to make room), duplicate, unknown source, or an instruction that cites no active memory.
+  - `WorkingMemory#assemble_context(profile:)` puts the profile first. It is not part of working memory and is never evicted, but it counts against `max_tokens`; a profile too long for the budget is cut by whole entries, a warning is logged and no memories are added. Without `profile:` the context is unchanged.
+  - An entry whose sources are all forgotten is left out of contexts until one is restored. A merge rewrites no entry: the target lists its own entries first, and those past `profile.max_entries` are left out until some are removed; `unmerge_entity` gives the entries back. `forget_entity` soft-deletes the profile, `delete_entity` is refused while the entity has one, and a purged memory leaves every entry that cited it (an entry left with no source goes too).
+  - New settings: `profile.max_entries` (40) and `profile.max_entry_length` (200 characters).
+  - Migration `00019` creates `profile_entries` and the `profile_entries_node_purged` trigger. Run `htm db migrate`.
+- **A sixth robot team, `profile_keeper`** (#142), in the default `robots.teams`. It reads each new stated or extracted memory that mentions an entity with a profile and makes one change, or none, with `add_profile_entry`, `edit_profile_entry` or `remove_profile_entry`. Its tools act only on the case's entity, and the memory becomes a source of what they write, so it cannot record an instruction without the memory that gives it. It never starts a profile. The command line and MCP tools for profiles belong to htm-cli and are not there yet.
 
 ### Changed
 - **Access is counted for what a search returns** (#135). Every public search (`search`, `search_fulltext`, `search_hybrid`, `search_with_relevance`, `search_by_tags`) records one access for each row it returns, also when the result comes from the query cache; before, a cached result counted nothing and some searches counted their wider candidate set. Recording an access, and `update_last_accessed`, no longer touch `updated_at`, which the robot teams read as "the content changed".

@@ -177,6 +177,41 @@ class HTM
   #
   class EntityError < Error; end
 
+  # Raised when a write to an entity's profile breaks one of its rules
+  #
+  # Common causes:
+  # - The profile is full (profile.max_entries)
+  # - The content is longer than profile.max_entry_length
+  # - A kind that is not identity, attribute, relationship or instruction
+  # - An instruction that cites no source node
+  # - A source that is not an active node
+  #
+  # The message says what is wrong and what the limit is, so a robot that
+  # maintains a profile can correct itself; #reason is the same as a Symbol.
+  #
+  # @example
+  #   begin
+  #     htm.profile_add("Maria Okafor", kind: :instruction, content: "Use metric units")
+  #   rescue HTM::ProfileError => e
+  #     e.reason   # => :instruction_without_source
+  #     e.message  # => "an instruction is recorded only when it was explicitly given: cite ..."
+  #   end
+  #
+  # @see HTM::Profile::Rules
+  #
+  class ProfileError < ValidationError
+    # @return [Symbol, nil] :unknown_kind, :blank_content, :content_too_long, :profile_full,
+    #   :duplicate, :invalid_source, :unknown_source or :instruction_without_source
+    attr_reader :reason
+
+    # @param message [String]
+    # @param reason [Symbol, nil]
+    def initialize(message = 'Profile write rejected', reason: nil)
+      super(message)
+      @reason = reason
+    end
+  end
+
   # Raised when database operations fail
   #
   # Common causes:

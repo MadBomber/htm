@@ -369,6 +369,7 @@ class HTM
       validate_entity_resolution
       validate_write_gate
       validate_dedup
+      validate_profile_limits
     end
 
     private

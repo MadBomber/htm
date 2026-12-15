@@ -25,6 +25,7 @@ require_relative "htm/node_merge"
 require_relative "htm/write_gate"
 require_relative "htm/entity_lookup"
 require_relative "htm/entity_scope"
+require_relative "htm/profile"
 require_relative "htm/timeframe_extractor"
 require_relative "htm/timeframe"
 require_relative "htm/job_adapter"
@@ -47,6 +48,7 @@ require_relative "htm/node_enrichment"
 require_relative "htm/file_memory"
 require_relative "htm/knowledge_memory"
 require_relative "htm/entity_memory"
+require_relative "htm/profile_memory"
 require_relative "htm/hygiene"
 require_relative "htm/hygiene_memory"
 require_relative "htm/class_methods"
@@ -91,6 +93,7 @@ class HTM
   include FileMemory
   include KnowledgeMemory
   include EntityMemory
+  include ProfileMemory
   include HygieneMemory
 
   attr_reader :robot_id, :robot_name, :working_memory, :long_term_memory
