@@ -181,6 +181,7 @@ For MCP integration, database setup, and configuration options, see the [full do
 | **Temporal Queries** | "last week", "yesterday", date ranges, filtered by when events happened (or were recorded), plus `as_of` validity |
 | **Memory Timelines** | `remember(supersedes:)` retires outdated facts; `timeline` and `recall(include_history:)` show how a memory changed |
 | **Epistemic Status** | Each memory is asserted, extracted, inferred or a hypothesis, with evidence and confidence; `confirm` and `first_mention` |
+| **Explainable Recall** | `recall(explain: true)` shows each result's rank and score in every search that found it; an optional recall log records which query returned which memories |
 | **Named Entities** | Optional LLM extraction of the people, organizations, places, products and events a memory names, resolved to one record each; recall, timelines and reports by entity |
 | **Write Gate** | Optional deterministic check that keeps terminal output, stack traces and secrets out of memory (`write_gate.mode`), with an audit for what is already stored |
 | **Auto-Tagging** | LLM extracts hierarchical tags automatically |

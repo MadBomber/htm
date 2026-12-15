@@ -75,6 +75,7 @@ component :domain, in: %w[
   lib/htm/hygiene.rb
   lib/htm/node_merge.rb
   lib/htm/entity_agreement.rb
+  lib/htm/recall_log.rb
 ]
 
 component :services, in: %w[

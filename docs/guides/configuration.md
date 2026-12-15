@@ -385,6 +385,27 @@ relevance:
 
 The five weights must sum to 1.0; config files and environment variables that break this fail when the configuration loads. These weights score `recall(..., with_relevance: true)`.
 
+### Recall Log Configuration
+
+Access: `HTM.config.recall_log.enabled`, `HTM.config.recall_log.max_rows`, etc.
+
+```yaml
+recall_log:
+  enabled: false          # Log every recall: query, filters, robot, returned node ids and scores (no content)
+  max_rows: 10000         # Newest rows kept (0: no row limit)
+  max_age_days: 90        # Days a row is kept (0: no age limit)
+  prune_every: 100        # Logged recalls between two prunings (0: never prune automatically)
+```
+
+Off by default; while off, `recall` makes no write and no extra query. See [The Recall Log](recalling-memories.md#the-recall-log).
+
+**Environment variables:**
+```bash
+HTM_RECALL_LOG__ENABLED=true
+HTM_RECALL_LOG__MAX_ROWS=50000
+HTM_RECALL_LOG__MAX_AGE_DAYS=30
+```
+
 ### Provider Credentials
 
 Access: `HTM.config.providers.openai.api_key`, etc.
@@ -601,6 +622,15 @@ service:
 | `HTM_RELEVANCE__ACCESS_WEIGHT` | Access frequency weight | `0.05` |
 | `HTM_RELEVANCE__RESTATED_WEIGHT` | Restatement weight | `0.05` |
 | `HTM_RELEVANCE__RECENCY_HALF_LIFE_HOURS` | Decay half-life | `168.0` |
+
+### Recall Log
+
+| Variable | Description | Default |
+|----------|-------------|---------|
+| `HTM_RECALL_LOG__ENABLED` | Log every recall | `false` |
+| `HTM_RECALL_LOG__MAX_ROWS` | Newest rows kept (`0`: no limit) | `10000` |
+| `HTM_RECALL_LOG__MAX_AGE_DAYS` | Days a row is kept (`0`: no limit) | `90` |
+| `HTM_RECALL_LOG__PRUNE_EVERY` | Logged recalls between two prunings | `100` |
 
 ### Robot Teams
 

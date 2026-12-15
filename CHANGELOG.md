@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Upgrading
+- **Run `htm db migrate`.** Migration `00017` creates the `recall_logs` table. The table stays empty unless `recall_log.enabled` is set.
+- **Migration `00018` adds `nodes.restated_count`** and backfills it from `robot_nodes.remember_count` (#135).
+- **Custom relevance weights must now include `relevance.restated_weight`** in the sum of 1.0 (#135). The defaults move `access_weight` from 0.1 to 0.05 and give `restated_weight` 0.05.
+
 ### Added
 - **Proposition extraction is given context** (#134). See `docs/guides/propositions.md`.
   - The proposition prompt has four new placeholders: `%{preceding_context}` (the previous chunk of the same file, for resolving references only), `%{observed_on}` (the node's `occurred_at`), `%{speaker}` (the node's `metadata.speaker`) and `%{existing}` (the nearest stored propositions, for avoiding duplicates only). `HTM::PropositionContext` builds them.
@@ -25,6 +30,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Write-time near-duplicate merge** (#135, `dedup.enabled`, off by default): when a node's embedding is stored, `HTM::NearDuplicate` merges it with its nearest neighbor at or below `dedup.max_distance` (cosine, 0.05, not yet measured) without an LLM call. The richer text survives; the other is soft-deleted and linked `merged_into` it with `process: 'dedup'`. Chunks, propositions of chunks, sibling propositions, pairs known different ways or with a `valid_until`, pairs whose entities disagree and pairs whose texts differ in numbers, negation or weekday and month names are left alone. With entity extraction on, the merge waits until both nodes' entities are known. `HTM::NodeMerge` holds the fold it shares with the consolidator's `merge_nodes`.
 - New settings: `relevance.restated_weight` (0.05), `robots.archivist.max_restated_count` (1), `dedup.enabled` (false), `dedup.max_distance` (0.05, must be between 0 and 1).
 - **Hygiene audit** (#143): `htm.hygiene_audit` lists the stored nodes the gate objects to, read-only and in batches; `htm.hygiene_clean(candidates, confirm: :confirmed)` soft-deletes the noise (a dry run without the confirmation; `restore` undoes it) and never removes a node that holds a secret.
+- **`recall(explain: true)` shows which search found each result** (#137). Each result gains an `explain` hash: its rank and raw score in each search that found it (`searches`), what each search added to the RRF score (`rrf_term`), the fused `rrf_score`, and `adjustments` for stages that score the results again after the search. See `docs/guides/recalling-memories.md`.
+  - Works with every strategy. `:vector` and `:fulltext` give the same hash with their one search and no RRF score; `with_relevance: true` records its relevance score as an adjustment.
+  - `explain: true` returns full node hashes, as `raw: true` does. Without it, results are exactly as before and no extra work is done.
+  - The hybrid entries are built from `HybridSearch::RrfSql::SOURCES`, so a new search source is explained without a change to the explain code.
+  - `LongTermMemory#search`, `#search_fulltext`, `#search_hybrid` and `#search_with_relevance` take `explain:`; `HTM::NodeView.recall_options` passes it and `recall_entry` carries the hash through.
+- **An optional recall log** (#137), off by default (`recall_log.enabled`, `HTM_RECALL_LOG__ENABLED`). Each `recall` writes one `recall_logs` row: the query, the options that were set, the robot, the strategy, and the returned node ids with their scores. No memory content is copied.
+  - `HTM::RecallLog.recent` lists the latest recalls and `HTM::RecallLog.for_node(node_id)` the recalls that returned a node, with its rank and score in each; `HTM::NodeView.recall_log_entries` gives them with ISO8601 times.
+  - Retention by count and by age: `recall_log.max_rows` (10000) and `recall_log.max_age_days` (90), each turned off with `0`, applied once every `recall_log.prune_every` (100) logged recalls.
+  - With the setting off, `recall` makes no write and no extra query. A log write that fails is logged as a warning and never fails the recall.
+- `HTM::InputValidator.boolean!`.
 
 ### Changed
 - **Access is counted for what a search returns** (#135). Every public search (`search`, `search_fulltext`, `search_hybrid`, `search_with_relevance`, `search_by_tags`) records one access for each row it returns, also when the result comes from the query cache; before, a cached result counted nothing and some searches counted their wider candidate set. Recording an access, and `update_last_accessed`, no longer touch `updated_at`, which the robot teams read as "the content changed".
