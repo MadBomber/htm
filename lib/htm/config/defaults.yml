@@ -440,7 +440,7 @@ defaults:
   robots:
     provider: ~
     model: ~
-    teams: tag_curator,consolidator,contradiction_detector,archivist,entity_curator
+    teams: tag_curator,consolidator,contradiction_detector,archivist,entity_curator,profile_keeper
     batch_size: 5        # cases per team per cycle
     idle_seconds: 60     # pause after a cycle that found nothing to do
 

@@ -180,6 +180,53 @@ class HTM
           end
         end
       end
+
+      # The profile keeper's tool: adds an entry to the profile of the case's
+      # entity. The entity and the source are the case's, never the model's.
+      class AddProfileEntry < Base
+        description 'Add one entry to the profile, taken from the memory shown. The memory is recorded as its source.'
+        parameter :kind, type: 'string',
+                         description: 'identity, attribute, relationship or instruction (only when the subject explicitly gave it)'
+        parameter :content, type: 'string',
+                            description: 'One plain sentence about the subject, with names and not pronouns'
+
+        def execute(kind:, content:)
+          decide(:add_profile_entry) do
+            kase = team.case!
+            Actions.add_profile_entry(entity_id: kase[:entity_id], node_id: kase[:node_id], kind:, content:,
+                                      robot_id: team.htm.robot_id)
+          end
+        end
+      end
+
+      # The profile keeper's tool: rewrites an entry the memory corrects or sharpens
+      class EditProfileEntry < Base
+        description 'Rewrite one entry of the profile that the memory shown corrects or sharpens. ' \
+                    'The memory is added to the entry\'s sources.'
+        parameter :entry_id, type: 'integer', description: 'Id of the entry to rewrite, as the profile lists it'
+        parameter :content, type: 'string', description: 'The new sentence, with names and not pronouns'
+
+        def execute(entry_id:, content:)
+          decide(:edit_profile_entry) do
+            kase = team.case!
+            Actions.edit_profile_entry(entity_id: kase[:entity_id], entry_id:, node_id: kase[:node_id], content:)
+          end
+        end
+      end
+
+      # The profile keeper's tool: removes an entry the memory shows is no longer true
+      class RemoveProfileEntry < Base
+        description 'Remove one entry of the profile that the memory shown proves is no longer true. ' \
+                    'The removal can be undone.'
+        parameter :entry_id, type: 'integer', description: 'Id of the entry to remove, as the profile lists it'
+        parameter :reason, type: 'string', description: 'What in the memory shows the entry is no longer true'
+
+        def execute(entry_id:, reason:)
+          decide(:remove_profile_entry) do
+            Actions.remove_profile_entry(entity_id: team.case![:entity_id], entry_id:).merge(reason:)
+          end
+        end
+      end
     end
   end
 end
