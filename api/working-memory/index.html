@@ -890,6 +890,8 @@
       
         
       
+        
+      
     
     
     
@@ -1144,6 +1146,34 @@
     
   
     Named Entities
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/profiles/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Entity Profiles
   
 
     
@@ -3217,12 +3247,12 @@
   <a href="#assemble_context" class="md-nav__link">
     <span class="md-ellipsis">
       
-        assemble_context(strategy:, max_tokens:)
+        assemble_context(strategy:, max_tokens:, profile:)
       
     </span>
   </a>
   
-    <nav class="md-nav" aria-label="assemble_context(strategy:, max_tokens:)">
+    <nav class="md-nav" aria-label="assemble_context(strategy:, max_tokens:, profile:)">
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
@@ -8221,12 +8251,12 @@
   <a href="#assemble_context" class="md-nav__link">
     <span class="md-ellipsis">
       
-        assemble_context(strategy:, max_tokens:)
+        assemble_context(strategy:, max_tokens:, profile:)
       
     </span>
   </a>
   
-    <nav class="md-nav" aria-label="assemble_context(strategy:, max_tokens:)">
+    <nav class="md-nav" aria-label="assemble_context(strategy:, max_tokens:, profile:)">
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
@@ -8997,9 +9027,9 @@ long-term memory) or <code>:sync</code> (added by another robot in the group).</
 <li>Only removes nodes from working memory; the caller marks them evicted in the database (<code>HTM#remember</code> and <code>HTM#recall</code> do this for you)</li>
 </ul>
 <hr />
-<h3 id="assemble_context"><code>assemble_context(strategy:, max_tokens:)</code><a class="headerlink" href="#assemble_context" title="Permanent link">&para;</a></h3>
+<h3 id="assemble_context"><code>assemble_context(strategy:, max_tokens:, profile:)</code><a class="headerlink" href="#assemble_context" title="Permanent link">&para;</a></h3>
 <p>Assemble context string for LLM consumption.</p>
-<div class="language-ruby highlight"><pre><span></span><code><span id="__span-14-1"><a id="__codelineno-14-1" name="__codelineno-14-1" href="#__codelineno-14-1"></a><span class="n">assemble_context</span><span class="p">(</span><span class="ss">strategy</span><span class="p">:,</span><span class="w"> </span><span class="ss">max_tokens</span><span class="p">:</span><span class="w"> </span><span class="kp">nil</span><span class="p">)</span>
+<div class="language-ruby highlight"><pre><span></span><code><span id="__span-14-1"><a id="__codelineno-14-1" name="__codelineno-14-1" href="#__codelineno-14-1"></a><span class="n">assemble_context</span><span class="p">(</span><span class="ss">strategy</span><span class="p">:,</span><span class="w"> </span><span class="ss">max_tokens</span><span class="p">:</span><span class="w"> </span><span class="kp">nil</span><span class="p">,</span><span class="w"> </span><span class="ss">profile</span><span class="p">:</span><span class="w"> </span><span class="kp">nil</span><span class="p">)</span>
 </span></code></pre></div>
 <h4 id="parameters_5">Parameters<a class="headerlink" href="#parameters_5" title="Permanent link">&para;</a></h4>
 <table>
@@ -9024,6 +9054,12 @@ long-term memory) or <code>:sync</code> (added by another robot in the group).</
 <td>this memory's <code>max_tokens</code></td>
 <td>Token budget for the assembled context</td>
 </tr>
+<tr>
+<td><code>profile</code></td>
+<td>String, Integer, <code>HTM::Models::Entity</code>, <code>HTM::Profile</code></td>
+<td><code>nil</code></td>
+<td>An entity (name, alias, id or record) whose <a href="../../guides/profiles/">profile</a> goes first. It is not part of working memory and is never evicted, but it counts against <code>max_tokens</code>. A profile too long for the budget is cut by whole entries, a warning is logged and no memories are added</td>
+</tr>
 </tbody>
 </table>
 <h4 id="assembly-strategies">Assembly Strategies<a class="headerlink" href="#assembly-strategies" title="Permanent link">&para;</a></h4>
@@ -9047,6 +9083,7 @@ long-term memory) or <code>:sync</code> (added by another robot in the group).</
 <h4 id="raises">Raises<a class="headerlink" href="#raises" title="Permanent link">&para;</a></h4>
 <ul>
 <li><code>ArgumentError</code> - unknown strategy</li>
+<li><code>HTM::NotFoundError</code>, <code>HTM::EntityError</code> - a <code>profile:</code> that names no entity, or several</li>
 </ul>
 <h4 id="examples_5">Examples<a class="headerlink" href="#examples_5" title="Permanent link">&para;</a></h4>
 <div class="language-ruby highlight"><pre><span></span><code><span id="__span-18-1"><a id="__codelineno-18-1" name="__codelineno-18-1" href="#__codelineno-18-1"></a><span class="c1"># Balanced context (recommended)</span>

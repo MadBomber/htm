@@ -890,6 +890,8 @@
       
         
       
+        
+      
     
     
     
@@ -1144,6 +1146,34 @@
     
   
     Named Entities
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/profiles/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Entity Profiles
   
 
     
@@ -6339,6 +6369,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#profile-entries" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Profile Entries
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#content-deduplication" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -7666,6 +7707,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#profile-entries" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Profile Entries
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#content-deduplication" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -8151,6 +8203,11 @@
 <td>Named entities: one row per real-world person, organization, place, product or event</td>
 <td>Canonical name and type; <code>merged_into_id</code> for reversible merges; see <a href="#named-entities">Named Entities</a></td>
 </tr>
+<tr>
+<td>profile_entries</td>
+<td>Entity profiles: short, capped lists of durable statements about one entity</td>
+<td>Kind, one-line content, source node ids (<code>bigint[]</code>), writing robot; soft delete; see <a href="#profile-entries">Profile Entries</a></td>
+</tr>
 </tbody>
 </table>
 <h3 id="join-tables">Join Tables<a class="headerlink" href="#join-tables" title="Permanent link">&para;</a></h3>
@@ -8477,6 +8534,72 @@
 </span><span id="__span-1-4"><a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a><span class="no">HTM</span><span class="o">::</span><span class="no">Models</span><span class="o">::</span><span class="no">Node</span><span class="o">.</span><span class="n">mentioning</span><span class="p">(</span><span class="n">alice</span><span class="p">)</span><span class="o">.</span><span class="n">count</span>
 </span><span id="__span-1-5"><a id="__codelineno-1-5" name="__codelineno-1-5" href="#__codelineno-1-5"></a><span class="no">HTM</span><span class="o">::</span><span class="no">Models</span><span class="o">::</span><span class="no">Entity</span><span class="o">.</span><span class="n">most_mentioned</span><span class="p">(</span><span class="ss">type</span><span class="p">:</span><span class="w"> </span><span class="ss">:person</span><span class="p">,</span><span class="w"> </span><span class="ss">limit</span><span class="p">:</span><span class="w"> </span><span class="mi">10</span><span class="p">)</span><span class="w">   </span><span class="c1"># each with mention_count, first_seen_at, last_seen_at</span>
 </span></code></pre></div>
+<h3 id="profile-entries">Profile Entries<a class="headerlink" href="#profile-entries" title="Permanent link">&para;</a></h3>
+<p><strong><code>profile_entries</code></strong> (migration <code>00019</code>; see the <a href="../../guides/profiles/">Entity Profiles guide</a>) holds one statement about one entity per row.</p>
+<table>
+<thead>
+<tr>
+<th>Column</th>
+<th>Type</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>id</code></td>
+<td>bigint</td>
+<td>Primary key</td>
+</tr>
+<tr>
+<td><code>entity_id</code></td>
+<td>bigint</td>
+<td>FK → entities.id (ON DELETE CASCADE). The entity the entry was written for</td>
+</tr>
+<tr>
+<td><code>kind</code></td>
+<td>text</td>
+<td><code>identity</code>, <code>instruction</code>, <code>relationship</code> or <code>attribute</code> (not null; checked in code)</td>
+</tr>
+<tr>
+<td><code>content</code></td>
+<td>text</td>
+<td>The statement, on one line (not null; its length limit is a setting, checked in code)</td>
+</tr>
+<tr>
+<td><code>source_node_ids</code></td>
+<td>bigint[]</td>
+<td>Ids of the nodes it came from (not null, default <code>{}</code>); no foreign key</td>
+</tr>
+<tr>
+<td><code>robot_id</code></td>
+<td>bigint</td>
+<td>FK → robots.id (ON DELETE SET NULL). The robot that wrote it</td>
+</tr>
+<tr>
+<td><code>created_at</code>, <code>updated_at</code></td>
+<td>timestamptz</td>
+<td>Not null, default now</td>
+</tr>
+<tr>
+<td><code>deleted_at</code></td>
+<td>timestamptz</td>
+<td>Soft delete timestamp (<code>profile_remove</code>, <code>forget_entity</code>)</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li><code>idx_profile_entries_entity</code> on <code>(entity_id, created_at, id)</code>: a profile in the order it was written.</li>
+<li><code>idx_profile_entries_sources</code>: GIN on <code>source_node_ids</code>, for "entries citing node N".</li>
+<li>The <code>profile_entries_node_purged</code> trigger (AFTER DELETE ON nodes) takes a permanently deleted node out of every entry's <code>source_node_ids</code> and deletes an entry left with no source.</li>
+</ul>
+<p><strong>Invariants:</strong></p>
+<ul>
+<li><strong>A merge never rewrites an entry.</strong> A profile is read over the entity's family, its own entries first, so clearing <code>merged_into_id</code> gives every entity its entries back.</li>
+<li><strong>A soft-deleted node stays cited.</strong> An entry whose sources are all inactive is read as unsupported and left out of contexts; restoring a source brings it back.</li>
+<li><strong>Limits are settings, not constraints.</strong> <code>profile.max_entries</code> and <code>profile.max_entry_length</code> are checked by <code>HTM::Profile::Rules</code> on every write; entries past <code>max_entries</code> (after a merge or a lowered setting) are read as over the limit.</li>
+<li><strong>The profile keeper stamps the node</strong>, under <code>nodes.metadata.robot_review.profile_keeper.&lt;entity id&gt;</code>.</li>
+</ul>
+<p><strong>Ruby model:</strong> <code>HTM::Models::ProfileEntry</code>; the domain is <code>HTM::Profile</code>.</p>
 <h3 id="content-deduplication">Content Deduplication<a class="headerlink" href="#content-deduplication" title="Permanent link">&para;</a></h3>
 <p>Content deduplication is enforced via SHA-256 hashing in the <code>nodes</code> table:</p>
 <ol>

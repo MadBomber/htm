@@ -897,6 +897,8 @@
       
         
       
+        
+      
     
     
     
@@ -1151,6 +1153,34 @@
     
   
     Named Entities
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../profiles/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Entity Profiles
   
 
     
@@ -7134,7 +7164,7 @@
 
 
 <h1 id="robot-teams">Robot Teams<a class="headerlink" href="#robot-teams" title="Permanent link">&para;</a></h1>
-<p>HTM ships five background teams of <a href="https://github.com/MadBomber/robot_lab">robot_lab</a> robots that keep long-term memory in shape while your robots use it. Each team watches for one kind of problem, and its robots fix what they find directly. Nothing waits for review.</p>
+<p>HTM ships six background teams of <a href="https://github.com/MadBomber/robot_lab">robot_lab</a> robots that keep long-term memory in shape while your robots use it. Each team watches for one kind of problem, and its robots fix what they find directly. Nothing waits for review.</p>
 <table>
 <thead>
 <tr>
@@ -7169,15 +7199,20 @@
 <td><a href="../entities/">Entity</a> records that name the same person, organization, place, product or event</td>
 <td><code>merge_entities</code>: the duplicate's name, aliases and mentions count for the survivor from then on. <code>alias_entity</code>: records another spelling. <code>keep_entities_separate</code>: marks two similar names as different things</td>
 </tr>
+<tr>
+<td><code>profile_keeper</code></td>
+<td>New memories that mention an entity with a <a href="../profiles/">profile</a></td>
+<td><code>add_profile_entry</code>, <code>edit_profile_entry</code>, <code>remove_profile_entry</code>: one change to the profile, with the memory as the source of what it writes. Removals are soft deletes (<code>htm.profile_restore(id)</code>)</td>
+</tr>
 </tbody>
 </table>
 <p>Every team can also <code>pass</code>, which leaves memory unchanged.</p>
 <h2 id="how-a-team-works">How a team works<a class="headerlink" href="#how-a-team-works" title="Permanent link">&para;</a></h2>
 <ol>
-<li><strong>Find candidates with SQL.</strong> Nothing here calls an LLM. The tag curator uses pg_trgm name similarity. The consolidator and contradiction detector use pgvector nearest neighbors. The archivist uses last access time, access count and tags. The entity curator uses pg_trgm similarity of entity names and aliases, and also pairs a name with one that contains it ("Acme" and "Acme Inc").</li>
+<li><strong>Find candidates with SQL.</strong> Nothing here calls an LLM. The tag curator uses pg_trgm name similarity. The consolidator and contradiction detector use pgvector nearest neighbors. The archivist uses last access time, access count and tags. The entity curator uses pg_trgm similarity of entity names and aliases, and also pairs a name with one that contains it ("Acme" and "Acme Inc"). The profile keeper takes memories recorded after a profile's oldest entry that mention its entity and are stated or extracted, never inferred; an entity with no profile gives it no cases.</li>
 <li><strong>Clear the obvious cases.</strong> A memory with no close neighbor, or a cold group too small to digest, is marked reviewed without asking a model. The entity curator merges a pair whose names are obviously the same (the same spelling, a person with and without a title, an organization with and without its legal form) without asking one either, and never merges entities of different types; see <a href="../entities/#robot-teams">Named Entities</a>.</li>
 <li><strong>Ask a fresh robot.</strong> Every remaining case goes to a new robot that has the team's tools and a <code>pass</code> tool. It decides by calling one of them: the first call that succeeds ends the robot's turn, while a refused call (an unknown id, an entity outside the case, a merge that would join two legal forms) is reported back so the robot can choose again. A robot that fails, for example by calling tools too many times, is logged and its case is left unreviewed for the next cycle; the rest of the batch goes on. No case sees another case's conversation.</li>
-<li><strong>Mark the case reviewed.</strong> The stamp is stored in the node's <code>metadata.robot_review.&lt;team&gt;</code> without touching <code>updated_at</code>. A memory comes back to a team only after it changes. Tag pairs have nowhere to store a stamp, so reviewed pairs are remembered for the life of the process. An entity pair is stamped in the <code>metadata</code> of its lower-id entity and is never examined again, so a merge you undo is not made again.</li>
+<li><strong>Mark the case reviewed.</strong> The stamp is stored in the node's <code>metadata.robot_review.&lt;team&gt;</code> without touching <code>updated_at</code>. A memory comes back to a team only after it changes. Tag pairs have nowhere to store a stamp, so reviewed pairs are remembered for the life of the process. The profile keeper stamps <code>metadata.robot_review.profile_keeper.&lt;entity id&gt;</code>, one stamp per entity a memory mentions. An entity pair is stamped in the <code>metadata</code> of its lower-id entity and is never examined again, so a merge you undo is not made again.</li>
 </ol>
 <p>Every removal is a soft delete, so <code>htm.restore(id)</code> undoes any robot decision and <code>purge_deleted</code> clears them out for good. An entity merge removes nothing: it sets <code>merged_into_id</code>, and <code>htm.unmerge_entity(name)</code> undoes it. Each removal writes a row to <code>node_links</code> recording what replaced the memory, which robot did it, and why. These links make up the memory's <a href="../timeline/">timeline</a>:</p>
 <table>
@@ -7244,7 +7279,7 @@
 <div class="language-yaml highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="nt">robots</span><span class="p">:</span>
 </span><span id="__span-2-2"><a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a><span class="w">  </span><span class="nt">provider</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">~</span><span class="w">            </span><span class="c1"># defaults to tag.provider</span>
 </span><span id="__span-2-3"><a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a><span class="w">  </span><span class="nt">model</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">~</span><span class="w">               </span><span class="c1"># defaults to tag.model</span>
-</span><span id="__span-2-4"><a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a><span class="w">  </span><span class="nt">teams</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">tag_curator,consolidator,contradiction_detector,archivist,entity_curator</span>
+</span><span id="__span-2-4"><a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a><span class="w">  </span><span class="nt">teams</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">tag_curator,consolidator,contradiction_detector,archivist,entity_curator,profile_keeper</span>
 </span><span id="__span-2-5"><a id="__codelineno-2-5" name="__codelineno-2-5" href="#__codelineno-2-5"></a><span class="w">  </span><span class="nt">batch_size</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">5</span><span class="w">          </span><span class="c1"># cases per team per cycle</span>
 </span><span id="__span-2-6"><a id="__codelineno-2-6" name="__codelineno-2-6" href="#__codelineno-2-6"></a><span class="w">  </span><span class="nt">idle_seconds</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">60</span>
 </span><span id="__span-2-7"><a id="__codelineno-2-7" name="__codelineno-2-7" href="#__codelineno-2-7"></a>
@@ -7273,6 +7308,7 @@
 <li><strong>Archivist:</strong> digests (no digest of a digest), propositions (they belong to their source memory), and file chunks (they are re-synced from their file).</li>
 <li><strong>Entity curator:</strong> mentions. A merge never rewrites which entity a memory was linked to, and merged or soft-deleted entities are not candidates.</li>
 <li><strong>Consolidator and contradiction detector:</strong> a proposition is never compared with the memory it was extracted from, or with another proposition from the same source.</li>
+<li><strong>Profile keeper:</strong> profiles it was not asked about, and entities without a profile: it maintains profiles and never starts one. Its tools act only on the case's entity and only on entries shown to it, and cannot write an entry without the case's memory as a source, so it never records an instruction nobody gave. See <a href="../profiles/#the-profile-keeper">Entity Profiles</a>.</li>
 </ul>
 
 

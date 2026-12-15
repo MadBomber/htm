@@ -18,7 +18,7 @@
         <link rel="prev" href="../epistemic-status/">
       
       
-        <link rel="next" href="../write-gate/">
+        <link rel="next" href="../profiles/">
       
       
         
@@ -897,6 +897,8 @@
       
         
       
+        
+      
     
     
     
@@ -1523,6 +1525,34 @@
   
 </nav>
       
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../profiles/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Entity Profiles
+  
+
+    
+  </span>
+  
+  
+
+      </a>
     </li>
   
 
@@ -7792,6 +7822,7 @@
 <li>Entities of different types are never merged: <code>merge_entities</code> raises <code>HTM::EntityError</code> ("entities of different types are different things").</li>
 <li><code>unmerge_entity</code> takes the merged entity's own name or id. It raises <code>HTM::EntityError</code> when another entity has taken that name and type in the meantime.</li>
 <li><code>alias_entity</code> raises <code>HTM::EntityError</code> when the alias is another entity's name. Merge the two instead.</li>
+<li>A merge rewrites no <a href="../profiles/">profile</a> entry either: the target's profile lists its own entries first, then those of the entities merged into it, and <code>unmerge_entity</code> gives them back. Entries past <code>profile.max_entries</code> are marked <code>:over_limit</code> and left out of contexts.</li>
 </ul>
 <h2 id="propositions">Propositions<a class="headerlink" href="#propositions" title="Permanent link">&para;</a></h2>
 <p>A <a href="../propositions/">proposition</a> gets no extraction call. It inherits from the memory it was derived from: each of the source's entities is linked to the proposition when the proposition's text names it, by canonical name, alias or the text the source used (whole words, any case). The inherited mention has the source's entity, the highest confidence the source gave it, and offsets in the proposition.</p>
@@ -7987,7 +8018,7 @@
 <p>In a summary, <code>aliases</code> is every other name the entity answers to: its own aliases plus the names and aliases of entities merged into it. <code>mention_count</code> counts distinct active memories, so a memory that names the entity twice counts once. <code>first_seen_at</code> and <code>last_seen_at</code> are the earliest and latest <code>occurred_at</code> of those memories.</p>
 <p>The return values are plain Hashes with <code>Time</code> objects. <code>HTM::NodeView.entity_view</code>, <code>entities_view</code>, <code>related_entities_view</code> and <code>entity_report_view</code> (<code>require "htm/node_view"</code>) turn them into JSON-ready Hashes with ISO8601 times.</p>
 <p><code>add_entity</code> reaches the memory's propositions that name the entity. <code>remove_entity</code> takes the inherited mention away from those propositions again, unless another source of the proposition still mentions the entity.</p>
-<p><code>delete_entity</code> is for an entity made by mistake, or left behind once nothing mentions it. Afterwards no lookup finds its name, so it no longer makes a shared name ambiguous, and statistics do not count it. It raises <code>HTM::EntityError</code> while active memories mention the entity (use <code>forget_entity</code> or <code>remove_entity</code> first) or while other entities are merged into it (unmerge them first).</p>
+<p><code>delete_entity</code> is for an entity made by mistake, or left behind once nothing mentions it. Afterwards no lookup finds its name, so it no longer makes a shared name ambiguous, and statistics do not count it. It raises <code>HTM::EntityError</code> while active memories mention the entity (use <code>forget_entity</code> or <code>remove_entity</code> first) or while other entities are merged into it (unmerge them first), or while it has a <a href="../profiles/">profile</a> (<code>profile_remove</code> its entries first; the error lists them).</p>
 <div class="language-ruby highlight"><pre><span></span><code><span id="__span-12-1"><a id="__codelineno-12-1" name="__codelineno-12-1" href="#__codelineno-12-1"></a><span class="n">htm</span><span class="o">.</span><span class="n">entities</span><span class="p">(</span><span class="ss">unmentioned</span><span class="p">:</span><span class="w"> </span><span class="kp">true</span><span class="p">)</span>
 </span><span id="__span-12-2"><a id="__codelineno-12-2" name="__codelineno-12-2" href="#__codelineno-12-2"></a><span class="c1"># =&gt; [{ id: 163, name: "Orphan", type: "product", description: nil, aliases: [],</span>
 </span><span id="__span-12-3"><a id="__codelineno-12-3" name="__codelineno-12-3" href="#__codelineno-12-3"></a><span class="c1">#       mention_count: 0, first_seen_at: nil, last_seen_at: nil }]</span>
@@ -8036,11 +8067,11 @@
 </span><span id="__span-17-7"><a id="__codelineno-17-7" name="__codelineno-17-7" href="#__codelineno-17-7"></a><span class="c1">#      created_at: 2026-12-05 17:11:34 -0600, epistemic_status: "asserted", confidence: nil }</span>
 </span></code></pre></div>
 <p><code>nodes</code> lists the active memories, oldest event first, each with the spellings it uses (<code>mentioned_as</code>). <code>counts[:deleted_nodes]</code> is the number of soft-deleted memories that still mention the entity. They are still stored until they are purged.</p>
-<p><code>forget_entity</code> soft-deletes every active memory that mentions the entity, in one transaction:</p>
+<p><code>forget_entity</code> soft-deletes every active memory that mentions the entity, and every entry of its <a href="../profiles/">profile</a>, in one transaction:</p>
 <div class="language-ruby highlight"><pre><span></span><code><span id="__span-18-1"><a id="__codelineno-18-1" name="__codelineno-18-1" href="#__codelineno-18-1"></a><span class="n">ids</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">htm</span><span class="o">.</span><span class="n">forget_entity</span><span class="p">(</span><span class="s2">"Alice Chen"</span><span class="p">,</span><span class="w"> </span><span class="ss">confirm</span><span class="p">:</span><span class="w"> </span><span class="ss">:confirmed</span><span class="p">)</span>
 </span><span id="__span-18-2"><a id="__codelineno-18-2" name="__codelineno-18-2" href="#__codelineno-18-2"></a><span class="n">ids</span><span class="o">.</span><span class="n">each</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">htm</span><span class="o">.</span><span class="n">restore</span><span class="p">(</span><span class="n">it</span><span class="p">)</span><span class="w"> </span><span class="p">}</span><span class="w">   </span><span class="c1"># undo</span>
 </span></code></pre></div>
-<p>It needs <code>confirm: :confirmed</code> and raises <code>ArgumentError</code> without it. The entity's own row, with its name and aliases, stays, so <code>restore</code> brings the memories back with their mentions; <code>delete_entity</code> removes the row once nothing mentions it. A forgotten entity's name is no longer sent to the extractor as a known name. To remove the data for good, purge the soft-deleted memories as described in <a href="../long-term-memory/">Long-term Memory</a>.</p>
+<p>It needs <code>confirm: :confirmed</code> and raises <code>ArgumentError</code> without it. The entity's own row, with its name and aliases, stays, so <code>restore</code> brings the memories back with their mentions (but not the profile: <code>profile_restore</code> brings an entry back); <code>delete_entity</code> removes the row once nothing mentions it. A forgotten entity's name is no longer sent to the extractor as a known name. To remove the data for good, purge the soft-deleted memories as described in <a href="../long-term-memory/">Long-term Memory</a>.</p>
 <h2 id="robot-teams">Robot teams<a class="headerlink" href="#robot-teams" title="Permanent link">&para;</a></h2>
 <p>Three of the <a href="../robot-teams/">robot teams</a> use entities.</p>
 <p><strong><code>entity_curator</code></strong> keeps one record per real-world thing. It looks for pairs of entities of one type, each standing for itself, where any two of their names or aliases are either:</p>
@@ -8300,6 +8331,7 @@
 <li><a href="../timeline/">Memory Timelines</a> and <a href="../epistemic-status/">Epistemic Status</a></li>
 <li><a href="../propositions/">Propositions</a></li>
 <li><a href="../robot-teams/">Robot Teams</a></li>
+<li><a href="../profiles/">Entity Profiles</a></li>
 <li><a href="../../development/schema/#named-entities">Database Schema</a></li>
 <li><a href="../../examples/entities/">Entities example</a>: <code>examples/13_entities_demo.rb</code></li>
 <li>ADR-020: Named Entity Recognition</li>
@@ -8410,13 +8442,13 @@
         
         
           
-          <a href="../write-gate/" class="md-footer__link md-footer__link--next" aria-label="Next: Write Gate and Hygiene">
+          <a href="../profiles/" class="md-footer__link md-footer__link--next" aria-label="Next: Entity Profiles">
             <div class="md-footer__title">
               <span class="md-footer__direction">
                 Next
               </span>
               <div class="md-ellipsis">
-                Write Gate and Hygiene
+                Entity Profiles
               </div>
             </div>
             <div class="md-footer__button md-icon">
