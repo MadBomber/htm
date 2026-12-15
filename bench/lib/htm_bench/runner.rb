@@ -64,6 +64,20 @@ class HTM
         # @return [Integer] nodes in the database, deleted ones included
         def node_count = connection[:nodes].count
 
+        # What ingest stored, counted once every job has finished
+        #
+        # @return [Hash{String => Integer}] "nodes", "propositions" (nodes
+        #   extracted from another), "without_embedding", "tags", "node_tags",
+        #   "entities", "node_entities"
+        def stored
+          db = connection
+          { "nodes" => node_count,
+            "propositions" => db[:node_links].where(kind: "derived_from").distinct.select(:from_node_id).count,
+            "without_embedding" => db[:nodes].where(embedding: nil).count,
+            "tags" => db[:tags].count, "node_tags" => db[:node_tags].count,
+            "entities" => db[:entities].count, "node_entities" => db[:node_entities].count }
+        end
+
         # @raise [HTM::Error] when the database already holds memories
         def require_empty!
           count = node_count
@@ -81,9 +95,11 @@ class HTM
       class << self
         # @param settings [Settings]
         # @param corpus [Corpus] gives the deterministic enrichment its lists
+        # @param preceding [PrecedingTurns, nil] given to the configured
+        #   proposition extractor
         # @return [Hash] the models the run uses (see .models)
         # @raise [ArgumentError] for a disabled source hybrid search does not have
-        def apply(settings, corpus)
+        def apply(settings, corpus, preceding: nil)
           check_sources!(settings.disabled_sources)
           HTM.configure do |config|
             config.job.backend = :inline
@@ -92,6 +108,9 @@ class HTM
             config.entity.enabled = settings.entities
             lexical_embedding(config) if settings.embedding == "lexical"
             deterministic_enrichment(config, corpus) if settings.enrichment == "deterministic"
+            if preceding && settings.enrichment == "configured"
+              config.proposition_extractor = preceding.wrap(PrecedingTurns.unwrap(config.proposition_extractor))
+            end
           end
           models(settings)
         end
@@ -145,9 +164,60 @@ class HTM
         # @return [Hash{String => String}] "provider/model" of each LLM enrichment
         def configured_enrichment(config)
           { "tags" => "#{config.tag_provider}/#{config.tag_model}",
-            "propositions" => "#{config.proposition_provider}/#{config.proposition_model}",
+            "propositions" => "#{config.proposition_provider}/#{config.proposition_model} #{PrecedingTurns::NAME}",
             "entities" => "#{config.entity_provider}/#{config.entity_model}" }
         end
+      end
+    end
+
+    # The turns said before the one being stored, in its session: what a
+    # caller that has the conversation gives the proposition extractor as
+    # its preceding context (HTM finds a preceding context only for a file
+    # chunk; see HTM::PropositionContext). Ingest is in order and inline, so
+    # the turn being stored is the one #at was last given.
+    class PrecedingTurns
+      NAME = "(with the session's preceding turns)"
+
+      # The extractor a wrapped one wraps
+      #
+      # @param extractor [#call]
+      # @return [#call] the inner extractor, or +extractor+ when it is not wrapped
+      def self.unwrap(extractor) = extractor.respond_to?(:inner) ? extractor.inner : extractor
+
+      # @param limit [Integer] most characters of preceding context, the
+      #   end kept (proposition.context_limit)
+      def initialize(limit: HTM.config.proposition_context_limit)
+        @limit = limit
+        @session = nil
+        @earlier = []
+        @text = ""
+      end
+
+      # @return [String] the preceding context of the turn last given to #at
+      attr_reader :text
+
+      # @param turn [Turn] the turn about to be stored
+      # @return [String] the turns before it in its session, one per line
+      def at(turn)
+        @earlier = [] unless turn.session_id == @session
+        @session = turn.session_id
+        @text = @limit.positive? ? HTM::PropositionContext.tail(@earlier.join("\n"), @limit) : ""
+        @earlier << turn.content
+        @text
+      end
+
+      # @param extractor [#call] takes (text, context)
+      # @return [Proc] the extractor, given the preceding turns when the
+      #   context HTM found has none
+      def wrap(extractor)
+        preceding = self
+        wrapped = lambda do |text, context = {}|
+          given = context.to_h
+          blank = given[:preceding_context].to_s.strip.empty? && given["preceding_context"].to_s.strip.empty?
+          extractor.call(text, blank ? given.merge(preceding_context: preceding.text) : given)
+        end
+        wrapped.define_singleton_method(:inner) { extractor }
+        wrapped
       end
     end
 
@@ -184,11 +254,20 @@ class HTM
       #
       # @param runs [Array<Hash>] what #call returned for each corpus
       # @return [Hash] rows: (every run's), models: (the first run's; every
-      #   run has the same settings), ingest: ("nodes" and "seconds" summed)
+      #   run has the same settings), ingest: and questions: (each count and
+      #   time summed)
       def self.pool(runs)
         { rows: runs.flat_map { it.fetch(:rows) }, models: runs.first.fetch(:models),
-          ingest: { "nodes" => runs.sum { it.dig(:ingest, "nodes") },
-                    "seconds" => runs.sum { it.dig(:ingest, "seconds") }.round(3) } }
+          ingest: sums(runs.map { it.fetch(:ingest) }), questions: sums(runs.map { it.fetch(:questions, {}) }) }
+      end
+
+      # @param stages [Array<Hash{String => Numeric}>]
+      # @return [Hash{String => Numeric}] each key's values summed
+      def self.sums(stages)
+        stages.flat_map(&:keys).uniq.to_h do |key|
+          total = stages.sum { it.fetch(key, 0) }
+          [key, total.is_a?(Float) ? total.round(3) : total]
+        end
       end
 
       # @param corpus [Corpus]
@@ -206,29 +285,50 @@ class HTM
       end
 
       # @return [Hash] rows: (one per question, see #ask), models:, ingest:
-      #   ({ "nodes", "seconds" })
+      #   ("turns", "seconds" and what was stored, see Database.stored) and
+      #   questions: ("seconds" in all, "answering_seconds" of them in tier 2)
       # @raise [HTM::Error] when the database is not one a run may empty
       def call
         Database.require_benchable!
         Database.clear!
-        models = Configurator.apply(@settings, @corpus)
+        @preceding = PrecedingTurns.new
+        models = Configurator.apply(@settings, @corpus, preceding: @preceding)
         @log.call(event: "start", database: Database.name, corpus: @corpus.name, settings: @settings.to_h, models:)
         htm = HTM.new(robot_name: "htm-bench")
         ingest = ingest(htm)
         index = TurnIndex.build(ingest[:node_turns], TurnIndex.derived_links)
-        { rows: @corpus.questions.map { answered(ask(htm, it, index), it) }, models:,
-          ingest: { "nodes" => Database.node_count, "seconds" => ingest[:seconds] } }
+        { **questions(htm, index), models:,
+          ingest: { "turns" => ingest[:node_turns].size, "seconds" => ingest[:seconds], **Database.stored } }
       ensure
         Database.clear! if Database.benchable?(Database.name)
       end
 
-      # Remembers every turn, in order, at its own time
+      # Asks every question
+      #
+      # @param htm [HTM]
+      # @param index [Hash{Integer => String}] node id => turn id
+      # @return [Hash] rows:, questions: ("seconds", "answering_seconds")
+      def questions(htm, index)
+        @answering_seconds = 0.0
+        started = @clock.call
+        rows = @corpus.questions.map { answered(ask(htm, it, index), it) }
+        seconds = (@clock.call - started).round(3)
+        @log.call(event: "asked", questions: rows.size, seconds:)
+        { rows:, questions: { "seconds" => seconds, "answering_seconds" => @answering_seconds.round(3) } }
+      end
+
+      # Remembers every turn, in order, at its own time. With the inline job
+      # backend each turn's jobs (embedding, tags, entities, propositions and
+      # theirs) have finished when remember returns.
       #
       # @param htm [HTM]
       # @return [Hash] node_turns: (node id => turn id), seconds:
       def ingest(htm)
         started = @clock.call
-        node_turns = @corpus.turns.to_h { [remember(htm, it), it.id] }
+        node_turns = @corpus.turns.to_h do |turn|
+          @preceding&.at(turn)
+          [remember(htm, turn), turn.id]
+        end
         seconds = (@clock.call - started).round(3)
         Database.analyze!
         @log.call(event: "ingested", turns: node_turns.size, seconds:)
@@ -285,7 +385,11 @@ class HTM
       # @return [Hash] the row, with answer:, verdict: and correct: in a tier-2
       #   run; logged without its context
       def answered(row, question)
-        row = row.merge(@answering.call(question, row[:context])) if @answering
+        if @answering
+          started = @clock.call
+          row = row.merge(@answering.call(question, row[:context]))
+          @answering_seconds = (@answering_seconds || 0.0) + (@clock.call - started)
+        end
         @log.call(event: "question", **row.except(:context))
         row
       end

@@ -81,10 +81,11 @@ class HTM
           context.each_with_index.map { |memory, index| "#{index + 1}. [#{memory['date']}] #{memory['content']}" }.join("\n")
         end
 
-        # @param verdict [String] the judge's reply
+        # @param verdict [String] the judge's reply; markup before the word
+        #   ("**CORRECT**") is ignored
         # @return [Boolean, nil] true for CORRECT, false for INCORRECT, nil for anything else
         def correct?(verdict)
-          case verdict.to_s.strip.upcase
+          case verdict.to_s.upcase.sub(/\A[^A-Z]+/, "")
           when /\AINCORRECT\b/ then false
           when /\ACORRECT\b/ then true
           end

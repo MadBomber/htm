@@ -14,6 +14,6 @@ require_relative "../lib/htm_bench"
 begin
   exit HTM::Bench::CommandLine.fetch
 rescue HTM::Error, SystemCallError, SocketError, Net::OpenTimeout, Net::ReadTimeout => e
-  warn "bench: #{e.message}"
+  $stderr.write("bench: #{e.message}\n")
   exit 2
 end

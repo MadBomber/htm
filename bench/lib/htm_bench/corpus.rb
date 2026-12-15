@@ -36,12 +36,18 @@ class HTM
       # @return [Hash] the one corpus's stamp, or the sums of several, with
       #   "subsets" (every subset their questions are in) and "sha256" (their
       #   common fingerprint, or one over all of them)
-      def self.stamp(corpora)
-        return corpora.first.stamp if corpora.one?
+      def self.stamp(corpora) = pool_stamps(corpora.map(&:stamp))
 
-        stamps = corpora.map(&:stamp)
-        prints = corpora.map(&:fingerprint).uniq
-        { "name" => "#{corpora.first.version} (#{corpora.size} corpora)", "version" => corpora.first.version,
+      # What a result says about corpora whose results are pooled
+      #
+      # @param stamps [Array<Hash>] at least one (see #stamp), a pooled one among them
+      # @return [Hash] see .stamp
+      def self.pool_stamps(stamps)
+        return stamps.first if stamps.one?
+
+        prints = stamps.map { it["sha256"] }.uniq
+        version = stamps.first["version"]
+        { "name" => "#{version} (#{stamps.sum { it['subsets'].size }} corpora)", "version" => version,
           "description" => stamps.map { it["description"] }.uniq.join("; "),
           "sha256" => prints.one? ? prints.first : Digest::SHA256.hexdigest(prints.join),
           **%w[sessions turns questions left_out].to_h { |key| [key, stamps.sum { it[key] }] },

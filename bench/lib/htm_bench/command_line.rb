@@ -5,6 +5,7 @@ require_relative "adapters"
 require_relative "answering"
 require_relative "dataset"
 require_relative "locomo"
+require_relative "pool"
 require_relative "report"
 require_relative "result"
 require_relative "runner"
@@ -91,6 +92,32 @@ class HTM
           raise ArgumentError, "report takes at most two runs" if results.size > 2
 
           out.write(results.one? ? Report.run(results.first) : Report.compare(*results))
+          0
+        end
+
+        # Pools runs over different conversations into one result (see
+        # Pool), written like a run's and reported
+        #
+        # @param argv [Array<String>] "--label TEXT", "--results-dir PATH", then the runs
+        # @param out [IO]
+        # @param now [Time]
+        # @return [Integer] the exit status
+        # @raise [ArgumentError] for fewer than two runs, or runs that cannot be pooled
+        def pool(argv, out: $stdout, now: Time.now)
+          values = {}
+          names = OptionParser.new do |opts|
+            opts.banner = "Usage: bench/bin/pool [--label TEXT] [--results-dir PATH] RUN RUN ...   (asgard bench pool ...)"
+            opts.on("--label TEXT", "Added to the pooled run's id") { values[:label] = it }
+            opts.on("--results-dir PATH", "Where the results are (default bench/results)") { values[:results_dir] = it }
+          end.parse(argv)
+          raise ArgumentError, "pool takes at least two runs" if names.size < 2
+
+          store = Store.new(values[:results_dir] || Store::DEFAULT_DIRECTORY)
+          results = names.map { store.load(it) }
+          logs = results.map { File.read(store.log_path(it.fetch("run_id"))) }
+          result = Pool.result(results, logs, run_id: Result.run_id(now, values[:label]))
+          File.write(store.log_path(result["run_id"]), logs.join) if store.start(result["run_id"])
+          out.write(Report.run(result), "\nResult: #{store.write(result)}\n")
           0
         end
 

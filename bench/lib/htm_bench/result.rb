@@ -48,7 +48,7 @@ class HTM
           lexical = settings.embedding == "lexical"
           { "run_id" => run_id, **stamp, "corpus" => Corpus.stamp(corpora), "settings" => settings.to_h, "models" => run.fetch(:models),
             "tiers" => settings.tier2? ? [1, 2] : [1], "deterministic" => settings.deterministic?,
-            "caveat" => (LexicalEmbedding::CAVEAT if lexical), "ingest" => run.fetch(:ingest),
+            "caveat" => (LexicalEmbedding::CAVEAT if lexical), "ingest" => run.fetch(:ingest), "questions" => run.fetch(:questions, {}),
             "metrics" => Metrics.splits(run.fetch(:rows), cutoffs: settings.cutoffs) }
         end
 
@@ -108,7 +108,7 @@ class HTM
         Dir.glob(File.join(@directory, "*", "result.json")).map { File.basename(File.dirname(it)) }.sort
       end
 
-      # @param name [String] a run id, the start of one, a path to a result
+      # @param name [String] a run id, the start of one, its label, a path to a result
       #   file, or "latest" / "previous"
       # @return [Hash] the result
       # @raise [ArgumentError] when no run, or more than one, matches
@@ -124,7 +124,7 @@ class HTM
 
         ids = run_ids
         matches = { "latest" => ids.last(1), "previous" => ids.last(2).first(ids.size - 1).first(1) }
-                  .fetch(name) { ids.select { it.start_with?(name) } }
+                  .fetch(name) { ids.select { it.start_with?(name) || it.end_with?("-#{name}") } }
         raise ArgumentError, "#{matches.empty? ? 'no' : 'more than one'} run matches #{name.inspect} in #{@directory}" unless matches.one?
 
         File.join(@directory, matches.first, "result.json")

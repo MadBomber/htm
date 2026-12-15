@@ -15,7 +15,7 @@ Tier 1 runs on every change. By default it uses no model at all, so it is free, 
 - **Tags and entities:** found by the corpus's own lists, not by a model. For LoCoMo the entities are the two speakers and there is no taxonomy, so the tag source finds nothing.
 - **Propositions** (off by default): one per sentence.
 
-`--embedding configured` and `--enrichment configured` use the models HTM is configured with instead. The numbers then depend on those models, and the run is no longer deterministic.
+`--embedding configured` and `--enrichment configured` use the models HTM is configured with instead (set them with HTM's environment variables, e.g. `HTM_TAG__MODEL`, `HTM_PROPOSITION__MODEL`, `HTM_ENTITY__MODEL`). The numbers then depend on those models, and the run is no longer deterministic. With configured enrichment the proposition extractor is given the turns said before the one being stored, in its session, as its preceding context (up to `proposition.context_limit` characters), as a caller that has the conversation would give them; HTM itself finds a preceding context only for a file chunk.
 
 Tier 2 is turned on by giving both `--answer-model PROVIDER/MODEL` and `--judge-model PROVIDER/MODEL`. The prompts are `bench/prompts/answer.txt` and `bench/prompts/judge.txt`. The judge prompt's SHA-256 is pinned in `bench/prompts/judge.sha256`, and a tier-2 run refuses to start when the prompt no longer matches it, so a changed judge cannot pass for an unchanged one. Tier 2 has not been run yet: the choice of models and the budget are still open.
 
@@ -29,6 +29,7 @@ asgard bench run --conversations conv-30 --label quick   # one conversation
 asgard bench report                   # the latest run again
 asgard bench report RUN_A RUN_B       # two runs side by side
 asgard bench check                    # the baseline against bench/thresholds.json
+asgard bench pool --label all RUN RUN # runs of different conversations as one result
 ```
 
 The tasks always use the `bench` environment and the `<service>_bench` database (`htm_bench`, or `htmt139_bench` with `HTM_SERVICE__NAME=htmt139`). A run empties every table of its database, so it refuses any database whose name does not end in `_bench` or `_test`.
@@ -88,7 +89,11 @@ Each metric is reported for all questions, for each kind of question, and for ea
 Each run writes `bench/results/<run id>/`:
 
 - `result.json`: the run id, HTM version and git commit (with whether the tree had uncommitted changes), the corpus stamp (name, SHA-256 of the dataset file, conversations, sizes), every setting, the models, the metrics.
-- `run.log`: one JSON line per event, one per question with its ranked turn ids.
+- `run.log`: one JSON line per event, one per question with its ranked turn ids (and, in tier 2, the answer and verdict).
+
+The report says what ingest stored (nodes, propositions, nodes without an embedding, tags, entities and their links) and how long ingest and the questions took. The job backend is inline, so every enrichment job has finished before the first question is asked.
+
+A run is identified by its id, the start of it, or its label. With real models a conversation takes hours, so run them one at a time (`--conversations conv-26`) and pool the results afterwards: `asgard bench pool --label all RUN RUN ...` pools the questions of runs with the same settings, data and models over different conversations, from their logs, into a result of its own. A failure then costs one conversation, not the whole run.
 
 `bench/results/` is ignored by git. A run is identified by its id: `YYYYMMDD-HHMMSS-label`.
 

@@ -15,6 +15,6 @@ require_relative "../lib/htm_bench"
 begin
   exit HTM::Bench::CommandLine.run(ARGV)
 rescue OptionParser::ParseError, ArgumentError, HTM::Error => e
-  warn "bench: #{e.message}"
+  $stderr.write("bench: #{e.message}\n")
   exit 2
 end

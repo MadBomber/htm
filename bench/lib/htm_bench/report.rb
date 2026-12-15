@@ -6,6 +6,11 @@ class HTM
     # latency and tokens are always separate columns; nothing here combines
     # them into one score.
     module Report
+      # What ingest stored, beside the nodes, as the header names it
+      INGEST_COUNTS = { "turns" => "turns", "propositions" => "propositions", "without_embedding" => "without an embedding",
+                        "tags" => "tags", "node_tags" => "tag links", "entities" => "entities",
+                        "node_entities" => "entity links" }.freeze
+
       class << self
         # @param result [Hash] a result (see Result.build)
         # @return [String] the run's report
@@ -90,11 +95,33 @@ class HTM
             HTM #{result['htm_version']}, commit #{git['commit'].to_s[0, 12]}#{' (uncommitted changes)' if git['dirty']}
             Corpus #{corpus['name']} v#{corpus['version']} (sha256 #{corpus['sha256'].to_s[0, 12]}): #{corpus['sessions']} sessions, #{corpus['turns']} turns, #{corpus['questions']} questions#{" (#{corpus['left_out']} left out for want of evidence)" if corpus['left_out'].to_i.positive?}
             Data: #{corpus['description']}
-            Ingest: #{result.dig('ingest', 'nodes')} nodes in #{result.dig('ingest', 'seconds')} s
+            #{stages(result)}
             Models: #{result.fetch('models').compact.map { |role, model| "#{role} #{model}" }.join('; ')}
             Tiers: #{result['tiers'].join(', ')}#{'; deterministic' if result['deterministic']}
             Settings: #{result.fetch('settings').map { |name, value| "#{name}=#{value.inspect}" }.join(' ')}#{"\nCaveat: #{result['caveat']}" if result['caveat']}
           HEADER
+        end
+
+        # @param ingest [Hash] the result's "ingest"
+        # @return [String] what ingest stored and how long it took
+        def ingest(ingest)
+          stored = ingest.slice(*INGEST_COUNTS.keys).map { |key, count| "#{count} #{INGEST_COUNTS.fetch(key)}" }
+          "Ingest: #{ingest['nodes']} nodes in #{ingest['seconds']} s#{" (#{stored.join(', ')})" if stored.any?}"
+        end
+
+        # @param result [Hash]
+        # @return [String] what ingest stored, and how long ingest and the questions took
+        def stages(result)
+          [ingest(result.fetch('ingest')), *questions(result['questions'])].join("\n")
+        end
+
+        # @param questions [Hash, nil] the result's "questions"
+        # @return [String, nil] how long the questions took; nil for a result without it
+        def questions(questions)
+          return if questions.to_h.empty?
+
+          judged = questions['answering_seconds'].to_f
+          "Questions: #{questions['seconds']} s#{", answering and judging #{judged.round(3)} s of it" if judged.positive?}"
         end
 
         # "all", then each subset when there is more than one

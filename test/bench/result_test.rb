@@ -31,6 +31,7 @@ class BenchResultTest < Minitest::Test
     assert_equal '20260102-000000-a', store.load('latest')['run_id']
     assert_equal '20260101-000000', store.load('previous')['run_id']
     assert_equal '20260102-000000-a', store.load('20260102')['run_id']
+    assert_equal '20260102-000000-a', store.load('a')['run_id']
     assert_raises(ArgumentError) { store.load('2026') }
   end
 

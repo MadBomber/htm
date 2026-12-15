@@ -63,6 +63,49 @@ class BenchRunnerTest < Minitest::Test
     assert B::Answering.correct?('correct.')
     refute B::Answering.correct?('INCORRECT')
     assert_nil B::Answering.correct?('maybe')
+    assert B::Answering.correct?('**CORRECT**')
+    refute B::Answering.correct?("\n**INCORRECT**")
+  end
+
+  def test_the_proposition_extractor_is_given_the_earlier_turns_of_the_session
+    seen = []
+    preceding = B::PrecedingTurns.new(limit: 1000)
+    extractor = preceding.wrap(->(text, context = {}) { seen << [text, context] })
+    turns = [turn('a1', 's1', 'Gina: Hi Jon.'), turn('a2', 's1', 'Jon: Lost my job yesterday.'), turn('b1', 's2', 'Gina: Any news?')]
+
+    turns.each do |turn|
+      preceding.at(turn)
+      extractor.call(turn.content, { speaker: 'x' })
+    end
+
+    assert_equal(['', 'Gina: Hi Jon.', ''], seen.map { it.last[:preceding_context] })
+    assert_equal 'x', seen.last.last[:speaker]
+  end
+
+  def test_preceding_turns_keep_the_end_and_never_replace_a_context_htm_found
+    preceding = B::PrecedingTurns.new(limit: 12)
+    preceding.at(turn('a1', 's1', 'Gina: one two three four'))
+    preceding.at(turn('a2', 's1', 'Jon: five'))
+    given = preceding.wrap(->(_text, context = {}) { context }).call('t', { preceding_context: 'the previous chunk' })
+
+    assert_equal '...three four', preceding.text
+    assert_equal 'the previous chunk', given[:preceding_context]
+  end
+
+  def test_a_wrapped_extractor_is_not_wrapped_twice
+    inner = ->(_text, _context = {}) {}
+    wrapped = B::PrecedingTurns.new.wrap(inner)
+
+    assert_same inner, B::PrecedingTurns.unwrap(wrapped)
+    assert_same inner, B::PrecedingTurns.unwrap(inner)
+  end
+
+  def test_pooled_runs_sum_their_counts_and_times
+    runs = [{ rows: [1], models: { 'a' => 1 }, ingest: { 'nodes' => 2, 'seconds' => 1.25 }, questions: { 'seconds' => 1.0 } },
+            { rows: [2], models: { 'a' => 1 }, ingest: { 'nodes' => 3, 'seconds' => 2.5, 'tags' => 4 } }]
+
+    assert_equal({ rows: [1, 2], models: { 'a' => 1 }, ingest: { 'nodes' => 5, 'seconds' => 3.75, 'tags' => 4 },
+                   questions: { 'seconds' => 1.0 } }, B::Runner.pool(runs))
   end
 
   def test_the_judge_prompt_matches_its_recorded_checksum
@@ -72,5 +115,12 @@ class BenchRunnerTest < Minitest::Test
   def test_a_model_is_named_provider_slash_model
     assert_equal [:lms, 'google/gemma-3-4b'], B::Chat.parse('lms/google/gemma-3-4b')
     assert_raises(ArgumentError) { B::Chat.parse('gemma') }
+  end
+
+  private
+
+  def turn(id, session, text)
+    speaker, said = text.split(': ', 2)
+    B::Turn.new(id:, session_id: session, speaker:, time: Time.utc(2023, 1, 20), text: said)
   end
 end
