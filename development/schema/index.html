@@ -6317,6 +6317,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#recall-log" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Recall Log
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#named-entities" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -7633,6 +7644,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#recall-log" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Recall Log
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#named-entities" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -8188,6 +8210,11 @@
 <td>Migration tracking for <code>HTM::Database</code></td>
 <td>One <code>version</code> row per applied <code>db/migrate/</code> file</td>
 </tr>
+<tr>
+<td><code>recall_logs</code></td>
+<td>The optional <a href="#recall-log">recall log</a>: one row per recall</td>
+<td>Query, filters, robot and the returned node ids with their scores; written only while <code>recall_log.enabled</code> is set</td>
+</tr>
 </tbody>
 </table>
 <p>For the complete as-built schema (every table, column, index, foreign key and trigger, plus a data element index of every column), see the <a href="../../database/INDEX/">Database Tables Overview</a>.</p>
@@ -8245,6 +8272,76 @@
 </tbody>
 </table>
 <p>The node foreign keys cascade, so a purged node takes its links with it; <code>robot_id</code> is set to NULL when its robot is deleted. CHECK constraints limit <code>kind</code> and <code>transition</code> to the values above and forbid self-links. The unique <code>(from_node_id, to_node_id, kind)</code> index keeps one row per relationship. <code>process</code> records what wrote a link (<code>caller</code>, <code>proposition_job</code>, <code>consolidator</code>, <code>archivist</code>, <code>contradiction_detector</code>). The first three kinds are the history links that <code>HTM::Timeline</code> walks with a depth-bounded recursive CTE. Migration <code>00013</code> backfilled them from the <code>metadata</code> keys they replace (<code>supersedes</code>, <code>superseded_by</code>, <code>superseded_reason</code>, <code>merged_into</code>, <code>archived_into</code>, <code>digest_of</code>, <code>source_node_id</code>).</p>
+<h3 id="recall-log">Recall Log<a class="headerlink" href="#recall-log" title="Permanent link">&para;</a></h3>
+<p><code>recall_logs</code> (migration <code>00017</code>) records which recall returned which nodes. It is written only while <code>recall_log.enabled</code> is set, which it is not by default; see <a href="../../guides/recalling-memories/#the-recall-log">The Recall Log</a>.</p>
+<table>
+<thead>
+<tr>
+<th>Column</th>
+<th>Type</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>id</code></td>
+<td>bigint</td>
+<td>Primary key</td>
+</tr>
+<tr>
+<td><code>robot_id</code></td>
+<td>bigint</td>
+<td>FK → robots.id (ON DELETE SET NULL). The robot that recalled</td>
+</tr>
+<tr>
+<td><code>query</code></td>
+<td>text</td>
+<td>The topic given to <code>recall</code>, as given (not null)</td>
+</tr>
+<tr>
+<td><code>strategy</code></td>
+<td>text</td>
+<td><code>vector</code>, <code>fulltext</code> or <code>hybrid</code> (not null)</td>
+</tr>
+<tr>
+<td><code>filters</code></td>
+<td>jsonb</td>
+<td>The recall options that were set: timeframe, limit, metadata, entity filters, ... (not null, default <code>{}</code>)</td>
+</tr>
+<tr>
+<td><code>results</code></td>
+<td>jsonb</td>
+<td>The nodes returned, in order: <code>[{"id": 42, "score": 0.03}]</code>, with <code>relevance</code> when scored (not null, default <code>[]</code>)</td>
+</tr>
+<tr>
+<td><code>node_ids</code></td>
+<td>bigint[]</td>
+<td>The ids of <code>results</code>, in order (not null, default <code>{}</code>)</td>
+</tr>
+<tr>
+<td><code>result_count</code></td>
+<td>integer</td>
+<td>How many nodes the recall returned</td>
+</tr>
+<tr>
+<td><code>created_at</code></td>
+<td>timestamptz</td>
+<td>When the recall ran (not null, default now)</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li><code>idx_recall_logs_node_ids</code>: GIN on <code>node_ids</code>, for "which recalls returned node N" (<code>node_ids @&gt; ARRAY[N]</code>).</li>
+<li><code>idx_recall_logs_created_at</code> serves pruning by age; pruning by count walks the primary key.</li>
+<li><code>idx_recall_logs_robot</code> on <code>robot_id</code>.</li>
+</ul>
+<p><strong>Invariants:</strong></p>
+<ul>
+<li><strong>No memory content.</strong> A row holds node ids and scores, never <code>nodes.content</code>. The query text is stored.</li>
+<li><strong><code>node_ids</code> is not a foreign key.</strong> A row keeps the id of a node that was later purged; readers that need the node look it up.</li>
+<li><strong>Retention is by count and by age</strong>: <code>recall_log.max_rows</code> and <code>recall_log.max_age_days</code>, each turned off with <code>0</code>, applied once every <code>recall_log.prune_every</code> logged recalls (<code>HTM::RecallLog.prune!</code>).</li>
+</ul>
+<p><strong>Ruby model:</strong> <code>HTM::Models::RecallLog</code>; the API is <code>HTM::RecallLog</code> (<code>record</code>, <code>recent</code>, <code>for_node</code>, <code>prune!</code>).</p>
 <h3 id="named-entities">Named Entities<a class="headerlink" href="#named-entities" title="Permanent link">&para;</a></h3>
 <p>Three tables record who and what each node is about (migration <code>00015</code>; see the <a href="../../guides/entities/">Named Entities guide</a>).</p>
 <p><strong><code>entities</code></strong> has one row per real-world thing.</p>
@@ -8786,8 +8883,10 @@
 <li><code>00013_create_node_links.rb</code> - Creates node_links</li>
 <li><code>00014_add_epistemic_status.rb</code> - Adds <code>epistemic_status</code> and <code>confidence</code>, and the <code>process</code>/<code>prior_status</code> link columns</li>
 <li><code>00015_create_entities.rb</code> - Creates entities, entity_aliases and node_entities</li>
+<li><code>00016_link_most_specific_tags.rb</code> - Keeps only each node's most specific tag links and deletes the tag-based edges</li>
+<li><code>00017_create_recall_logs.rb</code> - Creates recall_logs</li>
 </ol>
-<p>Each file defines a subclass of <code>HTM::Migration</code> (<code>lib/htm/migration.rb</code>) with <code>up</code> and <code>down</code> methods that use Sequel's schema DSL (<code>create_table</code>, <code>alter_table</code>, <code>add_index</code>) and <code>run</code> for raw SQL. A new migration takes the next number (<code>00016_...rb</code>).</p>
+<p>Each file defines a subclass of <code>HTM::Migration</code> (<code>lib/htm/migration.rb</code>) with <code>up</code> and <code>down</code> methods that use Sequel's schema DSL (<code>create_table</code>, <code>alter_table</code>, <code>add_index</code>) and <code>run</code> for raw SQL. A new migration takes the next number (<code>00018_...rb</code>).</p>
 <p>To check which migrations have run:
 <div class="language-bash highlight"><pre><span></span><code><span id="__span-23-1"><a id="__codelineno-23-1" name="__codelineno-23-1" href="#__codelineno-23-1"></a>htm<span class="w"> </span>db<span class="w"> </span>status
 </span></code></pre></div></p>
