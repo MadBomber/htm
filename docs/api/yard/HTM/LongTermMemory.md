@@ -4,7 +4,7 @@
 | --- | --- |
 | **Inherits** | Object |
 | **Includes** | [HTM::LongTermMemory::FulltextSearch](LongTermMemory/FulltextSearch.md), [HTM::LongTermMemory::HybridSearch](LongTermMemory/HybridSearch.md), [HTM::LongTermMemory::NodeOperations](LongTermMemory/NodeOperations.md), [HTM::LongTermMemory::RelevanceScorer](LongTermMemory/RelevanceScorer.md), [HTM::LongTermMemory::RobotOperations](LongTermMemory/RobotOperations.md), [HTM::LongTermMemory::TagOperations](LongTermMemory/TagOperations.md), [HTM::LongTermMemory::VectorSearch](LongTermMemory/VectorSearch.md) |
-| **Defined in** | lib/htm/long_term_memory.rb, lib/htm/long_term_memory/hybrid_search.rb, lib/htm/long_term_memory/vector_search.rb, lib/htm/long_term_memory/tag_operations.rb, lib/htm/long_term_memory/fulltext_search.rb, lib/htm/long_term_memory/node_operations.rb, lib/htm/long_term_memory/relevance_scorer.rb, lib/htm/long_term_memory/robot_operations.rb |
+| **Defined in** | lib/htm/long_term_memory.rb, lib/htm/long_term_memory/entity_rarity.rb, lib/htm/long_term_memory/hybrid_search.rb, lib/htm/long_term_memory/vector_search.rb, lib/htm/long_term_memory/tag_operations.rb, lib/htm/long_term_memory/fulltext_search.rb, lib/htm/long_term_memory/node_operations.rb, lib/htm/long_term_memory/relevance_scorer.rb, lib/htm/long_term_memory/robot_operations.rb, lib/htm/long_term_memory/search_explanation.rb |
 
 Long-term Memory - PostgreSQL-backed permanent storage
 
@@ -32,6 +32,9 @@ Included modules:
 *   FulltextSearch: Full-text search
 *   HybridSearch: Combined search strategies
 
+SearchExplanation (not included) builds the 'explain' hash the searches add to
+each row on request.
+
 ## Constants
 ### `DEFAULT_CACHE_SIZE` <a id="constant-DEFAULT_CACHE_SIZE"></a> <a id="DEFAULT_CACHE_SIZE-constant"></a>
 Number of queries to cache
@@ -43,18 +46,24 @@ Cache lifetime in seconds (5 minutes)
 Declared dimension of nodes.embedding (sparsevec)
 
 ## Public Instance Methods
-### `accessed_rows(rows)` <a id="method-i-accessed_rows"></a> <a id="accessed_rows-instance_method"></a>
-Give the rows string keys and record an access for each one
-- **`@param`** `rows` [Array<Hash>] search result rows with an :id or 'id' key
-- **`@return`** [Array<Hash>] the rows with string keys
+### `accessed(rows)` <a id="method-i-accessed"></a> <a id="accessed-instance_method"></a>
+Record an access for each row a search returns
+
+Every public search (search, search_fulltext, search_hybrid,
+search_with_relevance, search_by_tags) ends here, outside its cache block: a
+result served from the cache is an access too, and only the rows returned are
+counted. The rows carry the counts read before this access.
+- **`@param`** `rows` [Array<Hash>] search result rows with an 'id' key
+- **`@return`** [Array<Hash>] the rows
 
 ### `add(content:, robot_id:, token_count: 0, embedding: nil, metadata: {}, event_time: {}, epistemic_status: 'asserted', confidence: nil)` <a id="method-i-add"></a> <a id="add-instance_method"></a>
 Add a node to long-term memory (with deduplication)
 
 If an active node holds the same content (by content_hash), links the robot to
-it. A forgotten node with the same content is restored and reused, unless a
-supersede, merge or archive retired it: that state is history, so stating it
-again creates a new node (A, not A, A).
+it and adds one to the node's restated_count. A forgotten node with the same
+content is restored and reused, unless a supersede, merge or archive retired
+it: that state is history, so stating it again creates a new node (A, not A,
+A).
 - **`@param`** `content` [String] Conversation message/utterance
 - **`@param`** `token_count` [Integer] Token count
 - **`@param`** `robot_id` [Integer] Robot identifier
@@ -92,7 +101,7 @@ Batch load tags for multiple nodes (avoids N+1 queries)
 
 ### `calculate_relevance(node:, query_tags: [], node_tags: nil)` <a id="method-i-calculate_relevance"></a> <a id="calculate_relevance-instance_method"></a>
 Calculate dynamic relevance score for a node given query context
-- **`@param`** `node` [Hash] Node data with similarity, tags, occurred_at (else created_at), access_count
+- **`@param`** `node` [Hash] Node data with similarity, tags, occurred_at (else created_at), access_count, restated_count
 - **`@param`** `query_tags` [Array<String>] Tags associated with the query
 - **`@param`** `node_tags` [Array<String>, nil] Pre-loaded tags for this node (avoids N+1 query)
 - **`@return`** [Float] Composite relevance score (RELEVANCE_MIN to RELEVANCE_MAX)
@@ -228,13 +237,15 @@ The active node holding this content, else the newest plainly forgotten one
 - **`@param`** `content_hash` [String]
 - **`@return`** [HTM::Models::Node, nil]
 
-### `search(query:, limit:, embedding_service:, filters: HTM::SearchFilters.none)` <a id="method-i-search"></a> <a id="search-instance_method"></a>
+### `search(query:, limit:, embedding_service:, filters: HTM::SearchFilters.none, explain: nil)` <a id="method-i-search"></a> <a id="search-instance_method"></a>
 Vector similarity search
 - **`@param`** `query` [String] Search query
 - **`@param`** `limit` [Integer] Maximum results (capped at MAX_VECTOR_LIMIT)
 - **`@param`** `embedding_service` [Object] Service to generate embeddings
 - **`@param`** `filters` [HTM::SearchFilters] timeframe, metadata, time axis and as_of
-- **`@return`** [Array<Hash>] Matching nodes
+- **`@param`** `explain` [Boolean, nil] true adds 'explain' to each node: its rank and
+similarity in this search (see SearchExplanation)
+- **`@return`** [Array<Hash>] Matching nodes; each is recorded as accessed, cached result or not
 
 ### `search_by_tags(tags:, match: :any, filters: HTM::SearchFilters.none, limit: 20)` <a id="method-i-search_by_tags"></a> <a id="search_by_tags-instance_method"></a>
 Search nodes by tags
@@ -242,16 +253,18 @@ Search nodes by tags
 - **`@param`** `match` [Symbol] :any (a node carries at least one tag) or :all (every tag)
 - **`@param`** `filters` [HTM::SearchFilters] timeframe, metadata, time axis and as_of
 - **`@param`** `limit` [Integer] Maximum results
-- **`@return`** [Array<Hash>] Matching nodes with relevance scores
+- **`@return`** [Array<Hash>] Matching nodes with relevance scores; each is recorded as accessed
 
-### `search_fulltext(query:, limit:, filters: HTM::SearchFilters.none)` <a id="method-i-search_fulltext"></a> <a id="search_fulltext-instance_method"></a>
+### `search_fulltext(query:, limit:, filters: HTM::SearchFilters.none, explain: nil)` <a id="method-i-search_fulltext"></a> <a id="search_fulltext-instance_method"></a>
 Full-text search
 - **`@param`** `query` [String] Search query
 - **`@param`** `limit` [Integer] Maximum results (capped at MAX_FULLTEXT_LIMIT)
 - **`@param`** `filters` [HTM::SearchFilters] timeframe, metadata, time axis and as_of
-- **`@return`** [Array<Hash>] Matching nodes
+- **`@param`** `explain` [Boolean, nil] true adds 'explain' to each node: its rank and text
+score in this search (see SearchExplanation)
+- **`@return`** [Array<Hash>] Matching nodes; each is recorded as accessed, cached result or not
 
-### `search_hybrid(query:, limit:, embedding_service:, candidate_limit: 100, filters: HTM::SearchFilters.none)` <a id="method-i-search_hybrid"></a> <a id="search_hybrid-instance_method"></a>
+### `search_hybrid(query:, limit:, embedding_service:, candidate_limit: 100, filters: HTM::SearchFilters.none, explain: nil)` <a id="method-i-search_hybrid"></a> <a id="search_hybrid-instance_method"></a>
 Hybrid search using Reciprocal Rank Fusion
 - **`@param`** `query` [String] Search query
 - **`@param`** `limit` [Integer] Maximum results (capped at MAX_HYBRID_LIMIT)
@@ -259,7 +272,9 @@ Hybrid search using Reciprocal Rank Fusion
 - **`@param`** `candidate_limit` [Integer] Base candidates per search; each search
 (fulltext, tags, vector) takes candidate_limit * CANDIDATE_MULTIPLIER
 - **`@param`** `filters` [HTM::SearchFilters] timeframe, metadata, time axis and as_of
-- **`@return`** [Array<Hash>] Matching nodes
+- **`@param`** `explain` [Boolean, nil] true adds 'explain' to each node: its rank and raw score
+in each search that found it, and its RRF score (see SearchExplanation)
+- **`@return`** [Array<Hash>] Matching nodes; each is recorded as accessed, cached result or not
 
 ### `search_tags(query, limit: 20, min_similarity: DEFAULT_TAG_SIMILARITY_THRESHOLD)` <a id="method-i-search_tags"></a> <a id="search_tags-instance_method"></a>
 Fuzzy search for tags using trigram similarity
@@ -272,7 +287,7 @@ string, tolerating typos and partial matches.
 - **`@return`** [Array<Hash>] Matching tags with similarity scores
 Each hash contains: { name: String, similarity: Float }
 
-### `search_with_relevance(query: nil, query_tags: [], limit: 20, embedding_service: nil, filters: HTM::SearchFilters.none)` <a id="method-i-search_with_relevance"></a> <a id="search_with_relevance-instance_method"></a>
+### `search_with_relevance(query: nil, query_tags: [], limit: 20, embedding_service: nil, filters: HTM::SearchFilters.none, explain: nil)` <a id="method-i-search_with_relevance"></a> <a id="search_with_relevance-instance_method"></a>
 Search with dynamic relevance scoring
 
 Returns nodes with calculated relevance scores based on query context
@@ -281,7 +296,11 @@ Returns nodes with calculated relevance scores based on query context
 - **`@param`** `query_tags` [Array<String>] Tags to match
 - **`@param`** `embedding_service` [Object, nil] Service to generate embeddings
 - **`@param`** `filters` [HTM::SearchFilters] timeframe, metadata, time axis and as_of
-- **`@return`** [Array<Hash>] Nodes with relevance scores
+- **`@param`** `explain` [Boolean, nil] true adds 'explain' to each node: its rank and
+raw score in the search that found the candidates, and the relevance
+score as an adjustment (see SearchExplanation)
+- **`@return`** [Array<Hash>] Nodes with relevance scores; the nodes returned
+(not the wider candidate set) are recorded as accessed
 
 ### `shutdown()` <a id="method-i-shutdown"></a> <a id="shutdown-instance_method"></a>
 Shutdown - no-op with Sequel (connection pool managed by Sequel)
@@ -299,12 +318,15 @@ Get topic relationships (co-occurrence)
 ### `track_access(node_ids)` <a id="method-i-track_access"></a> <a id="track_access-instance_method"></a>
 Track access for multiple nodes (bulk operation)
 
-Updates access_count and last_accessed for all nodes in the array
+Updates access_count and last_accessed for all nodes in the array with one
+UPDATE. It goes around the model, so updated_at stays as it is: the robot
+teams read updated_at as "the content changed".
 - **`@param`** `node_ids` [Array<Integer>] Node IDs that were accessed
 - **`@return`** [void]
 
 ### `update_last_accessed(node_id)` <a id="method-i-update_last_accessed"></a> <a id="update_last_accessed-instance_method"></a>
-Update last_accessed timestamp
+Update last_accessed timestamp, without touching updated_at (an access is not
+a change to the memory)
 - **`@param`** `node_id` [Integer] Node database ID
 - **`@return`** [void]
 
@@ -317,6 +339,9 @@ Update robot activity timestamp
 Not documented.
 
 ### `weight_recency()` <a id="method-i-weight_recency"></a> <a id="weight_recency-instance_method"></a>
+Not documented.
+
+### `weight_restated()` <a id="method-i-weight_restated"></a> <a id="weight_restated-instance_method"></a>
 Not documented.
 
 ### `weight_semantic()` <a id="method-i-weight_semantic"></a> <a id="weight_semantic-instance_method"></a>

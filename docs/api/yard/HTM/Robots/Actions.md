@@ -2,29 +2,46 @@
 
 |  |  |
 | --- | --- |
-| **Defined in** | lib/htm/robots/actions.rb, lib/htm/robots/entity_actions.rb |
+| **Defined in** | lib/htm/robots/actions.rb, lib/htm/robots/entity_actions.rb, lib/htm/robots/profile_actions.rb |
 
-The entity curator's changes (see actions.rb for the others). A merge only
-sets merged_into_id, so HTM::Models::Entity#unmerge! undoes it.
+The profile keeper's changes (see actions.rb for the others). Each writes
+through HTM::Profile::Writer, the path HTM#profile_add takes, so a robot is
+held to the same limits as a person, and each is told which memory it acts on:
+that memory becomes a source of what is written, so nothing enters a profile
+without one. A removal is a soft delete, undone by HTM#profile_restore.
 
 ## Constants
+### `DIRECT_STATUSES` <a id="constant-DIRECT_STATUSES"></a> <a id="DIRECT_STATUSES-constant"></a>
+How a memory must be known to change a profile: said or extracted from what
+was said, never inferred or supposed
+
 ### `ENTITY_TEAM` <a id="constant-ENTITY_TEAM"></a> <a id="ENTITY_TEAM-constant"></a>
 The team whose reviews of entity pairs are stamped by default
+
+### `PROFILE_TEAM` <a id="constant-PROFILE_TEAM"></a> <a id="PROFILE_TEAM-constant"></a>
+The team whose reviews of (memory, entity) cases are stamped by default
 
 ### `VERSION_COLUMNS` <a id="constant-VERSION_COLUMNS"></a> <a id="VERSION_COLUMNS-constant"></a>
 Columns a version node copies from the node it records
 
 ## Public Class Methods
-### `absorb_node(keep, drop)` <a id="method-c-absorb_node"></a> <a id="absorb_node-class_method"></a>
-Moves `drop`'s tags, robot links and access count onto `keep`, and copies its
-entity mentions that `keep`'s content names (HTM::Models::NodeEntity.carry)
-
 ### `active_entity!(id)` <a id="method-c-active_entity-21"></a> <a id="active_entity!-class_method"></a>
 - **`@raise`** [ArgumentError] when there is no such entity
 - **`@return`** [HTM::Models::Entity]
 
 ### `active_node!(id)` <a id="method-c-active_node-21"></a> <a id="active_node!-class_method"></a>
 Not documented.
+
+### `add_profile_entry(entity_id:, node_id:, kind:, content:, robot_id: nil)` <a id="method-c-add_profile_entry"></a> <a id="add_profile_entry-class_method"></a>
+Adds an entry to an entity's profile, with the memory as its source
+- **`@param`** `entity_id` [Integer] the entity the profile is about
+- **`@param`** `node_id` [Integer] the memory the entry comes from
+- **`@param`** `kind` [String] identity, attribute, relationship or instruction
+- **`@param`** `content` [String] the statement
+- **`@param`** `robot_id` [Integer, nil] the robot acting
+- **`@raise`** [ArgumentError] for an unknown entity, a memory that is gone or not
+directly known, or a write the profile's rules refuse (with the reason)
+- **`@return`** [Hash] :added entry id, its :kind, :content and :sources
 
 ### `alias_entity(entity_id:, alias_text:)` <a id="method-c-alias_entity"></a> <a id="alias_entity-class_method"></a>
 Records another spelling of an entity
@@ -63,16 +80,26 @@ began and `stale` has no end yet
 - **`@raise`** [ArgumentError] for anything but nil or a number from 0 to 1
 - **`@return`** [Float, nil] a valid confidence
 
+### `direct_node!(node_id)` <a id="method-c-direct_node-21"></a> <a id="direct_node!-class_method"></a>
+- **`@raise`** [ArgumentError] when it is gone, or only inferred or supposed
+- **`@return`** [Integer] the id of an active memory that is directly known
+
 ### `drop_ids!(keep_id, drop_ids)` <a id="method-c-drop_ids-21"></a> <a id="drop_ids!-class_method"></a>
 - **`@raise`** [ArgumentError] when that leaves none
 - **`@return`** [Array<Integer>] +drop_ids+ as Integers, less +keep_id+
 
+### `edit_profile_entry(entity_id:, entry_id:, node_id:, content:)` <a id="method-c-edit_profile_entry"></a> <a id="edit_profile_entry-class_method"></a>
+Rewrites an entry of an entity's profile and adds the memory to its sources
+- **`@param`** `entity_id` [Integer] the entity the profile is about
+- **`@param`** `entry_id` [Integer] the entry to rewrite
+- **`@param`** `node_id` [Integer] the memory that calls for the change
+- **`@param`** `content` [String] the new statement
+- **`@raise`** [ArgumentError] as for .add_profile_entry, and for an entry of another profile
+- **`@return`** [Hash] :edited entry id, its :content and :sources
+
 ### `enqueue_after_commit(node_id, jobs)` <a id="method-c-enqueue_after_commit"></a> <a id="enqueue_after_commit-class_method"></a>
 Queues `jobs` for a node once the transaction commits: they may run on another
 connection, which must see the change
-
-### `fold_node(keep, drop, robot_id)` <a id="method-c-fold_node"></a> <a id="fold_node-class_method"></a>
-Moves `drop` into `keep`, then retires it, linked merged_into `keep`
 
 ### `keep_entities_separate(entity_ids:, team: ENTITY_TEAM)` <a id="method-c-keep_entities_separate"></a> <a id="keep_entities_separate-class_method"></a>
 Records that two entities are different things, so the pair is not examined
@@ -101,16 +128,18 @@ bookkeeping never looks like a content change
 ### `merge_nodes(keep_id:, drop_ids:, content: nil, robot_id: nil)` <a id="method-c-merge_nodes"></a> <a id="merge_nodes-class_method"></a>
 Merges duplicate nodes into one
 
-The kept node takes the dropped nodes' tags, robot links and access counts,
-and its event span widens to cover theirs; with `content` it is rewritten and
-re-embedded and re-tagged, and its old wording is kept as a soft-deleted
-version node it supersedes (transition changed). Entity mentions follow the
-wording: the kept node takes the dropped nodes' mentions that its content
-names (absorb_node), and when it is rewritten its mentions are renewed
-(renew_mentions). Rewritten content is the robot's own conclusion: the kept
-node becomes inferred, takes the lowest confidence among the merged nodes and
-rests (derived_from) on the version node and the dropped nodes. Dropped nodes
-are soft-deleted and linked merged_into the kept node.
+The kept node takes the dropped nodes' tags, robot links, access counts and
+restated counts, and its event span widens to cover theirs
+(HTM::NodeMerge.fold, under the merge lock, so two merges of the same nodes
+cannot both happen); with `content` it is rewritten and re-embedded and
+re-tagged, and its old wording is kept as a soft-deleted version node it
+supersedes (transition changed). Entity mentions follow the wording: the kept
+node takes the dropped nodes' mentions that its content names
+(HTM::NodeMerge.absorb_node), and when it is rewritten its mentions are
+renewed (renew_mentions). Rewritten content is the robot's own conclusion: the
+kept node becomes inferred, takes the lowest confidence among the merged nodes
+and rests (derived_from) on the version node and the dropped nodes. Dropped
+nodes are soft-deleted and linked merged_into the kept node.
 - **`@param`** `keep_id` [Integer] Node that survives
 - **`@param`** `drop_ids` [Array<Integer>] Nodes folded into it
 - **`@param`** `content` [String, nil] Rewritten content for the kept node
@@ -127,9 +156,17 @@ its new name, and the old tags and their links are soft-deleted.
 - **`@raise`** [ArgumentError] when the merge is meaningless or circular
 - **`@return`** [Hash] :tags_retired and :links_moved counts
 
-### `move_robot_link(link, keep_id)` <a id="method-c-move_robot_link"></a> <a id="move_robot_link-class_method"></a>
-Points `link` at node `keep_id`, folding it into the robot's existing link to
-that node when there is one
+### `profile_entry!(entity_id, entry_id)` <a id="method-c-profile_entry-21"></a> <a id="profile_entry!-class_method"></a>
+- **`@raise`** [ArgumentError] when the profile holds no such entry
+- **`@return`** [HTM::Profile::Entry] the entry, when it is part of the entity's profile
+
+### `profile_write()` <a id="method-c-profile_write"></a> <a id="profile_write-class_method"></a>
+Runs a profile change; what the profile's rules refuse comes back as the
+ArgumentError a tool reports to its robot
+
+### `profiled_entity!(entity_id)` <a id="method-c-profiled_entity-21"></a> <a id="profiled_entity!-class_method"></a>
+- **`@raise`** [HTM::NotFoundError] when there is no such entity
+- **`@return`** [HTM::Models::Entity] the canonical entity of +entity_id+
 
 ### `record_conflict(node_ids:, reason:, robot_id: nil, process: :contradiction_detector)` <a id="method-c-record_conflict"></a> <a id="record_conflict-class_method"></a>
 Records that two memories conflict and both stay: neither is clearly newer or
@@ -161,6 +198,13 @@ Links every node tagged `old_tag` to `target`; returns links moved
 ### `remember_digest(htm, nodes, summary, confidence)` <a id="method-c-remember_digest"></a> <a id="remember_digest-class_method"></a>
 Remembers `summary` through `htm` as an inferred digest of `nodes`, spanning
 their event times; returns its id
+
+### `remove_profile_entry(entity_id:, entry_id:)` <a id="method-c-remove_profile_entry"></a> <a id="remove_profile_entry-class_method"></a>
+Removes an entry from an entity's profile (a soft delete)
+- **`@param`** `entity_id` [Integer] the entity the profile is about
+- **`@param`** `entry_id` [Integer] the entry to remove
+- **`@raise`** [ArgumentError] for an unknown entity or an entry of another profile
+- **`@return`** [Hash] :removed entry id and its :content as it was
 
 ### `renew_mentions(keep, sources)` <a id="method-c-renew_mentions"></a> <a id="renew_mentions-class_method"></a>
 The mentions of a reworded node describe its old wording. With entity
@@ -227,7 +271,3 @@ node_links row: current supersedes stale.
 
 ### `validate_archive!(nodes, summary)` <a id="method-c-validate_archive-21"></a> <a id="validate_archive!-class_method"></a>
 - **`@raise`** [ArgumentError] unless there are two nodes and a summary
-
-### `widen_span(keep, drops)` <a id="method-c-widen_span"></a> <a id="widen_span-class_method"></a>
-Stretches `keep`'s event span over `drops`' (earliest start, latest end),
-without touching updated_at

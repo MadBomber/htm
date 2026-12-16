@@ -19,7 +19,7 @@ pgvector distance operators by metric name; anything else is cosine (<=>)
 nodes.id, qualified so it stays unambiguous in joins
 
 ## Public Class Methods
-### `create_proposition(text, source:, robot_id:)` <a id="method-c-create_proposition"></a> <a id="create_proposition-class_method"></a>
+### `create_proposition(text, source:, robot_id:, speaker: nil)` <a id="method-c-create_proposition"></a> <a id="create_proposition-class_method"></a>
 Stores `text` as a proposition extracted from `source`: an extracted node that
 takes the source's event time (unless the text states its own), rests
 derived_from on the source and is linked to robot `robot_id`. Embedding and
@@ -27,6 +27,7 @@ tags are left to the caller.
 - **`@param`** `text` [String] the proposition
 - **`@param`** `source` [Node] the node it was extracted from
 - **`@param`** `robot_id` [Integer] the robot it is linked to
+- **`@param`** `speaker` [String, nil] who said it, stored as metadata.speaker
 - **`@return`** [Node] the new proposition node
 
 ### `find_by_content(content)` <a id="method-c-find_by_content"></a> <a id="find_by_content-class_method"></a>
@@ -38,6 +39,11 @@ Find a node by content hash, or return nil
 Generate SHA-256 hash for content
 - **`@param`** `content` [String] Content to hash
 - **`@return`** [String] 64-character hex hash
+
+### `proposition_metadata(speaker)` <a id="method-c-proposition_metadata"></a> <a id="proposition_metadata-class_method"></a>
+The metadata column of a new proposition
+- **`@param`** `speaker` [String, nil] who said it
+- **`@return`** [Hash] metadata: with the speaker, or no columns without one
 
 ### `purge_deleted(older_than:)` <a id="method-c-purge_deleted"></a> <a id="purge_deleted-class_method"></a>
 Permanently delete all soft-deleted nodes older than the specified time
@@ -57,6 +63,10 @@ Add tags to this node, creating the tags that don't exist. Only the most
 specific names are linked, never their ancestors.
 - **`@param`** `tag_names` [Array<String>, String] Tag name(s) to add
 - **`@return`** [void]
+
+### `attributes()` <a id="method-i-attributes"></a> <a id="attributes-instance_method"></a>
+Convert to hash (for compatibility with existing code)
+- **`@return`** [Hash] Hash representation of the node
 
 ### `before_create()` <a id="method-i-before_create"></a> <a id="before_create-instance_method"></a>
 Not documented.
@@ -106,10 +116,21 @@ to the SELECT
 Check if node is a proposition (an atomic fact extracted from another node)
 - **`@return`** [Boolean] true for an extracted node that is not a file chunk
 
+### `record_restatement!()` <a id="method-i-record_restatement-21"></a> <a id="record_restatement!-instance_method"></a>
+Counts one more statement of this memory (restated_count), without touching
+updated_at. The increment is done in SQL, so concurrent restatements are all
+counted.
+- **`@return`** [Node] self, with the new count
+
 ### `remove_tag(tag_name)` <a id="method-i-remove_tag"></a> <a id="remove_tag-instance_method"></a>
 Remove a tag from this node
 - **`@param`** `tag_name` [String] Tag name to remove
 - **`@return`** [void]
+
+### `restate!()` <a id="method-i-restate-21"></a> <a id="restate!-instance_method"></a>
+Records that the memory was stated again: touches updated_at and counts the
+restatement (see #record_restatement!)
+- **`@return`** [Node] self, with the new count
 
 ### `restore!()` <a id="method-i-restore-21"></a> <a id="restore!-instance_method"></a>
 Restore a soft-deleted node, with its robot_nodes, node_tags and the
@@ -131,6 +152,8 @@ Get all tag names associated with this node
 - **`@return`** [Array<String>] Array of hierarchical tag names
 
 ### `to_hash()` <a id="method-i-to_hash"></a> <a id="to_hash-instance_method"></a>
+Also known as: [`attributes`](#method-i-attributes)
+
 Convert to hash (for compatibility with existing code)
 - **`@return`** [Hash] Hash representation of the node
 

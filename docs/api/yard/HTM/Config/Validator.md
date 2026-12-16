@@ -23,6 +23,9 @@ Not documented.
 ### `SUPPORTED_WEEK_STARTS` <a id="constant-SUPPORTED_WEEK_STARTS"></a> <a id="SUPPORTED_WEEK_STARTS-constant"></a>
 Not documented.
 
+### `SUPPORTED_WRITE_GATE_MODES` <a id="constant-SUPPORTED_WRITE_GATE_MODES"></a> <a id="SUPPORTED_WRITE_GATE_MODES-constant"></a>
+Not documented.
+
 ## Public Class Methods
 ### `choice_error(name, value, choices)` <a id="method-c-choice_error"></a> <a id="choice_error-class_method"></a>
 The error for a value outside its allowed choices
@@ -43,6 +46,9 @@ The error for a value outside its allowed choices
 ### `validate_config()` <a id="method-i-validate_config"></a> <a id="validate_config-instance_method"></a>
 Not documented.
 
+### `validate_dedup()` <a id="method-i-validate_dedup"></a> <a id="validate_dedup-instance_method"></a>
+Not documented.
+
 ### `validate_entity_resolution()` <a id="method-i-validate_entity_resolution"></a> <a id="validate_entity_resolution-instance_method"></a>
 Not documented.
 
@@ -51,6 +57,9 @@ Not documented.
 
 ### `validate_logger()` <a id="method-i-validate_logger"></a> <a id="validate_logger-instance_method"></a>
 - **`@raise`** [HTM::ValidationError]
+
+### `validate_profile_limits()` <a id="method-i-validate_profile_limits"></a> <a id="validate_profile_limits-instance_method"></a>
+Not documented.
 
 ### `validate_provider(name, value)` <a id="method-i-validate_provider"></a> <a id="validate_provider-instance_method"></a>
 Not documented.
@@ -62,4 +71,7 @@ Not documented.
 Not documented.
 
 ### `validate_week_start()` <a id="method-i-validate_week_start"></a> <a id="validate_week_start-instance_method"></a>
+Not documented.
+
+### `validate_write_gate()` <a id="method-i-validate_write_gate"></a> <a id="validate_write_gate-instance_method"></a>
 Not documented.

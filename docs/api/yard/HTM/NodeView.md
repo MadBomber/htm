@@ -147,14 +147,22 @@ note.
 
 ### `recall_entry(row, node, entities)` <a id="method-c-recall_entry"></a> <a id="recall_entry-class_method"></a>
 One recall result: `node`'s columns and entities with `row`'s content, scores
-and history note
+and history note, and its explain hash (string keys, see
+HTM::LongTermMemory::SearchExplanation) when the recall was explained
+
+### `recall_log_entries(entries)` <a id="method-c-recall_log_entries"></a> <a id="recall_log_entries-class_method"></a>
+Recall log entries (HTM::RecallLog.recent, .for_node) with their times as
+ISO8601 strings: { id:, query:, strategy:, filters:, robot_id:, robot:,
+results: [{ 'id' =>, 'score' => }], node_ids:, result_count:, created_at: },
+and rank: and score: for the entries of HTM::RecallLog.for_node
 
 ### `recall_options(limit:, strategy:, **filters)` <a id="method-c-recall_options"></a> <a id="recall_options-class_method"></a>
 Keyword options for HTM#recall (raw rows); `filters` are the optional
 timeframe:, metadata:, query_tags:, with_relevance:, time_axis: (event or
 recorded), as_of: (ISO8601 or natural language), include_history:, status:
-(epistemic statuses), min_confidence: and the entity filters entity:,
-entities:, entity_match: and entity_type:
+(epistemic statuses), min_confidence:, explain: (true to get each row's
+'explain' hash) and the entity filters entity:, entities:, entity_match: and
+entity_type:
 
 ### `recall_score(row)` <a id="method-c-recall_score"></a> <a id="recall_score-class_method"></a>
 Not documented.

@@ -5,9 +5,11 @@
 | **Inherits** | [HTM::Robots::Team](../Team.md) |
 | **Defined in** | lib/htm/robots/teams/archivist.rb |
 
-Lets memory decay: cold memories (not accessed for archivist.cold_after_days
-and used at most archivist.max_access_count times) that share a tag are
-replaced by one digest node.
+Lets memory decay: cold memories (not recalled for archivist.cold_after_days,
+recalled at most archivist.max_access_count times and stated at most
+archivist.max_restated_count times) that share a tag are replaced by one
+digest node. A memory said again and again (nodes.restated_count) is not cold,
+however old it is.
 
 Digests, propositions and file chunks are never archived: digests would
 compound, propositions belong to their source node, and file chunks are

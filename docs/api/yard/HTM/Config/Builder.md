@@ -16,10 +16,18 @@ Characters of the surrounding text an entity disambiguation prompt shows
 Messages that yield an embedding from a response object, tried in order, each
 with how to finish the value it returns
 
+### `PROPOSITION_BLANKS` <a id="constant-PROPOSITION_BLANKS"></a> <a id="PROPOSITION_BLANKS-constant"></a>
+What a proposition prompt placeholder shows when its value is missing
+
 ### `TEXT_READERS` <a id="constant-TEXT_READERS"></a> <a id="TEXT_READERS-constant"></a>
 Messages that yield the text of a chat response, tried in order
 
 ## Public Class Methods
+### `bullet_lines(items)` <a id="method-c-bullet_lines"></a> <a id="bullet_lines-class_method"></a>
+One "- item" line per non-blank item
+- **`@param`** `items` [Array<String>, String, nil]
+- **`@return`** [String]
+
 ### `candidate_line(candidate)` <a id="method-c-candidate_line"></a> <a id="candidate_line-class_method"></a>
 "- id 42: Alice Chen (also: Dr. Chen) - description" for one candidate entity
 - **`@param`** `candidate` [Hash] id:, name:, aliases:, description:
@@ -52,10 +60,23 @@ The first vector of a batch, or the vectors themselves when not nested
 - **`@param`** `vectors` [Object]
 - **`@return`** [Object]
 
+### `observed_on(date)` <a id="method-c-observed_on"></a> <a id="observed_on-class_method"></a>
+A date as the proposition prompt shows it, with its weekday so that "last
+Friday" can be counted from it
+- **`@param`** `date` [Time, Date, String, nil] a String is shown as given
+- **`@return`** [String] e.g. "2026-12-15 (Tuesday)"; "" for nil
+
 ### `parse_propositions(text)` <a id="method-c-parse_propositions"></a> <a id="parse_propositions-class_method"></a>
 One proposition per non-empty line, without list bullets
 - **`@param`** `text` [String]
 - **`@return`** [Array<String>]
+
+### `proposition_prompt_values(context)` <a id="method-c-proposition_prompt_values"></a> <a id="proposition_prompt_values-class_method"></a>
+The values of the proposition prompt's context placeholders, each as the text
+the prompt shows
+- **`@param`** `context` [Hash, nil] preceding_context:, observed_on:, speaker:,
+existing: (see HTM::PropositionContext); Symbol or String keys, any may be missing
+- **`@return`** [Hash{Symbol => String}] one entry per key of PROPOSITION_BLANKS
 
 ### `reader_for(response, readers)` <a id="method-c-reader_for"></a> <a id="reader_for-class_method"></a>
 The first of `readers` that `response` answers
@@ -83,7 +104,9 @@ HTM::EntityService parses and validates it
 Not documented.
 
 ### `build_default_proposition_extractor()` <a id="method-i-build_default_proposition_extractor"></a> <a id="build_default_proposition_extractor-instance_method"></a>
-Not documented.
+The default proposition extractor. Its second argument is what
+HTM::PropositionContext knows about the text (preceding_context:,
+observed_on:, speaker:, existing:); it fills the prompt's placeholders.
 
 ### `build_default_tag_extractor()` <a id="method-i-build_default_tag_extractor"></a> <a id="build_default_tag_extractor-instance_method"></a>
 Not documented.
@@ -110,8 +133,13 @@ What the entity prompt says about the entities already known
 ### `build_entity_system_prompt()` <a id="method-i-build_entity_system_prompt"></a> <a id="build_entity_system_prompt-instance_method"></a>
 Not documented.
 
-### `build_proposition_extraction_prompt(text)` <a id="method-i-build_proposition_extraction_prompt"></a> <a id="build_proposition_extraction_prompt-instance_method"></a>
-Not documented.
+### `build_proposition_extraction_prompt(text, context = {})` <a id="method-i-build_proposition_extraction_prompt"></a> <a id="build_proposition_extraction_prompt-instance_method"></a>
+The proposition prompt for `text`. A template that leaves a placeholder out (a
+prompt written before the placeholder existed, with only %{text}) is filled
+just the same: the unused values are ignored.
+- **`@param`** `text` [String] the content to extract propositions from
+- **`@param`** `context` [Hash, nil] see Builder.proposition_prompt_values
+- **`@return`** [String]
 
 ### `build_proposition_system_prompt()` <a id="method-i-build_proposition_system_prompt"></a> <a id="build_proposition_system_prompt-instance_method"></a>
 Not documented.

@@ -10,21 +10,27 @@ Handles creating, reading, updating, and deleting memory nodes with:
 *   Content deduplication via SHA-256 hash
 *   Soft delete restoration on duplicate content
 *   Robot-node linking with remember tracking
-*   Bulk access tracking
+*   Bulk access tracking, and the restated count of repeated content
 
 ## Public Instance Methods
-### `accessed_rows(rows)` <a id="method-i-accessed_rows"></a> <a id="accessed_rows-instance_method"></a>
-Give the rows string keys and record an access for each one
-- **`@param`** `rows` [Array<Hash>] search result rows with an :id or 'id' key
-- **`@return`** [Array<Hash>] the rows with string keys
+### `accessed(rows)` <a id="method-i-accessed"></a> <a id="accessed-instance_method"></a>
+Record an access for each row a search returns
+
+Every public search (search, search_fulltext, search_hybrid,
+search_with_relevance, search_by_tags) ends here, outside its cache block: a
+result served from the cache is an access too, and only the rows returned are
+counted. The rows carry the counts read before this access.
+- **`@param`** `rows` [Array<Hash>] search result rows with an 'id' key
+- **`@return`** [Array<Hash>] the rows
 
 ### `add(content:, robot_id:, token_count: 0, embedding: nil, metadata: {}, event_time: {}, epistemic_status: 'asserted', confidence: nil)` <a id="method-i-add"></a> <a id="add-instance_method"></a>
 Add a node to long-term memory (with deduplication)
 
 If an active node holds the same content (by content_hash), links the robot to
-it. A forgotten node with the same content is restored and reused, unless a
-supersede, merge or archive retired it: that state is history, so stating it
-again creates a new node (A, not A, A).
+it and adds one to the node's restated_count. A forgotten node with the same
+content is restored and reused, unless a supersede, merge or archive retired
+it: that state is history, so stating it again creates a new node (A, not A,
+A).
 - **`@param`** `content` [String] Conversation message/utterance
 - **`@param`** `token_count` [Integer] Token count
 - **`@param`** `robot_id` [Integer] Robot identifier
@@ -85,11 +91,14 @@ The active node holding this content, else the newest plainly forgotten one
 ### `track_access(node_ids)` <a id="method-i-track_access"></a> <a id="track_access-instance_method"></a>
 Track access for multiple nodes (bulk operation)
 
-Updates access_count and last_accessed for all nodes in the array
+Updates access_count and last_accessed for all nodes in the array with one
+UPDATE. It goes around the model, so updated_at stays as it is: the robot
+teams read updated_at as "the content changed".
 - **`@param`** `node_ids` [Array<Integer>] Node IDs that were accessed
 - **`@return`** [void]
 
 ### `update_last_accessed(node_id)` <a id="method-i-update_last_accessed"></a> <a id="update_last_accessed-instance_method"></a>
-Update last_accessed timestamp
+Update last_accessed timestamp, without touching updated_at (an access is not
+a change to the memory)
 - **`@param`** `node_id` [Integer] Node database ID
 - **`@return`** [void]

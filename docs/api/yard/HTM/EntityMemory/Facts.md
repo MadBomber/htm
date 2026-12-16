@@ -27,9 +27,11 @@ such nodes; every entity counts as its canonical entity
 - **`@return`** [String] "1 active node", "2 active nodes", "2 merged entities"
 
 ### `delete(entity)` <a id="method-c-delete"></a> <a id="delete-class_method"></a>
-Soft-deletes an entity that nothing mentions and nothing is merged into
+Soft-deletes an entity that nothing mentions, nothing is merged into and that
+has no profile
 - **`@param`** `entity` [HTM::Models::Entity] a canonical entity
-- **`@raise`** [HTM::EntityError] when active nodes mention it or entities are merged into it
+- **`@raise`** [HTM::EntityError] when active nodes mention it, entities are merged into it
+or its profile has entries
 - **`@return`** [Hash] its summary (see .summary) as it was
 
 ### `deleted_nodes(entity)` <a id="method-c-deleted_nodes"></a> <a id="deleted_nodes-class_method"></a>
@@ -41,7 +43,8 @@ Soft-deletes an entity that nothing mentions and nothing is merged into
 - **`@return`** [Array<String>] the names once each whatever the case, sorted
 
 ### `forget(entity)` <a id="method-c-forget"></a> <a id="forget-class_method"></a>
-Soft-deletes every active node mentioning an entity, in one transaction
+Soft-deletes every active node mentioning an entity and every entry of its
+profile, in one transaction
 - **`@param`** `entity` [HTM::Models::Entity] a canonical entity
 - **`@return`** [Array<Integer>] the ids of the nodes
 
@@ -100,6 +103,10 @@ Every other name each entity answers to: its aliases, and the names and
 aliases of what was merged into it
 - **`@param`** `entities` [Array<HTM::Models::Entity>] canonical entities
 - **`@return`** [Hash{Integer => Array<String>}] entity id => names, sorted; entities with none are left out
+
+### `profile_use(entity)` <a id="method-c-profile_use"></a> <a id="profile_use-class_method"></a>
+- **`@param`** `entity` [HTM::Models::Entity] a canonical entity
+- **`@return`** [String, nil] that the entity has a profile and what to do first; nil when it has none
 
 ### `related(entity, limit:)` <a id="method-c-related"></a> <a id="related-class_method"></a>
 - **`@param`** `entity` [HTM::Models::Entity] a canonical entity

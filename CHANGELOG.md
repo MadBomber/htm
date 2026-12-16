@@ -7,7 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-### Upgrading
+## [0.3.0] - 2026-12-15
+
+What HTM stores and how it recalls it are both easier to see and to control. A write gate keeps noise and secrets out of memory, restatements are counted and near duplicates can be merged when they are written, propositions are extracted with their context and speaker, and an entity can have a short profile that heads every context. `recall(explain: true)` shows why each result came back, an optional recall log keeps what was asked, and hybrid search weighs rare entities above common ones. A recall benchmark on LoCoMo measures the result. The two gems release together: htm-cli 0.3.x runs against htm 0.3.x, and it has the commands and MCP tools for all of this.
+
+### Upgrading from 0.2.0
 - **Run `htm db migrate`.** Migration `00017` creates the `recall_logs` table. The table stays empty unless `recall_log.enabled` is set.
 - **Migration `00018` adds `nodes.restated_count`** and backfills it from `robot_nodes.remember_count` (#135).
 - **Migration `00019` creates `profile_entries`** and the `profile_entries_node_purged` trigger (#142).

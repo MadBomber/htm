@@ -60,6 +60,11 @@ are none or the database cannot be read
 - **`@param`** `keys` [Array] working memory keys
 - **`@return`** [Hash{Integer => String}]
 
+### `with_prefixes(pairs)` <a id="method-c-with_prefixes"></a> <a id="with_prefixes-class_method"></a>
+Each entry with the notes of context_prefixes put before its value
+- **`@param`** `pairs` [Array<Array>] [key, entry] in context order
+- **`@return`** [Array] the entries
+
 ## Public Instance Methods
 ### `add(key, value, token_count:, access_count: 0)` <a id="method-i-add"></a> <a id="add-instance_method"></a>
 Add a node to working memory
@@ -87,13 +92,26 @@ trigger notifications to avoid infinite loops.
 - **`@param`** `created_at` [Time] When node was created
 - **`@return`** [void]
 
-### `assemble_context(strategy:, max_tokens: @max_tokens)` <a id="method-i-assemble_context"></a> <a id="assemble_context-instance_method"></a>
+### `assemble_context(strategy:, max_tokens: @max_tokens, profile: nil)` <a id="method-i-assemble_context"></a> <a id="assemble_context-instance_method"></a>
 Assemble context string for LLM
 - **`@param`** `strategy` [Symbol] Assembly strategy (:recent, :frequent, :balanced)
 - :recent - Most recently accessed (LRU)
 - :frequent - Most frequently accessed (LFU)
 - :balanced - Combines frequency × recency
 - **`@param`** `max_tokens` [Integer] Optional token limit (default: this memory's limit)
+- **`@param`** `profile` [HTM::Profile, HTM::Models::Entity, Integer, String, nil] An entity
+(record, id, name or alias) or its profile. The profile goes first, ahead
+of every memory (see HTM::Profile#to_context). It is not a node of
+working memory, so eviction never touches it, and its tokens are taken
+from max_tokens before the memories are fitted. A profile too long for
+max_tokens is cut to the whole entries that fit, in context order
+(identity, instruction, relationship, attribute), a warning is logged,
+and no memory is added: the profile outranks every memory, so a memory
+never takes room an entry of the profile could not get. max_tokens is
+never exceeded. A profile with no active entry adds nothing. Without
+profile: the context is the memories alone, exactly as before.
+- **`@raise`** [HTM::NotFoundError, HTM::EntityError] for a profile: naming no
+entity, or several
 - **`@return`** [String] Assembled context. Each node is prefixed with how it
 is known and when, e.g. "[stated 2026-11-21]" or
 "[inferred from #88, 2026-11-22, confidence 0.60]" (see
@@ -156,6 +174,15 @@ earlier.
 ### `token_count()` <a id="method-i-token_count"></a> <a id="token_count-instance_method"></a>
 Get current token count
 - **`@return`** [Integer] Total tokens in working memory
+
+### `under_profile(profile, strategy:, max_tokens:)` <a id="method-i-under_profile"></a> <a id="under_profile-instance_method"></a>
+The context with a profile at its head: the profile's block, then the memories
+that fit what is left of the budget. A profile cut to fit the budget is the
+whole context.
+- **`@param`** `profile` [HTM::Profile, HTM::Models::Entity, Integer, String] see #assemble_context
+- **`@param`** `strategy` [Symbol]
+- **`@param`** `max_tokens` [Integer]
+- **`@return`** [String]
 
 ### `utilization_percentage()` <a id="method-i-utilization_percentage"></a> <a id="utilization_percentage-instance_method"></a>
 Get utilization percentage
