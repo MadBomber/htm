@@ -208,6 +208,9 @@ class RecallExplainTest < Minitest::Test
 
   STRATEGIES = %i[fulltext vector hybrid].freeze
 
+  # What recall searches for unless a test says otherwise
+  QUERY = 'sparsevec index limits'
+
   def setup
     super
     @htm    = HTM.new(robot_name: "recall-explain-#{@marker}")
@@ -217,6 +220,7 @@ class RecallExplainTest < Minitest::Test
     HTM::Models::NodeEntity.link(node_id: @hers, entity_id: @alice.id, surface_text: @alice.name)
     # Stored without an embedding, so vector search cannot find it
     @textual = node('Sparsevec index limits again').id
+    embed_as_the_query(@both, @hers)
     @htm.long_term_memory.clear_cache!
   end
 
@@ -302,7 +306,7 @@ class RecallExplainTest < Minitest::Test
   end
 
   def test_relevance_is_recorded_as_an_adjustment
-    rows = @htm.recall('sparsevec index limits', with_relevance: true, explain: true, limit: 50)
+    rows = @htm.recall(QUERY, with_relevance: true, explain: true, limit: 50)
 
     refute_empty rows
     rows.each do |row|
@@ -351,8 +355,20 @@ class RecallExplainTest < Minitest::Test
 
   # The default query leaves the marker out, so that trigram matching does not
   # find every node of the test
-  def recall(strategy, query = 'sparsevec index limits', **)
+  def recall(strategy, query = QUERY, **)
     @htm.recall(query, strategy:, raw: true, limit: 200, **)
+  end
+
+  # Gives the nodes the query's own embedding, so vector search ranks them
+  # first whatever else the database holds. The mock embeddings are random
+  # (seeded by String#hash, which differs from one process to the next), and
+  # recall keeps only the best-ranked rows, so a node vector search alone
+  # finds could otherwise rank below nodes left by other tests.
+  def embed_as_the_query(*node_ids)
+    query = HTM::EmbeddingService.generate(QUERY)
+    node_ids.each do |id|
+      HTM::Models::Node[id].update(embedding: query[:storage_embedding], embedding_dimension: query[:dimension])
+    end
   end
 
   # The rows of this test's nodes, by node id

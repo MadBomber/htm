@@ -140,7 +140,7 @@ class EntityRarityTest < Minitest::Test
     assert_equal [3, 2], [weighted, hybrid(query)[@acme_notes.first]['entity_rank']]
   end
 
-  def test_the_candidate_limit_keeps_the_rare_entitys_nodes
+  def test_the_candidate_limit_keeps_the_rare_entity_nodes
     query = "#{@rare.name} #{@common.name}"
     newer = 3.times.map { about("Later Acme note #{it}", @common) }
 
