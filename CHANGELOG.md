@@ -1058,7 +1058,13 @@ HTM.config.embedding.model
 - Working memory size is user-configurable
 - See ADRs for detailed architectural decisions and rationale
 
-[Unreleased]: https://github.com/madbomber/htm/compare/v0.0.19...HEAD
+[Unreleased]: https://github.com/madbomber/htm/compare/v0.3.0...HEAD
+[0.3.0]: https://github.com/madbomber/htm/compare/v0.2.0...v0.3.0
+[0.2.0]: https://github.com/madbomber/htm/compare/v0.1.1...v0.2.0
+[0.1.1]: https://github.com/madbomber/htm/compare/v0.1.0...v0.1.1
+[0.1.0]: https://github.com/madbomber/htm/compare/v0.0.32...v0.1.0
+[0.0.32]: https://github.com/madbomber/htm/compare/v0.0.20...v0.0.32
+[0.0.20]: https://github.com/madbomber/htm/compare/v0.0.19...v0.0.20
 [0.0.19]: https://github.com/madbomber/htm/compare/v0.0.18...v0.0.19
 [0.0.18]: https://github.com/madbomber/htm/compare/v0.0.17...v0.0.18
 [0.0.17]: https://github.com/madbomber/htm/compare/v0.0.15...v0.0.17

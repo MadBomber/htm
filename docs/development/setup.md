@@ -167,7 +167,7 @@ This will install, among others:
 
 ```bash
 bundle exec ruby -e "require 'htm'; puts HTM::VERSION"
-# Should output: 0.1.0 (or current version)
+# Prints the installed version, such as 0.3.0
 ```
 
 ## Step 4: Set Up PostgreSQL Database
