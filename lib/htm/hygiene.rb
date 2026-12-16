@@ -58,9 +58,10 @@ class HTM
     # @return [Hash] { remove: [candidate], secrets: [candidate], skipped: [{ node_id:, reason: }] }
     #
     def plan(node_ids, threshold: HTM.config.write_gate_noise_threshold)
-      rows = node_ids.uniq.each_slice(BATCH_SIZE).flat_map { nodes.where(id: it).all }.to_h { [it[:id], it] }
+      ids = node_ids.uniq
+      rows = ids.each_slice(BATCH_SIZE).flat_map { nodes.where(id: it).all }.to_h { [it[:id], it] }
       sorted = { remove: [], secrets: [], skipped: [] }
-      node_ids.uniq.each { |id| sort(sorted, id, rows[id], threshold) }
+      ids.each { |id| sort(sorted, id, rows[id], threshold) }
       sorted
     end
 
@@ -108,13 +109,14 @@ class HTM
     # @param limit [Integer, nil] candidates at most
     # @return [Hash] { scanned:, last_id:, candidates: }
     def collect(rows, found, limit)
-      report = { scanned: 0, last_id: nil, candidates: [] }
+      candidates = []
+      report = { scanned: 0, last_id: nil, candidates: }
       rows.each do |row|
         report[:scanned] += 1
         report[:last_id] = row[:id]
         entry = found.call(row)
-        report[:candidates] << entry if entry
-        break if limit && report[:candidates].size >= limit
+        candidates << entry if entry
+        break if limit && candidates.size >= limit
       end
       report
     end
@@ -164,10 +166,11 @@ class HTM
     # @param threshold [Float]
     # @return [void]
     def sort(sorted, id, row, threshold)
-      return sorted[:skipped] << { node_id: id, reason: 'not an active node' } unless row
+      skipped = sorted[:skipped]
+      return skipped << { node_id: id, reason: 'not an active node' } unless row
 
       found = candidate(row, threshold:)
-      return sorted[:skipped] << { node_id: id, reason: 'does not score as noise' } unless found
+      return skipped << { node_id: id, reason: 'does not score as noise' } unless found
 
       sorted[found[:secrets].any? ? :secrets : :remove] << found
     end

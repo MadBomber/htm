@@ -136,12 +136,7 @@ class HTM
 
       pairs = @mutex.synchronize { @store.ordered_pairs(strategy) }
       klass = self.class
-      prefixes = klass.context_prefixes(pairs.map(&:first))
-      entries = pairs.map do |key, entry|
-        prefix = prefixes.filter_map { it[key] }
-        prefix.empty? ? entry : entry.with(value: [*prefix, entry.value].join(' '))
-      end
-      klass.fit_to_budget(entries, max_tokens).join("\n\n")
+      klass.fit_to_budget(klass.with_prefixes(pairs), max_tokens).join("\n\n")
     end
 
     # The context with a profile at its head: the profile's block, then the
@@ -154,11 +149,22 @@ class HTM
     # @return [String]
     #
     def under_profile(profile, strategy:, max_tokens:)
-      block = HTM::Profile.for(profile).context_block(max_tokens)
-      return block.text if block.dropped.positive?
+      HTM::Profile.for(profile).context_block(max_tokens).ahead_of(max_tokens) do |remaining|
+        assemble_context(strategy:, max_tokens: remaining)
+      end
+    end
 
-      memories = assemble_context(strategy:, max_tokens: max_tokens - block.token_count)
-      [block.text, memories].reject(&:empty?).join("\n\n")
+    # Each entry with the notes of context_prefixes put before its value
+    #
+    # @param pairs [Array<Array>] [key, entry] in context order
+    # @return [Array] the entries
+    #
+    def self.with_prefixes(pairs)
+      prefixes = context_prefixes(pairs.map(&:first))
+      pairs.map do |key, entry|
+        prefix = prefixes.filter_map { it[key] }
+        prefix.empty? ? entry : entry.with(value: [*prefix, entry.value].join(' '))
+      end
     end
 
     # The notes assemble_context puts before each node's text

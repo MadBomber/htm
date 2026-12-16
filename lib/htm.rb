@@ -213,9 +213,7 @@ class HTM
                                  knowledge: knowledge(status, confidence, evidence),
                                  change: supersede_change(supersedes, reason:, transition:))
     enrich_knowing(result, known, tags:, token_count: result[:token_count])
-    store_in_working_memory(content, **result.slice(:node_id, :token_count, :robot_node))
-    update_robot_activity
-    result[:node_id]
+    remembered(content, result)
   end
 
   # Recall memories from a timeframe and topic
@@ -487,10 +485,19 @@ class HTM
     end
   end
 
-  def store_in_working_memory(content, node_id:, token_count:, robot_node:)
+  # Puts a node #remember just stored into working memory and marks the
+  # robot active
+  #
+  # @param content [String]
+  # @param result [Hash] what #store_node returned
+  # @return [Integer] the node id
+  def remembered(content, result)
+    node_id, token_count = result.values_at(:node_id, :token_count)
     make_room_for(token_count)
     @working_memory.add(node_id, content, token_count: token_count, access_count: 0)
-    robot_node.update(working_memory: true)
+    result[:robot_node].update(working_memory: true)
+    update_robot_activity
+    node_id
   end
 
   # Adds a node row returned by a recall search to working memory

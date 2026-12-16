@@ -51,13 +51,14 @@ class HTM
       def edit(entry_id, content: nil, kind: nil, sources: nil, cite: [])
         record = find!(entry_id)
         locked(owner(record)) do |profile|
-          kind = kind.nil? ? record.kind : Rules.kind!(kind)
-          text = content.nil? ? record.content : Rules.content!(content, profile.limits)
-          Rules.unique!(profile, kind, text, except: record.id)
-          ids = (sources.nil? ? record.source_ids : Rules.sources!(sources)) | Rules.sources!(cite)
+          kind = Rules.kind!(kind || record.kind)
+          text = revised_content(record, content, profile.limits)
+          id = record.id
+          Rules.unique!(profile, kind, text, except: id)
+          ids = revised_sources(record, sources, cite)
           Rules.cited!(kind, ids)
           record.update(kind:, content: text, source_node_ids: model.source_array(ids))
-          record.id
+          id
         end
       end
 
@@ -104,6 +105,24 @@ class HTM
       # -- helpers -------------------------------------------------------------
 
       def model = HTM::Models::ProfileEntry
+
+      # @param record [HTM::Models::ProfileEntry]
+      # @param content [String, nil] the new statement; nil keeps the stored one
+      # @param limits [Profile::Limits]
+      # @return [String] the entry's content after an edit, checked
+      # @raise [HTM::ProfileError] see Rules.content!
+      def revised_content(record, content, limits)
+        content.nil? ? record.content : Rules.content!(content, limits)
+      end
+
+      # @param record [HTM::Models::ProfileEntry]
+      # @param sources [Array<Integer>, nil] replace the stored sources; nil keeps them
+      # @param cite [Array<Integer>] added to them
+      # @return [Array<Integer>] the entry's sources after an edit, checked
+      # @raise [HTM::ProfileError] see Rules.sources!
+      def revised_sources(record, sources, cite)
+        (sources.nil? ? record.source_ids : Rules.sources!(sources)) | Rules.sources!(cite)
+      end
 
       # @return [HTM::Models::ProfileEntry] an entry that is part of a profile
       # @raise [HTM::NotFoundError]

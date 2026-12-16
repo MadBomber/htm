@@ -111,7 +111,7 @@ class HTM
         given = context.to_h.transform_keys(&:to_sym)
         shown = { preceding_context: given[:preceding_context].to_s.strip, observed_on: observed_on(given[:observed_on]),
                   speaker: given[:speaker].to_s.strip, existing: bullet_lines(given[:existing]) }
-        PROPOSITION_BLANKS.to_h { |key, blank| [key, shown[key].empty? ? blank : shown[key]] }
+        PROPOSITION_BLANKS.to_h { |key, blank| [key, shown[key].then { it.empty? ? blank : it }] }
       end
 
       # A date as the proposition prompt shows it, with its weekday so that

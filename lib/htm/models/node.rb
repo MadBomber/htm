@@ -502,6 +502,16 @@ class HTM
         refresh
       end
 
+      # Records that the memory was stated again: touches updated_at and
+      # counts the restatement (see #record_restatement!)
+      #
+      # @return [Node] self, with the new count
+      #
+      def restate!
+        update(updated_at: Time.now)
+        record_restatement!
+      end
+
       # Convert to hash (for compatibility with existing code)
       #
       # @return [Hash] Hash representation of the node

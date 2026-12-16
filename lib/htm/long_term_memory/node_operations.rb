@@ -197,8 +197,7 @@ class HTM
       #
       def reuse_node(node)
         restore_forgotten_node(node) if node.deleted?
-        node.update(updated_at: Time.now)
-        node.tap(&:record_restatement!)
+        node.restate!
       end
 
       # Restore a soft-deleted node; cached searches from while it was

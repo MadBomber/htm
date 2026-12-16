@@ -356,9 +356,10 @@ class HTM
         safe_limit = limit.to_i.clamp(1, MAX_HYBRID_LIMIT)
         safe_candidates = [candidate_limit.to_i, 1].max
 
+        config = HTM.config
         rows = HTM::Telemetry.measure(HTM::Telemetry.search_latency, 'strategy' => 'hybrid') do
-          @cache.fetch(:hybrid, query, safe_limit, safe_candidates, HTM.config.entity_rarity_weighting,
-                       HTM.config.search_disabled_sources, *filters.cache_key) do
+          @cache.fetch(:hybrid, query, safe_limit, safe_candidates, config.entity_rarity_weighting,
+                       config.search_disabled_sources, *filters.cache_key) do
             search_hybrid_rrf(query, embedding_service,
                               filter_sql: build_rrf_filter_sql(filters),
                               limits: { candidate_limit: safe_candidates * CANDIDATE_MULTIPLIER, limit: safe_limit })
@@ -385,13 +386,14 @@ class HTM
       # @return [Array<Hash>] Merged results with RRF scores
       #
       def search_hybrid_rrf(query, embedding_service, filter_sql:, limits:)
-        disabled_sources = HTM.config.search_disabled_sources
+        config = HTM.config
+        disabled_sources = config.search_disabled_sources
         tag_info = disabled_sources.include?(:tags) ? { search_tags: [], tag_depth_map: {} } : extract_rrf_tag_info(query)
         literals = build_rrf_literals(query, tag_info[:search_tags],
                                       (embedding_service.embed(query) unless disabled_sources.include?(:vector)))
         rrf_query = RrfSql::Query.new(**literals, **filter_sql, **limits.transform_values(&:to_i),
                                       entity_values: EntitySignal.values(HTM::EntityLookup.named_in(query)),
-                                      rarity_weighting: HTM.config.entity_rarity_weighting, disabled_sources:)
+                                      rarity_weighting: config.entity_rarity_weighting, disabled_sources:)
         return [] if rrf_query.sources.empty?
 
         post_process_rrf_results(HTM.db.fetch(rrf_query.to_sql).all, tag_info[:tag_depth_map])

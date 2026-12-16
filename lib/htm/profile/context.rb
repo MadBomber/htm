@@ -9,6 +9,19 @@ class HTM
       Block = Data.define(:text, :token_count, :shown, :dropped) do
         # @return [Boolean] whether there is nothing to show
         def empty? = text.empty?
+
+        # The block, then what fits the rest of the budget. A block cut to
+        # fit the budget is the whole context.
+        #
+        # @param max_tokens [Integer] the budget of the block and what follows it
+        # @yieldparam remaining [Integer] tokens left after the block
+        # @yieldreturn [String] what follows the block
+        # @return [String]
+        def ahead_of(max_tokens)
+          return text if dropped.positive?
+
+          [text, yield(max_tokens - token_count)].reject(&:empty?).join("\n\n")
+        end
       end
 
       module_function

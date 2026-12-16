@@ -16,6 +16,9 @@ class HTM
     # - an instruction cites at least one active node: it is recorded only
     #   when it was explicitly given, and the node is where
     module Rules
+      # The kinds of entry recorded only with an active node to back them
+      SOURCED_KINDS = %w[instruction].freeze
+
       module_function
 
       # @param kind [String, Symbol]
@@ -68,7 +71,8 @@ class HTM
       # @return [nil]
       # @raise [HTM::ProfileError] (:duplicate) when another entry of that kind says the same, whatever the case
       def unique!(profile, kind, content, except: nil)
-        twin = profile.entries.find { it.id != except && it.kind == kind && it.content.casecmp?(content) }
+        others = profile.entries.reject { it.id == except }
+        twin = others.select { it.kind == kind }.find { it.content.casecmp?(content) }
         return unless twin
 
         raise HTM::ProfileError.new("entry #{twin.id} of the profile already says that", reason: :duplicate)
@@ -93,7 +97,7 @@ class HTM
       # @return [nil]
       # @raise [HTM::ProfileError] (:instruction_without_source) for an instruction no active node backs
       def cited!(kind, ids)
-        return unless kind == 'instruction'
+        return unless SOURCED_KINDS.include?(kind)
         return if Sources.active(ids).any?
 
         raise HTM::ProfileError.new('an instruction is recorded only when it was explicitly given: ' \

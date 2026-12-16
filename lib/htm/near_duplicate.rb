@@ -217,9 +217,12 @@ class HTM
     #
     def fold_pair(node, other, distance)
       keep, drop = Wording.richer_first([node, other])
-      HTM::NodeMerge.fold(keep, [drop], process: PROCESS, reason: "near-duplicate at cosine distance #{distance.round(4)}")
-      HTM.logger.info "NearDuplicate: merged node #{drop.id} into #{keep.id} (distance #{distance.round(4)})"
-      { kept: keep.id, dropped: drop.id, distance: }
+      kept = keep.id
+      dropped = drop.id
+      rounded = distance.round(4)
+      HTM::NodeMerge.fold(keep, [drop], process: PROCESS, reason: "near-duplicate at cosine distance #{rounded}")
+      HTM.logger.info "NearDuplicate: merged node #{dropped} into #{kept} (distance #{rounded})"
+      { kept:, dropped:, distance: }
     end
 
     # The nodes node +node_id+ may be merged with, nearest first

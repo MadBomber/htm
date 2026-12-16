@@ -25,6 +25,10 @@ detectors:
   DataClump:
     exclude:
       - "HTM::Admin::MemoryCommands::Search"
+      # Every profile call names its entity as #entity does: entity, type:
+      - "HTM::ProfileMemory"
+      # A robot tool's keywords are its schema; profile tools name the entity and the entry
+      - "HTM::Robots::Actions"
 
   # Public API flags with a documented default (recall raw:/with_relevance:,
   # forget soft:, load_file force:, ...). Internal code splits methods instead.
@@ -39,6 +43,12 @@ detectors:
       - "HTM::Loaders::MarkdownLoader#load_file"
       - "HTM::Loaders::MarkdownLoader#load_directory"
       - "HTM::RobotGroup#transfer_working_memory"
+      # hygiene_audit stamped_only:, profile removed: (htm-cli calls Hygiene.nodes too)
+      - "HTM::Hygiene#audit"
+      - "HTM::Hygiene#nodes"
+      - "HTM::ProfileMemory#profile"
+      # A Data member's default (entity.rarity_weighting off unless given), not a flag
+      - "HTM::LongTermMemory::HybridSearch::RrfSql::Query#initialize"
       # An MCP tool's call keywords are its JSON input schema (force:, permanent:, ...)
       - "/HTM::MCP::\\w+Tool#call/"
 
@@ -47,12 +57,33 @@ detectors:
   TooManyMethods:
     exclude:
       - "/HTM::CLI/"
+      # Value object and in-memory store whose methods are their public API
+      - "HTM::Profile"
+      - "HTM::WorkingMemory"
+
+  # Registries of settings, rules and SQL kept beside the code that uses them.
+  TooManyConstants:
+    exclude:
+      - "HTM::Config::Validator"
+      - "HTM::Models::Entity"
+      - "HTM::WriteGate"
+
+  # Duck typing: a date is anything with strftime, an extractor anything with
+  # parameters (a Proc or Method) or a call method.
+  ManualDispatch:
+    exclude:
+      - "HTM::Config::Builder#self.observed_on"
+      - "HTM::PropositionService#self.takes_context?"
 
   # An MCP tool's call is handed its JSON arguments, flags included, and acts
   # on them.
   ControlParameter:
     exclude:
       - "/HTM::MCP::\\w+Tool#call/"
+      # Public API keywords: Hygiene.nodes stamped_only:, profile removed:, WriteGate.assess scope:
+      - "HTM::Hygiene#nodes"
+      - "HTM::ProfileMemory#profile"
+      - "HTM::WriteGate#assess"
 
   # Short methods, but not five-statement methods.
   TooManyStatements:
@@ -66,6 +97,9 @@ detectors:
       - Session.logger
       - e.message
       - e.class
+    exclude:
+      # Reads the profile before the write and again after it
+      - "HTM::Profile::Writer#locked"
 
   # Conventional short names: e for a rescued exception, k/v for hash pairs,
   # i for an index.
@@ -96,6 +130,13 @@ detectors:
       - "/HTM::MCP::\\w+Resource#content/"
       # ActiveJob and Sidekiq call perform on an instance
       - "/HTM::Jobs::(ActiveJob|Sidekiq)Runner#perform/"
+      # HTM#hygiene_audit is HTM's entry to HTM::Hygiene.audit
+      - "HTM::HygieneMemory#hygiene_audit"
+
+  # NodeOperations reuses a stored node and keeps its own search cache current.
+  FeatureEnvy:
+    exclude:
+      - "HTM::LongTermMemory::NodeOperations#reuse_node"
 
 directories:
   # The MCP layer is an adapter: its helpers turn a model into a JSON-ready

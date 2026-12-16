@@ -131,7 +131,7 @@ class HTM
       return if mode == :off || scope == :none
 
       assessment = assess(content, scope:)
-      return unless assessment.flagged?(HTM.config.write_gate_noise_threshold)
+      return unless assessment.flagged?(noise_threshold)
 
       message = "#{subject} #{verdict(assessment)}"
       raise HTM::RejectedError.new("#{message}; not stored", **assessment.to_h.slice(:reasons, :secrets, :score)) if mode == :strict
@@ -168,9 +168,13 @@ class HTM
       noise_score = noise.values.max || 0.0
       noise_score = [noise_score, KEEP_CAP].min if capped
       signals = noise.merge(ignored)
-      signals[:secret] = 1.0 if secrets.any?
-      Assessment.new(score: [noise_score, *ignored.values, secrets.any? ? 1.0 : 0.0].max, signals:, secrets:, capped:)
+      secret = secrets.any?
+      signals[:secret] = 1.0 if secret
+      Assessment.new(score: [noise_score, *ignored.values, secret ? 1.0 : 0.0].max, signals:, secrets:, capped:)
     end
+
+    # @return [Float] write_gate.noise_threshold
+    def noise_threshold = HTM.config.write_gate_noise_threshold
 
     # @param assessment [Assessment]
     # @return [String] "was flagged by the write gate: <reasons>", labels only

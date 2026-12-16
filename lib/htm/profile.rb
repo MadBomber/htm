@@ -109,7 +109,8 @@ class HTM
       # @param entity_id [Integer] the canonical entity
       # @return [Array<HTM::Models::ProfileEntry>]
       def ordered(records, entity_id)
-        records.sort_by { [it.entity_id == entity_id ? 0 : 1, it.created_at, it.id] }
+        own, merged = records.partition { it.entity_id == entity_id }
+        [own, merged].flat_map { |group| group.sort_by { [it.created_at, it.id] } }
       end
 
       # The status of each entry, by position in profile order

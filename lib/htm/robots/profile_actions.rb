@@ -117,10 +117,11 @@ class HTM
       # @raise [ArgumentError] when it is gone, or only inferred or supposed
       def direct_node!(node_id)
         node = HTM::Models::Node.first(id: node_id.to_i) or raise ArgumentError, "no memory #{node_id}"
+        id = node.id
         status = node.epistemic_status
-        return node.id if DIRECT_STATUSES.include?(status)
+        return id if DIRECT_STATUSES.include?(status)
 
-        raise ArgumentError, "memory #{node.id} is #{status}: a profile takes only what was stated"
+        raise ArgumentError, "memory #{id} is #{status}: a profile takes only what was stated"
       end
 
       # @return [HTM::Profile::Entry] the entry, when it is part of the entity's profile

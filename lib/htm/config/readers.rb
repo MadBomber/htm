@@ -43,7 +43,12 @@ class HTM
       # @return [Array<Regexp>]
       # @raise [RegexpError] for a source that is not a regular expression
       def self.patterns(value)
-        Array(value).reject { it.to_s.empty? }.map { it.is_a?(Regexp) ? it : Regexp.new(it.to_s) }
+        Array(value).filter_map do |source|
+          next source if source.is_a?(Regexp)
+
+          text = source.to_s
+          Regexp.new(text) unless text.empty?
+        end
       end
 
       # reader => [section, key, conversion]
