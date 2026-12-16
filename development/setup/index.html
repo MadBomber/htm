@@ -8614,7 +8614,7 @@
 </ul>
 <h3 id="verify-installation">Verify Installation<a class="headerlink" href="#verify-installation" title="Permanent link">&para;</a></h3>
 <div class="language-bash highlight"><pre><span></span><code><span id="__span-10-1"><a id="__codelineno-10-1" name="__codelineno-10-1" href="#__codelineno-10-1"></a>bundle<span class="w"> </span><span class="nb">exec</span><span class="w"> </span>ruby<span class="w"> </span>-e<span class="w"> </span><span class="s2">"require 'htm'; puts HTM::VERSION"</span>
-</span><span id="__span-10-2"><a id="__codelineno-10-2" name="__codelineno-10-2" href="#__codelineno-10-2"></a><span class="c1"># Should output: 0.1.0 (or current version)</span>
+</span><span id="__span-10-2"><a id="__codelineno-10-2" name="__codelineno-10-2" href="#__codelineno-10-2"></a><span class="c1"># Prints the installed version, such as 0.3.0</span>
 </span></code></pre></div>
 <h2 id="step-4-set-up-postgresql-database">Step 4: Set Up PostgreSQL Database<a class="headerlink" href="#step-4-set-up-postgresql-database" title="Permanent link">&para;</a></h2>
 <p>HTM requires PostgreSQL 17 with the pgvector and pg_trgm extensions. The first migration enables both, so <code>htm db setup</code> fails if pgvector is not installed on the server; pg_trgm ships with PostgreSQL. You have two options:</p>
