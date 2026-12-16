@@ -182,9 +182,45 @@ class SearchLayerUnitsTest < Minitest::Test
 
   # HybridSearch::RrfSql
 
-  def rrf_query(embedding_literal: nil, tag_literals: nil, entity_values: nil)
+  def rrf_query(embedding_literal: nil, tag_literals: nil, entity_values: nil, **)
     RrfSql::Query.new(query_literal: "'q'", embedding_literal:, tag_literals:,
-                      entity_values:, additional_sql: '', additional_sql_n: 'AND n.x = 1', candidate_limit: 30, limit: 10)
+                      entity_values:, additional_sql: '', additional_sql_n: 'AND n.x = 1', candidate_limit: 30, limit: 10, **)
+  end
+
+  # search.disabled_sources
+
+  def every_source_query(**) = rrf_query(embedding_literal: "'{1:1}/3'", tag_literals: "'a'", entity_values: '(7, 7)', **)
+
+  def test_no_source_is_disabled_unless_asked
+    query = every_source_query
+
+    assert_empty query.disabled_sources
+    assert_equal %w[fr tr vr er], query.sources.map(&:name)
+  end
+
+  def test_each_source_can_be_disabled_alone
+    { fulltext: %w[tr vr er], tags: %w[fr vr er], vector: %w[fr tr er], entities: %w[fr tr vr] }.each do |name, left|
+      query = every_source_query(disabled_sources: [name])
+
+      assert_equal left, query.sources.map(&:name), name
+      refute_includes query.to_sql, RrfSql::SOURCES.fetch(name).from, name
+    end
+  end
+
+  def test_a_disabled_fulltext_source_leaves_its_three_ctes_out
+    query = every_source_query(disabled_sources: [:fulltext])
+
+    assert_empty query.fulltext_ctes
+    refute_match(/tsvector_matches|trigram_matches|fulltext_/, query.to_sql)
+    assert_includes query.to_sql, "COALESCE(tr.id, vr.id, er.id) as id"
+  end
+
+  def test_every_source_disabled_leaves_none
+    assert_empty every_source_query(disabled_sources: RrfSql::SOURCES.keys).sources
+  end
+
+  def test_an_unknown_disabled_source_changes_nothing
+    assert_equal every_source_query.to_sql, every_source_query(disabled_sources: [:graph]).to_sql
   end
 
   def test_named_entities_add_a_source_ranked_by_matches_with_ties_sharing_a_rank
@@ -282,7 +318,7 @@ class SearchLayerUnitsTest < Minitest::Test
     source = RrfSql::SOURCES.fetch(:vector)
 
     assert_equal "COALESCE(1.0/(60 + vr.rank), 0)", source.rank_term
-    assert_includes source.ranked_cte, "SELECT id, similarity, ROW_NUMBER() OVER (ORDER BY similarity DESC) as rank"
+    assert_includes source.ranked_cte, "SELECT id, similarity, ROW_NUMBER() OVER (ORDER BY similarity DESC, id DESC) as rank"
     assert_equal 'vector_ranked vr', source.from_entry(nil)
   end
 

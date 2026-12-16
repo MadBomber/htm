@@ -1,0 +1,64 @@
+# frozen_string_literal: true
+
+# The recall benchmark (bench/, docs/development/benchmark.md), always
+# against the <service>_bench database: a run empties it.
+#
+# Its data is LoCoMo (CC BY-NC 4.0: non-commercial use only), downloaded
+# to bench/data/ when it is needed and never committed.
+#
+#   asgard bench setup                    # create htm_bench and its schema
+#   asgard bench fetch                    # download and verify LoCoMo (run does it when missing)
+#   asgard bench run                      # tier 1: the baseline over the 10 conversations, no model
+#   asgard bench run --conversations conv-26 --without-source vector --label no-vector
+#   asgard bench report                   # the latest run again
+#   asgard bench report previous latest   # two runs side by side
+#   asgard bench pool --label all RUN RUN # runs of different conversations as one
+#   asgard bench check                    # the baseline against bench/thresholds.json
+
+import "htm_cli.loki"                  # htm-cli on the load path, without activating the gem
+require "htm/cli/support" # HTM::CLI::Support, from htm-cli
+import "test.loki"                     # htm_env_for, env_prefix
+
+class BenchCommands < Tasks
+  include HTM::CLI::Support
+
+  desc "setup", "Create the bench database and set up its schema"
+  def setup
+    ENV.update(htm_env_for("bench"))
+    htm_task do |admin|
+      admin::DatabaseCommands.create
+      HTM::Database.setup
+    end
+  end
+
+  desc "fetch", "Download LoCoMo to bench/data/ and verify it (CC BY-NC 4.0, non-commercial use only)"
+  def fetch = sh(bench_command("fetch", [], env: false))
+
+  # "run" is a name Thor reserves, so the task is run_bench, mapped to "run"
+  desc "run [OPTIONS]", "Run the benchmark once against the bench database (bench/bin/run --help lists the options)"
+  map "run" => :run_bench
+  def run_bench(*args) = sh(bench_command("run", args))
+
+  desc "report [RUN] [RUN]", "Print the latest run's report, a given run's, or two runs compared"
+  def report(*runs) = sh(bench_command("report", runs, env: false))
+
+  desc "pool [--label TEXT] RUN RUN ...", "Pool runs over different conversations, made with the same settings, into one result"
+  def pool(*args) = sh(bench_command("pool", args, env: false))
+
+  desc "check", "Run the baseline and fail when it falls below bench/thresholds.json"
+  def check = sh(bench_command("run", ["--check", "--label", "check"]))
+
+  private
+
+  # The command that runs bench/bin/+script+; env: false for one that
+  # touches no database
+  def bench_command(script, args, env: true)
+    prefix = env ? env_prefix(htm_env_for("bench")) : ""
+    "#{prefix}bundle exec ruby bench/bin/#{script} #{args.shelljoin}".strip
+  end
+end
+
+class Tasks
+  desc "bench SUBCOMMAND", "Run the recall benchmark against the htm_bench database"
+  subcommand "bench", BenchCommands
+end

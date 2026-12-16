@@ -404,6 +404,18 @@ defaults:
     half_open_max_calls: 3
 
   # ---------------------------------------------------------------------------
+  # Hybrid Search Configuration
+  # Access: HTM.config.search.disabled_sources
+  # ---------------------------------------------------------------------------
+  search:
+    # Sources hybrid search leaves out of the Reciprocal Rank Fusion:
+    # fulltext, tags, vector, entities. Empty: every source takes part.
+    # For measuring what one source contributes (see docs/development/benchmark.md);
+    # a disabled vector source also skips the query embedding.
+    # Env: HTM_SEARCH__DISABLED_SOURCES=tags,entities
+    disabled_sources: []
+
+  # ---------------------------------------------------------------------------
   # Relevance Scoring Configuration
   # Access: HTM.config.relevance.semantic_weight, etc.
   # ---------------------------------------------------------------------------
@@ -586,4 +598,13 @@ examples:
   job:
     backend: :inline
   log_level: :info
+  telemetry_enabled: false
+
+# =============================================================================
+# Bench Environment Overrides (for the recall benchmark, bench/ and bench.loki)
+# =============================================================================
+bench:
+  job:
+    backend: :inline
+  log_level: :warn
   telemetry_enabled: false

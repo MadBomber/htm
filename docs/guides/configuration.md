@@ -397,6 +397,22 @@ relevance:
 
 The five weights must sum to 1.0; config files and environment variables that break this fail when the configuration loads. These weights score `recall(..., with_relevance: true)`.
 
+### Hybrid Search Configuration
+
+Access: `HTM.config.search.disabled_sources`
+
+```yaml
+search:
+  disabled_sources: []    # Sources left out of the fusion: fulltext, tags, vector, entities
+```
+
+Empty by default: every source takes part in the Reciprocal Rank Fusion. A disabled source is not queried and adds nothing to the fused ranking; with `vector` disabled the query is not embedded, and with `tags` disabled no tags are extracted from it. It is meant for measuring what one source contributes (the [recall benchmark](../development/benchmark.md) uses it for `--without-source`), not for production. Names are case-insensitive; a name that is not a source is ignored.
+
+**Environment variables:**
+```bash
+HTM_SEARCH__DISABLED_SOURCES=tags,entities
+```
+
 ### Recall Log Configuration
 
 Access: `HTM.config.recall_log.enabled`, `HTM.config.recall_log.max_rows`, etc.
@@ -641,6 +657,12 @@ service:
 | `HTM_RELEVANCE__ACCESS_WEIGHT` | Access frequency weight | `0.05` |
 | `HTM_RELEVANCE__RESTATED_WEIGHT` | Restatement weight | `0.05` |
 | `HTM_RELEVANCE__RECENCY_HALF_LIFE_HOURS` | Decay half-life | `168.0` |
+
+### Hybrid Search
+
+| Variable | Description | Default |
+|----------|-------------|---------|
+| `HTM_SEARCH__DISABLED_SOURCES` | Sources left out of the fusion (comma-separated) | empty |
 
 ### Recall Log
 

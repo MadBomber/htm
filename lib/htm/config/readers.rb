@@ -24,6 +24,12 @@ class HTM
       # @return [Array<String>]
       def self.list(value) = (value.is_a?(String) ? value.split(/[\s,]+/) : Array(value)).map(&:to_s).reject(&:empty?)
 
+      # search.disabled_sources as source names
+      #
+      # @param value [Array, String, nil] see .list
+      # @return [Array<Symbol>]
+      def self.source_list(value) = list(value).map { it.downcase.to_sym }.uniq
+
       # write_gate.mode as a Symbol. A bare `off` in YAML arrives as false.
       #
       # @param value [Symbol, String, Boolean, nil]
@@ -66,6 +72,7 @@ class HTM
         entity_max_name_length: [:entity, :max_name_length, TO_I],
         entity_frontmatter_people: [:entity, :frontmatter_people, method(:list)],
         entity_rarity_weighting: %i[entity rarity_weighting],
+        search_disabled_sources: [:search, :disabled_sources, method(:source_list)],
         chunk_size: [:chunking, :chunk_size, TO_I],
         chunk_overlap: [:chunking, :chunk_overlap, TO_I],
         infer_event_time: %i[event_time infer],

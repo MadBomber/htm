@@ -1,0 +1,19 @@
+#!/usr/bin/env ruby
+# frozen_string_literal: true
+
+# Downloads the benchmark's data (LoCoMo, CC BY-NC 4.0: non-commercial use
+# only) to bench/data/, or HTM_BENCH_DATA_DIR, and verifies its checksum.
+# Nothing is downloaded when a verified copy is already there.
+#
+#   bundle exec ruby bench/bin/fetch
+#   asgard bench fetch   # the same
+
+$LOAD_PATH.unshift(File.expand_path("../../lib", __dir__))
+require_relative "../lib/htm_bench"
+
+begin
+  exit HTM::Bench::CommandLine.fetch
+rescue HTM::Error, SystemCallError, SocketError, Net::OpenTimeout, Net::ReadTimeout => e
+  $stderr.write("bench: #{e.message}\n")
+  exit 2
+end

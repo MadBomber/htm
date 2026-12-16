@@ -1,0 +1,20 @@
+#!/usr/bin/env ruby
+# frozen_string_literal: true
+
+# Runs the recall benchmark once against the database HTM is configured
+# with, which must be named *_bench or *_test: the run empties it.
+#
+#   HTM_ENV=bench HTM_DATABASE__URL=... bundle exec ruby bench/bin/run [options]
+#   asgard bench run [options]   # the same, against <service>_bench
+#
+# bench/bin/run --help lists the options.
+
+$LOAD_PATH.unshift(File.expand_path("../../lib", __dir__))
+require_relative "../lib/htm_bench"
+
+begin
+  exit HTM::Bench::CommandLine.run(ARGV)
+rescue OptionParser::ParseError, ArgumentError, HTM::Error => e
+  $stderr.write("bench: #{e.message}\n")
+  exit 2
+end
