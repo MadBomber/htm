@@ -7013,6 +7013,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#booleanvalue-name" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        boolean!(value, name)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#event_timestimes" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -7238,6 +7249,13 @@ colons</p>
 <li><strong><code>@param</code></strong> <code>name</code> [String] Argument name for the error message</li>
 <li><strong><code>@param</code></strong> <code>max_size</code> [Integer] Largest allowed size</li>
 <li><strong><code>@raise</code></strong> [ValidationError] if array is not an Array or is too large</li>
+</ul>
+<h3 id="booleanvalue-name"><code>boolean!(value, name)</code> <a id="method-c-boolean-21"></a> <a id="boolean!-class_method"></a><a class="headerlink" href="#booleanvalue-name" title="Permanent link">&para;</a></h3>
+<ul>
+<li><strong><code>@param</code></strong> <code>value</code> [Object] Value that must be true or false</li>
+<li><strong><code>@param</code></strong> <code>name</code> [String] Argument name for the error message</li>
+<li><strong><code>@raise</code></strong> [ValidationError] unless value is true or false</li>
+<li><strong><code>@return</code></strong> [Boolean] the value</li>
 </ul>
 <h3 id="event_timestimes"><code>event_times!(**times)</code> <a id="method-c-event_times-21"></a> <a id="event_times!-class_method"></a><a class="headerlink" href="#event_timestimes" title="Permanent link">&para;</a></h3>
 <p>The event-time arguments of HTM#remember, as Times

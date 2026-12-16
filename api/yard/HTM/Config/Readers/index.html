@@ -7046,10 +7046,43 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
+  <a href="#gate_modevalue" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        gate_mode(value)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#listvalue" class="md-nav__link">
     <span class="md-ellipsis">
       
         list(value)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#patternsvalue" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        patterns(value)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#source_listvalue" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        source_list(value)
       
     </span>
   </a>
@@ -7195,11 +7228,25 @@ config.openai_api_key      # =&gt; providers.openai.api_key
 <h3 id="to_sym"><code>TO_SYM</code> <a id="constant-TO_SYM"></a> <a id="TO_SYM-constant"></a><a class="headerlink" href="#to_sym" title="Permanent link">&para;</a></h3>
 <p>Conversions applied to raw setting values</p>
 <h2 id="public-class-methods">Public Class Methods<a class="headerlink" href="#public-class-methods" title="Permanent link">&para;</a></h2>
+<h3 id="gate_modevalue"><code>gate_mode(value)</code> <a id="method-c-gate_mode"></a> <a id="gate_mode-class_method"></a><a class="headerlink" href="#gate_modevalue" title="Permanent link">&para;</a></h3>
+<p>write_gate.mode as a Symbol. A bare <code>off</code> in YAML arrives as false.
+- <strong><code>@param</code></strong> <code>value</code> [Symbol, String, Boolean, nil]
+- <strong><code>@return</code></strong> [Symbol] :off for nil and false</p>
 <h3 id="listvalue"><code>list(value)</code> <a id="method-c-list"></a> <a id="list-class_method"></a><a class="headerlink" href="#listvalue" title="Permanent link">&para;</a></h3>
 <p>A list as YAML gives it, or a comma- or space-separated String as an
 environment variable does
 - <strong><code>@param</code></strong> <code>value</code> [Array, String, nil]
 - <strong><code>@return</code></strong> [Array<String>]</p>
+<h3 id="patternsvalue"><code>patterns(value)</code> <a id="method-c-patterns"></a> <a id="patterns-class_method"></a><a class="headerlink" href="#patternsvalue" title="Permanent link">&para;</a></h3>
+<p>Regular expressions from their sources. A String is one pattern, never split:
+a pattern may hold commas and spaces.
+- <strong><code>@param</code></strong> <code>value</code> [Array<String, Regexp>, String, Regexp, nil]
+- <strong><code>@raise</code></strong> [RegexpError] for a source that is not a regular expression
+- <strong><code>@return</code></strong> [Array<Regexp>]</p>
+<h3 id="source_listvalue"><code>source_list(value)</code> <a id="method-c-source_list"></a> <a id="source_list-class_method"></a><a class="headerlink" href="#source_listvalue" title="Permanent link">&para;</a></h3>
+<p>search.disabled_sources as source names
+- <strong><code>@param</code></strong> <code>value</code> [Array, String, nil] see .list
+- <strong><code>@return</code></strong> [Array<Symbol>]</p>
 <h3 id="type_listvalue"><code>type_list(value)</code> <a id="method-c-type_list"></a> <a id="type_list-class_method"></a><a class="headerlink" href="#type_listvalue" title="Permanent link">&para;</a></h3>
 <p>A list setting as type names, whether it was given as a list or as one
 comma-separated String (the env var form)

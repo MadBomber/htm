@@ -7125,6 +7125,12 @@ soft-deleted node drops out and returns on restore.</p>
 everything merged into them, transitively)</p>
 <h3 id="id"><code>ID</code> <a id="constant-ID"></a> <a id="ID-constant"></a><a class="headerlink" href="#id" title="Permanent link">&para;</a></h3>
 <p>entities.id, qualified so it stays unambiguous in joins</p>
+<h3 id="mentions_sql"><code>MENTIONS_SQL</code> <a id="constant-MENTIONS_SQL"></a> <a id="MENTIONS_SQL-constant"></a><a class="headerlink" href="#mentions_sql" title="Permanent link">&para;</a></h3>
+<p>What a mention count is, wherever one is computed in SQL: for each root_id,
+the distinct active nodes mentioning any of its ids. %<members>s is a FROM
+item named r with the columns id (an entity) and root_id (the entity it counts
+for); %<columns>s adds columns (each with its leading comma) after
+mention_count.</p>
 <h3 id="name"><code>NAME</code> <a id="constant-NAME"></a> <a id="NAME-constant"></a><a class="headerlink" href="#name" title="Permanent link">&para;</a></h3>
 <p>entities.name, likewise qualified</p>
 <h3 id="similar_sql"><code>SIMILAR_SQL</code> <a id="constant-SIMILAR_SQL"></a> <a id="SIMILAR_SQL-constant"></a><a class="headerlink" href="#similar_sql" title="Permanent link">&para;</a></h3>

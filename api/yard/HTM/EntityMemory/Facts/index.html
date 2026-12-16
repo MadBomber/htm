@@ -7189,6 +7189,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#profile_useentity" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        profile_use(entity)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#relatedentity-limit" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -7345,9 +7356,11 @@ such nodes; every entity counts as its canonical entity</p>
 <li><strong><code>@return</code></strong> [String] "1 active node", "2 active nodes", "2 merged entities"</li>
 </ul>
 <h3 id="deleteentity"><code>delete(entity)</code> <a id="method-c-delete"></a> <a id="delete-class_method"></a><a class="headerlink" href="#deleteentity" title="Permanent link">&para;</a></h3>
-<p>Soft-deletes an entity that nothing mentions and nothing is merged into
+<p>Soft-deletes an entity that nothing mentions, nothing is merged into and that
+has no profile
 - <strong><code>@param</code></strong> <code>entity</code> [HTM::Models::Entity] a canonical entity
-- <strong><code>@raise</code></strong> [HTM::EntityError] when active nodes mention it or entities are merged into it
+- <strong><code>@raise</code></strong> [HTM::EntityError] when active nodes mention it, entities are merged into it
+or its profile has entries
 - <strong><code>@return</code></strong> [Hash] its summary (see .summary) as it was</p>
 <h3 id="deleted_nodesentity"><code>deleted_nodes(entity)</code> <a id="method-c-deleted_nodes"></a> <a id="deleted_nodes-class_method"></a><a class="headerlink" href="#deleted_nodesentity" title="Permanent link">&para;</a></h3>
 <ul>
@@ -7360,7 +7373,8 @@ such nodes; every entity counts as its canonical entity</p>
 <li><strong><code>@return</code></strong> [Array<String>] the names once each whatever the case, sorted</li>
 </ul>
 <h3 id="forgetentity"><code>forget(entity)</code> <a id="method-c-forget"></a> <a id="forget-class_method"></a><a class="headerlink" href="#forgetentity" title="Permanent link">&para;</a></h3>
-<p>Soft-deletes every active node mentioning an entity, in one transaction
+<p>Soft-deletes every active node mentioning an entity and every entry of its
+profile, in one transaction
 - <strong><code>@param</code></strong> <code>entity</code> [HTM::Models::Entity] a canonical entity
 - <strong><code>@return</code></strong> [Array<Integer>] the ids of the nodes</p>
 <h3 id="free_aliasentity-text"><code>free_alias!(entity, text)</code> <a id="method-c-free_alias-21"></a> <a id="free_alias!-class_method"></a><a class="headerlink" href="#free_aliasentity-text" title="Permanent link">&para;</a></h3>
@@ -7418,6 +7432,11 @@ valid_until:, created_at:, epistemic_status:, confidence: } with Time (or nil) d
 aliases of what was merged into it
 - <strong><code>@param</code></strong> <code>entities</code> [Array<HTM::Models::Entity>] canonical entities
 - <strong><code>@return</code></strong> [Hash{Integer =&gt; Array<String>}] entity id =&gt; names, sorted; entities with none are left out</p>
+<h3 id="profile_useentity"><code>profile_use(entity)</code> <a id="method-c-profile_use"></a> <a id="profile_use-class_method"></a><a class="headerlink" href="#profile_useentity" title="Permanent link">&para;</a></h3>
+<ul>
+<li><strong><code>@param</code></strong> <code>entity</code> [HTM::Models::Entity] a canonical entity</li>
+<li><strong><code>@return</code></strong> [String, nil] that the entity has a profile and what to do first; nil when it has none</li>
+</ul>
 <h3 id="relatedentity-limit"><code>related(entity, limit:)</code> <a id="method-c-related"></a> <a id="related-class_method"></a><a class="headerlink" href="#relatedentity-limit" title="Permanent link">&para;</a></h3>
 <ul>
 <li><strong><code>@param</code></strong> <code>entity</code> [HTM::Models::Entity] a canonical entity</li>

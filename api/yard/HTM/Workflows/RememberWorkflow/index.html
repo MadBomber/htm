@@ -7512,7 +7512,7 @@ a Hash of context key =&gt; value
 - <strong><code>@param</code></strong> <code>tags</code> [Array<String>] Manual tags to assign
 - <strong><code>@param</code></strong> <code>metadata</code> [Hash] Metadata for the node
 - <strong><code>@param</code></strong> <code>status</code> [String, Symbol] epistemic status of a new node (HTM::Epistemics::STATUSES)
-- <strong><code>@raise</code></strong> [HTM::Error]
+- <strong><code>@raise</code></strong> [HTM::RejectedError] in write_gate.mode strict, before any step runs
 - <strong><code>@return</code></strong> [Integer] Node ID of the created memory</p>
 <h3 id="execution_plan"><code>execution_plan()</code> <a id="method-i-execution_plan"></a> <a id="execution_plan-instance_method"></a><a class="headerlink" href="#execution_plan" title="Permanent link">&para;</a></h3>
 <p>Get execution plan

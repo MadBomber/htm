@@ -6984,6 +6984,17 @@
   
 </li>
         
+          <li class="md-nav__item">
+  <a href="#unlogged" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        UNLOGGED
+      
+    </span>
+  </a>
+  
+</li>
+        
       </ul>
     </nav>
   
@@ -7050,6 +7061,17 @@
     <span class="md-ellipsis">
       
         entity_type [R]
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#explain-r" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        explain [R]
       
     </span>
   </a>
@@ -7227,6 +7249,17 @@
   
 </li>
         
+          <li class="md-nav__item">
+  <a href="#unsetname-value" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        unset?(name, value)
+      
+    </span>
+  </a>
+  
+</li>
+        
       </ul>
     </nav>
   
@@ -7271,6 +7304,39 @@
     <span class="md-ellipsis">
       
         entity_filters()
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#explain_kwargs" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        explain_kwargs()
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#lognodes-robot_id" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        log(nodes, robot_id:)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#log_filters" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        log_filters()
       
     </span>
   </a>
@@ -7433,6 +7499,9 @@ LongTermMemory search to run and with what.</p>
 <h2 id="constants">Constants<a class="headerlink" href="#constants" title="Permanent link">&para;</a></h2>
 <h3 id="defaults"><code>DEFAULTS</code> <a id="constant-DEFAULTS"></a> <a id="DEFAULTS-constant"></a><a class="headerlink" href="#defaults" title="Permanent link">&para;</a></h3>
 <p>HTM#recall's options and their defaults</p>
+<h3 id="unlogged"><code>UNLOGGED</code> <a id="constant-UNLOGGED"></a> <a id="UNLOGGED-constant"></a><a class="headerlink" href="#unlogged" title="Permanent link">&para;</a></h3>
+<p>Options the recall log does not keep as filters: the topic and the strategy
+have columns of their own, raw and explain only shape the answer</p>
 <h2 id="attributes">Attributes<a class="headerlink" href="#attributes" title="Permanent link">&para;</a></h2>
 <h3 id="as_of-r"><code>as_of</code> [R] <a id="attribute-i-as_of"></a> <a id="as_of-instance_method"></a><a class="headerlink" href="#as_of-r" title="Permanent link">&para;</a></h3>
 <p>Returns the value of attribute as_of
@@ -7449,6 +7518,9 @@ LongTermMemory search to run and with what.</p>
 <h3 id="entity_type-r"><code>entity_type</code> [R] <a id="attribute-i-entity_type"></a> <a id="entity_type-instance_method"></a><a class="headerlink" href="#entity_type-r" title="Permanent link">&para;</a></h3>
 <p>Returns the value of attribute entity_type
 - <strong><code>@return</code></strong> [Object] the current value of entity_type</p>
+<h3 id="explain-r"><code>explain</code> [R] <a id="attribute-i-explain"></a> <a id="explain-instance_method"></a><a class="headerlink" href="#explain-r" title="Permanent link">&para;</a></h3>
+<p>Returns the value of attribute explain
+- <strong><code>@return</code></strong> [Object] the current value of explain</p>
 <h3 id="include_history-r"><code>include_history</code> [R] <a id="attribute-i-include_history"></a> <a id="include_history-instance_method"></a><a class="headerlink" href="#include_history-r" title="Permanent link">&para;</a></h3>
 <p>Returns the value of attribute include_history
 - <strong><code>@return</code></strong> [Object] the current value of include_history</p>
@@ -7498,7 +7570,15 @@ LongTermMemory search to run and with what.</p>
 <p>The options whose values are normalized as they are checked
 - <strong><code>@param</code></strong> <code>given</code> [Hash] every recall option (see DEFAULTS)
 - <strong><code>@raise</code></strong> [ValidationError] for an invalid value
-- <strong><code>@return</code></strong> [Hash] time_axis:, as_of:, include_history:, status:, min_confidence:, entity_match:, entity_type:</p>
+- <strong><code>@return</code></strong> [Hash] time_axis:, as_of:, include_history:, status:, min_confidence:, entity_match:,
+entity_type:, explain:, and raw: (true with explain: only a node hash can carry the explanation)</p>
+<h3 id="unsetname-value"><code>unset?(name, value)</code> <a id="method-c-unset-3F"></a> <a id="unset?-class_method"></a><a class="headerlink" href="#unsetname-value" title="Permanent link">&para;</a></h3>
+<ul>
+<li><strong><code>@param</code></strong> <code>name</code> [Symbol] a recall option</li>
+<li><strong><code>@param</code></strong> <code>value</code> [Object] its value in a query</li>
+<li><strong><code>@return</code></strong> [Boolean] true when the value is the option's default, nil or
+empty (a filter normalized to "none", like entity_type: [])</li>
+</ul>
 <h2 id="public-instance-methods">Public Instance Methods<a class="headerlink" href="#public-instance-methods" title="Permanent link">&para;</a></h2>
 <h3 id="annotatenodes"><code>annotate(nodes)</code> <a id="method-i-annotate"></a> <a id="annotate-instance_method"></a><a class="headerlink" href="#annotatenodes" title="Permanent link">&para;</a></h3>
 <ul>
@@ -7513,6 +7593,21 @@ evidence and conflicts (raw results only; see HTM::Epistemics.annotate)</li>
 <h3 id="entity_filters"><code>entity_filters()</code> <a id="method-i-entity_filters"></a> <a id="entity_filters-instance_method"></a><a class="headerlink" href="#entity_filters" title="Permanent link">&para;</a></h3>
 <ul>
 <li><strong><code>@return</code></strong> [Hash] the entity filters: entity:, entities:, entity_match:, entity_type:</li>
+</ul>
+<h3 id="explain_kwargs"><code>explain_kwargs()</code> <a id="method-i-explain_kwargs"></a> <a id="explain_kwargs-instance_method"></a><a class="headerlink" href="#explain_kwargs" title="Permanent link">&para;</a></h3>
+<ul>
+<li><strong><code>@return</code></strong> [Hash] explain: true when the results are to be explained, else
+nothing: a search that is not explained is called as it always was</li>
+</ul>
+<h3 id="lognodes-robot_id"><code>log(nodes, robot_id:)</code> <a id="method-i-log"></a> <a id="log-instance_method"></a><a class="headerlink" href="#lognodes-robot_id" title="Permanent link">&para;</a></h3>
+<p>Writes this recall to the recall log; nothing at all while the log is off
+- <strong><code>@param</code></strong> <code>nodes</code> [Array<Hash>] the nodes this recall returns (before {#present})
+- <strong><code>@param</code></strong> <code>robot_id</code> [Integer] the robot recalling
+- <strong><code>@return</code></strong> [HTM::Models::RecallLog, nil] the row written, if any (see HTM::RecallLog.record)</p>
+<h3 id="log_filters"><code>log_filters()</code> <a id="method-i-log_filters"></a> <a id="log_filters-instance_method"></a><a class="headerlink" href="#log_filters" title="Permanent link">&para;</a></h3>
+<ul>
+<li><strong><code>@return</code></strong> [Hash] the options that narrowed or reordered this recall: those
+that were set (see .unset?)</li>
 </ul>
 <h3 id="presentnodes"><code>present(nodes)</code> <a id="method-i-present"></a> <a id="present-instance_method"></a><a class="headerlink" href="#presentnodes" title="Permanent link">&para;</a></h3>
 <ul>

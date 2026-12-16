@@ -3718,6 +3718,17 @@
   
 </li>
         
+          <li class="md-nav__item">
+  <a href="#restated_saturation" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        RESTATED_SATURATION
+      
+    </span>
+  </a>
+  
+</li>
+        
       </ul>
     </nav>
   
@@ -3780,10 +3791,10 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#search_with_relevancequery-nil-query_tags-limit-20-embedding_service-nil-filters-htmsearchfiltersnone" class="md-nav__link">
+  <a href="#search_with_relevancequery-nil-query_tags-limit-20-embedding_service-nil-filters-htmsearchfiltersnone-explain-nil" class="md-nav__link">
     <span class="md-ellipsis">
       
-        search_with_relevance(query: nil, query_tags: [], limit: 20, embedding_service: nil, filters: HTM::SearchFilters.none)
+        search_with_relevance(query: nil, query_tags: [], limit: 20, embedding_service: nil, filters: HTM::SearchFilters.none, explain: nil)
       
     </span>
   </a>
@@ -3806,6 +3817,17 @@
     <span class="md-ellipsis">
       
         weight_recency()
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#weight_restated" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        weight_restated()
       
     </span>
   </a>
@@ -7258,6 +7280,17 @@
   
 </li>
         
+          <li class="md-nav__item">
+  <a href="#restated_saturation" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        RESTATED_SATURATION
+      
+    </span>
+  </a>
+  
+</li>
+        
       </ul>
     </nav>
   
@@ -7320,10 +7353,10 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#search_with_relevancequery-nil-query_tags-limit-20-embedding_service-nil-filters-htmsearchfiltersnone" class="md-nav__link">
+  <a href="#search_with_relevancequery-nil-query_tags-limit-20-embedding_service-nil-filters-htmsearchfiltersnone-explain-nil" class="md-nav__link">
     <span class="md-ellipsis">
       
-        search_with_relevance(query: nil, query_tags: [], limit: 20, embedding_service: nil, filters: HTM::SearchFilters.none)
+        search_with_relevance(query: nil, query_tags: [], limit: 20, embedding_service: nil, filters: HTM::SearchFilters.none, explain: nil)
       
     </span>
   </a>
@@ -7346,6 +7379,17 @@
     <span class="md-ellipsis">
       
         weight_recency()
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#weight_restated" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        weight_restated()
       
     </span>
   </a>
@@ -7501,8 +7545,10 @@
 *   Tag overlap (categorical match) - config.relevance_tag_weight (default:
     0.3)
 *   Recency (freshness) - config.relevance_recency_weight (default: 0.1)
-*   Access frequency (popularity/utility) - config.relevance_access_weight
-    (default: 0.1)</p>
+*   Access frequency (how often it was recalled) -
+    config.relevance_access_weight (default: 0.05)
+*   Restatement (how often it was stated) - config.relevance_restated_weight
+    (default: 0.05)</p>
 <p>Recency decay uses configurable half-life:
 config.relevance_recency_half_life_hours (default: 168 = 1 week)</p>
 <p>Also provides tag similarity calculations using hierarchical Jaccard.</p>
@@ -7515,10 +7561,12 @@ config.relevance_recency_half_life_hours (default: 168 = 1 week)</p>
 <p>Not documented.</p>
 <h3 id="relevance_scale"><code>RELEVANCE_SCALE</code> <a id="constant-RELEVANCE_SCALE"></a> <a id="RELEVANCE_SCALE-constant"></a><a class="headerlink" href="#relevance_scale" title="Permanent link">&para;</a></h3>
 <p>Final score scaling</p>
+<h3 id="restated_saturation"><code>RESTATED_SATURATION</code> <a id="constant-RESTATED_SATURATION"></a> <a id="RESTATED_SATURATION-constant"></a><a class="headerlink" href="#restated_saturation" title="Permanent link">&para;</a></h3>
+<p>Restated count at which the restatement score reaches 1.0</p>
 <h2 id="public-instance-methods">Public Instance Methods<a class="headerlink" href="#public-instance-methods" title="Permanent link">&para;</a></h2>
 <h3 id="calculate_relevancenode-query_tags-node_tags-nil"><code>calculate_relevance(node:, query_tags: [], node_tags: nil)</code> <a id="method-i-calculate_relevance"></a> <a id="calculate_relevance-instance_method"></a><a class="headerlink" href="#calculate_relevancenode-query_tags-node_tags-nil" title="Permanent link">&para;</a></h3>
 <p>Calculate dynamic relevance score for a node given query context
-- <strong><code>@param</code></strong> <code>node</code> [Hash] Node data with similarity, tags, occurred_at (else created_at), access_count
+- <strong><code>@param</code></strong> <code>node</code> [Hash] Node data with similarity, tags, occurred_at (else created_at), access_count, restated_count
 - <strong><code>@param</code></strong> <code>query_tags</code> [Array<String>] Tags associated with the query
 - <strong><code>@param</code></strong> <code>node_tags</code> [Array<String>, nil] Pre-loaded tags for this node (avoids N+1 query)
 - <strong><code>@return</code></strong> [Float] Composite relevance score (RELEVANCE_MIN to RELEVANCE_MAX)</p>
@@ -7534,8 +7582,8 @@ config.relevance_recency_half_life_hours (default: 168 = 1 week)</p>
 - <strong><code>@param</code></strong> <code>match</code> [Symbol] :any (a node carries at least one tag) or :all (every tag)
 - <strong><code>@param</code></strong> <code>filters</code> [HTM::SearchFilters] timeframe, metadata, time axis and as_of
 - <strong><code>@param</code></strong> <code>limit</code> [Integer] Maximum results
-- <strong><code>@return</code></strong> [Array<Hash>] Matching nodes with relevance scores</p>
-<h3 id="search_with_relevancequery-nil-query_tags-limit-20-embedding_service-nil-filters-htmsearchfiltersnone"><code>search_with_relevance(query: nil, query_tags: [], limit: 20, embedding_service: nil, filters: HTM::SearchFilters.none)</code> <a id="method-i-search_with_relevance"></a> <a id="search_with_relevance-instance_method"></a><a class="headerlink" href="#search_with_relevancequery-nil-query_tags-limit-20-embedding_service-nil-filters-htmsearchfiltersnone" title="Permanent link">&para;</a></h3>
+- <strong><code>@return</code></strong> [Array<Hash>] Matching nodes with relevance scores; each is recorded as accessed</p>
+<h3 id="search_with_relevancequery-nil-query_tags-limit-20-embedding_service-nil-filters-htmsearchfiltersnone-explain-nil"><code>search_with_relevance(query: nil, query_tags: [], limit: 20, embedding_service: nil, filters: HTM::SearchFilters.none, explain: nil)</code> <a id="method-i-search_with_relevance"></a> <a id="search_with_relevance-instance_method"></a><a class="headerlink" href="#search_with_relevancequery-nil-query_tags-limit-20-embedding_service-nil-filters-htmsearchfiltersnone-explain-nil" title="Permanent link">&para;</a></h3>
 <p>Search with dynamic relevance scoring</p>
 <p>Returns nodes with calculated relevance scores based on query context
 - <strong><code>@param</code></strong> <code>limit</code> [Integer] Maximum results
@@ -7543,10 +7591,16 @@ config.relevance_recency_half_life_hours (default: 168 = 1 week)</p>
 - <strong><code>@param</code></strong> <code>query_tags</code> [Array<String>] Tags to match
 - <strong><code>@param</code></strong> <code>embedding_service</code> [Object, nil] Service to generate embeddings
 - <strong><code>@param</code></strong> <code>filters</code> [HTM::SearchFilters] timeframe, metadata, time axis and as_of
-- <strong><code>@return</code></strong> [Array<Hash>] Nodes with relevance scores</p>
+- <strong><code>@param</code></strong> <code>explain</code> [Boolean, nil] true adds 'explain' to each node: its rank and
+raw score in the search that found the candidates, and the relevance
+score as an adjustment (see SearchExplanation)
+- <strong><code>@return</code></strong> [Array<Hash>] Nodes with relevance scores; the nodes returned
+(not the wider candidate set) are recorded as accessed</p>
 <h3 id="weight_access"><code>weight_access()</code> <a id="method-i-weight_access"></a> <a id="weight_access-instance_method"></a><a class="headerlink" href="#weight_access" title="Permanent link">&para;</a></h3>
 <p>Not documented.</p>
 <h3 id="weight_recency"><code>weight_recency()</code> <a id="method-i-weight_recency"></a> <a id="weight_recency-instance_method"></a><a class="headerlink" href="#weight_recency" title="Permanent link">&para;</a></h3>
+<p>Not documented.</p>
+<h3 id="weight_restated"><code>weight_restated()</code> <a id="method-i-weight_restated"></a> <a id="weight_restated-instance_method"></a><a class="headerlink" href="#weight_restated" title="Permanent link">&para;</a></h3>
 <p>Not documented.</p>
 <h3 id="weight_semantic"><code>weight_semantic()</code> <a id="method-i-weight_semantic"></a> <a id="weight_semantic-instance_method"></a><a class="headerlink" href="#weight_semantic" title="Permanent link">&para;</a></h3>
 <p>Configurable scoring weights (via HTM.configuration)</p>

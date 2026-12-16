@@ -3647,10 +3647,10 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
-  <a href="#searchquery-limit-embedding_service-filters-htmsearchfiltersnone" class="md-nav__link">
+  <a href="#searchquery-limit-embedding_service-filters-htmsearchfiltersnone-explain-nil" class="md-nav__link">
     <span class="md-ellipsis">
       
-        search(query:, limit:, embedding_service:, filters: HTM::SearchFilters.none)
+        search(query:, limit:, embedding_service:, filters: HTM::SearchFilters.none, explain: nil)
       
     </span>
   </a>
@@ -7122,10 +7122,10 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
-  <a href="#searchquery-limit-embedding_service-filters-htmsearchfiltersnone" class="md-nav__link">
+  <a href="#searchquery-limit-embedding_service-filters-htmsearchfiltersnone-explain-nil" class="md-nav__link">
     <span class="md-ellipsis">
       
-        search(query:, limit:, embedding_service:, filters: HTM::SearchFilters.none)
+        search(query:, limit:, embedding_service:, filters: HTM::SearchFilters.none, explain: nil)
       
     </span>
   </a>
@@ -7264,13 +7264,15 @@
 <h3 id="max_vector_limit"><code>MAX_VECTOR_LIMIT</code> <a id="constant-MAX_VECTOR_LIMIT"></a> <a id="MAX_VECTOR_LIMIT-constant"></a><a class="headerlink" href="#max_vector_limit" title="Permanent link">&para;</a></h3>
 <p>Maximum results to prevent DoS via unbounded queries</p>
 <h2 id="public-instance-methods">Public Instance Methods<a class="headerlink" href="#public-instance-methods" title="Permanent link">&para;</a></h2>
-<h3 id="searchquery-limit-embedding_service-filters-htmsearchfiltersnone"><code>search(query:, limit:, embedding_service:, filters: HTM::SearchFilters.none)</code> <a id="method-i-search"></a> <a id="search-instance_method"></a><a class="headerlink" href="#searchquery-limit-embedding_service-filters-htmsearchfiltersnone" title="Permanent link">&para;</a></h3>
+<h3 id="searchquery-limit-embedding_service-filters-htmsearchfiltersnone-explain-nil"><code>search(query:, limit:, embedding_service:, filters: HTM::SearchFilters.none, explain: nil)</code> <a id="method-i-search"></a> <a id="search-instance_method"></a><a class="headerlink" href="#searchquery-limit-embedding_service-filters-htmsearchfiltersnone-explain-nil" title="Permanent link">&para;</a></h3>
 <p>Vector similarity search
 - <strong><code>@param</code></strong> <code>query</code> [String] Search query
 - <strong><code>@param</code></strong> <code>limit</code> [Integer] Maximum results (capped at MAX_VECTOR_LIMIT)
 - <strong><code>@param</code></strong> <code>embedding_service</code> [Object] Service to generate embeddings
 - <strong><code>@param</code></strong> <code>filters</code> [HTM::SearchFilters] timeframe, metadata, time axis and as_of
-- <strong><code>@return</code></strong> [Array<Hash>] Matching nodes</p>
+- <strong><code>@param</code></strong> <code>explain</code> [Boolean, nil] true adds 'explain' to each node: its rank and
+similarity in this search (see SearchExplanation)
+- <strong><code>@return</code></strong> [Array<Hash>] Matching nodes; each is recorded as accessed, cached result or not</p>
 
 
 

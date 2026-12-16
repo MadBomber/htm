@@ -3852,10 +3852,10 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
-  <a href="#create_propositiontext-source-robot_id" class="md-nav__link">
+  <a href="#create_propositiontext-source-robot_id-speaker-nil" class="md-nav__link">
     <span class="md-ellipsis">
       
-        create_proposition(text, source:, robot_id:)
+        create_proposition(text, source:, robot_id:, speaker: nil)
       
     </span>
   </a>
@@ -3878,6 +3878,17 @@
     <span class="md-ellipsis">
       
         generate_content_hash(content)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#proposition_metadataspeaker" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        proposition_metadata(speaker)
       
     </span>
   </a>
@@ -3928,6 +3939,17 @@
     <span class="md-ellipsis">
       
         add_tags(tag_names)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#attributes" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        attributes()
       
     </span>
   </a>
@@ -4056,10 +4078,32 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#record_restatement" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        record_restatement!()
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#remove_tagtag_name" class="md-nav__link">
     <span class="md-ellipsis">
       
         remove_tag(tag_name)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#restate" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        restate!()
       
     </span>
   </a>
@@ -7414,10 +7458,10 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
-  <a href="#create_propositiontext-source-robot_id" class="md-nav__link">
+  <a href="#create_propositiontext-source-robot_id-speaker-nil" class="md-nav__link">
     <span class="md-ellipsis">
       
-        create_proposition(text, source:, robot_id:)
+        create_proposition(text, source:, robot_id:, speaker: nil)
       
     </span>
   </a>
@@ -7440,6 +7484,17 @@
     <span class="md-ellipsis">
       
         generate_content_hash(content)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#proposition_metadataspeaker" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        proposition_metadata(speaker)
       
     </span>
   </a>
@@ -7490,6 +7545,17 @@
     <span class="md-ellipsis">
       
         add_tags(tag_names)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#attributes" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        attributes()
       
     </span>
   </a>
@@ -7618,10 +7684,32 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#record_restatement" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        record_restatement!()
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#remove_tagtag_name" class="md-nav__link">
     <span class="md-ellipsis">
       
         remove_tag(tag_name)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#restate" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        restate!()
       
     </span>
   </a>
@@ -7831,7 +7919,7 @@ multiple robots through the robot_nodes join table.</p>
 <h3 id="id"><code>ID</code> <a id="constant-ID"></a> <a id="ID-constant"></a><a class="headerlink" href="#id" title="Permanent link">&para;</a></h3>
 <p>nodes.id, qualified so it stays unambiguous in joins</p>
 <h2 id="public-class-methods">Public Class Methods<a class="headerlink" href="#public-class-methods" title="Permanent link">&para;</a></h2>
-<h3 id="create_propositiontext-source-robot_id"><code>create_proposition(text, source:, robot_id:)</code> <a id="method-c-create_proposition"></a> <a id="create_proposition-class_method"></a><a class="headerlink" href="#create_propositiontext-source-robot_id" title="Permanent link">&para;</a></h3>
+<h3 id="create_propositiontext-source-robot_id-speaker-nil"><code>create_proposition(text, source:, robot_id:, speaker: nil)</code> <a id="method-c-create_proposition"></a> <a id="create_proposition-class_method"></a><a class="headerlink" href="#create_propositiontext-source-robot_id-speaker-nil" title="Permanent link">&para;</a></h3>
 <p>Stores <code>text</code> as a proposition extracted from <code>source</code>: an extracted node that
 takes the source's event time (unless the text states its own), rests
 derived_from on the source and is linked to robot <code>robot_id</code>. Embedding and
@@ -7839,6 +7927,7 @@ tags are left to the caller.
 - <strong><code>@param</code></strong> <code>text</code> [String] the proposition
 - <strong><code>@param</code></strong> <code>source</code> [Node] the node it was extracted from
 - <strong><code>@param</code></strong> <code>robot_id</code> [Integer] the robot it is linked to
+- <strong><code>@param</code></strong> <code>speaker</code> [String, nil] who said it, stored as metadata.speaker
 - <strong><code>@return</code></strong> [Node] the new proposition node</p>
 <h3 id="find_by_contentcontent"><code>find_by_content(content)</code> <a id="method-c-find_by_content"></a> <a id="find_by_content-class_method"></a><a class="headerlink" href="#find_by_contentcontent" title="Permanent link">&para;</a></h3>
 <p>Find a node by content hash, or return nil
@@ -7848,6 +7937,10 @@ tags are left to the caller.
 <p>Generate SHA-256 hash for content
 - <strong><code>@param</code></strong> <code>content</code> [String] Content to hash
 - <strong><code>@return</code></strong> [String] 64-character hex hash</p>
+<h3 id="proposition_metadataspeaker"><code>proposition_metadata(speaker)</code> <a id="method-c-proposition_metadata"></a> <a id="proposition_metadata-class_method"></a><a class="headerlink" href="#proposition_metadataspeaker" title="Permanent link">&para;</a></h3>
+<p>The metadata column of a new proposition
+- <strong><code>@param</code></strong> <code>speaker</code> [String, nil] who said it
+- <strong><code>@return</code></strong> [Hash] metadata: with the speaker, or no columns without one</p>
 <h3 id="purge_deletedolder_than"><code>purge_deleted(older_than:)</code> <a id="method-c-purge_deleted"></a> <a id="purge_deleted-class_method"></a><a class="headerlink" href="#purge_deletedolder_than" title="Permanent link">&para;</a></h3>
 <p>Permanently delete all soft-deleted nodes older than the specified time
 - <strong><code>@param</code></strong> <code>older_than</code> [Time] Delete nodes soft-deleted before this time
@@ -7864,6 +7957,9 @@ Node#restore! on a chunk revives its propositions
 specific names are linked, never their ancestors.
 - <strong><code>@param</code></strong> <code>tag_names</code> [Array<String>, String] Tag name(s) to add
 - <strong><code>@return</code></strong> [void]</p>
+<h3 id="attributes"><code>attributes()</code> <a id="method-i-attributes"></a> <a id="attributes-instance_method"></a><a class="headerlink" href="#attributes" title="Permanent link">&para;</a></h3>
+<p>Convert to hash (for compatibility with existing code)
+- <strong><code>@return</code></strong> [Hash] Hash representation of the node</p>
 <h3 id="before_create"><code>before_create()</code> <a id="method-i-before_create"></a> <a id="before_create-instance_method"></a><a class="headerlink" href="#before_create" title="Permanent link">&para;</a></h3>
 <p>Not documented.</p>
 <h3 id="before_save"><code>before_save()</code> <a id="method-i-before_save"></a> <a id="before_save-instance_method"></a><a class="headerlink" href="#before_save" title="Permanent link">&para;</a></h3>
@@ -7901,10 +7997,19 @@ to the SELECT</p>
 <h3 id="proposition"><code>proposition?()</code> <a id="method-i-proposition-3F"></a> <a id="proposition?-instance_method"></a><a class="headerlink" href="#proposition" title="Permanent link">&para;</a></h3>
 <p>Check if node is a proposition (an atomic fact extracted from another node)
 - <strong><code>@return</code></strong> [Boolean] true for an extracted node that is not a file chunk</p>
+<h3 id="record_restatement"><code>record_restatement!()</code> <a id="method-i-record_restatement-21"></a> <a id="record_restatement!-instance_method"></a><a class="headerlink" href="#record_restatement" title="Permanent link">&para;</a></h3>
+<p>Counts one more statement of this memory (restated_count), without touching
+updated_at. The increment is done in SQL, so concurrent restatements are all
+counted.
+- <strong><code>@return</code></strong> [Node] self, with the new count</p>
 <h3 id="remove_tagtag_name"><code>remove_tag(tag_name)</code> <a id="method-i-remove_tag"></a> <a id="remove_tag-instance_method"></a><a class="headerlink" href="#remove_tagtag_name" title="Permanent link">&para;</a></h3>
 <p>Remove a tag from this node
 - <strong><code>@param</code></strong> <code>tag_name</code> [String] Tag name to remove
 - <strong><code>@return</code></strong> [void]</p>
+<h3 id="restate"><code>restate!()</code> <a id="method-i-restate-21"></a> <a id="restate!-instance_method"></a><a class="headerlink" href="#restate" title="Permanent link">&para;</a></h3>
+<p>Records that the memory was stated again: touches updated_at and counts the
+restatement (see #record_restatement!)
+- <strong><code>@return</code></strong> [Node] self, with the new count</p>
 <h3 id="restore"><code>restore!()</code> <a id="method-i-restore-21"></a> <a id="restore!-instance_method"></a><a class="headerlink" href="#restore" title="Permanent link">&para;</a></h3>
 <p>Restore a soft-deleted node, with its robot_nodes, node_tags and the
 propositions soft-deleted along with it (same deleted_at)
@@ -7921,6 +8026,7 @@ propositions soft-deleted along with it (same deleted_at)
 <p>Get all tag names associated with this node
 - <strong><code>@return</code></strong> [Array<String>] Array of hierarchical tag names</p>
 <h3 id="to_hash"><code>to_hash()</code> <a id="method-i-to_hash"></a> <a id="to_hash-instance_method"></a><a class="headerlink" href="#to_hash" title="Permanent link">&para;</a></h3>
+<p>Also known as: <a href="#method-i-attributes"><code>attributes</code></a></p>
 <p>Convert to hash (for compatibility with existing code)
 - <strong><code>@return</code></strong> [Hash] Hash representation of the node</p>
 <h3 id="validate"><code>validate()</code> <a id="method-i-validate"></a> <a id="validate-instance_method"></a><a class="headerlink" href="#validate" title="Permanent link">&para;</a></h3>

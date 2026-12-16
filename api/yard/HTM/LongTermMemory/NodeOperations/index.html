@@ -3507,10 +3507,10 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
-  <a href="#accessed_rowsrows" class="md-nav__link">
+  <a href="#accessedrows" class="md-nav__link">
     <span class="md-ellipsis">
       
-        accessed_rows(rows)
+        accessed(rows)
       
     </span>
   </a>
@@ -7165,10 +7165,10 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
-  <a href="#accessed_rowsrows" class="md-nav__link">
+  <a href="#accessedrows" class="md-nav__link">
     <span class="md-ellipsis">
       
-        accessed_rows(rows)
+        accessed(rows)
       
     </span>
   </a>
@@ -7399,18 +7399,23 @@
 *   Content deduplication via SHA-256 hash
 *   Soft delete restoration on duplicate content
 *   Robot-node linking with remember tracking
-*   Bulk access tracking</p>
+*   Bulk access tracking, and the restated count of repeated content</p>
 <h2 id="public-instance-methods">Public Instance Methods<a class="headerlink" href="#public-instance-methods" title="Permanent link">&para;</a></h2>
-<h3 id="accessed_rowsrows"><code>accessed_rows(rows)</code> <a id="method-i-accessed_rows"></a> <a id="accessed_rows-instance_method"></a><a class="headerlink" href="#accessed_rowsrows" title="Permanent link">&para;</a></h3>
-<p>Give the rows string keys and record an access for each one
-- <strong><code>@param</code></strong> <code>rows</code> [Array<Hash>] search result rows with an :id or 'id' key
-- <strong><code>@return</code></strong> [Array<Hash>] the rows with string keys</p>
+<h3 id="accessedrows"><code>accessed(rows)</code> <a id="method-i-accessed"></a> <a id="accessed-instance_method"></a><a class="headerlink" href="#accessedrows" title="Permanent link">&para;</a></h3>
+<p>Record an access for each row a search returns</p>
+<p>Every public search (search, search_fulltext, search_hybrid,
+search_with_relevance, search_by_tags) ends here, outside its cache block: a
+result served from the cache is an access too, and only the rows returned are
+counted. The rows carry the counts read before this access.
+- <strong><code>@param</code></strong> <code>rows</code> [Array<Hash>] search result rows with an 'id' key
+- <strong><code>@return</code></strong> [Array<Hash>] the rows</p>
 <h3 id="addcontent-robot_id-token_count-0-embedding-nil-metadata-event_time-epistemic_status-asserted-confidence-nil"><code>add(content:, robot_id:, token_count: 0, embedding: nil, metadata: {}, event_time: {}, epistemic_status: 'asserted', confidence: nil)</code> <a id="method-i-add"></a> <a id="add-instance_method"></a><a class="headerlink" href="#addcontent-robot_id-token_count-0-embedding-nil-metadata-event_time-epistemic_status-asserted-confidence-nil" title="Permanent link">&para;</a></h3>
 <p>Add a node to long-term memory (with deduplication)</p>
 <p>If an active node holds the same content (by content_hash), links the robot to
-it. A forgotten node with the same content is restored and reused, unless a
-supersede, merge or archive retired it: that state is history, so stating it
-again creates a new node (A, not A, A).
+it and adds one to the node's restated_count. A forgotten node with the same
+content is restored and reused, unless a supersede, merge or archive retired
+it: that state is history, so stating it again creates a new node (A, not A,
+A).
 - <strong><code>@param</code></strong> <code>content</code> [String] Conversation message/utterance
 - <strong><code>@param</code></strong> <code>token_count</code> [Integer] Token count
 - <strong><code>@param</code></strong> <code>robot_id</code> [Integer] Robot identifier
@@ -7460,11 +7465,14 @@ touch calls.
 - <strong><code>@return</code></strong> [HTM::Models::Node, nil]</p>
 <h3 id="track_accessnode_ids"><code>track_access(node_ids)</code> <a id="method-i-track_access"></a> <a id="track_access-instance_method"></a><a class="headerlink" href="#track_accessnode_ids" title="Permanent link">&para;</a></h3>
 <p>Track access for multiple nodes (bulk operation)</p>
-<p>Updates access_count and last_accessed for all nodes in the array
+<p>Updates access_count and last_accessed for all nodes in the array with one
+UPDATE. It goes around the model, so updated_at stays as it is: the robot
+teams read updated_at as "the content changed".
 - <strong><code>@param</code></strong> <code>node_ids</code> [Array<Integer>] Node IDs that were accessed
 - <strong><code>@return</code></strong> [void]</p>
 <h3 id="update_last_accessednode_id"><code>update_last_accessed(node_id)</code> <a id="method-i-update_last_accessed"></a> <a id="update_last_accessed-instance_method"></a><a class="headerlink" href="#update_last_accessednode_id" title="Permanent link">&para;</a></h3>
-<p>Update last_accessed timestamp
+<p>Update last_accessed timestamp, without touching updated_at (an access is not
+a change to the memory)
 - <strong><code>@param</code></strong> <code>node_id</code> [Integer] Node database ID
 - <strong><code>@return</code></strong> [void]</p>
 

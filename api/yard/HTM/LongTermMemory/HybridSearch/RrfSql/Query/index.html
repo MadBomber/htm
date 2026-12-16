@@ -7007,6 +7007,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#disabled_sources-r" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        disabled_sources [R]
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#embedding_literal-r" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -7101,6 +7112,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#enabledname" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        enabled?(name)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#entities" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -7123,10 +7145,32 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#entity_source" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        entity_source()
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#from_clause" class="md-nav__link">
     <span class="md-ellipsis">
       
         from_clause()
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#fulltext" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        fulltext?()
       
     </span>
   </a>
@@ -7145,10 +7189,32 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#initializerarity_weighting-false-disabled_sources-parts" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        initialize(rarity_weighting: false, disabled_sources: [], **parts)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#join_keyids" class="md-nav__link">
     <span class="md-ellipsis">
       
         join_key(ids)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#rarity_weightingvalue" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        rarity_weighting=(value)
       
     </span>
   </a>
@@ -7319,6 +7385,9 @@
 <p>Extra WHERE conditions (with 'n.' alias)</p>
 <h3 id="candidate_limit-r"><code>candidate_limit</code> [R] <a id="attribute-i-candidate_limit"></a> <a id="candidate_limit-instance_method"></a><a class="headerlink" href="#candidate_limit-r" title="Permanent link">&para;</a></h3>
 <p>Max candidates per source</p>
+<h3 id="disabled_sources-r"><code>disabled_sources</code> [R] <a id="attribute-i-disabled_sources"></a> <a id="disabled_sources-instance_method"></a><a class="headerlink" href="#disabled_sources-r" title="Permanent link">&para;</a></h3>
+<p>Names (keys of SOURCES) of the sources left out whatever the query has
+(search.disabled_sources); none when not given</p>
 <h3 id="embedding_literal-r"><code>embedding_literal</code> [R] <a id="attribute-i-embedding_literal"></a> <a id="embedding_literal-instance_method"></a><a class="headerlink" href="#embedding_literal-r" title="Permanent link">&para;</a></h3>
 <p>SQL-escaped embedding vector (nil to skip vector)</p>
 <h3 id="entity_values-r"><code>entity_values</code> [R] <a id="attribute-i-entity_values"></a> <a id="entity_values-instance_method"></a><a class="headerlink" href="#entity_values-r" title="Permanent link">&para;</a></h3>
@@ -7339,6 +7408,11 @@ entity's family to that entity (nil to skip entities)</p>
 <ul>
 <li><strong><code>@return</code></strong> [Boolean] true when vector similarity takes part</li>
 </ul>
+<h3 id="enabledname"><code>enabled?(name)</code> <a id="method-i-enabled-3F"></a> <a id="enabled?-instance_method"></a><a class="headerlink" href="#enabledname" title="Permanent link">&para;</a></h3>
+<ul>
+<li><strong><code>@param</code></strong> <code>name</code> [Symbol] a key of SOURCES</li>
+<li><strong><code>@return</code></strong> [Boolean] false for a source in disabled_sources</li>
+</ul>
 <h3 id="entities"><code>entities?()</code> <a id="method-i-entities-3F"></a> <a id="entities?-instance_method"></a><a class="headerlink" href="#entities" title="Permanent link">&para;</a></h3>
 <ul>
 <li><strong><code>@return</code></strong> [Boolean] true when entity candidates take part</li>
@@ -7346,15 +7420,34 @@ entity's family to that entity (nil to skip entities)</p>
 <h3 id="entity_candidates_cte"><code>entity_candidates_cte()</code> <a id="method-i-entity_candidates_cte"></a> <a id="entity_candidates_cte-instance_method"></a><a class="headerlink" href="#entity_candidates_cte" title="Permanent link">&para;</a></h3>
 <p>The nodes mentioning the entities the query names, those mentioning the most
 of them first. A mention counts for the named entity its entity belongs to
-(the family), so merged names count once.
-- <strong><code>@return</code></strong> [String, nil] the entity_candidates CTE; nil without named entities</p>
+(the family), so merged names count once. With rarity_weighting the nodes are
+ordered by the summed weight of those entities instead (see EntityRarity).
+- <strong><code>@return</code></strong> [String, nil] the entity_candidates CTE (with rarity_weighting,
+preceded by the CTEs it reads); nil without named entities</p>
+<h3 id="entity_source"><code>entity_source()</code> <a id="method-i-entity_source"></a> <a id="entity_source-instance_method"></a><a class="headerlink" href="#entity_source" title="Permanent link">&para;</a></h3>
+<ul>
+<li><strong><code>@return</code></strong> [Source] the entity source, ranked on the rarity weight
+when rarity_weighting, else on entity_matches</li>
+</ul>
 <h3 id="from_clause"><code>from_clause()</code> <a id="method-i-from_clause"></a> <a id="from_clause-instance_method"></a><a class="headerlink" href="#from_clause" title="Permanent link">&para;</a></h3>
 <ul>
 <li><strong><code>@return</code></strong> [String] the ranked sources, each joined (FULL OUTER JOIN) on the ids before it</li>
 </ul>
+<h3 id="fulltext"><code>fulltext?()</code> <a id="method-i-fulltext-3F"></a> <a id="fulltext?-instance_method"></a><a class="headerlink" href="#fulltext" title="Permanent link">&para;</a></h3>
+<ul>
+<li><strong><code>@return</code></strong> [Boolean] true when fulltext candidates take part</li>
+</ul>
 <h3 id="fulltext_ctes"><code>fulltext_ctes()</code> <a id="method-i-fulltext_ctes"></a> <a id="fulltext_ctes-instance_method"></a><a class="headerlink" href="#fulltext_ctes" title="Permanent link">&para;</a></h3>
 <ul>
-<li><strong><code>@return</code></strong> [Array<String>] tsvector_matches, trigram_matches and fulltext_candidates</li>
+<li><strong><code>@return</code></strong> [Array<String>] tsvector_matches, trigram_matches and fulltext_candidates;
+none when the fulltext source is disabled</li>
+</ul>
+<h3 id="initializerarity_weighting-false-disabled_sources-parts"><code>initialize(rarity_weighting: false, disabled_sources: [], **parts)</code> <a id="method-i-initialize"></a> <a id="initialize-instance_method"></a><a class="headerlink" href="#initializerarity_weighting-false-disabled_sources-parts" title="Permanent link">&para;</a></h3>
+<ul>
+<li><strong><code>@param</code></strong> <code>rarity_weighting</code> [Boolean]</li>
+<li><strong><code>@param</code></strong> <code>disabled_sources</code> [Array<Symbol>]</li>
+<li><strong><code>@param</code></strong> <code>parts</code> [Hash] the other members</li>
+<li><strong><code>@return</code></strong> [Query] a new instance of Query</li>
 </ul>
 <h3 id="join_keyids"><code>join_key(ids)</code> <a id="method-i-join_key"></a> <a id="join_key-instance_method"></a><a class="headerlink" href="#join_keyids" title="Permanent link">&para;</a></h3>
 <ul>
@@ -7362,6 +7455,9 @@ of them first. A mention counts for the named entity its entity belongs to
 <li><strong><code>@return</code></strong> [String, nil] nil before any source, the one id after one,
 else the first id that is not NULL</li>
 </ul>
+<h3 id="rarity_weightingvalue"><code>rarity_weighting=(value)</code> <a id="attribute-i-rarity_weighting="></a> <a id="rarity_weighting=-instance_method"></a><a class="headerlink" href="#rarity_weightingvalue" title="Permanent link">&para;</a></h3>
+<p>Rank entity candidates by rarity weight (EntityRarity) instead of by how many
+named entities they mention; false when not given</p>
 <h3 id="rrf_scores_cte"><code>rrf_scores_cte()</code> <a id="method-i-rrf_scores_cte"></a> <a id="rrf_scores_cte-instance_method"></a><a class="headerlink" href="#rrf_scores_cte" title="Permanent link">&para;</a></h3>
 <ul>
 <li><strong><code>@return</code></strong> [String] the rrf_scores CTE, joining the ranked sources</li>

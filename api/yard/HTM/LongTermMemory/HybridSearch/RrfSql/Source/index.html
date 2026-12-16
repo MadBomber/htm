@@ -7101,6 +7101,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#rank_key" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        rank_key()
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#rank_term" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -7215,13 +7226,20 @@ nil for the first source</li>
 <ul>
 <li><strong><code>@return</code></strong> [String] the source's id column in rrf_scores</li>
 </ul>
+<h3 id="rank_key"><code>rank_key()</code> <a id="method-i-rank_key"></a> <a id="rank_key-instance_method"></a><a class="headerlink" href="#rank_key" title="Permanent link">&para;</a></h3>
+<ul>
+<li><strong><code>@return</code></strong> [String] the result column holding the node's rank in this source
+(the alias its first score field gives the rank, e.g. "fulltext_rank")</li>
+</ul>
 <h3 id="rank_term"><code>rank_term()</code> <a id="method-i-rank_term"></a> <a id="rank_term-instance_method"></a><a class="headerlink" href="#rank_term" title="Permanent link">&para;</a></h3>
 <ul>
 <li><strong><code>@return</code></strong> [String] the source's RRF term: 1/(k + rank), 0 when it did not rank the node</li>
 </ul>
 <h3 id="ranked_cte"><code>ranked_cte()</code> <a id="method-i-ranked_cte"></a> <a id="ranked_cte-instance_method"></a><a class="headerlink" href="#ranked_cte" title="Permanent link">&para;</a></h3>
 <ul>
-<li><strong><code>@return</code></strong> [String] the ranked CTE</li>
+<li><strong><code>@return</code></strong> [String] the ranked CTE. ROW_NUMBER() breaks ties by id (newest
+first, as the final order does) so equal scores rank the same way
+whatever plan the query gets; DENSE_RANK() keeps ties together.</li>
 </ul>
 
 

@@ -3231,6 +3231,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#proposition_blanks" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        PROPOSITION_BLANKS
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#text_readers" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -3257,6 +3268,17 @@
   
     <nav class="md-nav" aria-label="Public Class Methods">
       <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#bullet_linesitems" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        bullet_lines(items)
+      
+    </span>
+  </a>
+  
+</li>
         
           <li class="md-nav__item">
   <a href="#candidate_linecandidate" class="md-nav__link">
@@ -3325,10 +3347,32 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#observed_ondate" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        observed_on(date)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#parse_propositionstext" class="md-nav__link">
     <span class="md-ellipsis">
       
         parse_propositions(text)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#proposition_prompt_valuescontext" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        proposition_prompt_values(context)
       
     </span>
   </a>
@@ -3496,10 +3540,10 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#build_proposition_extraction_prompttext" class="md-nav__link">
+  <a href="#build_proposition_extraction_prompttext-context" class="md-nav__link">
     <span class="md-ellipsis">
       
-        build_proposition_extraction_prompt(text)
+        build_proposition_extraction_prompt(text, context = {})
       
     </span>
   </a>
@@ -7441,6 +7485,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#proposition_blanks" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        PROPOSITION_BLANKS
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#text_readers" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -7467,6 +7522,17 @@
   
     <nav class="md-nav" aria-label="Public Class Methods">
       <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#bullet_linesitems" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        bullet_lines(items)
+      
+    </span>
+  </a>
+  
+</li>
         
           <li class="md-nav__item">
   <a href="#candidate_linecandidate" class="md-nav__link">
@@ -7535,10 +7601,32 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#observed_ondate" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        observed_on(date)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#parse_propositionstext" class="md-nav__link">
     <span class="md-ellipsis">
       
         parse_propositions(text)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#proposition_prompt_valuescontext" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        proposition_prompt_values(context)
       
     </span>
   </a>
@@ -7706,10 +7794,10 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#build_proposition_extraction_prompttext" class="md-nav__link">
+  <a href="#build_proposition_extraction_prompttext-context" class="md-nav__link">
     <span class="md-ellipsis">
       
-        build_proposition_extraction_prompt(text)
+        build_proposition_extraction_prompt(text, context = {})
       
     </span>
   </a>
@@ -7911,9 +7999,15 @@ and parses the LLM responses they get back</p>
 <h3 id="embedding_readers"><code>EMBEDDING_READERS</code> <a id="constant-EMBEDDING_READERS"></a> <a id="EMBEDDING_READERS-constant"></a><a class="headerlink" href="#embedding_readers" title="Permanent link">&para;</a></h3>
 <p>Messages that yield an embedding from a response object, tried in order, each
 with how to finish the value it returns</p>
+<h3 id="proposition_blanks"><code>PROPOSITION_BLANKS</code> <a id="constant-PROPOSITION_BLANKS"></a> <a id="PROPOSITION_BLANKS-constant"></a><a class="headerlink" href="#proposition_blanks" title="Permanent link">&para;</a></h3>
+<p>What a proposition prompt placeholder shows when its value is missing</p>
 <h3 id="text_readers"><code>TEXT_READERS</code> <a id="constant-TEXT_READERS"></a> <a id="TEXT_READERS-constant"></a><a class="headerlink" href="#text_readers" title="Permanent link">&para;</a></h3>
 <p>Messages that yield the text of a chat response, tried in order</p>
 <h2 id="public-class-methods">Public Class Methods<a class="headerlink" href="#public-class-methods" title="Permanent link">&para;</a></h2>
+<h3 id="bullet_linesitems"><code>bullet_lines(items)</code> <a id="method-c-bullet_lines"></a> <a id="bullet_lines-class_method"></a><a class="headerlink" href="#bullet_linesitems" title="Permanent link">&para;</a></h3>
+<p>One "- item" line per non-blank item
+- <strong><code>@param</code></strong> <code>items</code> [Array<String>, String, nil]
+- <strong><code>@return</code></strong> [String]</p>
 <h3 id="candidate_linecandidate"><code>candidate_line(candidate)</code> <a id="method-c-candidate_line"></a> <a id="candidate_line-class_method"></a><a class="headerlink" href="#candidate_linecandidate" title="Permanent link">&para;</a></h3>
 <p>"- id 42: Alice Chen (also: Dr. Chen) - description" for one candidate entity
 - <strong><code>@param</code></strong> <code>candidate</code> [Hash] id:, name:, aliases:, description:
@@ -7940,10 +8034,21 @@ with how to finish the value it returns</p>
 <p>The first vector of a batch, or the vectors themselves when not nested
 - <strong><code>@param</code></strong> <code>vectors</code> [Object]
 - <strong><code>@return</code></strong> [Object]</p>
+<h3 id="observed_ondate"><code>observed_on(date)</code> <a id="method-c-observed_on"></a> <a id="observed_on-class_method"></a><a class="headerlink" href="#observed_ondate" title="Permanent link">&para;</a></h3>
+<p>A date as the proposition prompt shows it, with its weekday so that "last
+Friday" can be counted from it
+- <strong><code>@param</code></strong> <code>date</code> [Time, Date, String, nil] a String is shown as given
+- <strong><code>@return</code></strong> [String] e.g. "2026-12-15 (Tuesday)"; "" for nil</p>
 <h3 id="parse_propositionstext"><code>parse_propositions(text)</code> <a id="method-c-parse_propositions"></a> <a id="parse_propositions-class_method"></a><a class="headerlink" href="#parse_propositionstext" title="Permanent link">&para;</a></h3>
 <p>One proposition per non-empty line, without list bullets
 - <strong><code>@param</code></strong> <code>text</code> [String]
 - <strong><code>@return</code></strong> [Array<String>]</p>
+<h3 id="proposition_prompt_valuescontext"><code>proposition_prompt_values(context)</code> <a id="method-c-proposition_prompt_values"></a> <a id="proposition_prompt_values-class_method"></a><a class="headerlink" href="#proposition_prompt_valuescontext" title="Permanent link">&para;</a></h3>
+<p>The values of the proposition prompt's context placeholders, each as the text
+the prompt shows
+- <strong><code>@param</code></strong> <code>context</code> [Hash, nil] preceding_context:, observed_on:, speaker:,
+existing: (see HTM::PropositionContext); Symbol or String keys, any may be missing
+- <strong><code>@return</code></strong> [Hash{Symbol =&gt; String}] one entry per key of PROPOSITION_BLANKS</p>
 <h3 id="reader_forresponse-readers"><code>reader_for(response, readers)</code> <a id="method-c-reader_for"></a> <a id="reader_for-class_method"></a><a class="headerlink" href="#reader_forresponse-readers" title="Permanent link">&para;</a></h3>
 <p>The first of <code>readers</code> that <code>response</code> answers
 - <strong><code>@param</code></strong> <code>response</code> [Object]
@@ -7964,7 +8069,9 @@ HTM::EntityService parses and validates it</p>
 <h3 id="build_default_logger"><code>build_default_logger()</code> <a id="method-i-build_default_logger"></a> <a id="build_default_logger-instance_method"></a><a class="headerlink" href="#build_default_logger" title="Permanent link">&para;</a></h3>
 <p>Not documented.</p>
 <h3 id="build_default_proposition_extractor"><code>build_default_proposition_extractor()</code> <a id="method-i-build_default_proposition_extractor"></a> <a id="build_default_proposition_extractor-instance_method"></a><a class="headerlink" href="#build_default_proposition_extractor" title="Permanent link">&para;</a></h3>
-<p>Not documented.</p>
+<p>The default proposition extractor. Its second argument is what
+HTM::PropositionContext knows about the text (preceding_context:,
+observed_on:, speaker:, existing:); it fills the prompt's placeholders.</p>
 <h3 id="build_default_tag_extractor"><code>build_default_tag_extractor()</code> <a id="method-i-build_default_tag_extractor"></a> <a id="build_default_tag_extractor-instance_method"></a><a class="headerlink" href="#build_default_tag_extractor" title="Permanent link">&para;</a></h3>
 <p>Not documented.</p>
 <h3 id="build_default_token_counter"><code>build_default_token_counter()</code> <a id="method-i-build_default_token_counter"></a> <a id="build_default_token_counter-instance_method"></a><a class="headerlink" href="#build_default_token_counter" title="Permanent link">&para;</a></h3>
@@ -7988,8 +8095,13 @@ HTM::EntityService parses and validates it</p>
 </ul>
 <h3 id="build_entity_system_prompt"><code>build_entity_system_prompt()</code> <a id="method-i-build_entity_system_prompt"></a> <a id="build_entity_system_prompt-instance_method"></a><a class="headerlink" href="#build_entity_system_prompt" title="Permanent link">&para;</a></h3>
 <p>Not documented.</p>
-<h3 id="build_proposition_extraction_prompttext"><code>build_proposition_extraction_prompt(text)</code> <a id="method-i-build_proposition_extraction_prompt"></a> <a id="build_proposition_extraction_prompt-instance_method"></a><a class="headerlink" href="#build_proposition_extraction_prompttext" title="Permanent link">&para;</a></h3>
-<p>Not documented.</p>
+<h3 id="build_proposition_extraction_prompttext-context"><code>build_proposition_extraction_prompt(text, context = {})</code> <a id="method-i-build_proposition_extraction_prompt"></a> <a id="build_proposition_extraction_prompt-instance_method"></a><a class="headerlink" href="#build_proposition_extraction_prompttext-context" title="Permanent link">&para;</a></h3>
+<p>The proposition prompt for <code>text</code>. A template that leaves a placeholder out (a
+prompt written before the placeholder existed, with only %{text}) is filled
+just the same: the unused values are ignored.
+- <strong><code>@param</code></strong> <code>text</code> [String] the content to extract propositions from
+- <strong><code>@param</code></strong> <code>context</code> [Hash, nil] see Builder.proposition_prompt_values
+- <strong><code>@return</code></strong> [String]</p>
 <h3 id="build_proposition_system_prompt"><code>build_proposition_system_prompt()</code> <a id="method-i-build_proposition_system_prompt"></a> <a id="build_proposition_system_prompt-instance_method"></a><a class="headerlink" href="#build_proposition_system_prompt" title="Permanent link">&para;</a></h3>
 <p>Not documented.</p>
 <h3 id="build_tag_extraction_prompttext-existing_ontology"><code>build_tag_extraction_prompt(text, existing_ontology)</code> <a id="method-i-build_tag_extraction_prompt"></a> <a id="build_tag_extraction_prompt-instance_method"></a><a class="headerlink" href="#build_tag_extraction_prompttext-existing_ontology" title="Permanent link">&para;</a></h3>

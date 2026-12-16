@@ -6974,10 +6974,32 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
+  <a href="#direct_statuses" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        DIRECT_STATUSES
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#entity_team" class="md-nav__link">
     <span class="md-ellipsis">
       
         ENTITY_TEAM
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#profile_team" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        PROFILE_TEAM
       
     </span>
   </a>
@@ -7013,17 +7035,6 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
-  <a href="#absorb_nodekeep-drop" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        absorb_node(keep, drop)
-      
-    </span>
-  </a>
-  
-</li>
-        
-          <li class="md-nav__item">
   <a href="#active_entityid" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -7039,6 +7050,17 @@
     <span class="md-ellipsis">
       
         active_node!(id)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#add_profile_entryentity_id-node_id-kind-content-robot_id-nil" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        add_profile_entry(entity_id:, node_id:, kind:, content:, robot_id: nil)
       
     </span>
   </a>
@@ -7112,6 +7134,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#direct_nodenode_id" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        direct_node!(node_id)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#drop_idskeep_id-drop_ids" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -7123,10 +7156,10 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#enqueue_after_commitnode_id-jobs" class="md-nav__link">
+  <a href="#edit_profile_entryentity_id-entry_id-node_id-content" class="md-nav__link">
     <span class="md-ellipsis">
       
-        enqueue_after_commit(node_id, jobs)
+        edit_profile_entry(entity_id:, entry_id:, node_id:, content:)
       
     </span>
   </a>
@@ -7134,10 +7167,10 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#fold_nodekeep-drop-robot_id" class="md-nav__link">
+  <a href="#enqueue_after_commitnode_id-jobs" class="md-nav__link">
     <span class="md-ellipsis">
       
-        fold_node(keep, drop, robot_id)
+        enqueue_after_commit(node_id, jobs)
       
     </span>
   </a>
@@ -7200,10 +7233,32 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#move_robot_linklink-keep_id" class="md-nav__link">
+  <a href="#profile_entryentity_id-entry_id" class="md-nav__link">
     <span class="md-ellipsis">
       
-        move_robot_link(link, keep_id)
+        profile_entry!(entity_id, entry_id)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#profile_write" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        profile_write()
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#profiled_entityentity_id" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        profiled_entity!(entity_id)
       
     </span>
   </a>
@@ -7281,6 +7336,17 @@
     <span class="md-ellipsis">
       
         remember_digest(htm, nodes, summary, confidence)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#remove_profile_entryentity_id-entry_id" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        remove_profile_entry(entity_id:, entry_id:)
       
     </span>
   </a>
@@ -7397,17 +7463,6 @@
   
 </li>
         
-          <li class="md-nav__item">
-  <a href="#widen_spankeep-drops" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        widen_span(keep, drops)
-      
-    </span>
-  </a>
-  
-</li>
-        
       </ul>
     </nav>
   
@@ -7463,21 +7518,26 @@
 <tbody>
 <tr>
 <td><strong>Defined in</strong></td>
-<td>lib/htm/robots/actions.rb, lib/htm/robots/entity_actions.rb</td>
+<td>lib/htm/robots/actions.rb, lib/htm/robots/entity_actions.rb, lib/htm/robots/profile_actions.rb</td>
 </tr>
 </tbody>
 </table>
-<p>The entity curator's changes (see actions.rb for the others). A merge only
-sets merged_into_id, so HTM::Models::Entity#unmerge! undoes it.</p>
+<p>The profile keeper's changes (see actions.rb for the others). Each writes
+through HTM::Profile::Writer, the path HTM#profile_add takes, so a robot is
+held to the same limits as a person, and each is told which memory it acts on:
+that memory becomes a source of what is written, so nothing enters a profile
+without one. A removal is a soft delete, undone by HTM#profile_restore.</p>
 <h2 id="constants">Constants<a class="headerlink" href="#constants" title="Permanent link">&para;</a></h2>
+<h3 id="direct_statuses"><code>DIRECT_STATUSES</code> <a id="constant-DIRECT_STATUSES"></a> <a id="DIRECT_STATUSES-constant"></a><a class="headerlink" href="#direct_statuses" title="Permanent link">&para;</a></h3>
+<p>How a memory must be known to change a profile: said or extracted from what
+was said, never inferred or supposed</p>
 <h3 id="entity_team"><code>ENTITY_TEAM</code> <a id="constant-ENTITY_TEAM"></a> <a id="ENTITY_TEAM-constant"></a><a class="headerlink" href="#entity_team" title="Permanent link">&para;</a></h3>
 <p>The team whose reviews of entity pairs are stamped by default</p>
+<h3 id="profile_team"><code>PROFILE_TEAM</code> <a id="constant-PROFILE_TEAM"></a> <a id="PROFILE_TEAM-constant"></a><a class="headerlink" href="#profile_team" title="Permanent link">&para;</a></h3>
+<p>The team whose reviews of (memory, entity) cases are stamped by default</p>
 <h3 id="version_columns"><code>VERSION_COLUMNS</code> <a id="constant-VERSION_COLUMNS"></a> <a id="VERSION_COLUMNS-constant"></a><a class="headerlink" href="#version_columns" title="Permanent link">&para;</a></h3>
 <p>Columns a version node copies from the node it records</p>
 <h2 id="public-class-methods">Public Class Methods<a class="headerlink" href="#public-class-methods" title="Permanent link">&para;</a></h2>
-<h3 id="absorb_nodekeep-drop"><code>absorb_node(keep, drop)</code> <a id="method-c-absorb_node"></a> <a id="absorb_node-class_method"></a><a class="headerlink" href="#absorb_nodekeep-drop" title="Permanent link">&para;</a></h3>
-<p>Moves <code>drop</code>'s tags, robot links and access count onto <code>keep</code>, and copies its
-entity mentions that <code>keep</code>'s content names (HTM::Models::NodeEntity.carry)</p>
 <h3 id="active_entityid"><code>active_entity!(id)</code> <a id="method-c-active_entity-21"></a> <a id="active_entity!-class_method"></a><a class="headerlink" href="#active_entityid" title="Permanent link">&para;</a></h3>
 <ul>
 <li><strong><code>@raise</code></strong> [ArgumentError] when there is no such entity</li>
@@ -7485,6 +7545,16 @@ entity mentions that <code>keep</code>'s content names (HTM::Models::NodeEntity.
 </ul>
 <h3 id="active_nodeid"><code>active_node!(id)</code> <a id="method-c-active_node-21"></a> <a id="active_node!-class_method"></a><a class="headerlink" href="#active_nodeid" title="Permanent link">&para;</a></h3>
 <p>Not documented.</p>
+<h3 id="add_profile_entryentity_id-node_id-kind-content-robot_id-nil"><code>add_profile_entry(entity_id:, node_id:, kind:, content:, robot_id: nil)</code> <a id="method-c-add_profile_entry"></a> <a id="add_profile_entry-class_method"></a><a class="headerlink" href="#add_profile_entryentity_id-node_id-kind-content-robot_id-nil" title="Permanent link">&para;</a></h3>
+<p>Adds an entry to an entity's profile, with the memory as its source
+- <strong><code>@param</code></strong> <code>entity_id</code> [Integer] the entity the profile is about
+- <strong><code>@param</code></strong> <code>node_id</code> [Integer] the memory the entry comes from
+- <strong><code>@param</code></strong> <code>kind</code> [String] identity, attribute, relationship or instruction
+- <strong><code>@param</code></strong> <code>content</code> [String] the statement
+- <strong><code>@param</code></strong> <code>robot_id</code> [Integer, nil] the robot acting
+- <strong><code>@raise</code></strong> [ArgumentError] for an unknown entity, a memory that is gone or not
+directly known, or a write the profile's rules refuse (with the reason)
+- <strong><code>@return</code></strong> [Hash] :added entry id, its :kind, :content and :sources</p>
 <h3 id="alias_entityentity_id-alias_text"><code>alias_entity(entity_id:, alias_text:)</code> <a id="method-c-alias_entity"></a> <a id="alias_entity-class_method"></a><a class="headerlink" href="#alias_entityentity_id-alias_text" title="Permanent link">&para;</a></h3>
 <p>Records another spelling of an entity
 - <strong><code>@param</code></strong> <code>entity_id</code> [Integer]
@@ -7519,16 +7589,27 @@ began and <code>stale</code> has no end yet</p>
 <li><strong><code>@raise</code></strong> [ArgumentError] for anything but nil or a number from 0 to 1</li>
 <li><strong><code>@return</code></strong> [Float, nil] a valid confidence</li>
 </ul>
+<h3 id="direct_nodenode_id"><code>direct_node!(node_id)</code> <a id="method-c-direct_node-21"></a> <a id="direct_node!-class_method"></a><a class="headerlink" href="#direct_nodenode_id" title="Permanent link">&para;</a></h3>
+<ul>
+<li><strong><code>@raise</code></strong> [ArgumentError] when it is gone, or only inferred or supposed</li>
+<li><strong><code>@return</code></strong> [Integer] the id of an active memory that is directly known</li>
+</ul>
 <h3 id="drop_idskeep_id-drop_ids"><code>drop_ids!(keep_id, drop_ids)</code> <a id="method-c-drop_ids-21"></a> <a id="drop_ids!-class_method"></a><a class="headerlink" href="#drop_idskeep_id-drop_ids" title="Permanent link">&para;</a></h3>
 <ul>
 <li><strong><code>@raise</code></strong> [ArgumentError] when that leaves none</li>
 <li><strong><code>@return</code></strong> [Array<Integer>] +drop_ids+ as Integers, less +keep_id+</li>
 </ul>
+<h3 id="edit_profile_entryentity_id-entry_id-node_id-content"><code>edit_profile_entry(entity_id:, entry_id:, node_id:, content:)</code> <a id="method-c-edit_profile_entry"></a> <a id="edit_profile_entry-class_method"></a><a class="headerlink" href="#edit_profile_entryentity_id-entry_id-node_id-content" title="Permanent link">&para;</a></h3>
+<p>Rewrites an entry of an entity's profile and adds the memory to its sources
+- <strong><code>@param</code></strong> <code>entity_id</code> [Integer] the entity the profile is about
+- <strong><code>@param</code></strong> <code>entry_id</code> [Integer] the entry to rewrite
+- <strong><code>@param</code></strong> <code>node_id</code> [Integer] the memory that calls for the change
+- <strong><code>@param</code></strong> <code>content</code> [String] the new statement
+- <strong><code>@raise</code></strong> [ArgumentError] as for .add_profile_entry, and for an entry of another profile
+- <strong><code>@return</code></strong> [Hash] :edited entry id, its :content and :sources</p>
 <h3 id="enqueue_after_commitnode_id-jobs"><code>enqueue_after_commit(node_id, jobs)</code> <a id="method-c-enqueue_after_commit"></a> <a id="enqueue_after_commit-class_method"></a><a class="headerlink" href="#enqueue_after_commitnode_id-jobs" title="Permanent link">&para;</a></h3>
 <p>Queues <code>jobs</code> for a node once the transaction commits: they may run on another
 connection, which must see the change</p>
-<h3 id="fold_nodekeep-drop-robot_id"><code>fold_node(keep, drop, robot_id)</code> <a id="method-c-fold_node"></a> <a id="fold_node-class_method"></a><a class="headerlink" href="#fold_nodekeep-drop-robot_id" title="Permanent link">&para;</a></h3>
-<p>Moves <code>drop</code> into <code>keep</code>, then retires it, linked merged_into <code>keep</code></p>
 <h3 id="keep_entities_separateentity_ids-team-entity_team"><code>keep_entities_separate(entity_ids:, team: ENTITY_TEAM)</code> <a id="method-c-keep_entities_separate"></a> <a id="keep_entities_separate-class_method"></a><a class="headerlink" href="#keep_entities_separateentity_ids-team-entity_team" title="Permanent link">&para;</a></h3>
 <p>Records that two entities are different things, so the pair is not examined
 again
@@ -7552,16 +7633,18 @@ bookkeeping never looks like a content change
 - <strong><code>@return</code></strong> [Integer] rows updated</p>
 <h3 id="merge_nodeskeep_id-drop_ids-content-nil-robot_id-nil"><code>merge_nodes(keep_id:, drop_ids:, content: nil, robot_id: nil)</code> <a id="method-c-merge_nodes"></a> <a id="merge_nodes-class_method"></a><a class="headerlink" href="#merge_nodeskeep_id-drop_ids-content-nil-robot_id-nil" title="Permanent link">&para;</a></h3>
 <p>Merges duplicate nodes into one</p>
-<p>The kept node takes the dropped nodes' tags, robot links and access counts,
-and its event span widens to cover theirs; with <code>content</code> it is rewritten and
-re-embedded and re-tagged, and its old wording is kept as a soft-deleted
-version node it supersedes (transition changed). Entity mentions follow the
-wording: the kept node takes the dropped nodes' mentions that its content
-names (absorb_node), and when it is rewritten its mentions are renewed
-(renew_mentions). Rewritten content is the robot's own conclusion: the kept
-node becomes inferred, takes the lowest confidence among the merged nodes and
-rests (derived_from) on the version node and the dropped nodes. Dropped nodes
-are soft-deleted and linked merged_into the kept node.
+<p>The kept node takes the dropped nodes' tags, robot links, access counts and
+restated counts, and its event span widens to cover theirs
+(HTM::NodeMerge.fold, under the merge lock, so two merges of the same nodes
+cannot both happen); with <code>content</code> it is rewritten and re-embedded and
+re-tagged, and its old wording is kept as a soft-deleted version node it
+supersedes (transition changed). Entity mentions follow the wording: the kept
+node takes the dropped nodes' mentions that its content names
+(HTM::NodeMerge.absorb_node), and when it is rewritten its mentions are
+renewed (renew_mentions). Rewritten content is the robot's own conclusion: the
+kept node becomes inferred, takes the lowest confidence among the merged nodes
+and rests (derived_from) on the version node and the dropped nodes. Dropped
+nodes are soft-deleted and linked merged_into the kept node.
 - <strong><code>@param</code></strong> <code>keep_id</code> [Integer] Node that survives
 - <strong><code>@param</code></strong> <code>drop_ids</code> [Array<Integer>] Nodes folded into it
 - <strong><code>@param</code></strong> <code>content</code> [String, nil] Rewritten content for the kept node
@@ -7575,9 +7658,19 @@ its new name, and the old tags and their links are soft-deleted.
 - <strong><code>@param</code></strong> <code>into</code> [String] Tag name that replaces it
 - <strong><code>@raise</code></strong> [ArgumentError] when the merge is meaningless or circular
 - <strong><code>@return</code></strong> [Hash] :tags_retired and :links_moved counts</p>
-<h3 id="move_robot_linklink-keep_id"><code>move_robot_link(link, keep_id)</code> <a id="method-c-move_robot_link"></a> <a id="move_robot_link-class_method"></a><a class="headerlink" href="#move_robot_linklink-keep_id" title="Permanent link">&para;</a></h3>
-<p>Points <code>link</code> at node <code>keep_id</code>, folding it into the robot's existing link to
-that node when there is one</p>
+<h3 id="profile_entryentity_id-entry_id"><code>profile_entry!(entity_id, entry_id)</code> <a id="method-c-profile_entry-21"></a> <a id="profile_entry!-class_method"></a><a class="headerlink" href="#profile_entryentity_id-entry_id" title="Permanent link">&para;</a></h3>
+<ul>
+<li><strong><code>@raise</code></strong> [ArgumentError] when the profile holds no such entry</li>
+<li><strong><code>@return</code></strong> [HTM::Profile::Entry] the entry, when it is part of the entity's profile</li>
+</ul>
+<h3 id="profile_write"><code>profile_write()</code> <a id="method-c-profile_write"></a> <a id="profile_write-class_method"></a><a class="headerlink" href="#profile_write" title="Permanent link">&para;</a></h3>
+<p>Runs a profile change; what the profile's rules refuse comes back as the
+ArgumentError a tool reports to its robot</p>
+<h3 id="profiled_entityentity_id"><code>profiled_entity!(entity_id)</code> <a id="method-c-profiled_entity-21"></a> <a id="profiled_entity!-class_method"></a><a class="headerlink" href="#profiled_entityentity_id" title="Permanent link">&para;</a></h3>
+<ul>
+<li><strong><code>@raise</code></strong> [HTM::NotFoundError] when there is no such entity</li>
+<li><strong><code>@return</code></strong> [HTM::Models::Entity] the canonical entity of +entity_id+</li>
+</ul>
 <h3 id="record_conflictnode_ids-reason-robot_id-nil-process-contradiction_detector"><code>record_conflict(node_ids:, reason:, robot_id: nil, process: :contradiction_detector)</code> <a id="method-c-record_conflict"></a> <a id="record_conflict-class_method"></a><a class="headerlink" href="#record_conflictnode_ids-reason-robot_id-nil-process-contradiction_detector" title="Permanent link">&para;</a></h3>
 <p>Records that two memories conflict and both stay: neither is clearly newer or
 more directly known, so a person (or later evidence) decides. The link is
@@ -7608,6 +7701,12 @@ has an alias, +text+</li>
 <h3 id="remember_digesthtm-nodes-summary-confidence"><code>remember_digest(htm, nodes, summary, confidence)</code> <a id="method-c-remember_digest"></a> <a id="remember_digest-class_method"></a><a class="headerlink" href="#remember_digesthtm-nodes-summary-confidence" title="Permanent link">&para;</a></h3>
 <p>Remembers <code>summary</code> through <code>htm</code> as an inferred digest of <code>nodes</code>, spanning
 their event times; returns its id</p>
+<h3 id="remove_profile_entryentity_id-entry_id"><code>remove_profile_entry(entity_id:, entry_id:)</code> <a id="method-c-remove_profile_entry"></a> <a id="remove_profile_entry-class_method"></a><a class="headerlink" href="#remove_profile_entryentity_id-entry_id" title="Permanent link">&para;</a></h3>
+<p>Removes an entry from an entity's profile (a soft delete)
+- <strong><code>@param</code></strong> <code>entity_id</code> [Integer] the entity the profile is about
+- <strong><code>@param</code></strong> <code>entry_id</code> [Integer] the entry to remove
+- <strong><code>@raise</code></strong> [ArgumentError] for an unknown entity or an entry of another profile
+- <strong><code>@return</code></strong> [Hash] :removed entry id and its :content as it was</p>
 <h3 id="renew_mentionskeep-sources"><code>renew_mentions(keep, sources)</code> <a id="method-c-renew_mentions"></a> <a id="renew_mentions-class_method"></a><a class="headerlink" href="#renew_mentionskeep-sources" title="Permanent link">&para;</a></h3>
 <p>The mentions of a reworded node describe its old wording. With entity
 extraction on they are deleted and the node is extracted again
@@ -7665,9 +7764,6 @@ node_links row: current supersedes stale.
 <ul>
 <li><strong><code>@raise</code></strong> [ArgumentError] unless there are two nodes and a summary</li>
 </ul>
-<h3 id="widen_spankeep-drops"><code>widen_span(keep, drops)</code> <a id="method-c-widen_span"></a> <a id="widen_span-class_method"></a><a class="headerlink" href="#widen_spankeep-drops" title="Permanent link">&para;</a></h3>
-<p>Stretches <code>keep</code>'s event span over <code>drops</code>' (earliest start, latest end),
-without touching updated_at</p>
 
 
 

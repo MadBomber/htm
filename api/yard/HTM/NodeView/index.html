@@ -7365,6 +7365,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#recall_log_entriesentries" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        recall_log_entries(entries)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#recall_optionslimit-strategy-filters" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -7680,13 +7691,20 @@ dropped. Earlier states from include_history keep their status and history
 note.</p>
 <h3 id="recall_entryrow-node-entities"><code>recall_entry(row, node, entities)</code> <a id="method-c-recall_entry"></a> <a id="recall_entry-class_method"></a><a class="headerlink" href="#recall_entryrow-node-entities" title="Permanent link">&para;</a></h3>
 <p>One recall result: <code>node</code>'s columns and entities with <code>row</code>'s content, scores
-and history note</p>
+and history note, and its explain hash (string keys, see
+HTM::LongTermMemory::SearchExplanation) when the recall was explained</p>
+<h3 id="recall_log_entriesentries"><code>recall_log_entries(entries)</code> <a id="method-c-recall_log_entries"></a> <a id="recall_log_entries-class_method"></a><a class="headerlink" href="#recall_log_entriesentries" title="Permanent link">&para;</a></h3>
+<p>Recall log entries (HTM::RecallLog.recent, .for_node) with their times as
+ISO8601 strings: { id:, query:, strategy:, filters:, robot_id:, robot:,
+results: [{ 'id' =&gt;, 'score' =&gt; }], node_ids:, result_count:, created_at: },
+and rank: and score: for the entries of HTM::RecallLog.for_node</p>
 <h3 id="recall_optionslimit-strategy-filters"><code>recall_options(limit:, strategy:, **filters)</code> <a id="method-c-recall_options"></a> <a id="recall_options-class_method"></a><a class="headerlink" href="#recall_optionslimit-strategy-filters" title="Permanent link">&para;</a></h3>
 <p>Keyword options for HTM#recall (raw rows); <code>filters</code> are the optional
 timeframe:, metadata:, query_tags:, with_relevance:, time_axis: (event or
 recorded), as_of: (ISO8601 or natural language), include_history:, status:
-(epistemic statuses), min_confidence: and the entity filters entity:,
-entities:, entity_match: and entity_type:</p>
+(epistemic statuses), min_confidence:, explain: (true to get each row's
+'explain' hash) and the entity filters entity:, entities:, entity_match: and
+entity_type:</p>
 <h3 id="recall_scorerow"><code>recall_score(row)</code> <a id="method-c-recall_score"></a> <a id="recall_score-class_method"></a><a class="headerlink" href="#recall_scorerow" title="Permanent link">&para;</a></h3>
 <p>Not documented.</p>
 <h3 id="related_entities_viewrelated"><code>related_entities_view(related)</code> <a id="method-c-related_entities_view"></a> <a id="related_entities_view-class_method"></a><a class="headerlink" href="#related_entities_viewrelated" title="Permanent link">&para;</a></h3>

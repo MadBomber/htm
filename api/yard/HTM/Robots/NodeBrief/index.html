@@ -7116,11 +7116,11 @@
 </tbody>
 </table>
 <p>How a team shows memories to its robot: one entry per node with how it is
-known, when it happened, how often it was used, its tags and its content on
-one line.</p>
+known, when it happened, how often it was recalled (used) and stated (said),
+its tags and its content on one line.</p>
 <p><strong><code>@example</code></strong>
 <div class="language-ruby highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="no">HTM</span><span class="o">::</span><span class="no">Robots</span><span class="o">::</span><span class="no">NodeBrief</span><span class="o">.</span><span class="n">lines</span><span class="p">(</span><span class="o">[</span><span class="mi">12</span><span class="p">,</span><span class="w"> </span><span class="mi">15</span><span class="o">]</span><span class="p">)</span>
-</span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a><span class="c1"># =&gt; "- id 12 (stated, occurred 2026-03-01, used 2x, tags: db)\n  We use pgvector\n..."</span>
+</span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a><span class="c1"># =&gt; "- id 12 (stated, occurred 2026-03-01, used 2x, said 3x, tags: db)\n  We use pgvector\n..."</span>
 </span></code></pre></div></p>
 <h2 id="constants">Constants<a class="headerlink" href="#constants" title="Permanent link">&para;</a></h2>
 <h3 id="content_length"><code>CONTENT_LENGTH</code> <a id="constant-CONTENT_LENGTH"></a> <a id="CONTENT_LENGTH-constant"></a><a class="headerlink" href="#content_length" title="Permanent link">&para;</a></h3>
@@ -7131,7 +7131,8 @@ one line.</p>
 <li><strong><code>@return</code></strong> [String, nil] "YYYY-MM-DD"</li>
 </ul>
 <h3 id="entrynode"><code>entry(node)</code> <a id="method-c-entry"></a> <a id="entry-class_method"></a><a class="headerlink" href="#entrynode" title="Permanent link">&para;</a></h3>
-<p>"- id 12 (stated, occurred 2026-03-01, used 2x, tags: a, b)n  content"</p>
+<p>"- id 12 (stated, occurred 2026-03-01, used 2x, said 3x, tags: a, b)n
+content"</p>
 <h3 id="knowledge_labelnode"><code>knowledge_label(node)</code> <a id="method-c-knowledge_label"></a> <a id="knowledge_label-class_method"></a><a class="headerlink" href="#knowledge_labelnode" title="Permanent link">&para;</a></h3>
 <p>How the node is known: "stated", "inferred, confidence 0.60", ...</p>
 <h3 id="linesids"><code>lines(ids)</code> <a id="method-c-lines"></a> <a id="lines-class_method"></a><a class="headerlink" href="#linesids" title="Permanent link">&para;</a></h3>

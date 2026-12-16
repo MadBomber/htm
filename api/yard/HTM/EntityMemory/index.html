@@ -7140,10 +7140,9 @@ stay stored, and no lookup finds it any more.
 - <strong><code>@param</code></strong> <code>type</code> [String, Symbol, nil] entity type, for a name several types share
 - <strong><code>@raise</code></strong> [NotFoundError, EntityError] as for #entity
 - <strong><code>@raise</code></strong> [EntityError] when active nodes still mention it (#forget_entity or</p>
-<h1 id="remove_entity-first-or-other-entities-are-merged-into-it-unmerge_entity-first">remove_entity first), or other entities are merged into it (#unmerge_entity first)<a class="headerlink" href="#remove_entity-first-or-other-entities-are-merged-into-it-unmerge_entity-first" title="Permanent link">&para;</a></h1>
-<ul>
-<li><strong><code>@return</code></strong> [Hash] the entity's summary (see #entity) as it was</li>
-</ul>
+<h1 id="remove_entity-first-other-entities-are-merged-into-it-unmerge_entity-first">remove_entity first), other entities are merged into it (#unmerge_entity first),<a class="headerlink" href="#remove_entity-first-other-entities-are-merged-into-it-unmerge_entity-first" title="Permanent link">&para;</a></h1>
+<p>or it has a profile (#profile_remove its entries first)
+- <strong><code>@return</code></strong> [Hash] the entity's summary (see #entity) as it was</p>
 <p><strong><code>@example</code></strong>
 <div class="language-ruby highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="n">htm</span><span class="o">.</span><span class="n">delete_entity</span><span class="p">(</span><span class="s2">"Mercury"</span><span class="p">,</span><span class="w"> </span><span class="ss">type</span><span class="p">:</span><span class="w"> </span><span class="ss">:person</span><span class="p">)</span>
 </span></code></pre></div></p>
@@ -7194,9 +7193,10 @@ into it) and the two dates are Times (nil when no active node mentions it)</p>
 </span><span id="__span-6-2"><a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a><span class="n">report</span><span class="o">[</span><span class="ss">:counts</span><span class="o">]</span><span class="w"> </span><span class="c1"># =&gt; { nodes: 12, deleted_nodes: 1, mentions: 15 }</span>
 </span></code></pre></div></p>
 <h3 id="forget_entityname-confirm-nil"><code>forget_entity(name, confirm: nil)</code> <a id="method-i-forget_entity"></a> <a id="forget_entity-instance_method"></a><a class="headerlink" href="#forget_entityname-confirm-nil" title="Permanent link">&para;</a></h3>
-<p>Forget an entity: soft-delete every active node that mentions it. HTM#restore
-brings a node back, and its mentions with it. The entity's own row (name and
-aliases) stays, with nothing active mentioning it.
+<p>Forget an entity: soft-delete every active node that mentions it, and every
+entry of its profile. HTM#restore brings a node back, and its mentions with
+it; #profile_restore brings a profile entry back. The entity's own row (name
+and aliases) stays, with nothing active mentioning it.
 - <strong><code>@param</code></strong> <code>name</code> [String, Integer, HTM::Models::Entity] name, alias, id or record
 - <strong><code>@param</code></strong> <code>confirm</code> [Symbol] must be :confirmed
 - <strong><code>@raise</code></strong> [ArgumentError] without confirm: :confirmed
@@ -7207,8 +7207,12 @@ aliases) stays, with nothing active mentioning it.
 </span><span id="__span-7-2"><a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a><span class="n">ids</span><span class="o">.</span><span class="n">each</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">htm</span><span class="o">.</span><span class="n">restore</span><span class="p">(</span><span class="n">it</span><span class="p">)</span><span class="w"> </span><span class="p">}</span><span class="w">   </span><span class="c1"># undo</span>
 </span></code></pre></div></p>
 <h3 id="merge_entitiesname-into"><code>merge_entities(name, into:)</code> <a id="method-i-merge_entities"></a> <a id="merge_entities-instance_method"></a><a class="headerlink" href="#merge_entitiesname-into" title="Permanent link">&para;</a></h3>
-<p>Merge one entity into another: its name, aliases and mentions count for the
-target from now on. Nothing is rewritten, so #unmerge_entity undoes it.
+<p>Merge one entity into another: its name, aliases, mentions and profile entries
+count for the target from now on. Nothing is rewritten, so #unmerge_entity
+undoes it. The target's profile lists its own entries first; when the two
+profiles together hold more than profile.max_entries, the entries past the
+limit are kept, marked :over_limit and left out of contexts until some are
+removed (#profile).
 - <strong><code>@param</code></strong> <code>name</code> [String, Integer, HTM::Models::Entity] the duplicate
 - <strong><code>@param</code></strong> <code>into</code> [String, Integer, HTM::Models::Entity] the entity that stays
 - <strong><code>@raise</code></strong> [NotFoundError, EntityError] as for #entity, and when both are the same entity
@@ -7241,8 +7245,8 @@ unless another of their sources still mentions the entity.
 <div class="language-ruby highlight"><pre><span></span><code><span id="__span-10-1"><a id="__codelineno-10-1" name="__codelineno-10-1" href="#__codelineno-10-1"></a><span class="n">htm</span><span class="o">.</span><span class="n">remove_entity</span><span class="p">(</span><span class="mi">42</span><span class="p">,</span><span class="w"> </span><span class="s2">"Alice Chen"</span><span class="p">)</span>
 </span></code></pre></div></p>
 <h3 id="unmerge_entityname"><code>unmerge_entity(name)</code> <a id="method-i-unmerge_entity"></a> <a id="unmerge_entity-instance_method"></a><a class="headerlink" href="#unmerge_entityname" title="Permanent link">&para;</a></h3>
-<p>Undo a merge: the entity stands for itself again, with the aliases and
-mentions it had
+<p>Undo a merge: the entity stands for itself again, with the aliases, mentions
+and profile entries it had
 - <strong><code>@param</code></strong> <code>name</code> [String, Integer, HTM::Models::Entity] the merged entity's own name, id or record
 - <strong><code>@raise</code></strong> [NotFoundError] when no merged entity has that name or id
 - <strong><code>@raise</code></strong> [EntityError] when several do, or another entity took its name meanwhile

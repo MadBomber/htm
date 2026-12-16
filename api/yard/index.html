@@ -7161,23 +7161,22 @@
 <div align="center">
   <div style="background: linear-gradient(135deg, #90EE90 0%, #32CD32 100%); border: 4px solid #228B22; border-radius: 12px; padding: 20px; margin: 20px auto; max-width: 800px; box-shadow: 0 8px 16px rgba(34, 139, 34, 0.3);">
     <p style="color: #000; font-size: 27px; font-weight: bold; margin: 0; line-height: 1.6;">
-        <strong>Version 0.2.0 is a major release.</strong>
+        <strong>Version 0.3.0: see what memory keeps, and why it recalls it.</strong>
     </p>
     <p style="color: #000; font-size: 18px; margin: 12px 0 0; line-height: 1.6; text-align: left;">
-        <strong>New: named entity recognition.</strong> HTM can record who and what each memory is about
-        (people, organizations, locations, products, events), search by entity, merge duplicates and
-        follow an entity through time.<br/>
-        <strong>Moved: the <code>htm</code> command line and the MCP server</strong> are now their own gem,
-        <a href="https://github.com/MadBomber/htm-cli">htm-cli</a>. This gem is the library alone;
-        run <code>gem install htm-cli</code> for the command.<br/>
-        <strong>Examples run on LM Studio.</strong> Every example now uses LM Studio's <code>lms</code>
-        server for embeddings and chat, replacing the Ollama server;
-        <code>ruby examples/00_lms_setup.rb</code> starts it and loads the models.<br/>
-        <strong>The demo applications have their own repositories:</strong>
-        <a href="https://github.com/MadBomber/htm-demo-sinatra">htm-demo-sinatra</a> (Sinatra) and
-        <a href="https://github.com/MadBomber/htm-demo-rails">htm-demo-rails</a> (Rails).<br/>
-        Tags and relationship edges changed too, and two migrations are needed. See the
-        <a href="CHANGELOG.md">CHANGELOG</a> for everything that changed and how to upgrade from 0.1.1.
+        <strong>Write gate.</strong> Keeps terminal output, stack traces and secrets out of memory
+        (<code>write_gate.mode</code> off, warn or strict); a hygiene audit finds what is already there.<br/>
+        <strong>Explained recall.</strong> <code>recall(explain: true)</code> shows which search found each result,
+        and an optional recall log keeps what was asked and what came back.<br/>
+        <strong>Entity profiles.</strong> A short list of durable statements about one entity, most often the user,
+        placed ahead of every context; the new <code>profile_keeper</code> robot team keeps it current.<br/>
+        <strong>Restatements and near duplicates.</strong> Saying something again counts, and near duplicates
+        can be merged when they are written.<br/>
+        <strong>Better propositions and ranking.</strong> Propositions are extracted with their context and
+        speaker, and hybrid search weighs rare entities above common ones.<br/>
+        Three migrations are needed, and the commands and MCP tools are in
+        <a href="https://github.com/MadBomber/htm-cli">htm-cli</a> 0.3.0. See the
+        <a href="CHANGELOG.md">CHANGELOG</a> for everything that changed and how to upgrade from 0.2.0.
     </p>
     <p style="color: #000; font-size: 18px; margin: 12px 0 0; line-height: 1.6;">
         <strong>Fiber-based job backend</strong> (<code>:fiber</code>) is the default.
@@ -7332,8 +7331,16 @@
 <td>Each memory is asserted, extracted, inferred or a hypothesis, with evidence and confidence; <code>confirm</code> and <code>first_mention</code></td>
 </tr>
 <tr>
+<td><strong>Explainable Recall</strong></td>
+<td><code>recall(explain: true)</code> shows each result's rank and score in every search that found it; an optional recall log records which query returned which memories</td>
+</tr>
+<tr>
 <td><strong>Named Entities</strong></td>
 <td>Optional LLM extraction of the people, organizations, places, products and events a memory names, resolved to one record each; recall, timelines and reports by entity</td>
+</tr>
+<tr>
+<td><strong>Write Gate</strong></td>
+<td>Optional deterministic check that keeps terminal output, stack traces and secrets out of memory (<code>write_gate.mode</code>), with an audit for what is already stored</td>
 </tr>
 <tr>
 <td><strong>Auto-Tagging</strong></td>
