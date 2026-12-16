@@ -149,6 +149,7 @@ The main table storing all memory nodes with embeddings, metadata, event time an
 | `embedding_dimension` | INTEGER | Real dimension of the embedding |
 | `metadata` | JSONB | Arbitrary key-value data |
 | `access_count` | INTEGER | How often the node has been recalled |
+| `restated_count` | INTEGER | How often the memory was stated: repeats, restating propositions and merged near duplicates (starts at 1) |
 | `last_accessed` | TIMESTAMPTZ | Last access timestamp |
 | `occurred_at` / `occurred_until` | TIMESTAMPTZ | When the memory happened (never null; defaults to `created_at`) |
 | `valid_from` / `valid_until` | TIMESTAMPTZ | When the stated state was true |

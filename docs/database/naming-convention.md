@@ -128,7 +128,7 @@ Environment is determined by (in priority order):
 3. `RACK_ENV`
 4. Default: `development`
 
-The environment must be one with a section in the bundled `lib/htm/config/defaults.yml`: `development`, `test`, `production` or `examples` (`htm_examples`). The `htm` commands refuse any other.
+The environment must be one with a section in the bundled `lib/htm/config/defaults.yml`: `development`, `test`, `production`, `examples` (`htm_examples`) or `bench` (`htm_bench`, the [recall benchmark](../development/benchmark.md)'s, which it empties on every run). The `htm` commands refuse any other.
 
 Inside a Rails app `HTM_ENV` still comes first, so a Rails app in development can use `HTM_ENV=examples`.
 

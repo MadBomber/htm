@@ -1,0 +1,74 @@
+# frozen_string_literal: true
+
+require_relative "metrics"
+
+class HTM
+  module Bench
+    # What one run does. Two runs meant to be compared differ in exactly one
+    # of these.
+    #
+    # @!attribute disabled_sources [Array<String>] Hybrid search sources left out
+    #   (search.disabled_sources): fulltext, tags, vector, entities and any later one
+    # @!attribute propositions [Boolean] Proposition extraction (proposition.enabled)
+    # @!attribute entities [Boolean] Entity extraction (entity.enabled)
+    # @!attribute embedding [String] "lexical" (deterministic, no model) or
+    #   "configured" (the embedding model HTM is configured with)
+    # @!attribute enrichment [String] "deterministic" (the corpus's keyword and
+    #   name lists, sentences as propositions) or "configured" (the LLMs HTM is
+    #   configured with)
+    # @!attribute timeframe [String] "window" (a question's time phrase becomes
+    #   recall's timeframe) or "bound" (only "up to the reference date")
+    # @!attribute limit [Integer] How many results recall is asked for
+    # @!attribute cutoffs [Array<Integer>] The k values of recall@k
+    # @!attribute answer_model [String, nil] "provider/model" that answers (tier 2)
+    # @!attribute judge_model [String, nil] "provider/model" that judges (tier 2)
+    Settings = Data.define(:disabled_sources, :propositions, :entities, :embedding, :enrichment, :timeframe,
+                           :limit, :cutoffs, :answer_model, :judge_model) do
+      # @param overrides [Hash] members that differ from DEFAULTS
+      # @return [Settings] validated
+      # @raise [ArgumentError] for a value that is not allowed
+      def self.build(**overrides) = new(**SETTING_DEFAULTS, **overrides).validate!
+
+      # @return [Settings] self
+      # @raise [ArgumentError] naming every value that is not allowed
+      def validate!
+        wrong = { "embedding" => EMBEDDINGS.include?(embedding), "enrichment" => ENRICHMENTS.include?(enrichment),
+                  "timeframe" => TIMEFRAMES.include?(timeframe), "limit" => limit.is_a?(Integer) && limit.positive?,
+                  "cutoffs" => cutoffs.any? && cutoffs.all? { it.is_a?(Integer) && it.positive? },
+                  "answer and judge models (give both or neither)" => answer_model.nil? == judge_model.nil? }.reject { |_name, ok| ok }
+        raise ArgumentError, "invalid bench settings: #{wrong.keys.join(', ')}" unless wrong.empty?
+
+        self
+      end
+
+      # @return [Boolean] true when answers are generated and judged
+      def tier2? = !answer_model.nil?
+
+      # @return [Boolean] true when nothing in the run asks a model: the same numbers every time
+      def deterministic? = embedding == "lexical" && enrichment == "deterministic" && !tier2?
+
+      # @return [Hash{String => Object}] one flat entry per switch, as results
+      #   store them: "source.NAME" for every known source and every disabled one
+      def to_h
+        sources = (KNOWN_SOURCES | disabled_sources).to_h { ["source.#{it}", !disabled_sources.include?(it)] }
+        { **sources, "enrichment.propositions" => propositions, "enrichment.entities" => entities,
+          "embedding" => embedding, "enrichment" => enrichment, "timeframe" => timeframe, "limit" => limit,
+          "cutoffs" => cutoffs, "answer_model" => answer_model, "judge_model" => judge_model }
+      end
+    end
+
+    # The hybrid search sources there are today; a later one is disabled by
+    # name the same way
+    KNOWN_SOURCES = %w[fulltext tags vector entities].freeze
+    EMBEDDINGS = %w[lexical configured].freeze
+    ENRICHMENTS = %w[deterministic configured].freeze
+    TIMEFRAMES = %w[window bound].freeze
+
+    # The baseline: every source on, entities on, propositions off, nothing
+    # that needs a model
+    SETTING_DEFAULTS = {
+      disabled_sources: [].freeze, propositions: false, entities: true, embedding: "lexical", enrichment: "deterministic",
+      timeframe: "window", limit: 10, cutoffs: Metrics::DEFAULT_KS, answer_model: nil, judge_model: nil
+    }.freeze
+  end
+end

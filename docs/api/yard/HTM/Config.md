@@ -167,7 +167,9 @@ HTM::EntityService parses and validates it
 Not documented.
 
 ### `build_default_proposition_extractor()` <a id="method-i-build_default_proposition_extractor"></a> <a id="build_default_proposition_extractor-instance_method"></a>
-Not documented.
+The default proposition extractor. Its second argument is what
+HTM::PropositionContext knows about the text (preceding_context:,
+observed_on:, speaker:, existing:); it fills the prompt's placeholders.
 
 ### `build_default_tag_extractor()` <a id="method-i-build_default_tag_extractor"></a> <a id="build_default_tag_extractor-instance_method"></a>
 Not documented.
@@ -194,8 +196,13 @@ What the entity prompt says about the entities already known
 ### `build_entity_system_prompt()` <a id="method-i-build_entity_system_prompt"></a> <a id="build_entity_system_prompt-instance_method"></a>
 Not documented.
 
-### `build_proposition_extraction_prompt(text)` <a id="method-i-build_proposition_extraction_prompt"></a> <a id="build_proposition_extraction_prompt-instance_method"></a>
-Not documented.
+### `build_proposition_extraction_prompt(text, context = {})` <a id="method-i-build_proposition_extraction_prompt"></a> <a id="build_proposition_extraction_prompt-instance_method"></a>
+The proposition prompt for `text`. A template that leaves a placeholder out (a
+prompt written before the placeholder existed, with only %{text}) is filled
+just the same: the unused values are ignored.
+- **`@param`** `text` [String] the content to extract propositions from
+- **`@param`** `context` [Hash, nil] see Builder.proposition_prompt_values
+- **`@return`** [String]
 
 ### `build_proposition_system_prompt()` <a id="method-i-build_proposition_system_prompt"></a> <a id="build_proposition_system_prompt-instance_method"></a>
 Not documented.
@@ -343,6 +350,9 @@ HTM_ENV=test, service.name=htm, database=payroll_test    # Wrong service
 HTM_ENV=test, service.name=htm, database=mydb            # Wrong format
 ```
 
+### `validate_dedup()` <a id="method-i-validate_dedup"></a> <a id="validate_dedup-instance_method"></a>
+Not documented.
+
 ### `validate_entity_resolution()` <a id="method-i-validate_entity_resolution"></a> <a id="validate_entity_resolution-instance_method"></a>
 Not documented.
 
@@ -354,6 +364,9 @@ Not documented.
 
 ### `validate_logger()` <a id="method-i-validate_logger"></a> <a id="validate_logger-instance_method"></a>
 - **`@raise`** [HTM::ValidationError]
+
+### `validate_profile_limits()` <a id="method-i-validate_profile_limits"></a> <a id="validate_profile_limits-instance_method"></a>
+Not documented.
 
 ### `validate_provider(name, value)` <a id="method-i-validate_provider"></a> <a id="validate_provider-instance_method"></a>
 Not documented.
@@ -368,6 +381,9 @@ Not documented.
 Not documented.
 
 ### `validate_week_start()` <a id="method-i-validate_week_start"></a> <a id="validate_week_start-instance_method"></a>
+Not documented.
+
+### `validate_write_gate()` <a id="method-i-validate_write_gate"></a> <a id="validate_write_gate-instance_method"></a>
 Not documented.
 
 ### `with_entity_note(taxonomy_context)` <a id="method-i-with_entity_note"></a> <a id="with_entity_note-instance_method"></a>

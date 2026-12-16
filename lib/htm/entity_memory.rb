@@ -46,7 +46,8 @@ class HTM
     # @return [Hash] the entity's summary (see #entity) as it was
     # @raise [NotFoundError, EntityError] as for #entity
     # @raise [EntityError] when active nodes still mention it (#forget_entity or
-    #   #remove_entity first), or other entities are merged into it (#unmerge_entity first)
+    #   #remove_entity first), other entities are merged into it (#unmerge_entity first),
+    #   or it has a profile (#profile_remove its entries first)
     #
     # @example
     #   htm.delete_entity("Mercury", type: :person)
@@ -153,9 +154,12 @@ class HTM
       removed
     end
 
-    # Merge one entity into another: its name, aliases and mentions count
-    # for the target from now on. Nothing is rewritten, so #unmerge_entity
-    # undoes it.
+    # Merge one entity into another: its name, aliases, mentions and profile
+    # entries count for the target from now on. Nothing is rewritten, so
+    # #unmerge_entity undoes it. The target's profile lists its own entries
+    # first; when the two profiles together hold more than
+    # profile.max_entries, the entries past the limit are kept, marked
+    # :over_limit and left out of contexts until some are removed (#profile).
     #
     # @param name [String, Integer, HTM::Models::Entity] the duplicate
     # @param into [String, Integer, HTM::Models::Entity] the entity that stays
@@ -171,8 +175,8 @@ class HTM
       Facts.summary(target)
     end
 
-    # Undo a merge: the entity stands for itself again, with the aliases and
-    # mentions it had
+    # Undo a merge: the entity stands for itself again, with the aliases,
+    # mentions and profile entries it had
     #
     # @param name [String, Integer, HTM::Models::Entity] the merged entity's own name, id or record
     # @return [Hash] its summary (see #entity)
@@ -207,9 +211,11 @@ class HTM
       Facts.summary(found)
     end
 
-    # Forget an entity: soft-delete every active node that mentions it.
-    # HTM#restore brings a node back, and its mentions with it. The entity's
-    # own row (name and aliases) stays, with nothing active mentioning it.
+    # Forget an entity: soft-delete every active node that mentions it, and
+    # every entry of its profile. HTM#restore brings a node back, and its
+    # mentions with it; #profile_restore brings a profile entry back. The
+    # entity's own row (name and aliases) stays, with nothing active
+    # mentioning it.
     #
     # @param name [String, Integer, HTM::Models::Entity] name, alias, id or record
     # @param confirm [Symbol] must be :confirmed
@@ -381,11 +387,13 @@ class HTM
                .order(Sequel.function(:lower, model::NAME), model::ID).limit(limit.to_i).all
         end
 
-        # Soft-deletes an entity that nothing mentions and nothing is merged into
+        # Soft-deletes an entity that nothing mentions, nothing is merged into
+        # and that has no profile
         #
         # @param entity [HTM::Models::Entity] a canonical entity
         # @return [Hash] its summary (see .summary) as it was
-        # @raise [HTM::EntityError] when active nodes mention it or entities are merged into it
+        # @raise [HTM::EntityError] when active nodes mention it, entities are merged into it
+        #   or its profile has entries
         def delete(entity)
           was = summary(entity)
           in_use = use_of(entity, was[:mention_count])
@@ -405,22 +413,36 @@ class HTM
           end
 
           merged = HTM::Models::Entity.merged.where(merged_into_id: entity.id).select_order_map(:id)
-          return if merged.empty?
+          return profile_use(entity) if merged.empty?
 
           "stands for #{counted(merged.size, 'merged entity')} (#{merged.map { "##{it}" }.join(', ')}); " \
             "unmerge #{merged.one? ? 'it' : 'them'} first"
         end
 
+        # @param entity [HTM::Models::Entity] a canonical entity
+        # @return [String, nil] that the entity has a profile and what to do first; nil when it has none
+        def profile_use(entity)
+          entries = HTM::Models::ProfileEntry.for_entities(entity).select_order_map(:id)
+          return if entries.empty?
+
+          "has a profile of #{counted(entries.size, 'entry')} (#{entries.map { "##{it}" }.join(', ')}); " \
+            "remove #{entries.one? ? 'it' : 'them'} (profile_remove) first"
+        end
+
         # @return [String] "1 active node", "2 active nodes", "2 merged entities"
         def counted(count, noun) = "#{count} #{count == 1 ? noun : noun.sub(/y\z/, 'ie').concat('s')}"
 
-        # Soft-deletes every active node mentioning an entity, in one transaction
+        # Soft-deletes every active node mentioning an entity and every entry
+        # of its profile, in one transaction
         #
         # @param entity [HTM::Models::Entity] a canonical entity
         # @return [Array<Integer>] the ids of the nodes
         def forget(entity)
           nodes = entity.nodes.all
-          HTM.db.transaction { nodes.each(&:soft_delete!) }
+          HTM.db.transaction do
+            nodes.each(&:soft_delete!)
+            HTM::Profile::Writer.clear(entity)
+          end
           nodes.map(&:id)
         end
 

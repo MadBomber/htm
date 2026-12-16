@@ -19,6 +19,12 @@ colons
 - **`@param`** `max_size` [Integer] Largest allowed size
 - **`@raise`** [ValidationError] if array is not an Array or is too large
 
+### `boolean!(value, name)` <a id="method-c-boolean-21"></a> <a id="boolean!-class_method"></a>
+- **`@param`** `value` [Object] Value that must be true or false
+- **`@param`** `name` [String] Argument name for the error message
+- **`@raise`** [ValidationError] unless value is true or false
+- **`@return`** [Boolean] the value
+
 ### `event_times!(**times)` <a id="method-c-event_times-21"></a> <a id="event_times!-class_method"></a>
 The event-time arguments of HTM#remember, as Times
 - **`@param`** `times` [Hash] occurred_at:, occurred_until:, valid_from:, valid_until:

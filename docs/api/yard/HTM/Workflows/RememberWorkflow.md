@@ -62,7 +62,7 @@ Execute the remember workflow
 - **`@param`** `tags` [Array<String>] Manual tags to assign
 - **`@param`** `metadata` [Hash] Metadata for the node
 - **`@param`** `status` [String, Symbol] epistemic status of a new node (HTM::Epistemics::STATUSES)
-- **`@raise`** [HTM::Error]
+- **`@raise`** [HTM::RejectedError] in write_gate.mode strict, before any step runs
 - **`@return`** [Integer] Node ID of the created memory
 
 ### `execution_plan()` <a id="method-i-execution_plan"></a> <a id="execution_plan-instance_method"></a>

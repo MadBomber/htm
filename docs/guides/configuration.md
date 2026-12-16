@@ -210,21 +210,34 @@ proposition:
   min_length: 10            # Shortest proposition kept (characters)
   max_length: 1000          # Longest proposition kept (characters)
   min_words: 5              # Fewest words in a kept proposition
+  context_limit: 1000       # Characters of preceding context shown to the extractor (0 = none)
+  existing_limit: 0         # Nearest stored propositions shown to the extractor (0 = off;
+                            # above 0, each extraction costs one vector query)
 
   system_prompt: |
     You are an atomic fact extraction system...
 
   user_prompt_template: |
-    Extract all ATOMIC factual propositions...
+    Extract ATOMIC factual propositions...
+    OBSERVED ON: %{observed_on}
+    SPEAKER: %{speaker}
+    PRECEDING CONTEXT (for resolving references only):
+    %{preceding_context}
+    EXISTING PROPOSITIONS (already stored):
+    %{existing}
     TEXT: %{text}
     ...
 ```
+
+A template may leave out any placeholder: one with only `%{text}` works. See [Context for the Extractor](propositions.md#context-for-the-extractor) for what each holds.
 
 **Environment variables:**
 ```bash
 HTM_PROPOSITION__ENABLED=false
 HTM_PROPOSITION__PROVIDER=openai
 HTM_PROPOSITION__MODEL=gpt-4o-mini
+HTM_PROPOSITION__CONTEXT_LIMIT=2000
+HTM_PROPOSITION__EXISTING_LIMIT=5
 ```
 
 ### Entity Extraction Configuration
@@ -244,6 +257,7 @@ entity:
   fuzzy_threshold: 0.8      # pg_trgm similarity for fuzzy and auto
   context_limit: 20         # Known entity names per type shown to the extractor
   max_name_length: 200      # Longer names are dropped
+  rarity_weighting: true    # Hybrid search weighs a named entity by how rare it is (false: every entity counts the same)
 
   system_prompt: |
     You are a named entity recognition system...
@@ -318,6 +332,44 @@ event_time:
 
 See [Event Time](event-time.md).
 
+### Write Gate Configuration
+
+Access: `HTM.config.write_gate_mode`, `write_gate_noise_threshold`, `write_gate_ignore_patterns` (as `Regexp`s), `write_gate_check_files`
+
+```yaml
+write_gate:
+  mode: :off             # :off, :warn (store, log and stamp) or :strict (raise HTM::RejectedError)
+  noise_threshold: 0.7   # noise score at which content is flagged
+  ignore_patterns: []    # regular expressions; content matching one is flagged
+  check_files: true      # with the gate on, check loaded files for secrets (never for noise)
+```
+
+Write the mode as a symbol or in quotes: a bare `off` is YAML for `false` (read as off all the same). See [Write Gate and Hygiene](write-gate.md).
+
+### Near-Duplicate Merge Configuration
+
+Access: `HTM.config.dedup_enabled`, `HTM.config.dedup_max_distance`
+
+```yaml
+dedup:
+  enabled: false       # merge a new node with a near duplicate when its embedding is stored
+  max_distance: 0.05   # cosine distance (0 to 1) at or below which two memories are one
+```
+
+Off by default: `max_distance` has not been measured against an embedding model yet. Exact repeats are counted in `restated_count` whatever this is set to. See [Restatements and near duplicates](adding-memories.md#restatements-and-near-duplicates).
+
+### Profile Configuration
+
+Access: `HTM.config.profile_max_entries`, `HTM.config.profile_max_entry_length`
+
+```yaml
+profile:
+  max_entries: 40          # entries per profile; a full profile takes no new entry
+  max_entry_length: 200    # characters per entry
+```
+
+Both are checked on every profile write, and both must be positive whole numbers. Lowering `max_entries` changes nothing stored: the entries past the new limit are left out of contexts until some are removed. See [Entity Profiles](profiles.md).
+
 ### Circuit Breaker Configuration
 
 Access: `HTM.config.circuit_breaker.failure_threshold`, etc.
@@ -338,11 +390,49 @@ relevance:
   semantic_weight: 0.5      # Vector similarity weight
   tag_weight: 0.3           # Tag overlap weight
   recency_weight: 0.1       # Temporal freshness weight
-  access_weight: 0.1        # Access frequency weight
+  access_weight: 0.05       # Access frequency weight (how often it was recalled)
+  restated_weight: 0.05     # Restatement weight (how often it was stated, restated_count)
   recency_half_life_hours: 168.0  # Decay half-life (1 week)
 ```
 
-The four weights must sum to 1.0; config files and environment variables that break this fail when the configuration loads. These weights score `recall(..., with_relevance: true)`.
+The five weights must sum to 1.0; config files and environment variables that break this fail when the configuration loads. These weights score `recall(..., with_relevance: true)`.
+
+### Hybrid Search Configuration
+
+Access: `HTM.config.search.disabled_sources`
+
+```yaml
+search:
+  disabled_sources: []    # Sources left out of the fusion: fulltext, tags, vector, entities
+```
+
+Empty by default: every source takes part in the Reciprocal Rank Fusion. A disabled source is not queried and adds nothing to the fused ranking; with `vector` disabled the query is not embedded, and with `tags` disabled no tags are extracted from it. It is meant for measuring what one source contributes (the [recall benchmark](../development/benchmark.md) uses it for `--without-source`), not for production. Names are case-insensitive; a name that is not a source is ignored.
+
+**Environment variables:**
+```bash
+HTM_SEARCH__DISABLED_SOURCES=tags,entities
+```
+
+### Recall Log Configuration
+
+Access: `HTM.config.recall_log.enabled`, `HTM.config.recall_log.max_rows`, etc.
+
+```yaml
+recall_log:
+  enabled: false          # Log every recall: query, filters, robot, returned node ids and scores (no content)
+  max_rows: 10000         # Newest rows kept (0: no row limit)
+  max_age_days: 90        # Days a row is kept (0: no age limit)
+  prune_every: 100        # Logged recalls between two prunings (0: never prune automatically)
+```
+
+Off by default; while off, `recall` makes no write and no extra query. See [The Recall Log](recalling-memories.md#the-recall-log).
+
+**Environment variables:**
+```bash
+HTM_RECALL_LOG__ENABLED=true
+HTM_RECALL_LOG__MAX_ROWS=50000
+HTM_RECALL_LOG__MAX_AGE_DAYS=30
+```
 
 ### Provider Credentials
 
@@ -403,7 +493,7 @@ Access: `HTM.config.robots.batch_size`, `HTM.config.robots.consolidator.max_dist
 robots:
   provider: ~               # Defaults to tag.provider; the model must support tool calls
   model: ~                  # Defaults to tag.model
-  teams: tag_curator,consolidator,contradiction_detector,archivist,entity_curator
+  teams: tag_curator,consolidator,contradiction_detector,archivist,entity_curator,profile_keeper
   batch_size: 5             # Cases per team per cycle
   idle_seconds: 60          # Pause after a cycle that found nothing to do
 
@@ -415,7 +505,8 @@ robots:
     max_distance: 0.25      # Neighbors between consolidator.max_distance and this may conflict
   archivist:
     cold_after_days: 90     # Not accessed for this long...
-    max_access_count: 1     # ...and used at most this often
+    max_access_count: 1     # ...used at most this often...
+    max_restated_count: 1   # ...and stated at most this often
     min_group: 3            # Memories needed under one tag before a digest is written
     max_group: 12           # Most memories in one digest
   entity_curator:
@@ -487,6 +578,8 @@ service:
 | `HTM_PROPOSITION__PROVIDER` | LLM provider | `lms` |
 | `HTM_PROPOSITION__MODEL` | Model name | `google/gemma-3-4b` |
 | `HTM_PROPOSITION__TIMEOUT` | Timeout (seconds) | `180` |
+| `HTM_PROPOSITION__CONTEXT_LIMIT` | Characters of preceding context shown to the extractor (`0` = none) | `1000` |
+| `HTM_PROPOSITION__EXISTING_LIMIT` | Nearest stored propositions shown to the extractor (`0` = off) | `0` |
 
 ### Entity Extraction
 
@@ -523,6 +616,29 @@ service:
 |----------|---------|-------------|
 | `HTM_EVENT_TIME__INFER` | `true` | Infer `occurred_at` from times the content states |
 
+### Write Gate
+
+| Variable | Default | Description |
+|----------|---------|-------------|
+| `HTM_WRITE_GATE__MODE` | `off` | `off`, `warn` or `strict` |
+| `HTM_WRITE_GATE__NOISE_THRESHOLD` | `0.7` | Noise score at which content is flagged |
+| `HTM_WRITE_GATE__IGNORE_PATTERNS` | none | One regular expression (use a config file for several) |
+| `HTM_WRITE_GATE__CHECK_FILES` | `true` | Check loaded files for secrets when the gate is on |
+
+### Near-Duplicate Merge
+
+| Variable | Default | Description |
+|----------|---------|-------------|
+| `HTM_DEDUP__ENABLED` | `false` | Merge near duplicates when their embeddings are stored |
+| `HTM_DEDUP__MAX_DISTANCE` | `0.05` | Cosine distance at or below which two memories are one |
+
+### Profiles
+
+| Variable | Default | Description |
+|----------|---------|-------------|
+| `HTM_PROFILE__MAX_ENTRIES` | `40` | Entries per profile |
+| `HTM_PROFILE__MAX_ENTRY_LENGTH` | `200` | Characters per entry |
+
 ### Circuit Breaker
 
 | Variable | Description | Default |
@@ -538,8 +654,24 @@ service:
 | `HTM_RELEVANCE__SEMANTIC_WEIGHT` | Vector similarity weight | `0.5` |
 | `HTM_RELEVANCE__TAG_WEIGHT` | Tag overlap weight | `0.3` |
 | `HTM_RELEVANCE__RECENCY_WEIGHT` | Freshness weight | `0.1` |
-| `HTM_RELEVANCE__ACCESS_WEIGHT` | Access frequency weight | `0.1` |
+| `HTM_RELEVANCE__ACCESS_WEIGHT` | Access frequency weight | `0.05` |
+| `HTM_RELEVANCE__RESTATED_WEIGHT` | Restatement weight | `0.05` |
 | `HTM_RELEVANCE__RECENCY_HALF_LIFE_HOURS` | Decay half-life | `168.0` |
+
+### Hybrid Search
+
+| Variable | Description | Default |
+|----------|-------------|---------|
+| `HTM_SEARCH__DISABLED_SOURCES` | Sources left out of the fusion (comma-separated) | empty |
+
+### Recall Log
+
+| Variable | Description | Default |
+|----------|-------------|---------|
+| `HTM_RECALL_LOG__ENABLED` | Log every recall | `false` |
+| `HTM_RECALL_LOG__MAX_ROWS` | Newest rows kept (`0`: no limit) | `10000` |
+| `HTM_RECALL_LOG__MAX_AGE_DAYS` | Days a row is kept (`0`: no limit) | `90` |
+| `HTM_RECALL_LOG__PRUNE_EVERY` | Logged recalls between two prunings | `100` |
 
 ### Robot Teams
 
@@ -547,7 +679,7 @@ service:
 |----------|-------------|---------|
 | `HTM_ROBOTS__PROVIDER` | LLM provider for the teams | tag provider |
 | `HTM_ROBOTS__MODEL` | Model (must support tool calls) | tag model |
-| `HTM_ROBOTS__TEAMS` | Teams to run | `tag_curator,consolidator,contradiction_detector,archivist,entity_curator` |
+| `HTM_ROBOTS__TEAMS` | Teams to run | `tag_curator,consolidator,contradiction_detector,archivist,entity_curator,profile_keeper` |
 | `HTM_ROBOTS__ENTITY_CURATOR__MIN_SIMILARITY` | Name similarity at which two entities are compared (a name contained in another is compared regardless) | `0.6` |
 | `HTM_ROBOTS__BATCH_SIZE` | Cases per team per cycle | `5` |
 | `HTM_ROBOTS__IDLE_SECONDS` | Pause after an idle cycle | `60` |
@@ -622,7 +754,7 @@ HTM.configure do |config|
     MyService.extract_tags(text)  # Must return Array<String>
   end
 
-  config.proposition_extractor = ->(text) { MyService.propositions(text) }  # Array<String>
+  config.proposition_extractor = ->(text) { MyService.propositions(text) }  # Array<String>; ->(text, context) also gets the context
   config.entity_extractor = ->(text, existing_entities) { MyService.entities(text) }  # Array<Hash>: text, type, canonical_name
   config.entity_disambiguator = ->(mention, context, candidates) { nil }    # a candidate id or name; nil when unsure
   config.token_counter = ->(text) { text.split.size }                       # Integer

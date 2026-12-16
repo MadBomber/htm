@@ -505,7 +505,8 @@ User Query: "PostgreSQL performance tuning"
   - Full-text: tsvector + pg_trgm matches, ranked by text_rank
   - Tags: nodes carrying a matching tag, ranked by how many match
   - Vector: nearest neighbours of the query embedding, ranked by similarity
-  - Entities: nodes mentioning an entity the query names, ranked by how many
+  - Entities: nodes mentioning an entity the query names, ranked by the
+    summed rarity of the ones they mention
   Each keeps its top candidate_limit × 3 rows
       ↓
   Step 3: Reciprocal Rank Fusion
@@ -517,7 +518,7 @@ User Query: "PostgreSQL performance tuning"
 
 Without a usable query embedding the vector search is skipped, and without query tags the tag search is skipped; full-text always runs.
 
-The entity search takes part only when the query text names a known [entity](entities.md) by its name or an alias ("What did Alice Chen do at Globex"). The names are matched against the entity tables with no LLM call. Nodes that mention the same number of the named entities share a rank. Raw rows carry `entity_rank` and `entity_matches`, and `sources` lists `entities` for a node this search found. See [Named Entities](entities.md#hybrid-ranking).
+The entity search takes part only when the query text names a known [entity](entities.md) by its name or an alias ("What did Alice Chen do at Globex"). The names are matched against the entity tables with no LLM call. Each named entity weighs `ln(1 + active nodes / nodes mentioning it)`, so an entity few nodes mention counts for more than one most nodes mention; a node is ranked by the sum over the named entities it mentions, and nodes with the same sum share a rank. `entity.rarity_weighting: false` ranks by the number of named entities mentioned instead. Raw rows carry `entity_rank` and `entity_matches`, and `sources` lists `entities` for a node this search found. See [Named Entities](entities.md#hybrid-ranking).
 
 ### Basic Usage
 
@@ -918,6 +919,18 @@ end
 ```
 
 To filter on how certain a memory is rather than how well it matches, pass `min_confidence:` or `status:` to `recall`; see [Epistemic Status](epistemic-status.md).
+
+### 4. Seeing What Each Search Contributed
+
+`recall(..., explain: true)` adds an `explain` hash to every result: its rank and raw score in each search that found it, each search's share of the RRF score, and the fused score. Use it to judge a weight, a threshold or a new search source by what each source contributed, not by guessing from the final order. See [Explaining Results](recalling-memories.md#explaining-results).
+
+```ruby
+htm.recall("pgvector index limits", strategy: :hybrid, explain: true).each do |m|
+  puts "#{m['id']}: #{m['explain']['searches'].transform_values { |search| search['rank'] }}"
+end
+# 1905: {"fulltext"=>1, "vector"=>10}
+# 1904: {"vector"=>45}
+```
 
 ## Troubleshooting
 

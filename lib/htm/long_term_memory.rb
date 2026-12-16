@@ -14,7 +14,9 @@ require_relative 'long_term_memory/robot_operations'
 require_relative 'long_term_memory/tag_operations'
 require_relative 'long_term_memory/vector_search'
 require_relative 'long_term_memory/fulltext_search'
+require_relative 'long_term_memory/entity_rarity'
 require_relative 'long_term_memory/hybrid_search'
+require_relative 'long_term_memory/search_explanation'
 
 class HTM
   # Long-term Memory - PostgreSQL-backed permanent storage
@@ -42,6 +44,9 @@ class HTM
   # - VectorSearch: Vector similarity search
   # - FulltextSearch: Full-text search
   # - HybridSearch: Combined search strategies
+  #
+  # SearchExplanation (not included) builds the 'explain' hash the searches
+  # add to each row on request.
   #
   class LongTermMemory
     # Include modules (order matters - dependencies first)

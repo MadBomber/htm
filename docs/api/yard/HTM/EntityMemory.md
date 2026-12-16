@@ -60,7 +60,8 @@ stay stored, and no lookup finds it any more.
 - **`@param`** `type` [String, Symbol, nil] entity type, for a name several types share
 - **`@raise`** [NotFoundError, EntityError] as for #entity
 - **`@raise`** [EntityError] when active nodes still mention it (#forget_entity or
-#remove_entity first), or other entities are merged into it (#unmerge_entity first)
+#remove_entity first), other entities are merged into it (#unmerge_entity first),
+or it has a profile (#profile_remove its entries first)
 - **`@return`** [Hash] the entity's summary (see #entity) as it was
 
 **`@example`**
@@ -127,9 +128,10 @@ report[:counts] # => { nodes: 12, deleted_nodes: 1, mentions: 15 }
 ```
 
 ### `forget_entity(name, confirm: nil)` <a id="method-i-forget_entity"></a> <a id="forget_entity-instance_method"></a>
-Forget an entity: soft-delete every active node that mentions it. HTM#restore
-brings a node back, and its mentions with it. The entity's own row (name and
-aliases) stays, with nothing active mentioning it.
+Forget an entity: soft-delete every active node that mentions it, and every
+entry of its profile. HTM#restore brings a node back, and its mentions with
+it; #profile_restore brings a profile entry back. The entity's own row (name
+and aliases) stays, with nothing active mentioning it.
 - **`@param`** `name` [String, Integer, HTM::Models::Entity] name, alias, id or record
 - **`@param`** `confirm` [Symbol] must be :confirmed
 - **`@raise`** [ArgumentError] without confirm: :confirmed
@@ -143,8 +145,12 @@ ids.each { htm.restore(it) }   # undo
 ```
 
 ### `merge_entities(name, into:)` <a id="method-i-merge_entities"></a> <a id="merge_entities-instance_method"></a>
-Merge one entity into another: its name, aliases and mentions count for the
-target from now on. Nothing is rewritten, so #unmerge_entity undoes it.
+Merge one entity into another: its name, aliases, mentions and profile entries
+count for the target from now on. Nothing is rewritten, so #unmerge_entity
+undoes it. The target's profile lists its own entries first; when the two
+profiles together hold more than profile.max_entries, the entries past the
+limit are kept, marked :over_limit and left out of contexts until some are
+removed (#profile).
 - **`@param`** `name` [String, Integer, HTM::Models::Entity] the duplicate
 - **`@param`** `into` [String, Integer, HTM::Models::Entity] the entity that stays
 - **`@raise`** [NotFoundError, EntityError] as for #entity, and when both are the same entity
@@ -186,8 +192,8 @@ htm.remove_entity(42, "Alice Chen")
 ```
 
 ### `unmerge_entity(name)` <a id="method-i-unmerge_entity"></a> <a id="unmerge_entity-instance_method"></a>
-Undo a merge: the entity stands for itself again, with the aliases and
-mentions it had
+Undo a merge: the entity stands for itself again, with the aliases, mentions
+and profile entries it had
 - **`@param`** `name` [String, Integer, HTM::Models::Entity] the merged entity's own name, id or record
 - **`@raise`** [NotFoundError] when no merged entity has that name or id
 - **`@raise`** [EntityError] when several do, or another entity took its name meanwhile

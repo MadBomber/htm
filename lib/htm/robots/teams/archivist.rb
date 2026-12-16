@@ -3,9 +3,11 @@
 class HTM
   module Robots
     module Teams
-      # Lets memory decay: cold memories (not accessed for
-      # archivist.cold_after_days and used at most archivist.max_access_count
-      # times) that share a tag are replaced by one digest node.
+      # Lets memory decay: cold memories (not recalled for
+      # archivist.cold_after_days, recalled at most archivist.max_access_count
+      # times and stated at most archivist.max_restated_count times) that
+      # share a tag are replaced by one digest node. A memory said again and
+      # again (nodes.restated_count) is not cold, however old it is.
       #
       # Digests, propositions and file chunks are never archived: digests
       # would compound, propositions belong to their source node, and file
@@ -32,7 +34,8 @@ class HTM
 
         def brief(group)
           <<~TEXT
-            These memories are tagged #{group[:tag]} and have not been used in #{setting(:cold_after_days)} days.
+            These memories are tagged #{group[:tag]} and have not been recalled in #{setting(:cold_after_days)} days,
+            and none was stated more than #{setting(:max_restated_count)} time(s).
             Write a digest of them, or pass.
 
             #{node_lines(group[:node_ids])}
@@ -66,8 +69,9 @@ class HTM
 
         # [{ tag:, node_ids: }] for the most specific tag grouping each cold node
         def cold_groups
-          db   = HTM.db
-          rows = db.fetch(<<~SQL, Time.now - (setting(:cold_after_days).to_f * 86_400), setting(:max_access_count).to_i).all
+          db = HTM.db
+          cutoff = Time.now - (setting(:cold_after_days).to_f * 86_400)
+          rows = db.fetch(<<~SQL, cutoff, setting(:max_access_count).to_i, setting(:max_restated_count).to_i).all
             SELECT n.id AS node_id, t.name AS tag
             FROM nodes n
             JOIN node_tags nt ON nt.node_id = n.id AND nt.deleted_at IS NULL
@@ -75,6 +79,7 @@ class HTM
             WHERE n.deleted_at IS NULL
               AND n.last_accessed < ?
               AND n.access_count <= ?
+              AND n.restated_count <= ?
               AND n.source_id IS NULL
               AND NOT EXISTS (SELECT 1 FROM node_links l WHERE l.kind = 'archived_into' AND l.to_node_id = n.id)
               AND n.epistemic_status <> 'extracted'

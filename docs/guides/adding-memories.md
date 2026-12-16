@@ -39,7 +39,7 @@ When you call `remember()`:
 
 1. **Validation**: Content, tags, metadata, times, status and confidence are checked (`HTM::ValidationError` on bad input)
 2. **Content hashing**: A SHA-256 hash of the content is computed
-3. **Deduplication check**: If an active node has the same hash, it is reused. A forgotten (soft-deleted) node with the same hash is restored and reused, unless a supersede, merge or archive retired it; restating a retired state creates a new node
+3. **Deduplication check**: If an active node has the same hash, it is reused and its `restated_count` goes up by one. A forgotten (soft-deleted) node with the same hash is restored and reused, unless a supersede, merge or archive retired it; restating a retired state creates a new node
 4. **Node creation/linking**: Create a new node (with its event time, status and confidence) OR link the robot to the existing node; manual `tags:` are linked either way
 5. **Working memory**: Add node to working memory (evict if needed)
 6. **Background jobs**: For a new node, enqueue embedding, tag and (when enabled) proposition and entity extraction (async)
@@ -51,8 +51,20 @@ node_id = htm.remember("PostgreSQL supports vector similarity search")
 
 # Same content remembered again (by same or different robot)
 node_id = htm.remember("PostgreSQL supports vector similarity search")
-# => 123 (same node_id returned; the robot's remember_count goes up)
+# => 123 (same node_id returned; the robot's remember_count and the node's restated_count go up)
 ```
+
+### Restatements and near duplicates
+
+Every node counts how often it was stated in `restated_count`. It starts at 1 and goes up when:
+
+- the same content is remembered again (by any robot), or a forgotten node is restored that way;
+- the propositions job extracts a proposition already stored from another source (the proposition is linked `derived_from` that source too, so a re-run over the same source counts nothing). File chunks and their propositions are left out: a file's re-sync replaces them;
+- a near duplicate is merged into the node: the node takes the other's count.
+
+`restated_count` is separate from `access_count`, which counts how often a search returned the node. Relevance scoring weighs both (`relevance.restated_weight` and `relevance.access_weight`, 0.05 each; the restatement score is `log(count) / log(32)`, capped at 1), and the archivist leaves alone a memory stated more than `robots.archivist.max_restated_count` times.
+
+**Near-duplicate merge** (`dedup.enabled`, off by default). When a node's embedding is stored, its nearest neighbor at or below `dedup.max_distance` (cosine) is merged with it without an LLM call: the text with more distinct words survives (then the longer, then the older one), the other is soft-deleted and linked `merged_into` it, and the survivor takes its tags, robot links, counts and event span. A pair is left alone when either is a file chunk or a proposition of one, when only one is a proposition or both are propositions of one source, when they are known different ways or one has a `valid_until`, when their entities disagree (with entity extraction on, the merge waits until both have been examined), or when their texts differ in numbers, negation or weekday and month names. Whatever it leaves alone, the consolidator team can still judge. The merge link's `process` is `dedup`.
 
 ## Content Types
 

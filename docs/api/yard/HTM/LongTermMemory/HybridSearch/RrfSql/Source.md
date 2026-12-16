@@ -42,8 +42,14 @@ nil for the first source
 ### `id()` <a id="method-i-id"></a> <a id="id-instance_method"></a>
 - **`@return`** [String] the source's id column in rrf_scores
 
+### `rank_key()` <a id="method-i-rank_key"></a> <a id="rank_key-instance_method"></a>
+- **`@return`** [String] the result column holding the node's rank in this source
+(the alias its first score field gives the rank, e.g. "fulltext_rank")
+
 ### `rank_term()` <a id="method-i-rank_term"></a> <a id="rank_term-instance_method"></a>
 - **`@return`** [String] the source's RRF term: 1/(k + rank), 0 when it did not rank the node
 
 ### `ranked_cte()` <a id="method-i-ranked_cte"></a> <a id="ranked_cte-instance_method"></a>
-- **`@return`** [String] the ranked CTE
+- **`@return`** [String] the ranked CTE. ROW_NUMBER() breaks ties by id (newest
+first, as the final order does) so equal scores rank the same way
+whatever plan the query gets; DENSE_RANK() keeps ties together.

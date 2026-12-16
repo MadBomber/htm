@@ -10,6 +10,10 @@ class EntityRelationshipsTest < Minitest::Test
 
   JOB = HTM::Jobs::GenerateRelationshipsJob
 
+  # Dimensions no other test's embeddings use: the mock embeddings fill the
+  # first 768 (1536 at most), other tests use 1960 and up
+  OWN_DIMENSIONS = (1536...1960)
+
   # combine (no database)
 
   def test_combine_keeps_the_higher_score_and_its_origin
@@ -152,9 +156,14 @@ class EntityRelationshipsTest < Minitest::Test
 
   private
 
-  # Node attributes for an embedding in dimensions no other test's embedding uses
+  # Node attributes for an embedding of [x, y] in two dimensions picked for
+  # this test alone, so that no other node (left by another test, or stored
+  # by a run beside this one) is near its nodes and takes a neighbor's place
   def embedded(values)
-    { embedding: HTM::SqlBuilder.sanitize_embedding(Array.new(1980, 0.0) + values), embedding_dimension: 1980 + values.size }
+    @dimensions ||= OWN_DIMENSIONS.to_a.sample(2)
+    vector = Array.new(@dimensions.max + 1, 0.0)
+    @dimensions.zip(values) { |dimension, value| vector[dimension] = value }
+    { embedding: HTM::SqlBuilder.sanitize_embedding(vector), embedding_dimension: vector.size }
   end
 
   # [origin, weight, rel_type] of each edge from one node to another

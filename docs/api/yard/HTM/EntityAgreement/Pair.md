@@ -1,9 +1,9 @@
-# Class HTM::Robots::EntityAgreement::Pair <a id="class-HTM-Robots-EntityAgreement-Pair"></a>
+# Class HTM::EntityAgreement::Pair <a id="class-HTM-EntityAgreement-Pair"></a>
 
 |  |  |
 | --- | --- |
 | **Inherits** | Data |
-| **Defined in** | lib/htm/robots/entity_agreement.rb |
+| **Defined in** | lib/htm/entity_agreement.rb |
 
 The entities of two memories
 

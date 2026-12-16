@@ -163,8 +163,10 @@ class HTM
       # @param metadata [Hash] Metadata for the node
       # @param status [String, Symbol] epistemic status of a new node (HTM::Epistemics::STATUSES)
       # @return [Integer] Node ID of the created memory
+      # @raise [HTM::RejectedError] in write_gate.mode strict, before any step runs
       #
       def call(content:, tags: [], metadata: {}, status: 'asserted')
+        metadata = HTM::WriteGate.stamped(metadata, HTM::WriteGate.screen(content))
         initial_data = { content:, tags:, metadata:, status: HTM::Epistemics.status!(status), robot_id: @htm.robot_id,
                          htm: @htm }
 

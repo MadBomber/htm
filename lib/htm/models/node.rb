@@ -391,15 +391,25 @@ class HTM
       # @param text [String] the proposition
       # @param source [Node] the node it was extracted from
       # @param robot_id [Integer] the robot it is linked to
+      # @param speaker [String, nil] who said it, stored as metadata.speaker
       # @return [Node] the new proposition node
       #
-      def self.create_proposition(text, source:, robot_id:)
+      def self.create_proposition(text, source:, robot_id:, speaker: nil)
         node = create(content: text, token_count: HTM.count_tokens(text), epistemic_status: 'extracted',
-                      **HTM::EventTime.for_derived_text(text, source))
+                      **proposition_metadata(speaker), **HTM::EventTime.for_derived_text(text, source))
         node_id = node.id
         HTM::Models::NodeLink.link(from: node_id, to: source.id, kind: :derived_from, process: :proposition_job)
         HTM::Models::RobotNode.find_or_create(robot_id:, node_id:)
         node
+      end
+
+      # The metadata column of a new proposition
+      #
+      # @param speaker [String, nil] who said it
+      # @return [Hash] metadata: with the speaker, or no columns without one
+      #
+      def self.proposition_metadata(speaker)
+        speaker ? { metadata: { 'speaker' => speaker } } : {}
       end
 
       # Find a node by content hash, or return nil
@@ -479,6 +489,27 @@ class HTM
       #
       def extracted_proposition?
         !HTM::Models::NodeLink.proposition_ids.where(from_node_id: id).empty?
+      end
+
+      # Counts one more statement of this memory (restated_count), without
+      # touching updated_at. The increment is done in SQL, so concurrent
+      # restatements are all counted.
+      #
+      # @return [Node] self, with the new count
+      #
+      def record_restatement!
+        this.update(restated_count: Sequel[:restated_count] + 1)
+        refresh
+      end
+
+      # Records that the memory was stated again: touches updated_at and
+      # counts the restatement (see #record_restatement!)
+      #
+      # @return [Node] self, with the new count
+      #
+      def restate!
+        update(updated_at: Time.now)
+        record_restatement!
       end
 
       # Convert to hash (for compatibility with existing code)

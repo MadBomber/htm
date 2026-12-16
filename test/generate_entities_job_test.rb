@@ -205,7 +205,7 @@ class GenerateEntitiesJobTest < Minitest::Test
     mention(source, alice)
     text = "#{alice.name} moved to Berlin."
 
-    HTM::PropositionService.stub(:extract, [text]) do
+    stub_extracted_propositions([text]) do
       HTM::Jobs::GeneratePropositionsJob.perform(node_id: source.id, robot_id: @robot.id)
     end
 

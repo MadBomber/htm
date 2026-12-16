@@ -12,6 +12,10 @@ LongTermMemory search to run and with what.
 ### `DEFAULTS` <a id="constant-DEFAULTS"></a> <a id="DEFAULTS-constant"></a>
 HTM#recall's options and their defaults
 
+### `UNLOGGED` <a id="constant-UNLOGGED"></a> <a id="UNLOGGED-constant"></a>
+Options the recall log does not keep as filters: the topic and the strategy
+have columns of their own, raw and explain only shape the answer
+
 ## Attributes
 ### `as_of` [R] <a id="attribute-i-as_of"></a> <a id="as_of-instance_method"></a>
 Returns the value of attribute as_of
@@ -32,6 +36,10 @@ Returns the value of attribute entity_match
 ### `entity_type` [R] <a id="attribute-i-entity_type"></a> <a id="entity_type-instance_method"></a>
 Returns the value of attribute entity_type
 - **`@return`** [Object] the current value of entity_type
+
+### `explain` [R] <a id="attribute-i-explain"></a> <a id="explain-instance_method"></a>
+Returns the value of attribute explain
+- **`@return`** [Object] the current value of explain
 
 ### `include_history` [R] <a id="attribute-i-include_history"></a> <a id="include_history-instance_method"></a>
 Returns the value of attribute include_history
@@ -93,7 +101,14 @@ Returns the value of attribute with_relevance
 The options whose values are normalized as they are checked
 - **`@param`** `given` [Hash] every recall option (see DEFAULTS)
 - **`@raise`** [ValidationError] for an invalid value
-- **`@return`** [Hash] time_axis:, as_of:, include_history:, status:, min_confidence:, entity_match:, entity_type:
+- **`@return`** [Hash] time_axis:, as_of:, include_history:, status:, min_confidence:, entity_match:,
+entity_type:, explain:, and raw: (true with explain: only a node hash can carry the explanation)
+
+### `unset?(name, value)` <a id="method-c-unset-3F"></a> <a id="unset?-class_method"></a>
+- **`@param`** `name` [Symbol] a recall option
+- **`@param`** `value` [Object] its value in a query
+- **`@return`** [Boolean] true when the value is the option's default, nil or
+empty (a filter normalized to "none", like entity_type: [])
 
 ## Public Instance Methods
 ### `annotate(nodes)` <a id="method-i-annotate"></a> <a id="annotate-instance_method"></a>
@@ -106,6 +121,20 @@ evidence and conflicts (raw results only; see HTM::Epistemics.annotate)
 
 ### `entity_filters()` <a id="method-i-entity_filters"></a> <a id="entity_filters-instance_method"></a>
 - **`@return`** [Hash] the entity filters: entity:, entities:, entity_match:, entity_type:
+
+### `explain_kwargs()` <a id="method-i-explain_kwargs"></a> <a id="explain_kwargs-instance_method"></a>
+- **`@return`** [Hash] explain: true when the results are to be explained, else
+nothing: a search that is not explained is called as it always was
+
+### `log(nodes, robot_id:)` <a id="method-i-log"></a> <a id="log-instance_method"></a>
+Writes this recall to the recall log; nothing at all while the log is off
+- **`@param`** `nodes` [Array<Hash>] the nodes this recall returns (before {#present})
+- **`@param`** `robot_id` [Integer] the robot recalling
+- **`@return`** [HTM::Models::RecallLog, nil] the row written, if any (see HTM::RecallLog.record)
+
+### `log_filters()` <a id="method-i-log_filters"></a> <a id="log_filters-instance_method"></a>
+- **`@return`** [Hash] the options that narrowed or reordered this recall: those
+that were set (see .unset?)
 
 ### `present(nodes)` <a id="method-i-present"></a> <a id="present-instance_method"></a>
 - **`@param`** `nodes` [Array<Hash>] Nodes found by {#search} (and {#with_history})

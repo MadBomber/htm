@@ -8,13 +8,13 @@ class HTM
     # - Content deduplication via SHA-256 hash
     # - Soft delete restoration on duplicate content
     # - Robot-node linking with remember tracking
-    # - Bulk access tracking
+    # - Bulk access tracking, and the restated count of repeated content
     #
     module NodeOperations
       # Add a node to long-term memory (with deduplication)
       #
       # If an active node holds the same content (by content_hash), links the
-      # robot to it. A forgotten node with the same content is restored and
+      # robot to it and adds one to the node's restated_count. A forgotten node with the same content is restored and
       # reused, unless a supersede, merge or archive retired it: that state is
       # history, so stating it again creates a new node (A, not A, A).
       #
@@ -106,14 +106,14 @@ class HTM
         node.refresh.to_hash
       end
 
-      # Update last_accessed timestamp
+      # Update last_accessed timestamp, without touching updated_at (an
+      # access is not a change to the memory)
       #
       # @param node_id [Integer] Node database ID
       # @return [void]
       #
       def update_last_accessed(node_id)
-        node = HTM::Models::Node.first(id: node_id)
-        node&.update(last_accessed: Time.now)
+        HTM::Models::Node.where(id: node_id).update(last_accessed: Sequel.lit('NOW()'))
       end
 
       # Delete a node
@@ -158,6 +158,8 @@ class HTM
       # Track access for multiple nodes (bulk operation)
       #
       # Updates access_count and last_accessed for all nodes in the array
+      # with one UPDATE. It goes around the model, so updated_at stays as it
+      # is: the robot teams read updated_at as "the content changed".
       #
       # @param node_ids [Array<Integer>] Node IDs that were accessed
       # @return [void]
@@ -172,26 +174,30 @@ class HTM
         )
       end
 
-      # Give the rows string keys and record an access for each one
+      # Record an access for each row a search returns
       #
-      # @param rows [Array<Hash>] search result rows with an :id or 'id' key
-      # @return [Array<Hash>] the rows with string keys
+      # Every public search (search, search_fulltext, search_hybrid,
+      # search_with_relevance, search_by_tags) ends here, outside its cache
+      # block: a result served from the cache is an access too, and only the
+      # rows returned are counted. The rows carry the counts read before
+      # this access.
       #
-      def accessed_rows(rows)
-        rows.map { it.transform_keys(&:to_s) }.tap { |keyed| track_access(keyed.map { it['id'] }) }
-      end
+      # @param rows [Array<Hash>] search result rows with an 'id' key
+      # @return [Array<Hash>] the rows
+      #
+      def accessed(rows) = rows.tap { track_access(rows.map { it['id'] }) }
 
       private
 
-      # Add for content already stored: restore the node if it was forgotten
-      # and touch its updated_at
+      # Add for content already stored: restore the node if it was forgotten,
+      # touch its updated_at and count the restatement
       #
       # @param node [HTM::Models::Node] Node with the same content hash
       # @return [HTM::Models::Node] the node
       #
       def reuse_node(node)
         restore_forgotten_node(node) if node.deleted?
-        node.tap { it.update(updated_at: Time.now) }
+        node.restate!
       end
 
       # Restore a soft-deleted node; cached searches from while it was

@@ -1,0 +1,17 @@
+#!/usr/bin/env ruby
+# frozen_string_literal: true
+
+# Pools the results of runs over different conversations into one result.
+#
+#   bench/bin/pool RUN RUN ...                  # (asgard bench pool RUN RUN ...)
+#   bench/bin/pool --label real-htm RUN RUN ...
+
+$LOAD_PATH.unshift(File.expand_path("../../lib", __dir__))
+require_relative "../lib/htm_bench"
+
+begin
+  exit HTM::Bench::CommandLine.pool(ARGV)
+rescue ArgumentError, OptionParser::ParseError, Errno::ENOENT => e
+  $stderr.write("bench: #{e.message}\n")
+  exit 2
+end

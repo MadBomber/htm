@@ -475,6 +475,18 @@ class HybridSearchRRFTest < Minitest::Test
     assert_includes sql, "FULL OUTER JOIN vector_ranked"
   end
 
+  def test_equal_scores_rank_newest_first_whatever_order_they_arrive_in
+    ranks = source_ranks(:fulltext, 'fulltext_candidates(id, text_rank)', '(1, 0.5), (3, 0.5), (2, 0.5), (4, 0.9)')
+
+    assert_equal({ 4 => 1, 3 => 2, 2 => 3, 1 => 4 }, ranks)
+  end
+
+  def test_equal_entity_matches_share_a_rank
+    ranks = source_ranks(:entities, 'entity_candidates(id, entity_matches)', '(1, 2), (3, 1), (2, 2)')
+
+    assert_equal({ 1 => 1, 2 => 1, 3 => 2 }, ranks)
+  end
+
   # ==========================================================================
   # Integration Tests
   # ==========================================================================
@@ -609,6 +621,13 @@ class HybridSearchRRFTest < Minitest::Test
   end
 
   private
+
+  # node id => rank the +source+'s ranked CTE gives the candidates +rows+
+  def source_ranks(source, candidates, rows)
+    ranked = HTM::LongTermMemory::HybridSearch::RrfSql::SOURCES.fetch(source)
+    HTM.db.fetch("WITH #{candidates} AS (VALUES #{rows}), #{ranked.ranked_cte} SELECT id, rank FROM #{ranked.table}")
+       .to_h { [it[:id], it[:rank]] }
+  end
 
   # Ids the hybrid query's tag_candidates CTE selects for +tags+, best first
   def tag_candidate_ids(tags, candidate_limit: 10)

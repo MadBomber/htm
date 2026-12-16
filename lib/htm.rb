@@ -14,13 +14,18 @@ require_relative "htm/working_memory"
 require_relative "htm/embedding_service"
 require_relative "htm/tag_service"
 require_relative "htm/proposition_service"
+require_relative "htm/proposition_context"
 require_relative "htm/entity_text"
 require_relative "htm/entity_service"
 require_relative "htm/entity_resolver"
 require_relative "htm/entity_propagation"
 require_relative "htm/enrichment_stamp"
+require_relative "htm/entity_agreement"
+require_relative "htm/node_merge"
+require_relative "htm/write_gate"
 require_relative "htm/entity_lookup"
 require_relative "htm/entity_scope"
+require_relative "htm/profile"
 require_relative "htm/timeframe_extractor"
 require_relative "htm/timeframe"
 require_relative "htm/job_adapter"
@@ -43,10 +48,14 @@ require_relative "htm/node_enrichment"
 require_relative "htm/file_memory"
 require_relative "htm/knowledge_memory"
 require_relative "htm/entity_memory"
+require_relative "htm/profile_memory"
+require_relative "htm/hygiene"
+require_relative "htm/hygiene_memory"
 require_relative "htm/class_methods"
 require_relative "htm/startup_prompt"
 require_relative "htm/tag_tree"
 require_relative "htm/timeline"
+require_relative "htm/recall_log"
 
 require "pg"
 require "securerandom"
@@ -84,6 +93,8 @@ class HTM
   include FileMemory
   include KnowledgeMemory
   include EntityMemory
+  include ProfileMemory
+  include HygieneMemory
 
   attr_reader :robot_id, :robot_name, :working_memory, :long_term_memory
 
@@ -156,7 +167,11 @@ class HTM
   #   way). They are linked at once, whatever entity.enabled says, and reach
   #   the node's propositions. Extraction still runs when it is enabled: it adds the
   #   entities the caller did not list, and a repeated link changes nothing.
+  # @param gate [Symbol] What the write gate examines when write_gate.mode is warn or strict:
+  #   :all (default), :secrets (secrets only, as for a file chunk) or :none
   # @return [Integer] Database ID of the memory node
+  # @raise [RejectedError] in write_gate.mode strict, when the content is noise or holds a
+  #   secret; nothing is stored, sent to a provider or enqueued (see HTM::WriteGate)
   # @raise [ValidationError] If content is nil, empty, or exceeds maximum size, a
   #   superseded id is not an active node, an evidence id is unknown, the status
   #   or confidence is invalid, or entities is not a list of { name:, type: }
@@ -186,19 +201,19 @@ class HTM
   #   htm.remember("Kickoff with Globex", entities: [{ name: "Globex", type: :organization }])
   #
   def remember(content, tags: [], metadata: {}, occurred_at: nil, occurred_until: nil, valid_from: nil, valid_until: nil,
-               supersedes: nil, reason: nil, transition: nil, status: :asserted, confidence: nil, evidence: nil, entities: [])
+               supersedes: nil, reason: nil, transition: nil, status: :asserted, confidence: nil, evidence: nil, entities: [],
+               gate: :all)
     content = InputValidator.remember_content!(content)
     InputValidator.tags!(tags)
     InputValidator.metadata!(metadata)
     times = InputValidator.event_times!(occurred_at:, occurred_until:, valid_from:, valid_until:)
+    metadata = HTM::WriteGate.stamped(metadata, HTM::WriteGate.screen(content, scope: gate))
     known = known_entities(entities)
     result = store_node(content, metadata:, event_time: HTM::EventTime.for_content(content, **times),
                                  knowledge: knowledge(status, confidence, evidence),
                                  change: supersede_change(supersedes, reason:, transition:))
     enrich_knowing(result, known, tags:, token_count: result[:token_count])
-    store_in_working_memory(content, **result.slice(:node_id, :token_count, :robot_node))
-    update_robot_activity
-    result[:node_id]
+    remembered(content, result)
   end
 
   # Recall memories from a timeframe and topic
@@ -233,9 +248,16 @@ class HTM
   # @param entity_match [Symbol] :any (default) of the entities, or :all of them
   # @param entity_type [String, Symbol, Array, nil] Only memories that mention an entity of the
   #   type(s); also the types an entity name is looked up in
+  # @param explain [Boolean] Add 'explain' to each result: its rank and raw score in each search
+  #   that found it, its RRF score (hybrid) and any later adjustment. Returns full node hashes,
+  #   as raw: true does. See HTM::LongTermMemory::SearchExplanation for the hash.
   # @return [Array<String>, Array<Hash>] Content strings (raw: false) or full node hashes (raw: true);
   #   raw hashes include 'epistemic_status', 'confidence', 'evidence' and 'conflicts'
   # @raise [ValidationError] for an invalid option value
+  #
+  # While recall_log.enabled is set (it is off by default), each recall is also written to the
+  # recall log: the query, its options, this robot and the returned node ids with their scores,
+  # never their content. Read it with HTM::RecallLog.recent and HTM::RecallLog.for_node.
   #
   # @example Basic usage - no time filter (returns content strings)
   #   memories = htm.recall("PostgreSQL")
@@ -271,19 +293,29 @@ class HTM
   #   htm.recall("contracts", entities: ["Globex", "Acme Corp"], entity_match: :all)
   #   htm.recall("outages", entity_type: :service, timeframe: "last month")
   #
+  # @example Why each memory was returned
+  #   htm.recall("pgvector index limits", strategy: :hybrid, explain: true).first['explain']
+  #   # => { 'strategy' => 'hybrid', 'rrf_score' => 0.0325, 'adjustments' => [],
+  #   #      'searches' => { 'fulltext' => { 'rank' => 2, 'score' => 1.06, 'score_name' => 'text_rank', 'rrf_term' => 0.0161 },
+  #   #                      'vector'   => { 'rank' => 1, 'score' => 0.83, 'score_name' => 'similarity', 'rrf_term' => 0.0164 } } }
+  #
   def recall(topic, timeframe: nil, limit: 20, strategy: :fulltext, with_relevance: false,
              query_tags: [], raw: false, metadata: {}, time_axis: :event, as_of: nil, include_history: false,
-             status: nil, min_confidence: nil, entity: nil, entities: nil, entity_match: :any, entity_type: nil)
+             status: nil, min_confidence: nil, entity: nil, entities: nil, entity_match: :any, entity_type: nil,
+             explain: false)
     query = HTM::RecallQuery.build(topic, timeframe:, limit:, strategy:, with_relevance:,
                                           query_tags:, raw:, metadata:, time_axis:, as_of:, include_history:,
-                                          status:, min_confidence:, entity:, entities:, entity_match:, entity_type:)
+                                          status:, min_confidence:, entity:, entities:, entity_match:, entity_type:,
+                                          explain:)
     nodes = query.search(@long_term_memory)
 
     # Add to working memory (evict if needed); earlier states never go there
     nodes.each { add_to_working_memory(it) }
 
     update_robot_activity
-    query.present(query.annotate(query.with_history(nodes)))
+    found = query.annotate(query.with_history(nodes))
+    query.log(found, robot_id: @robot_id)
+    query.present(found)
   end
 
   # Forget a memory node (soft delete by default, permanent delete requires confirmation)
@@ -453,10 +485,19 @@ class HTM
     end
   end
 
-  def store_in_working_memory(content, node_id:, token_count:, robot_node:)
+  # Puts a node #remember just stored into working memory and marks the
+  # robot active
+  #
+  # @param content [String]
+  # @param result [Hash] what #store_node returned
+  # @return [Integer] the node id
+  def remembered(content, result)
+    node_id, token_count = result.values_at(:node_id, :token_count)
     make_room_for(token_count)
     @working_memory.add(node_id, content, token_count: token_count, access_count: 0)
-    robot_node.update(working_memory: true)
+    result[:robot_node].update(working_memory: true)
+    update_robot_activity
+    node_id
   end
 
   # Adds a node row returned by a recall search to working memory

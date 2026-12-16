@@ -105,13 +105,23 @@ class HTM
       HTM::StartupPrompt.render(robot_name:, user:, channel:)
     end
 
-    # Extract propositions using PropositionService
+    # Extract propositions using PropositionService (nothing is stored)
     #
     # @param text [String] Text to analyze
+    # @param context [Hash] What is known about the text, all optional:
+    #   preceding_context: (the text just before it, e.g. the earlier turns of
+    #   a conversation; used to resolve references only), observed_on: (the
+    #   date it is from; relative time phrases are rewritten from it),
+    #   speaker: (who said it), existing: (propositions already stored)
     # @return [Array<String>] Extracted atomic propositions
     #
-    def extract_propositions(text)
-      HTM::PropositionService.extract(text)
+    # @example A conversation turn, with the turns before it
+    #   HTM.extract_propositions("We did that yesterday, it broke the export.",
+    #                            preceding_context: "Assistant: You could move the invoices to the new API.",
+    #                            observed_on: Date.new(2026, 12, 15), speaker: "user")
+    #
+    def extract_propositions(text, **context)
+      HTM::PropositionService.extract(text, context:)
     end
 
     # Extract named entity mentions using EntityService (nothing is stored)

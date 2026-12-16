@@ -27,14 +27,15 @@ Gem::Specification.new do |spec|
 
   # Specify which files should be added to the gem when it is released.
   # The gem carries the library, its migrations (db/), the examples and the
-  # top-level documents. Dotfiles, the repo-root *.loki task files, the docs
-  # site and the tool configs are for developing htm only.
+  # top-level documents. Dotfiles, the repo-root *.loki task files, the benchmark
+  # harness (its data is downloaded to the git-ignored bench/data/, never committed),
+  # the docs site and the tool configs are for developing htm only.
   spec.files = Dir.chdir(__dir__) do
     `git ls-files -z`.split("\x0").reject do |f|
       (File.expand_path(f) == __FILE__) ||
         f.start_with?(".") ||
         f.start_with?(*%w[
-                        bin/ test/ spec/ features/ docs/ scripts/ appveyor Gemfile
+                        bin/ bench/ test/ spec/ features/ docs/ scripts/ appveyor Gemfile
                         Archspec.rb archspec_todo.yml COMMITS.md mkdocs.yml _typos.toml
                       ]) ||
         (!f.include?("/") && f.end_with?(".loki"))

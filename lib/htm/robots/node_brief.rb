@@ -3,12 +3,12 @@
 class HTM
   module Robots
     # How a team shows memories to its robot: one entry per node with how
-    # it is known, when it happened, how often it was used, its tags and
-    # its content on one line.
+    # it is known, when it happened, how often it was recalled (used) and
+    # stated (said), its tags and its content on one line.
     #
     # @example
     #   HTM::Robots::NodeBrief.lines([12, 15])
-    #   # => "- id 12 (stated, occurred 2026-03-01, used 2x, tags: db)\n  We use pgvector\n..."
+    #   # => "- id 12 (stated, occurred 2026-03-01, used 2x, said 3x, tags: db)\n  We use pgvector\n..."
     #
     module NodeBrief
       # Characters of content an entry shows
@@ -20,9 +20,10 @@ class HTM
       # @return [String] one entry per node
       def lines(ids) = HTM::Models::Node.where(id: ids).order(:id).all.map { entry(it) }.join("\n")
 
-      # "- id 12 (stated, occurred 2026-03-01, used 2x, tags: a, b)\n  content"
+      # "- id 12 (stated, occurred 2026-03-01, used 2x, said 3x, tags: a, b)\n  content"
       def entry(node)
         "- id #{node.id} (#{knowledge_label(node)}, #{time_label(node)}, used #{node.access_count}x, " \
+          "said #{node.restated_count}x, " \
           "tags: #{node.tag_names.sort.join(', ')})\n  #{node.content.to_s.strip.gsub(/\s+/, ' ')[0, CONTENT_LENGTH]}"
       end
 

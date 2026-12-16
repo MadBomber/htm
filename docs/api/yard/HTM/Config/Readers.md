@@ -30,11 +30,28 @@ Not documented.
 Conversions applied to raw setting values
 
 ## Public Class Methods
+### `gate_mode(value)` <a id="method-c-gate_mode"></a> <a id="gate_mode-class_method"></a>
+write_gate.mode as a Symbol. A bare `off` in YAML arrives as false.
+- **`@param`** `value` [Symbol, String, Boolean, nil]
+- **`@return`** [Symbol] :off for nil and false
+
 ### `list(value)` <a id="method-c-list"></a> <a id="list-class_method"></a>
 A list as YAML gives it, or a comma- or space-separated String as an
 environment variable does
 - **`@param`** `value` [Array, String, nil]
 - **`@return`** [Array<String>]
+
+### `patterns(value)` <a id="method-c-patterns"></a> <a id="patterns-class_method"></a>
+Regular expressions from their sources. A String is one pattern, never split:
+a pattern may hold commas and spaces.
+- **`@param`** `value` [Array<String, Regexp>, String, Regexp, nil]
+- **`@raise`** [RegexpError] for a source that is not a regular expression
+- **`@return`** [Array<Regexp>]
+
+### `source_list(value)` <a id="method-c-source_list"></a> <a id="source_list-class_method"></a>
+search.disabled_sources as source names
+- **`@param`** `value` [Array, String, nil] see .list
+- **`@return`** [Array<Symbol>]
 
 ### `type_list(value)` <a id="method-c-type_list"></a> <a id="type_list-class_method"></a>
 A list setting as type names, whether it was given as a list or as one

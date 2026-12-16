@@ -107,8 +107,16 @@ defaults:
   # Proposition Extraction Configuration
   # Access: HTM.config.proposition.provider, HTM.config.proposition.model, etc.
   #
-  # Prompt templates use %{placeholder} for runtime interpolation:
-  #   %{text} - the content to extract propositions from
+  # Prompt templates use %{placeholder} for runtime interpolation. A
+  # template may leave any of them out:
+  #   %{text}              - the content to extract propositions from
+  #   %{preceding_context} - the text just before it (the previous chunk of
+  #                          the same file), for resolving references only
+  #   %{observed_on}       - the date the content is from (occurred_at), the
+  #                          anchor for "yesterday" and "last week"
+  #   %{speaker}           - who said the content (the node's metadata.speaker)
+  #   %{existing}          - the nearest stored propositions, for avoiding
+  #                          duplicates only
   # ---------------------------------------------------------------------------
   proposition:
     provider: :lms
@@ -118,6 +126,9 @@ defaults:
     min_length: 10
     max_length: 1000
     min_words: 5
+    context_limit: 1000     # characters of preceding context shown to the extractor; 0 = none
+    existing_limit: 0       # nearest stored propositions shown to the extractor; 0 = off
+                            # (above 0, each extraction costs one vector query)
 
     system_prompt: |
       You are an atomic fact extraction system. Extract factual propositions from text.
@@ -126,7 +137,7 @@ defaults:
       If the text contains no extractable facts, output nothing.
 
     user_prompt_template: |
-      Extract ATOMIC factual propositions from the following text.
+      Extract ATOMIC factual propositions from the TEXT at the end of this message.
 
       An atomic proposition:
       - Expresses exactly ONE fact or relationship
@@ -151,12 +162,54 @@ defaults:
       BAD:  "The driveway is gravel."
       GOOD: "Dewayne's barndominium driveway is gravel."
 
+      DATE EXAMPLE (OBSERVED ON 2026-12-15):
+      BAD:  "The team rolled back the cache change yesterday."
+      GOOD: "The team rolled back the cache change on December 14, 2026."
+
+      CHANGE EXAMPLE:
+      BAD:  "The team uses Valkey."
+      GOOD: "The team switched from Redis to Valkey in March 2026."
+
+      SPEAKER EXAMPLES (the TEXT is a conversation):
+      BAD:  "The invoices could move to the new API."
+      GOOD: "[speaker: assistant] The assistant suggested moving the invoices to the new API."
+      GOOD: "[speaker: user] The user said that the billing runs on Stripe."
+
+      DOCUMENT EXAMPLE:
+      BAD:  "The user shared the incident report."
+      GOOD: "The incident report says the export failed on December 14, 2026."
+
       RULES:
       1. Split compound statements into separate atomic facts
       2. Each proposition = exactly one fact
       3. Replace ALL pronouns with the actual names/nouns they refer to
       4. Include enough context to understand the fact in isolation
-      5. If unsure what a pronoun refers to, omit that proposition
+      5. When the TEXT does not say what a pronoun or a phrase like "that change" refers to,
+         look for it in the PRECEDING CONTEXT. Omit the proposition only if it is still unclear
+      6. Extract facts ONLY from the TEXT. The PRECEDING CONTEXT is for resolving references:
+         extract nothing from it
+      7. Rewrite relative time phrases (yesterday, last week, next month) as absolute dates,
+         counted from the OBSERVED ON date. If OBSERVED ON is unknown, keep the phrase as written
+      8. One date per proposition. A coarse date (a month, a year) stays coarse and covers its
+         whole period: do not invent a day. The order of events (first, then, later) is not a date
+      9. Keep a change as ONE proposition that names the old state and the new state,
+         not only the new state
+      10. When the TEXT is a conversation, name who said each fact (The user said...,
+          The assistant suggested...) and begin that line with [speaker: NAME]. Use the SPEAKER
+          given below when the TEXT does not name one. When the TEXT is not a conversation,
+          use no marker
+      11. Extract what a document says, not the fact that a document was shared, sent or attached
+      12. Do not repeat a fact listed under EXISTING PROPOSITIONS: they are for avoiding
+          duplicates only
+
+      OBSERVED ON: %{observed_on}
+      SPEAKER: %{speaker}
+
+      PRECEDING CONTEXT (for resolving references only):
+      %{preceding_context}
+
+      EXISTING PROPOSITIONS (already stored):
+      %{existing}
 
       TEXT: %{text}
 
@@ -216,6 +269,11 @@ defaults:
     frontmatter_people:      # frontmatter keys naming people (authors) linked to a file's first chunk
       - author
       - authors
+    # Hybrid search's entity source: rank a node by the summed rarity of the
+    # query's entities it mentions, ln(1 + active nodes / nodes mentioning
+    # the entity), so an entity few memories mention counts for more than
+    # one most memories mention. false ranks by how many of them it mentions.
+    rarity_weighting: true
 
     system_prompt: |
       You are a named entity recognition system. You find the named entities in a text and classify each one.
@@ -293,6 +351,50 @@ defaults:
     infer: true
 
   # ---------------------------------------------------------------------------
+  # Write Gate (keeps noise and secrets out of memory; HTM::WriteGate)
+  # Access: HTM.config.write_gate.mode (or HTM.config.write_gate_mode), etc.
+  #
+  # Deterministic (patterns and arithmetic, no LLM call). Content is noise
+  # when its score reaches noise_threshold: terminal and package-manager
+  # output, stack traces, bare acknowledgements, long dumps. A secret (API
+  # key, token, private key block, URL with a password) is always flagged.
+  #
+  # mode:
+  #   off    - nothing is examined (default)
+  #   warn   - flagged content is stored, logged, and stamped in metadata.write_gate
+  #   strict - flagged content raises HTM::RejectedError before anything is
+  #            stored, sent to a provider or enqueued
+  #
+  # Write the mode as a symbol or in quotes: a bare `off` is YAML for false
+  # (HTM reads that as off all the same).
+  #
+  # ignore_patterns: regular expressions; content matching one is flagged
+  #   whatever else it says. A list here, one pattern in
+  #   HTM_WRITE_GATE__IGNORE_PATTERNS.
+  # check_files: loaded files never go through the noise signals (a document
+  #   may hold a stack trace); with this on they are still checked for
+  #   secrets whenever mode is warn or strict.
+  # ---------------------------------------------------------------------------
+  write_gate:
+    mode: :off
+    noise_threshold: 0.7
+    ignore_patterns: []
+    check_files: true
+
+  # ---------------------------------------------------------------------------
+  # Profile Configuration
+  # Access: HTM.config.profile.max_entries, HTM.config.profile_max_entries
+  #
+  # A profile is the short list of durable statements kept about one entity
+  # and placed ahead of recalled memories in a context (htm.profile,
+  # WorkingMemory#assemble_context(profile:)). Both limits are checked on
+  # every write; a write that breaks one is refused with the reason.
+  # ---------------------------------------------------------------------------
+  profile:
+    max_entries: 40          # entries per profile; a full profile takes no new entry
+    max_entry_length: 200    # characters per entry
+
+  # ---------------------------------------------------------------------------
   # Circuit Breaker Configuration
   # Access: HTM.config.circuit_breaker.failure_threshold, etc.
   # ---------------------------------------------------------------------------
@@ -302,15 +404,48 @@ defaults:
     half_open_max_calls: 3
 
   # ---------------------------------------------------------------------------
+  # Hybrid Search Configuration
+  # Access: HTM.config.search.disabled_sources
+  # ---------------------------------------------------------------------------
+  search:
+    # Sources hybrid search leaves out of the Reciprocal Rank Fusion:
+    # fulltext, tags, vector, entities. Empty: every source takes part.
+    # For measuring what one source contributes (see docs/development/benchmark.md);
+    # a disabled vector source also skips the query embedding.
+    # Env: HTM_SEARCH__DISABLED_SOURCES=tags,entities
+    disabled_sources: []
+
+  # ---------------------------------------------------------------------------
   # Relevance Scoring Configuration
   # Access: HTM.config.relevance.semantic_weight, etc.
   # ---------------------------------------------------------------------------
+  # The five weights must sum to 1.0. access scores how often a memory was
+  # recalled (nodes.access_count), restated how often it was stated
+  # (nodes.restated_count): log(count) / log(32), so once scores 0, twice
+  # 0.2, eleven times 0.69, and 32 or more 1.0.
   relevance:
     semantic_weight: 0.5
     tag_weight: 0.3
     recency_weight: 0.1
-    access_weight: 0.1
+    access_weight: 0.05
+    restated_weight: 0.05
     recency_half_life_hours: 168.0
+  
+  # ---------------------------------------------------------------------------
+  # Write-Time Near-Duplicate Merge (HTM::NearDuplicate, no LLM call)
+  # Access: HTM.config.dedup.enabled, HTM.config.dedup.max_distance
+  # Env: HTM_DEDUP__ENABLED, HTM_DEDUP__MAX_DISTANCE
+  # When a node's embedding is stored, its nearest neighbor at or below
+  # max_distance (cosine) is merged with it: the richer text survives and
+  # its restated_count takes the other's. Off by default: max_distance has
+  # not been measured against an embedding model, and the checks (entities,
+  # numbers, negation, weekdays and months) do not catch every pair of
+  # close sentences that say different things. Exact repeats are counted
+  # in restated_count whatever this is set to.
+  # ---------------------------------------------------------------------------
+  dedup:
+    enabled: false
+    max_distance: 0.05      # cosine distance at or below which two memories are one
 
   # ---------------------------------------------------------------------------
   # Relationship Edges (node_relationships, written by GenerateRelationshipsJob)
@@ -321,6 +456,24 @@ defaults:
   relationships:
     max_neighbors: 10       # nearest neighbors by embedding linked to each node
     min_similarity: 0.7     # cosine similarity a neighbor needs to be linked
+
+  # ---------------------------------------------------------------------------
+  # Recall Log (which query returned which memories)
+  # Access: HTM.config.recall_log.enabled, HTM.config.recall_log.max_rows, etc.
+  #
+  # Off by default. When enabled, every recall writes one recall_logs row:
+  # the query, its filters, the robot and the returned node ids with their
+  # scores. Memory content is never copied. Read it with
+  # HTM::RecallLog.recent and HTM::RecallLog.for_node(node_id).
+  #
+  # Retention: both limits apply, and 0 turns one off. They are enforced once
+  # every prune_every logged recalls (0: never; call HTM::RecallLog.prune!).
+  # ---------------------------------------------------------------------------
+  recall_log:
+    enabled: false
+    max_rows: 10000         # newest rows kept (0: no row limit)
+    max_age_days: 90        # days a row is kept (0: no age limit)
+    prune_every: 100        # logged recalls between two prunings
 
   # ---------------------------------------------------------------------------
   # Job Backend Configuration
@@ -338,7 +491,7 @@ defaults:
   robots:
     provider: ~
     model: ~
-    teams: tag_curator,consolidator,contradiction_detector,archivist,entity_curator
+    teams: tag_curator,consolidator,contradiction_detector,archivist,entity_curator,profile_keeper
     batch_size: 5        # cases per team per cycle
     idle_seconds: 60     # pause after a cycle that found nothing to do
 
@@ -352,8 +505,9 @@ defaults:
       max_distance: 0.25        # neighbors between consolidator.max_distance and this may conflict
 
     archivist:
-      cold_after_days: 90       # not accessed for this long...
-      max_access_count: 1       # ...and used at most this often
+      cold_after_days: 90       # not recalled for this long...
+      max_access_count: 1       # ...recalled at most this often...
+      max_restated_count: 1     # ...and stated at most this often
       min_group: 3              # memories needed under one tag before a digest is written
       max_group: 12             # most memories in one digest
 
@@ -444,4 +598,13 @@ examples:
   job:
     backend: :inline
   log_level: :info
+  telemetry_enabled: false
+
+# =============================================================================
+# Bench Environment Overrides (for the recall benchmark, bench/ and bench.loki)
+# =============================================================================
+bench:
+  job:
+    backend: :inline
+  log_level: :warn
   telemetry_enabled: false

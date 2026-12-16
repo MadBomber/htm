@@ -12,6 +12,7 @@ class HTM
   # - contradiction_detector: retires memories newer ones contradict
   # - archivist:              replaces cold memories with digests
   # - entity_curator:         merges duplicate entities (reversibly)
+  # - profile_keeper:         keeps entity profiles current from new memories
   #
   # @example Constant attention in a long-running process
   #   supervisor = HTM::Robots.start   # background thread
@@ -62,7 +63,8 @@ class HTM
       #
       # @return [Hash{String => Class}]
       def team_classes
-        [Teams::TagCurator, Teams::Consolidator, Teams::ContradictionDetector, Teams::Archivist, Teams::EntityCurator]
+        [Teams::TagCurator, Teams::Consolidator, Teams::ContradictionDetector, Teams::Archivist, Teams::EntityCurator,
+         Teams::ProfileKeeper]
           .to_h { [it::SLUG, it] }
       end
 
@@ -119,12 +121,13 @@ end
 
 require_relative 'robots/actions'
 require_relative 'robots/entity_actions'
+require_relative 'robots/profile_actions'
 require_relative 'robots/entity_names'
-require_relative 'robots/entity_agreement'
 require_relative 'robots/neighbors'
 require_relative 'robots/tools'
 require_relative 'robots/node_brief'
 require_relative 'robots/entity_brief'
+require_relative 'robots/profile_brief'
 require_relative 'robots/node_reviews'
 require_relative 'robots/team'
 require_relative 'robots/teams/tag_curator'
@@ -132,4 +135,5 @@ require_relative 'robots/teams/consolidator'
 require_relative 'robots/teams/contradiction_detector'
 require_relative 'robots/teams/archivist'
 require_relative 'robots/teams/entity_curator'
+require_relative 'robots/teams/profile_keeper'
 require_relative 'robots/supervisor'

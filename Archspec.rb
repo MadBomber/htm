@@ -50,6 +50,8 @@ component :foundation, in: %w[
   lib/htm/timeframe_extractor/**/*.rb
   lib/htm/entity_text.rb
   lib/htm/enrichment_stamp.rb
+  lib/htm/write_gate.rb
+  lib/htm/write_gate/**/*.rb
 ]
 
 component :configuration, in: %w[lib/htm/config.rb lib/htm/config/**/*.rb]
@@ -68,14 +70,21 @@ component :domain, in: %w[
   lib/htm/search_filters.rb
   lib/htm/entity_scope.rb
   lib/htm/entity_lookup.rb
+  lib/htm/profile.rb
+  lib/htm/profile/**/*.rb
   lib/htm/timeline.rb
   lib/htm/tag_tree.rb
+  lib/htm/hygiene.rb
+  lib/htm/node_merge.rb
+  lib/htm/entity_agreement.rb
+  lib/htm/recall_log.rb
 ]
 
 component :services, in: %w[
   lib/htm/embedding_service.rb
   lib/htm/tag_service.rb
   lib/htm/proposition_service.rb
+  lib/htm/proposition_context.rb
   lib/htm/entity_service.rb
   lib/htm/entity_disambiguator.rb
   lib/htm/entity_resolver.rb
@@ -90,7 +99,7 @@ component :working_memory, in: %w[
   lib/htm/working_memory_channel.rb
 ]
 
-component :jobs, in: %w[lib/htm/jobs/**/*.rb lib/htm/job_adapter.rb lib/htm/node_enrichment.rb]
+component :jobs, in: %w[lib/htm/jobs/**/*.rb lib/htm/job_adapter.rb lib/htm/node_enrichment.rb lib/htm/near_duplicate.rb]
 
 component :enrichment_jobs, in: "lib/htm/jobs/generate_*_job.rb"
 
@@ -104,6 +113,8 @@ component :facade, in: %w[
   lib/htm/input_validator.rb
   lib/htm/request_options.rb
   lib/htm/entity_memory.rb
+  lib/htm/profile_memory.rb
+  lib/htm/hygiene_memory.rb
   lib/htm/file_memory.rb
   lib/htm/knowledge_memory.rb
   lib/htm/node_view.rb

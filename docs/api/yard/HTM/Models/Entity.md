@@ -33,6 +33,13 @@ everything merged into them, transitively)
 ### `ID` <a id="constant-ID"></a> <a id="ID-constant"></a>
 entities.id, qualified so it stays unambiguous in joins
 
+### `MENTIONS_SQL` <a id="constant-MENTIONS_SQL"></a> <a id="MENTIONS_SQL-constant"></a>
+What a mention count is, wherever one is computed in SQL: for each root_id,
+the distinct active nodes mentioning any of its ids. %<members>s is a FROM
+item named r with the columns id (an entity) and root_id (the entity it counts
+for); %<columns>s adds columns (each with its leading comma) after
+mention_count.
+
 ### `NAME` <a id="constant-NAME"></a> <a id="NAME-constant"></a>
 entities.name, likewise qualified
 

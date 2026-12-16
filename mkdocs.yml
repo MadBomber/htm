@@ -193,6 +193,8 @@ nav:
           - Memory Timelines: guides/timeline.md
           - Epistemic Status: guides/epistemic-status.md
           - Named Entities: guides/entities.md
+          - Entity Profiles: guides/profiles.md
+          - Write Gate and Hygiene: guides/write-gate.md
           - Telemetry: guides/telemetry.md
           - Search Strategies: guides/search-strategies.md
           - Robot Teams: guides/robot-teams.md
@@ -338,6 +340,7 @@ nav:
       - development/index.md
       - Setup: development/setup.md
       - Testing: development/testing.md
+      - Recall Benchmark: development/benchmark.md
       - Contributing: development/contributing.md
       - Asgard Tasks Reference: development/asgard-tasks.md
       - Database Schema: development/schema.md

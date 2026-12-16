@@ -2,7 +2,9 @@
 
 require_relative '../errors'
 require_relative '../proposition_service'
+require_relative '../proposition_context'
 require_relative '../entity_propagation'
+require_relative '../near_duplicate'
 
 require_relative 'node_lookup'
 require_relative 'failure_logging'
@@ -46,32 +48,70 @@ class HTM
         def made_by_this_job?(node) = node.extracted_proposition?
 
         # Store +text+ as a proposition of +source+, linked derived_from it.
-        # Text already stored (an earlier extraction, or another node) is
-        # skipped, except a proposition soft-deleted with its old chunk,
-        # which is revived and linked to +source+. Each proposition takes the
-        # source's event time, unless it states its own (read relative to
-        # when the source was recorded).
+        # Text already stored is not stored again: a proposition soft-deleted
+        # with its old chunk is revived and linked to +source+, and an active
+        # proposition extracted from another source counts one more statement
+        # (see .restated?). Each proposition takes the source's event time,
+        # unless it states its own (read relative to when the source was
+        # recorded).
         #
         # @param text [String]
         # @param source [HTM::Models::Node]
         # @param robot_id [Integer]
+        # @param speaker [String, nil] who said it; stored as metadata.speaker
+        #   of a new proposition node
         # @yieldparam node [HTM::Models::Node] a new proposition node, to enrich
         # @return [HTM::Models::Node, nil] the node created or revived; nil
         #   when the text was already stored
         #
-        def store_proposition(text, source:, robot_id:)
+        def store_proposition(text, source:, robot_id:, speaker: nil)
           existing = stored_proposition(text)
-          return (existing if revived?(existing, source.id)) if existing
+          return HTM::Models::Node.create_proposition(text, source:, robot_id:, speaker:).tap { yield it } unless existing
+          return existing if revived?(existing, source.id)
 
-          HTM::Models::Node.create_proposition(text, source:, robot_id:).tap { yield it }
+          restated?(existing, source)
+          nil
+        end
+
+        # Counts +existing+, a proposition already stored, as stated once more
+        # because +source+ says it too: its restated_count goes up by one and
+        # it is linked derived_from +source+ as well. The link makes a re-run
+        # over the same source count nothing. Left alone are a proposition
+        # +source+ already yields, anything that is not an active proposition
+        # of this job, and file chunks on either side (a chunk's propositions
+        # follow the file's re-sync, which would drop the count with them).
+        #
+        # @param existing [HTM::Models::Node] the stored node holding the text
+        # @param source [HTM::Models::Node] the node the text was extracted from now
+        # @return [Boolean] true when the restatement was counted
+        #
+        def restated?(existing, source)
+          return false unless restatement?(existing, source)
+
+          HTM.db.transaction do
+            HTM::Models::NodeLink.link(from: existing.id, to: source.id, kind: :derived_from, process: :proposition_job)
+            existing.record_restatement!
+          end
+          true
+        end
+
+        # The propositions of +node+, extracted with what is known around it
+        # (see HTM::PropositionContext)
+        #
+        # @param node [HTM::Models::Node]
+        # @return [Array<HTM::PropositionService::Proposition>] text and speaker of each
+        #
+        def extract_for(node)
+          HTM::PropositionService.extract_attributed(node.content, context: HTM::PropositionContext.for(node))
         end
 
         private
 
         # Extract the node's propositions, store each as a node, then hand
-        # them the entities the node already mentions
+        # them the entities the node already mentions; with those in place the
+        # write-time merge of near duplicates can judge them (HTM::NearDuplicate)
         def propose(node, robot_id)
-          propositions = HTM::PropositionService.extract(node.content)
+          propositions = extract_for(node)
           return if propositions.empty?
 
           node_id = node.id
@@ -79,15 +119,17 @@ class HTM
           created = create_proposition_nodes(propositions, source: node, robot_id:)
           HTM.logger.info "GeneratePropositionsJob: Created #{created} proposition nodes from node #{node_id}"
           HTM::EntityPropagation.to_propositions(node)
+          HTM::NearDuplicate.after_entities(node)
         end
 
         # Store each proposition (see .store_proposition) and enqueue the
         # enrichment of the new ones
         #
+        # @param propositions [Array<HTM::PropositionService::Proposition>]
         # @return [Integer] propositions created or revived
         def create_proposition_nodes(propositions, source:, robot_id:)
           enrich = method(:enqueue_enrichment)
-          propositions.uniq.count { |text| store_proposition(text, source:, robot_id:, &enrich) }
+          propositions.uniq(&:text).count { store_proposition(it.text, source:, robot_id:, speaker: it.speaker, &enrich) }
         end
 
         # Enqueue the embedding and tag jobs of a new proposition node
@@ -102,6 +144,16 @@ class HTM
           content_hash = HTM::Models::Node.generate_content_hash(text)
           HTM::Models::Node.first(content_hash:) ||
             HTM::Models::Node.deleted.where(content_hash:).order(Sequel.desc(:deleted_at)).first
+        end
+
+        # Whether +existing+ may be counted as restated by +source+ (see .restated?)
+        def restatement?(existing, source)
+          return false if existing.deleted? || source.source_id || !existing.extracted_proposition?
+
+          sources = HTM::Models::NodeLink.proposition_ids.where(from_node_id: existing.id).select_map(:to_node_id)
+          return false if sources.include?(source.id)
+
+          HTM.db[:nodes].where(id: sources).exclude(source_id: nil).empty?
         end
 
         # Restore a soft-deleted proposition and credit it to its new source

@@ -182,9 +182,45 @@ class SearchLayerUnitsTest < Minitest::Test
 
   # HybridSearch::RrfSql
 
-  def rrf_query(embedding_literal: nil, tag_literals: nil, entity_values: nil)
+  def rrf_query(embedding_literal: nil, tag_literals: nil, entity_values: nil, **)
     RrfSql::Query.new(query_literal: "'q'", embedding_literal:, tag_literals:,
-                      entity_values:, additional_sql: '', additional_sql_n: 'AND n.x = 1', candidate_limit: 30, limit: 10)
+                      entity_values:, additional_sql: '', additional_sql_n: 'AND n.x = 1', candidate_limit: 30, limit: 10, **)
+  end
+
+  # search.disabled_sources
+
+  def every_source_query(**) = rrf_query(embedding_literal: "'{1:1}/3'", tag_literals: "'a'", entity_values: '(7, 7)', **)
+
+  def test_no_source_is_disabled_unless_asked
+    query = every_source_query
+
+    assert_empty query.disabled_sources
+    assert_equal %w[fr tr vr er], query.sources.map(&:name)
+  end
+
+  def test_each_source_can_be_disabled_alone
+    { fulltext: %w[tr vr er], tags: %w[fr vr er], vector: %w[fr tr er], entities: %w[fr tr vr] }.each do |name, left|
+      query = every_source_query(disabled_sources: [name])
+
+      assert_equal left, query.sources.map(&:name), name
+      refute_includes query.to_sql, RrfSql::SOURCES.fetch(name).from, name
+    end
+  end
+
+  def test_a_disabled_fulltext_source_leaves_its_three_ctes_out
+    query = every_source_query(disabled_sources: [:fulltext])
+
+    assert_empty query.fulltext_ctes
+    refute_match(/tsvector_matches|trigram_matches|fulltext_/, query.to_sql)
+    assert_includes query.to_sql, "COALESCE(tr.id, vr.id, er.id) as id"
+  end
+
+  def test_every_source_disabled_leaves_none
+    assert_empty every_source_query(disabled_sources: RrfSql::SOURCES.keys).sources
+  end
+
+  def test_an_unknown_disabled_source_changes_nothing
+    assert_equal every_source_query.to_sql, every_source_query(disabled_sources: [:graph]).to_sql
   end
 
   def test_named_entities_add_a_source_ranked_by_matches_with_ties_sharing_a_rank
@@ -196,6 +232,49 @@ class SearchLayerUnitsTest < Minitest::Test
     assert_includes query.entity_candidates_cte, "JOIN (VALUES (7, 7), (9, 7)) AS named(member_id, entity_id)"
     assert_includes query.entity_candidates_cte, "AND n.x = 1"
     assert_includes query.to_sql, "COALESCE(1.0/(60 + fr.rank), 0) + COALESCE(1.0/(60 + er.rank), 0) as rrf_score"
+  end
+
+  def test_without_rarity_weighting_the_entity_search_is_the_count_based_one
+    query = rrf_query(entity_values: '(7, 7), (9, 7)')
+
+    refute query.rarity_weighting
+    assert_same RrfSql::SOURCES.fetch(:entities), query.entity_source
+    assert_equal <<~SQL.chomp, query.entity_candidates_cte
+      entity_candidates AS (
+        SELECT n.id, count(DISTINCT named.entity_id) as entity_matches
+        FROM nodes n
+        JOIN node_entities ne ON ne.node_id = n.id
+        JOIN (VALUES (7, 7), (9, 7)) AS named(member_id, entity_id) ON named.member_id = ne.entity_id
+        WHERE n.deleted_at IS NULL
+        AND n.x = 1
+        GROUP BY n.id
+        ORDER BY entity_matches DESC, n.id DESC
+        LIMIT 30
+      )
+    SQL
+    refute_includes query.to_sql, 'entity_weight'
+  end
+
+  def test_rarity_weighting_ranks_the_entity_source_on_the_weight
+    skip_without_database # the mention count's SQL comes from the Entity model, which loads on connecting
+
+    query = rrf_query(entity_values: '(7, 7), (9, 7)').with(rarity_weighting: true)
+    rarity = HTM::LongTermMemory::EntityRarity
+
+    assert_equal 'entity_weight', query.entity_source.order
+    assert_equal RrfSql::SOURCES.fetch(:entities).with(order: 'entity_weight'), query.sources.last
+    assert_equal rarity.ctes(entity_values: '(7, 7), (9, 7)', additional_sql_n: 'AND n.x = 1', candidate_limit: 30),
+                 query.entity_candidates_cte
+    assert_includes query.to_sql, "SELECT id, entity_matches, DENSE_RANK() OVER (ORDER BY entity_weight DESC) as rank"
+    assert_includes query.to_sql, 'COALESCE(rrf.entity_matches, 0) as entity_matches'
+    assert_equal 1, query.to_sql.scan(/^WITH /).size
+  end
+
+  def test_rarity_weighting_changes_nothing_without_named_entities
+    query = rrf_query.with(rarity_weighting: true)
+
+    assert_nil query.entity_candidates_cte
+    assert_equal %w[fr], query.sources.map(&:name)
   end
 
   def test_without_named_entities_the_query_has_no_entity_search
@@ -239,7 +318,7 @@ class SearchLayerUnitsTest < Minitest::Test
     source = RrfSql::SOURCES.fetch(:vector)
 
     assert_equal "COALESCE(1.0/(60 + vr.rank), 0)", source.rank_term
-    assert_includes source.ranked_cte, "SELECT id, similarity, ROW_NUMBER() OVER (ORDER BY similarity DESC) as rank"
+    assert_includes source.ranked_cte, "SELECT id, similarity, ROW_NUMBER() OVER (ORDER BY similarity DESC, id DESC) as rank"
     assert_equal 'vector_ranked vr', source.from_entry(nil)
   end
 

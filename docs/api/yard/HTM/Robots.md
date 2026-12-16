@@ -2,7 +2,7 @@
 
 |  |  |
 | --- | --- |
-| **Defined in** | lib/htm/robots.rb, lib/htm/robots/team.rb, lib/htm/robots/tools.rb, lib/htm/robots/actions.rb, lib/htm/robots/neighbors.rb, lib/htm/robots/node_brief.rb, lib/htm/robots/supervisor.rb, lib/htm/robots/entity_brief.rb, lib/htm/robots/entity_names.rb, lib/htm/robots/node_reviews.rb, lib/htm/robots/entity_actions.rb, lib/htm/robots/teams/archivist.rb, lib/htm/robots/entity_agreement.rb, lib/htm/robots/teams/tag_curator.rb, lib/htm/robots/teams/consolidator.rb, lib/htm/robots/teams/entity_curator.rb, lib/htm/robots/teams/contradiction_detector.rb |
+| **Defined in** | lib/htm/robots.rb, lib/htm/robots/team.rb, lib/htm/robots/tools.rb, lib/htm/robots/actions.rb, lib/htm/robots/neighbors.rb, lib/htm/robots/node_brief.rb, lib/htm/robots/supervisor.rb, lib/htm/robots/entity_brief.rb, lib/htm/robots/entity_names.rb, lib/htm/robots/node_reviews.rb, lib/htm/robots/profile_brief.rb, lib/htm/robots/entity_actions.rb, lib/htm/robots/profile_actions.rb, lib/htm/robots/teams/archivist.rb, lib/htm/robots/teams/tag_curator.rb, lib/htm/robots/teams/consolidator.rb, lib/htm/robots/teams/entity_curator.rb, lib/htm/robots/teams/profile_keeper.rb, lib/htm/robots/teams/contradiction_detector.rb |
 
 Background robot teams (built on robot_lab) that keep long-term memory in
 shape. They act directly; removals are soft deletes.
@@ -12,6 +12,7 @@ shape. They act directly; removals are soft deletes.
 *   contradiction_detector: retires memories newer ones contradict
 *   archivist:              replaces cold memories with digests
 *   entity_curator:         merges duplicate entities (reversibly)
+*   profile_keeper:         keeps entity profiles current from new memories
 
 **@example Constant attention in a long-running process**
 ```ruby

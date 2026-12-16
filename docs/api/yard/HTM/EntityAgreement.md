@@ -1,11 +1,12 @@
-# Module HTM::Robots::EntityAgreement <a id="module-HTM-Robots-EntityAgreement"></a>
+# Module HTM::EntityAgreement <a id="module-HTM-EntityAgreement"></a>
 
 |  |  |
 | --- | --- |
-| **Defined in** | lib/htm/robots/entity_agreement.rb |
+| **Defined in** | lib/htm/entity_agreement.rb |
 
-What the entities two memories mention say about the pair, for the
-consolidator and the contradiction detector.
+What the entities two memories mention say about the pair, for the write-time
+merge of near duplicates (HTM::NearDuplicate), the consolidator and the
+contradiction detector.
 
 Entities are compared as the canonical entities standing for them, so a merged
 entity and the one it was merged into count as the same. Nothing here applies
@@ -17,8 +18,8 @@ and #entity_type) and without a database; .entities_by_node fetches the lists.
 
 **`@example`**
 ```ruby
-found = HTM::Robots::EntityAgreement.entities_by_node([12, 15])
-HTM::Robots::EntityAgreement::Pair.new(first: found[12], second: found[15]).disagree?
+found = HTM::EntityAgreement.entities_by_node([12, 15])
+HTM::EntityAgreement::Pair.new(first: found[12], second: found[15]).disagree?
 ```
 
 ## Public Class Methods

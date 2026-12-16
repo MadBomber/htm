@@ -24,6 +24,33 @@ class HTM
       # @return [Array<String>]
       def self.list(value) = (value.is_a?(String) ? value.split(/[\s,]+/) : Array(value)).map(&:to_s).reject(&:empty?)
 
+      # search.disabled_sources as source names
+      #
+      # @param value [Array, String, nil] see .list
+      # @return [Array<Symbol>]
+      def self.source_list(value) = list(value).map { it.downcase.to_sym }.uniq
+
+      # write_gate.mode as a Symbol. A bare `off` in YAML arrives as false.
+      #
+      # @param value [Symbol, String, Boolean, nil]
+      # @return [Symbol] :off for nil and false
+      def self.gate_mode(value) = value ? value.to_s.strip.downcase.to_sym : :off
+
+      # Regular expressions from their sources. A String is one pattern, never
+      # split: a pattern may hold commas and spaces.
+      #
+      # @param value [Array<String, Regexp>, String, Regexp, nil]
+      # @return [Array<Regexp>]
+      # @raise [RegexpError] for a source that is not a regular expression
+      def self.patterns(value)
+        Array(value).filter_map do |source|
+          next source if source.is_a?(Regexp)
+
+          text = source.to_s
+          Regexp.new(text) unless text.empty?
+        end
+      end
+
       # reader => [section, key, conversion]
       SECTION_READERS = {
         embedding_provider: [:embedding, :provider, TO_SYM],
@@ -39,6 +66,8 @@ class HTM
         proposition_model: %i[proposition model],
         proposition_timeout: [:proposition, :timeout, TO_I],
         extract_propositions: %i[proposition enabled],
+        proposition_context_limit: [:proposition, :context_limit, TO_I],
+        proposition_existing_limit: [:proposition, :existing_limit, TO_I],
         entity_timeout: [:entity, :timeout, TO_I],
         extract_entities: %i[entity enabled],
         entity_min_confidence: [:entity, :min_confidence, TO_F],
@@ -47,9 +76,17 @@ class HTM
         entity_context_limit: [:entity, :context_limit, TO_I],
         entity_max_name_length: [:entity, :max_name_length, TO_I],
         entity_frontmatter_people: [:entity, :frontmatter_people, method(:list)],
+        entity_rarity_weighting: %i[entity rarity_weighting],
+        search_disabled_sources: [:search, :disabled_sources, method(:source_list)],
         chunk_size: [:chunking, :chunk_size, TO_I],
         chunk_overlap: [:chunking, :chunk_overlap, TO_I],
         infer_event_time: %i[event_time infer],
+        write_gate_mode: [:write_gate, :mode, method(:gate_mode)],
+        write_gate_noise_threshold: [:write_gate, :noise_threshold, TO_F],
+        write_gate_ignore_patterns: [:write_gate, :ignore_patterns, method(:patterns)],
+        write_gate_check_files: %i[write_gate check_files],
+        profile_max_entries: [:profile, :max_entries, TO_I],
+        profile_max_entry_length: [:profile, :max_entry_length, TO_I],
         circuit_breaker_failure_threshold: [:circuit_breaker, :failure_threshold, TO_I],
         circuit_breaker_reset_timeout: [:circuit_breaker, :reset_timeout, TO_I],
         circuit_breaker_half_open_max_calls: [:circuit_breaker, :half_open_max_calls, TO_I],
@@ -57,6 +94,9 @@ class HTM
         relevance_tag_weight: [:relevance, :tag_weight, TO_F],
         relevance_recency_weight: [:relevance, :recency_weight, TO_F],
         relevance_access_weight: [:relevance, :access_weight, TO_F],
+        relevance_restated_weight: [:relevance, :restated_weight, TO_F],
+        dedup_enabled: %i[dedup enabled],
+        dedup_max_distance: [:dedup, :max_distance, TO_F],
         relevance_recency_half_life_hours: [:relevance, :recency_half_life_hours, TO_F],
         relationship_max_neighbors: [:relationships, :max_neighbors, TO_I],
         relationship_min_similarity: [:relationships, :min_similarity, TO_F],

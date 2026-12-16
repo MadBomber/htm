@@ -14,6 +14,7 @@ class HTM
       SUPPORTED_JOB_BACKENDS = %i[active_job sidekiq inline thread fiber].freeze
       SUPPORTED_WEEK_STARTS = %i[sunday monday].freeze
       SUPPORTED_ENTITY_RESOLUTIONS = %i[exact fuzzy auto].freeze
+      SUPPORTED_WRITE_GATE_MODES = %i[off warn strict].freeze
 
       # Settings that must be callable
       CALLABLES = %i[
@@ -48,6 +49,8 @@ class HTM
         validate_week_start
         validate_relevance_weights
         validate_entity_resolution
+        validate_write_gate
+        validate_dedup
       end
 
       def validate_providers
@@ -74,9 +77,32 @@ class HTM
         validate_choice('entity.resolution', entity_resolution, SUPPORTED_ENTITY_RESOLUTIONS)
       end
 
+      def validate_write_gate
+        validate_choice('write_gate.mode', write_gate_mode, SUPPORTED_WRITE_GATE_MODES)
+        threshold = write_gate_noise_threshold
+        raise_validation_error("write_gate.noise_threshold must be between 0 and 1 (got #{threshold})") unless (0.0..1.0).cover?(threshold)
+
+        write_gate_ignore_patterns
+      rescue RegexpError => e
+        raise_validation_error("write_gate.ignore_patterns holds an invalid regular expression (#{e.message})")
+      end
+
+      def validate_dedup
+        distance = dedup_max_distance
+        return if (0.0..1.0).cover?(distance)
+
+        raise_validation_error("dedup.max_distance must be between 0 and 1 (got #{distance})")
+      end
+
+      def validate_profile_limits
+        { 'profile.max_entries' => profile_max_entries, 'profile.max_entry_length' => profile_max_entry_length }.each do |name, value|
+          raise_validation_error("#{name} must be a positive whole number (got #{value})") unless value.positive?
+        end
+      end
+
       def validate_relevance_weights
         total = relevance_semantic_weight + relevance_tag_weight +
-                relevance_recency_weight + relevance_access_weight
+                relevance_recency_weight + relevance_access_weight + relevance_restated_weight
 
         return if (0.99..1.01).cover?(total)
 

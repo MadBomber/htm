@@ -44,6 +44,48 @@ class HTM
   #
   class ValidationError < Error; end
 
+  # Raised when the write gate refuses content (write_gate.mode: strict)
+  #
+  # Common causes:
+  # - Terminal output, a stack trace, a bare "ok", a long dump
+  # - A secret: an API key, a token, a private key, a URL with a password
+  # - A match of one of write_gate.ignore_patterns
+  #
+  # The message, the reasons and the labels never contain the secret
+  # itself, so the error is safe to log or to hand back to a robot.
+  #
+  # @example
+  #   begin
+  #     htm.remember(text)
+  #   rescue HTM::RejectedError => e
+  #     e.reasons  # => ["contains a secret (aws_access_key)"]
+  #     e.secrets  # => ["aws_access_key"]
+  #   end
+  #
+  # @see HTM::WriteGate
+  #
+  class RejectedError < ValidationError
+    # @return [Array<String>] why the content was refused
+    attr_reader :reasons
+
+    # @return [Array<String>] labels of the secrets found (never the secrets)
+    attr_reader :secrets
+
+    # @return [Float, nil] the noise score, 0.0 to 1.0
+    attr_reader :score
+
+    # @param message [String]
+    # @param reasons [Array<String>]
+    # @param secrets [Array<String>] labels
+    # @param score [Float, nil]
+    def initialize(message = 'Content rejected by the write gate', reasons: [], secrets: [], score: nil)
+      super(message)
+      @reasons = reasons
+      @secrets = secrets
+      @score = score
+    end
+  end
+
   # Raised when configuration is invalid or incomplete
   #
   # Common causes:
@@ -134,6 +176,41 @@ class HTM
   # indicates repeated failures have triggered protective circuit breaking.
   #
   class EntityError < Error; end
+
+  # Raised when a write to an entity's profile breaks one of its rules
+  #
+  # Common causes:
+  # - The profile is full (profile.max_entries)
+  # - The content is longer than profile.max_entry_length
+  # - A kind that is not identity, attribute, relationship or instruction
+  # - An instruction that cites no source node
+  # - A source that is not an active node
+  #
+  # The message says what is wrong and what the limit is, so a robot that
+  # maintains a profile can correct itself; #reason is the same as a Symbol.
+  #
+  # @example
+  #   begin
+  #     htm.profile_add("Maria Okafor", kind: :instruction, content: "Use metric units")
+  #   rescue HTM::ProfileError => e
+  #     e.reason   # => :instruction_without_source
+  #     e.message  # => "an instruction is recorded only when it was explicitly given: cite ..."
+  #   end
+  #
+  # @see HTM::Profile::Rules
+  #
+  class ProfileError < ValidationError
+    # @return [Symbol, nil] :unknown_kind, :blank_content, :content_too_long, :profile_full,
+    #   :duplicate, :invalid_source, :unknown_source or :instruction_without_source
+    attr_reader :reason
+
+    # @param message [String]
+    # @param reason [Symbol, nil]
+    def initialize(message = 'Profile write rejected', reason: nil)
+      super(message)
+      @reason = reason
+    end
+  end
 
   # Raised when database operations fail
   #

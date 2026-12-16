@@ -39,6 +39,7 @@ For detailed table definitions, columns, indexes, and constraints, see the auto-
 | [tags](../database/tags.md) | Unique hierarchical tag names for categorization | Colon-separated namespaces (e.g., `ai:llm:embeddings`) |
 | [file_sources](../database/file_sources.md) | Source file metadata for loaded documents | Path, mtime, frontmatter, sync tracking |
 | [entities](../database/entities.md) | Named entities: one row per real-world person, organization, place, product or event | Canonical name and type; `merged_into_id` for reversible merges; see [Named Entities](#named-entities) |
+| profile_entries | Entity profiles: short, capped lists of durable statements about one entity | Kind, one-line content, source node ids (`bigint[]`), writing robot; soft delete; see [Profile Entries](#profile-entries) |
 
 ### Join Tables
 
@@ -56,6 +57,7 @@ For detailed table definitions, columns, indexes, and constraints, see the auto-
 | Table | Description | Details |
 |-------|-------------|---------|
 | [schema_migrations](../database/schema_migrations.md) | Migration tracking for `HTM::Database` | One `version` row per applied `db/migrate/` file |
+| `recall_logs` | The optional [recall log](#recall-log): one row per recall | Query, filters, robot and the returned node ids with their scores; written only while `recall_log.enabled` is set |
 
 For the complete as-built schema (every table, column, index, foreign key and trigger, plus a data element index of every column), see the [Database Tables Overview](../database/INDEX.md).
 
@@ -84,7 +86,35 @@ For the complete as-built schema (every table, column, index, foreign key and tr
 | `confirms` | evidence → node | The evidence upgraded the node to `asserted`; `prior_status` keeps what it was |
 | `contradicts` | node → node | An unresolved conflict recorded by the contradiction detector; both stay active |
 
-The node foreign keys cascade, so a purged node takes its links with it; `robot_id` is set to NULL when its robot is deleted. CHECK constraints limit `kind` and `transition` to the values above and forbid self-links. The unique `(from_node_id, to_node_id, kind)` index keeps one row per relationship. `process` records what wrote a link (`caller`, `proposition_job`, `consolidator`, `archivist`, `contradiction_detector`). The first three kinds are the history links that `HTM::Timeline` walks with a depth-bounded recursive CTE. Migration `00013` backfilled them from the `metadata` keys they replace (`supersedes`, `superseded_by`, `superseded_reason`, `merged_into`, `archived_into`, `digest_of`, `source_node_id`).
+The node foreign keys cascade, so a purged node takes its links with it; `robot_id` is set to NULL when its robot is deleted. CHECK constraints limit `kind` and `transition` to the values above and forbid self-links. The unique `(from_node_id, to_node_id, kind)` index keeps one row per relationship. `process` records what wrote a link (`caller`, `proposition_job`, `consolidator`, `archivist`, `contradiction_detector`, `dedup`). The first three kinds are the history links that `HTM::Timeline` walks with a depth-bounded recursive CTE. Migration `00013` backfilled them from the `metadata` keys they replace (`supersedes`, `superseded_by`, `superseded_reason`, `merged_into`, `archived_into`, `digest_of`, `source_node_id`).
+
+### Recall Log
+
+`recall_logs` (migration `00017`) records which recall returned which nodes. It is written only while `recall_log.enabled` is set, which it is not by default; see [The Recall Log](../guides/recalling-memories.md#the-recall-log).
+
+| Column | Type | Description |
+|--------|------|-------------|
+| `id` | bigint | Primary key |
+| `robot_id` | bigint | FK → robots.id (ON DELETE SET NULL). The robot that recalled |
+| `query` | text | The topic given to `recall`, as given (not null) |
+| `strategy` | text | `vector`, `fulltext` or `hybrid` (not null) |
+| `filters` | jsonb | The recall options that were set: timeframe, limit, metadata, entity filters, ... (not null, default `{}`) |
+| `results` | jsonb | The nodes returned, in order: `[{"id": 42, "score": 0.03}]`, with `relevance` when scored (not null, default `[]`) |
+| `node_ids` | bigint[] | The ids of `results`, in order (not null, default `{}`) |
+| `result_count` | integer | How many nodes the recall returned |
+| `created_at` | timestamptz | When the recall ran (not null, default now) |
+
+- `idx_recall_logs_node_ids`: GIN on `node_ids`, for "which recalls returned node N" (`node_ids @> ARRAY[N]`).
+- `idx_recall_logs_created_at` serves pruning by age; pruning by count walks the primary key.
+- `idx_recall_logs_robot` on `robot_id`.
+
+**Invariants:**
+
+- **No memory content.** A row holds node ids and scores, never `nodes.content`. The query text is stored.
+- **`node_ids` is not a foreign key.** A row keeps the id of a node that was later purged; readers that need the node look it up.
+- **Retention is by count and by age**: `recall_log.max_rows` and `recall_log.max_age_days`, each turned off with `0`, applied once every `recall_log.prune_every` logged recalls (`HTM::RecallLog.prune!`).
+
+**Ruby model:** `HTM::Models::RecallLog`; the API is `HTM::RecallLog` (`record`, `recent`, `for_node`, `prune!`).
 
 ### Named Entities
 
@@ -147,12 +177,40 @@ HTM::Models::Node.mentioning(alice).count
 HTM::Models::Entity.most_mentioned(type: :person, limit: 10)   # each with mention_count, first_seen_at, last_seen_at
 ```
 
+### Profile Entries
+
+**`profile_entries`** (migration `00019`; see the [Entity Profiles guide](../guides/profiles.md)) holds one statement about one entity per row.
+
+| Column | Type | Description |
+|--------|------|-------------|
+| `id` | bigint | Primary key |
+| `entity_id` | bigint | FK → entities.id (ON DELETE CASCADE). The entity the entry was written for |
+| `kind` | text | `identity`, `instruction`, `relationship` or `attribute` (not null; checked in code) |
+| `content` | text | The statement, on one line (not null; its length limit is a setting, checked in code) |
+| `source_node_ids` | bigint[] | Ids of the nodes it came from (not null, default `{}`); no foreign key |
+| `robot_id` | bigint | FK → robots.id (ON DELETE SET NULL). The robot that wrote it |
+| `created_at`, `updated_at` | timestamptz | Not null, default now |
+| `deleted_at` | timestamptz | Soft delete timestamp (`profile_remove`, `forget_entity`) |
+
+- `idx_profile_entries_entity` on `(entity_id, created_at, id)`: a profile in the order it was written.
+- `idx_profile_entries_sources`: GIN on `source_node_ids`, for "entries citing node N".
+- The `profile_entries_node_purged` trigger (AFTER DELETE ON nodes) takes a permanently deleted node out of every entry's `source_node_ids` and deletes an entry left with no source.
+
+**Invariants:**
+
+- **A merge never rewrites an entry.** A profile is read over the entity's family, its own entries first, so clearing `merged_into_id` gives every entity its entries back.
+- **A soft-deleted node stays cited.** An entry whose sources are all inactive is read as unsupported and left out of contexts; restoring a source brings it back.
+- **Limits are settings, not constraints.** `profile.max_entries` and `profile.max_entry_length` are checked by `HTM::Profile::Rules` on every write; entries past `max_entries` (after a merge or a lowered setting) are read as over the limit.
+- **The profile keeper stamps the node**, under `nodes.metadata.robot_review.profile_keeper.<entity id>`.
+
+**Ruby model:** `HTM::Models::ProfileEntry`; the domain is `HTM::Profile`.
+
 ### Content Deduplication
 
 Content deduplication is enforced via SHA-256 hashing in the `nodes` table:
 
 1. When `remember()` is called, a SHA-256 hash of the content is computed
-2. If an active node with the same `content_hash` exists, it is reused; otherwise a plainly forgotten one is restored. Nodes retired by a history link stay retired, so `idx_nodes_content_hash_unique` is unique only among active nodes (`WHERE deleted_at IS NULL`)
+2. If an active node with the same `content_hash` exists, it is reused and its `restated_count` goes up by one; otherwise a plainly forgotten one is restored. Nodes retired by a history link stay retired, so `idx_nodes_content_hash_unique` is unique only among active nodes (`WHERE deleted_at IS NULL`)
 3. A new `robot_nodes` association is created (or updated if it already exists)
 4. This ensures identical memories are stored once but can be "remembered" by multiple robots
 
@@ -537,8 +595,10 @@ The schema is managed through Sequel migrations in `db/migrate/`, run in order b
 13. `00013_create_node_links.rb` - Creates node_links
 14. `00014_add_epistemic_status.rb` - Adds `epistemic_status` and `confidence`, and the `process`/`prior_status` link columns
 15. `00015_create_entities.rb` - Creates entities, entity_aliases and node_entities
+16. `00016_link_most_specific_tags.rb` - Keeps only each node's most specific tag links and deletes the tag-based edges
+17. `00017_create_recall_logs.rb` - Creates recall_logs
 
-Each file defines a subclass of `HTM::Migration` (`lib/htm/migration.rb`) with `up` and `down` methods that use Sequel's schema DSL (`create_table`, `alter_table`, `add_index`) and `run` for raw SQL. A new migration takes the next number (`00016_...rb`).
+Each file defines a subclass of `HTM::Migration` (`lib/htm/migration.rb`) with `up` and `down` methods that use Sequel's schema DSL (`create_table`, `alter_table`, `add_index`) and `run` for raw SQL. A new migration takes the next number (`00018_...rb`).
 
 To check which migrations have run:
 ```bash

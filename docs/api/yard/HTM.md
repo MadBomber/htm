@@ -3,8 +3,8 @@
 |  |  |
 | --- | --- |
 | **Inherits** | Object |
-| **Includes** | [HTM::EntityMemory](HTM/EntityMemory.md), [HTM::FileMemory](HTM/FileMemory.md), [HTM::KnowledgeMemory](HTM/KnowledgeMemory.md) |
-| **Defined in** | lib/htm.rb, lib/htm/config.rb, lib/htm/errors.rb, lib/htm/robots.rb, lib/htm/railtie.rb, lib/htm/version.rb, lib/htm/database.rb, lib/htm/tag_tree.rb, lib/htm/timeline.rb, lib/htm/migration.rb, lib/htm/node_view.rb, lib/htm/telemetry.rb, lib/htm/timeframe.rb, lib/htm/epistemics.rb, lib/htm/event_time.rb, lib/htm/models/tag.rb, lib/htm/entity_text.rb, lib/htm/file_memory.rb, lib/htm/job_adapter.rb, lib/htm/jobs/runner.rb, lib/htm/models/node.rb, lib/htm/query_cache.rb, lib/htm/robot_group.rb, lib/htm/robots/team.rb, lib/htm/sql_builder.rb, lib/htm/tag_service.rb, lib/htm/entity_scope.rb, lib/htm/models/robot.rb, lib/htm/robots/tools.rb, lib/htm/class_methods.rb, lib/htm/entity_lookup.rb, lib/htm/entity_memory.rb, lib/htm/models/entity.rb, lib/htm/observability.rb, lib/htm/sequel_config.rb, lib/htm/config/builder.rb, lib/htm/config/readers.rb, lib/htm/entity_service.rb, lib/htm/robots/actions.rb, lib/htm/search_filters.rb, lib/htm/startup_prompt.rb, lib/htm/working_memory.rb, lib/htm/circuit_breaker.rb, lib/htm/config/coercion.rb, lib/htm/config/database.rb, lib/htm/entity_resolver.rb, lib/htm/input_validator.rb, lib/htm/models/node_tag.rb, lib/htm/node_enrichment.rb, lib/htm/request_options.rb, lib/htm/config/validator.rb, lib/htm/enrichment_stamp.rb, lib/htm/jobs/node_lookup.rb, lib/htm/knowledge_memory.rb, lib/htm/long_term_memory.rb, lib/htm/models/node_link.rb, lib/htm/robots/neighbors.rb, lib/htm/embedding_service.rb, lib/htm/models/robot_node.rb, lib/htm/robots/node_brief.rb, lib/htm/robots/supervisor.rb, lib/htm/entity_propagation.rb, lib/htm/loaders/chunk_sync.rb, lib/htm/models/file_source.rb, lib/htm/models/node_entity.rb, lib/htm/jobs/llm_call_timer.rb, lib/htm/jobs/sidekiq_runner.rb, lib/htm/models/entity_alias.rb, lib/htm/proposition_service.rb, lib/htm/robots/entity_brief.rb, lib/htm/robots/entity_names.rb, lib/htm/robots/node_reviews.rb, lib/htm/timeframe_extractor.rb, lib/htm/entity_disambiguator.rb, lib/htm/integrations/sinatra.rb, lib/htm/jobs/failure_logging.rb, lib/htm/working_memory/entry.rb, lib/htm/working_memory/store.rb, lib/htm/robots/entity_actions.rb, lib/htm/jobs/active_job_runner.rb, lib/htm/jobs/generate_tags_job.rb, lib/htm/robot_group/cache_sync.rb, lib/htm/robot_group/membership.rb, lib/htm/robots/teams/archivist.rb, lib/htm/working_memory_channel.rb, lib/htm/loaders/markdown_loader.rb, lib/htm/robots/entity_agreement.rb, lib/htm/config/ruby_llm_settings.rb, lib/htm/loaders/markdown_chunker.rb, lib/htm/models/node_relationship.rb, lib/htm/robots/teams/tag_curator.rb, lib/htm/robots/teams/consolidator.rb, lib/htm/jobs/generate_entities_job.rb, lib/htm/loaders/frontmatter_people.rb, lib/htm/jobs/generate_embedding_job.rb, lib/htm/robots/teams/entity_curator.rb, lib/htm/timeframe_extractor/weekend.rb, lib/htm/workflows/remember_workflow.rb, lib/htm/timeframe_extractor/unit_span.rb, lib/htm/jobs/generate_propositions_job.rb, lib/htm/long_term_memory/hybrid_search.rb, lib/htm/long_term_memory/vector_search.rb, lib/htm/jobs/generate_relationships_job.rb, lib/htm/long_term_memory/tag_operations.rb, lib/htm/long_term_memory/fulltext_search.rb, lib/htm/long_term_memory/node_operations.rb, lib/htm/long_term_memory/relevance_scorer.rb, lib/htm/long_term_memory/robot_operations.rb, lib/htm/robot_group/working_memory_ledger.rb, lib/htm/robots/teams/contradiction_detector.rb |
+| **Includes** | [HTM::EntityMemory](HTM/EntityMemory.md), [HTM::FileMemory](HTM/FileMemory.md), [HTM::HygieneMemory](HTM/HygieneMemory.md), [HTM::KnowledgeMemory](HTM/KnowledgeMemory.md), [HTM::ProfileMemory](HTM/ProfileMemory.md) |
+| **Defined in** | lib/htm.rb, lib/htm/config.rb, lib/htm/errors.rb, lib/htm/robots.rb, lib/htm/hygiene.rb, lib/htm/profile.rb, lib/htm/railtie.rb, lib/htm/version.rb, lib/htm/database.rb, lib/htm/tag_tree.rb, lib/htm/timeline.rb, lib/htm/migration.rb, lib/htm/node_view.rb, lib/htm/telemetry.rb, lib/htm/timeframe.rb, lib/htm/epistemics.rb, lib/htm/event_time.rb, lib/htm/models/tag.rb, lib/htm/node_merge.rb, lib/htm/recall_log.rb, lib/htm/write_gate.rb, lib/htm/entity_text.rb, lib/htm/file_memory.rb, lib/htm/job_adapter.rb, lib/htm/jobs/runner.rb, lib/htm/models/node.rb, lib/htm/query_cache.rb, lib/htm/robot_group.rb, lib/htm/robots/team.rb, lib/htm/sql_builder.rb, lib/htm/tag_service.rb, lib/htm/entity_scope.rb, lib/htm/models/robot.rb, lib/htm/robots/tools.rb, lib/htm/class_methods.rb, lib/htm/entity_lookup.rb, lib/htm/entity_memory.rb, lib/htm/models/entity.rb, lib/htm/observability.rb, lib/htm/profile/rules.rb, lib/htm/sequel_config.rb, lib/htm/config/builder.rb, lib/htm/config/readers.rb, lib/htm/entity_service.rb, lib/htm/hygiene_memory.rb, lib/htm/near_duplicate.rb, lib/htm/profile/writer.rb, lib/htm/profile_memory.rb, lib/htm/robots/actions.rb, lib/htm/search_filters.rb, lib/htm/startup_prompt.rb, lib/htm/working_memory.rb, lib/htm/circuit_breaker.rb, lib/htm/config/coercion.rb, lib/htm/config/database.rb, lib/htm/entity_resolver.rb, lib/htm/input_validator.rb, lib/htm/models/node_tag.rb, lib/htm/node_enrichment.rb, lib/htm/profile/context.rb, lib/htm/profile/sources.rb, lib/htm/request_options.rb, lib/htm/config/validator.rb, lib/htm/enrichment_stamp.rb, lib/htm/entity_agreement.rb, lib/htm/jobs/node_lookup.rb, lib/htm/knowledge_memory.rb, lib/htm/long_term_memory.rb, lib/htm/models/node_link.rb, lib/htm/robots/neighbors.rb, lib/htm/embedding_service.rb, lib/htm/models/recall_log.rb, lib/htm/models/robot_node.rb, lib/htm/robots/node_brief.rb, lib/htm/robots/supervisor.rb, lib/htm/entity_propagation.rb, lib/htm/loaders/chunk_sync.rb, lib/htm/models/file_source.rb, lib/htm/models/node_entity.rb, lib/htm/write_gate/secrets.rb, lib/htm/write_gate/signals.rb, lib/htm/jobs/llm_call_timer.rb, lib/htm/jobs/sidekiq_runner.rb, lib/htm/models/entity_alias.rb, lib/htm/proposition_context.rb, lib/htm/proposition_service.rb, lib/htm/robots/entity_brief.rb, lib/htm/robots/entity_names.rb, lib/htm/robots/node_reviews.rb, lib/htm/timeframe_extractor.rb, lib/htm/entity_disambiguator.rb, lib/htm/integrations/sinatra.rb, lib/htm/jobs/failure_logging.rb, lib/htm/models/profile_entry.rb, lib/htm/robots/profile_brief.rb, lib/htm/working_memory/entry.rb, lib/htm/working_memory/store.rb, lib/htm/robots/entity_actions.rb, lib/htm/jobs/active_job_runner.rb, lib/htm/jobs/generate_tags_job.rb, lib/htm/robot_group/cache_sync.rb, lib/htm/robot_group/membership.rb, lib/htm/robots/profile_actions.rb, lib/htm/robots/teams/archivist.rb, lib/htm/working_memory_channel.rb, lib/htm/loaders/markdown_loader.rb, lib/htm/config/ruby_llm_settings.rb, lib/htm/loaders/markdown_chunker.rb, lib/htm/models/node_relationship.rb, lib/htm/robots/teams/tag_curator.rb, lib/htm/robots/teams/consolidator.rb, lib/htm/jobs/generate_entities_job.rb, lib/htm/loaders/frontmatter_people.rb, lib/htm/jobs/generate_embedding_job.rb, lib/htm/robots/teams/entity_curator.rb, lib/htm/robots/teams/profile_keeper.rb, lib/htm/timeframe_extractor/weekend.rb, lib/htm/workflows/remember_workflow.rb, lib/htm/timeframe_extractor/unit_span.rb, lib/htm/jobs/generate_propositions_job.rb, lib/htm/long_term_memory/entity_rarity.rb, lib/htm/long_term_memory/hybrid_search.rb, lib/htm/long_term_memory/vector_search.rb, lib/htm/jobs/generate_relationships_job.rb, lib/htm/long_term_memory/tag_operations.rb, lib/htm/long_term_memory/fulltext_search.rb, lib/htm/long_term_memory/node_operations.rb, lib/htm/long_term_memory/relevance_scorer.rb, lib/htm/long_term_memory/robot_operations.rb, lib/htm/robot_group/working_memory_ledger.rb, lib/htm/long_term_memory/search_explanation.rb, lib/htm/robots/teams/contradiction_detector.rb |
 
 HTM (Hierarchical Temporal Memory): memory management for LLM robots (see
 lib/htm.rb). This file adds its Sequel connection.
@@ -43,7 +43,13 @@ Returns the value of attribute working_memory.
 
 ## Public Class Methods
 ### `config()` <a id="method-c-config"></a> <a id="config-class_method"></a>
+Also known as: [`configuration`](#method-c-configuration)
+
 Get current configuration (singleton)
+- **`@return`** [HTM::Config]
+
+### `configuration()` <a id="method-c-configuration"></a> <a id="configuration-class_method"></a>
+Get current configuration (singleton) Alias for backward compatibility
 - **`@return`** [HTM::Config]
 
 ### `configure()` <a id="method-c-configure"></a> <a id="configure-class_method"></a>
@@ -92,10 +98,22 @@ Extract named entity mentions using EntityService (nothing is stored)
 - **`@param`** `existing_entities` [Hash{String => Array<String>}] Known entity names by type, for context
 - **`@return`** [Array<Hash>] { text:, type:, canonical_name:, confidence:, start_offset:, end_offset: }
 
-### `extract_propositions(text)` <a id="method-c-extract_propositions"></a> <a id="extract_propositions-class_method"></a>
-Extract propositions using PropositionService
+### `extract_propositions(text, **context)` <a id="method-c-extract_propositions"></a> <a id="extract_propositions-class_method"></a>
+Extract propositions using PropositionService (nothing is stored)
 - **`@param`** `text` [String] Text to analyze
+- **`@param`** `context` [Hash] What is known about the text, all optional:
+preceding_context: (the text just before it, e.g. the earlier turns of
+a conversation; used to resolve references only), observed_on: (the
+date it is from; relative time phrases are rewritten from it),
+speaker: (who said it), existing: (propositions already stored)
 - **`@return`** [Array<String>] Extracted atomic propositions
+
+**@example A conversation turn, with the turns before it**
+```ruby
+HTM.extract_propositions("We did that yesterday, it broke the export.",
+                         preceding_context: "Assistant: You could move the invoices to the new API.",
+                         observed_on: Date.new(2026, 12, 15), speaker: "user")
+```
 
 ### `extract_tags(text, existing_ontology: [])` <a id="method-c-extract_tags"></a> <a id="extract_tags-class_method"></a>
 Extract tags using TagService
@@ -194,7 +212,8 @@ stay stored, and no lookup finds it any more.
 - **`@param`** `type` [String, Symbol, nil] entity type, for a name several types share
 - **`@raise`** [NotFoundError, EntityError] as for #entity
 - **`@raise`** [EntityError] when active nodes still mention it (#forget_entity or
-#remove_entity first), or other entities are merged into it (#unmerge_entity first)
+#remove_entity first), other entities are merged into it (#unmerge_entity first),
+or it has a profile (#profile_remove its entries first)
 - **`@return`** [Hash] the entity's summary (see #entity) as it was
 
 **`@example`**
@@ -342,9 +361,10 @@ htm.forget_content("test data", soft: false, confirm: :confirmed)
 ```
 
 ### `forget_entity(name, confirm: nil)` <a id="method-i-forget_entity"></a> <a id="forget_entity-instance_method"></a>
-Forget an entity: soft-delete every active node that mentions it. HTM#restore
-brings a node back, and its mentions with it. The entity's own row (name and
-aliases) stays, with nothing active mentioning it.
+Forget an entity: soft-delete every active node that mentions it, and every
+entry of its profile. HTM#restore brings a node back, and its mentions with
+it; #profile_restore brings a profile entry back. The entity's own row (name
+and aliases) stays, with nothing active mentioning it.
 - **`@param`** `name` [String, Integer, HTM::Models::Entity] name, alias, id or record
 - **`@param`** `confirm` [Symbol] must be :confirmed
 - **`@raise`** [ArgumentError] without confirm: :confirmed
@@ -355,6 +375,47 @@ aliases) stays, with nothing active mentioning it.
 ```ruby
 ids = htm.forget_entity("Alice Chen", confirm: :confirmed)
 ids.each { htm.restore(it) }   # undo
+```
+
+### `hygiene_audit()` <a id="method-i-hygiene_audit"></a> <a id="hygiene_audit-instance_method"></a>
+List the active nodes the write gate objects to. Read-only.
+- **`@param`** `options` [Hash] threshold:, limit:, after_id:, batch_size:, stamped_only:
+(see HTM::Hygiene.audit)
+- **`@return`** [Hash] { scanned:, last_id:, candidates: } where a candidate is
+{ node_id:, score:, reasons:, secrets:, action:, preview: }; action is :remove
+for noise and :review for a node that holds a secret
+
+**`@example`**
+```ruby
+report = htm.hygiene_audit
+report[:candidates].count { it[:action] == :review }  # nodes with a credential to rotate
+```
+
+**@example Only what warn mode flagged, without scoring anything again**
+```ruby
+htm.hygiene_audit(stamped_only: true)
+```
+
+### `hygiene_clean(candidates, confirm: nil, threshold: HTM.config.write_gate_noise_threshold)` <a id="method-i-hygiene_clean"></a> <a id="hygiene_clean-instance_method"></a>
+Soft-delete the noise among `candidates`. A dry run unless confirmed.
+
+Every node is scored again first. A node that holds a secret is never removed:
+it is returned under :secrets for a person, because removing it would hide the
+fact that a credential needs rotating. A node that is not active, or no longer
+scores as noise, is skipped. Removal is HTM#forget's soft delete, so
+HTM#restore undoes it.
+- **`@param`** `candidates` [Array<Integer, Hash>] node ids, or the candidates of #hygiene_audit
+- **`@param`** `confirm` [Symbol, nil] :confirmed to remove; anything else is a dry run
+- **`@param`** `threshold` [Float] noise score a node needs to be removed
+(default: write_gate.noise_threshold)
+- **`@raise`** [ValidationError] for an entry that is not a node id or a candidate
+- **`@return`** [Hash] { dry_run:, remove: [candidate], removed: [node_id], secrets: [candidate],
+skipped: [{ node_id:, reason: }] }; removed is empty on a dry run
+
+**`@example`**
+```ruby
+plan = htm.hygiene_clean(report[:candidates])            # dry run
+htm.hygiene_clean(report[:candidates], confirm: :confirmed)
 ```
 
 ### `initialize(working_memory_size: 128_000, robot_name: nil, db_config: nil, db_cache_size: 1000, db_cache_ttl: 300)` <a id="method-i-initialize"></a> <a id="initialize-instance_method"></a>
@@ -414,8 +475,12 @@ result = htm.load_file('/path/to/doc.md', force: true)
 ```
 
 ### `merge_entities(name, into:)` <a id="method-i-merge_entities"></a> <a id="merge_entities-instance_method"></a>
-Merge one entity into another: its name, aliases and mentions count for the
-target from now on. Nothing is rewritten, so #unmerge_entity undoes it.
+Merge one entity into another: its name, aliases, mentions and profile entries
+count for the target from now on. Nothing is rewritten, so #unmerge_entity
+undoes it. The target's profile lists its own entries first; when the two
+profiles together hold more than profile.max_entries, the entries past the
+limit are kept, marked :over_limit and left out of contexts until some are
+removed (#profile).
 - **`@param`** `name` [String, Integer, HTM::Models::Entity] the duplicate
 - **`@param`** `into` [String, Integer, HTM::Models::Entity] the entity that stays
 - **`@raise`** [NotFoundError, EntityError] as for #entity, and when both are the same entity
@@ -437,6 +502,103 @@ nodes = htm.nodes_from_file('/path/to/doc.md')
 nodes.each { |node| puts node.content }
 ```
 
+### `profile(entity, type: nil, removed: false)` <a id="method-i-profile"></a> <a id="profile-instance_method"></a>
+An entity's profile
+- **`@param`** `entity` [String, Integer, HTM::Models::Entity] name, alias, id or record
+- **`@param`** `type` [String, Symbol, nil] entity type, for a name several types share
+- **`@param`** `removed` [Boolean] also list the entries removed from the profile, under :removed
+- **`@raise`** [NotFoundError, EntityError] as for #entity
+- **`@return`** [Hash] { entity: { id:, name:, type: }, entries: [entry], limits: { max_entries:,
+max_entry_length: }, counts: { entries:, active:, unsupported:, over_limit:, room: } }; an
+entry is { id:, entity_id:, kind:, content:, source_node_ids:, forgotten_source_ids:,
+status:, robot_id:, created_at:, updated_at: } with status :active, :unsupported (none of
+its sources is an active node) or :over_limit (past max_entries); only :active entries
+go into a context. The entity's own entries come first, then those of entities merged into it.
+
+**`@example`**
+```ruby
+htm.profile("Maria Okafor")[:entries].map { [it[:kind], it[:content]] }
+```
+
+### `profile_add(entity, kind:, content:, sources: [], type: nil)` <a id="method-i-profile_add"></a> <a id="profile_add-instance_method"></a>
+Add an entry to an entity's profile
+- **`@param`** `entity` [String, Integer, HTM::Models::Entity] name, alias, id or record
+- **`@param`** `kind` [String, Symbol] identity, attribute, relationship or instruction
+- **`@param`** `content` [String] the statement: true for months, stated and not guessed,
+written with names and not pronouns; stored on one line
+- **`@param`** `sources` [Array<Integer>] ids of the nodes it comes from; an instruction
+needs at least one (it is recorded only when it was explicitly given)
+- **`@param`** `type` [String, Symbol, nil] entity type, for a name several types share
+- **`@raise`** [NotFoundError, EntityError] as for #entity
+- **`@raise`** [ProfileError] when the write breaks a rule: unknown kind, empty or too long
+content, full profile, duplicate, unknown source, instruction without a source
+- **`@return`** [Hash] the entry (see #profile)
+
+**`@example`**
+```ruby
+node_id = htm.remember("Maria asked for measurements in metric units, always")
+htm.profile_add("Maria Okafor", kind: :instruction, content: "Give measurements in metric units", sources: [node_id])
+```
+
+### `profile_context(entity, max_tokens: nil, type: nil)` <a id="method-i-profile_context"></a> <a id="profile_context-instance_method"></a>
+An entity's profile as the text that goes at the head of a context: one header
+line, then one line per active entry, by kind. To get it together with the
+memories in working memory, pass the entity to WorkingMemory#assemble_context
+as profile:.
+- **`@param`** `entity` [String, Integer, HTM::Models::Entity] name, alias, id or record
+- **`@param`** `max_tokens` [Integer, nil] cut to whole entries that fit; nil for no limit
+- **`@param`** `type` [String, Symbol, nil] entity type, for a name several types share
+- **`@raise`** [NotFoundError, EntityError] as for #entity
+- **`@return`** [String] empty when the profile has no active entry
+
+**`@example`**
+```ruby
+htm.profile_context("Maria Okafor")
+# => "Profile of Maria Okafor (person), recalled from memory:\n- IDENTITY: Maria Okafor is ..."
+htm.working_memory.assemble_context(strategy: :balanced, profile: "Maria Okafor")
+```
+
+### `profile_edit(entry_id, content: nil, kind: nil, sources: nil)` <a id="method-i-profile_edit"></a> <a id="profile_edit-instance_method"></a>
+Change an entry of a profile. What is not given stays as it is.
+- **`@param`** `entry_id` [Integer] the entry's id (see #profile)
+- **`@param`** `content` [String, nil] the new statement
+- **`@param`** `kind` [String, Symbol, nil] the new kind
+- **`@param`** `sources` [Array<Integer>, nil] the nodes it comes from, replacing the stored ones
+- **`@raise`** [ValidationError] for an entry_id that is not a positive Integer
+- **`@raise`** [NotFoundError] when no profile holds such an entry
+- **`@raise`** [ProfileError] as for #profile_add
+- **`@return`** [Hash] the entry (see #profile)
+
+**`@example`**
+```ruby
+htm.profile_edit(12, content: "Maria Okafor is a structural engineer in Abuja", sources: [88])
+```
+
+### `profile_remove(entry_id)` <a id="method-i-profile_remove"></a> <a id="profile_remove-instance_method"></a>
+Remove an entry from its profile. A soft delete: #profile_restore undoes it.
+- **`@param`** `entry_id` [Integer] the entry's id (see #profile)
+- **`@raise`** [ValidationError] for an entry_id that is not a positive Integer
+- **`@raise`** [NotFoundError] when no profile holds such an entry
+- **`@return`** [Hash] the entry as it was, with status :removed
+
+**`@example`**
+```ruby
+htm.profile_remove(12)
+```
+
+### `profile_restore(entry_id)` <a id="method-i-profile_restore"></a> <a id="profile_restore-instance_method"></a>
+Put a removed entry back into its profile
+- **`@param`** `entry_id` [Integer] the entry's id (see #profile with removed: true)
+- **`@raise`** [ValidationError] for an entry_id that is not a positive Integer
+- **`@raise`** [NotFoundError] when there is no such entry, or its entity was deleted
+- **`@raise`** [ProfileError] when the profile is full or already says the same
+- **`@return`** [Hash] the entry (see #profile)
+
+**`@example`**
+```ruby
+htm.profile_restore(12)
+```
+
 ### `purge_deleted(older_than:, confirm: nil)` <a id="method-i-purge_deleted"></a> <a id="purge_deleted-instance_method"></a>
 Permanently delete all soft-deleted nodes older than specified time
 - **`@param`** `older_than` [Time, ActiveSupport::Duration] Purge nodes soft-deleted before this time
@@ -454,8 +616,13 @@ htm.purge_deleted(older_than: 30.days.ago, confirm: :confirmed)
 htm.purge_deleted(older_than: Time.new(2024, 1, 1), confirm: :confirmed)
 ```
 
-### `recall(topic, timeframe: nil, limit: 20, strategy: :fulltext, with_relevance: false, query_tags: [], raw: false, metadata: {}, time_axis: :event, as_of: nil, include_history: false, status: nil, min_confidence: nil, entity: nil, entities: nil, entity_match: :any, entity_type: nil)` <a id="method-i-recall"></a> <a id="recall-instance_method"></a>
+### `recall(topic, timeframe: nil, limit: 20, strategy: :fulltext, with_relevance: false, query_tags: [], raw: false, metadata: {}, time_axis: :event, as_of: nil, include_history: false, status: nil, min_confidence: nil, entity: nil, entities: nil, entity_match: :any, entity_type: nil, explain: false)` <a id="method-i-recall"></a> <a id="recall-instance_method"></a>
 Recall memories from a timeframe and topic
+
+While recall_log.enabled is set (it is off by default), each recall is also
+written to the recall log: the query, its options, this robot and the returned
+node ids with their scores, never their content. Read it with
+HTM::RecallLog.recent and HTM::RecallLog.for_node.
 - **`@param`** `topic` [String] Topic to search for (required)
 - **`@param`** `timeframe` [nil, Range, Array<Range>, Date, DateTime, Time, String, Symbol] Time filter
 - nil: No time filter (search all memories)
@@ -486,6 +653,9 @@ a name memory does not know matches nothing.
 - **`@param`** `entity_match` [Symbol] :any (default) of the entities, or :all of them
 - **`@param`** `entity_type` [String, Symbol, Array, nil] Only memories that mention an entity of the
 type(s); also the types an entity name is looked up in
+- **`@param`** `explain` [Boolean] Add 'explain' to each result: its rank and raw score in each search
+that found it, its RRF score (hybrid) and any later adjustment. Returns full node hashes,
+as raw: true does. See HTM::LongTermMemory::SearchExplanation for the hash.
 - **`@raise`** [ValidationError] for an invalid option value
 - **`@return`** [Array<String>, Array<Hash>] Content strings (raw: false) or full node hashes (raw: true);
 raw hashes include 'epistemic_status', 'confidence', 'evidence' and 'conflicts'
@@ -542,6 +712,14 @@ htm.recall("contracts", entities: ["Globex", "Acme Corp"], entity_match: :all)
 htm.recall("outages", entity_type: :service, timeframe: "last month")
 ```
 
+**@example Why each memory was returned**
+```ruby
+htm.recall("pgvector index limits", strategy: :hybrid, explain: true).first['explain']
+# => { 'strategy' => 'hybrid', 'rrf_score' => 0.0325, 'adjustments' => [],
+#      'searches' => { 'fulltext' => { 'rank' => 2, 'score' => 1.06, 'score_name' => 'text_rank', 'rrf_term' => 0.0161 },
+#                      'vector'   => { 'rank' => 1, 'score' => 0.83, 'score_name' => 'similarity', 'rrf_term' => 0.0164 } } }
+```
+
 ### `related_entities(name, limit: 10)` <a id="method-i-related_entities"></a> <a id="related_entities-instance_method"></a>
 The entities mentioned together with an entity
 - **`@param`** `name` [String, Integer, HTM::Models::Entity] name, alias, id or record
@@ -556,7 +734,7 @@ active nodes mentioning both, heaviest first
 htm.related_entities("Alice Chen") # => [{ id: 9, name: "Globex", type: "organization", weight: 4 }]
 ```
 
-### `remember(content, tags: [], metadata: {}, occurred_at: nil, occurred_until: nil, valid_from: nil, valid_until: nil, supersedes: nil, reason: nil, transition: nil, status: :asserted, confidence: nil, evidence: nil, entities: [])` <a id="method-i-remember"></a> <a id="remember-instance_method"></a>
+### `remember(content, tags: [], metadata: {}, occurred_at: nil, occurred_until: nil, valid_from: nil, valid_until: nil, supersedes: nil, reason: nil, transition: nil, status: :asserted, confidence: nil, evidence: nil, entities: [], gate: :all)` <a id="method-i-remember"></a> <a id="remember-instance_method"></a>
 Remember new information
 
 Stores content in long-term memory and adds it to working memory. Embeddings
@@ -587,6 +765,10 @@ derived_from (also when the content was already stored)
 way). They are linked at once, whatever entity.enabled says, and reach
 the node's propositions. Extraction still runs when it is enabled: it adds the
 entities the caller did not list, and a repeated link changes nothing.
+- **`@param`** `gate` [Symbol] What the write gate examines when write_gate.mode is warn or strict:
+:all (default), :secrets (secrets only, as for a file chunk) or :none
+- **`@raise`** [RejectedError] in write_gate.mode strict, when the content is noise or holds a
+secret; nothing is stored, sent to a provider or enqueued (see HTM::WriteGate)
 - **`@raise`** [ValidationError] If content is nil, empty, or exceeds maximum size, a
 superseded id is not an active node, an evidence id is unknown, the status
 or confidence is invalid, or entities is not a list of { name:, type: }
@@ -706,8 +888,8 @@ puts "Unloaded #{count} chunks"
 ```
 
 ### `unmerge_entity(name)` <a id="method-i-unmerge_entity"></a> <a id="unmerge_entity-instance_method"></a>
-Undo a merge: the entity stands for itself again, with the aliases and
-mentions it had
+Undo a merge: the entity stands for itself again, with the aliases, mentions
+and profile entries it had
 - **`@param`** `name` [String, Integer, HTM::Models::Entity] the merged entity's own name, id or record
 - **`@raise`** [NotFoundError] when no merged entity has that name or id
 - **`@raise`** [EntityError] when several do, or another entity took its name meanwhile

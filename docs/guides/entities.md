@@ -123,6 +123,7 @@ A merge only sets `merged_into_id` on the merged entity. Its row, its aliases an
 - Entities of different types are never merged: `merge_entities` raises `HTM::EntityError` ("entities of different types are different things").
 - `unmerge_entity` takes the merged entity's own name or id. It raises `HTM::EntityError` when another entity has taken that name and type in the meantime.
 - `alias_entity` raises `HTM::EntityError` when the alias is another entity's name. Merge the two instead.
+- A merge rewrites no [profile](profiles.md) entry either: the target's profile lists its own entries first, then those of the entities merged into it, and `unmerge_entity` gives them back. Entries past `profile.max_entries` are marked `:over_limit` and left out of contexts.
 
 ## Propositions
 
@@ -175,7 +176,7 @@ htm.recall("where does Alice live", entity: "Alice Chen", as_of: "2024-12-31")
 
 ### Hybrid ranking
 
-Hybrid search has a fourth ranked source next to full-text, tags and vectors. When the query text names known entities, the memories that mention them are ranked by how many of the named entities they mention, and that rank joins the [reciprocal rank fusion](search-strategies.md#hybrid-search-tag-enhanced). No filter is needed and no LLM is called: the query's words are matched against known names and aliases (whole words, any case, names of up to 6 words). A one-word name or alias shorter than 4 characters ("Go", "IBM", "C") matches only as written, case included, so "where did we go for lunch" does not name the entity "Go".
+Hybrid search has a fourth ranked source next to full-text, tags and vectors. When the query text names known entities, the memories that mention them are ranked by the named entities they mention, each weighted by how rare it is (see [Rarity weighting](#rarity-weighting)), and that rank joins the [reciprocal rank fusion](search-strategies.md#hybrid-search-tag-enhanced). No filter is needed and no LLM is called: the query's words are matched against known names and aliases (whole words, any case, names of up to 6 words). A one-word name or alias shorter than 4 characters ("Go", "IBM", "C") matches only as written, case included, so "where did we go for lunch" does not name the entity "Go".
 
 ```ruby
 htm.recall("What did Alice Chen do at Globex", strategy: :hybrid, raw: true).first(3).map do
@@ -192,6 +193,31 @@ end
 The first memory never writes "Alice Chen", yet it counts for both named entities because "Dr. Chen" is her alias. The third is about an entity that has not been merged into her yet.
 
 The signal is one RRF term, the same size as a first place in the vector or full-text search. It lifts memories about the named entities. It does not guarantee they come first. To restrict results, use the filters.
+
+#### Rarity weighting
+
+An entity that most memories mention says little about which memory a query wants. A personal memory mentions its owner everywhere, and a project memory mentions the project everywhere. So each named entity has a weight that falls as its mention count rises:
+
+```
+weight = ln(1 + active memories / memories mentioning the entity)
+```
+
+A memory's score in the entity source is the sum of the weights of the named entities it mentions, and memories with the same score share a rank. Take 4,006 memories, "Acme" mentioned in 4,000 of them and "Dana Whitfield" in 6, and the query "what did Dana Whitfield decide about Acme's login flow":
+
+| Memory mentions | Weight | `entity_matches` | `entity_rank` | `entity_rank` with weighting off |
+|-----------------|--------|------------------|---------------|----------------------------------|
+| Dana Whitfield and Acme | 6.51 + 0.69 = 7.20 | 2 | 1 | 1 |
+| Dana Whitfield only | 6.51 | 1 | 2 | 2 |
+| Acme only | 0.69 | 1 | 3 | 2 |
+
+- The mention count is the one `htm.entities` reports as `mention_count`: active memories mentioning the entity or anything merged into it. Forgotten memories count neither as mentions nor as part of the total.
+- Both numbers describe all of memory, not the `timeframe` or `metadata` of one recall, so an entity weighs the same in every recall. The filters still decide which memories can be found.
+- The weight is never zero. An entity every memory mentions still weighs ln 2 (0.69), so no named entity is dropped and a memory mentioning two of them outranks a memory mentioning one.
+- The entity source keeps the heaviest `candidate_limit × 3` memories. When a common entity has more memories than that, the memories of the rare one are the ones kept.
+- `entity_matches` is still the number of named entities a memory mentions. The weight itself is not in the rows.
+- Everything is computed inside the one hybrid search statement, with no extra query and no LLM call.
+
+`entity.rarity_weighting: false` (`HTM_ENTITY__RARITY_WEIGHTING=false`) ranks by `entity_matches` alone, as HTM 0.2.0 did, so the two rankings can be compared.
 
 ## The entity API
 
@@ -227,7 +253,7 @@ The return values are plain Hashes with `Time` objects. `HTM::NodeView.entity_vi
 
 `add_entity` reaches the memory's propositions that name the entity. `remove_entity` takes the inherited mention away from those propositions again, unless another source of the proposition still mentions the entity.
 
-`delete_entity` is for an entity made by mistake, or left behind once nothing mentions it. Afterwards no lookup finds its name, so it no longer makes a shared name ambiguous, and statistics do not count it. It raises `HTM::EntityError` while active memories mention the entity (use `forget_entity` or `remove_entity` first) or while other entities are merged into it (unmerge them first).
+`delete_entity` is for an entity made by mistake, or left behind once nothing mentions it. Afterwards no lookup finds its name, so it no longer makes a shared name ambiguous, and statistics do not count it. It raises `HTM::EntityError` while active memories mention the entity (use `forget_entity` or `remove_entity` first) or while other entities are merged into it (unmerge them first), or while it has a [profile](profiles.md) (`profile_remove` its entries first; the error lists them).
 
 ```ruby
 htm.entities(unmentioned: true)
@@ -302,14 +328,14 @@ report[:nodes].first
 
 `nodes` lists the active memories, oldest event first, each with the spellings it uses (`mentioned_as`). `counts[:deleted_nodes]` is the number of soft-deleted memories that still mention the entity. They are still stored until they are purged.
 
-`forget_entity` soft-deletes every active memory that mentions the entity, in one transaction:
+`forget_entity` soft-deletes every active memory that mentions the entity, and every entry of its [profile](profiles.md), in one transaction:
 
 ```ruby
 ids = htm.forget_entity("Alice Chen", confirm: :confirmed)
 ids.each { htm.restore(it) }   # undo
 ```
 
-It needs `confirm: :confirmed` and raises `ArgumentError` without it. The entity's own row, with its name and aliases, stays, so `restore` brings the memories back with their mentions; `delete_entity` removes the row once nothing mentions it. A forgotten entity's name is no longer sent to the extractor as a known name. To remove the data for good, purge the soft-deleted memories as described in [Long-term Memory](long-term-memory.md).
+It needs `confirm: :confirmed` and raises `ArgumentError` without it. The entity's own row, with its name and aliases, stays, so `restore` brings the memories back with their mentions (but not the profile: `profile_restore` brings an entry back); `delete_entity` removes the row once nothing mentions it. A forgotten entity's name is no longer sent to the extractor as a known name. To remove the data for good, purge the soft-deleted memories as described in [Long-term Memory](long-term-memory.md).
 
 ## Robot teams
 
@@ -434,15 +460,16 @@ entity:
   context_limit: 20       # known names per type shown to the extractor
   max_name_length: 200    # longer names are dropped
   frontmatter_people: [author, authors]  # frontmatter keys naming people linked to a file's first chunk
+  rarity_weighting: true  # hybrid search weighs a named entity by how rare it is; false counts every entity the same
 
 robots:
   entity_curator:
     min_similarity: 0.6   # pg_trgm similarity of two entities' names or aliases (same type)
 ```
 
-Every setting has an environment variable: `HTM_ENTITY__ENABLED`, `HTM_ENTITY__PROVIDER`, `HTM_ENTITY__MODEL`, `HTM_ENTITY__TIMEOUT`, `HTM_ENTITY__TYPES` and `HTM_ENTITY__CUSTOM_TYPES` (comma-separated), `HTM_ENTITY__MIN_CONFIDENCE`, `HTM_ENTITY__RESOLUTION`, `HTM_ENTITY__FUZZY_THRESHOLD`, `HTM_ENTITY__CONTEXT_LIMIT`, `HTM_ENTITY__MAX_NAME_LENGTH`, `HTM_ENTITY__FRONTMATTER_PEOPLE` (comma-separated) and `HTM_ROBOTS__ENTITY_CURATOR__MIN_SIMILARITY`.
+Every setting has an environment variable: `HTM_ENTITY__ENABLED`, `HTM_ENTITY__PROVIDER`, `HTM_ENTITY__MODEL`, `HTM_ENTITY__TIMEOUT`, `HTM_ENTITY__TYPES` and `HTM_ENTITY__CUSTOM_TYPES` (comma-separated), `HTM_ENTITY__MIN_CONFIDENCE`, `HTM_ENTITY__RESOLUTION`, `HTM_ENTITY__FUZZY_THRESHOLD`, `HTM_ENTITY__CONTEXT_LIMIT`, `HTM_ENTITY__MAX_NAME_LENGTH`, `HTM_ENTITY__FRONTMATTER_PEOPLE` (comma-separated), `HTM_ENTITY__RARITY_WEIGHTING` and `HTM_ROBOTS__ENTITY_CURATOR__MIN_SIMILARITY`.
 
-In Ruby, read the effective values from `HTM.config`: `extract_entities`, `entity_provider`, `entity_model`, `entity_types` (types plus custom types), `entity_min_confidence`, `entity_resolution`, `entity_fuzzy_threshold`, `entity_context_limit`, `entity_max_name_length` and `entity_frontmatter_people`.
+In Ruby, read the effective values from `HTM.config`: `extract_entities`, `entity_provider`, `entity_model`, `entity_types` (types plus custom types), `entity_min_confidence`, `entity_resolution`, `entity_fuzzy_threshold`, `entity_context_limit`, `entity_max_name_length`, `entity_frontmatter_people` and `entity_rarity_weighting`.
 
 ## Telemetry
 
@@ -543,7 +570,7 @@ The `htm://entities` resource lists the 50 most mentioned entities, `htm://stati
 - **Duplicates appear before they are merged.** With the default `exact` resolution, "Globex" and "Globex Inc" start as two entities unless the extractor gives both the same canonical name. Until the `entity_curator` team or you merge them, answers about one do not cover the other. The team does not find every duplicate: acronyms, nicknames and names made of initials only stay until they are merged by hand (see [Robot teams](#robot-teams)).
 - **A cached recall can lag.** Mentions written by the background job do not clear a running HTM instance's query cache, as with tags and embeddings. A cached recall can miss them until the cache entry expires or the instance writes something.
 - **Query matching is literal.** The hybrid signal and `first_mention` recognize an entity only by a known name or alias written in the query. `first_mention` reads a topic made of digits ("2024") as text, never as an entity id.
-- **The hybrid boost is the same for every memory that mentions a named entity.** A memory found only through the entity source can outrank a weak hit from one other source.
+- **The hybrid boost depends only on which named entities a memory mentions.** Memories mentioning the same ones share a rank and get the same boost, however prominent the entity is in each. A memory found only through the entity source can outrank a weak hit from one other source. The weight form (`ln(1 + total / mentions)`) has not been benchmarked against other forms yet.
 - **Entity-filtered vector recall can return fewer rows than `limit`**, because the filter applies after the vector index has picked its candidates.
 - **Fuzzy resolution misses one-letter typos in short names** at the default `entity.fuzzy_threshold` of 0.8 (such a pair scores about 0.75).
 - **The other teams do not look again after a merge.** The consolidator and the contradiction detector clear a pair of memories whose entities differ. If those entities ("Alice Chen", "A. Chen") are merged later, the pair is not reviewed again.
@@ -562,6 +589,7 @@ Migration `00015` creates the three tables. Run `htm db migrate`. Existing memor
 - [Memory Timelines](timeline.md) and [Epistemic Status](epistemic-status.md)
 - [Propositions](propositions.md)
 - [Robot Teams](robot-teams.md)
+- [Entity Profiles](profiles.md)
 - [Database Schema](../development/schema.md#named-entities)
 - [Entities example](../examples/entities.md): `examples/13_entities_demo.rb`
 - ADR-020: Named Entity Recognition

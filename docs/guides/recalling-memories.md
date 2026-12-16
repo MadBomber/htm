@@ -482,7 +482,7 @@ An entity is given by name, alias, id or `HTM::Models::Entity`. An unknown entit
 
 ## Combining Search with Filters
 
-While `recall` handles timeframes, topics, metadata, epistemic status and confidence in the database, you can filter the raw rows further. Raw rows carry `id`, `content`, `access_count`, `created_at`, `occurred_at`, `token_count`, the strategy's scores, and `epistemic_status`, `confidence`, `evidence` and `conflicts`; they do not include `metadata` (filter on it with `metadata:`). All robots share one memory, so rows have no robot field.
+While `recall` handles timeframes, topics, metadata, epistemic status and confidence in the database, you can filter the raw rows further. Raw rows carry `id`, `content`, `access_count`, `restated_count`, `created_at`, `occurred_at`, `token_count`, the strategy's scores, and `epistemic_status`, `confidence`, `evidence` and `conflicts`; they do not include `metadata` (filter on it with `metadata:`). All robots share one memory, so rows have no robot field.
 
 ```ruby
 # Recall memories with full data
@@ -507,7 +507,7 @@ uncontested = memories.select { |m| m['conflicts'].empty? }
 
 ## Relevance Scoring
 
-`with_relevance: true` adds a `relevance` score (0 to 10) and the node's `tags` to each row and orders by it. The score weighs semantic similarity, tag overlap with `query_tags:`, recency and access frequency (weights under `relevance:` in the [configuration](configuration.md)). Candidates come from vector search for `strategy: :vector` or `:hybrid`, from full-text search otherwise.
+`with_relevance: true` adds a `relevance` score (0 to 10) and the node's `tags` to each row and orders by it. The score weighs semantic similarity, tag overlap with `query_tags:`, recency, access frequency and how often the memory was stated (weights under `relevance:` in the [configuration](configuration.md)). Candidates come from vector search for `strategy: :vector` or `:hybrid`, from full-text search otherwise.
 
 ```ruby
 htm.recall(
@@ -518,6 +518,99 @@ htm.recall(
   raw: true
 ).each { |m| puts "#{m['relevance'].round(2)} #{m['content']}" }
 ```
+
+## Explaining Results
+
+`explain: true` shows why each memory was returned: which searches found it, where each ranked it and on what score. It returns full node hashes, as `raw: true` does, each with an `'explain'` hash.
+
+```ruby
+memories = htm.recall("pgvector index limits", strategy: :hybrid, explain: true)
+
+memories.first['explain']
+# => {
+#   "strategy"    => "hybrid",
+#   "searches"    => {
+#     "fulltext" => { "rank" => 1,  "score" => 1.2683, "score_name" => "text_rank",  "rrf_term" => 0.016393 },
+#     "vector"   => { "rank" => 10, "score" => 0.0398, "score_name" => "similarity", "rrf_term" => 0.014286 }
+#   },
+#   "rrf_score"   => 0.030679,
+#   "adjustments" => []
+# }
+```
+
+| Key | Meaning |
+|-----|---------|
+| `strategy` | The search that ran: `hybrid`, `vector` or `fulltext` |
+| `searches` | One entry for each search that found the memory. A search that did not find it has no entry |
+| `searches[name]['rank']` | The memory's rank in that search, 1 being the best |
+| `searches[name]['score']`, `['score_name']` | The raw score that search ranked it on, and what the score is: `text_rank` (full-text), `similarity` (vector), `tag_match_count` (tags, with the tags under `matched_tags`), `entity_matches` (entities: how many of the entities the query names the memory mentions. With `entity.rarity_weighting` on, the default, `rank` follows the summed [rarity weight](entities.md) of those entities, which the search does not return, so a memory with fewer matches can outrank one with more) |
+| `searches[name]['rrf_term']` | Hybrid only: what the search added to the RRF score, `1 / (60 + rank)` |
+| `rrf_score` | Hybrid only: the fused score the results are ordered by, the sum of the `rrf_term`s. `nil` for `:vector` and `:fulltext` |
+| `adjustments` | Stages that scored the memory again after the search, in the order they ran, each `{ "stage" => name, "score" => value }`. Empty unless such a stage ran |
+
+A memory found by one search only has one entry, so a missing entry answers "why was this not ranked higher":
+
+```ruby
+memories.each do |m|
+  found_by = m['explain']['searches'].map { |name, search| "#{name} ##{search['rank']}" }
+  puts "#{m['id']}: #{found_by.join(', ')}"
+end
+# 1905: fulltext #1, vector #10
+# 1904: vector #45            <- never says "pgvector", so full-text search missed it
+```
+
+`:vector` and `:fulltext` give the same hash with their one search and no RRF score:
+
+```ruby
+htm.recall("pgvector index limits", strategy: :vector, explain: true).first['explain']
+# => { "strategy" => "vector", "rrf_score" => nil, "adjustments" => [],
+#      "searches" => { "vector" => { "rank" => 1, "score" => 0.83, "score_name" => "similarity" } } }
+```
+
+With `with_relevance: true` the search entry holds the rank and raw score of the candidate search, and the relevance score that reordered the results is the adjustment:
+
+```ruby
+htm.recall("pgvector index limits", with_relevance: true, explain: true).first['explain']['adjustments']
+# => [{ "stage" => "relevance", "score" => 5.11 }]
+```
+
+Without `explain` the results are exactly what they were, and no extra work is done: the explanation is built from columns the search already returns, so it costs no query. Earlier states added by `include_history: true` were not found by the search and have no `explain`. `HTM::NodeView.recall_entries` carries the hash through as `explain:`.
+
+## The Recall Log
+
+The recall log records which query returned which memories, so that "why did the robot say that?" can be answered afterwards. It is off by default.
+
+```ruby
+HTM.configure { |config| config.recall_log.enabled = true }   # or HTM_RECALL_LOG__ENABLED=true
+
+htm.recall("pgvector index limits", strategy: :hybrid, timeframe: "last month")
+
+HTM::RecallLog.recent(limit: 5)   # the latest recalls, newest first
+# => [{ id: 97, query: "pgvector index limits", strategy: "hybrid",
+#       filters: { "timeframe" => "last month" }, robot_id: 3, robot: "Code Helper",
+#       results: [{ "id" => 1905, "score" => 0.0307 }, { "id" => 1904, "score" => 0.0095 }],
+#       node_ids: [1905, 1904], result_count: 2, created_at: 2026-12-15 11:15:29 -0600 }]
+
+HTM::RecallLog.for_node(1905)     # the recalls that returned node 1905, with its rank and score in each
+# => [{ id: 97, query: "pgvector index limits", ..., rank: 1, score: 0.0307 }]
+```
+
+Each `recall` writes one row to the `recall_logs` table: the query, the strategy, the options that were set (`filters`), the robot, and the ids of the returned memories with their scores. **No memory content is copied.** The query text is stored as given.
+
+- With the setting off, `recall` makes no write and no extra query.
+- A log write that fails is logged as a warning (`Recall log not written: ...`) and the recall still returns its results.
+- `HTM::RecallLog.recent(robot_id: htm.robot_id)` lists one robot's recalls. `HTM::NodeView.recall_log_entries` gives the entries with ISO8601 times.
+- A row keeps the id of a memory that was later deleted for good.
+
+**Retention.** Two limits keep the table small; both apply, and `0` turns one off:
+
+| Setting | Default | Meaning |
+|---------|---------|---------|
+| `recall_log.max_rows` | `10000` | Newest rows kept |
+| `recall_log.max_age_days` | `90` | Days a row is kept |
+| `recall_log.prune_every` | `100` | Logged recalls between two prunings (`0`: never prune automatically) |
+
+Pruning runs once every `prune_every` logged recalls and deletes through the primary key and the `created_at` index, so most recalls only insert one row. `HTM::RecallLog.prune!` applies the limits at once.
 
 ## Advanced Query Patterns
 
@@ -722,6 +815,7 @@ memory = {
   'id' => 123,                              # Database ID
   'content' => "Decision text...",          # The memory content
   'access_count' => 4,                      # Times recalled
+  'restated_count' => 2,                    # Times stated
   'created_at' => 2026-01-15 10:30:00 UTC,  # When HTM stored it (Time)
   'occurred_at' => 2026-01-14 09:00:00 UTC, # When it happened (Time)
   'token_count' => 150,                     # Token count
@@ -736,7 +830,7 @@ memory = {
 }
 ```
 
-With `include_history: true`, earlier states also carry a `history_note`.
+With `include_history: true`, earlier states also carry a `history_note`. With `explain: true`, each memory also carries an `explain` hash (see [Explaining Results](#explaining-results)).
 
 When using `raw: false` (default), `recall` returns just the content strings:
 

@@ -157,6 +157,7 @@ remember(content, tags: [], metadata: {},
 | `status` | Symbol, String | `:asserted` | How it is known: `:asserted`, `:extracted`, `:inferred` or `:hypothesis` (applies to a new node only). See [Epistemic Status](../guides/epistemic-status.md) |
 | `confidence` | Float | `nil` | Confidence in it, 0 to 1 (unrated when nil; applies to a new node only) |
 | `evidence` | Integer, Array\<Integer\> | `nil` | Nodes it rests on; each is linked `derived_from` in the same transaction (also when the content was already stored) |
+| `gate` | Symbol | `:all` | What the write gate examines when `write_gate.mode` is `warn` or `strict`: `:all`, `:secrets` or `:none`. In `strict` mode flagged content raises `HTM::RejectedError` and nothing is stored. See [Write Gate and Hygiene](../guides/write-gate.md) |
 
 #### Returns
 
@@ -247,7 +248,8 @@ recall(
   as_of: nil,
   include_history: false,
   status: nil,
-  min_confidence: nil
+  min_confidence: nil,
+  explain: false
 )
 ```
 
@@ -268,6 +270,7 @@ recall(
 | `include_history` | Boolean | `false` | Follow each result with the earlier states it replaced. Raw rows gain `status` and `history_note`; strings are prefixed with the note, e.g. `"(superseded by #41 on 2026-03-03: moved) Alice lives in Paris"`. Earlier states do not join working memory, and the result can be longer than `limit` |
 | `status` | Symbol, String, Array | `nil` | Only memories with these epistemic statuses (an array or a comma-separated string). Raw rows always carry `epistemic_status`, `confidence`, `evidence` and `conflicts` |
 | `min_confidence` | Float | `nil` | Only memories at least this confident; an unrated memory counts as 1.0 |
+| `explain` | Boolean | `false` | Add an `explain` hash to each result: its rank and raw score in each search that found it, its RRF score (hybrid) and any later adjustment. Returns full node hashes, as `raw: true` does. See [Explaining Results](../guides/recalling-memories.md#explaining-results) |
 
 #### Timeframe Formats
 
@@ -339,10 +342,11 @@ When `raw: true`, each hash has String keys:
 - Evicts existing nodes if working memory is full
 - Increments `access_count` and sets `last_accessed` on the returned nodes
 - Updates robot activity timestamp
+- While `recall_log.enabled` is set, writes one row to the recall log (see [The Recall Log](#recall_log))
 
 #### Raises
 
-- `HTM::ValidationError` - an invalid option value (strategy, timeframe type, limit, `query_tags`, metadata, `time_axis`, `as_of`, `status`, `min_confidence`)
+- `HTM::ValidationError` - an invalid option value (strategy, timeframe type, limit, `query_tags`, metadata, `time_axis`, `as_of`, `status`, `min_confidence`, `explain`)
 - `ArgumentError` - an unknown option
 
 #### Examples
@@ -419,6 +423,22 @@ memories = htm.recall(
 - Hybrid search: Combines vector + fulltext + tags with RRF; embeds the query and extracts tags from it (two LLM calls)
 
 ---
+
+#### The Recall Log {: #recall_log }
+
+While `recall_log.enabled` is set (it is off by default), each `recall` writes one row to the recall log: the query, the options that were set, the robot, and the returned node ids with their scores, never their content. `HTM::RecallLog` reads it:
+
+```ruby
+HTM::RecallLog.recent(limit: 5, robot_id: nil)   # the latest recalls, newest first
+# => [{ id: 97, query: "pgvector index limits", strategy: "hybrid", filters: { "limit" => 50 },
+#       robot_id: 3, robot: "Code Helper", results: [{ "id" => 1905, "score" => 0.0307 }],
+#       node_ids: [1905], result_count: 1, created_at: 2026-12-15 11:15:29 -0600 }]
+
+HTM::RecallLog.for_node(1905, limit: 20)         # the recalls that returned node 1905
+# => the same entries, each with rank: (the node's position in that recall, 1 being first) and score:
+```
+
+`limit` defaults to 20 and is capped at 1000. `HTM::NodeView.recall_log_entries(entries)` gives the entries with ISO8601 times. See [The Recall Log](../guides/recalling-memories.md#the-recall-log).
 
 ### `timeline(subject, strategy:, limit:, max_depth:)` {: #timeline }
 
@@ -815,6 +835,47 @@ end
 
 ---
 
+### `hygiene_audit(**options)` {: #hygiene_audit }
+
+Lists the active nodes the write gate objects to: noise (`action: :remove`) and nodes that hold a secret (`action: :review`). Read-only; reads the nodes in batches. Options: `threshold:`, `limit:`, `after_id:`, `batch_size:`, `stamped_only:`.
+
+Returns `{ scanned:, last_id:, candidates: }`, each candidate `{ node_id:, score:, reasons:, secrets:, action:, preview: }`.
+
+### `hygiene_clean(candidates, confirm:, threshold:)` {: #hygiene_clean }
+
+Soft-deletes the noise among `candidates` (node ids or audit candidates). A dry run unless `confirm: :confirmed`. Every node is scored again; a node that holds a secret is never removed. `restore` undoes a removal.
+
+Returns `{ dry_run:, remove:, removed:, secrets:, skipped: }`.
+
+See [Write Gate and Hygiene](../guides/write-gate.md).
+
+### `profile(entity, type:, removed:)` {: #profile }
+
+An entity's profile: the short list of durable statements kept about it, placed ahead of recalled memories in a context. `entity` is a name, alias, id or `HTM::Models::Entity`; `removed: true` also lists the removed entries under `:removed`.
+
+Returns `{ entity: { id:, name:, type: }, entries:, limits: { max_entries:, max_entry_length: }, counts: { entries:, active:, unsupported:, over_limit:, room: } }`. Each entry is `{ id:, entity_id:, kind:, content:, source_node_ids:, forgotten_source_ids:, status:, robot_id:, created_at:, updated_at: }`; only `:active` entries go into a context.
+
+### `profile_add(entity, kind:, content:, sources:, type:)` {: #profile_add }
+
+Adds an entry. `kind` is `:identity`, `:attribute`, `:relationship` or `:instruction`; `sources` are the ids of the memories it comes from, and an instruction needs at least one. Returns the entry. Raises `HTM::ProfileError` (an `HTM::ValidationError` with a `reason`) when the write breaks a rule: unknown kind, empty or too long content, full profile, duplicate, unknown source, instruction without a source.
+
+### `profile_edit(entry_id, content:, kind:, sources:)` / `profile_remove(entry_id)` / `profile_restore(entry_id)` {: #profile_edit }
+
+Change, soft-delete or put back one entry. What `profile_edit` is not given stays as it is. Raise `HTM::ValidationError` for an `entry_id` that is not a positive Integer and `HTM::NotFoundError` when there is no such entry.
+
+### `profile_context(entity, max_tokens:, type:)` {: #profile_context }
+
+The profile as the text that goes at the head of a context: a header line, then one line per active entry. Cut to whole entries when `max_tokens` is given. To get it together with working memory, use `working_memory.assemble_context(strategy:, profile: entity)`.
+
+```ruby
+note = htm.remember("Maria Okafor said: always give me measurements in metric units")
+htm.profile_add("Maria Okafor", kind: :instruction, content: "Give measurements in metric units", sources: [note])
+htm.profile_context("Maria Okafor")
+# => "Profile of Maria Okafor (person), recalled from memory:\n- INSTRUCTION: Give measurements in metric units"
+```
+
+See [Entity Profiles](../guides/profiles.md).
+
 ## Error Handling
 
 ### ArgumentError
@@ -835,6 +896,24 @@ htm.forget(nil)
 # Invalid timeframe
 htm.recall("test", timeframe: 123)
 # => HTM::ValidationError: Invalid timeframe type: Integer. Expected nil, Range, Array<Range>, Date, DateTime, Time, String, or :auto
+```
+
+### HTM::RejectedError
+
+An `HTM::ValidationError` raised by `remember` and `load_file` when `write_gate.mode` is `strict` and the content is noise or holds a secret. Nothing was stored. `reasons`, `secrets` (labels, never the secret) and `score` say why.
+
+```ruby
+htm.remember(stack_trace)
+# => HTM::RejectedError: Content was flagged by the write gate: looks like a stack trace; not stored
+```
+
+### HTM::ProfileError
+
+An `HTM::ValidationError` raised by the profile writes when one breaks a rule. `reason` is a Symbol (`:profile_full`, `:duplicate`, `:instruction_without_source`, ...) and the message says what the limit is.
+
+```ruby
+htm.profile_add("Maria Okafor", kind: :instruction, content: "Use metric units")
+# => HTM::ProfileError: an instruction is recorded only when it was explicitly given: cite the memory that gives it in sources (at least one active node)
 ```
 
 ### HTM::NotFoundError
@@ -950,7 +1029,7 @@ end
 | `HTM.test?`, `HTM.development?`, `HTM.production?` | Boolean | Environment checks |
 | `HTM.embed(text)` | Array\<Float\> | Embedding from the configured provider, via `EmbeddingService.generate` |
 | `HTM.extract_tags(text, existing_ontology: [])` | Array\<String\> | Tags from the configured tag provider, via `TagService.extract` |
-| `HTM.extract_propositions(text)` | Array\<String\> | Atomic propositions, via `PropositionService.extract` |
+| `HTM.extract_propositions(text, preceding_context: nil, observed_on: nil, speaker: nil, existing: nil)` | Array\<String\> | Atomic propositions, via `PropositionService.extract`; the keywords are the optional [context](../guides/propositions.md#context-for-the-extractor) of the text |
 | `HTM.count_tokens(text)` | Integer | Token count from the configured counter; raises `HTM::ValidationError` if counting fails |
 | `HTM.startup_prompt(robot_name: nil, user: ENV['USER'], channel: :api)` | String | System prompt telling a robot how to use HTM (`channel: :mcp` adds the MCP tool guidance) |
 | `HTM.logger` | Logger | The configured logger |
