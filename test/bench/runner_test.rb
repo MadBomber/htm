@@ -35,6 +35,16 @@ class BenchRunnerTest < Minitest::Test
     assert_nil models['propositions']
   end
 
+  def test_the_enrichment_model_sets_tags_propositions_and_entities
+    config = HTM::Config.new
+    B::Configurator.enrichment_model(config, 'claude_code/claude-haiku-5-5')
+
+    [config.tag, config.proposition, config.entity].each do |section|
+      assert_equal ['claude_code', 'claude-haiku-5-5'], [section.provider.to_s, section.model]
+    end
+    assert_raises(ArgumentError) { B::Configurator.enrichment_model(config, 'haiku') }
+  end
+
   def test_a_row_names_the_sources_that_found_evidence
     question = B::Question.new(id: 'q', kind: 'single_fact', subset: 'tune', text: '?', reference_date: Date.today,
                                time_phrase: nil, answer: 'a', evidence: %w[t1])

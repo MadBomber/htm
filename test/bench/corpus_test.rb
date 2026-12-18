@@ -52,6 +52,23 @@ class BenchCorpusTest < Minitest::Test
     assert_raises(OptionParser::InvalidArgument) { B::CommandLine.parse(%w[--embedding semantic]) }
   end
 
+  def test_the_enrichment_model_has_a_default_and_can_be_named
+    assert_equal B::DEFAULT_ENRICHMENT_MODEL, B::CommandLine.parse([]).settings.enrichment_model
+    assert_equal 'lms/x', B::CommandLine.parse(%w[--enrichment-model lms/x]).settings.enrichment_model
+  end
+
+  def test_tier2_uses_the_default_models_unless_one_is_named
+    defaults = B::CommandLine.parse(%w[--tier2]).settings
+
+    assert_equal [B::DEFAULT_ANSWER_MODEL, B::DEFAULT_JUDGE_MODEL], [defaults.answer_model, defaults.judge_model]
+    assert_predicate defaults, :tier2?
+    %w[--tier2 --judge-model lms/x --judge-model lms/x --tier2].each_slice(3) do |args|
+      settings = B::CommandLine.parse(args).settings
+
+      assert_equal [B::DEFAULT_ANSWER_MODEL, 'lms/x'], [settings.answer_model, settings.judge_model]
+    end
+  end
+
   def test_locomo_is_the_default_and_conversations_can_be_named
     assert_equal B::Dataset.path, B::CommandLine.parse([]).source
     assert_equal 'locomo', B::CommandLine.parse([]).adapter

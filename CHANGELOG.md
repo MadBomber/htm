@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+- **Benchmark enrichment model.** `--enrichment configured` extracts tags, propositions and entities with `claude_code/claude-haiku-5-5`, set by the harness so a user config file cannot change it, instead of whatever HTM is configured with. `--enrichment-model PROVIDER/MODEL` names another. The embedding is unchanged.
+
+### Added
+- **`asgard bench run --tier2`** answers with `claude_code/claude-sonnet-5-5` and judges with `claude_code/claude-opus-5-5`; `--answer-model` or `--judge-model` replaces either one.
+
 ## [0.3.0] - 2026-12-15
 
 What HTM stores and how it recalls it are both easier to see and to control. A write gate keeps noise and secrets out of memory, restatements are counted and near duplicates can be merged when they are written, propositions are extracted with their context and speaker, and an entity can have a short profile that heads every context. `recall(explain: true)` shows why each result came back, an optional recall log keeps what was asked, and hybrid search weighs rare entities above common ones. A recall benchmark on LoCoMo measures the result. The two gems release together: htm-cli 0.3.x runs against htm 0.3.x, and it has the commands and MCP tools for all of this.

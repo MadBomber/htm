@@ -15,9 +15,9 @@ Tier 1 runs on every change. By default it uses no model at all, so it is free, 
 - **Tags and entities:** found by the corpus's own lists, not by a model. For LoCoMo the entities are the two speakers and there is no taxonomy, so the tag source finds nothing.
 - **Propositions** (off by default): one per sentence.
 
-`--embedding configured` and `--enrichment configured` use the models HTM is configured with instead (set them with HTM's environment variables, e.g. `HTM_TAG__MODEL`, `HTM_PROPOSITION__MODEL`, `HTM_ENTITY__MODEL`). The numbers then depend on those models, and the run is no longer deterministic. With configured enrichment the proposition extractor is given the turns said before the one being stored, in its session, as its preceding context (up to `proposition.context_limit` characters), as a caller that has the conversation would give them; HTM itself finds a preceding context only for a file chunk.
+`--embedding configured` and `--enrichment configured` use the models HTM is configured with instead. The embedding is HTM's default (`text-embedding-nomic-embed-text-v1.5` in LM Studio). Tags, propositions and entities use `claude_code/claude-haiku-5-5` (the `claude_code` provider runs the `claude` CLI), or the model given with `--enrichment-model PROVIDER/MODEL`. The harness sets this model itself, so HTM's config files and `HTM_TAG__MODEL`-style variables do not change it. The numbers then depend on those models, and the run is no longer deterministic. With configured enrichment the proposition extractor is given the turns said before the one being stored, in its session, as its preceding context (up to `proposition.context_limit` characters), as a caller that has the conversation would give them; HTM itself finds a preceding context only for a file chunk.
 
-Tier 2 is turned on by giving both `--answer-model PROVIDER/MODEL` and `--judge-model PROVIDER/MODEL`. The prompts are `bench/prompts/answer.txt` and `bench/prompts/judge.txt`. The judge prompt's SHA-256 is pinned in `bench/prompts/judge.sha256`, and a tier-2 run refuses to start when the prompt no longer matches it, so a changed judge cannot pass for an unchanged one. Tier 2 has not been run yet: the choice of models and the budget are still open.
+Tier 2 is turned on by `--tier2`, which answers with `claude_code/claude-sonnet-5-5` and judges with `claude_code/claude-opus-5-5`, or by giving both `--answer-model PROVIDER/MODEL` and `--judge-model PROVIDER/MODEL`. Either flag given with `--tier2` replaces that one default. The prompts are `bench/prompts/answer.txt` and `bench/prompts/judge.txt`. The judge prompt's SHA-256 is pinned in `bench/prompts/judge.sha256`, and a tier-2 run refuses to start when the prompt no longer matches it, so a changed judge cannot pass for an unchanged one. Tier 2 has not been run yet: the choice of models and the budget are still open.
 
 ## Running it
 
@@ -46,10 +46,12 @@ The tasks always use the `bench` environment and the `<service>_bench` database 
 | `--entities on\|off` | `on` | Entity extraction |
 | `--embedding KIND` | `lexical` | `lexical` (no model) or `configured` |
 | `--enrichment KIND` | `deterministic` | `deterministic` (no model) or `configured` |
+| `--enrichment-model PROVIDER/MODEL` | `claude_code/claude-haiku-5-5` | Tags, propositions and entities with `--enrichment configured` |
 | `--timeframe MODE` | `window` | `window`: a question that names a time ("last week") is limited to it; `bound`: the phrase is ignored |
 | `--limit N` | `10` | Results asked of `recall` |
 | `--cutoffs LIST` | `1,3,5,10` | The k values of recall@k |
-| `--answer-model`, `--judge-model` | none | Tier 2 (give both or neither) |
+| `--tier2` | off | Tier 2 with `claude_code/claude-sonnet-5-5` answering and `claude_code/claude-opus-5-5` judging |
+| `--answer-model`, `--judge-model` | none | Tier 2 with these models (give both, or either one with `--tier2`) |
 | `--label TEXT` | none | Added to the run id |
 | `--results-dir PATH` | `bench/results` | Where results go |
 | `--check` | off | Fail when the tier-1 numbers fall below `bench/thresholds.json` |

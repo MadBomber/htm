@@ -20,10 +20,12 @@ class HTM
     #   recall's timeframe) or "bound" (only "up to the reference date")
     # @!attribute limit [Integer] How many results recall is asked for
     # @!attribute cutoffs [Array<Integer>] The k values of recall@k
+    # @!attribute enrichment_model [String] "provider/model" that extracts tags,
+    #   propositions and entities when enrichment is "configured"
     # @!attribute answer_model [String, nil] "provider/model" that answers (tier 2)
     # @!attribute judge_model [String, nil] "provider/model" that judges (tier 2)
     Settings = Data.define(:disabled_sources, :propositions, :entities, :embedding, :enrichment, :timeframe,
-                           :limit, :cutoffs, :answer_model, :judge_model) do
+                           :limit, :cutoffs, :enrichment_model, :answer_model, :judge_model) do
       # @param overrides [Hash] members that differ from DEFAULTS
       # @return [Settings] validated
       # @raise [ArgumentError] for a value that is not allowed
@@ -64,11 +66,20 @@ class HTM
     ENRICHMENTS = %w[deterministic configured].freeze
     TIMEFRAMES = %w[window bound].freeze
 
+    # The model of --enrichment configured; --enrichment-model overrides it.
+    # Set here, not in HTM's config, so a user config file cannot change it.
+    DEFAULT_ENRICHMENT_MODEL = "claude_code/claude-haiku-5-5"
+
+    # Tier-2 models used by --tier2; --answer-model and --judge-model override them
+    DEFAULT_ANSWER_MODEL = "claude_code/claude-sonnet-5-5"
+    DEFAULT_JUDGE_MODEL = "claude_code/claude-opus-5-5"
+
     # The baseline: every source on, entities on, propositions off, nothing
     # that needs a model
     SETTING_DEFAULTS = {
       disabled_sources: [].freeze, propositions: false, entities: true, embedding: "lexical", enrichment: "deterministic",
-      timeframe: "window", limit: 10, cutoffs: Metrics::DEFAULT_KS, answer_model: nil, judge_model: nil
+      timeframe: "window", limit: 10, cutoffs: Metrics::DEFAULT_KS, enrichment_model: DEFAULT_ENRICHMENT_MODEL,
+      answer_model: nil, judge_model: nil
     }.freeze
   end
 end

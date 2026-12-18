@@ -198,13 +198,19 @@ class HTM
           opts.on("--entities on|off", SWITCH_VALUES, "Entity extraction (default on)") { overrides[:entities] = it }
           opts.on("--embedding KIND", EMBEDDINGS, "lexical (default, no model) or configured") { overrides[:embedding] = it }
           opts.on("--enrichment KIND", ENRICHMENTS, "deterministic (default, no model) or configured") { overrides[:enrichment] = it }
+          opts.on("--enrichment-model PROVIDER/MODEL", "Tags, propositions and entities with --enrichment configured " \
+                                                       "(default #{DEFAULT_ENRICHMENT_MODEL})") { overrides[:enrichment_model] = it }
           opts.on("--timeframe MODE", TIMEFRAMES, "window (default: a question's time phrase) or bound") { overrides[:timeframe] = it }
           opts.on("--limit N", Integer, "Results asked of recall (default 10)") { overrides[:limit] = it }
           opts.on("--cutoffs LIST", Array, "k values of recall@k (default 1,3,5,10)") { overrides[:cutoffs] = it.map { Integer(it) } }
         end
 
         def model_options(opts, overrides)
-          opts.separator "\nTier 2 (answers judged by a model; give both or neither):"
+          opts.separator "\nTier 2 (answers judged by a model; --tier2, or give both models):"
+          opts.on("--tier2", "Answer with #{DEFAULT_ANSWER_MODEL} and judge with #{DEFAULT_JUDGE_MODEL}") do
+            overrides[:answer_model] ||= DEFAULT_ANSWER_MODEL
+            overrides[:judge_model] ||= DEFAULT_JUDGE_MODEL
+          end
           opts.on("--answer-model PROVIDER/MODEL", "The model that answers from what recall returned") { overrides[:answer_model] = it }
           opts.on("--judge-model PROVIDER/MODEL", "The model that grades the answer") { overrides[:judge_model] = it }
         end

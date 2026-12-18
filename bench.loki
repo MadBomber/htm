@@ -10,6 +10,7 @@
 #   asgard bench fetch                    # download and verify LoCoMo (run does it when missing)
 #   asgard bench run                      # tier 1: the baseline over the 10 conversations, no model
 #   asgard bench run --conversations conv-26 --without-source vector --label no-vector
+#   asgard bench run --embedding configured --enrichment configured --tier2   # Claude models via claude_code; nomic embedding
 #   asgard bench report                   # the latest run again
 #   asgard bench report previous latest   # two runs side by side
 #   asgard bench pool --label all RUN RUN # runs of different conversations as one

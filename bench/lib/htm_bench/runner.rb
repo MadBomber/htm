@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require "htm"
+require_relative "answering"
 require_relative "corpus"
 require_relative "deterministic"
 require_relative "lexical_embedding"
@@ -108,6 +109,7 @@ class HTM
             config.entity.enabled = settings.entities
             lexical_embedding(config) if settings.embedding == "lexical"
             deterministic_enrichment(config, corpus) if settings.enrichment == "deterministic"
+            enrichment_model(config, settings.enrichment_model) if settings.enrichment == "configured"
             if preceding && settings.enrichment == "configured"
               config.proposition_extractor = preceding.wrap(PrecedingTurns.unwrap(config.proposition_extractor))
             end
@@ -128,6 +130,18 @@ class HTM
         def lexical_embedding(config)
           config.embedding_generator = LexicalEmbedding.generator
           config.embedding.dimensions = LexicalEmbedding::DIMENSIONS
+        end
+
+        # @param config [HTM::Config]
+        # @param spec [String] "provider/model" for tags, propositions and entities
+        # @return [void]
+        # @raise [ArgumentError] unless spec names both
+        def enrichment_model(config, spec)
+          provider, model = Chat.parse(spec)
+          [config.tag, config.proposition, config.entity].each do |section|
+            section.provider = provider
+            section.model = model
+          end
         end
 
         # @param config [HTM::Config]
