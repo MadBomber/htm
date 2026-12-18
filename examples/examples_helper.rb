@@ -64,10 +64,20 @@ ENV['HTM_DATABASE__URL'] = examples_db_url
 # Load HTM first
 require "uri"
 require "htm"
+require_relative "00_common" # ExampleModels: the model setup, chosen with --models or EXAMPLES_MODELS
+
+begin
+  EXAMPLE_MODELS = ExampleModels.selected
+  ExampleModels.roles(EXAMPLE_MODELS)
+rescue ArgumentError => e
+  abort "ERROR: #{e.message}"
+end
 
 # Configure HTM for the examples environment, so the examples behave the
 # same whatever a user or project config file says
 HTM.configure do |config|
+  ExampleModels.apply(config, EXAMPLE_MODELS)
+
   # Use inline job backend for CLI examples (clearer console output)
   # Rails/Sinatra apps should override this in their initializers to use :fiber or :active_job
   config.job.backend = :inline unless defined?(Rails)
@@ -121,35 +131,52 @@ module ExamplesHelper
     args
   end
 
+  # Why the database cannot be used
+  #
+  # Sequel connects in threads, and Ruby prints the backtrace of a thread
+  # that fails; that is off during the check, as the error is returned.
+  #
+  # @return [String, nil] the error's class and message; nil when the database is ready
+  def self.database_error
+    return 'No database is configured' unless HTM.config.database_configured?
+
+    report = Thread.report_on_exception
+    Thread.report_on_exception = false
+    HTM::SequelConfig.establish_connection!
+    'The connection test failed' unless HTM::SequelConfig.connected?
+  rescue StandardError => e
+    "#{e.class}: #{e.message.strip}"
+  ensure
+    Thread.report_on_exception = report unless report.nil?
+  end
+
   # Check if database is available and configured
   #
   # @return [Boolean] true if database is ready
-  def self.database_ready?
-    return false unless HTM.config.database_configured?
+  def self.database_ready? = database_error.nil?
 
-    begin
-      HTM::SequelConfig.establish_connection!
-      HTM::SequelConfig.connected?
-    rescue => e
-      false
-    end
-  end
-
-  # Verify database is ready or print helpful error message
+  # Verify database is ready or print the error and how to fix it
   #
   # @return [void] exits with error if database not ready
   def self.require_database!
-    unless database_ready?
-      abort <<~ERROR
-        ERROR: Examples database not available.
+    error = database_error
+    abort database_help(error) if error
+  end
 
-        Please set up the examples database:
-          1. createdb htm_examples
-          2. HTM_ENV=examples htm db setup
+  # @param error [String] what database_error returned
+  # @return [String] the error, then the steps that usually fix it
+  def self.database_help(error)
+    <<~HELP
+      ERROR: Examples database not ready.
 
-        Then run the example again.
-      ERROR
-    end
+      #{error}
+
+      If the database, a table or a column is missing, create the database
+      and apply any new migrations (existing data is kept):
+        asgard examples setup
+
+      Then run the example again.
+    HELP
   end
 
   # Print a section header
@@ -183,5 +210,6 @@ module ExamplesHelper
     puts "Environment: #{HTM.config.environment}"
     puts "Database: #{HTM.config.actual_database_name}"
     puts "Job Backend: #{HTM.config.job.backend}"
+    puts "Models: #{ExampleModels.describe(EXAMPLE_MODELS)}"
   end
 end

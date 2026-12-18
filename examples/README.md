@@ -50,7 +50,26 @@ asgard examples status
    `lms load` are never evicted. If you rely on on-demand loading instead,
    turn that setting off.
 
-3. **Ruby Dependencies**:
+3. **Model setup** (optional): `00_common.rb` decides which models the
+   examples use. Choose one with `--models NAME` on any example, with
+   `EXAMPLES_MODELS=NAME`, or by editing `ExampleModels::DEFAULT`:
+
+   | Setup | Embeddings | Tags, propositions, entities | Robot teams |
+   |---|---|---|---|
+   | `config` (default) | HTM's configuration | HTM's configuration | HTM's configuration |
+   | `lms` | LM Studio, nomic | LM Studio, `google/gemma-3-4b` | LM Studio, `openai/gpt-oss-20b` |
+   | `claude_code` | LM Studio, nomic | Claude Code CLI, `claude-haiku-5-5` | LM Studio, `openai/gpt-oss-20b` |
+
+   The Claude Code provider cannot make embeddings or take RubyLLM tools,
+   so those roles stay in LM Studio. For the `claude_code` setup run both
+   setup scripts:
+   ```bash
+   ruby examples/00_cc_setup.rb  --models claude_code   # CLI installed and logged in; each model answers
+   ruby examples/00_lms_setup.rb --models claude_code   # the embedding and robot models
+   ruby examples/01_basic_usage.rb --models claude_code
+   ```
+
+4. **Ruby Dependencies**:
    ```bash
    bundle install
    ```
@@ -94,6 +113,23 @@ Starts the LM Studio server, downloads the models HTM is configured to use and l
 ruby examples/00_lms_setup.rb          # asks before downloading
 ruby examples/00_lms_setup.rb --yes    # downloads without asking
 ```
+
+---
+
+### 00_cc_setup.rb
+
+**Claude Code setup for examples.**
+
+Checks that the `claude` CLI is installed and logged in, lists the HTM roles that use the `claude_code` provider in the chosen model setup, and asks each of their models for a one-word reply (it asks first; `--yes` skips the question). Embeddings still come from LM Studio, so run `00_lms_setup.rb` with the same `--models` as well.
+
+```bash
+ruby examples/00_cc_setup.rb --models claude_code          # asks before the test replies
+ruby examples/00_cc_setup.rb --models claude_code --yes    # tests without asking
+```
+
+### 00_common.rb
+
+**Model setups shared by every example.** `examples_helper.rb` loads it and applies the setup chosen with `--models NAME`, `EXAMPLES_MODELS=NAME` or `ExampleModels::DEFAULT` (`config`, `lms` or `claude_code`; see Prerequisites).
 
 ---
 
