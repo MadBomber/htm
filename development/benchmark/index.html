@@ -7494,8 +7494,13 @@
 <p>Each run writes <code>bench/results/&lt;run id&gt;/</code>:</p>
 <ul>
 <li><code>result.json</code>: the run id, HTM version and git commit (with whether the tree had uncommitted changes), the corpus stamp (name, SHA-256 of the dataset file, conversations, sizes), every setting, the models, the metrics.</li>
-<li><code>run.log</code>: one JSON line per event, one per question with its ranked turn ids (and, in tier 2, the answer and verdict).</li>
+<li><code>run.log</code>: one JSON line per event: one per stored turn with the seconds it took, and one per question with its ranked turn ids (and, in tier 2, the answer and verdict).</li>
 </ul>
+<p>While it goes, a run prints where it is: a line when each conversation's turns and questions start and end, and at most one every 30 seconds between.</p>
+<div class="language-text highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>locomo-conv-30 (1 of 1): storing 369 turns, then asking 105 questions
+</span><span id="__span-1-2"><a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a>  turns 13/369 (3%), 5m 25s so far, about 2h 28m left for turns
+</span></code></pre></div>
+<p>The time left is for the current stage only, at its average pace so far.</p>
 <p>The report says what ingest stored (nodes, propositions, nodes without an embedding, tags, entities and their links) and how long ingest and the questions took. The job backend is inline, so every enrichment job has finished before the first question is asked.</p>
 <p>A run is identified by its id, the start of it, or its label. With real models a conversation takes hours, so run them one at a time (<code>--conversations conv-26</code>) and pool the results afterwards: <code>asgard bench pool --label all RUN RUN ...</code> pools the questions of runs with the same settings, data and models over different conversations, from their logs, into a result of its own. A failure then costs one conversation, not the whole run.</p>
 <p><code>bench/results/</code> is ignored by git. A run is identified by its id: <code>YYYYMMDD-HHMMSS-label</code>.</p>
@@ -7503,7 +7508,7 @@
 <p><code>bench/thresholds.json</code> holds the floor for recall@k and MRR, over all questions, for each kind and for each conversation, recorded from a baseline run at the measured value minus a margin (0.02). <code>asgard bench check</code>, or <code>asgard bench run --check</code>, fails when a number falls below its floor. A check also fails, rather than comparing, when the corpus's SHA-256 or any recorded setting differs from the run's: numbers from a different corpus or different settings say nothing about a regression. Latency is reported but not checked, because it depends on the machine. A run of some conversations (<code>--conversations</code>) is checked against those conversations' floors only; the floors for all questions and each kind apply to a run of all ten.</p>
 <p>The Minitest regression test (<code>test/bench/regression_test.rb</code>) runs <code>conv-30</code> against the test database, inside a transaction it rolls back, and checks it against its floor. It is skipped, never downloads anything, when LoCoMo has not been fetched.</p>
 <p>When a change improves recall on purpose, or the pinned dataset changes, record the thresholds again from the new baseline and commit <code>bench/thresholds.json</code> with the change:</p>
-<div class="language-bash highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>asgard<span class="w"> </span>bench<span class="w"> </span>run<span class="w"> </span>--record-thresholds<span class="w"> </span>--label<span class="w"> </span>baseline
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>asgard<span class="w"> </span>bench<span class="w"> </span>run<span class="w"> </span>--record-thresholds<span class="w"> </span>--label<span class="w"> </span>baseline
 </span></code></pre></div>
 <h2 id="data">Data<a class="headerlink" href="#data" title="Permanent link">&para;</a></h2>
 <p>The owner's decision for <a class="magiclink magiclink-github magiclink-issue" href="https://github.com/madbomber/htm/issues/139" title="GitHub Issue: madbomber/htm #139">#139</a>: the benchmark uses only datasets that are free to use under non-commercial terms, each one's licence checked at its source, and no benchmark data is ever committed to this repository. It is downloaded when needed.</p>
