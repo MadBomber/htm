@@ -25,7 +25,7 @@
       
       
       <link rel="icon" href="../../assets/images/favicon.png">
-      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.3">
     
     
       
@@ -57,7 +57,7 @@
     
       <link rel="stylesheet" href="../../assets/css/custom.css">
     
-    <script>__md_scope=new URL("../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    <script>__md_scope=new URL("../..",location),__md_hash=e=>[...e].reduce((e,_)=>(e<<5)-e+_.charCodeAt(0),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
     
       
   
@@ -7347,8 +7347,8 @@
 <li><strong>Tags and entities:</strong> found by the corpus's own lists, not by a model. For LoCoMo the entities are the two speakers and there is no taxonomy, so the tag source finds nothing.</li>
 <li><strong>Propositions</strong> (off by default): one per sentence.</li>
 </ul>
-<p><code>--embedding configured</code> and <code>--enrichment configured</code> use the models HTM is configured with instead (set them with HTM's environment variables, e.g. <code>HTM_TAG__MODEL</code>, <code>HTM_PROPOSITION__MODEL</code>, <code>HTM_ENTITY__MODEL</code>). The numbers then depend on those models, and the run is no longer deterministic. With configured enrichment the proposition extractor is given the turns said before the one being stored, in its session, as its preceding context (up to <code>proposition.context_limit</code> characters), as a caller that has the conversation would give them; HTM itself finds a preceding context only for a file chunk.</p>
-<p>Tier 2 is turned on by giving both <code>--answer-model PROVIDER/MODEL</code> and <code>--judge-model PROVIDER/MODEL</code>. The prompts are <code>bench/prompts/answer.txt</code> and <code>bench/prompts/judge.txt</code>. The judge prompt's SHA-256 is pinned in <code>bench/prompts/judge.sha256</code>, and a tier-2 run refuses to start when the prompt no longer matches it, so a changed judge cannot pass for an unchanged one. Tier 2 has not been run yet: the choice of models and the budget are still open.</p>
+<p><code>--embedding configured</code> and <code>--enrichment configured</code> use the models HTM is configured with instead. The embedding is HTM's default (<code>text-embedding-nomic-embed-text-v1.5</code> in LM Studio). Tags, propositions and entities use <code>claude_code/claude-haiku-5-5</code> (the <code>claude_code</code> provider runs the <code>claude</code> CLI), or the model given with <code>--enrichment-model PROVIDER/MODEL</code>. The harness sets this model itself, so HTM's config files and <code>HTM_TAG__MODEL</code>-style variables do not change it. The numbers then depend on those models, and the run is no longer deterministic. With configured enrichment the proposition extractor is given the turns said before the one being stored, in its session, as its preceding context (up to <code>proposition.context_limit</code> characters), as a caller that has the conversation would give them; HTM itself finds a preceding context only for a file chunk.</p>
+<p>Tier 2 is turned on by <code>--tier2</code>, which answers with <code>claude_code/claude-sonnet-5-5</code> and judges with <code>claude_code/claude-opus-5-5</code>, or by giving both <code>--answer-model PROVIDER/MODEL</code> and <code>--judge-model PROVIDER/MODEL</code>. Either flag given with <code>--tier2</code> replaces that one default. The prompts are <code>bench/prompts/answer.txt</code> and <code>bench/prompts/judge.txt</code>. The judge prompt's SHA-256 is pinned in <code>bench/prompts/judge.sha256</code>, and a tier-2 run refuses to start when the prompt no longer matches it, so a changed judge cannot pass for an unchanged one. Tier 2 has not been run yet: the choice of models and the budget are still open.</p>
 <h2 id="running-it">Running it<a class="headerlink" href="#running-it" title="Permanent link">&para;</a></h2>
 <div class="language-bash highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>asgard<span class="w"> </span>bench<span class="w"> </span>setup<span class="w">                    </span><span class="c1"># once: create htm_bench and its schema</span>
 </span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>asgard<span class="w"> </span>bench<span class="w"> </span>fetch<span class="w">                    </span><span class="c1"># once: download LoCoMo to bench/data/</span>
@@ -7411,6 +7411,11 @@
 <td><code>deterministic</code> (no model) or <code>configured</code></td>
 </tr>
 <tr>
+<td><code>--enrichment-model PROVIDER/MODEL</code></td>
+<td><code>claude_code/claude-haiku-5-5</code></td>
+<td>Tags, propositions and entities with <code>--enrichment configured</code></td>
+</tr>
+<tr>
 <td><code>--timeframe MODE</code></td>
 <td><code>window</code></td>
 <td><code>window</code>: a question that names a time ("last week") is limited to it; <code>bound</code>: the phrase is ignored</td>
@@ -7426,9 +7431,14 @@
 <td>The k values of recall@k</td>
 </tr>
 <tr>
+<td><code>--tier2</code></td>
+<td>off</td>
+<td>Tier 2 with <code>claude_code/claude-sonnet-5-5</code> answering and <code>claude_code/claude-opus-5-5</code> judging</td>
+</tr>
+<tr>
 <td><code>--answer-model</code>, <code>--judge-model</code></td>
 <td>none</td>
-<td>Tier 2 (give both or neither)</td>
+<td>Tier 2 with these models (give both, or either one with <code>--tier2</code>)</td>
 </tr>
 <tr>
 <td><code>--label TEXT</code></td>
