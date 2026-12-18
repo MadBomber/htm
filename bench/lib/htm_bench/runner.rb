@@ -307,7 +307,8 @@ class HTM
         Database.clear!
         @preceding = PrecedingTurns.new
         models = Configurator.apply(@settings, @corpus, preceding: @preceding)
-        @log.call(event: "start", database: Database.name, corpus: @corpus.name, settings: @settings.to_h, models:)
+        @log.call(event: "start", database: Database.name, corpus: @corpus.name, turns: @corpus.turns.size,
+                  questions: @corpus.questions.size, settings: @settings.to_h, models:)
         htm = HTM.new(robot_name: "htm-bench")
         ingest = ingest(htm)
         index = TurnIndex.build(ingest[:node_turns], TurnIndex.derived_links)
@@ -341,12 +342,24 @@ class HTM
         started = @clock.call
         node_turns = @corpus.turns.to_h do |turn|
           @preceding&.at(turn)
-          [remember(htm, turn), turn.id]
+          [stored(htm, turn), turn.id]
         end
         seconds = (@clock.call - started).round(3)
         Database.analyze!
         @log.call(event: "ingested", turns: node_turns.size, seconds:)
         { node_turns:, seconds: }
+      end
+
+      # Remembers one turn and logs that it, and its jobs, are done
+      #
+      # @param htm [HTM]
+      # @param turn [Turn]
+      # @return [Integer] the node's id
+      def stored(htm, turn)
+        started = @clock.call
+        id = remember(htm, turn)
+        @log.call(event: "turn", id: turn.id, seconds: (@clock.call - started).round(3))
+        id
       end
 
       # @param htm [HTM]

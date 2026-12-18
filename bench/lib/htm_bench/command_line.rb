@@ -6,6 +6,7 @@ require_relative "answering"
 require_relative "dataset"
 require_relative "locomo"
 require_relative "pool"
+require_relative "progress"
 require_relative "report"
 require_relative "result"
 require_relative "runner"
@@ -58,7 +59,7 @@ class HTM
         def help = parser({}, {}).help
 
         # One run: ingest, ask, write result.json and run.log, print the
-        # report; then, when asked, check or record the thresholds
+        # progress (see Progress) and the report; then, when asked, check or record the thresholds
         #
         # @param argv [Array<String>] see .help
         # @param out [IO] where the report goes
@@ -66,7 +67,7 @@ class HTM
         def run(argv, out: $stdout)
           options = parse(argv)
           Dataset.fetch(out:) if options.corpus.nil? && !Dataset.present?
-          result = execute(options, Adapters.load(options.adapter, options.source))
+          result = execute(options, Adapters.load(options.adapter, options.source), out:)
           out.write(Report.run(result), "\nResult: #{Store.new(results_dir(options)).write(result)}\n")
           finish(options, result, out)
         end
@@ -126,15 +127,17 @@ class HTM
         # @param options [Options]
         # @param corpora [Array<Corpus>]
         # @param now [Time]
+        # @param out [IO] where the progress goes
         # @return [Hash] the result (see Result.build)
-        def execute(options, corpora, now: Time.now)
+        def execute(options, corpora, now: Time.now, out: $stdout)
           run_id = Result.run_id(now, options.label)
           store = Store.new(results_dir(options))
           store.start(run_id)
           started = Time.now.utc
           answering = answering(options.settings)
           runs = File.open(store.log_path(run_id), "w") do |io|
-            log = RunLog.new(io)
+            listeners = [RunLog.new(io), Progress.new(out, corpora: corpora.size)]
+            log = ->(event) { listeners.each { it.call(event) } }
             corpora.map { Runner.new(corpus: it, settings: options.settings, log:, answering:).call }
           end
           Result.build(run_id:, corpora:, settings: options.settings, run: Runner.pool(runs), stamp: stamp(options, started))

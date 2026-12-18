@@ -57,6 +57,16 @@ class BenchRunnerTest < Minitest::Test
     assert_equal 7, row[:tokens]
   end
 
+  def test_each_stored_turn_is_logged_with_its_time
+    events = []
+    times = [10.0, 12.5]
+    htm = Object.new.tap { |fake| fake.define_singleton_method(:remember) { |*_args, **_options| 7 } }
+    runner = B::Runner.new(corpus: nil, settings: B::Settings.build, log: ->(event) { events << event }, clock: -> { times.shift })
+
+    assert_equal 7, runner.stored(htm, turn('D1:1', 's1', 'Gina: Hi Jon.'))
+    assert_equal [{ event: 'turn', id: 'D1:1', seconds: 2.5 }], events
+  end
+
   def test_answering_gives_the_answer_model_only_the_memories
     prompts = []
     answering = B::Answering.new(answer: ->(prompt) { prompts << prompt and 'Tallinn' }, judge: ->(_prompt) { "CORRECT\n" })

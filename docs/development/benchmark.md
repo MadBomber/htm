@@ -91,7 +91,16 @@ Each metric is reported for all questions, for each kind of question, and for ea
 Each run writes `bench/results/<run id>/`:
 
 - `result.json`: the run id, HTM version and git commit (with whether the tree had uncommitted changes), the corpus stamp (name, SHA-256 of the dataset file, conversations, sizes), every setting, the models, the metrics.
-- `run.log`: one JSON line per event, one per question with its ranked turn ids (and, in tier 2, the answer and verdict).
+- `run.log`: one JSON line per event: one per stored turn with the seconds it took, and one per question with its ranked turn ids (and, in tier 2, the answer and verdict).
+
+While it goes, a run prints where it is: a line when each conversation's turns and questions start and end, and at most one every 30 seconds between.
+
+```
+locomo-conv-30 (1 of 1): storing 369 turns, then asking 105 questions
+  turns 13/369 (3%), 5m 25s so far, about 2h 28m left for turns
+```
+
+The time left is for the current stage only, at its average pace so far.
 
 The report says what ingest stored (nodes, propositions, nodes without an embedding, tags, entities and their links) and how long ingest and the questions took. The job backend is inline, so every enrichment job has finished before the first question is asked.
 
