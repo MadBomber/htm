@@ -6,7 +6,7 @@ Robot Groups extend HTM's [Hive Mind architecture](hive-mind.md) by adding real-
 
 A Robot Group is a coordinated collection of robots that:
 
-- **Share Working Memory**: All members maintain identical active context
+- **Share Working Memory**: What one member remembers through the group joins every member's working memory
 - **Sync in Real-Time**: PostgreSQL LISTEN/NOTIFY enables instant synchronization
 - **Support Active/Passive Roles**: Active robots handle requests; passive robots stay warm for failover
 - **Enable Dynamic Scaling**: Add or remove robots at runtime
@@ -64,17 +64,19 @@ group = HTM::RobotGroup.new(
 | `member(robot_name)` | A member's `HTM` instance (`ArgumentError` if not a member) |
 | `promote(robot_name)` | Promote passive to active |
 | `demote(robot_name)` | Demote active to passive (not the last active one) |
-| `failover!` | Promote the first passive robot and return its name (`RuntimeError` when there is none) |
+| `failover!` | Promote the first passive robot and return its name (`RuntimeError` when there is none). The failed robot stays active, and first in line for `recall` and `remember`, until you `remove` or `demote` it |
 | `sync_robot(robot_name)` | Bring one member up to the group's working memory |
 | `sync_all` | Sync every member; returns `{ synced_nodes:, members_updated: }` |
 | `transfer_working_memory(from, to, clear_source: true)` | Copy one member's working memory to another |
 | `clear_working_memory` | Clear every member's working memory |
-| `in_sync?` / `sync_stats` | Whether all members hold the same nodes / `{ nodes_synced:, evictions_synced: }` |
+| `in_sync?` / `sync_stats` | Whether all members hold the same nodes / `{ nodes_synced:, evictions_synced: }` (counts of the `:added` and `:evicted` notifications handled) |
 | `active_robot_names` / `passive_robot_names` | Member names by role |
 | `status` | Get group status |
 | `shutdown` | Stop listening and clean up |
 
 A member joining the group (`add_active`, `add_passive`), `sync_robot` and `transfer_working_memory` update both the database flags and the member's in-memory working memory, within its token budget.
+
+The group publishes `:added` and `:cleared` notifications. It does not publish `:evicted`: a node evicted from one member's working memory stays in the others', so `in_sync?` can turn false until `sync_all`.
 
 ### HTM::WorkingMemoryChannel
 
@@ -243,6 +245,9 @@ puts "Primary failed! Initiating failover..."
 promoted = group.failover!
 puts "#{promoted} is now active"
 
+# failover! only promotes; take the failed robot out of the group
+group.remove('primary')
+
 # Service continues with zero context loss
 results = group.recall('session', strategy: :fulltext)
 puts "Context preserved: #{results.length} memories available"
@@ -317,7 +322,9 @@ class MultiProviderRobotGroup
   end
 
   def failover!
+    failed = @group.active_robot_names.first
     promoted = @group.failover!
+    @group.remove(failed)  # failover! only promotes
     provider = detect_provider(promoted)
     puts "Failover complete: now using #{provider} (#{promoted})"
 

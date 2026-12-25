@@ -48,7 +48,7 @@ htm.remember("Q1 planning offsite", occurred_at: "2026-01-12", occurred_until: "
 htm.remember("Alice lives in Berlin", valid_from: "2025-06-01")
 ```
 
-Times are a `Time`, a `Date`, an ISO8601 string, or natural language ("last Tuesday", "3 days ago"). Natural language is read as the past. Only past times are inferred from content: "we ship next week" stays `recorded`.
+Times are a `Time`, a `Date`, an ISO8601 string, or natural language ("last Tuesday", "3 days ago"). Natural language is read as the past. Only past times are inferred from content: "we ship next week" stays `recorded`. "The last week of August 2023" is read as [recall reads it](recalling-memories.md#parts-of-a-named-period); when such a phrase has no clear dates ("the second week of March 2025"), content gets the start of the period it names (March 1), and an `occurred_at:` argument raises `ArgumentError`.
 
 Remembering content that is already stored reuses the existing node and keeps its event time.
 
@@ -67,7 +67,15 @@ htm.recall("deploys", timeframe: "last month", time_axis: :recorded) # when it w
 htm.recall("where does Alice live", as_of: "2024-12-31")
 ```
 
-Relevance ranking ages a memory by its event time, and timeframe-only searches order by it.
+`now` says at which moment the question is asked. It moves the clock that relative phrases ("last week") are measured from, which `as_of` does not:
+
+```ruby
+htm.recall("what changed last week", timeframe: :auto, now: Time.utc(2026, 2, 18))
+```
+
+See [Asking as of Another Moment](recalling-memories.md#asking-as-of-another-moment).
+
+Relevance ranking ages a memory by its event time, counted back from `now`, and timeframe-only searches order by it.
 
 ## Derived memories
 

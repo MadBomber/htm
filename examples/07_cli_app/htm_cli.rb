@@ -66,24 +66,26 @@ class HTMCli
   end
 
   def run
-    puts
-    puts "=" * 60
-    puts "HTM CLI - Hierarchical Temporal Memory Assistant"
-    puts "=" * 60
-    puts
-    puts "Job Backend: #{HTM.configuration.job_backend} (synchronous execution)"
-    puts "Robot: #{@htm.robot_name}"
-    puts
-    puts "Commands:"
-    puts "  remember <text>  - Store information"
-    puts "  recall <topic>   - Search memories"
-    puts "  tags             - List all tags with linked nodes"
-    puts "  stats            - Show memory statistics"
-    puts "  help             - Show this help"
-    puts "  exit             - Quit"
-    puts
-    puts "=" * 60
-    puts
+    puts <<~BANNER
+
+      #{'=' * 60}
+      HTM CLI - Hierarchical Temporal Memory Assistant
+      #{'=' * 60}
+
+      Job Backend: #{HTM.configuration.job_backend} (synchronous execution)
+      Robot: #{@htm.robot_name}
+
+      Commands:
+        remember <text>  - Store information
+        recall <topic>   - Search memories
+        tags             - List all tags with linked nodes
+        stats            - Show memory statistics
+        help             - Show this help
+        exit             - Quit
+
+      #{'=' * 60}
+
+    BANNER
 
     loop do
       print "\nhtm> "
@@ -125,13 +127,9 @@ class HTMCli
   end
 
   def handle_remember(text)
-    unless text && !text.empty?
-      puts "Usage: remember <text>"
-      return
-    end
+    return puts("Usage: remember <text>") if text.to_s.empty?
 
-    puts "\nRemembering: \"#{text}\""
-    puts "Processing..."
+    puts "\nRemembering: \"#{text}\"", "Processing..."
 
     start_time = Time.now
     node_id = @htm.remember(text)
@@ -148,21 +146,14 @@ class HTMCli
       puts "    Embedding: Not generated"
     end
 
-    if node.tags.any?
-      puts "    Tags: #{node.tags.map(&:name).join(', ')}"
-    else
-      puts "    Tags: None"
-    end
+    puts "    Tags: #{tag_names(node) || 'None'}"
 
     # Event time: stated, inferred from the text ("yesterday"), or when stored
     puts "    Occurred: #{node.occurred_at} (#{node.time_source})"
   end
 
   def handle_recall(topic)
-    unless topic && !topic.empty?
-      puts "Usage: recall <topic>"
-      return
-    end
+    return puts("Usage: recall <topic>") if topic.to_s.empty?
 
     puts "\nSearching for: \"#{topic}\""
     puts "Strategy: hybrid (vector + fulltext + tags)"
@@ -210,11 +201,13 @@ class HTMCli
     puts "[✓] Found #{memories.length} memories (#{duration}ms)\n"
 
     memories.each_with_index do |memory, index|
-      puts
-      puts "#{index + 1}. Node #{memory['id']}"
-      puts "   Occurred: #{memory['occurred_at']}"
-      puts "   Created:  #{memory['created_at']}"
-      puts "   Content: #{memory['content']}"
+      puts <<~MEMORY
+
+        #{index + 1}. Node #{memory['id']}
+           Occurred: #{memory['occurred_at']}
+           Created:  #{memory['created_at']}
+           Content: #{memory['content']}
+      MEMORY
 
       # Show scores from hybrid search
       if memory['combined_score']
@@ -226,11 +219,7 @@ class HTMCli
 
       # Show tags if any
       node = HTM::Models::Node[memory['id']]
-      if node.tags.any?
-        puts "   Tags: #{node.tags.map(&:name).join(', ')}"
-      else
-        puts "   Tags: (none)"
-      end
+      puts "   Tags: #{tag_names(node) || '(none)'}"
     end
 
     # Build LLM prompt with context from retrieved memories
@@ -245,10 +234,13 @@ class HTMCli
       </CONTEXT>
     PROMPT
 
-    puts "\n" + "=" * 60
-    puts "Generating response for this prompt..."
-    puts llm_prompt
-    puts "=" * 60
+    puts <<~GENERATING
+
+      #{'=' * 60}
+      Generating response for this prompt...
+      #{llm_prompt.chomp}
+      #{'=' * 60}
+    GENERATING
 
     begin
       response = @chat.ask(llm_prompt)
@@ -286,10 +278,12 @@ class HTMCli
 
     tags.each do |tag|
       nodes = tag.nodes.to_a
-      puts "━" * 60
-      puts "Tag: #{tag.name}"
-      puts "     Nodes: #{nodes.length}"
-      puts
+      puts <<~TAG
+        #{'━' * 60}
+        Tag: #{tag.name}
+             Nodes: #{nodes.length}
+
+      TAG
 
       if nodes.any?
         nodes.each do |node|
@@ -321,61 +315,71 @@ class HTMCli
     total_tags = HTM::Models::Tag.count
     total_robots = HTM::Models::Robot.count
 
-    puts "Nodes:"
-    puts "  Total: #{total_nodes}"
-    puts "  With embeddings: #{nodes_with_embeddings} (#{percentage(nodes_with_embeddings, total_nodes)})"
-    puts "  With tags: #{nodes_with_tags} (#{percentage(nodes_with_tags, total_nodes)})"
-    puts
+    puts <<~STATS
+      Nodes:
+        Total: #{total_nodes}
+        With embeddings: #{nodes_with_embeddings} (#{percentage(nodes_with_embeddings, total_nodes)})
+        With tags: #{nodes_with_tags} (#{percentage(nodes_with_tags, total_nodes)})
 
-    puts "Tags:"
-    puts "  Total: #{total_tags}"
+      Tags:
+        Total: #{total_tags}
+    STATS
     if total_tags > 0
       puts "  Average per node: #{(total_tags.to_f / total_nodes).round(2)}"
     end
-    puts
 
-    puts "Robots:"
-    puts "  Total: #{total_robots}"
-    puts
-
-    puts "Current Robot (#{@htm.robot_name}):"
     robot_nodes = HTM::Models::RobotNode.where(robot_id: @htm.robot_id).count
-    puts "  Nodes: #{robot_nodes}"
+    puts <<~ROBOTS
+
+      Robots:
+        Total: #{total_robots}
+
+      Current Robot (#{@htm.robot_name}):
+        Nodes: #{robot_nodes}
+    ROBOTS
   end
 
   def handle_help
-    puts
-    puts "HTM CLI Commands:"
-    puts
-    puts "  remember <text>"
-    puts "    Store information in long-term memory"
-    puts "    Embeddings and tags are generated synchronously"
-    puts "    Example: remember PostgreSQL is great for time-series data"
-    puts
-    puts "  recall <topic>"
-    puts "    Search for relevant memories using hybrid search"
-    puts "    Combines vector similarity, full-text search, and tag matching"
-    puts "    Shows matching tags, scores (similarity, tag_boost, combined)"
-    puts "    Example: recall PostgreSQL"
-    puts "    Example: recall database optimization"
-    puts "    Example: recall billing last week   (filters on when it happened)"
-    puts
-    puts "  tags [prefix]"
-    puts "    List all tags with their linked node content"
-    puts "    Optionally filter by tag prefix"
-    puts "    Example: tags"
-    puts "    Example: tags database"
-    puts "    Example: tags ai:machine"
-    puts
-    puts "  stats"
-    puts "    Show memory statistics and current state"
-    puts
-    puts "  help"
-    puts "    Show this help message"
-    puts
-    puts "  exit"
-    puts "    Quit the CLI"
-    puts
+    puts <<~HELP
+
+      HTM CLI Commands:
+
+        remember <text>
+          Store information in long-term memory
+          Embeddings and tags are generated synchronously
+          Example: remember PostgreSQL is great for time-series data
+
+        recall <topic>
+          Search for relevant memories using hybrid search
+          Combines vector similarity, full-text search, and tag matching
+          Shows matching tags, scores (similarity, tag_boost, combined)
+          Example: recall PostgreSQL
+          Example: recall database optimization
+          Example: recall billing last week   (filters on when it happened)
+
+        tags [prefix]
+          List all tags with their linked node content
+          Optionally filter by tag prefix
+          Example: tags
+          Example: tags database
+          Example: tags ai:machine
+
+        stats
+          Show memory statistics and current state
+
+        help
+          Show this help message
+
+        exit
+          Quit the CLI
+
+    HELP
+  end
+
+  # @return [String, nil] the node's tag names, nil when it has none
+  def tag_names(node)
+    names = node.tags.map(&:name)
+    names.join(', ') if names.any?
   end
 
   def percentage(part, total)
@@ -395,11 +399,13 @@ begin
   response = Net::HTTP.get_response(uri)
   raise "HTTP #{response.code}" unless response.is_a?(Net::HTTPSuccess)
 rescue StandardError => e
-  puts
-  puts "[⚠] Warning: Cannot connect to LM Studio (#{e.message})"
-  puts "    Embeddings and tags will not be generated"
-  puts "    Install LM Studio from https://lmstudio.ai, then run: lms server start"
-  puts
+  puts <<~WARNING
+
+    [⚠] Warning: Cannot connect to LM Studio (#{e.message})
+        Embeddings and tags will not be generated
+        Install LM Studio from https://lmstudio.ai, then run: lms server start
+
+  WARNING
   puts "Continue anyway? (y/n) "
   answer = gets.chomp.downcase
   exit unless answer == 'y' || answer == 'yes'

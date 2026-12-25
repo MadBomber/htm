@@ -24,8 +24,8 @@ class HTM
     # 1 / (RRF_K + rank); a search that ran alone has none.
     #
     # 'adjustments' holds one { 'stage' => name, 'score' => value } for each
-    # stage that scored the row again after the search. Relevance scoring
-    # (with_relevance) is the only such stage today.
+    # stage that scored the row again after the search: 'relevance'
+    # (with_relevance) and 'rerank' (hybrid search, see Reranker).
     #
     # The hybrid entries are built from HybridSearch::RrfSql::SOURCES, so a
     # search added there is explained without a change here.

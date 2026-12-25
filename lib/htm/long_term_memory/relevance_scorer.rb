@@ -59,16 +59,17 @@ class HTM
       # @param node [Hash] Node data with similarity, tags, occurred_at (else created_at), access_count, restated_count
       # @param query_tags [Array<String>] Tags associated with the query
       # @param node_tags [Array<String>, nil] Pre-loaded tags for this node (avoids N+1 query)
+      # @param now [Time, nil] the moment the node's age is measured from (nil: the current time)
       # @return [Float] Composite relevance score (RELEVANCE_MIN to RELEVANCE_MAX)
       #
-      def calculate_relevance(node:, query_tags: [], node_tags: nil)
+      def calculate_relevance(node:, query_tags: [], node_tags: nil, now: nil)
         node_tags ||= get_node_tags(node['id'])
 
         # Weighted composite with final scaling
         relevance = (
           (semantic_score(node) * weight_semantic) +
           (tag_score(query_tags, node_tags) * weight_tag) +
-          (recency_score(node['occurred_at'] || node['created_at']) * weight_recency) +
+          (recency_score(node['occurred_at'] || node['created_at'], now) * weight_recency) +
           (access_score(node['access_count']) * weight_access) +
           (restated_score(node['restated_count']) * weight_restated)
         ) * RELEVANCE_SCALE
@@ -78,7 +79,8 @@ class HTM
 
       # Search with dynamic relevance scoring
       #
-      # Returns nodes with calculated relevance scores based on query context
+      # Returns nodes with calculated relevance scores based on query context.
+      # With filters.now set, a node's age is measured from that moment.
       #
       # @param limit [Integer] Maximum results
       # @param query [String, nil] Search query
@@ -102,7 +104,8 @@ class HTM
         # similarity is already [0,1] but may be narrow)
         normalize_scores_batch(candidates)
 
-        accessed(explanation.adjusted(enrich_nodes_with_relevance(candidates, query_tags:).take(limit), 'relevance', 'relevance'))
+        scored = enrich_nodes_with_relevance(candidates, query_tags:, now: filters.now)
+        accessed(explanation.adjusted(scored.take(limit), 'relevance', 'relevance'))
       end
 
       # Fetch candidates by timeframe using raw SQL (avoids ORM overhead)
@@ -137,7 +140,7 @@ class HTM
         return [] if tags.empty?
 
         nodes = TagSearch.rows(TagSearch.query(tags, match, filters).limit(limit))
-        accessed(enrich_nodes_with_relevance(nodes, query_tags: tags))
+        accessed(enrich_nodes_with_relevance(nodes, query_tags: tags, now: filters.now))
       end
 
       private
@@ -166,13 +169,14 @@ class HTM
       #
       # @param nodes [Array<Hash>] Nodes with string keys
       # @param query_tags [Array<String>] Tags associated with the query
+      # @param now [Time, nil] the moment ages are measured from (nil: the current time)
       # @return [Array<Hash>] the nodes, most relevant first
       #
-      def enrich_nodes_with_relevance(nodes, query_tags:)
+      def enrich_nodes_with_relevance(nodes, query_tags:, now: nil)
         tags_by_node = batch_load_node_tags(nodes.map { it['id'] })
         scored = nodes.each do |node|
           node_tags = tags_by_node[node['id']] || []
-          node.merge!('relevance' => calculate_relevance(node:, query_tags:, node_tags:), 'tags' => node_tags)
+          node.merge!('relevance' => calculate_relevance(node:, query_tags:, node_tags:, now:), 'tags' => node_tags)
         end
         scored.sort_by { -it['relevance'] }
       end
@@ -193,14 +197,18 @@ class HTM
         HierarchicalJaccard.similarity(query_tags, node_tags)
       end
 
-      # Exponential decay with the configured half-life
+      # Exponential decay with the configured half-life. A memory from after
+      # +now+ (a planned event) counts as brand-new, so it scores no higher
+      # than one from this moment.
       #
-      # @param created_at [Time, String] When the node was created
+      # @param created_at [Time, String] When the memory happened, or was created
+      # @param now [Time, nil] the moment its age is measured from (nil: the
+      #   current time)
       # @return [Float] 1.0 for a brand-new node, falling toward 0.0 with age
       #
-      def recency_score(created_at)
-        age_hours = (Time.now - Time.parse(created_at.to_s)) / 3600.0
-        Math.exp(-age_hours / recency_half_life_hours)
+      def recency_score(created_at, now = nil)
+        age = [now, Time.now].compact.first - Time.parse(created_at.to_s)
+        Math.exp(-age.clamp(0..) / 3600.0 / recency_half_life_hours)
       end
 
       # Log-normalized access frequency

@@ -362,12 +362,15 @@ class HTM
       # Get cached popular tags for ontology context
       #
       # Uses TTL cache to avoid expensive repeated queries.
-      # Returns array of tag names for the TagService to use as ontology context.
+      # Returns array of tag names for the TagService to use as ontology context,
+      # without the over-used ones (see HTM::TagUsage).
       #
       # @return [Array<String>] Popular tag names
       #
       def cached_popular_tags
-        TagOperations.popular_tag_names.fetch { popular_tags(limit: MAX_TAG_SAMPLE_SIZE).map { it[:name] } }
+        TagOperations.popular_tag_names.fetch do
+          HTM::TagUsage.without_overused(popular_tags(limit: MAX_TAG_SAMPLE_SIZE).map { it[:name] })
+        end
       rescue StandardError => e
         HTM.logger.error("Failed to fetch cached popular tags: #{e.message}")
         []

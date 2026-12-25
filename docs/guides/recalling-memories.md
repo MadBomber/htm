@@ -196,6 +196,32 @@ htm.recall("...", timeframe: "recently")
 
 A string HTM does not recognize (for example `"all time"` or `"2026-02-30"`) raises `HTM::ValidationError`; to search all time, leave `timeframe` out. `HTM::Timeframe.normalize("...")` shows the range a phrasing produces.
 
+### Parts of a Named Period
+
+A part of a named month, quarter or year is read as that part:
+
+| Phrase | Timeframe |
+|---|---|
+| "the last week of August 2023" | August 25 to 31: a week is seven days from the start or end of the period |
+| "the last two weeks of August 2023", "the first 3 days of May" | that many days or weeks from the end or start |
+| "the first weekend of August 2023" | Saturday August 5 and Sunday August 6 |
+| "last Friday of March 2025", "the second Monday of May" | that day |
+| "the first half of September", "the second half of 2025" | September 1 to 15; July to December. The halves of a 31-day month share the 16th |
+| "the last quarter of 2025", "the first month of Q2 2025" | October to December; April |
+| "the last week of last month", "the first week of this year" | counted from the current month, quarter or year |
+| "since the last week of August 2023" | August 25, 2023 to now |
+
+Without a year, it is the latest one that has begun: "the last week of August" asked in February is last year's.
+
+Some phrases have no clear dates. HTM does not guess, because a wrong timeframe hides the memories you asked for. `:auto` leaves them in the query and sets no timeframe, and as a `timeframe:` string they raise `HTM::ValidationError`:
+
+- "the second week of November": days 8 to 14, or the second week on the calendar
+- a weekend that runs over the edge it is counted from: "the first weekend of October 2023", whose 1st is a Sunday
+- "last week in August": last week, which was in August, or the last week of August ("the last week in August" and "last week in August 2023" are clear)
+- "the last day of the month", "last week before January 23", "until the last week of May", or two such phrases in one query
+
+"Last week", "last week of work" and other phrases that name no month, quarter or year keep their usual meaning.
+
 ### Extracting the Timeframe from the Query
 
 With `timeframe: :auto`, HTM reads the time expression out of the topic and searches for the rest:
@@ -204,6 +230,33 @@ With `timeframe: :auto`, HTM reads the time expression out of the topic and sear
 htm.recall("what did we discuss last week about PostgreSQL", timeframe: :auto)
 # timeframe: last week, query: "what did we discuss about PostgreSQL"
 ```
+
+### Asking as of Another Moment
+
+Relative phrases are measured from the current time. Pass `now:` to ask a question as if it were another moment: to replay a conversation, to test, or to look back at an incident.
+
+```ruby
+# On 2026-03-10, reviewing an incident of Wednesday 2026-02-18
+htm.recall("what did we change in the deploy pipeline last week", timeframe: :auto, now: Time.utc(2026, 2, 18))
+# timeframe: 2026-02-08 to 2026-02-14 (UTC), whatever today is
+
+htm.recall("deploy pipeline", now: Time.utc(2026, 2, 18))
+# no timeframe: everything up to 2026-02-18 00:00 UTC, nothing later
+```
+
+- Relative phrases, in `timeframe:` or found in the topic by `:auto`, are measured from `now` and read in its zone: "yesterday" at a UTC moment is the UTC day before. ISO8601 dates and Ruby times and ranges say which time they mean and are not affected.
+- Without an explicit `timeframe:` (none, blank or `:auto`), memories from after `now` are left out: those whose `occurred_at` is later, or whose `created_at` is with `time_axis: :recorded`. An explicit timeframe decides alone.
+- With `with_relevance: true`, a memory's age is counted back from `now`. A memory from after it counts as brand-new, as one from after the current time does without `now`.
+- `now` takes a `Time`, `Date` (its first moment) or string, like `as_of`.
+
+`now:` and `as_of:` are independent, and neither sets the other:
+
+| Option | Question it answers | Effect |
+|--------|---------------------|--------|
+| `now:` | When is the question asked? | Moves the clock: phrases, ages, and the latest memory seen |
+| `as_of:` | Which states were true then? | Keeps memories whose `valid_from`/`valid_until` hold that moment; phrases still count from `now` |
+
+Give both to ask what was believed true at a past moment, in that moment's words. What memory has learned since still shows in other ways: a memory forgotten, superseded, merged or archived after `now` stays out of the results, and access counts, tags and entities are today's.
 
 ### Explicit Time Ranges
 
@@ -349,11 +402,11 @@ memories = htm.recall(
 
 **How it works**:
 
-1. Runs full-text, tag and vector searches, each over all memories (the query's tags are extracted by the tag LLM)
+1. Runs full-text, tag and vector searches, and an entity search when the query names a known entity, each over all memories (the query's tags are extracted by the tag LLM)
 2. Ranks each result list on its own score
 3. Merges the lists with Reciprocal Rank Fusion: a memory found by more than one search ranks above one found by a single search
 
-Raw rows carry `rrf_score`, `similarity` (0.0 when the vector search did not find the row), `text_rank`, `matched_tags`, `tag_depth_score`, the per-search ranks `vector_rank`, `fulltext_rank` and `tag_rank`, and `sources` (which searches found it).
+Raw rows carry `rrf_score`, `similarity` (0.0 when the vector search did not find the row), `text_rank`, `matched_tags`, `tag_depth_score`, `entity_matches`, the per-search ranks `vector_rank`, `fulltext_rank`, `tag_rank` and `entity_rank`, and `sources` (which searches found it).
 
 **Best for**:
 
@@ -372,7 +425,7 @@ memories = htm.recall(
   strategy: :hybrid
 )
 
-# Full-text: memories mentioning "PostgreSQL" or "database"
+# Full-text: memories containing every keyword ("scaling", "PostgreSQL", "database"), or similar text
 # Vector: memories semantically close to "scaling our database", keywords or not
 # Fusion: memories in both lists rank highest
 ```
@@ -507,7 +560,7 @@ uncontested = memories.select { |m| m['conflicts'].empty? }
 
 ## Relevance Scoring
 
-`with_relevance: true` adds a `relevance` score (0 to 10) and the node's `tags` to each row and orders by it. The score weighs semantic similarity, tag overlap with `query_tags:`, recency, access frequency and how often the memory was stated (weights under `relevance:` in the [configuration](configuration.md)). Candidates come from vector search for `strategy: :vector` or `:hybrid`, from full-text search otherwise.
+`with_relevance: true` adds a `relevance` score (0 to 10) and the node's `tags` to each row and orders by it. The score weighs semantic similarity, tag overlap with `query_tags:`, recency (counted back from `now:`, by default the current time), access frequency and how often the memory was stated (weights under `relevance:` in the [configuration](configuration.md)). Candidates come from vector search for `strategy: :vector` or `:hybrid`, from full-text search otherwise.
 
 ```ruby
 htm.recall(
@@ -534,7 +587,7 @@ memories.first['explain']
 #     "vector"   => { "rank" => 10, "score" => 0.0398, "score_name" => "similarity", "rrf_term" => 0.014286 }
 #   },
 #   "rrf_score"   => 0.030679,
-#   "adjustments" => []
+#   "adjustments" => [{ "stage" => "rerank", "score" => 0.9764 }]
 # }
 ```
 
@@ -545,8 +598,8 @@ memories.first['explain']
 | `searches[name]['rank']` | The memory's rank in that search, 1 being the best |
 | `searches[name]['score']`, `['score_name']` | The raw score that search ranked it on, and what the score is: `text_rank` (full-text), `similarity` (vector), `tag_match_count` (tags, with the tags under `matched_tags`), `entity_matches` (entities: how many of the entities the query names the memory mentions. With `entity.rarity_weighting` on, the default, `rank` follows the summed [rarity weight](entities.md) of those entities, which the search does not return, so a memory with fewer matches can outrank one with more) |
 | `searches[name]['rrf_term']` | Hybrid only: what the search added to the RRF score, `1 / (60 + rank)` |
-| `rrf_score` | Hybrid only: the fused score the results are ordered by, the sum of the `rrf_term`s. `nil` for `:vector` and `:fulltext` |
-| `adjustments` | Stages that scored the memory again after the search, in the order they ran, each `{ "stage" => name, "score" => value }`. Empty unless such a stage ran |
+| `rrf_score` | Hybrid only: the fused score, the sum of the `rrf_term`s. `nil` for `:vector` and `:fulltext` |
+| `adjustments` | Stages that scored the memory again after the search, in the order they ran, each `{ "stage" => name, "score" => value }`. Hybrid search lists `rerank`, which [settles near-ties](search-strategies.md#reranking), unless it is turned off. Empty when no such stage ran |
 
 A memory found by one search only has one entry, so a missing entry answers "why was this not ranked higher":
 
@@ -574,7 +627,7 @@ htm.recall("pgvector index limits", with_relevance: true, explain: true).first['
 # => [{ "stage" => "relevance", "score" => 5.11 }]
 ```
 
-Without `explain` the results are exactly what they were, and no extra work is done: the explanation is built from columns the search already returns, so it costs no query. Earlier states added by `include_history: true` were not found by the search and have no `explain`. `HTM::NodeView.recall_entries` carries the hash through as `explain:`.
+Without `explain` the results are exactly what they were, and no extra work is done: the explanation is built from columns the search already returns, so it costs no query. Hybrid results are ordered by the [rerank](search-strategies.md#reranking) score; `rerank: false` orders them by `rrf_score`. Earlier states added by `include_history: true` were not found by the search and have no `explain`. `HTM::NodeView.recall_entries` carries the hash through as `explain:`.
 
 ## The Recall Log
 
@@ -728,7 +781,7 @@ def recall_time_weighted(htm, topic, timeframe: nil, recency_weight: 0.3)
     age_days = (now - m['occurred_at']) / (24 * 3600)
 
     # Decay factor: newer is better
-    recency_score = Math.exp(-age_days / 30.0)  # 30-day half-life
+    recency_score = Math.exp(-age_days / 30.0)  # 0.37 after 30 days
 
     # Combine similarity and recency
     similarity = m['similarity'].to_f
@@ -1022,13 +1075,13 @@ end
 ### Low-Quality Results
 
 ```ruby
-# Filter by similarity threshold
+# Filter by similarity threshold (results of a :vector or :hybrid recall with raw: true)
 good_results = results.select do |m|
   m['similarity'].to_f > 0.7  # Only high-quality matches
 end
 
 # Or boost limit and take top results
-htm.recall("...", timeframe: "...", limit: 100, raw: true)
+htm.recall("...", timeframe: "last month", strategy: :vector, limit: 100, raw: true)
   .sort_by { |m| -m['similarity'].to_f }
   .first(10)
 ```

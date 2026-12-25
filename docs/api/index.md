@@ -120,6 +120,11 @@ HTM is a two-tier intelligent memory management system for LLM-based robots:
 | `HTM::Models::Robot` | robots | Robot registry |
 | `HTM::Models::RobotNode` | robot_nodes | Robot ↔ node join (remember counts, working memory flag) |
 | `HTM::Models::FileSource` | file_sources | Source file tracking |
+| `HTM::Models::Entity` | entities | Entities the nodes mention |
+| `HTM::Models::EntityAlias` | entity_aliases | Other names of an entity |
+| `HTM::Models::NodeEntity` | node_entities | Node ↔ entity join |
+| `HTM::Models::ProfileEntry` | profile_entries | Entity profile entries |
+| `HTM::Models::RecallLog` | recall_logs | Logged recalls |
 
 ### Common Usage Patterns
 
