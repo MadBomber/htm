@@ -257,7 +257,9 @@ recall(
   entities: nil,
   entity_match: :any,
   entity_type: nil,
-  explain: false
+  explain: false,
+  rerank: nil,
+  now: nil
 )
 ```
 
@@ -274,15 +276,17 @@ recall(
 | `metadata` | Hash | `{}` | Filter results by metadata (uses JSONB `@>` containment) |
 | `raw` | Boolean | `false` | Return full node hashes instead of content strings |
 | `time_axis` | Symbol | `:event` | What `timeframe` reads: `:event` (when it happened; spans overlapping the range match) or `:recorded` (`created_at`) |
-| `as_of` | Time, Date, String | `nil` | Only memories whose state was true at this moment (`valid_from`/`valid_until`) |
+| `as_of` | Time, Date, String | `nil` | Only memories whose state was true at this moment (`valid_from`/`valid_until`). It does not move the clock; see `now` |
 | `include_history` | Boolean | `false` | Follow each result with the earlier states it replaced. Raw rows gain `status` and `history_note`; strings are prefixed with the note, e.g. `"(superseded by #41 on 2026-03-03: moved) Alice lives in Paris"`. Earlier states do not join working memory, and the result can be longer than `limit` |
 | `status` | Symbol, String, Array | `nil` | Only memories with these epistemic statuses (an array or a comma-separated string). Raw rows always carry `epistemic_status`, `confidence`, `evidence` and `conflicts` |
 | `min_confidence` | Float | `nil` | Only memories at least this confident; an unrated memory counts as 1.0 |
+| `now` | Time, Date, String | `nil` | The moment the question is asked (the current time when nil). Relative time phrases, and a memory's age under `with_relevance`, are measured from it; without an explicit `timeframe`, memories from after it are left out. See [Asking as of Another Moment](../guides/recalling-memories.md#asking-as-of-another-moment) |
 | `entity` | String, Integer, `HTM::Models::Entity` | `nil` | Only memories that mention this entity (name, alias, id or record). A name memory does not know matches nothing |
 | `entities` | Array | `nil` | Only memories that mention these entities |
 | `entity_match` | Symbol | `:any` | `:any` of the entities, or `:all` of them |
 | `entity_type` | String, Symbol, Array | `nil` | Only memories that mention an entity of the type(s); also the types an entity name is looked up in |
 | `explain` | Boolean | `false` | Add an `explain` hash to each result: its rank and raw score in each search that found it, its RRF score (hybrid) and any later adjustment. Returns full node hashes, as `raw: true` does. See [Explaining Results](../guides/recalling-memories.md#explaining-results) |
+| `rerank` | Boolean | `nil` | `:hybrid` only: `false` keeps the fused order, `true` [reranks](../guides/search-strategies.md#reranking) the fused candidates, `nil` does what `rerank.enabled` says (on by default). `true` with another strategy or with `with_relevance: true` raises `HTM::ValidationError` |
 
 #### Timeframe Formats
 
@@ -298,6 +302,7 @@ recall(
     - `"last 30 days"`, `"past 24 hours"`, `"in the last two weeks"`, `"last few days"`, `"past week"`, `"last hour"` (a window ending now)
     - `"recently"` (the last 3 days to now)
     - `"since March 1, 2026"` (from then to now), `"March 3, 2025"` (that day)
+    - `"the last week of August 2023"`, `"the first Monday of May"`, `"the second half of last year"`, `"the last quarter of 2025"` (a [part of a named period](../guides/recalling-memories.md#parts-of-a-named-period))
     - `"3 days ago"`, `"an hour ago"`, `"2 weeks ago"`, `"a month ago"` (the whole day, clock hour, week from `week_start`, or calendar month it falls in)
 
 A blank string means no time filter. Any other string HTM does not recognize (`"all time"`, `"2026-02-30"`) raises `HTM::ValidationError`.
@@ -314,10 +319,10 @@ A blank string means no time filter. Any other string HTM does not recognize (`"
 
 When using the `:hybrid` strategy:
 
-1. Tags are extracted from the query by the tag LLM and matched against stored tags
+1. Tags are extracted from the query by the tag LLM and matched against stored tags, and entities the query names are looked up
 2. Fulltext, tag, vector (nearest neighbour) and entity candidates are gathered independently from all nodes
 3. The rankings are merged with Reciprocal Rank Fusion: `rrf_score = Σ 1/(60 + rank)`
-4. Results are sorted by `rrf_score`; a node found by several searches ranks higher
+4. A node found by several searches gets a higher `rrf_score`; [reranking](../guides/search-strategies.md#reranking) then settles near-ties, unless `rerank: false`
 
 See [`LongTermMemory#search_hybrid`](long-term-memory.md#search_hybrid).
 
@@ -358,7 +363,7 @@ When `raw: true`, each hash has String keys:
 
 #### Raises
 
-- `HTM::ValidationError` - an invalid option value (strategy, timeframe type, limit, `query_tags`, metadata, `time_axis`, `as_of`, `status`, `min_confidence`, `entity_match`, `entity_type`, `explain`)
+- `HTM::ValidationError` - an invalid option value (strategy, timeframe type, limit, `query_tags`, metadata, `time_axis`, `as_of`, `now`, `status`, `min_confidence`, `entity_match`, `entity_type`, `explain`, `rerank`)
 - `ArgumentError` - an unknown option
 
 #### Examples
@@ -1040,7 +1045,8 @@ end
 | `HTM.reset_configuration!` | `nil` | Drop the configuration; the next `HTM.config` rebuilds it |
 | `HTM.env` | String | Current environment (`HTM_ENV` > `RAILS_ENV` > `RACK_ENV` > `development`) |
 | `HTM.test?`, `HTM.development?`, `HTM.production?` | Boolean | Environment checks |
-| `HTM.embed(text)` | Array\<Float\> | Embedding from the configured provider, via `EmbeddingService.generate` |
+| `HTM.embed(text, role: :document)` | Array\<Float\> | Embedding from the configured provider, via `EmbeddingService.generate`; `role: :query` for text searched for |
+| `HTM.embed_query(text)` | Array\<Float\> | `HTM.embed(text, role: :query)`, what the searches call |
 | `HTM.extract_tags(text, existing_ontology: [])` | Array\<String\> | Tags from the configured tag provider, via `TagService.extract` |
 | `HTM.extract_propositions(text, preceding_context: nil, observed_on: nil, speaker: nil, existing: nil)` | Array\<String\> | Atomic propositions, via `PropositionService.extract`; the keywords are the optional [context](../guides/propositions.md#context-for-the-extractor) of the text |
 | `HTM.count_tokens(text)` | Integer | Token count from the configured counter; raises `HTM::ValidationError` if counting fails |

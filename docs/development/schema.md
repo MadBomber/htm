@@ -40,6 +40,7 @@ For detailed table definitions, columns, indexes, and constraints, see the auto-
 | [file_sources](../database/file_sources.md) | Source file metadata for loaded documents | Path, mtime, frontmatter, sync tracking |
 | [entities](../database/entities.md) | Named entities: one row per real-world person, organization, place, product or event | Canonical name and type; `merged_into_id` for reversible merges; see [Named Entities](#named-entities) |
 | profile_entries | Entity profiles: short, capped lists of durable statements about one entity | Kind, one-line content, source node ids (`bigint[]`), writing robot; soft delete; see [Profile Entries](#profile-entries) |
+| `vocabulary_terms` | Terms of imported tag vocabularies (MeSH, SKOS thesauri) | Identifier, label, tag path and synonyms; empty until one is imported; see [Vocabulary Terms](#vocabulary-terms) |
 
 ### Join Tables
 
@@ -163,7 +164,7 @@ Three tables record who and what each node is about (migration `00015`; see the 
 - **Aliases stay on the entity they were learned for.** A merged entity's name and aliases resolve to its canonical entity through `Entity.lookup`.
 - **A mention resolved through a merged entity is written on the merged entity's row**, not the canonical one, and so is a spelling learned for it. Clearing `merged_into_id` therefore returns everything that belongs to the merged entity, including what arrived during the merge.
 - **Merges stay within one `entity_type`.** `Entity#merge_into!` raises `HTM::EntityError` for entities of different types.
-- **Extraction stamps the node, not the mention.** A node the entity job has examined carries the time in `nodes.metadata.enrichment.entities`, whether or not it mentioned anything.
+- **Extraction stamps the node, not the mention.** A node the entity job has examined carries the time in `nodes.metadata.enrichment.entities`, whether or not it mentioned anything. `nodes.metadata.enrichment.embedding` is written the same way when an embedding is stored on a node: `{ at, model, prefix }`, what the vector was made with (`HTM::EmbeddingProfile`).
 - **Readers join active nodes.** Mentions and aliases have no `deleted_at`. A soft-deleted node keeps its mentions, and every reader filters on `nodes.deleted_at IS NULL`, so the mentions return with the node on restore. A purged node takes its mentions with it (cascade).
 - **Nothing is counted or dated.** There is no `mention_count`, `first_seen_at` or `last_seen_at` column; they are computed from the mentions on active nodes.
 
@@ -204,6 +205,29 @@ HTM::Models::Entity.most_mentioned(type: :person, limit: 10)   # each with menti
 - **The profile keeper stamps the node**, under `nodes.metadata.robot_review.profile_keeper.<entity id>`.
 
 **Ruby model:** `HTM::Models::ProfileEntry`; the domain is `HTM::Profile`.
+
+### Vocabulary Terms
+
+**`vocabulary_terms`** (migration `00020`; see the [Published Standards guide](../guides/standards.md)) holds one term of one imported vocabulary per row.
+
+| Column | Type | Description |
+|--------|------|-------------|
+| `id` | bigint | Primary key |
+| `vocabulary` | text | The name it was imported under, e.g. `mesh` (not null) |
+| `external_id` | text | The publisher's identifier, e.g. `D004314` (not null; unique per vocabulary) |
+| `label` | text | The name as published (not null) |
+| `path` | text | The one tag name of the term (not null) |
+| `extra_paths` | text[] | Tag names of its other positions in the taxonomy (not null, default `{}`) |
+| `synonyms` | text[] | Other names as published (not null, default `{}`) |
+| `names` | text[] | Label and synonyms in lowercase without punctuation, for comparing with a text (not null, default `{}`) |
+| `created_at`, `updated_at` | timestamptz | Not null, default now. An import that changes nothing leaves `updated_at` alone |
+
+- `idx_vocabulary_terms_external_id`: unique on `(vocabulary, external_id)`, the key an import finds a term by.
+- `idx_vocabulary_terms_path` on `(vocabulary, path)`; `idx_vocabulary_terms_names`: GIN on `names`; `idx_vocabulary_terms_label_text`: GIN full-text on `label`. Both have `fastupdate` off, so that looking terms up is fast right after an import.
+
+`tags.vocabulary_term_id` (FK → vocabulary_terms.id, ON DELETE SET NULL) is the term a tag stands for, and `NULL` for a free tag.
+
+**Ruby model:** `HTM::Models::VocabularyTerm`; the domain is `HTM::Vocabulary`.
 
 ### Content Deduplication
 
@@ -306,7 +330,7 @@ The `node_relationships` table stores weighted directed edges between nodes. Edg
 | `updated_at` | timestamptz | When edge weight was last refreshed |
 
 **Design principles:**
-- Both directions stored explicitly (A→B and B→A) so traversal only needs `WHERE source_id IN (seeds)` — no OR across columns
+- Both directions stored explicitly (A→B and B→A) so traversal only needs `WHERE source_id IN (seeds)` — no OR across columns. An edge written another way may be stored once, so hybrid search's [relationship walk](../guides/search-strategies.md#the-relationship-walk) reads both columns, each from its own index (`idx_node_relationships_source_id`, `idx_node_relationships_target_id`), and counts a pair once
 - Unique constraint on `(source_id, target_id, rel_type)` — re-running the job refreshes weights via upsert
 - Self-loops rejected by a DB CHECK constraint
 - A node is linked to its `relationships.max_neighbors` (10) nearest neighbors by embedding whose cosine similarity reaches `relationships.min_similarity` (0.7); a proposition is not linked to its source or to its sibling propositions
@@ -601,7 +625,8 @@ The schema is managed through Sequel migrations in `db/migrate/`, run in order b
 17. `00017_create_recall_logs.rb` - Creates recall_logs
 18. `00018_add_restated_count_to_nodes.rb` - Adds `nodes.restated_count` and backfills it from `robot_nodes.remember_count`
 19. `00019_create_profile_entries.rb` - Creates profile_entries and the `profile_entries_node_purged` trigger
-20. `00024_make_access_tracking_cheap.rb` - Drops the indexes on `nodes.access_count` and `nodes.last_accessed` and sets a fillfactor of 85
+20. `00020_create_vocabulary_terms.rb` - Creates vocabulary_terms and `tags.vocabulary_term_id`
+21. `00024_make_access_tracking_cheap.rb` - Drops the indexes on `nodes.access_count` and `nodes.last_accessed` and sets a fillfactor of 85
 
 Each file defines a subclass of `HTM::Migration` (`lib/htm/migration.rb`) with `up` and `down` methods that use Sequel's schema DSL (`create_table`, `alter_table`, `add_index`) and `run` for raw SQL. A new migration takes the next number (`00025_...rb`).
 
@@ -677,7 +702,7 @@ SELECT content ILIKE '%pattern%' FROM nodes;          -- Pattern matching (uses 
 2. **Full-text search**: Best for keyword matching ("documents containing Y")
 3. **Fuzzy search**: Best for typo tolerance and pattern matching
 4. **Hybrid search**: Merge the vector and full-text rankings with Reciprocal Rank Fusion
-5. **Graph traversal**: Follow `node_relationships` edges via CTE for association-based retrieval
+5. **Graph traversal**: Follow `node_relationships` edges from the best vector matches (`relationships.recall_enabled`, off by default)
 
 ### Performance Tuning
 

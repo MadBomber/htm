@@ -76,12 +76,22 @@ class HTM
     # Generate embedding using EmbeddingService
     #
     # @param text [String] Text to embed
+    # @param role [Symbol] :document (default) for text that is stored or
+    #   compared with stored text, :query for text searched for; it decides the
+    #   prefix a model may need (embedding.document_prefix, embedding.query_prefix)
     # @return [Array<Float>] Embedding vector as returned by the provider
     #
-    def embed(text)
-      result = HTM::EmbeddingService.generate(text)
+    def embed(text, role: :document)
+      result = HTM::EmbeddingService.generate(text, role:)
       result[:embedding]
     end
+
+    # Embedding of a text to search for, comparable with the stored embeddings
+    #
+    # @param text [String] The query
+    # @return [Array<Float>] Embedding vector as returned by the provider
+    #
+    def embed_query(text) = embed(text, role: :query)
 
     # Extract tags using TagService
     #

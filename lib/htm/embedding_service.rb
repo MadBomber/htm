@@ -30,7 +30,12 @@ class HTM
 
     # Generate embedding with validation and processing
     #
+    # The generator is given the text after the role's prefix
+    # (HTM::Config::EmbeddingPrefixes); the text itself is not changed.
+    #
     # @param text [String] Text to embed
+    # @param role [Symbol] :document for text that is stored or compared with
+    #   stored text, :query for text searched for
     # @return [Hash] Processed embedding with metadata
     #   {
     #     embedding: Array<Float>,           # Original embedding
@@ -39,20 +44,84 @@ class HTM
     #   }
     # @raise [CircuitBreakerOpenError] If circuit breaker is open
     #
-    def self.generate(text)
-      failing_as(HTM::EmbeddingError, "Embedding generation failed") do
-        # Use circuit breaker to protect against cascading failures
-        raw_embedding = circuit_breaker.call { HTM.configuration.embedding_generator.call(text) }
-
-        validate_embedding!(raw_embedding)
-        raw_embedding = truncate_embedding(raw_embedding)
-
-        {
-          embedding: raw_embedding,
-          dimension: raw_embedding.length,
-          storage_embedding: format_for_storage(raw_embedding)
-        }
+    def self.generate(text, role: :document)
+      failing_as(HTM::EmbeddingError, 'Embedding generation failed') do
+        input = generator_input(text, role)
+        # The circuit breaker protects against cascading failures
+        processed(circuit_breaker.call { HTM.configuration.embedding_generator.call(input) })
       end
+    end
+
+    # Whether the configured generator can embed several texts in one request:
+    # it answers `batch` (texts in, one vector per text out). The default
+    # generator does. A lambda of your own does not, and gets one text a call.
+    #
+    # @return [Boolean]
+    #
+    def self.batches? = HTM::Config::Validator.implements?(HTM.configuration.embedding_generator, :batch)
+
+    # Generate the embeddings of several texts, with one request when the
+    # generator can (see .batches?). The request is one call for the circuit
+    # breaker.
+    #
+    # @param texts [Array<String>]
+    # @param role [Symbol] :document or :query, as for .generate; every text
+    #   gets the role's prefix
+    # @return [Array<Hash>] one per text, in order, each as .generate returns it
+    # @raise [CircuitBreakerOpenError] If circuit breaker is open
+    # @raise [HTM::EmbeddingError] If the request fails, or any vector is
+    #   missing or invalid; no result of the batch is returned then
+    #
+    def self.generate_batch(texts, role: :document)
+      return texts.map { generate(it, role:) } unless batches?
+
+      failing_as(HTM::EmbeddingError, 'Batch embedding generation failed') do
+        one_for_each!(request_batch(texts, role), texts.size).map { processed(it) }
+      end
+    end
+
+    # @param texts [Array<String>]
+    # @param role [Symbol] :document or :query
+    # @return [Object] what the generator returned for all the texts, asked once
+    #
+    def self.request_batch(texts, role)
+      inputs = texts.map { generator_input(it, role) }
+      circuit_breaker.call { HTM.configuration.embedding_generator.batch(inputs) }
+    end
+
+    # What a generator is given for a text, alone or in a batch: the text
+    # after its role's prefix. Every text that is embedded goes through here.
+    #
+    # @param text [String]
+    # @param role [Symbol] :document or :query
+    # @return [String]
+    #
+    def self.generator_input(text, role) = "#{HTM.configuration.embedding_prefix(role)}#{text}"
+
+    # @param vectors [Object] what a generator returned for several texts
+    # @param expected [Integer] how many texts it was given
+    # @return [Array] the vectors
+    # @raise [HTM::EmbeddingError] unless there is one for each text
+    #
+    def self.one_for_each!(vectors, expected)
+      list = Array(vectors)
+      received = list.size
+      return list if received == expected
+
+      raise HTM::EmbeddingError, "Expected #{expected} embeddings, got #{received}"
+    end
+
+    # A generator's embedding, checked and made ready to store
+    #
+    # @param raw_embedding [Array<Numeric>]
+    # @return [Hash] see .generate
+    # @raise [HTM::EmbeddingError] if invalid
+    #
+    def self.processed(raw_embedding)
+      validate_embedding!(raw_embedding)
+      embedding = truncate_embedding(raw_embedding)
+
+      { embedding:, dimension: embedding.length, storage_embedding: format_for_storage(embedding) }
     end
 
     # Validate embedding response format

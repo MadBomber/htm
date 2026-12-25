@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require 'date'
+require_relative 'zone'
 
 class HTM
   class TimeframeExtractor
@@ -36,7 +37,7 @@ class HTM
         return clock_unit(now - seconds) unless calendar?
 
         first = first_day(Date.new(now.year, now.month, now.day), week_start)
-        midnight(first)..(midnight(next_first(first)) - 1)
+        Zone.midnight(now, first)..(Zone.midnight(now, next_first(first)) - 1)
       end
 
       private
@@ -48,7 +49,7 @@ class HTM
       # The second, minute or hour holding moment
       def clock_unit(moment)
         year_to_second = moment.to_a.values_at(5, 4, 3, 2, 1, 0)
-        start = Time.new(*year_to_second.first(UnitSpan::CLOCK_FIELDS.fetch(unit)))
+        start = Zone.time(moment, *year_to_second.first(UnitSpan::CLOCK_FIELDS.fetch(unit)))
         start..(start + unit_seconds - 1)
       end
 
@@ -71,8 +72,6 @@ class HTM
       def week_beginning(day, week_start) = day - ((day.wday - UnitSpan::WEEK_START_WDAY.fetch(week_start, 0)) % 7)
 
       def month_beginning(day) = Date.new(day.year, day.month, 1)
-
-      def midnight(date) = Time.new(date.year, date.month, date.day)
     end
 
     # Matching and the tables UnitSpan uses
@@ -100,14 +99,15 @@ class HTM
       #
       # @param text [String] e.g. "last 30 days", "past week", "3 days ago"
       # @param week_start [Symbol] :sunday or :monday
+      # @param now [Time] the moment the span is counted back from
       # @return [Range<Time>, nil] nil when text is neither kind
-      def self.parse(text, week_start: :sunday)
+      def self.parse(text, week_start: :sunday, now: Time.now)
         rolling = ROLLING.lazy.filter_map { text.match(it) }.first
         match = rolling || text.match(AGO)
         return unless match
 
         span = from(match)
-        rolling ? span.rolling : span.ago(week_start:)
+        rolling ? span.rolling(now) : span.ago(week_start:, now:)
       end
 
       # Builds a span from a match with a :unit and an optional :count capture

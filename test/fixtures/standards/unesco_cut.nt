@@ -1,0 +1,68 @@
+<http://vocabularies.unesco.org/thesaurus/concept10003> <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> <http://www.w3.org/2004/02/skos/core#Concept> .
+<http://vocabularies.unesco.org/thesaurus/concept10003> <http://www.w3.org/2004/02/skos/core#altLabel> "Entrevue"@fr .
+<http://vocabularies.unesco.org/thesaurus/concept10003> <http://www.w3.org/2004/02/skos/core#broader> <http://vocabularies.unesco.org/thesaurus/concept4725> .
+<http://vocabularies.unesco.org/thesaurus/concept10003> <http://www.w3.org/2004/02/skos/core#prefLabel> "Interviews"@en .
+<http://vocabularies.unesco.org/thesaurus/concept10003> <http://www.w3.org/2004/02/skos/core#prefLabel> "Entretien"@fr .
+<http://vocabularies.unesco.org/thesaurus/concept10003> <http://www.w3.org/2004/02/skos/core#prefLabel> "Интервью"@ru .
+<http://vocabularies.unesco.org/thesaurus/concept813> <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> <http://www.w3.org/2004/02/skos/core#Concept> .
+<http://vocabularies.unesco.org/thesaurus/concept813> <http://www.w3.org/2004/02/skos/core#altLabel> "Pacific region"@en .
+<http://vocabularies.unesco.org/thesaurus/concept813> <http://www.w3.org/2004/02/skos/core#altLabel> "Région Pacifique"@fr .
+<http://vocabularies.unesco.org/thesaurus/concept813> <http://www.w3.org/2004/02/skos/core#altLabel> "Регион Тихого океана"@ru .
+<http://vocabularies.unesco.org/thesaurus/concept813> <http://www.w3.org/2004/02/skos/core#hiddenLabel> "Region Pacifique"@fr .
+<http://vocabularies.unesco.org/thesaurus/concept813> <http://www.w3.org/2004/02/skos/core#prefLabel> "Asia and the Pacific"@en .
+<http://vocabularies.unesco.org/thesaurus/concept813> <http://www.w3.org/2004/02/skos/core#prefLabel> "Asie et Pacifique"@fr .
+<http://vocabularies.unesco.org/thesaurus/concept813> <http://www.w3.org/2004/02/skos/core#prefLabel> "Азия и регион Тихого океана"@ru .
+<http://vocabularies.unesco.org/thesaurus/concept927> <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> <http://www.w3.org/2004/02/skos/core#Concept> .
+<http://vocabularies.unesco.org/thesaurus/concept927> <http://www.w3.org/2004/02/skos/core#altLabel> "Soviet Union"@en .
+<http://vocabularies.unesco.org/thesaurus/concept927> <http://www.w3.org/2004/02/skos/core#altLabel> "Union soviétique"@fr .
+<http://vocabularies.unesco.org/thesaurus/concept927> <http://www.w3.org/2004/02/skos/core#altLabel> "Советский Союз"@ru .
+<http://vocabularies.unesco.org/thesaurus/concept927> <http://www.w3.org/2004/02/skos/core#broader> <http://vocabularies.unesco.org/thesaurus/concept899> .
+<http://vocabularies.unesco.org/thesaurus/concept927> <http://www.w3.org/2004/02/skos/core#broader> <http://vocabularies.unesco.org/thesaurus/concept938> .
+<http://vocabularies.unesco.org/thesaurus/concept927> <http://www.w3.org/2004/02/skos/core#hiddenLabel> "Union sovietique"@fr .
+<http://vocabularies.unesco.org/thesaurus/concept927> <http://www.w3.org/2004/02/skos/core#hiddenLabel> "Советскии Союз"@ru .
+<http://vocabularies.unesco.org/thesaurus/concept927> <http://www.w3.org/2004/02/skos/core#prefLabel> "USSR"@en .
+<http://vocabularies.unesco.org/thesaurus/concept927> <http://www.w3.org/2004/02/skos/core#prefLabel> "URSS"@fr .
+<http://vocabularies.unesco.org/thesaurus/concept927> <http://www.w3.org/2004/02/skos/core#prefLabel> "СССР"@ru .
+<http://vocabularies.unesco.org/thesaurus/concept4725> <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> <http://www.w3.org/2004/02/skos/core#Concept> .
+<http://vocabularies.unesco.org/thesaurus/concept4725> <http://www.w3.org/2004/02/skos/core#altLabel> "Field research"@en .
+<http://vocabularies.unesco.org/thesaurus/concept4725> <http://www.w3.org/2004/02/skos/core#altLabel> "Travail de terrain"@fr .
+<http://vocabularies.unesco.org/thesaurus/concept4725> <http://www.w3.org/2004/02/skos/core#altLabel> "Исследования в полевых условиях"@ru .
+<http://vocabularies.unesco.org/thesaurus/concept4725> <http://www.w3.org/2004/02/skos/core#broader> <http://vocabularies.unesco.org/thesaurus/concept103> .
+<http://vocabularies.unesco.org/thesaurus/concept4725> <http://www.w3.org/2004/02/skos/core#narrower> <http://vocabularies.unesco.org/thesaurus/concept10003> .
+<http://vocabularies.unesco.org/thesaurus/concept4725> <http://www.w3.org/2004/02/skos/core#prefLabel> "Field work"@en .
+<http://vocabularies.unesco.org/thesaurus/concept4725> <http://www.w3.org/2004/02/skos/core#prefLabel> "Работы в полевых условиях"@ru .
+<http://vocabularies.unesco.org/thesaurus/concept899> <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> <http://www.w3.org/2004/02/skos/core#Concept> .
+<http://vocabularies.unesco.org/thesaurus/concept899> <http://www.w3.org/2004/02/skos/core#altLabel> "Central Europe"@en .
+<http://vocabularies.unesco.org/thesaurus/concept899> <http://www.w3.org/2004/02/skos/core#altLabel> "Eastern Europe"@en .
+<http://vocabularies.unesco.org/thesaurus/concept899> <http://www.w3.org/2004/02/skos/core#altLabel> "Europe centrale"@fr .
+<http://vocabularies.unesco.org/thesaurus/concept899> <http://www.w3.org/2004/02/skos/core#altLabel> "Europe continentale"@fr .
+<http://vocabularies.unesco.org/thesaurus/concept899> <http://www.w3.org/2004/02/skos/core#altLabel> "Europe de l'Est"@fr .
+<http://vocabularies.unesco.org/thesaurus/concept899> <http://www.w3.org/2004/02/skos/core#altLabel> "Europe orientale"@fr .
+<http://vocabularies.unesco.org/thesaurus/concept899> <http://www.w3.org/2004/02/skos/core#altLabel> "Восточная Европа"@ru .
+<http://vocabularies.unesco.org/thesaurus/concept899> <http://www.w3.org/2004/02/skos/core#altLabel> "Центральная Европа"@ru .
+<http://vocabularies.unesco.org/thesaurus/concept899> <http://www.w3.org/2004/02/skos/core#narrower> <http://vocabularies.unesco.org/thesaurus/concept927> .
+<http://vocabularies.unesco.org/thesaurus/concept899> <http://www.w3.org/2004/02/skos/core#prefLabel> "Central and Eastern Europe"@en .
+<http://vocabularies.unesco.org/thesaurus/concept899> <http://www.w3.org/2004/02/skos/core#prefLabel> "Europe centrale et orientale"@fr .
+<http://vocabularies.unesco.org/thesaurus/concept899> <http://www.w3.org/2004/02/skos/core#prefLabel> "Центральная и Восточная Европа"@ru .
+<http://vocabularies.unesco.org/thesaurus/concept938> <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> <http://www.w3.org/2004/02/skos/core#Concept> .
+<http://vocabularies.unesco.org/thesaurus/concept938> <http://www.w3.org/2004/02/skos/core#narrower> <http://vocabularies.unesco.org/thesaurus/concept927> .
+<http://vocabularies.unesco.org/thesaurus/concept938> <http://www.w3.org/2004/02/skos/core#prefLabel> "CMEA countries"@en .
+<http://vocabularies.unesco.org/thesaurus/concept938> <http://www.w3.org/2004/02/skos/core#prefLabel> "Pays du CAEM"@fr .
+<http://vocabularies.unesco.org/thesaurus/concept938> <http://www.w3.org/2004/02/skos/core#prefLabel> "Страны СЭВ"@ru .
+<http://vocabularies.unesco.org/thesaurus/concept103> <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> <http://www.w3.org/2004/02/skos/core#Concept> .
+<http://vocabularies.unesco.org/thesaurus/concept103> <http://www.w3.org/2004/02/skos/core#narrower> <http://vocabularies.unesco.org/thesaurus/concept4725> .
+<http://vocabularies.unesco.org/thesaurus/concept103> <http://www.w3.org/2004/02/skos/core#prefLabel> "Research work"@en .
+<http://vocabularies.unesco.org/thesaurus/concept103> <http://www.w3.org/2004/02/skos/core#prefLabel> "Travail de recherche"@fr .
+<http://vocabularies.unesco.org/thesaurus/concept103> <http://www.w3.org/2004/02/skos/core#prefLabel> "Исследовательская работа"@ru .
+<http://vocabularies.unesco.org/thesaurus/mt1.05> <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> <http://purl.org/iso25964/skos-thes#ConceptGroup> .
+<http://vocabularies.unesco.org/thesaurus/mt1.05> <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> <http://vocabularies.unesco.org/ontology#MicroThesaurus> .
+<http://vocabularies.unesco.org/thesaurus/mt1.05> <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> <http://www.w3.org/2004/02/skos/core#Collection> .
+<http://vocabularies.unesco.org/thesaurus/mt1.05> <http://www.w3.org/2004/02/skos/core#hiddenLabel> "Sciences de l'education et milieu educatif"@fr .
+<http://vocabularies.unesco.org/thesaurus/mt1.05> <http://www.w3.org/2004/02/skos/core#hiddenLabel> "Образовательные науки и охрана окружающеи среды"@ru .
+<http://vocabularies.unesco.org/thesaurus/mt1.05> <http://www.w3.org/2004/02/skos/core#prefLabel> "Educational sciences and environment"@en .
+<http://vocabularies.unesco.org/thesaurus/mt1.05> <http://www.w3.org/2004/02/skos/core#prefLabel> "Sciences de l'éducation et milieu éducatif"@fr .
+<http://vocabularies.unesco.org/thesaurus/mt1.05> <http://www.w3.org/2004/02/skos/core#prefLabel> "Образовательные науки и охрана окружающей среды"@ru .
+<http://vocabularies.unesco.org/thesaurus> <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> <http://www.w3.org/2004/02/skos/core#ConceptScheme> .
+<http://vocabularies.unesco.org/thesaurus> <http://purl.org/dc/terms/license> <http://creativecommons.org/licenses/by-sa/3.0/igo/> .
+<http://vocabularies.unesco.org/thesaurus> <http://purl.org/dc/terms/rights> "CC-BY-SA" .
+<http://vocabularies.unesco.org/thesaurus> <http://purl.org/dc/terms/rightsHolder> "UNESCO" .

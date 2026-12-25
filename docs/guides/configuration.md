@@ -155,6 +155,8 @@ embedding:
   dimensions: 768           # Vector dimensions
   timeout: 120              # Request timeout (seconds)
   max_dimension: 2000       # Size of the sparsevec column
+  document_prefix: ~        # Put before stored text; ~ = what the model needs
+  query_prefix: ~           # Put before a query; ~ = what the model needs
 ```
 
 Embeddings are stored as `sparsevec(2000)` without padding. The HNSW index accepts at most 1,000 non-zero values, so models with more than 1,000 dimensions (such as OpenAI's 1536-dimension `text-embedding-3-small`) are rejected; use a model of 1,000 dimensions or fewer (for example `text-embedding-nomic-embed-text-v1.5` at 768, or Gemini `text-embedding-004`). `claude_code`, `codex`, `copilot`, `apfel` and `anthropic` provide no embeddings.
@@ -167,6 +169,41 @@ HTM_EMBEDDING__DIMENSIONS=768
 HTM_EMBEDDING__TIMEOUT=120
 ```
 
+#### Task prefixes
+
+Some embedding models are trained to be told whether they read a stored document or a query, by a short text put before it. HTM embeds what it stores as a *document* and what `recall` searches for as a *query*:
+
+| Model | `document_prefix` | `query_prefix` | How |
+|-------|-------------------|----------------|-----|
+| any `nomic-embed-text` (the default model) | `"search_document: "` | `"search_query: "` | Automatic while both are unset |
+| E5 family | `"passage: "` | `"query: "` | Set them |
+| BGE (English, v1.5) | `""` | `"Represent this sentence for searching relevant passages: "` | Set `query_prefix` |
+| other models | none | none | See the model's documentation |
+
+```yaml
+embedding:
+  provider: lms
+  model: text-embedding-e5-base-v2
+  document_prefix: "passage: "   # quote it: the trailing space counts
+  query_prefix: "query: "
+```
+
+- Each setting stands alone: an unset one takes the prefix the model is known to need, and `""` sends none.
+- Changing `embedding.model` to a model HTM does not know drops the nomic prefixes with it.
+- A custom `embedding_generator` gets the bare text unless you set the prefixes, because HTM cannot tell which model it calls. If yours calls nomic, set both.
+- The prefix goes to the model only. It is not stored in the memory, not counted in `token_count`, and does not count against the 1,000,000-byte content limit. It does use a few tokens of the model's own input limit.
+
+!!! warning "Rebuild the embeddings after changing the model or `document_prefix`"
+    Vectors made with different models or document prefixes are not comparable, and HTM up to 0.3.0 sent no prefix. **A database filled with the default nomic model before the prefixes existed needs one rebuild:**
+
+    ```bash
+    htm db rebuild_embeddings    # embeds every active memory again, then rebuilds the relationships
+    ```
+
+    Until then vector search still answers, but compares prefixed queries with unprefixed memories. To put the rebuild off, set both prefixes to `""`, which is the old behaviour.
+
+    Each embedding records its model and prefix in `metadata.enrichment.embedding`. The first vector or hybrid search of a process looks at the 1,000 oldest embedded memories and logs one warning when any was made another way. `HTM::EmbeddingProfile.stale.count` counts them all. Changing only `query_prefix` needs no rebuild. A forgotten memory is not rebuilt; restored later, it is counted as stale. Two custom generators are both recorded as `custom`, so a change from one to another is not noticed.
+
 ### Tag Extraction Configuration
 
 Access: `HTM.config.tag.provider`, `HTM.config.tag.model`, etc.
@@ -177,6 +214,8 @@ tag:
   model: google/gemma-3-4b
   timeout: 180
   max_depth: 4              # Maximum tag hierarchy depth
+  max_sample_share: 0.2     # A tag on more than this share of memories is not shown to the
+                            # model as one to reuse (1.0 = no limit); see the tags guide
 
   # Prompt templates (use %{placeholder} for interpolation)
   system_prompt: |
@@ -197,6 +236,7 @@ HTM_TAG__PROVIDER=openai
 HTM_TAG__MODEL=gpt-4o-mini
 HTM_TAG__TIMEOUT=180
 HTM_TAG__MAX_DEPTH=4
+HTM_TAG__MAX_SAMPLE_SHARE=0.2
 ```
 
 ### Proposition Extraction Configuration
@@ -215,6 +255,9 @@ proposition:
   context_limit: 1000       # Characters of preceding context shown to the extractor (0 = none)
   existing_limit: 0         # Nearest stored propositions shown to the extractor (0 = off;
                             # above 0, each extraction costs one vector query)
+  tag_mode: :each           # How propositions are tagged: each (one call per proposition),
+                            # batch (one call for all of a memory's) or inherit (the memory's tags)
+  batch_embeddings: true    # Embed a memory's propositions with one request when the generator can
 
   system_prompt: |
     You are an atomic fact extraction system...
@@ -240,7 +283,27 @@ HTM_PROPOSITION__PROVIDER=openai
 HTM_PROPOSITION__MODEL=gpt-4o-mini
 HTM_PROPOSITION__CONTEXT_LIMIT=2000
 HTM_PROPOSITION__EXISTING_LIMIT=5
+HTM_PROPOSITION__TAG_MODE=batch
+HTM_PROPOSITION__BATCH_EMBEDDINGS=false
 ```
+
+### Domain Profiles
+
+Access: `HTM.config.domain_profiles`, `HTM.config.domain_path`
+
+```yaml
+domain:
+  profiles: [general]       # Active domain profiles, merged; the entity types come from them
+  path: ~                   # A directory with profiles of your own (NAME.yml)
+```
+
+**Environment variables:**
+```bash
+HTM_DOMAIN__PROFILES=genetics,general
+HTM_DOMAIN__PATH=config/domains
+```
+
+See [Domain Profiles](domains.md).
 
 ### Entity Extraction Configuration
 
@@ -252,8 +315,8 @@ entity:
   provider: ~               # Defaults to tag.provider
   model: ~                  # Defaults to tag.model
   timeout: 180
-  types: [person, organization, location, product, event]
-  custom_types: ~           # Your own types, appended to types
+  types: ~                  # None: the types of the active domain profiles; a list takes their place
+  custom_types: ~           # Your own types, appended to those
   min_confidence: 0.5       # Rated mentions below this are dropped; unrated ones are kept
   resolution: exact         # exact, fuzzy or auto: how a name is matched to a known entity
   fuzzy_threshold: 0.8      # pg_trgm similarity for fuzzy and auto
@@ -273,7 +336,7 @@ entity:
     ...
 ```
 
-The section also holds `context_existing` and `context_empty` (the known-entity part of the prompt), `disambiguation_system_prompt` and `disambiguation_prompt_template` (asked with `resolution: auto` when a name is similar to several entities), and `tag_prompt_note` (a line added to the tag prompt while extraction is enabled). `htm config` prints them all.
+The section also holds `context_existing` and `context_empty` (the known-entity part of the prompt), `described_types` (added after the type names for the types a [domain profile](domains.md) explains), `disambiguation_system_prompt` and `disambiguation_prompt_template` (asked with `resolution: auto` when a name is similar to several entities), and `tag_prompt_note` (a line added to the tag prompt while extraction is enabled). `htm config` prints them all.
 
 **Environment variables:**
 ```bash
@@ -406,14 +469,64 @@ Access: `HTM.config.search.disabled_sources`
 
 ```yaml
 search:
-  disabled_sources: []    # Sources left out of the fusion: fulltext, tags, vector, entities
+  disabled_sources: []    # Sources left out of the fusion: fulltext, tags, vector, entities, relationships
 ```
 
-Empty by default: every source takes part in the Reciprocal Rank Fusion. A disabled source is not queried and adds nothing to the fused ranking; with `vector` disabled the query is not embedded, and with `tags` disabled no tags are extracted from it. It is meant for measuring what one source contributes (the [recall benchmark](../development/benchmark.md) uses it for `--without-source`), not for production. Names are case-insensitive; a name that is not a source is ignored.
+Empty by default: every source takes part (`relationships` only when it is [turned on](#relationship-configuration)) in the Reciprocal Rank Fusion. A disabled source is not queried and adds nothing to the fused ranking; with `vector` disabled the query is not embedded and the relationship walk has nothing to start from, and with `tags` disabled no tags are extracted from it. It is meant for measuring what one source contributes (the [recall benchmark](../development/benchmark.md) uses it for `--without-source`), not for production. Names are case-insensitive; a name that is not a source is ignored.
 
 **Environment variables:**
 ```bash
 HTM_SEARCH__DISABLED_SOURCES=tags,entities
+```
+
+### Rerank Configuration
+
+Access: `HTM.config.rerank.enabled`, `HTM.config.rerank.max_adjustment`, etc.
+
+```yaml
+rerank:
+  enabled: true           # Rerank hybrid search's fused candidates; recall(rerank: false) skips it once
+  candidates: 50          # Fused candidates considered, 1 to 200 (at least the recall's limit)
+  max_adjustment: 0.1     # The one bound on recency, restatement and confidence together
+  recency_weight: 0.5     # The three weights are relative to each other
+  restated_weight: 0.25
+  confidence_weight: 0.25
+  diversity: 0.0          # 0 (off) to 1: how much a memory loses for being close to one already chosen
+```
+
+What each setting does, and what the stage can and cannot change, is in [Search Strategies](search-strategies.md#reranking). Recency falls off with `relevance.recency_half_life_hours`. A model of your own that scores the candidates is set in Ruby with [`config.reranker`](#custom-llm-functions).
+
+**Environment variables:**
+```bash
+HTM_RERANK__ENABLED=false
+HTM_RERANK__DIVERSITY=0.5
+```
+
+### Relationship Configuration
+
+Access: `HTM.config.relationships.recall_enabled`, `HTM.config.relationships.max_neighbors`, etc.
+
+```yaml
+relationships:
+  # The edges GenerateRelationshipsJob writes
+  max_neighbors: 10           # Nearest neighbors by embedding linked to each node
+  min_similarity: 0.7         # Cosine similarity a neighbor needs to be linked
+
+  # Following them in hybrid search
+  recall_enabled: false       # The relationship walk
+  seed_limit: 5               # Best vector matches the walk starts from
+  seed_min_similarity: 0.6    # Cosine similarity to the query a seed needs
+  max_neighbors_per_seed: 5   # Heaviest edges followed from each seed
+```
+
+The walk is described in [Search Strategies](search-strategies.md#the-relationship-walk). It is off by default because no [benchmark run](../development/benchmark.md#the-relationship-walk) made so far had better overall numbers with it, and most had clearly worse ones.
+
+Similarities depend on the embedding model: with the default model, the best match of a LoCoMo question had a similarity between 0.63 and 0.83. Choose `seed_min_similarity` for yours. The two limits must be 1 or more, and the similarity between 0 and 1.
+
+**Environment variables:**
+```bash
+HTM_RELATIONSHIPS__RECALL_ENABLED=true
+HTM_RELATIONSHIPS__SEED_LIMIT=3
 ```
 
 ### Recall Log Configuration
@@ -564,6 +677,8 @@ service:
 | `HTM_EMBEDDING__DIMENSIONS` | Vector dimensions | `768` |
 | `HTM_EMBEDDING__TIMEOUT` | Timeout (seconds) | `120` |
 | `HTM_EMBEDDING__MAX_DIMENSION` | Max dimensions | `2000` |
+| `HTM_EMBEDDING__DOCUMENT_PREFIX` | Text put before stored text; empty for none | what the model needs |
+| `HTM_EMBEDDING__QUERY_PREFIX` | Text put before a query; empty for none | what the model needs |
 
 ### Tag Extraction
 
@@ -573,6 +688,7 @@ service:
 | `HTM_TAG__MODEL` | Model name | `google/gemma-3-4b` |
 | `HTM_TAG__TIMEOUT` | Timeout (seconds) | `180` |
 | `HTM_TAG__MAX_DEPTH` | Max hierarchy depth | `4` |
+| `HTM_TAG__MAX_SAMPLE_SHARE` | Largest share of memories a tag may be on and still be shown to the model as one to reuse | `0.2` |
 
 ### Proposition Extraction
 
@@ -587,6 +703,15 @@ service:
 | `HTM_PROPOSITION__MIN_WORDS` | Fewest words in a kept proposition | `5` |
 | `HTM_PROPOSITION__CONTEXT_LIMIT` | Characters of preceding context shown to the extractor (`0` = none) | `1000` |
 | `HTM_PROPOSITION__EXISTING_LIMIT` | Nearest stored propositions shown to the extractor (`0` = off) | `0` |
+| `HTM_PROPOSITION__TAG_MODE` | How propositions are tagged: `each`, `batch` or `inherit` (see [Propositions](propositions.md#embeddings-and-tags-of-propositions)) | `each` |
+| `HTM_PROPOSITION__BATCH_EMBEDDINGS` | Embed a memory's propositions with one request when the generator can | `true` |
+
+### Domain Profiles
+
+| Variable | Description | Default |
+|----------|-------------|---------|
+| `HTM_DOMAIN__PROFILES` | Active domain profiles (comma-separated) | `general` |
+| `HTM_DOMAIN__PATH` | Directory with your own profiles | none |
 
 ### Entity Extraction
 
@@ -596,7 +721,7 @@ service:
 | `HTM_ENTITY__PROVIDER` | LLM provider | tag provider |
 | `HTM_ENTITY__MODEL` | Model name | tag model |
 | `HTM_ENTITY__TIMEOUT` | Timeout (seconds) | `180` |
-| `HTM_ENTITY__TYPES` | Entity types (comma-separated) | `person,organization,location,product,event` |
+| `HTM_ENTITY__TYPES` | Entity types (comma-separated), in place of the domain profiles' types | none |
 | `HTM_ENTITY__CUSTOM_TYPES` | Extra types (comma-separated) | none |
 | `HTM_ENTITY__MIN_CONFIDENCE` | Lowest rated confidence kept | `0.5` |
 | `HTM_ENTITY__RESOLUTION` | `exact`, `fuzzy` or `auto` | `exact` |
@@ -782,6 +907,7 @@ HTM.configure do |config|
   config.entity_extractor = ->(text, existing_entities) { MyService.entities(text) }  # Array<Hash>: text, type, canonical_name
   config.entity_disambiguator = ->(mention, context, candidates) { nil }    # a candidate id or name; nil when unsure
   config.token_counter = ->(text) { text.split.size }                       # Integer
+  config.reranker = ->(query, texts) { MyService.relevance(query, texts) }  # Array<Float>, 0 to 1, one per text; unset by default
   config.logger = Logger.new($stderr)
 end
 ```

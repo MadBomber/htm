@@ -77,6 +77,7 @@ class VectorSessionTest < Minitest::Test
       end
     end
     HTM.config.database.stub(:hnsw_ef_search, 1000) { assert_nil HTM.config.validate_hnsw_ef_search }
+    HTM.config.database.stub(:hnsw_ef_search, 0) { assert_raises(Anyway::Config::ValidationError) { HTM.config.validate_settings! } }
   end
 
   private

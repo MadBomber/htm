@@ -4,7 +4,8 @@ class HTM
   # How an enrichment step remembers which nodes it has examined: a
   # timestamp under metadata.enrichment.<kind>, written without touching
   # updated_at (the way the robot teams stamp metadata.robot_review). It
-  # tells a node the step found nothing in from one it has not seen yet.
+  # tells a node the step found nothing in from one it has not seen yet. A
+  # step may record details with it: the stamp is then { at: time, **details }.
   #
   # @example
   #   HTM::EnrichmentStamp.mark(node.id, :entities)
@@ -21,14 +22,17 @@ class HTM
     # @param node_id [Integer]
     # @param kind [Symbol, String] the enrichment step, e.g. :entities
     # @param now [Time]
+    # @param details [Hash, nil] what the step records with the time
     # @return [Integer] rows updated
     #
-    def mark(node_id, kind, now: Time.now)
+    def mark(node_id, kind, now: Time.now, details: nil)
+      time = now.utc.iso8601(6)
+      stamp = details ? { 'at' => time, **details } : time
       HTM.db[:nodes].where(id: node_id).update(
         metadata: Sequel.lit(
           "jsonb_set(COALESCE(metadata, '{}'::jsonb), ARRAY[?], " \
-          "COALESCE(metadata->?, '{}'::jsonb) || jsonb_build_object(?::text, ?::text))",
-          KEY, KEY, kind.to_s, now.utc.iso8601(6)
+          "COALESCE(metadata->?, '{}'::jsonb) || jsonb_build_object(?::text, ?::jsonb))",
+          KEY, KEY, kind.to_s, stamp.to_json
         )
       )
     end

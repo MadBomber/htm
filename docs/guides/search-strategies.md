@@ -108,7 +108,9 @@ Vector search finds memories based on semantic similarity using embeddings.
 ```
 User Query: "database optimization techniques"
       ↓
-   Embedding via RubyLLM (LM Studio, OpenAI, etc.)
+   The model's query prefix, if it needs one ("search_query: " for nomic)
+      ↓
+   Embedding via RubyLLM (LM Studio, Gemini, etc.)
       ↓
   [0.234, -0.567, 0.123, ...]  ← Vector representation
       ↓
@@ -120,6 +122,8 @@ User Query: "database optimization techniques"
 ```
 
 Memories whose embedding has not been generated yet (the background job has not run, or failed) are not found by vector search.
+
+Memories embedded with another model or document prefix are found, but ranked by meaningless distances. HTM logs a warning when it sees some; see [Task prefixes](configuration.md#task-prefixes).
 
 ### Basic Usage
 
@@ -501,24 +505,66 @@ User Query: "PostgreSQL performance tuning"
   - Extract hierarchical tags from it (tag LLM), e.g. "database:postgresql",
     and look up the stored tags that match them
       ↓
-  Step 2: Up to four independent searches over all memories (one SQL query)
+  Step 2: Up to five searches over all memories (one SQL query)
   - Full-text: tsvector + pg_trgm matches, ranked by text_rank
   - Tags: nodes carrying a matching tag, ranked by how many match
   - Vector: nearest neighbours of the query embedding, ranked by similarity
   - Entities: nodes mentioning an entity the query names, ranked by the
     summed rarity of the ones they mention
+  - Relationships (off by default): nodes one edge away from the best vector
+    matches, ranked by the summed weight of the edges
   Each keeps its top candidate_limit × 3 rows
       ↓
   Step 3: Reciprocal Rank Fusion
   - rrf_score = Σ 1 / (60 + rank) over the searches that found the node
   - A node found by several searches outranks one found by a single search
       ↓
-  Final Results (ordered by rrf_score; equal scores newest first)
+  Fused results (ordered by rrf_score; equal scores newest first), then reranked
 ```
 
-Without a usable query embedding the vector search is skipped, and without query tags the tag search is skipped; full-text always runs.
+Without a usable query embedding the vector search is skipped, and without query tags the tag search is skipped; full-text runs unless `search.disabled_sources` names it.
 
 The entity search takes part only when the query text names a known [entity](entities.md) by its name or an alias ("What did Alice Chen do at Globex"). The names are matched against the entity tables with no LLM call. Each named entity weighs `ln(1 + active nodes / nodes mentioning it)`, so an entity few nodes mention counts for more than one most nodes mention; a node is ranked by the sum over the named entities it mentions, and nodes with the same sum share a rank. `entity.rarity_weighting: false` ranks by the number of named entities mentioned instead. Raw rows carry `entity_rank` and `entity_matches`, and `sources` lists `entities` for a node this search found. See [Named Entities](entities.md#hybrid-ranking).
+
+#### Reranking
+
+Fusion orders memories by how well they match. The rerank stage then settles near-ties among the best `rerank.candidates` (50), before the limit is applied. It is on by default; `recall(topic, strategy: :hybrid, rerank: false)` or `rerank.enabled: false` keeps the fused order. It applies to `:hybrid` only: `:vector` and `:fulltext` rank on one score that means something by itself, and `with_relevance: true` has weights of its own. `rerank: true` with those raises `HTM::ValidationError`.
+
+1. **Relevance.** Each RRF score is divided by the best one's, so the best is 1.0 and the ratios between scores are kept. With `config.reranker` set, relevance is the score that callable gives instead.
+2. **One bounded adjustment.** Recency, how often the memory was stated and its confidence are each put on a scale from -1 to 1 and averaged by weight. The factor is `(1 + max_adjustment) ** (average / 2)`. An unrated memory counts as confidence 1.0. Ages are measured from `now:` when it is given, else from `as_of:`, else from the current time.
+3. **Collapse.** A proposition and the memory it was extracted from say the same thing. When both are candidates only the better-ranked one is returned; raw rows list the other under `collapsed` (`id`, `content`).
+4. **Diversity**, off by default. Results are chosen one at a time, and a candidate's score is multiplied by `1 - diversity × similarity` to the closest result already chosen (maximal marginal relevance). Similarities come from the stored embeddings, in one query.
+
+**What it guarantees.** With R = `1 + max_adjustment` (1.1) and d = `diversity`:
+
+- A memory whose relevance is **more than R times** another's is never overtaken by the adjustments, whatever its age, restatements and confidence. The bound is on the three together, so they cannot add up beyond it.
+- Diversity reorders by design, so it can go further, but never beyond its own bound: with both, a memory more than **R / (1 − d)** times as relevant is never overtaken. That is 2.2 times at d = 0.5; at d = 1 there is no bound.
+- Collapsing removes a row, and only one whose proposition or source is ranked above it.
+
+For scale: a memory ranked 1st by two searches is twice as relevant as one ranked 1st by a single search, which R = 1.1 never reverses. Among memories found by the same one search, R = 1.1 covers about six neighboring ranks at the top.
+
+**A model that scores the candidates.** `config.reranker` takes `(query, texts)` and returns one number from 0 to 1 for each text, such as a cross-encoder's score after a sigmoid. Each text starts with the memory's date (`2025-03-04: Alice moved to Lisbon`). If it raises, or returns anything else, HTM logs a warning and uses the RRF relevance.
+
+```ruby
+HTM.configure do |config|
+  config.reranker = ->(query, texts) { MyCrossEncoder.scores(query, texts) }
+end
+```
+
+Raw rows carry `rerank_relevance`, `rerank_factor` and `rerank_score` (after the diversity penalty), and `explain: true` lists the stage under `adjustments`.
+
+#### The relationship walk
+
+A memory can hold the answer without matching the question: "Certificates are now renewed by a cron job on the ops host" says nothing of the checkout outage an expired certificate caused. HTM stores a weighted edge between memories with similar embeddings or shared entities (`node_relationships`). With `relationships.recall_enabled: true` hybrid search follows them:
+
+1. **Seeds:** the best vector matches, at most `seed_limit` (5), with a similarity of at least `seed_min_similarity` (0.6). No second vector search is made, and without a query embedding the walk is skipped.
+2. **One hop:** from each seed, the heaviest edges in either direction, to at most `max_neighbors_per_seed` (5) memories. Forgotten memories, and those the recall's timeframe, metadata or other filters leave out, are not reached and take no place.
+3. **Rank:** by the sum of the edge weights that reach a memory, so one tied to several seeds comes above one tied to one. Equal sums share a rank.
+
+A memory found only by the walk gets one RRF term; one that another search found too is boosted. Raw rows carry `relationship_rank` and `relationship_weight`, `sources` lists `relationships`, and `explain: true` shows both.
+
+!!! warning "Off by default: measure it on your own memories"
+    The walk counts as much as any other search in the fusion, so edges that say little push good matches down. On the [benchmark](../development/benchmark.md#the-relationship-walk) recall@10 fell from 0.70 to 0.59 with the default settings. Those conversations have two entities, their speakers, so nearly every pair of turns has an entity edge of weight 1.0. Memories with many distinct entities may do better; that has not been measured.
 
 ### Basic Usage
 
@@ -535,7 +581,7 @@ memories = htm.recall(
 memories.each do |m|
   puts "#{m['content']}"
   puts "RRF score: #{m['rrf_score']}"        # Fused score (higher is better)
-  puts "Found by: #{m['sources'].join(', ')}" # vector, fulltext, tags, entities
+  puts "Found by: #{m['sources'].join(', ')}" # vector, fulltext, tags, entities, relationships
   puts "Similarity: #{m['similarity']}"      # Vector similarity (0.0 if not found by vector)
   puts "Text rank: #{m['text_rank']}"        # Full-text score (0.0 if not found by full-text)
   puts "Matched tags: #{m['matched_tags'].join(', ')}"
@@ -551,7 +597,7 @@ The hybrid search automatically:
 
 1. **Extracts tags from the query** with the configured tag LLM, using the most popular stored tags as context
 2. **Matches them to stored tags**: exactly, by a parent path, or by one of their levels
-3. **Searches the nodes carrying those tags** as one of the three ranked lists fused by RRF
+3. **Searches the nodes carrying those tags** as one of the ranked lists fused by RRF
 
 ```ruby
 # Check which stored tags match a query (calls the tag LLM)
@@ -635,7 +681,7 @@ keyword or tag with it is still found.
 results = htm.long_term_memory.search_hybrid(
   query: "database optimization",
   limit: 10,
-  embedding_service: HTM,  # anything that responds to embed(text)
+  embedding_service: HTM,  # anything that responds to embed(text); embed_query(text) is used when it has it
   candidate_limit: 200,    # More candidates per search
   filters: HTM::SearchFilters.build(timeframe: (Time.now - 365*24*3600)..Time.now)
 )

@@ -43,9 +43,9 @@ Everything else in this guide works with extraction off: you can link entities y
 
 ## Entity types
 
-The default types are `person`, `organization`, `location`, `product` and `event`. Dates and times are not entities; [event time](event-time.md) handles those. Money, quantities and percentages are not extracted either.
+The default types are `person`, `organization`, `location`, `product` and `event`. They come from the `general` [domain profile](domains.md); a profile for your own field brings its types with descriptions the extractor is shown. Dates and times are not entities; [event time](event-time.md) handles those. Money, quantities and percentages are not extracted either.
 
-Add your own types with `custom_types`:
+Add single types without a profile with `custom_types`:
 
 ```ruby
 HTM.configure { |config| config.entity.custom_types = %w[project repository] }
@@ -452,8 +452,8 @@ entity:
   provider: ~             # defaults to tag.provider
   model: ~                # defaults to tag.model
   timeout: 180            # seconds
-  types: [person, organization, location, product, event]
-  custom_types: ~         # appended to types
+  types: ~                # none: the types of the active domain profiles
+  custom_types: ~         # appended to those
   min_confidence: 0.5     # rated mentions below this are dropped; unrated ones are kept
   resolution: exact       # exact, fuzzy or auto
   fuzzy_threshold: 0.8    # pg_trgm similarity for fuzzy and auto
@@ -469,7 +469,7 @@ robots:
 
 Every setting has an environment variable: `HTM_ENTITY__ENABLED`, `HTM_ENTITY__PROVIDER`, `HTM_ENTITY__MODEL`, `HTM_ENTITY__TIMEOUT`, `HTM_ENTITY__TYPES` and `HTM_ENTITY__CUSTOM_TYPES` (comma-separated), `HTM_ENTITY__MIN_CONFIDENCE`, `HTM_ENTITY__RESOLUTION`, `HTM_ENTITY__FUZZY_THRESHOLD`, `HTM_ENTITY__CONTEXT_LIMIT`, `HTM_ENTITY__MAX_NAME_LENGTH`, `HTM_ENTITY__FRONTMATTER_PEOPLE` (comma-separated), `HTM_ENTITY__RARITY_WEIGHTING` and `HTM_ROBOTS__ENTITY_CURATOR__MIN_SIMILARITY`.
 
-In Ruby, read the effective values from `HTM.config`: `extract_entities`, `entity_provider`, `entity_model`, `entity_types` (types plus custom types), `entity_min_confidence`, `entity_resolution`, `entity_fuzzy_threshold`, `entity_context_limit`, `entity_max_name_length`, `entity_frontmatter_people` and `entity_rarity_weighting`.
+In Ruby, read the effective values from `HTM.config`: `extract_entities`, `entity_provider`, `entity_model`, `entity_types` (the active profiles' types or `types`, plus custom types), `entity_min_confidence`, `entity_resolution`, `entity_fuzzy_threshold`, `entity_context_limit`, `entity_max_name_length`, `entity_frontmatter_people` and `entity_rarity_weighting`.
 
 ## Telemetry
 

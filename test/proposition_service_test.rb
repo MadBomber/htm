@@ -144,6 +144,22 @@ class PropositionServiceTest < Minitest::Test
     end
   end
 
+  def test_extract_of_a_reply_that_found_nothing_is_empty
+    ["NONE", "- none.", "Nothing to extract — the text contains only questions about the weekend.",
+     ["There are no extractable facts in the text."]].each do |reply|
+      HTM.configuration.proposition_extractor = ->(_text) { reply }
+
+      assert_empty HTM::PropositionService.extract("How was your weekend?"), reply.inspect
+    end
+  end
+
+  def test_extract_keeps_facts_that_resemble_a_non_answer
+    facts = ["There are no backups of the staging database.", "The report contains only questions from customers."]
+    HTM.configuration.proposition_extractor = ->(_text) { "Here are the propositions I found:\n- #{facts.join("\n- ")}" }
+
+    assert_equal facts, HTM::PropositionService.extract("The staging database and the report.")
+  end
+
   # Tests for validate_and_filter_propositions
   def test_validate_and_filter_propositions_accepts_valid
     result = HTM::PropositionService.validate_and_filter_propositions([
@@ -310,6 +326,7 @@ class PropositionServiceTest < Minitest::Test
     assert_equal :no_words, service.rejection_reason("12 34 56 78 90 !!")
     assert_equal :few_words, service.rejection_reason("Supercalifragilistic")
     assert_equal :meta_response, service.rejection_reason("Please provide the text to analyze.")
+    assert_equal :non_answer, service.rejection_reason("Nothing to extract - the text contains only questions.")
   end
 
   def test_keep_proposition_returns_false_for_rejected_text

@@ -2,7 +2,8 @@
 
 class HTM
   # SearchFilters' fields (the class is below)
-  SearchFilters = Data.define(:timeframe, :metadata, :time_axis, :as_of, :statuses, :min_confidence, :entity_scope)
+  SearchFilters = Data.define(:timeframe, :metadata, :time_axis, :as_of, :statuses, :min_confidence, :entity_scope,
+                              :now, :not_after)
 
   # The filters every search applies, beyond its query: a timeframe, a
   # metadata containment, which time axis the timeframe reads, and a point
@@ -16,6 +17,11 @@ class HTM
   #
   # as_of keeps only nodes whose state was true at that moment:
   # COALESCE(valid_from, occurred_at) <= as_of, and valid_until NULL or later.
+  #
+  # not_after keeps only nodes whose time on the time axis (occurred_at or
+  # created_at) is at or before that moment. now filters nothing: it is the
+  # moment relevance scoring measures a node's age from (nil: the current time).
+  # HTM#recall(now:) sets both, not_after only when it is given no timeframe.
   #
   # statuses keeps only nodes with one of those epistemic statuses;
   # min_confidence keeps nodes rated at least that confident (an unrated
@@ -36,7 +42,8 @@ class HTM
 
     # build's options and their defaults
     DEFAULTS = { timeframe: nil, metadata: {}.freeze, time_axis: :event, as_of: nil, statuses: nil,
-                 min_confidence: nil, entity: nil, entities: nil, entity_match: :any, entity_type: nil }.freeze
+                 min_confidence: nil, entity: nil, entities: nil, entity_match: :any, entity_type: nil,
+                 now: nil, not_after: nil }.freeze
 
     # The options build resolves into entity_scope
     ENTITY_OPTIONS = %i[entity entities entity_match entity_type].freeze
@@ -52,6 +59,8 @@ class HTM
     # @param entities [Array, nil] several such entities
     # @param entity_match [Symbol] :any (default) or :all of the entities
     # @param entity_type [String, Symbol, Array, nil] type(s) of entity the node must mention
+    # @param now [Time, nil] moment relevance scoring measures ages from
+    # @param not_after [Time, nil] latest time, on the time axis, a node may have
     # @return [SearchFilters]
     # @raise [ArgumentError] for an unknown time axis
     # @raise [HTM::ValidationError] for an unknown entity_match or a malformed entity_type
@@ -69,6 +78,7 @@ class HTM
     def conditions(table_alias: nil)
       [
         timeframe_condition(table_alias),
+        not_after_condition(table_alias),
         HTM::SqlBuilder.metadata_condition(metadata, table_alias:),
         as_of_condition(table_alias),
         status_condition(table_alias),
@@ -83,8 +93,11 @@ class HTM
     # @return [String] the column results are ordered and aged by
     def time_column = time_axis == :recorded ? 'created_at' : 'occurred_at'
 
-    # @return [Array] values identifying these filters in a cache key
-    def cache_key = [timeframe, metadata, time_axis, as_of, statuses, min_confidence, entity_scope.cache_key]
+    # @return [Array] values identifying these filters in a cache key; now and
+    #   not_after to the microsecond (the cache reads a Time to the second)
+    def cache_key
+      [timeframe, metadata, time_axis, as_of, statuses, min_confidence, entity_scope.cache_key, now&.iso8601(6), not_after&.iso8601(6)]
+    end
 
     # A dataset of nodes narrowed by these filters
     #
@@ -111,6 +124,12 @@ class HTM
       start = column(table_alias, 'occurred_at')
       stop  = "COALESCE(#{column(table_alias, 'occurred_until')}, #{start})"
       "(#{start} <= #{db.literal(range.end.iso8601)} AND #{stop} >= #{db.literal(range.begin.iso8601)})"
+    end
+
+    def not_after_condition(table_alias)
+      return if not_after.nil?
+
+      "(#{column(table_alias, time_column)} <= #{HTM.db.literal(not_after.iso8601(6))})"
     end
 
     def as_of_condition(table_alias)
