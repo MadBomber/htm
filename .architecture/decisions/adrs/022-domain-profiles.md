@@ -6,7 +6,7 @@
 
 **Decision Makers**: Dewayne VanHoozer
 
-**Issues**: [#124](https://github.com/MadBomber/htm/issues/124) (survey and plan), [#125](https://github.com/MadBomber/htm/issues/125), [#128](https://github.com/MadBomber/htm/issues/128), [#126](https://github.com/MadBomber/htm/issues/126)
+**Issues**: [#124](https://github.com/MadBomber/htm/issues/124) (survey and plan), [#125](https://github.com/MadBomber/htm/issues/125), [#128](https://github.com/MadBomber/htm/issues/128), [#126](https://github.com/MadBomber/htm/issues/126), [#127](https://github.com/MadBomber/htm/issues/127)
 
 ---
 
@@ -27,7 +27,8 @@ The schemas are far too large to use whole. The Biolink Model has 157 entity typ
 5. **A profile is a hand-picked subset of a standard**, at most about 20 types and 30 predicates, in HTM's own naming. `same_as` records the standard's term for an entry; HTM never interprets it.
 6. **One importer per file format, and none per standard.** Importers return plain records (`Term`, `AuthorityRecord`, `TypeDef`, `PredicateDef`); what stores them does not know the format. Schemas become a draft profile for a person to edit, never an active one. Taxonomies go into `vocabulary_terms`. HTM downloads and ships no standard.
 7. **`tag.mode` says whether tags come from a vocabulary**: `free` (default), `controlled` or `mixed`. SQL shortlists the terms a text may be about and the tag extractor chooses among them.
-8. **Nothing extracts relations.** ADR-021 is not built. Predicates are loaded, checked and answered for, so that it has its vocabulary when it is.
+8. **A profile lists the authorities for its entity types.** The resolver asks them after exact names and aliases and before fuzzy matching.
+9. **Nothing extracts relations.** ADR-021 is not built. Predicates are loaded, checked and answered for, so that it has its vocabulary when it is.
 
 ## Design choices
 
@@ -44,6 +45,8 @@ The schemas are far too large to use whole. The Biolink Model has 157 entity typ
 - **The shortlist is made of words, not embeddings.** Names and synonyms found in the text, then labels whose words are all in it. Partly matching labels are not offered: they fill the list with noise, and an empty list saves the LLM call. Embedding the 31,110 labels of MeSH is left for later; it would find terms a text describes without naming.
 - **An extractor is still `call(text, names)`.** In a vocabulary mode the names are the candidates. Vocabulary tags are taken as published, without singularizing and without `tag.max_depth`; a profile sets a vocabulary's own depth and stop list.
 - **Extra positions are read when searching**, not stored as more tags, and only in a vocabulary mode, so the default mode's queries stay as they were.
+- **An authority answers only when it has one answer.** A name on several records gives a new entity, never a guess. In HGNC 2,129 of 103,801 names are on more than one record. Such names are not learned as aliases either, since an alias is matched before the authority is asked.
+- **Two entities may carry one identifier for a while.** This happens when both existed before the authority was loaded. A unique index would hide it; without one the curator sees the pair and merges it.
 - **Changing profiles changes no stored data.** Entity types are open strings, so entities stored under a removed profile stay valid and readable. Nothing is extracted again.
 
 ## Consequences

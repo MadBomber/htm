@@ -91,21 +91,64 @@ Each mention has the text as written (`text`) and the full name the extractor ga
 
 1. **Exact name**: an entity of the same type with that name.
 2. **Merged name or alias**: the name of an entity that was merged into another, or a recorded alias. Both lead to the canonical entity.
-3. **Fuzzy** (`resolution: fuzzy` or `auto`): entities of the same type whose name or alias has pg_trgm similarity of at least `entity.fuzzy_threshold` (default 0.8). It is used only when exactly one entity qualifies.
-4. **Disambiguation** (`resolution: auto` only): when several entities qualify, the disambiguator (an LLM by default) is shown the mention, the node's content and the candidates. If it names one of them, that entity is used.
-5. **New entity**: in every other case, including "not sure", an error, or an open circuit.
+3. **Authority** (only when a [domain profile](domains.md) lists one for the type): the entity with the identifier or the approved name that a published authority gives the name. See [Entity authorities](#entity-authorities).
+4. **Fuzzy** (`resolution: fuzzy` or `auto`): entities of the same type whose name or alias has pg_trgm similarity of at least `entity.fuzzy_threshold` (default 0.8). It is used only when exactly one entity qualifies.
+5. **Disambiguation** (`resolution: auto` only): when several entities qualify, the disambiguator (an LLM by default) is shown the mention, the node's content and the candidates. If it names one of them, that entity is used.
+6. **New entity**: in every other case, including "not sure", an error, or an open circuit.
 
 | `entity.resolution` | Steps used |
 |---------------------|------------|
-| `exact` (default) | 1, 2, 5 |
-| `fuzzy` | 1, 2, 3, 5 |
-| `auto` | 1, 2, 3, 4, 5 |
+| `exact` (default) | 1, 2, 3, 6 |
+| `fuzzy` | 1, 2, 3, 4, 6 |
+| `auto` | 1, 2, 3, 4, 5, 6 |
 
 An ambiguous name is never merged silently. It becomes a new entity, and the [`entity_curator` team](#robot-teams) can merge it later.
 
 The default is `exact` because a fuzzy pick is written into the mention and cannot be told apart afterwards, while a merge can be undone.
 
 When a mention resolves to an entity under a different spelling, the spelling is recorded as an alias. That is how "Dr. Chen" starts answering for "Alice Chen": the extractor returned `canonical_name: "Alice Chen"` for the text "Dr. Chen".
+
+### Entity authorities
+
+Spelling cannot tell that `HMG14` and `HMGN1` are one gene, or that `GATA1` and `GATA2` are two. Fields with this problem publish authority files: one record per real thing, with an identifier, an approved name and synonyms. HTM can ask one:
+
+```ruby
+HTM::DomainImport.run(:tsv, "hgnc_complete_set.txt", as: :authority, name: "hgnc",
+                      id: "hgnc_id", label: "symbol", synonyms: %w[alias_symbol prev_symbol], type: "gene")
+```
+
+```yaml
+# config/domains/genetics.yml
+entity_types:
+  - name: gene
+  - name: disease
+authorities:
+  - hgnc
+  - name: mesh
+    case_sensitive: false
+```
+
+With that profile active, a mention of `HMG14` becomes the entity `HMGN1` with the identifier `HGNC:4984`, and so does a mention of `HMGN1`.
+
+- **Only for the profile's types.** An authority is asked about the entity types of the profiles that list it, and only its records of the mention's type count.
+- **Case counts by default**, because `CAT` is a gene and a cat is not. Set `case_sensitive: false` for an authority whose names are ordinary words; punctuation is then ignored too.
+- **An approved name comes before a synonym.** A name that several records share, as approved name or as synonym, is ambiguous: the mention gets an entity of its own, as any ambiguous name does.
+- **Similar names are not looked at** for a mention an authority knows, whatever `entity.resolution` says.
+- **Several authorities** may know the mention. The entity takes its name from the first in the profile's list, and an identifier from each.
+- An entity that existed before the authority was loaded gets its identifier the next time it is mentioned under a name the authority knows.
+- The record's synonyms become aliases, except those another record of the authority has too.
+
+An identifier works wherever a name does:
+
+```ruby
+htm.entity("HGNC:4984")
+htm.recall("what does it bind", entity: "HGNC:4984")
+HTM::Models::EntityIdentifier.by_entity([id])   # => { 201 => { "hgnc" => ["HGNC:4984"] } }
+```
+
+`HTM::Authority.stored` lists the loaded authorities and `HTM::Authority.remove(name)` deletes one; entities keep what they learned. The files and formats are described in [Published Standards](standards.md).
+
+The [`entity_curator` team](#robot-teams) merges two entities with the same identifier without asking an LLM, and never considers two entities to which one authority gives different identifiers.
 
 ## Aliases and merges
 

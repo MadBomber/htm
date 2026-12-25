@@ -1,5 +1,6 @@
 # frozen_string_literal: true
 
+require_relative 'authority'
 require_relative 'vocabulary'
 
 class HTM
@@ -15,7 +16,7 @@ class HTM
   #
   module DomainImport
     # What stores each kind of record
-    STORES = { vocabulary: Vocabulary }.freeze
+    STORES = { vocabulary: Vocabulary, authority: Authority }.freeze
 
     module_function
 

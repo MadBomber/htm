@@ -118,6 +118,9 @@ class HTM
         # Entities with +name+ as an alias, whatever the case
         def with_alias(name) = where(ID => HTM::Models::EntityAlias.spelled(name).select(:entity_id))
 
+        # Entities with an identifier in a published authority ("HGNC:4984")
+        def with_identifier(external_id) = where(ID => HTM::Models::EntityIdentifier.where(external_id:).select(:entity_id))
+
         # Entities whose name or an alias resembles +text+ (pg_trgm), most
         # similar name first. Merged entities are included; call #canonical
         # on a result for the entity that stands for it.
@@ -321,6 +324,7 @@ class HTM
       include Mentions
 
       one_to_many :entity_aliases, class: 'HTM::Models::EntityAlias', key: :entity_id
+      one_to_many :entity_identifiers, class: 'HTM::Models::EntityIdentifier', key: :entity_id
       one_to_many :node_entities, class: 'HTM::Models::NodeEntity', key: :entity_id
       many_to_one :merged_into, class: 'HTM::Models::Entity', key: :merged_into_id
 

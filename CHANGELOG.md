@@ -74,6 +74,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - One concept is one tag; its memories are also found under the term's other places in the taxonomy.
   - `HTM::Models::Tag.usage` reports how many of the tags in use are on only one memory.
   - The tag curator does not merge two vocabulary tags or retire one.
+- **Entity authorities** (#127): mentions can be looked up in a published list of real things, such as HGNC for genes. See `docs/guides/entities.md`.
+  - `HTM::DomainImport.run(:tsv, file, as: :authority, name: "hgnc", ...)` loads one into `authority_records` (**run `htm db migrate`**, migration `00021`), and a domain profile lists it under `authorities`.
+  - The resolver asks it after exact names and aliases and before fuzzy matching. The entity gets the approved name, the identifier and the unambiguous synonyms, so `HMG14` and `HMGN1` are one entity and `GATA1` and `GATA2` stay two.
+  - `htm.entity("HGNC:4984")` and `recall(entity: "HGNC:4984")` find an entity by its identifier.
+  - The entity curator merges entities with one identifier without an LLM call and never pairs entities with different identifiers of one authority.
 
 ## [0.3.0] - 2026-12-15
 

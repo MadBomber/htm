@@ -18,26 +18,12 @@ class HTM
       def to_h = { vocabulary:, **counts.to_h, unchanged: counts.unchanged, absent:, renamed: }
     end
 
+    TABLE = :vocabulary_terms
     COLUMNS = %i[label path extra_paths synonyms names].freeze
 
+    extend BulkUpsert::Store
+
     class << self
-      # Store the terms of a vocabulary, or bring the stored ones up to date.
-      # Storing the same terms again changes nothing. All or nothing is stored.
-      #
-      # @param name [String, Symbol] what the vocabulary is called ("mesh")
-      # @param terms [Enumerable<HTM::Domain::Term>]
-      # @return [Result]
-      # @raise [HTM::DomainError] for a name that is not letters, digits, "-" and "_"
-      def store(name, terms)
-        name = name.to_s
-        raise HTM::DomainError, "Unusable vocabulary name #{name.inspect}" unless Domain::Values.name?(name)
-
-        rows   = rows(name, terms)
-        result = HTM.db.transaction { write(name, rows) }
-        Models::VocabularyTerm.db.run('ANALYZE vocabulary_terms')
-        result
-      end
-
       # @return [Hash{String => Integer}] the stored vocabularies and their number of terms
       def stored = Models::VocabularyTerm.group_and_count(:vocabulary).order(:vocabulary).to_hash(:vocabulary, :count)
 
@@ -69,7 +55,7 @@ class HTM
 
       # @return [Result]
       def write(name, rows)
-        counts = BulkUpsert.new(:vocabulary_terms, key: %i[vocabulary external_id], columns: COLUMNS).write(rows.each_value)
+        counts = BulkUpsert.new(TABLE, key: %i[vocabulary external_id], columns: COLUMNS).write(rows.each_value)
         absent = Models::VocabularyTerm.of(name).select_map(:external_id).count { !rows.key?(it) }
         Result.new(vocabulary: name, counts:, absent:, renamed: rename_tags(name))
       end

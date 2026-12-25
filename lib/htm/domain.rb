@@ -3,6 +3,7 @@
 require_relative 'errors'
 require_relative 'domain/definitions'
 require_relative 'domain/tag_source'
+require_relative 'domain/authority_source'
 require_relative 'domain/checks'
 require_relative 'domain/profile'
 require_relative 'domain/library'

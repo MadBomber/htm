@@ -24,6 +24,10 @@ class HTM
       # @return [Array<TagSource>] the profiles' tag vocabularies, each name once
       def tag_sources = profiles.filter_map(&:tag_vocabulary).uniq(&:name)
 
+      # @param type [String] an entity type
+      # @return [Array<AuthoritySource>] the authorities of the profiles that define it, each name once
+      def authority_sources(type) = profiles.select { it.type?(type) }.flat_map(&:authorities).uniq(&:name)
+
       # @return [Array<String>]
       def type_names = entity_types.map(&:name)
 
