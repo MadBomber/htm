@@ -623,14 +623,12 @@ The schema is managed through Sequel migrations in `db/migrate/`, run in order b
 15. `00015_create_entities.rb` - Creates entities, entity_aliases and node_entities
 16. `00016_link_most_specific_tags.rb` - Keeps only each node's most specific tag links and deletes the tag-based edges
 17. `00017_create_recall_logs.rb` - Creates recall_logs
+18. `00018_add_restated_count_to_nodes.rb` - Adds `nodes.restated_count` and backfills it from `robot_nodes.remember_count`
+19. `00019_create_profile_entries.rb` - Creates profile_entries and the `profile_entries_node_purged` trigger
+20. `00020_create_vocabulary_terms.rb` - Creates vocabulary_terms and `tags.vocabulary_term_id`
+21. `00024_make_access_tracking_cheap.rb` - Drops the indexes on `nodes.access_count` and `nodes.last_accessed` and sets a fillfactor of 85
 
-<<<<<<< HEAD
-Each file defines a subclass of `HTM::Migration` (`lib/htm/migration.rb`) with `up` and `down` methods that use Sequel's schema DSL (`create_table`, `alter_table`, `add_index`) and `run` for raw SQL. A new migration takes the next number.
-||||||| 1fa10833
-Each file defines a subclass of `HTM::Migration` (`lib/htm/migration.rb`) with `up` and `down` methods that use Sequel's schema DSL (`create_table`, `alter_table`, `add_index`) and `run` for raw SQL. A new migration takes the next number (`00018_...rb`).
-=======
 Each file defines a subclass of `HTM::Migration` (`lib/htm/migration.rb`) with `up` and `down` methods that use Sequel's schema DSL (`create_table`, `alter_table`, `add_index`) and `run` for raw SQL. A new migration takes the next number (`00025_...rb`).
->>>>>>> int/165
 
 To check which migrations have run:
 ```bash
