@@ -22,7 +22,7 @@ asgard examples status              # connection and table counts
 asgard examples reset               # drop the tables and set the schema up again
 ```
 
-The Sinatra app (`examples/08_sinatra_app`) and the Rails app (`examples/12_rails_app`) have their own Gemfiles; see their pages. [`examples/README.md`](https://github.com/madbomber/htm/blob/main/examples/README.md) describes every example.
+The Sinatra app (`08_sinatra_app`) and the Rails app (`12_rails_app`) are no longer in `examples/`; their pages say where to find them. [`examples/README.md`](https://github.com/madbomber/htm/blob/main/examples/README.md) describes every example.
 
 ## Available Examples
 

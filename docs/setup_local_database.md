@@ -6,7 +6,7 @@ This guide walks through setting up a local PostgreSQL database with all require
 
 - macOS with Homebrew installed
 - PostgreSQL 17 (17.6 or later recommended)
-- Ruby 4.0+ and the `htm` gem (or a checkout, using `bundle exec bin/htm`)
+- Ruby 4.0+ and the `htm` gem (or a checkout, using `bundle exec htm`)
 - LM Studio server running locally at `http://localhost:1234/v1` (`lms server start`), with `nomic-embed-text-v1.5` and `google/gemma-3-4b` downloaded (`lms get ...`)
 
 ## Why Local Database?

@@ -313,6 +313,6 @@ end
 ## See Also
 
 - [HTM README](../../README.md) - Main documentation
-- [Sinatra Example](../sinatra_app/README.md) - Web application example
-- [Rails Example](../rails_app/README.md) - Rails integration
-- [Job Backends Documentation](../../docs/job_backends.md) - Job backend guide
+- [Sinatra Example](../../docs/examples/sinatra-integration.md) - Web application example
+- [Rails Example](../../docs/examples/rails-integration.md) - Rails integration
+- [Multi-Framework Support](../../docs/multi_framework_support.md) - Job backend guide

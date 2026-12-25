@@ -62,7 +62,7 @@ class MyApp < Sinatra::Base
 end
 ```
 
-**Example:** [`examples/08_sinatra_app/app.rb`](https://github.com/madbomber/htm/blob/main/examples/08_sinatra_app/app.rb)
+**Example:** [`examples/08_sinatra_app/app.rb`](https://github.com/madbomber/htm/blob/85ec0fc5/examples/08_sinatra_app/app.rb) (in the repository's history; the app is no longer part of it)
 
 ---
 
@@ -494,11 +494,11 @@ register_htm  # Uses Sidekiq when it is loaded
 
 ## Examples
 
-See working examples in the repository:
+See working examples in the repository (the Sinatra and Rails apps are in its history, no longer in the current tree):
 
 - **CLI:** [`examples/07_cli_app/htm_cli.rb`](https://github.com/madbomber/htm/blob/main/examples/07_cli_app/htm_cli.rb)
-- **Sinatra:** [`examples/08_sinatra_app/app.rb`](https://github.com/madbomber/htm/blob/main/examples/08_sinatra_app/app.rb)
-- **Rails:** [`examples/12_rails_app/`](https://github.com/madbomber/htm/tree/main/examples/12_rails_app) (full Rails app)
+- **Sinatra:** [`examples/08_sinatra_app/app.rb`](https://github.com/madbomber/htm/blob/85ec0fc5/examples/08_sinatra_app/app.rb)
+- **Rails:** [`examples/12_rails_app/`](https://github.com/madbomber/htm/tree/85ec0fc5/examples/12_rails_app) (full Rails app)
 
 ---
 

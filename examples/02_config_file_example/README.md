@@ -257,5 +257,5 @@ embedding:
 
 - [myway_config documentation](https://github.com/madbomber/myway_config)
 - [anyway_config documentation](https://github.com/palkan/anyway_config)
-- [HTM Configuration Guide](../../docs/configuration.md)
+- [HTM Configuration Guide](../../docs/guides/configuration.md)
 - [HTM README](../../README.md)

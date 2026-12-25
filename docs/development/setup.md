@@ -185,7 +185,7 @@ brew services start postgresql@17
 export HTM_DATABASE__URL="postgresql://$(whoami)@localhost:5432/htm_development"
 
 # Create the database and enable pgvector and pg_trgm
-bundle exec bin/htm db create
+bundle exec htm db create
 ```
 
 ### Option B: Local PostgreSQL with Docker
@@ -224,7 +224,7 @@ Test your database connection:
 
 ```bash
 # From the htm directory
-bundle exec bin/htm db verify
+bundle exec htm db verify
 ```
 
 Expected output (your values will differ):
@@ -330,7 +330,7 @@ Now that everything is set up, initialize the HTM database schema:
 
 ```bash
 # Run database setup
-bundle exec bin/htm db setup
+bundle exec htm db setup
 ```
 
 This runs every migration in `db/migrate/`, creating the tables, indexes, check constraints and the `nodes_event_time` trigger. `htm db status` shows which migrations have run. See the [Schema Documentation](schema.md) for details.
@@ -341,7 +341,7 @@ You can also load the schema dump or call the setup method directly:
 
 ```bash
 # Load db/schema.sql
-bundle exec bin/htm db schema_load
+bundle exec htm db schema_load
 
 # Or using Ruby
 bundle exec ruby -r ./lib/htm -e "HTM::Database.setup"
@@ -356,8 +356,8 @@ Let's make sure everything is working correctly.
 The tests use their own database, `htm_test`. Create it once:
 
 ```bash
-HTM_ENV=test bundle exec bin/htm db create
-HTM_ENV=test bundle exec bin/htm db setup
+HTM_ENV=test bundle exec htm db create
+HTM_ENV=test bundle exec htm db setup
 ```
 
 Then run the suite (`asgard test` always points it at `htm_test`):
@@ -401,7 +401,7 @@ HTM Basic Usage Example
 
 ## Development Tools
 
-HTM's development tasks are [asgard](https://github.com/MadBomber/asgard) tasks in `.loki` files (`gem install asgard`). The repository's `.loki` imports the repo-only `test.loki`, `examples.loki` and `doc.loki`, and the shared tasks from the sibling `dev` repository. HTM's operational commands (`db`, `enrich`, `files`, `robots`, `tags`) are subcommands of the `htm` executable; from a checkout run them as `bundle exec bin/htm ...` (see the [Command Line reference](https://madbomber.github.io/htm-cli/)):
+HTM's development tasks are [asgard](https://github.com/MadBomber/asgard) tasks in `.loki` files (`gem install asgard`). The repository's `.loki` imports the repo-only `test.loki`, `examples.loki` and `doc.loki`, and the shared tasks from the sibling `dev` repository. HTM's operational commands (`db`, `enrich`, `files`, `robots`, `tags`) are subcommands of the `htm` executable; from a checkout run them as `bundle exec htm ...` (see the [Command Line reference](https://madbomber.github.io/htm-cli/)):
 
 ### Available Asgard Tasks
 
@@ -425,7 +425,7 @@ asgard help
 asgard test
 
 # Test database connection
-bundle exec bin/htm db verify
+bundle exec htm db verify
 
 # Run the basic example
 asgard examples basic
@@ -437,10 +437,10 @@ asgard quality
 asgard stats
 
 # Setup database schema
-bundle exec bin/htm db setup
+bundle exec htm db setup
 
 # Show every htm command
-bundle exec bin/htm help
+bundle exec htm help
 ```
 
 ## Environment Configuration
@@ -473,7 +473,7 @@ HTM uses environment variables for configuration. Here's a complete reference:
 
 ### Configuration Files
 
-Besides environment variables, HTM reads `~/.config/htm/htm.yml` and `./config/htm.yml` over its bundled defaults; every `htm` command also takes `-c/--config PATH`. `bundle exec bin/htm config` prints the defaults and `bundle exec bin/htm env` lists the environment variables. See the [Configuration guide](../guides/configuration.md).
+Besides environment variables, HTM reads `~/.config/htm/htm.yml` and `./config/htm.yml` over its bundled defaults; every `htm` command also takes `-c/--config PATH`. `bundle exec htm config` prints the defaults and `bundle exec htm env` lists the environment variables. See the [Configuration guide](../guides/configuration.md).
 
 ## Troubleshooting
 
@@ -574,11 +574,11 @@ bundle install
 
 ```bash
 # Ensure the test database exists and is migrated
-HTM_ENV=test bundle exec bin/htm db create
-HTM_ENV=test bundle exec bin/htm db migrate
+HTM_ENV=test bundle exec htm db create
+HTM_ENV=test bundle exec htm db migrate
 
 # Verify the test database connection
-HTM_ENV=test bundle exec bin/htm db verify
+HTM_ENV=test bundle exec htm db verify
 
 # Run tests with verbose output
 asgard test_verbose
