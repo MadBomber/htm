@@ -65,22 +65,28 @@ class HTM
         # @param robot_id [Integer]
         # @param speaker [String, nil] who said it; stored as metadata.speaker
         #   of a new proposition node
-        # @yieldparam node [HTM::Models::Node] a new proposition node, to enrich
+        # @yieldparam node [HTM::Models::Node] a new proposition node, to enrich.
+        #   The block runs once the node is committed and the locks are
+        #   released, so it may call a model or enqueue a job, and an error
+        #   in it leaves the node stored.
         # @return [HTM::Models::Node, nil] the node created or revived; nil
         #   when the text was already stored or +source+ is forgotten
         #
         def store_proposition(text, source:, robot_id:, speaker: nil)
           source_id = source.id
-          HTM::CreationLock.hold(:node, HTM::Models::Node.generate_content_hash(text)) do
+          created = nil
+          stored = HTM::CreationLock.hold(:node, HTM::Models::Node.generate_content_hash(text)) do
             HTM::Forgetting.while_live(source_id) do
               existing = stored_proposition(text)
-              next HTM::Models::Node.create_proposition(text, source:, robot_id:, speaker:).tap { yield it } unless existing
+              next created = HTM::Models::Node.create_proposition(text, source:, robot_id:, speaker:) unless existing
               next existing if revived?(existing, source_id)
 
               restated?(existing, source)
               nil
             end
           end
+          yield created if created
+          stored
         end
 
         # Counts +existing+, a proposition already stored, as stated once more

@@ -337,8 +337,9 @@ class ForgettingTest < Minitest::Test
     stored = Queue.new
     go_on  = Queue.new
     job = Thread.new do
-      HTM::Jobs::GeneratePropositionsJob.store_proposition(named('The door code is 4471'), source:, robot_id: @htm.robot_id) do |node|
-        stored << node.id
+      # the locks last until the outer transaction ends
+      HTM.db.transaction do
+        stored << store_proposition('The door code is 4471', source) { nil }.id
         go_on.pop
       end
     end
@@ -366,6 +367,30 @@ class ForgettingTest < Minitest::Test
 
     assert_nil job.value
     assert_nil HTM::Models::Node.with_deleted.first(content: text)
+  end
+
+  def test_the_block_gets_a_new_proposition_after_the_commit
+    source = HTM::Models::Node[remember('My door code is 4471').first]
+    seen = []
+
+    fact = store_proposition('The door code is 4471', source) { seen << [it.id, HTM.db.in_transaction?] }
+    assert_equal [[fact.id, false]], seen
+
+    assert_nil(store_proposition('The door code is 4471', source) { flunk })
+    @htm.forget(fact.id)
+    assert_equal fact.id, store_proposition('The door code is 4471', source) { flunk }.id
+  end
+
+  def test_an_error_in_the_block_leaves_the_proposition_stored
+    source = HTM::Models::Node[remember('My door code is 4471').first]
+
+    assert_raises(HTM::EmbeddingError) do
+      store_proposition('The door code is 4471', source) { raise HTM::EmbeddingError, 'no model' }
+    end
+
+    fact = HTM::Models::Node.find_by_content(named('The door code is 4471'))
+    @htm.forget(source.id)
+    refute active?(fact.id)
   end
 
   def test_a_revived_proposition_counts_its_new_source_only
@@ -402,6 +427,10 @@ class ForgettingTest < Minitest::Test
   def remember(text, *facts)
     @facts[named(text)] = facts.map { named(it) }
     [@htm.remember(named(text)), *facts.map { HTM::Models::Node.find_by_content(named(it)).id }]
+  end
+
+  def store_proposition(text, source, &)
+    HTM::Jobs::GeneratePropositionsJob.store_proposition(named(text), source:, robot_id: @htm.robot_id, &)
   end
 
   def merge(keep, drop)
