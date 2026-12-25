@@ -7637,13 +7637,6 @@
 </thead>
 <tbody>
 <tr>
-<td>idx_nodes_access_count</td>
-<td>access_count</td>
-<td></td>
-<td>btree</td>
-<td></td>
-</tr>
-<tr>
 <td>idx_nodes_active</td>
 <td>id</td>
 <td></td>
@@ -7679,6 +7672,13 @@
 <td></td>
 </tr>
 <tr>
+<td>idx_nodes_content_trgm_gist</td>
+<td>content</td>
+<td></td>
+<td>gist</td>
+<td><code>((deleted_at IS NULL) AND (char_length(content) &lt;= 2000))</code></td>
+</tr>
+<tr>
 <td>idx_nodes_created_at</td>
 <td>created_at</td>
 <td></td>
@@ -7707,11 +7707,11 @@
 <td></td>
 </tr>
 <tr>
-<td>idx_nodes_last_accessed</td>
-<td>last_accessed</td>
+<td>idx_nodes_long_content</td>
+<td>id</td>
 <td></td>
 <td>btree</td>
-<td></td>
+<td><code>((deleted_at IS NULL) AND (char_length(content) &gt; 2000))</code></td>
 </tr>
 <tr>
 <td>idx_nodes_metadata</td>
@@ -7730,6 +7730,13 @@
 <tr>
 <td>idx_nodes_occurred_at</td>
 <td>occurred_at</td>
+<td></td>
+<td>btree</td>
+<td></td>
+</tr>
+<tr>
+<td>idx_nodes_restated_count</td>
+<td>restated_count</td>
 <td></td>
 <td>btree</td>
 <td></td>

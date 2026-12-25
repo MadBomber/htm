@@ -8431,7 +8431,7 @@
 </tr>
 </tbody>
 </table>
-<p>Main indexes: <code>idx_nodes_embedding</code> (HNSW, <code>sparsevec_cosine_ops</code>), <code>idx_nodes_content_gin</code> (full-text), <code>idx_nodes_content_trgm</code> (trigram), <code>idx_nodes_metadata</code> (GIN), <code>idx_nodes_content_hash_unique</code> (partial, active nodes) and B-tree indexes on <code>created_at</code>, <code>occurred_at</code>, <code>valid_until</code> and <code>deleted_at</code>.</p>
+<p>Main indexes: <code>idx_nodes_embedding</code> (HNSW, <code>sparsevec_cosine_ops</code>), <code>idx_nodes_content_gin</code> (full-text), <code>idx_nodes_content_trgm_gist</code> (fuzzy matching), <code>idx_nodes_content_trgm</code> (<code>ILIKE</code>), <code>idx_nodes_metadata</code> (GIN), <code>idx_nodes_content_hash_unique</code> (partial, active nodes) and B-tree indexes on <code>created_at</code>, <code>occurred_at</code>, <code>valid_until</code> and <code>deleted_at</code>.</p>
 <h3 id="relationship-tables">Relationship Tables<a class="headerlink" href="#relationship-tables" title="Permanent link">&para;</a></h3>
 <ul>
 <li><strong><code>node_relationships</code></strong>: weighted <code>related_to</code> edges between nodes with similar embeddings or shared entities (<code>source_id</code>, <code>target_id</code>, <code>rel_type</code>, <code>origin</code>, <code>weight</code> 0-1), written by <code>GenerateRelationshipsJob</code></li>
@@ -8653,6 +8653,7 @@
 </span><span id="__span-11-4"><a id="__codelineno-11-4" name="__codelineno-11-4" href="#__codelineno-11-4"></a><span class="c1"># Reindex full-text and trigram indexes</span>
 </span><span id="__span-11-5"><a id="__codelineno-11-5" name="__codelineno-11-5" href="#__codelineno-11-5"></a><span class="no">HTM</span><span class="o">.</span><span class="n">db</span><span class="o">.</span><span class="n">run</span><span class="p">(</span><span class="s2">"REINDEX INDEX idx_nodes_content_gin"</span><span class="p">)</span>
 </span><span id="__span-11-6"><a id="__codelineno-11-6" name="__codelineno-11-6" href="#__codelineno-11-6"></a><span class="no">HTM</span><span class="o">.</span><span class="n">db</span><span class="o">.</span><span class="n">run</span><span class="p">(</span><span class="s2">"REINDEX INDEX idx_nodes_content_trgm"</span><span class="p">)</span>
+</span><span id="__span-11-7"><a id="__codelineno-11-7" name="__codelineno-11-7" href="#__codelineno-11-7"></a><span class="no">HTM</span><span class="o">.</span><span class="n">db</span><span class="o">.</span><span class="n">run</span><span class="p">(</span><span class="s2">"REINDEX INDEX idx_nodes_content_trgm_gist"</span><span class="p">)</span>
 </span></code></pre></div>
 <h3 id="cleanup-old-soft-deleted-nodes">Cleanup Old Soft-Deleted Nodes<a class="headerlink" href="#cleanup-old-soft-deleted-nodes" title="Permanent link">&para;</a></h3>
 <p>Periodically purge soft-deleted nodes to reclaim storage:</p>

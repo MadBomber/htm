@@ -8680,7 +8680,7 @@
 <p><strong>How it works</strong>:</p>
 <ol>
 <li>Turns your query into stemmed terms with <code>plainto_tsquery('english', ...)</code>; a memory matches when its <code>tsvector</code> contains every term</li>
-<li>Adds fuzzy matches from <code>pg_trgm</code> trigram similarity (at least 0.1) for typos and partial words</li>
+<li>Adds fuzzy matches from <code>pg_trgm</code> trigram similarity (at least 0.1) for typos and partial words, when the keyword matches do not fill <code>limit</code>. Memories of up to 2,000 characters are found through an index; longer ones are compared one by one</li>
 <li>Returns results ranked by <code>rank</code>: keyword matches score <code>1.0 + ts_rank</code>, so they always come before trigram matches (scored by similarity); <code>match_type</code> says which kind each row is</li>
 </ol>
 <p><strong>Best for</strong>:</p>

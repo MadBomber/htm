@@ -10104,7 +10104,7 @@
 </span></code></pre></div>
 <hr />
 <h3 id="search_fulltext"><code>search_fulltext(**params)</code><a class="headerlink" href="#search_fulltext" title="Permanent link">&para;</a></h3>
-<p>Full-text search using PostgreSQL's text search (<code>tsvector</code>), with trigram similarity (<code>pg_trgm</code>, threshold 0.1) as a fuzzy fallback for nodes the <code>tsvector</code> search misses.</p>
+<p>Full-text search using PostgreSQL's text search (<code>tsvector</code>), with trigram similarity (<code>pg_trgm</code>, threshold 0.1) as a fuzzy fallback for nodes the <code>tsvector</code> search misses, used when its matches do not fill <code>limit</code>. Equal scores come newest first.</p>
 <div class="language-ruby highlight"><pre><span></span><code><span id="__span-14-1"><a id="__codelineno-14-1" name="__codelineno-14-1" href="#__codelineno-14-1"></a><span class="n">search_fulltext</span><span class="p">(</span>
 </span><span id="__span-14-2"><a id="__codelineno-14-2" name="__codelineno-14-2" href="#__codelineno-14-2"></a><span class="w">  </span><span class="ss">query</span><span class="p">:,</span>
 </span><span id="__span-14-3"><a id="__codelineno-14-3" name="__codelineno-14-3" href="#__codelineno-14-3"></a><span class="w">  </span><span class="ss">limit</span><span class="p">:,</span>
@@ -10754,7 +10754,7 @@
 <ul>
 <li><code>content_hash</code> - partial UNIQUE index (active nodes) for deduplication</li>
 <li><code>embedding</code> - HNSW index (<code>sparsevec_cosine_ops</code>) for vector search</li>
-<li><code>content</code> - GIN indexes for fulltext and trigram search</li>
+<li><code>content</code> - GIN indexes for fulltext search and <code>ILIKE</code>, GiST index for trigram search</li>
 <li><code>metadata</code> - GIN index</li>
 <li><code>created_at</code>, <code>occurred_at</code> - B-tree for time-range queries</li>
 <li><code>robot_nodes</code> and <code>node_tags</code> - Indexes on foreign keys</li>

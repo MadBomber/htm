@@ -8624,10 +8624,11 @@
 <ul>
 <li>HNSW index on <code>embedding</code> (<code>sparsevec_cosine_ops</code>; at most 1,000 non-zero values per vector)</li>
 <li>GIN index on <code>to_tsvector('english', content)</code> for full-text search</li>
-<li>GIN trigram index on <code>content</code> for fuzzy matching</li>
+<li>GiST trigram index on <code>content</code> for fuzzy matching (memories of up to 2,000 characters)</li>
+<li>GIN trigram index on <code>content</code> for <code>ILIKE</code></li>
 <li>GIN index on <code>metadata</code> for <code>@&gt;</code> containment queries</li>
 <li>Unique index on <code>content_hash</code> where <code>deleted_at IS NULL</code></li>
-<li>B-tree indexes on <code>created_at</code>, <code>updated_at</code>, <code>last_accessed</code>, <code>access_count</code>, <code>occurred_at</code>, <code>valid_until</code>, <code>epistemic_status</code>, <code>source_id</code>, <code>deleted_at</code></li>
+<li>B-tree indexes on <code>created_at</code>, <code>updated_at</code>, <code>occurred_at</code>, <code>valid_until</code>, <code>epistemic_status</code>, <code>source_id</code>, <code>deleted_at</code></li>
 </ul>
 <h4 id="robots">robots<a class="headerlink" href="#robots" title="Permanent link">&para;</a></h4>
 <p>Registry of all robots using the HTM system.</p>
