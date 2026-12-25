@@ -7329,10 +7329,10 @@
 </span><span id="__span-2-21"><a id="__codelineno-2-21" name="__codelineno-2-21" href="#__codelineno-2-21"></a><span class="w">    </span><span class="nt">min_similarity</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">0.6</span><span class="w">        </span><span class="c1"># pg_trgm similarity of two entities' names or aliases (same type); contained names are compared whatever it is</span>
 </span></code></pre></div>
 <p>Every setting can also come from the environment, for example <code>HTM_ROBOTS__MODEL=openai/gpt-oss-20b</code> or <code>HTM_ROBOTS__CONSOLIDATOR__MAX_DISTANCE=0.1</code>.</p>
-<p>The distance thresholds depend on the embedding model. With <code>text-embedding-nomic-embed-text-v1.5</code>, copies of one sentence that differ only in punctuation sit around 0.06, and different but related items (two S3 gems, say) start near 0.1. The thresholds only decide which pairs reach a robot; the robot still makes the call.</p>
+<p>The distance thresholds depend on the embedding model. With <code>text-embedding-nomic-embed-text-v1.5</code>, copies of one sentence that differ only in punctuation sit around 0.06, and different but related items (two S3 gems, say) start near 0.1. Those distances were seen without the model's task prefixes. The <code>search_document:</code> prefix HTM now sends draws all texts closer: over the 369 turns of one LoCoMo conversation the median distance between two turns fell from 0.38 to 0.28, while the number of pairs within 0.08 hardly moved (10 to 11). The contradiction detector's wider <code>max_distance</code> (0.25) therefore takes in more pairs than before. The thresholds only decide which pairs reach a robot; the robot still makes the call.</p>
 <div class="admonition warning">
 <p class="admonition-title">Embeddings must come from one model</p>
-<p>Distances between vectors from different embedding models mean nothing. After you change <code>embedding.model</code>, rebuild the embeddings before you run the consolidator or the contradiction detector.</p>
+<p>Distances between vectors from different embedding models mean nothing. After you change <code>embedding.model</code> or <code>embedding.document_prefix</code>, rebuild the embeddings (<code>htm db rebuild_embeddings</code>) before you run the consolidator or the contradiction detector.</p>
 </div>
 <h2 id="what-is-never-touched">What is never touched<a class="headerlink" href="#what-is-never-touched" title="Permanent link">&para;</a></h2>
 <ul>

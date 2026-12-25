@@ -6283,6 +6283,34 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="Numbers">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#the-configured-embedding-with-and-without-its-task-prefixes" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The configured embedding, with and without its task prefixes
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#the-relationship-walk" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The relationship walk
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
       
     </ul>
@@ -7273,6 +7301,34 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="Numbers">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#the-configured-embedding-with-and-without-its-task-prefixes" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The configured embedding, with and without its task prefixes
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#the-relationship-walk" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The relationship walk
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
       
     </ul>
@@ -7347,7 +7403,7 @@
 <li><strong>Tags and entities:</strong> found by the corpus's own lists, not by a model. For LoCoMo the entities are the two speakers and there is no taxonomy, so the tag source finds nothing.</li>
 <li><strong>Propositions</strong> (off by default): one per sentence.</li>
 </ul>
-<p><code>--embedding configured</code> and <code>--enrichment configured</code> use the models HTM is configured with instead. The embedding is HTM's default (<code>text-embedding-nomic-embed-text-v1.5</code> in LM Studio). Tags, propositions and entities use <code>claude_code/claude-haiku-5-5</code> (the <code>claude_code</code> provider runs the <code>claude</code> CLI), or the model given with <code>--enrichment-model PROVIDER/MODEL</code>. The harness sets this model itself, so HTM's config files and <code>HTM_TAG__MODEL</code>-style variables do not change it. The numbers then depend on those models, and the run is no longer deterministic. With configured enrichment the proposition extractor is given the turns said before the one being stored, in its session, as its preceding context (up to <code>proposition.context_limit</code> characters), as a caller that has the conversation would give them; HTM itself finds a preceding context only for a file chunk.</p>
+<p><code>--embedding configured</code> and <code>--enrichment configured</code> use the models HTM is configured with instead. The embedding is HTM's default (<code>text-embedding-nomic-embed-text-v1.5</code> in LM Studio), sent with its task prefixes; the report names them. Tags, propositions and entities use <code>claude_code/claude-haiku-5-5</code> (the <code>claude_code</code> provider runs the <code>claude</code> CLI), or the model given with <code>--enrichment-model PROVIDER/MODEL</code>. The harness sets this model itself, so HTM's config files and <code>HTM_TAG__MODEL</code>-style variables do not change it. The numbers then depend on those models, and the run is no longer deterministic. With configured enrichment the proposition extractor is given the turns said before the one being stored, in its session, as its preceding context (up to <code>proposition.context_limit</code> characters), as a caller that has the conversation would give them; HTM itself finds a preceding context only for a file chunk.</p>
 <p>Tier 2 is turned on by <code>--tier2</code>, which answers with <code>claude_code/claude-sonnet-5-5</code> and judges with <code>claude_code/claude-opus-5-5</code>, or by giving both <code>--answer-model PROVIDER/MODEL</code> and <code>--judge-model PROVIDER/MODEL</code>. Either flag given with <code>--tier2</code> replaces that one default. The prompts are <code>bench/prompts/answer.txt</code> and <code>bench/prompts/judge.txt</code>. The judge prompt's SHA-256 is pinned in <code>bench/prompts/judge.sha256</code>, and a tier-2 run refuses to start when the prompt no longer matches it, so a changed judge cannot pass for an unchanged one. Tier 2 has not been run yet: the choice of models and the budget are still open.</p>
 <h2 id="running-it">Running it<a class="headerlink" href="#running-it" title="Permanent link">&para;</a></h2>
 <div class="language-bash highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>asgard<span class="w"> </span>bench<span class="w"> </span>setup<span class="w">                    </span><span class="c1"># once: create htm_bench and its schema</span>
@@ -7396,9 +7452,19 @@
 <td>Proposition extraction</td>
 </tr>
 <tr>
+<td><code>--proposition-tags MODE</code></td>
+<td><code>each</code></td>
+<td>How propositions are tagged: <code>each</code>, <code>batch</code> or <code>inherit</code> (<code>proposition.tag_mode</code>)</td>
+</tr>
+<tr>
 <td><code>--entities on\|off</code></td>
 <td><code>on</code></td>
 <td>Entity extraction</td>
+</tr>
+<tr>
+<td><code>--relationships on\|off</code></td>
+<td><code>off</code></td>
+<td>The relationship walk (<code>relationships.recall_enabled</code>)</td>
 </tr>
 <tr>
 <td><code>--embedding KIND</code></td>
@@ -7501,7 +7567,9 @@
 </span><span id="__span-1-2"><a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a>  turns 13/369 (3%), 5m 25s so far, about 2h 28m left for turns
 </span></code></pre></div>
 <p>The time left is for the current stage only, at its average pace so far.</p>
-<p>The report says what ingest stored (nodes, propositions, nodes without an embedding, tags, entities and their links) and how long ingest and the questions took. The job backend is inline, so every enrichment job has finished before the first question is asked.</p>
+<p>The report says what ingest stored (nodes, propositions, nodes without an embedding, tags, entities and their links) and how long ingest and the questions took. A <code>Tag spread</code> line shows whether the tags tell memories apart: the number of distinct tags, the tag links per node, and the share of nodes that carry the most common tag. Few distinct tags with a high share mean the tag source matches nearly everything. A report of two runs has the same figures as <code>ingest</code> rows. In a run of several conversations the counts are summed, so the share is the average of the conversations', weighted by their nodes. Results recorded before these figures existed do not show them.</p>
+<p>A table of enrichment calls gives, for each type (embedding, tag, proposition, entity), the calls made while the turns were stored, the calls per turn, the seconds per call and the total seconds. With configured enrichment a call is one model request, and a batch is one call. The deterministic stand-ins are counted the same way, so the number of calls for two <code>--proposition-tags</code> modes can be compared without a model; their seconds mean nothing. A comparison of two runs shows calls per turn and seconds per call as <code>ingest</code> rows.</p>
+<p>The job backend is inline, so every enrichment job has finished before the first question is asked.</p>
 <p>A run is identified by its id, the start of it, or its label. With real models a conversation takes hours, so run them one at a time (<code>--conversations conv-26</code>) and pool the results afterwards: <code>asgard bench pool --label all RUN RUN ...</code> pools the questions of runs with the same settings, data and models over different conversations, from their logs, into a result of its own. A failure then costs one conversation, not the whole run.</p>
 <p><code>bench/results/</code> is ignored by git. A run is identified by its id: <code>YYYYMMDD-HHMMSS-label</code>.</p>
 <h2 id="thresholds">Thresholds<a class="headerlink" href="#thresholds" title="Permanent link">&para;</a></h2>
@@ -7648,6 +7716,134 @@
 </table>
 <p>By conversation, recall@10 runs from 0.29 (<code>conv-26</code>, <code>conv-41</code>, <code>conv-50</code>) to 0.54 (<code>conv-30</code>). Evidence found by: fulltext 0.39, vector 0.39, entities 0.37 (tags never, without a taxonomy). 5880 turns stored in 149 s in all; latency p50 20 to 34 ms; about 250 tokens per question.</p>
 <p>These numbers are low, and that is expected of tier 1. LoCoMo's questions are often worded differently from the turns that answer them, and many ask what a set of turns adds up to (multi-hop) or what follows from them (open-domain); a lexical embedding finds only shared words. Its only entities are the two speakers, who are in nearly every turn, so the entity source barely narrows anything, and it has no tags. These numbers are the floor that a semantic embedding (<code>--embedding configured</code>) and model enrichment have to raise; they are not comparable with published LoCoMo results, which grade answers (tier 2) with semantic retrieval.</p>
+<h3 id="the-configured-embedding-with-and-without-its-task-prefixes">The configured embedding, with and without its task prefixes<a class="headerlink" href="#the-configured-embedding-with-and-without-its-task-prefixes" title="Permanent link">&para;</a></h3>
+<p><code>conv-30</code> alone (81 scored questions), <code>--embedding configured</code> with deterministic enrichment, one run each. "Without" sets <code>embedding.document_prefix</code> and <code>embedding.query_prefix</code> to <code>""</code>, as HTM worked up to 0.3.0.</p>
+<table>
+<thead>
+<tr>
+<th>Sources</th>
+<th>Prefixes</th>
+<th>recall@1</th>
+<th>recall@3</th>
+<th>recall@5</th>
+<th>recall@10</th>
+<th>MRR</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>all</td>
+<td>without</td>
+<td>0.2963</td>
+<td>0.5</td>
+<td>0.5638</td>
+<td>0.6687</td>
+<td>0.4363</td>
+</tr>
+<tr>
+<td>all</td>
+<td>with</td>
+<td>0.3827</td>
+<td>0.5412</td>
+<td>0.6152</td>
+<td>0.7016</td>
+<td>0.5091</td>
+</tr>
+<tr>
+<td>vector only</td>
+<td>without</td>
+<td>0.3852</td>
+<td>0.4819</td>
+<td>0.5498</td>
+<td>0.6691</td>
+<td>0.4922</td>
+</tr>
+<tr>
+<td>vector only</td>
+<td>with</td>
+<td>0.3909</td>
+<td>0.5556</td>
+<td>0.6173</td>
+<td>0.7062</td>
+<td>0.5311</td>
+</tr>
+</tbody>
+</table>
+<p>With every source, recall@5 fell for the 11 multi-session questions (0.1061 to 0.0758) while their recall@10 rose (0.1061 to 0.1667). One conversation is a small sample.</p>
+<h3 id="the-relationship-walk">The relationship walk<a class="headerlink" href="#the-relationship-walk" title="Permanent link">&para;</a></h3>
+<p><code>relationships.recall_enabled</code> is off by default because of these numbers. <code>conv-30</code> (81 scored questions), <code>--embedding configured</code> with deterministic enrichment, one run each. <em>n</em> is <code>max_neighbors_per_seed</code>.</p>
+<table>
+<thead>
+<tr>
+<th>Walk</th>
+<th>recall@1</th>
+<th>recall@3</th>
+<th>recall@5</th>
+<th>recall@10</th>
+<th>MRR</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>off</td>
+<td>0.3827</td>
+<td>0.5412</td>
+<td>0.6152</td>
+<td>0.7016</td>
+<td>0.5091</td>
+</tr>
+<tr>
+<td>10 seeds, n 10, floor 0.5</td>
+<td>0.0494</td>
+<td>0.1173</td>
+<td>0.1914</td>
+<td>0.4609</td>
+<td>0.1323</td>
+</tr>
+<tr>
+<td>10 seeds, n 10, floor 0.65</td>
+<td>0.0494</td>
+<td>0.1173</td>
+<td>0.2037</td>
+<td>0.4609</td>
+<td>0.1338</td>
+</tr>
+<tr>
+<td>5 seeds, n 5, floor 0.6 (the defaults)</td>
+<td>0.0741</td>
+<td>0.2284</td>
+<td>0.43</td>
+<td>0.5947</td>
+<td>0.2216</td>
+</tr>
+<tr>
+<td>3 seeds, n 3, floor 0.5</td>
+<td>0.1481</td>
+<td>0.3807</td>
+<td>0.5473</td>
+<td>0.6646</td>
+<td>0.3251</td>
+</tr>
+<tr>
+<td>1 seed, n 3, floor 0.5</td>
+<td>0.2037</td>
+<td>0.4918</td>
+<td>0.5658</td>
+<td>0.7016</td>
+<td>0.3874</td>
+</tr>
+<tr>
+<td>10 seeds, n 10, floor 0.5, <code>--entities off</code></td>
+<td>0.2099</td>
+<td>0.3786</td>
+<td>0.463</td>
+<td>0.5329</td>
+<td>0.3462</td>
+</tr>
+</tbody>
+</table>
+<p>With <code>--entities off</code> and no walk the numbers are those of the first row. Every edge is then a nearest neighbor by embedding, and recall@10 of the 11 multi-session questions rose from 0.1667 to 0.197, the only gain at that cutoff. Leaving the entity edges out of the walk instead (a trial, not a setting) gave recall@10 0.5658 and MRR 0.3375. With entities on, almost every pair of turns shares a speaker, so its edge weighs 1.0 and says nothing.</p>
+<p>With the lexical embedding, all ten conversations and the default settings, recall@10 went from 0.3434 to 0.3432 and MRR from 0.2334 to 0.2297. The difference is small probably because few lexical similarities reach the floor of 0.6; that was not counted.</p>
 
 
 

@@ -1516,6 +1516,23 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="How It Works">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#the-relationship-walk" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The relationship walk
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
         
           <li class="md-nav__item">
@@ -7692,6 +7709,23 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="How It Works">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#the-relationship-walk" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The relationship walk
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
         
           <li class="md-nav__item">
@@ -8160,17 +8194,20 @@
 <h3 id="how-it-works">How It Works<a class="headerlink" href="#how-it-works" title="Permanent link">&para;</a></h3>
 <div class="language-text highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>User Query: "database optimization techniques"
 </span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>      ↓
-</span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>   Embedding via RubyLLM (LM Studio, OpenAI, etc.)
+</span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>   The model's query prefix, if it needs one ("search_query: " for nomic)
 </span><span id="__span-0-4"><a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a>      ↓
-</span><span id="__span-0-5"><a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a>  [0.234, -0.567, 0.123, ...]  ← Vector representation
+</span><span id="__span-0-5"><a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a>   Embedding via RubyLLM (LM Studio, Gemini, etc.)
 </span><span id="__span-0-6"><a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a>      ↓
-</span><span id="__span-0-7"><a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a>   PostgreSQL + pgvector
+</span><span id="__span-0-7"><a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a>  [0.234, -0.567, 0.123, ...]  ← Vector representation
 </span><span id="__span-0-8"><a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a>      ↓
-</span><span id="__span-0-9"><a id="__codelineno-0-9" name="__codelineno-0-9" href="#__codelineno-0-9"></a>  Find nearest neighbors by cosine distance (HNSW index on the sparsevec embedding column)
+</span><span id="__span-0-9"><a id="__codelineno-0-9" name="__codelineno-0-9" href="#__codelineno-0-9"></a>   PostgreSQL + pgvector
 </span><span id="__span-0-10"><a id="__codelineno-0-10" name="__codelineno-0-10" href="#__codelineno-0-10"></a>      ↓
-</span><span id="__span-0-11"><a id="__codelineno-0-11" name="__codelineno-0-11" href="#__codelineno-0-11"></a>  Results ranked by similarity score (1 - cosine distance)
+</span><span id="__span-0-11"><a id="__codelineno-0-11" name="__codelineno-0-11" href="#__codelineno-0-11"></a>  Find nearest neighbors by cosine distance (HNSW index on the sparsevec embedding column)
+</span><span id="__span-0-12"><a id="__codelineno-0-12" name="__codelineno-0-12" href="#__codelineno-0-12"></a>      ↓
+</span><span id="__span-0-13"><a id="__codelineno-0-13" name="__codelineno-0-13" href="#__codelineno-0-13"></a>  Results ranked by similarity score (1 - cosine distance)
 </span></code></pre></div>
 <p>Memories whose embedding has not been generated yet (the background job has not run, or failed) are not found by vector search.</p>
+<p>Memories embedded with another model or document prefix are found, but ranked by meaningless distances. HTM logs a warning when it sees some; see <a href="../configuration/#task-prefixes">Task prefixes</a>.</p>
 <h3 id="basic-usage">Basic Usage<a class="headerlink" href="#basic-usage" title="Permanent link">&para;</a></h3>
 <div class="language-ruby highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="n">memories</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">htm</span><span class="o">.</span><span class="n">recall</span><span class="p">(</span>
 </span><span id="__span-1-2"><a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a><span class="w">  </span><span class="s2">"improving application performance"</span><span class="p">,</span>
@@ -8464,22 +8501,36 @@
 </span><span id="__span-25-5"><a id="__codelineno-25-5" name="__codelineno-25-5" href="#__codelineno-25-5"></a>  - Extract hierarchical tags from it (tag LLM), e.g. "database:postgresql",
 </span><span id="__span-25-6"><a id="__codelineno-25-6" name="__codelineno-25-6" href="#__codelineno-25-6"></a>    and look up the stored tags that match them
 </span><span id="__span-25-7"><a id="__codelineno-25-7" name="__codelineno-25-7" href="#__codelineno-25-7"></a>      ↓
-</span><span id="__span-25-8"><a id="__codelineno-25-8" name="__codelineno-25-8" href="#__codelineno-25-8"></a>  Step 2: Up to four independent searches over all memories (one SQL query)
+</span><span id="__span-25-8"><a id="__codelineno-25-8" name="__codelineno-25-8" href="#__codelineno-25-8"></a>  Step 2: Up to five searches over all memories (one SQL query)
 </span><span id="__span-25-9"><a id="__codelineno-25-9" name="__codelineno-25-9" href="#__codelineno-25-9"></a>  - Full-text: tsvector + pg_trgm matches, ranked by text_rank
 </span><span id="__span-25-10"><a id="__codelineno-25-10" name="__codelineno-25-10" href="#__codelineno-25-10"></a>  - Tags: nodes carrying a matching tag, ranked by how many match
 </span><span id="__span-25-11"><a id="__codelineno-25-11" name="__codelineno-25-11" href="#__codelineno-25-11"></a>  - Vector: nearest neighbours of the query embedding, ranked by similarity
 </span><span id="__span-25-12"><a id="__codelineno-25-12" name="__codelineno-25-12" href="#__codelineno-25-12"></a>  - Entities: nodes mentioning an entity the query names, ranked by the
 </span><span id="__span-25-13"><a id="__codelineno-25-13" name="__codelineno-25-13" href="#__codelineno-25-13"></a>    summed rarity of the ones they mention
-</span><span id="__span-25-14"><a id="__codelineno-25-14" name="__codelineno-25-14" href="#__codelineno-25-14"></a>  Each keeps its top candidate_limit × 3 rows
-</span><span id="__span-25-15"><a id="__codelineno-25-15" name="__codelineno-25-15" href="#__codelineno-25-15"></a>      ↓
-</span><span id="__span-25-16"><a id="__codelineno-25-16" name="__codelineno-25-16" href="#__codelineno-25-16"></a>  Step 3: Reciprocal Rank Fusion
-</span><span id="__span-25-17"><a id="__codelineno-25-17" name="__codelineno-25-17" href="#__codelineno-25-17"></a>  - rrf_score = Σ 1 / (60 + rank) over the searches that found the node
-</span><span id="__span-25-18"><a id="__codelineno-25-18" name="__codelineno-25-18" href="#__codelineno-25-18"></a>  - A node found by several searches outranks one found by a single search
-</span><span id="__span-25-19"><a id="__codelineno-25-19" name="__codelineno-25-19" href="#__codelineno-25-19"></a>      ↓
-</span><span id="__span-25-20"><a id="__codelineno-25-20" name="__codelineno-25-20" href="#__codelineno-25-20"></a>  Final Results (ordered by rrf_score; equal scores newest first)
+</span><span id="__span-25-14"><a id="__codelineno-25-14" name="__codelineno-25-14" href="#__codelineno-25-14"></a>  - Relationships (off by default): nodes one edge away from the best vector
+</span><span id="__span-25-15"><a id="__codelineno-25-15" name="__codelineno-25-15" href="#__codelineno-25-15"></a>    matches, ranked by the summed weight of the edges
+</span><span id="__span-25-16"><a id="__codelineno-25-16" name="__codelineno-25-16" href="#__codelineno-25-16"></a>  Each keeps its top candidate_limit × 3 rows
+</span><span id="__span-25-17"><a id="__codelineno-25-17" name="__codelineno-25-17" href="#__codelineno-25-17"></a>      ↓
+</span><span id="__span-25-18"><a id="__codelineno-25-18" name="__codelineno-25-18" href="#__codelineno-25-18"></a>  Step 3: Reciprocal Rank Fusion
+</span><span id="__span-25-19"><a id="__codelineno-25-19" name="__codelineno-25-19" href="#__codelineno-25-19"></a>  - rrf_score = Σ 1 / (60 + rank) over the searches that found the node
+</span><span id="__span-25-20"><a id="__codelineno-25-20" name="__codelineno-25-20" href="#__codelineno-25-20"></a>  - A node found by several searches outranks one found by a single search
+</span><span id="__span-25-21"><a id="__codelineno-25-21" name="__codelineno-25-21" href="#__codelineno-25-21"></a>      ↓
+</span><span id="__span-25-22"><a id="__codelineno-25-22" name="__codelineno-25-22" href="#__codelineno-25-22"></a>  Final Results (ordered by rrf_score; equal scores newest first)
 </span></code></pre></div>
-<p>Without a usable query embedding the vector search is skipped, and without query tags the tag search is skipped; full-text always runs.</p>
+<p>Without a usable query embedding the vector search is skipped, and without query tags the tag search is skipped; full-text runs unless <code>search.disabled_sources</code> names it.</p>
 <p>The entity search takes part only when the query text names a known <a href="../entities/">entity</a> by its name or an alias ("What did Alice Chen do at Globex"). The names are matched against the entity tables with no LLM call. Each named entity weighs <code>ln(1 + active nodes / nodes mentioning it)</code>, so an entity few nodes mention counts for more than one most nodes mention; a node is ranked by the sum over the named entities it mentions, and nodes with the same sum share a rank. <code>entity.rarity_weighting: false</code> ranks by the number of named entities mentioned instead. Raw rows carry <code>entity_rank</code> and <code>entity_matches</code>, and <code>sources</code> lists <code>entities</code> for a node this search found. See <a href="../entities/#hybrid-ranking">Named Entities</a>.</p>
+<h4 id="the-relationship-walk">The relationship walk<a class="headerlink" href="#the-relationship-walk" title="Permanent link">&para;</a></h4>
+<p>A memory can hold the answer without matching the question: "Certificates are now renewed by a cron job on the ops host" says nothing of the checkout outage an expired certificate caused. HTM stores a weighted edge between memories with similar embeddings or shared entities (<code>node_relationships</code>). With <code>relationships.recall_enabled: true</code> hybrid search follows them:</p>
+<ol>
+<li><strong>Seeds:</strong> the best vector matches, at most <code>seed_limit</code> (5), with a similarity of at least <code>seed_min_similarity</code> (0.6). No second vector search is made, and without a query embedding the walk is skipped.</li>
+<li><strong>One hop:</strong> from each seed, the heaviest edges in either direction, to at most <code>max_neighbors_per_seed</code> (5) memories. Forgotten memories, and those the recall's timeframe, metadata or other filters leave out, are not reached and take no place.</li>
+<li><strong>Rank:</strong> by the sum of the edge weights that reach a memory, so one tied to several seeds comes above one tied to one. Equal sums share a rank.</li>
+</ol>
+<p>A memory found only by the walk gets one RRF term; one that another search found too is boosted. Raw rows carry <code>relationship_rank</code> and <code>relationship_weight</code>, <code>sources</code> lists <code>relationships</code>, and <code>explain: true</code> shows both.</p>
+<div class="admonition warning">
+<p class="admonition-title">Off by default: measure it on your own memories</p>
+<p>The walk counts as much as any other search in the fusion, so edges that say little push good matches down. On the <a href="../../development/benchmark/#the-relationship-walk">benchmark</a> recall@10 fell from 0.70 to 0.59 with the default settings. Those conversations have two entities, their speakers, so nearly every pair of turns has an entity edge of weight 1.0. Memories with many distinct entities may do better; that has not been measured.</p>
+</div>
 <h3 id="basic-usage_2">Basic Usage<a class="headerlink" href="#basic-usage_2" title="Permanent link">&para;</a></h3>
 <div class="language-ruby highlight"><pre><span></span><code><span id="__span-26-1"><a id="__codelineno-26-1" name="__codelineno-26-1" href="#__codelineno-26-1"></a><span class="n">memories</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">htm</span><span class="o">.</span><span class="n">recall</span><span class="p">(</span>
 </span><span id="__span-26-2"><a id="__codelineno-26-2" name="__codelineno-26-2" href="#__codelineno-26-2"></a><span class="w">  </span><span class="s2">"PostgreSQL performance optimization"</span><span class="p">,</span>
@@ -8493,7 +8544,7 @@
 </span><span id="__span-26-10"><a id="__codelineno-26-10" name="__codelineno-26-10" href="#__codelineno-26-10"></a><span class="n">memories</span><span class="o">.</span><span class="n">each</span><span class="w"> </span><span class="k">do</span><span class="w"> </span><span class="o">|</span><span class="n">m</span><span class="o">|</span>
 </span><span id="__span-26-11"><a id="__codelineno-26-11" name="__codelineno-26-11" href="#__codelineno-26-11"></a><span class="w">  </span><span class="nb">puts</span><span class="w"> </span><span class="s2">"</span><span class="si">#{</span><span class="n">m</span><span class="o">[</span><span class="s1">'content'</span><span class="o">]</span><span class="si">}</span><span class="s2">"</span>
 </span><span id="__span-26-12"><a id="__codelineno-26-12" name="__codelineno-26-12" href="#__codelineno-26-12"></a><span class="w">  </span><span class="nb">puts</span><span class="w"> </span><span class="s2">"RRF score: </span><span class="si">#{</span><span class="n">m</span><span class="o">[</span><span class="s1">'rrf_score'</span><span class="o">]</span><span class="si">}</span><span class="s2">"</span><span class="w">        </span><span class="c1"># Fused score (higher is better)</span>
-</span><span id="__span-26-13"><a id="__codelineno-26-13" name="__codelineno-26-13" href="#__codelineno-26-13"></a><span class="w">  </span><span class="nb">puts</span><span class="w"> </span><span class="s2">"Found by: </span><span class="si">#{</span><span class="n">m</span><span class="o">[</span><span class="s1">'sources'</span><span class="o">].</span><span class="n">join</span><span class="p">(</span><span class="s1">', '</span><span class="p">)</span><span class="si">}</span><span class="s2">"</span><span class="w"> </span><span class="c1"># vector, fulltext, tags, entities</span>
+</span><span id="__span-26-13"><a id="__codelineno-26-13" name="__codelineno-26-13" href="#__codelineno-26-13"></a><span class="w">  </span><span class="nb">puts</span><span class="w"> </span><span class="s2">"Found by: </span><span class="si">#{</span><span class="n">m</span><span class="o">[</span><span class="s1">'sources'</span><span class="o">].</span><span class="n">join</span><span class="p">(</span><span class="s1">', '</span><span class="p">)</span><span class="si">}</span><span class="s2">"</span><span class="w"> </span><span class="c1"># vector, fulltext, tags, entities, relationships</span>
 </span><span id="__span-26-14"><a id="__codelineno-26-14" name="__codelineno-26-14" href="#__codelineno-26-14"></a><span class="w">  </span><span class="nb">puts</span><span class="w"> </span><span class="s2">"Similarity: </span><span class="si">#{</span><span class="n">m</span><span class="o">[</span><span class="s1">'similarity'</span><span class="o">]</span><span class="si">}</span><span class="s2">"</span><span class="w">      </span><span class="c1"># Vector similarity (0.0 if not found by vector)</span>
 </span><span id="__span-26-15"><a id="__codelineno-26-15" name="__codelineno-26-15" href="#__codelineno-26-15"></a><span class="w">  </span><span class="nb">puts</span><span class="w"> </span><span class="s2">"Text rank: </span><span class="si">#{</span><span class="n">m</span><span class="o">[</span><span class="s1">'text_rank'</span><span class="o">]</span><span class="si">}</span><span class="s2">"</span><span class="w">        </span><span class="c1"># Full-text score (0.0 if not found by full-text)</span>
 </span><span id="__span-26-16"><a id="__codelineno-26-16" name="__codelineno-26-16" href="#__codelineno-26-16"></a><span class="w">  </span><span class="nb">puts</span><span class="w"> </span><span class="s2">"Matched tags: </span><span class="si">#{</span><span class="n">m</span><span class="o">[</span><span class="s1">'matched_tags'</span><span class="o">].</span><span class="n">join</span><span class="p">(</span><span class="s1">', '</span><span class="p">)</span><span class="si">}</span><span class="s2">"</span>
@@ -8506,7 +8557,7 @@
 <ol>
 <li><strong>Extracts tags from the query</strong> with the configured tag LLM, using the most popular stored tags as context</li>
 <li><strong>Matches them to stored tags</strong>: exactly, by a parent path, or by one of their levels</li>
-<li><strong>Searches the nodes carrying those tags</strong> as one of the three ranked lists fused by RRF</li>
+<li><strong>Searches the nodes carrying those tags</strong> as one of the ranked lists fused by RRF</li>
 </ol>
 <div class="language-ruby highlight"><pre><span></span><code><span id="__span-27-1"><a id="__codelineno-27-1" name="__codelineno-27-1" href="#__codelineno-27-1"></a><span class="c1"># Check which stored tags match a query (calls the tag LLM)</span>
 </span><span id="__span-27-2"><a id="__codelineno-27-2" name="__codelineno-27-2" href="#__codelineno-27-2"></a><span class="n">matching_tags</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">htm</span><span class="o">.</span><span class="n">long_term_memory</span><span class="o">.</span><span class="n">find_query_matching_tags</span><span class="p">(</span><span class="s2">"PostgreSQL database"</span><span class="p">)</span>
@@ -8574,7 +8625,7 @@ keyword or tag with it is still found.</p>
 </span><span id="__span-31-5"><a id="__codelineno-31-5" name="__codelineno-31-5" href="#__codelineno-31-5"></a><span class="n">results</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">htm</span><span class="o">.</span><span class="n">long_term_memory</span><span class="o">.</span><span class="n">search_hybrid</span><span class="p">(</span>
 </span><span id="__span-31-6"><a id="__codelineno-31-6" name="__codelineno-31-6" href="#__codelineno-31-6"></a><span class="w">  </span><span class="ss">query</span><span class="p">:</span><span class="w"> </span><span class="s2">"database optimization"</span><span class="p">,</span>
 </span><span id="__span-31-7"><a id="__codelineno-31-7" name="__codelineno-31-7" href="#__codelineno-31-7"></a><span class="w">  </span><span class="ss">limit</span><span class="p">:</span><span class="w"> </span><span class="mi">10</span><span class="p">,</span>
-</span><span id="__span-31-8"><a id="__codelineno-31-8" name="__codelineno-31-8" href="#__codelineno-31-8"></a><span class="w">  </span><span class="ss">embedding_service</span><span class="p">:</span><span class="w"> </span><span class="no">HTM</span><span class="p">,</span><span class="w">  </span><span class="c1"># anything that responds to embed(text)</span>
+</span><span id="__span-31-8"><a id="__codelineno-31-8" name="__codelineno-31-8" href="#__codelineno-31-8"></a><span class="w">  </span><span class="ss">embedding_service</span><span class="p">:</span><span class="w"> </span><span class="no">HTM</span><span class="p">,</span><span class="w">  </span><span class="c1"># anything that responds to embed(text); embed_query(text) is used when it has it</span>
 </span><span id="__span-31-9"><a id="__codelineno-31-9" name="__codelineno-31-9" href="#__codelineno-31-9"></a><span class="w">  </span><span class="ss">candidate_limit</span><span class="p">:</span><span class="w"> </span><span class="mi">200</span><span class="p">,</span><span class="w">    </span><span class="c1"># More candidates per search</span>
 </span><span id="__span-31-10"><a id="__codelineno-31-10" name="__codelineno-31-10" href="#__codelineno-31-10"></a><span class="w">  </span><span class="ss">filters</span><span class="p">:</span><span class="w"> </span><span class="no">HTM</span><span class="o">::</span><span class="no">SearchFilters</span><span class="o">.</span><span class="n">build</span><span class="p">(</span><span class="ss">timeframe</span><span class="p">:</span><span class="w"> </span><span class="p">(</span><span class="no">Time</span><span class="o">.</span><span class="n">now</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="mi">365</span><span class="o">*</span><span class="mi">24</span><span class="o">*</span><span class="mi">3600</span><span class="p">)</span><span class="o">..</span><span class="no">Time</span><span class="o">.</span><span class="n">now</span><span class="p">)</span>
 </span><span id="__span-31-11"><a id="__codelineno-31-11" name="__codelineno-31-11" href="#__codelineno-31-11"></a><span class="p">)</span>

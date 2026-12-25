@@ -2953,12 +2953,12 @@
   <a href="#generate" class="md-nav__link">
     <span class="md-ellipsis">
       
-        generate(text)
+        generate(text, role: :document)
       
     </span>
   </a>
   
-    <nav class="md-nav" aria-label="generate(text)">
+    <nav class="md-nav" aria-label="generate(text, role: :document)">
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
@@ -3007,6 +3007,28 @@
         
       </ul>
     </nav>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#generate_batch" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        generate_batch(texts, role: :document)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#batches" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        batches?
+      
+    </span>
+  </a>
   
 </li>
         
@@ -7464,12 +7486,12 @@
   <a href="#generate" class="md-nav__link">
     <span class="md-ellipsis">
       
-        generate(text)
+        generate(text, role: :document)
       
     </span>
   </a>
   
-    <nav class="md-nav" aria-label="generate(text)">
+    <nav class="md-nav" aria-label="generate(text, role: :document)">
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
@@ -7518,6 +7540,28 @@
         
       </ul>
     </nav>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#generate_batch" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        generate_batch(texts, role: :document)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#batches" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        batches?
+      
+    </span>
+  </a>
   
 </li>
         
@@ -7870,7 +7914,7 @@
 - <code>GenerateEmbeddingJob</code> calls the service in the background after a node is saved (ADR-016)</p>
 <h2 id="class-definition">Class Definition<a class="headerlink" href="#class-definition" title="Permanent link">&para;</a></h2>
 <div class="language-ruby highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="k">class</span><span class="w"> </span><span class="nc">HTM</span><span class="o">::</span><span class="no">EmbeddingService</span>
-</span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a><span class="w">  </span><span class="k">def</span><span class="w"> </span><span class="nc">self</span><span class="o">.</span><span class="nf">generate</span><span class="p">(</span><span class="n">text</span><span class="p">)</span><span class="w">              </span><span class="c1"># =&gt; Hash</span>
+</span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a><span class="w">  </span><span class="k">def</span><span class="w"> </span><span class="nc">self</span><span class="o">.</span><span class="nf">generate</span><span class="p">(</span><span class="n">text</span><span class="p">,</span><span class="w"> </span><span class="ss">role</span><span class="p">:</span><span class="w"> </span><span class="ss">:document</span><span class="p">)</span><span class="w"> </span><span class="c1"># =&gt; Hash</span>
 </span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a><span class="w">  </span><span class="k">def</span><span class="w"> </span><span class="nc">self</span><span class="o">.</span><span class="nf">validate_embedding!</span><span class="p">(</span><span class="n">embedding</span><span class="p">)</span>
 </span><span id="__span-0-4"><a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a><span class="w">  </span><span class="k">def</span><span class="w"> </span><span class="nc">self</span><span class="o">.</span><span class="nf">truncate_embedding</span><span class="p">(</span><span class="n">embedding</span><span class="p">)</span><span class="w"> </span><span class="c1"># =&gt; Array&lt;Float&gt;</span>
 </span><span id="__span-0-5"><a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a><span class="w">  </span><span class="k">def</span><span class="w"> </span><span class="nc">self</span><span class="o">.</span><span class="nf">format_for_storage</span><span class="p">(</span><span class="n">embedding</span><span class="p">)</span><span class="w"> </span><span class="c1"># =&gt; String</span>
@@ -7896,9 +7940,9 @@
 <p>The model's own output size decides the dimension; <code>embedding.dimensions</code> records it (the MCP config resource shows it) but is not passed to the provider.</p>
 <hr />
 <h2 id="class-methods">Class Methods<a class="headerlink" href="#class-methods" title="Permanent link">&para;</a></h2>
-<h3 id="generate"><code>generate(text)</code><a class="headerlink" href="#generate" title="Permanent link">&para;</a></h3>
+<h3 id="generate"><code>generate(text, role: :document)</code><a class="headerlink" href="#generate" title="Permanent link">&para;</a></h3>
 <p>Generate, validate and format an embedding for text.</p>
-<div class="language-ruby highlight"><pre><span></span><code><span id="__span-3-1"><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="no">HTM</span><span class="o">::</span><span class="no">EmbeddingService</span><span class="o">.</span><span class="n">generate</span><span class="p">(</span><span class="n">text</span><span class="p">)</span><span class="w"> </span><span class="err">→</span><span class="w"> </span><span class="no">Hash</span>
+<div class="language-ruby highlight"><pre><span></span><code><span id="__span-3-1"><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="no">HTM</span><span class="o">::</span><span class="no">EmbeddingService</span><span class="o">.</span><span class="n">generate</span><span class="p">(</span><span class="n">text</span><span class="p">,</span><span class="w"> </span><span class="ss">role</span><span class="p">:</span><span class="w"> </span><span class="ss">:document</span><span class="p">)</span><span class="w"> </span><span class="err">→</span><span class="w"> </span><span class="no">Hash</span>
 </span></code></pre></div>
 <h4 id="parameters">Parameters<a class="headerlink" href="#parameters" title="Permanent link">&para;</a></h4>
 <table>
@@ -7914,6 +7958,11 @@
 <td><code>text</code></td>
 <td>String</td>
 <td>Text to embed</td>
+</tr>
+<tr>
+<td><code>role</code></td>
+<td>Symbol</td>
+<td><code>:document</code> (default) for text that is stored or compared with stored text, <code>:query</code> for text searched for. It decides the <a href="../../guides/configuration/#task-prefixes">task prefix</a> put before the text</td>
 </tr>
 </tbody>
 </table>
@@ -7967,6 +8016,11 @@
 </span><span id="__span-5-9"><a id="__codelineno-5-9" name="__codelineno-5-9" href="#__codelineno-5-9"></a><span class="k">end</span>
 </span></code></pre></div>
 <hr />
+<h3 id="generate_batch"><code>generate_batch(texts, role: :document)</code><a class="headerlink" href="#generate_batch" title="Permanent link">&para;</a></h3>
+<p>Embeds several texts and returns one Hash per text, in order, each as <code>generate</code> returns it. Every text gets the <a href="../../guides/configuration/#task-prefixes">task prefix</a> of <code>role</code>, as in <code>generate</code>. When the generator answers <code>batch</code> (the default one does), this is one request and one call for the circuit breaker; otherwise <code>generate</code> is called for each text.</p>
+<p>Raises <code>HTM::EmbeddingError</code> when the request fails, or when a vector is missing or invalid; no result of the batch is returned then.</p>
+<h3 id="batches"><code>batches?</code><a class="headerlink" href="#batches" title="Permanent link">&para;</a></h3>
+<p>Returns true when the configured <code>embedding_generator</code> answers <code>batch</code>.</p>
 <h3 id="validate_embedding"><code>validate_embedding!(embedding)</code><a class="headerlink" href="#validate_embedding" title="Permanent link">&para;</a></h3>
 <p>Raises <code>HTM::EmbeddingError</code> unless the value is a non-empty Array of finite numbers.</p>
 <h3 id="truncate_embedding"><code>truncate_embedding(embedding)</code><a class="headerlink" href="#truncate_embedding" title="Permanent link">&para;</a></h3>
@@ -8143,6 +8197,33 @@
 - Model size (larger models = slower)
 - System load (CPU/GPU utilization)
 - First request to LM Studio includes JIT model loading</p>
+<p>Sending several texts in one request (<code>generate_batch</code>) saves the overhead of the separate requests. Measured with LM Studio and <code>text-embedding-nomic-embed-text-v1.5</code> on an M2 Max, one sentence per text, median of five:</p>
+<table>
+<thead>
+<tr>
+<th>Texts</th>
+<th>One request</th>
+<th>One request per text</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>3</td>
+<td>31 ms</td>
+<td>38 ms</td>
+</tr>
+<tr>
+<td>10</td>
+<td>82 ms</td>
+<td>101 ms</td>
+</tr>
+<tr>
+<td>30</td>
+<td>228 ms</td>
+<td>371 ms</td>
+</tr>
+</tbody>
+</table>
 <h3 id="optimization-tips">Optimization Tips<a class="headerlink" href="#optimization-tips" title="Permanent link">&para;</a></h3>
 <div class="language-ruby highlight"><pre><span></span><code><span id="__span-18-1"><a id="__codelineno-18-1" name="__codelineno-18-1" href="#__codelineno-18-1"></a><span class="c1"># Local - LM Studio (default, recommended for development)</span>
 </span><span id="__span-18-2"><a id="__codelineno-18-2" name="__codelineno-18-2" href="#__codelineno-18-2"></a><span class="no">HTM</span><span class="o">.</span><span class="n">configure</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="o">|</span><span class="n">c</span><span class="o">|</span><span class="w"> </span><span class="n">c</span><span class="o">.</span><span class="n">embedding</span><span class="o">.</span><span class="n">model</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s1">'text-embedding-nomic-embed-text-v1.5'</span><span class="w"> </span><span class="p">}</span>
@@ -8183,7 +8264,7 @@
 </span><span id="__span-19-5"><a id="__codelineno-19-5" name="__codelineno-19-5" href="#__codelineno-19-5"></a><span class="p">)</span>
 </span><span id="__span-19-6"><a id="__codelineno-19-6" name="__codelineno-19-6" href="#__codelineno-19-6"></a>
 </span><span id="__span-19-7"><a id="__codelineno-19-7" name="__codelineno-19-7" href="#__codelineno-19-7"></a><span class="c1"># Internally:</span>
-</span><span id="__span-19-8"><a id="__codelineno-19-8" name="__codelineno-19-8" href="#__codelineno-19-8"></a><span class="c1"># 1. HTM.embed("database performance") -&gt; EmbeddingService.generate</span>
+</span><span id="__span-19-8"><a id="__codelineno-19-8" name="__codelineno-19-8" href="#__codelineno-19-8"></a><span class="c1"># 1. HTM.embed_query("database performance") -&gt; EmbeddingService.generate(text, role: :query)</span>
 </span><span id="__span-19-9"><a id="__codelineno-19-9" name="__codelineno-19-9" href="#__codelineno-19-9"></a><span class="c1"># 2. SQL vector search using the embedding</span>
 </span><span id="__span-19-10"><a id="__codelineno-19-10" name="__codelineno-19-10" href="#__codelineno-19-10"></a><span class="c1"># 3. Return similar nodes</span>
 </span></code></pre></div>
@@ -8220,6 +8301,7 @@
 </span><span id="__span-22-2"><a id="__codelineno-22-2" name="__codelineno-22-2" href="#__codelineno-22-2"></a><span class="w">  </span><span class="n">config</span><span class="o">.</span><span class="n">embedding_generator</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="o">-&gt;</span><span class="p">(</span><span class="n">text</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="no">MyEmbedder</span><span class="o">.</span><span class="n">embed</span><span class="p">(</span><span class="n">text</span><span class="p">)</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="c1"># must return Array&lt;Numeric&gt;</span>
 </span><span id="__span-22-3"><a id="__codelineno-22-3" name="__codelineno-22-3" href="#__codelineno-22-3"></a><span class="k">end</span>
 </span></code></pre></div>
+<p>A generator that also has a <code>batch(texts)</code> method, returning one vector per text in order, is given the propositions of a memory together. One without it gets a call per text.</p>
 <hr />
 <h2 id="see-also">See Also<a class="headerlink" href="#see-also" title="Permanent link">&para;</a></h2>
 <ul>

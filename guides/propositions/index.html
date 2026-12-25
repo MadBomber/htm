@@ -1295,6 +1295,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#embeddings-and-tags-of-propositions" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Embeddings and Tags of Propositions
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#performance-considerations" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -7602,6 +7613,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#embeddings-and-tags-of-propositions" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Embeddings and Tags of Propositions
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#performance-considerations" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -7918,7 +7940,8 @@
     LLM--&gt;&gt;PropositionService: ["Prop 1", "Prop 2", ...]
     loop For each proposition
         Job-&gt;&gt;Database: Create proposition node + derived_from link
-    end</code></pre>
+    end
+    Job-&gt;&gt;Job: Enqueue embeddings and tags of the new propositions</code></pre>
 <h3 id="what-is-kept-from-the-reply">What Is Kept from the Reply<a class="headerlink" href="#what-is-kept-from-the-reply" title="Permanent link">&para;</a></h3>
 <p>The prompts ask the model for one dash-prefixed line per proposition, or for the word <code>NONE</code> when the text holds no facts. A reply is read like this:</p>
 <ol>
@@ -8066,6 +8089,54 @@
 </span><span id="__span-10-4"><a id="__codelineno-10-4" name="__codelineno-10-4" href="#__codelineno-10-4"></a><span class="c1"># Proposition nodes → do NOT trigger extraction</span>
 </span><span id="__span-10-5"><a id="__codelineno-10-5" name="__codelineno-10-5" href="#__codelineno-10-5"></a><span class="c1"># (they are stored by the job, never through remember)</span>
 </span></code></pre></div>
+<h2 id="embeddings-and-tags-of-propositions">Embeddings and Tags of Propositions<a class="headerlink" href="#embeddings-and-tags-of-propositions" title="Permanent link">&para;</a></h2>
+<p>Every proposition is a node and needs an embedding and tags. A memory with three propositions would cost four embedding requests and four tag calls, so HTM can share calls between the propositions of one memory.</p>
+<p><strong>Embeddings</strong> are requested together (<code>proposition.batch_embeddings</code>, on by default): one request for all the propositions of a memory, up to 64 at a time. With the default LM Studio model the vectors matched those of texts sent alone (cosine similarity 1.0).</p>
+<p><strong>Tags</strong> depend on <code>proposition.tag_mode</code>:</p>
+<table>
+<thead>
+<tr>
+<th>Mode</th>
+<th>Tag calls for a memory with n propositions</th>
+<th>What the propositions get</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>:each</code> (default)</td>
+<td>1 + n</td>
+<td>Tags chosen for each proposition alone</td>
+</tr>
+<tr>
+<td><code>:batch</code></td>
+<td>2 (one more for every further 20 propositions)</td>
+<td>Tags chosen for each proposition, in one call that shows them all</td>
+</tr>
+<tr>
+<td><code>:inherit</code></td>
+<td>1</td>
+<td>All the tags of the memory they came from</td>
+</tr>
+</tbody>
+</table>
+<div class="language-ruby highlight"><pre><span></span><code><span id="__span-11-1"><a id="__codelineno-11-1" name="__codelineno-11-1" href="#__codelineno-11-1"></a><span class="no">HTM</span><span class="o">.</span><span class="n">configure</span><span class="w"> </span><span class="k">do</span><span class="w"> </span><span class="o">|</span><span class="n">config</span><span class="o">|</span>
+</span><span id="__span-11-2"><a id="__codelineno-11-2" name="__codelineno-11-2" href="#__codelineno-11-2"></a><span class="w">  </span><span class="n">config</span><span class="o">.</span><span class="n">proposition</span><span class="o">.</span><span class="n">tag_mode</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="ss">:batch</span>
+</span><span id="__span-11-3"><a id="__codelineno-11-3" name="__codelineno-11-3" href="#__codelineno-11-3"></a><span class="k">end</span>
+</span></code></pre></div>
+<p><code>:each</code> is the default because the effect of the other two on recall has not been measured. <code>:inherit</code> gives every proposition of a memory the same tags, so a tag cannot tell those propositions apart; it suits short memories about one subject. To compare the modes on your models, run the <a href="../../development/benchmark/">benchmark</a> with <code>--propositions on --proposition-tags MODE</code>.</p>
+<p><strong>When a shared call goes wrong.</strong> In <code>:batch</code> mode the propositions are numbered and the model must answer with one numbered line for each. If a number is missing, repeated or extra, or an answer is empty, the whole reply is dropped and each proposition is tagged with a call of its own. No tag is ever matched to a proposition by guesswork. An embedding request that fails or returns the wrong number of vectors is handled the same way. A shared request counts as one call for the circuit breaker, and nothing is retried while the breaker is open.</p>
+<p><strong>Custom callables.</strong> A <code>tag_extractor</code> or <code>embedding_generator</code> of your own handles one text and keeps working in every mode, with one call per proposition. To share calls, give it a <code>batch</code> method too:</p>
+<div class="language-ruby highlight"><pre><span></span><code><span id="__span-12-1"><a id="__codelineno-12-1" name="__codelineno-12-1" href="#__codelineno-12-1"></a><span class="k">class</span><span class="w"> </span><span class="nc">MyEmbedder</span>
+</span><span id="__span-12-2"><a id="__codelineno-12-2" name="__codelineno-12-2" href="#__codelineno-12-2"></a><span class="w">  </span><span class="k">def</span><span class="w"> </span><span class="nf">call</span><span class="p">(</span><span class="n">text</span><span class="p">)</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">client</span><span class="o">.</span><span class="n">embed</span><span class="p">(</span><span class="o">[</span><span class="n">text</span><span class="o">]</span><span class="p">)</span><span class="o">.</span><span class="n">first</span>
+</span><span id="__span-12-3"><a id="__codelineno-12-3" name="__codelineno-12-3" href="#__codelineno-12-3"></a><span class="w">  </span><span class="k">def</span><span class="w"> </span><span class="nf">batch</span><span class="p">(</span><span class="n">texts</span><span class="p">)</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">client</span><span class="o">.</span><span class="n">embed</span><span class="p">(</span><span class="n">texts</span><span class="p">)</span><span class="w">   </span><span class="c1"># one vector per text, in order</span>
+</span><span id="__span-12-4"><a id="__codelineno-12-4" name="__codelineno-12-4" href="#__codelineno-12-4"></a><span class="k">end</span>
+</span><span id="__span-12-5"><a id="__codelineno-12-5" name="__codelineno-12-5" href="#__codelineno-12-5"></a>
+</span><span id="__span-12-6"><a id="__codelineno-12-6" name="__codelineno-12-6" href="#__codelineno-12-6"></a><span class="k">class</span><span class="w"> </span><span class="nc">MyTagger</span>
+</span><span id="__span-12-7"><a id="__codelineno-12-7" name="__codelineno-12-7" href="#__codelineno-12-7"></a><span class="w">  </span><span class="k">def</span><span class="w"> </span><span class="nf">call</span><span class="p">(</span><span class="n">text</span><span class="p">,</span><span class="w"> </span><span class="n">existing_tags</span><span class="p">)</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">tag</span><span class="p">(</span><span class="o">[</span><span class="n">text</span><span class="o">]</span><span class="p">,</span><span class="w"> </span><span class="n">existing_tags</span><span class="p">)</span><span class="o">.</span><span class="n">first</span>
+</span><span id="__span-12-8"><a id="__codelineno-12-8" name="__codelineno-12-8" href="#__codelineno-12-8"></a><span class="w">  </span><span class="k">def</span><span class="w"> </span><span class="nf">batch</span><span class="p">(</span><span class="n">texts</span><span class="p">,</span><span class="w"> </span><span class="n">existing_tags</span><span class="p">)</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">tag</span><span class="p">(</span><span class="n">texts</span><span class="p">,</span><span class="w"> </span><span class="n">existing_tags</span><span class="p">)</span><span class="w">   </span><span class="c1"># one Array of tags per text, in order</span>
+</span><span id="__span-12-9"><a id="__codelineno-12-9" name="__codelineno-12-9" href="#__codelineno-12-9"></a><span class="k">end</span>
+</span></code></pre></div>
+<p><strong>Inherited tags</strong> are linked when the memory is tagged and when its propositions are stored, whichever comes last. Tags added to the memory by hand later are not copied. A soft-deleted tag link of a proposition is not put back.</p>
 <h2 id="performance-considerations">Performance Considerations<a class="headerlink" href="#performance-considerations" title="Permanent link">&para;</a></h2>
 <h3 id="processing-time">Processing Time<a class="headerlink" href="#processing-time" title="Permanent link">&para;</a></h3>
 <p>Proposition extraction adds latency:</p>
@@ -8093,20 +8164,20 @@
 </table>
 <h3 id="async-processing">Async Processing<a class="headerlink" href="#async-processing" title="Permanent link">&para;</a></h3>
 <p>With an async job backend (the default is <code>:fiber</code>), extraction happens in the background. The <code>:fiber</code> backend does this only inside an <code>Async</code> reactor; elsewhere <code>remember</code> waits for the extraction:</p>
-<div class="language-ruby highlight"><pre><span></span><code><span id="__span-11-1"><a id="__codelineno-11-1" name="__codelineno-11-1" href="#__codelineno-11-1"></a><span class="no">HTM</span><span class="o">.</span><span class="n">configure</span><span class="w"> </span><span class="k">do</span><span class="w"> </span><span class="o">|</span><span class="n">config</span><span class="o">|</span>
-</span><span id="__span-11-2"><a id="__codelineno-11-2" name="__codelineno-11-2" href="#__codelineno-11-2"></a><span class="w">  </span><span class="n">config</span><span class="o">.</span><span class="n">proposition</span><span class="o">.</span><span class="n">enabled</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="kp">true</span>
-</span><span id="__span-11-3"><a id="__codelineno-11-3" name="__codelineno-11-3" href="#__codelineno-11-3"></a><span class="w">  </span><span class="n">config</span><span class="o">.</span><span class="n">job</span><span class="o">.</span><span class="n">backend</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="ss">:fiber</span><span class="w">  </span><span class="c1"># or :active_job, :sidekiq, :thread; :inline runs it synchronously</span>
-</span><span id="__span-11-4"><a id="__codelineno-11-4" name="__codelineno-11-4" href="#__codelineno-11-4"></a><span class="k">end</span>
-</span><span id="__span-11-5"><a id="__codelineno-11-5" name="__codelineno-11-5" href="#__codelineno-11-5"></a>
-</span><span id="__span-11-6"><a id="__codelineno-11-6" name="__codelineno-11-6" href="#__codelineno-11-6"></a><span class="c1"># Inside an Async reactor this returns immediately, propositions created async</span>
-</span><span id="__span-11-7"><a id="__codelineno-11-7" name="__codelineno-11-7" href="#__codelineno-11-7"></a><span class="n">node_id</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">htm</span><span class="o">.</span><span class="n">remember</span><span class="p">(</span><span class="s2">"Complex content..."</span><span class="p">)</span>
+<div class="language-ruby highlight"><pre><span></span><code><span id="__span-13-1"><a id="__codelineno-13-1" name="__codelineno-13-1" href="#__codelineno-13-1"></a><span class="no">HTM</span><span class="o">.</span><span class="n">configure</span><span class="w"> </span><span class="k">do</span><span class="w"> </span><span class="o">|</span><span class="n">config</span><span class="o">|</span>
+</span><span id="__span-13-2"><a id="__codelineno-13-2" name="__codelineno-13-2" href="#__codelineno-13-2"></a><span class="w">  </span><span class="n">config</span><span class="o">.</span><span class="n">proposition</span><span class="o">.</span><span class="n">enabled</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="kp">true</span>
+</span><span id="__span-13-3"><a id="__codelineno-13-3" name="__codelineno-13-3" href="#__codelineno-13-3"></a><span class="w">  </span><span class="n">config</span><span class="o">.</span><span class="n">job</span><span class="o">.</span><span class="n">backend</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="ss">:fiber</span><span class="w">  </span><span class="c1"># or :active_job, :sidekiq, :thread; :inline runs it synchronously</span>
+</span><span id="__span-13-4"><a id="__codelineno-13-4" name="__codelineno-13-4" href="#__codelineno-13-4"></a><span class="k">end</span>
+</span><span id="__span-13-5"><a id="__codelineno-13-5" name="__codelineno-13-5" href="#__codelineno-13-5"></a>
+</span><span id="__span-13-6"><a id="__codelineno-13-6" name="__codelineno-13-6" href="#__codelineno-13-6"></a><span class="c1"># Inside an Async reactor this returns immediately, propositions created async</span>
+</span><span id="__span-13-7"><a id="__codelineno-13-7" name="__codelineno-13-7" href="#__codelineno-13-7"></a><span class="n">node_id</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">htm</span><span class="o">.</span><span class="n">remember</span><span class="p">(</span><span class="s2">"Complex content..."</span><span class="p">)</span>
 </span></code></pre></div>
 <h3 id="storage-impact">Storage Impact<a class="headerlink" href="#storage-impact" title="Permanent link">&para;</a></h3>
 <p>Proposition extraction increases storage:</p>
 <ul>
 <li>Original node: 1 record</li>
 <li>Propositions: 3-10 additional records (typical)</li>
-<li>Each proposition gets its own embedding</li>
+<li>Each proposition gets its own embedding (see <a href="#embeddings-and-tags-of-propositions">Embeddings and Tags of Propositions</a> for the calls this takes)</li>
 </ul>
 <h2 id="best-practices">Best Practices<a class="headerlink" href="#best-practices" title="Permanent link">&para;</a></h2>
 <h3 id="when-to-use-propositions">When to Use Propositions<a class="headerlink" href="#when-to-use-propositions" title="Permanent link">&para;</a></h3>
@@ -8119,31 +8190,31 @@
 - Conversation turns stored one at a time: HTM cannot find the turns before one (see <a href="#context-for-the-extractor">Context for the Extractor</a>), so a turn that only refers back ("we did that") yields little</p>
 <h3 id="quality-tuning">Quality Tuning<a class="headerlink" href="#quality-tuning" title="Permanent link">&para;</a></h3>
 <p>Use a capable model for better extraction:</p>
-<div class="language-ruby highlight"><pre><span></span><code><span id="__span-12-1"><a id="__codelineno-12-1" name="__codelineno-12-1" href="#__codelineno-12-1"></a><span class="c1"># Higher quality (slower, costs more)</span>
-</span><span id="__span-12-2"><a id="__codelineno-12-2" name="__codelineno-12-2" href="#__codelineno-12-2"></a><span class="n">config</span><span class="o">.</span><span class="n">proposition</span><span class="o">.</span><span class="n">provider</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="ss">:openai</span>
-</span><span id="__span-12-3"><a id="__codelineno-12-3" name="__codelineno-12-3" href="#__codelineno-12-3"></a><span class="n">config</span><span class="o">.</span><span class="n">proposition</span><span class="o">.</span><span class="n">model</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s1">'gpt-4o'</span>
-</span><span id="__span-12-4"><a id="__codelineno-12-4" name="__codelineno-12-4" href="#__codelineno-12-4"></a>
-</span><span id="__span-12-5"><a id="__codelineno-12-5" name="__codelineno-12-5" href="#__codelineno-12-5"></a><span class="c1"># Balanced (faster, local)</span>
-</span><span id="__span-12-6"><a id="__codelineno-12-6" name="__codelineno-12-6" href="#__codelineno-12-6"></a><span class="n">config</span><span class="o">.</span><span class="n">proposition</span><span class="o">.</span><span class="n">provider</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="ss">:lms</span>
-</span><span id="__span-12-7"><a id="__codelineno-12-7" name="__codelineno-12-7" href="#__codelineno-12-7"></a><span class="n">config</span><span class="o">.</span><span class="n">proposition</span><span class="o">.</span><span class="n">model</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s1">'google/gemma-3-4b'</span>
+<div class="language-ruby highlight"><pre><span></span><code><span id="__span-14-1"><a id="__codelineno-14-1" name="__codelineno-14-1" href="#__codelineno-14-1"></a><span class="c1"># Higher quality (slower, costs more)</span>
+</span><span id="__span-14-2"><a id="__codelineno-14-2" name="__codelineno-14-2" href="#__codelineno-14-2"></a><span class="n">config</span><span class="o">.</span><span class="n">proposition</span><span class="o">.</span><span class="n">provider</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="ss">:openai</span>
+</span><span id="__span-14-3"><a id="__codelineno-14-3" name="__codelineno-14-3" href="#__codelineno-14-3"></a><span class="n">config</span><span class="o">.</span><span class="n">proposition</span><span class="o">.</span><span class="n">model</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s1">'gpt-4o'</span>
+</span><span id="__span-14-4"><a id="__codelineno-14-4" name="__codelineno-14-4" href="#__codelineno-14-4"></a>
+</span><span id="__span-14-5"><a id="__codelineno-14-5" name="__codelineno-14-5" href="#__codelineno-14-5"></a><span class="c1"># Balanced (faster, local)</span>
+</span><span id="__span-14-6"><a id="__codelineno-14-6" name="__codelineno-14-6" href="#__codelineno-14-6"></a><span class="n">config</span><span class="o">.</span><span class="n">proposition</span><span class="o">.</span><span class="n">provider</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="ss">:lms</span>
+</span><span id="__span-14-7"><a id="__codelineno-14-7" name="__codelineno-14-7" href="#__codelineno-14-7"></a><span class="n">config</span><span class="o">.</span><span class="n">proposition</span><span class="o">.</span><span class="n">model</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s1">'google/gemma-3-4b'</span>
 </span></code></pre></div>
 <h3 id="selective-extraction">Selective Extraction<a class="headerlink" href="#selective-extraction" title="Permanent link">&para;</a></h3>
 <p>Enable/disable per operation if needed:</p>
-<div class="language-ruby highlight"><pre><span></span><code><span id="__span-13-1"><a id="__codelineno-13-1" name="__codelineno-13-1" href="#__codelineno-13-1"></a><span class="c1"># Temporarily disable for specific content</span>
-</span><span id="__span-13-2"><a id="__codelineno-13-2" name="__codelineno-13-2" href="#__codelineno-13-2"></a><span class="n">original_setting</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="no">HTM</span><span class="o">.</span><span class="n">config</span><span class="o">.</span><span class="n">proposition</span><span class="o">.</span><span class="n">enabled</span>
-</span><span id="__span-13-3"><a id="__codelineno-13-3" name="__codelineno-13-3" href="#__codelineno-13-3"></a><span class="no">HTM</span><span class="o">.</span><span class="n">config</span><span class="o">.</span><span class="n">proposition</span><span class="o">.</span><span class="n">enabled</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="kp">false</span>
-</span><span id="__span-13-4"><a id="__codelineno-13-4" name="__codelineno-13-4" href="#__codelineno-13-4"></a><span class="n">htm</span><span class="o">.</span><span class="n">remember</span><span class="p">(</span><span class="s2">"Simple fact that doesn't need decomposition."</span><span class="p">)</span>
-</span><span id="__span-13-5"><a id="__codelineno-13-5" name="__codelineno-13-5" href="#__codelineno-13-5"></a><span class="no">HTM</span><span class="o">.</span><span class="n">config</span><span class="o">.</span><span class="n">proposition</span><span class="o">.</span><span class="n">enabled</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">original_setting</span>
+<div class="language-ruby highlight"><pre><span></span><code><span id="__span-15-1"><a id="__codelineno-15-1" name="__codelineno-15-1" href="#__codelineno-15-1"></a><span class="c1"># Temporarily disable for specific content</span>
+</span><span id="__span-15-2"><a id="__codelineno-15-2" name="__codelineno-15-2" href="#__codelineno-15-2"></a><span class="n">original_setting</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="no">HTM</span><span class="o">.</span><span class="n">config</span><span class="o">.</span><span class="n">proposition</span><span class="o">.</span><span class="n">enabled</span>
+</span><span id="__span-15-3"><a id="__codelineno-15-3" name="__codelineno-15-3" href="#__codelineno-15-3"></a><span class="no">HTM</span><span class="o">.</span><span class="n">config</span><span class="o">.</span><span class="n">proposition</span><span class="o">.</span><span class="n">enabled</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="kp">false</span>
+</span><span id="__span-15-4"><a id="__codelineno-15-4" name="__codelineno-15-4" href="#__codelineno-15-4"></a><span class="n">htm</span><span class="o">.</span><span class="n">remember</span><span class="p">(</span><span class="s2">"Simple fact that doesn't need decomposition."</span><span class="p">)</span>
+</span><span id="__span-15-5"><a id="__codelineno-15-5" name="__codelineno-15-5" href="#__codelineno-15-5"></a><span class="no">HTM</span><span class="o">.</span><span class="n">config</span><span class="o">.</span><span class="n">proposition</span><span class="o">.</span><span class="n">enabled</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">original_setting</span>
 </span></code></pre></div>
 <h2 id="command-line">Command Line<a class="headerlink" href="#command-line" title="Permanent link">&para;</a></h2>
-<div class="language-bash highlight"><pre><span></span><code><span id="__span-14-1"><a id="__codelineno-14-1" name="__codelineno-14-1" href="#__codelineno-14-1"></a><span class="c1"># Rebuild all propositions (deletes every proposition node and extracts them again)</span>
-</span><span id="__span-14-2"><a id="__codelineno-14-2" name="__codelineno-14-2" href="#__codelineno-14-2"></a>htm<span class="w"> </span>db<span class="w"> </span>rebuild_propositions
-</span><span id="__span-14-3"><a id="__codelineno-14-3" name="__codelineno-14-3" href="#__codelineno-14-3"></a>
-</span><span id="__span-14-4"><a id="__codelineno-14-4" name="__codelineno-14-4" href="#__codelineno-14-4"></a><span class="c1"># Extract propositions from nodes that have none yet</span>
-</span><span id="__span-14-5"><a id="__codelineno-14-5" name="__codelineno-14-5" href="#__codelineno-14-5"></a>htm<span class="w"> </span>enrich<span class="w"> </span>process_propositions
-</span><span id="__span-14-6"><a id="__codelineno-14-6" name="__codelineno-14-6" href="#__codelineno-14-6"></a>
-</span><span id="__span-14-7"><a id="__codelineno-14-7" name="__codelineno-14-7" href="#__codelineno-14-7"></a><span class="c1"># Break text into propositions without storing them (--remember stores each one)</span>
-</span><span id="__span-14-8"><a id="__codelineno-14-8" name="__codelineno-14-8" href="#__codelineno-14-8"></a>htm<span class="w"> </span>propositions<span class="w"> </span><span class="s2">"Ruby 3.3 introduced YJIT improvements and the Prism parser."</span>
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-16-1"><a id="__codelineno-16-1" name="__codelineno-16-1" href="#__codelineno-16-1"></a><span class="c1"># Rebuild all propositions (deletes every proposition node and extracts them again)</span>
+</span><span id="__span-16-2"><a id="__codelineno-16-2" name="__codelineno-16-2" href="#__codelineno-16-2"></a>htm<span class="w"> </span>db<span class="w"> </span>rebuild_propositions
+</span><span id="__span-16-3"><a id="__codelineno-16-3" name="__codelineno-16-3" href="#__codelineno-16-3"></a>
+</span><span id="__span-16-4"><a id="__codelineno-16-4" name="__codelineno-16-4" href="#__codelineno-16-4"></a><span class="c1"># Extract propositions from nodes that have none yet</span>
+</span><span id="__span-16-5"><a id="__codelineno-16-5" name="__codelineno-16-5" href="#__codelineno-16-5"></a>htm<span class="w"> </span>enrich<span class="w"> </span>process_propositions
+</span><span id="__span-16-6"><a id="__codelineno-16-6" name="__codelineno-16-6" href="#__codelineno-16-6"></a>
+</span><span id="__span-16-7"><a id="__codelineno-16-7" name="__codelineno-16-7" href="#__codelineno-16-7"></a><span class="c1"># Break text into propositions without storing them (--remember stores each one)</span>
+</span><span id="__span-16-8"><a id="__codelineno-16-8" name="__codelineno-16-8" href="#__codelineno-16-8"></a>htm<span class="w"> </span>propositions<span class="w"> </span><span class="s2">"Ruby 3.3 introduced YJIT improvements and the Prism parser."</span>
 </span></code></pre></div>
 <h2 id="related-documentation">Related Documentation<a class="headerlink" href="#related-documentation" title="Permanent link">&para;</a></h2>
 <ul>

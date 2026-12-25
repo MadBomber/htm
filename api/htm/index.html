@@ -10820,9 +10820,14 @@
 <td>Environment checks</td>
 </tr>
 <tr>
-<td><code>HTM.embed(text)</code></td>
+<td><code>HTM.embed(text, role: :document)</code></td>
 <td>Array\&lt;Float&gt;</td>
-<td>Embedding from the configured provider, via <code>EmbeddingService.generate</code></td>
+<td>Embedding from the configured provider, via <code>EmbeddingService.generate</code>; <code>role: :query</code> for text searched for</td>
+</tr>
+<tr>
+<td><code>HTM.embed_query(text)</code></td>
+<td>Array\&lt;Float&gt;</td>
+<td><code>HTM.embed(text, role: :query)</code>, what the searches call</td>
 </tr>
 <tr>
 <td><code>HTM.extract_tags(text, existing_ontology: [])</code></td>

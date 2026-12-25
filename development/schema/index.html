@@ -8553,7 +8553,7 @@
 <li><strong>Aliases stay on the entity they were learned for.</strong> A merged entity's name and aliases resolve to its canonical entity through <code>Entity.lookup</code>.</li>
 <li><strong>A mention resolved through a merged entity is written on the merged entity's row</strong>, not the canonical one, and so is a spelling learned for it. Clearing <code>merged_into_id</code> therefore returns everything that belongs to the merged entity, including what arrived during the merge.</li>
 <li><strong>Merges stay within one <code>entity_type</code>.</strong> <code>Entity#merge_into!</code> raises <code>HTM::EntityError</code> for entities of different types.</li>
-<li><strong>Extraction stamps the node, not the mention.</strong> A node the entity job has examined carries the time in <code>nodes.metadata.enrichment.entities</code>, whether or not it mentioned anything.</li>
+<li><strong>Extraction stamps the node, not the mention.</strong> A node the entity job has examined carries the time in <code>nodes.metadata.enrichment.entities</code>, whether or not it mentioned anything. <code>nodes.metadata.enrichment.embedding</code> is written the same way when an embedding is stored on a node: <code>{ at, model, prefix }</code>, what the vector was made with (<code>HTM::EmbeddingProfile</code>).</li>
 <li><strong>Readers join active nodes.</strong> Mentions and aliases have no <code>deleted_at</code>. A soft-deleted node keeps its mentions, and every reader filters on <code>nodes.deleted_at IS NULL</code>, so the mentions return with the node on restore. A purged node takes its mentions with it (cascade).</li>
 <li><strong>Nothing is counted or dated.</strong> There is no <code>mention_count</code>, <code>first_seen_at</code> or <code>last_seen_at</code> column; they are computed from the mentions on active nodes.</li>
 </ul>
@@ -8810,7 +8810,7 @@
 </tbody>
 </table>
 <p><strong>Design principles:</strong>
-- Both directions stored explicitly (A→B and B→A) so traversal only needs <code>WHERE source_id IN (seeds)</code> — no OR across columns
+- Both directions stored explicitly (A→B and B→A) so traversal only needs <code>WHERE source_id IN (seeds)</code> — no OR across columns. An edge written another way may be stored once, so hybrid search's <a href="../../guides/search-strategies/#the-relationship-walk">relationship walk</a> reads both columns, each from its own index (<code>idx_node_relationships_source_id</code>, <code>idx_node_relationships_target_id</code>), and counts a pair once
 - Unique constraint on <code>(source_id, target_id, rel_type)</code> — re-running the job refreshes weights via upsert
 - Self-loops rejected by a DB CHECK constraint
 - A node is linked to its <code>relationships.max_neighbors</code> (10) nearest neighbors by embedding whose cosine similarity reaches <code>relationships.min_similarity</code> (0.7); a proposition is not linked to its source or to its sibling propositions
@@ -9099,7 +9099,7 @@
 <li><strong>Full-text search</strong>: Best for keyword matching ("documents containing Y")</li>
 <li><strong>Fuzzy search</strong>: Best for typo tolerance and pattern matching</li>
 <li><strong>Hybrid search</strong>: Merge the vector and full-text rankings with Reciprocal Rank Fusion</li>
-<li><strong>Graph traversal</strong>: Follow <code>node_relationships</code> edges via CTE for association-based retrieval</li>
+<li><strong>Graph traversal</strong>: Follow <code>node_relationships</code> edges from the best vector matches (<code>relationships.recall_enabled</code>, off by default)</li>
 </ol>
 <h3 id="performance-tuning">Performance Tuning<a class="headerlink" href="#performance-tuning" title="Permanent link">&para;</a></h3>
 <ol>
