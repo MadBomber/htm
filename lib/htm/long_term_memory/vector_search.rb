@@ -32,7 +32,7 @@ class HTM
         safe_limit = limit.to_i.clamp(1, MAX_VECTOR_LIMIT)
 
         rows = HTM::Telemetry.measure(HTM::Telemetry.search_latency, 'strategy' => 'vector') do
-          @cache.fetch(:search, query, safe_limit, *filters.cache_key) do
+          @cache.fetch(:search, query, safe_limit, *HTM::EmbeddingProfile.query_key, *filters.cache_key) do
             search_uncached(query:, limit: safe_limit, embedding_service:, filters:)
           end
         end
@@ -62,7 +62,7 @@ class HTM
       #   [] when the embedding service returns no embedding
       #
       def fetch_vector_rows(query:, embedding_service:, filters:, limit:)
-        query_embedding = embedding_service.embed(query)
+        query_embedding = HTM::EmbeddingProfile.embed_query(embedding_service, query)
         unless usable_embedding?(query_embedding)
           HTM.logger.error("Invalid embedding returned from embedding service")
           return []

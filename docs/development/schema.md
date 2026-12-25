@@ -163,7 +163,7 @@ Three tables record who and what each node is about (migration `00015`; see the 
 - **Aliases stay on the entity they were learned for.** A merged entity's name and aliases resolve to its canonical entity through `Entity.lookup`.
 - **A mention resolved through a merged entity is written on the merged entity's row**, not the canonical one, and so is a spelling learned for it. Clearing `merged_into_id` therefore returns everything that belongs to the merged entity, including what arrived during the merge.
 - **Merges stay within one `entity_type`.** `Entity#merge_into!` raises `HTM::EntityError` for entities of different types.
-- **Extraction stamps the node, not the mention.** A node the entity job has examined carries the time in `nodes.metadata.enrichment.entities`, whether or not it mentioned anything.
+- **Extraction stamps the node, not the mention.** A node the entity job has examined carries the time in `nodes.metadata.enrichment.entities`, whether or not it mentioned anything. `nodes.metadata.enrichment.embedding` is written the same way when an embedding is stored on a node: `{ at, model, prefix }`, what the vector was made with (`HTM::EmbeddingProfile`).
 - **Readers join active nodes.** Mentions and aliases have no `deleted_at`. A soft-deleted node keeps its mentions, and every reader filters on `nodes.deleted_at IS NULL`, so the mentions return with the node on restore. A purged node takes its mentions with it (cascade).
 - **Nothing is counted or dated.** There is no `mention_count`, `first_seen_at` or `last_seen_at` column; they are computed from the mentions on active nodes.
 

@@ -171,9 +171,13 @@ class HTM
 
         # @param settings [Settings]
         # @param config [HTM::Config]
-        # @return [String] the embedding a run uses
+        # @return [String] the embedding a run uses, with the prefixes it sends
         def embedding_model(settings, config)
-          settings.embedding == "lexical" ? LexicalEmbedding::NAME : "#{config.embedding_provider}/#{config.embedding_model}"
+          return LexicalEmbedding::NAME if settings.embedding == "lexical"
+
+          name = "#{config.embedding_provider}/#{config.embedding_model}"
+          prefixes = %i[document query].map { config.embedding_prefix(it) }
+          prefixes.all?(&:empty?) ? name : "#{name} (prefixes #{prefixes.map(&:inspect).join(', ')})"
         end
 
         # @param config [HTM::Config]

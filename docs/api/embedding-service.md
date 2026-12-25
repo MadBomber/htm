@@ -28,7 +28,7 @@ The chat-only providers (`:anthropic`, `:apfel`, `:claude_code`, `:codex`, `:cop
 
 ```ruby
 class HTM::EmbeddingService
-  def self.generate(text)              # => Hash
+  def self.generate(text, role: :document) # => Hash
   def self.validate_embedding!(embedding)
   def self.truncate_embedding(embedding) # => Array<Float>
   def self.format_for_storage(embedding) # => String
@@ -65,12 +65,12 @@ The model's own output size decides the dimension; `embedding.dimensions` record
 
 ## Class Methods
 
-### `generate(text)` {: #generate }
+### `generate(text, role: :document)` {: #generate }
 
 Generate, validate and format an embedding for text.
 
 ```ruby
-HTM::EmbeddingService.generate(text) → Hash
+HTM::EmbeddingService.generate(text, role: :document) → Hash
 ```
 
 #### Parameters
@@ -78,6 +78,7 @@ HTM::EmbeddingService.generate(text) → Hash
 | Parameter | Type | Description |
 |-----------|------|-------------|
 | `text` | String | Text to embed |
+| `role` | Symbol | `:document` (default) for text that is stored or compared with stored text, `:query` for text searched for. It decides the [task prefix](../guides/configuration.md#task-prefixes) put before the text |
 
 #### Returns
 
@@ -363,7 +364,7 @@ results = htm.recall(
 )
 
 # Internally:
-# 1. HTM.embed("database performance") -> EmbeddingService.generate
+# 1. HTM.embed_query("database performance") -> EmbeddingService.generate(text, role: :query)
 # 2. SQL vector search using the embedding
 # 3. Return similar nodes
 ```

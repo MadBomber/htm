@@ -49,6 +49,16 @@ defaults:
   # ---------------------------------------------------------------------------
   # Embedding Configuration
   # Access: HTM.config.embedding.provider, HTM.config.embedding.model, etc.
+  #
+  # document_prefix, query_prefix: text put before what is embedded, for
+  #   models trained to be told which side of a search they read. Unset (~):
+  #   the prefixes the model is known to need (nomic-embed-text:
+  #   "search_document: " and "search_query: "), none for any other model or
+  #   for a custom embedding_generator. Set them for other models, e.g.
+  #   "passage: " and "query: " for E5; "" sends none. Quote them: the
+  #   trailing space counts.
+  #   After changing the model or document_prefix, embed the stored nodes
+  #   again (htm db rebuild_embeddings): old and new vectors do not compare.
   # ---------------------------------------------------------------------------
   embedding:
     provider: :lms
@@ -56,6 +66,8 @@ defaults:
     dimensions: 768
     timeout: 120
     max_dimension: 2000
+    document_prefix: ~
+    query_prefix: ~
 
   # ---------------------------------------------------------------------------
   # Tag Extraction Configuration
