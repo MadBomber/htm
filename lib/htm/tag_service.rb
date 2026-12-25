@@ -42,21 +42,12 @@ class HTM
     # @raise [CircuitBreakerOpenError] If circuit breaker is open
     #
     def self.extract(content, existing_ontology: [])
-      # Use circuit breaker to protect against cascading failures
-      raw_tags = circuit_breaker.call do
-        HTM.configuration.tag_extractor.call(content, existing_ontology)
+      failing_as(HTM::TagError, "Tag extraction failed") do
+        # Use circuit breaker to protect against cascading failures
+        raw_tags = circuit_breaker.call { HTM.configuration.tag_extractor.call(content, existing_ontology) }
+
+        validate_and_filter_tags(parse_tags(raw_tags), content:)
       end
-
-      # Parse response (may be string or array)
-      parsed_tags = parse_tags(raw_tags)
-
-      # Validate and filter tags
-      validate_and_filter_tags(parsed_tags, content: content)
-    rescue HTM::CircuitBreakerOpenError, HTM::TagError
-      raise
-    rescue StandardError => e
-      HTM.logger.error "TagService: Failed to extract tags: #{e.message}"
-      raise HTM::TagError, "Tag extraction failed: #{e.message}"
     end
 
     # Whether the configured extractor can tag several texts in one call: it

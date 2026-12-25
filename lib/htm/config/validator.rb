@@ -3,7 +3,7 @@
 class HTM
   class Config
     # Checks on loaded settings (providers, job backend, week start,
-    # relevance weights) and on the callables set in Ruby
+    # relevance weights, vector search) and on the callables set in Ruby
     module Validator
       SUPPORTED_PROVIDERS = %i[
         openai anthropic gemini azure lms apfel
@@ -16,6 +16,9 @@ class HTM
       SUPPORTED_ENTITY_RESOLUTIONS = %i[exact fuzzy auto].freeze
       SUPPORTED_PROPOSITION_TAG_MODES = %i[each batch inherit].freeze
       SUPPORTED_WRITE_GATE_MODES = %i[off warn strict].freeze
+
+      # The values pgvector accepts for hnsw.ef_search
+      HNSW_EF_SEARCH_RANGE = (1..1000)
 
       # Settings that must be callable
       CALLABLES = %i[
@@ -54,6 +57,14 @@ class HTM
         validate_dedup
         validate_tag_sample_share
         validate_proposition_tag_mode
+        validate_hnsw_ef_search
+      end
+
+      def validate_hnsw_ef_search
+        size = database.hnsw_ef_search
+        return if size.nil? || HNSW_EF_SEARCH_RANGE.cover?(size.to_i)
+
+        raise_validation_error("database.hnsw_ef_search must be between 1 and 1000 (got #{size})")
       end
 
       def validate_providers

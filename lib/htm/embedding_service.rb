@@ -45,14 +45,11 @@ class HTM
     # @raise [CircuitBreakerOpenError] If circuit breaker is open
     #
     def self.generate(text, role: :document)
-      input = generator_input(text, role)
-      # The circuit breaker protects against cascading failures
-      processed(circuit_breaker.call { HTM.configuration.embedding_generator.call(input) })
-    rescue HTM::CircuitBreakerOpenError, HTM::EmbeddingError
-      raise
-    rescue StandardError => e
-      HTM.logger.error "EmbeddingService: Failed to generate embedding: #{e.message}"
-      raise HTM::EmbeddingError, "Embedding generation failed: #{e.message}"
+      failing_as(HTM::EmbeddingError, 'Embedding generation failed') do
+        input = generator_input(text, role)
+        # The circuit breaker protects against cascading failures
+        processed(circuit_breaker.call { HTM.configuration.embedding_generator.call(input) })
+      end
     end
 
     # Whether the configured generator can embed several texts in one request:

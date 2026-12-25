@@ -326,7 +326,7 @@ Proposition extraction adds latency:
 
 ### Async Processing
 
-With an async job backend (the default is `:fiber`), extraction happens in the background:
+With an async job backend (the default is `:fiber`), extraction happens in the background. The `:fiber` backend does this only inside an `Async` reactor; elsewhere `remember` waits for the extraction:
 
 ```ruby
 HTM.configure do |config|
@@ -334,7 +334,7 @@ HTM.configure do |config|
   config.job.backend = :fiber  # or :active_job, :sidekiq, :thread; :inline runs it synchronously
 end
 
-# Returns immediately, propositions created async
+# Inside an Async reactor this returns immediately, propositions created async
 node_id = htm.remember("Complex content...")
 ```
 
