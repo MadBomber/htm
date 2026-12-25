@@ -66,4 +66,7 @@ end
 
 # dev/doc_tasks.loki registers the group; register it here when that file
 # was not found.
-Tasks.subcommand("doc", DocCommands) unless Tasks.subcommands.include?("doc")
+unless Tasks.subcommands.include?("doc")
+  Tasks.desc("doc SUBCOMMAND", "Generate the database and API documentation") # without one, help leaves it out
+  Tasks.subcommand("doc", DocCommands)
+end
