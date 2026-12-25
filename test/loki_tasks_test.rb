@@ -13,7 +13,7 @@ module HTMLokiFiles
 
   def self.load!
     @load ||= begin
-      %w[test.loki examples.loki doc.loki bench.loki].each { import File.join(Asgard.glob_escape(ROOT), it) }
+      %w[test.loki examples.loki doc.loki bench.loki ci.loki].each { import File.join(Asgard.glob_escape(ROOT), it) }
       true
     end
   end
@@ -113,6 +113,13 @@ class LokiTasksTest < Minitest::Test
     end
 
     assert_equal [%w[migrate htm2]], commands
+  end
+
+  def test_a_required_gate_that_was_skipped_or_is_absent_is_missing
+    results = Tasks::REQUIRED_GATES.to_h { [it, :pass] }.merge(reek_check: :warn, fasterer_check: :skip)
+
+    assert_empty Tasks.new.send(:missing_gates, results)
+    assert_equal %i[flay_check typos_check], Tasks.new.send(:missing_gates, results.except(:flay_check).merge(typos_check: :skip))
   end
 
   def test_env_prefix_escapes_values

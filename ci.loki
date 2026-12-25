@@ -1,0 +1,28 @@
+# frozen_string_literal: true
+
+# The quality gates as CI runs them (.github/workflows/tests.yml), where the
+# tests are a job of their own.
+#
+#   asgard gates
+#
+# A gate whose tool is missing skips itself, which `asgard quality` lets
+# pass. Here a skip of one in REQUIRED_GATES fails, so a tool that could not
+# be installed in CI is noticed.
+class Tasks
+  REQUIRED_GATES = %i[archspec_check bundler_audit_check flay_check flog_check reek_check rubocop_check typos_check].freeze
+
+  desc "Run every quality gate except the tests; fails when a required gate is skipped (what CI runs)"
+  depends_on -> { quality_checks - [:test_check] }
+  def gates
+    results = dep_results.sort.to_h { |name, status| [name, quality_check_status(name.to_s, status)] }
+    print_quality_summary(results.transform_keys { quality_gate_label(it.to_s) })
+    missing = missing_gates(results)
+    abort "Required gates did not run: #{missing.join(', ')}" if missing.any?
+  end
+
+  private
+
+  # @param results [Hash{Symbol => Symbol}] gate task => :pass, :warn, :fail or :skip
+  # @return [Array<Symbol>] the required gates that were skipped, or are not there at all
+  def missing_gates(results) = REQUIRED_GATES.select { results.fetch(it, :skip) == :skip }
+end

@@ -1,0 +1,138 @@
+name: Tests
+
+on:
+  push:
+    branches: [main, develop]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: tests-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  test:
+    name: Tests (Ruby ${{ matrix.ruby }}, pgvector ${{ matrix.pgvector }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # The oldest Ruby the gem allows, with the oldest and newest pgvector
+          - ruby: "4.0"
+            pgvector: 0.7.4-pg16
+          - ruby: "4.0"
+            pgvector: 1.0.0-pg18
+          # The Ruby HTM is developed with (.ruby-version)
+          - ruby: 4.1.0-preview1
+            pgvector: 1.0.0-pg18
+
+    # No model and no secrets: the suite uses mock embeddings and extractors.
+    # The PG* variables are for psql, which the task tests call.
+    env:
+      HTM_ENV: test
+      HTM_DATABASE__URL: postgresql://runner@localhost:5432/htm_test
+      PGHOST: localhost
+      PGUSER: runner
+      WORKERS: 4
+      # Database tests fail instead of skipping when they cannot connect
+      REQUIRE_TEST_DATABASE: "true"
+
+    services:
+      postgres:
+        image: pgvector/pgvector:${{ matrix.pgvector }}
+        env:
+          POSTGRES_USER: runner
+          POSTGRES_HOST_AUTH_METHOD: trust
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U runner"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Ruby
+        uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: ${{ matrix.ruby }}
+          bundler-cache: true
+
+      # Worker 1 uses htm_test, worker N htmN_test (see test.loki)
+      - name: Create the test databases
+        run: |
+          for n in "" $(seq 2 "$WORKERS"); do
+            export HTM_SERVICE__NAME="htm$n"
+            export HTM_DATABASE__URL="postgresql://runner@localhost:5432/htm${n}_test"
+            bundle exec htm db create
+            bundle exec htm db setup
+          done
+
+      - name: Run the tests
+        run: bundle exec parallel_test -n "$WORKERS" test
+
+  gates:
+    name: Quality gates
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    env:
+      TYPOS_VERSION: 1.53.0
+      TYPOS_SHA256: e9f7ad767336661a22b4977e929bdb8fef3d3d1ddb630e0cace651058e762681
+
+    defaults:
+      run:
+        working-directory: htm
+
+    steps:
+      - name: Check out htm
+        uses: actions/checkout@v4
+        with:
+          path: htm
+          fetch-depth: 0 # exhale compares with earlier commits
+
+      # The gates themselves: shared by all MadBomber repositories
+      - name: Check out the shared tasks
+        uses: actions/checkout@v4
+        with:
+          repository: MadBomber/dev
+          path: dev
+
+      - name: Put the shared tasks where .loki looks for them
+        run: cp .github/ci/repo_dev.loki ..
+
+      - name: Set up Ruby
+        uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: "4.0"
+
+      # Not bundler-cache: it installs where plain `asgard` does not look.
+      # Reek, Flay and scrap4rb are not in the bundle; asgard loads them itself.
+      - name: Install the gems
+        run: |
+          bundle install --jobs 4
+          gem install --no-document reek flay scrap4rb
+
+      - name: Install typos
+        run: |
+          file="typos-v$TYPOS_VERSION-x86_64-unknown-linux-musl.tar.gz"
+          curl -fsSLo "$RUNNER_TEMP/$file" "https://github.com/crate-ci/typos/releases/download/v$TYPOS_VERSION/$file"
+          echo "$TYPOS_SHA256  $RUNNER_TEMP/$file" | sha256sum --check
+          mkdir "$RUNNER_TEMP/typos"
+          tar -xzf "$RUNNER_TEMP/$file" -C "$RUNNER_TEMP/typos"
+          echo "$RUNNER_TEMP/typos" >> "$GITHUB_PATH"
+
+      - name: Run the gates
+        run: asgard gates
+
+      - name: Show what the gates found
+        if: failure()
+        run: tail -n 200 ./*_output.txt

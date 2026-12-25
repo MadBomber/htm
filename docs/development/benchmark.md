@@ -149,6 +149,16 @@ The gate depends on two runs of the same code giving the same rankings. A tier-1
 
 Nothing runs it automatically. This repository's only GitHub workflow publishes the documentation; the benchmark needs PostgreSQL with pgvector and the LoCoMo download.
 
+### In CI
+
+The **Benchmark** workflow (`.github/workflows/benchmark.yml`) runs tier 1 on a base and on a candidate and fails when a question got worse. Start it from the repository's Actions tab: choose the candidate's branch under "Use workflow from", and give the base (default `develop`) and, for a shorter run, some conversations. GitHub offers the button only once the file is on the default branch, `main`. Or, with the GitHub CLI:
+
+```bash
+gh workflow run benchmark.yml --ref my-branch -f base=develop -f conversations=conv-26,conv-30
+```
+
+A pull request that changes the workflow itself runs it on one conversation. LoCoMo is downloaded for each run; neither it nor the run logs are cached or uploaded, and the printed reports name questions by id only.
+
 ### Why the method and not the tool
 
 [#159](https://github.com/MadBomber/htm/issues/159) proposed [memora-checks](https://github.com/danielfullsite/memora-checks), a Python and Node.js checker that compares a baseline and a candidate pair by pair. HTM adopted the method and not the tool:

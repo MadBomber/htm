@@ -252,9 +252,14 @@ end
 
 # Helper method for tests that require database
 # Use in setup: `skip_without_database` (returns early if DB not available)
-def skip_without_database
+#
+# With REQUIRE_TEST_DATABASE=true, as in CI, the test fails instead: a run that
+# skipped every database test would otherwise pass.
+def skip_without_database(env = ENV)
   return if database_available?
-  skip "Database not configured or unavailable. Set HTM_DATABASE__URL or ensure defaults.yml database settings are correct."
+
+  message = "Database not configured or unavailable. Set HTM_DATABASE__URL or ensure defaults.yml database settings are correct."
+  env['REQUIRE_TEST_DATABASE'] == 'true' ? flunk(message) : skip(message)
 end
 
 # Include in tests of what is done with a node's nearest neighbors. It makes
