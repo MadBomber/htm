@@ -21,6 +21,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **`entity.types` is empty by default** (#125): the entity types come from the active domain profiles. A configuration that sets it still replaces the types. Read `HTM.config.entity_types` for the effective list, as before.
 - **Hybrid recall reranks its results** (#140). `recall(strategy: :hybrid)` now settles near-ties by recency, restatement and confidence, and returns a proposition and the memory it came from as one result. `recall(rerank: false)` or `rerank.enabled: false` gives the previous order.
 - **Recall and robot groups send far fewer statements.** `recall` marks the memories it returns in working memory with one `UPDATE` instead of two queries each: a recall of 100 sends 4 statements instead of 106. A robot group flags a shared memory for all its members at once, so syncing 100 memories to a robot takes 2 statements instead of 501 and about 3 ms instead of 55. `assemble_context` no longer reads the embedding and text of every memory to label it: about 20 ms instead of 57 with 1,000 memories. Full-text recall skips its fuzzy matching, which compares every memory, when the word matches already fill the limit; the results are the same.
+- **All robots share one memory within a namespace** (#141), no longer always within the database. With nothing configured there is one namespace, `default`, and nothing changes. The unique indexes on content, tags, entity names and file paths include the namespace: SQL of your own with `ON CONFLICT (name)` on `tags`, for example, needs `(namespace, name)`.
 - **Hybrid and full-text recall find fuzzy matches through an index** (#182) instead of comparing the query with every memory. With 12,000 synthetic memories hybrid recall went from 427-1,155 ms to 143-200 ms, and full-text recall from 306-1,000 ms to 12-41 ms when it needs fuzzy matches. The same memories are returned; in full-text recall, equal scores now come newest first instead of in no fixed order.
   - Migration `00025` adds the indexes. It takes about half a second and 11 MB for 12,000 memories, blocks writes to `nodes` while it runs, and makes storing a memory about 0.2 ms slower.
   - Memories longer than 2,000 characters do not fit in the index and are still compared one by one. A query that shares no three-letter sequence with most memories takes as long as before.
@@ -54,7 +55,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - Propositions leave working memory with their source, also in `unload_file`.
   - Propositions of memories forgotten before this version are not touched. `htm.forget(id, soft: false, confirm: :confirmed)` on such a memory removes them.
 - **`forget(id, soft: false)` deletes a memory that is already soft-deleted.** It returned `true` and deleted nothing. Forgetting a soft-deleted memory again no longer raises `Sequel::NoExistingObject`.
-- **Full-text search accepts a metadata filter whose value contains a question mark.** It raised `Sequel::Error` (mismatched number of placeholders).
+- **Full-text and vector search accept a metadata filter whose value contains a question mark.** They raised `Sequel::Error` (mismatched number of placeholders).
 
 ### Added
 - **Example model setups.** `examples/00_common.rb` lets every example run with HTM's configured models (`config`, the default), all-LM Studio models (`lms`) or Claude Code for tags, propositions and entities (`claude_code`), chosen with `--models NAME` or `EXAMPLES_MODELS`. `examples/00_cc_setup.rb` checks that the `claude` CLI is installed and logged in and that each claude_code model answers.
@@ -107,6 +108,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **`biomedical` domain profile** (#130): nine entity types and ten predicates from the Biolink Model, with MeSH tags and the MeSH, HGNC and Gene Ontology authorities once they are imported. See `docs/guides/biomedical.md`.
   - The `pubtator` profile, active only when named, turns on the PubTator lookup and nothing else.
   - `bench/bin/domain` loads files under one configuration and reports tags, entities, possible relations and extractor calls.
+- **Namespaces** (#141, **run `htm db migrate`**, migration `00023`): `HTM.new(namespace: "customer-42")` keeps the memories, tags, entities, profiles, files, robots and recall log of one customer apart from all others in the same database. See `docs/guides/namespaces.md` and ADR-023.
+  - `namespace` (`HTM_NAMESPACE`, `default`) is used when `HTM.new` is given none; existing rows are in `default`.
+  - `recall(namespace:)` reads another namespace, several, or `:all`. No other call does, and ids of another namespace are refused.
+  - `purge_deleted` deletes the forgotten memories of one namespace. `HTM.namespaces` lists them all.
+  - `HTM.with_namespace(name) { ... }` sets it for code that uses the models or the robot teams; `HTM.namespaces` counts the memories of each. `HTM::RobotGroup.new` and Sinatra's `init_htm` take `namespace:`.
+- **Sessions** (#141): `HTM.new(session:)` or `remember(session:)` records the conversation a memory comes from, `recall(session:)` searches one or several, and `htm.session_nodes(id)` returns its memories in order.
 
 ## [0.3.0] - 2026-12-15
 

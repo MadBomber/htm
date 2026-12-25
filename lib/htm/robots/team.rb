@@ -17,6 +17,7 @@ class HTM
     # no robot is needed for.
     class Team
       include NodeReviews
+      include HTM::Namespace::Resident
 
       DECIDE = <<~TEXT.strip
         You maintain a long-term memory store that other AI robots rely on.
@@ -34,6 +35,7 @@ class HTM
         @settings      = settings
         @robot_factory = robot_factory
         @decisions     = []
+        reside(htm&.namespace)
       end
 
       def slug = self.class::SLUG
@@ -43,7 +45,7 @@ class HTM
 
       # The HTM instance this team acts as, named after the team
       def htm
-        @htm ||= HTM.new(robot_name: "htm-robots:#{slug}")
+        @htm ||= HTM.new(robot_name: "htm-robots:#{slug}", namespace:)
       end
 
       # Handles up to +limit+ pending cases
@@ -57,6 +59,8 @@ class HTM
       def pending_count(limit: 1000)
         pending(limit).size
       end
+
+      HTM::Namespace::Bound.wrap(self, %i[work_once pending_count])
 
       # Called by the tools: what the robot decided for the current case
       def record(decision, result)

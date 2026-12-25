@@ -1,11 +1,13 @@
 # frozen_string_literal: true
 
+require_relative 'namespaced'
 require_relative 'soft_deletion'
 
 class HTM
   module Models
     # NodeTag model - join table for many-to-many relationship between nodes and tags
     class NodeTag < Sequel::Model(:node_tags)
+      extend Namespaced::ClassMethods
       include SoftDeletion
 
       # Associations
@@ -50,6 +52,9 @@ class HTM
           unfiltered
         end
       end
+
+      # A row is in the namespace of its node
+      keep_to_namespace_of :nodes, :node_id
 
       # Apply default scope for active records
       set_dataset(dataset.where(Sequel[:node_tags][:deleted_at] => nil))

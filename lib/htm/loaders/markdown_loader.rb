@@ -1,8 +1,10 @@
 # frozen_string_literal: true
 
+require 'forwardable'
 require 'yaml'
 require 'digest'
 
+require_relative '../namespace'
 require_relative 'chunk_sync'
 require_relative 'document_frontmatter'
 
@@ -25,6 +27,8 @@ class HTM
     #   results = loader.load_directory('/path/to/docs', pattern: '**/*.md')
     #
     class MarkdownLoader
+      extend Forwardable
+
       FRONTMATTER_REGEX = /\A---\s*\n(.*?)\n---\s*\n/m
       MAX_FILE_SIZE = 10 * 1024 * 1024  # 10 MB maximum file size
 
@@ -103,6 +107,13 @@ class HTM
           { file_path: file_path, error: e.message, skipped: false }
         end
       end
+
+      # Loading writes sources, nodes and entities: all in the namespace of the HTM instance
+      HTM::Namespace::Bound.wrap(self, %i[load_file load_directory])
+
+      # @!method namespace
+      #   @return [String]
+      def_delegator :@htm, :namespace
 
       private
 

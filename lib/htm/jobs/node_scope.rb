@@ -1,0 +1,59 @@
+# frozen_string_literal: true
+
+require_relative '../namespace'
+
+class HTM
+  module Jobs
+    # Runs a job in the namespace of the node it is given
+    #
+    # A job may run in another process (Sidekiq, ActiveJob) or be started
+    # from anywhere, so the namespace is read from the node and is not part
+    # of the job's arguments. Every method that starts a job calls
+    # .in_scope_of or .in_scopes_of itself. A module prepended to the job
+    # would do it unseen, but a test that stubs such a method (Minitest's
+    # stub) leaves it calling itself without end.
+    #
+    # @example
+    #   class GenerateTagsJob
+    #     extend NodeScope
+    #
+    #     def self.perform(node_id:) = in_scope_of(node_id) { ... }
+    #   end
+    #
+    module NodeScope
+      # @param ids [Array<Integer>]
+      # @return [Hash{String => Array<Integer>}] the ids of each namespace, in the order given
+      def self.of(ids)
+        names = HTM.db[:nodes].where(id: ids).select_hash(:id, :namespace)
+        (ids & names.keys).group_by { names[it] }
+      end
+
+      private
+
+      # Runs the block in the namespace of a node, or in the current one when
+      # there is no such node
+      #
+      # @param node_id [Integer]
+      # @return [Object] what the block returns
+      def in_scope_of(node_id, &) = HTM::Namespace.with(NodeScope.of([node_id]).keys.first, &)
+
+      # Runs the block once for each namespace the nodes are in. Every
+      # namespace has its turn before a failure is raised, as every node has
+      # in HTM::Jobs::NodeBatch.
+      #
+      # @param node_ids [Array<Integer>]
+      # @yieldparam own_ids [Array<Integer>] those of one namespace
+      # @return [void]
+      # @raise [StandardError] the first failure
+      def in_scopes_of(node_ids)
+        failure = nil
+        NodeScope.of(node_ids).each do |name, own_ids|
+          HTM::Namespace.with(name) { yield own_ids }
+        rescue StandardError => e
+          failure ||= e
+        end
+        raise failure if failure
+      end
+    end
+  end
+end

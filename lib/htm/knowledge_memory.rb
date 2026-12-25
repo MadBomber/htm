@@ -107,6 +107,23 @@ class HTM
       histories
     end
 
+    # The memories of one session, in the order they were remembered
+    #
+    # Propositions extracted from them are left out: they restate the session.
+    # recall(session:) finds those too.
+    #
+    # @param id [String] the session
+    # @return [Array<HTM::Models::Node>] active nodes
+    # @raise [ValidationError] for a blank id
+    #
+    # @example
+    #   htm.session_nodes(conversation.id).map(&:content)
+    #
+    def session_nodes(id)
+      session = InputValidator.session!(id) or raise ValidationError, "session cannot be nil"
+      HTM::Models::Node.in_session(session).not_extracted_propositions.all
+    end
+
     private
 
     # How remember's content is known
@@ -187,10 +204,10 @@ class HTM
     # evidence, in one transaction
     #
     # @return [Hash] LongTermMemory#add's row plus :token_count
-    def store_node(content, metadata:, event_time:, knowledge:, change:)
+    def store_node(content, knowledge:, change:, session:, **details)
       token_count = HTM.count_tokens(content)
       HTM.db.transaction do
-        row = @long_term_memory.add(content:, token_count:, robot_id: @robot_id, embedding: nil, metadata:, event_time:,
+        row = @long_term_memory.add(content:, token_count:, robot_id: @robot_id, embedding: nil, session_id: session, **details,
                                     epistemic_status: knowledge[:status], confidence: knowledge[:confidence])
         node_id = row[:node_id]
         supersede_all(node_id, change)

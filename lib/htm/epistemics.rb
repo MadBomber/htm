@@ -103,8 +103,8 @@ class HTM
       end
     end
 
-    # Recall rows with each node's epistemic_status, confidence, evidence
-    # and conflicts added
+    # Recall rows with each node's namespace, epistemic_status, confidence,
+    # evidence and conflicts added
     #
     # @param rows [Array<Hash>] rows with an 'id' (string keys)
     # @return [Array<Hash>]
@@ -116,17 +116,17 @@ class HTM
       evidence  = evidence(ids)
       conflicts = conflicts(ids)
       rows.zip(ids).map do |row, id|
-        status, confidence = known[id]
-        row.merge('epistemic_status' => status, 'confidence' => confidence,
+        status, confidence, namespace = known[id]
+        row.merge('namespace' => namespace, 'epistemic_status' => status, 'confidence' => confidence,
                   'evidence' => evidence.fetch(id, []), 'conflicts' => conflicts.fetch(id, []))
       end
     end
 
-    # @return [Hash{Integer => Array}] [epistemic_status, confidence] of each of +ids+
+    # @return [Hash{Integer => Array}] [epistemic_status, confidence, namespace] of each of +ids+
     def known_as(ids)
       HTM::Models::Node.with_deleted.with_ids(ids)
-                       .select_map([HTM::Models::Node::ID, :epistemic_status, :confidence])
-                       .to_h { |id, status, confidence| [id, [status, confidence]] }
+                       .select_map([HTM::Models::Node::ID, :epistemic_status, :confidence, :namespace])
+                       .to_h { |id, *known| [id, known] }
     end
 
     # The node columns a label is made from, besides the id

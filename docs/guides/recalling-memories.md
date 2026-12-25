@@ -533,6 +533,15 @@ htm.recall("offsite", entity_type: :location)                   # mentions any l
 
 An entity is given by name, alias, id or `HTM::Models::Entity`. An unknown entity matches nothing. The filters work with every strategy and combine with `timeframe`, `as_of`, `metadata`, `status` and `min_confidence`. Hybrid search also ranks memories higher when they mention entities the query names, with no filter given. On the command line the filters are `htm recall --entity NAME` (repeat it for several), `--entity-match any|all` and `--entity-type TYPE`; the MCP `recall` tool takes `entity`, `entities`, `entity_match` and `entity_type`. See [Named Entities](entities.md#recalling-by-entity).
 
+## Filtering by Session or Namespace
+
+`session:` limits a recall to the memories of one conversation, or of several. `namespace:` reads another namespace than the instance's own. See [Namespaces and Sessions](namespaces.md).
+
+```ruby
+htm.recall("the address", session: conversation.id)
+htm.recall("refund policy", namespace: ["customer-42", "shared"])
+```
+
 ## Combining Search with Filters
 
 While `recall` handles timeframes, topics, metadata, epistemic status and confidence in the database, you can filter the raw rows further. Raw rows carry `id`, `content`, `access_count`, `restated_count`, `created_at`, `occurred_at`, `token_count`, the strategy's scores, and `epistemic_status`, `confidence`, `evidence` and `conflicts`; they do not include `metadata` (filter on it with `metadata:`). All robots share one memory, so rows have no robot field.

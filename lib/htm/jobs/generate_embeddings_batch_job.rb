@@ -3,6 +3,7 @@
 require_relative '../embedding_service'
 require_relative 'generate_embedding_job'
 require_relative 'node_batch'
+require_relative 'node_scope'
 require_relative 'llm_call_timer'
 
 class HTM
@@ -16,6 +17,7 @@ class HTM
     #
     class GenerateEmbeddingsBatchJob
       extend NodeBatch
+      extend NodeScope
 
       # Most texts in one request; a longer list makes more requests
       BATCH_SIZE = 64
@@ -24,14 +26,17 @@ class HTM
       #   that have an embedding are not embedded again
       # @raise [StandardError] the first temporary failure, after all nodes were tried (see NodeBatch)
       #
-      def self.perform(node_ids:)
-        embedded, pending = active_nodes(node_ids).partition(&:embedding)
-        GenerateEmbeddingJob.resume(embedded)
-        in_batches(pending, size: BATCH_SIZE, single: GenerateEmbeddingJob) { |batch| embed(batch) }
-      end
+      def self.perform(node_ids:) = in_scopes_of(node_ids) { work_on(it) }
 
       class << self
         private
+
+        # Work on the nodes of one namespace
+        def work_on(node_ids)
+          embedded, pending = active_nodes(node_ids).partition(&:embedding)
+          GenerateEmbeddingJob.resume(embedded)
+          in_batches(pending, size: BATCH_SIZE, single: GenerateEmbeddingJob) { |batch| embed(batch) }
+        end
 
         # Embed all +nodes+ in one request and store each its own vector
         def embed(nodes)

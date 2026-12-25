@@ -1,5 +1,7 @@
 # frozen_string_literal: true
 
+require_relative 'namespace'
+
 class HTM
   # How an enrichment step remembers which nodes it has examined: a
   # timestamp under metadata.enrichment.<kind>, written without touching
@@ -32,7 +34,7 @@ class HTM
     def mark(node_id, kind, now: Time.now, details: nil)
       time = now.utc.iso8601(6)
       stamp = details ? { 'at' => time, **details } : time
-      HTM.db[:nodes].where(id: node_id).update(
+      own_nodes(node_id).update(
         metadata: Sequel.lit(
           "jsonb_set(COALESCE(metadata, '{}'::jsonb), ARRAY[?], " \
           "COALESCE(metadata->?, '{}'::jsonb) || jsonb_build_object(?::text, ?::jsonb))",
@@ -48,8 +50,15 @@ class HTM
     # @return [Integer] rows updated
     #
     def clear(node_id, kind)
-      HTM.db[:nodes].where(id: node_id).update(metadata: Sequel.lit("metadata #- ARRAY[?, ?]", KEY, kind.to_s))
+      own_nodes(node_id).update(metadata: Sequel.lit("metadata #- ARRAY[?, ?]", KEY, kind.to_s))
     end
+
+    # The nodes a stamp may be written to: those in the current namespace
+    #
+    # @param ids [Integer, Array<Integer>]
+    # @return [Sequel::Dataset]
+    #
+    def own_nodes(ids) = HTM.db[:nodes].where(id: ids).where(HTM::Namespace.condition(:nodes))
 
     # Whether a node, as it was read, carries a stamp for +kind+
     #

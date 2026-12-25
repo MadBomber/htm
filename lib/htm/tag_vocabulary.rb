@@ -87,11 +87,11 @@ class HTM
       def link(tag_names)
         return 0 if !enabled? || tag_names.empty?
 
-        HTM.db[<<~SQL, vocabularies: names, names: tag_names].update
+        HTM::Namespace.fetch(<<~SQL, vocabularies: names, names: tag_names).update
           UPDATE tags SET vocabulary_term_id = terms.id
           FROM vocabulary_terms terms
           WHERE terms.path = tags.name AND terms.vocabulary IN :vocabularies
-          AND tags.name IN :names AND tags.vocabulary_term_id IS NULL
+          AND tags.name IN :names AND tags.vocabulary_term_id IS NULL AND IN_NAMESPACE(tags)
         SQL
       end
 

@@ -31,7 +31,8 @@ class HTM
     # Waits for the merge lock and holds it until the surrounding
     # transaction ends. Taking it again in the same transaction is harmless.
     #
-    # Forgetting takes it too (HTM::Forgetting).
+    # Forgetting takes it too (HTM::Forgetting). It is one lock for all
+    # namespaces (HTM::Namespace); the lock on a text is one for each.
     #
     # @return [void]
     #

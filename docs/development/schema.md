@@ -66,6 +66,14 @@ For the complete as-built schema (every table, column, index, foreign key and tr
 
 ## Key Concepts
 
+### Namespaces and Sessions
+
+`nodes`, `tags`, `entities`, `file_sources`, `robots` and `recall_logs` each have a `namespace` (text, not null, default `default`). A row is read and changed only from its own namespace; see the [Namespaces guide](../guides/namespaces.md) and ADR-023. Tables that join two of these have no column of their own: a row belongs to the namespace of its node or entity, and its model is limited through that. `vocabulary_terms` and `authority_records` are shared. The unique indexes on content, tag names, entity names and file paths begin with `namespace`, and serve lookups by it. `idx_robots_namespace_name` and `idx_recall_logs_namespace` do for the other two.
+
+`nodes.session_id` (text, nullable) is the conversation a node was remembered in. `idx_nodes_session` (partial, on `namespace, session_id, created_at, id`) serves `session_nodes` and `recall(session:)`. Migration `00023` added both columns.
+
+Statements in the library go through `HTM::Namespace.fetch` with `IN_NAMESPACE(alias)` where a table is read; the models are limited by `HTM::Models::Namespaced`. `HTM.db[:nodes]` is not limited, so use it only for ids that came from a limited query.
+
 ### Event Time
 
 `nodes` is bitemporal. `created_at` is when HTM stored a node; `occurred_at` (never null) and `occurred_until` are when the event it describes happened, and `valid_from`/`valid_until` bound when its stated state was true. `time_source` (not null, default `recorded`) records where `occurred_at` came from (`recorded`, `stated`, `inferred`, `derived`, `frontmatter`, `file`; `chk_nodes_time_source`). The `nodes_event_time` trigger (`BEFORE INSERT OR UPDATE OF created_at`) fills `occurred_at` from `created_at` when none is given, and keeps a `recorded` node's `occurred_at` in step when `created_at` changes. `chk_nodes_occurred_span` and `chk_nodes_valid_span` keep spans from ending before they start. Migration `00012` added these columns. `idx_nodes_occurred_at` serves event-axis timeframes and `idx_nodes_valid_until` (partial) serves `as_of`. See the [Event Time guide](../guides/event-time.md).
@@ -136,8 +144,8 @@ Three tables record who and what each node is about (migration `00015`; see the 
 | `created_at`, `updated_at` | timestamptz | Not null, default now |
 | `deleted_at` | timestamptz | Soft delete timestamp |
 
-- `idx_entities_type_name_unique`: unique on `(entity_type, lower(name))` where `deleted_at IS NULL AND merged_into_id IS NULL`. One canonical name per type among the entities that stand for themselves; a merged entity keeps its name.
-- `idx_entities_type_lower_name` on `(entity_type, lower(name))` finds merged names too.
+- `idx_entities_type_name_unique`: unique on `(namespace, entity_type, lower(name))` where `deleted_at IS NULL AND merged_into_id IS NULL`. One canonical name per namespace and type among the entities that stand for themselves; a merged entity keeps its name.
+- `idx_entities_type_lower_name` on `(namespace, entity_type, lower(name))` finds merged names too.
 - `idx_entities_name_trgm`: GIN `gin_trgm_ops` on `name`, for fuzzy resolution and the entity curator.
 - `idx_entities_merged_into`: partial, on `merged_into_id` where it is set.
 - `chk_entities_not_merged_into_self` forbids `merged_into_id = id`.
@@ -267,7 +275,7 @@ Migration `00021`; see [Entity authorities](../guides/entities.md#entity-authori
 Content deduplication is enforced via SHA-256 hashing in the `nodes` table:
 
 1. When `remember()` is called, a SHA-256 hash of the content is computed
-2. If an active node with the same `content_hash` exists, it is reused and its `restated_count` goes up by one; otherwise a plainly forgotten one is restored. Nodes retired by a history link stay retired, so `idx_nodes_content_hash_unique` is unique only among active nodes (`WHERE deleted_at IS NULL`)
+2. If an active node with the same `content_hash` exists in the namespace, it is reused and its `restated_count` goes up by one; otherwise a plainly forgotten one is restored. Nodes retired by a history link stay retired, so `idx_nodes_content_hash_unique` is unique only among active nodes (`WHERE deleted_at IS NULL`)
 3. A new `robot_nodes` association is created (or updated if it already exists)
 4. This ensures identical memories are stored once but can be "remembered" by multiple robots
 

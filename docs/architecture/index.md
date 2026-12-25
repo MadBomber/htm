@@ -208,7 +208,7 @@ Working memory provides fast O(1) access to recent and frequently used context, 
 
 ### 3. Hive Mind Architecture
 
-All robots share a global long-term memory database, enabling cross-robot learning and context continuity. Each robot maintains its own working memory for process isolation.
+All robots share a global long-term memory database, enabling cross-robot learning and context continuity. Each robot maintains its own working memory for process isolation. [Namespaces](../guides/namespaces.md) divide the database into several such memories, for example one per customer.
 
 !!! tip "Multi-Robot Collaboration"
     Knowledge gained by one robot benefits all robots. Users never need to repeat information across sessions or robots.

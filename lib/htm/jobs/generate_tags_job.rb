@@ -8,6 +8,7 @@ require_relative '../heading_tags'
 require_relative '../enrichment_stamp'
 
 require_relative 'node_lookup'
+require_relative 'node_scope'
 require_relative 'llm_call_timer'
 
 class HTM
@@ -31,6 +32,7 @@ class HTM
     #
     class GenerateTagsJob
       extend NodeLookup
+      extend NodeScope
 
       # What the job stamps a node it has tagged with (HTM::EnrichmentStamp)
       STAMP = HTM::EnrichmentStamp::TAGS
@@ -40,7 +42,7 @@ class HTM
       # @param node_id [Integer] ID of the node to process
       # @raise [StandardError] whatever fails (see HTM::Jobs::Failure)
       #
-      def self.perform(node_id:) = run(node_id) { tagged?(it) }
+      def self.perform(node_id:) = in_scope_of(node_id) { run(node_id) { |node| tagged?(node) } }
 
       # The same for a queue, which may run a finished job again
       # (HTM::Jobs::Runner): a node the model found no tags for is done too
@@ -48,7 +50,7 @@ class HTM
       # @param node_id [Integer] ID of the node to process
       # @raise [StandardError] whatever fails (see HTM::Jobs::Failure)
       #
-      def self.perform_once(node_id:) = run(node_id) { HTM::EnrichmentStamp.on?(it, STAMP) }
+      def self.perform_once(node_id:) = in_scope_of(node_id) { run(node_id) { |node| HTM::EnrichmentStamp.on?(node, STAMP) } }
 
       class << self
         # Link a node to the most specific of the tags, not to their

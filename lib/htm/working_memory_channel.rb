@@ -1,5 +1,8 @@
 # frozen_string_literal: true
 
+require 'digest'
+require_relative 'namespace'
+
 class HTM
   # Provides real-time synchronization of working memory changes across multiple
   # robots using PostgreSQL LISTEN/NOTIFY pub/sub mechanism.
@@ -98,6 +101,15 @@ class HTM
     # Thread-local key the listener thread checks to know it should stop
     STOP_KEY = :htm_wm_stop_requested
 
+    # @param namespace [String]
+    # @return [String] what the channel names of a namespace start with
+    #
+    def self.prefix(namespace)
+      return "#{CHANNEL_PREFIX}_" if namespace == HTM::Namespace::DEFAULT
+
+      "#{CHANNEL_PREFIX}_#{Digest::SHA256.hexdigest(namespace)[0, 16]}_"
+    end
+
     # Creates a new working memory channel for a robot group.
     #
     # The channel name is derived from the group name with non-alphanumeric
@@ -105,6 +117,8 @@ class HTM
     #
     # @param group_name [String] Name of the robot group (used to create unique channel)
     # @param db_config [Hash] PostgreSQL connection configuration hash
+    # @param namespace [String] The group's namespace. Groups of one name in two namespaces get
+    #   two channels: outside 'default' the name starts with a digest of the namespace.
     # @option db_config [String] :host Database host
     # @option db_config [Integer] :port Database port
     # @option db_config [String] :dbname Database name
@@ -116,12 +130,13 @@ class HTM
     #   db_config = { host: 'localhost', port: 5432, dbname: 'htm_dev', user: 'postgres' }
     #   channel = HTM::WorkingMemoryChannel.new('customer-support', db_config)
     #
-    def initialize(group_name, db_config)
-      @channel = "#{CHANNEL_PREFIX}_#{group_name.gsub(/[^a-z0-9_]/i, '_')}"
+    def initialize(group_name, db_config, namespace: HTM::Namespace::DEFAULT)
+      prefix   = self.class.prefix(namespace)
+      @channel = "#{prefix}#{group_name.gsub(/[^a-z0-9_]/i, '_')}"
       if @channel.bytesize > MAX_CHANNEL_BYTES
         raise ArgumentError,
               "Robot group name is too long (#{group_name.length} characters); " \
-              "the maximum is #{MAX_GROUP_NAME_LENGTH} so the PostgreSQL channel name fits in #{MAX_CHANNEL_BYTES} bytes"
+              "the maximum is #{MAX_CHANNEL_BYTES - prefix.length} so the PostgreSQL channel name fits in #{MAX_CHANNEL_BYTES} bytes"
       end
       @db_config     = db_config
       @subscribers   = Subscribers.new

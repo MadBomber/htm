@@ -50,13 +50,12 @@ class HTM
       #
       # @param robot_name [String] Robot identifier (typically user/session ID)
       # @param working_memory_size [Integer] Token limit for working memory
+      # @param namespace [String, nil] Namespace of this request's memory (see HTM.new)
+      # @param session [String, nil] Conversation this request belongs to (see HTM.new)
       # @return [HTM] HTM instance for this request
       #
-      def init_htm(robot_name: 'guest', working_memory_size: 128_000)
-        @htm = HTM.new(
-          robot_name: robot_name,
-          working_memory_size: working_memory_size
-        )
+      def init_htm(robot_name: 'guest', working_memory_size: 128_000, namespace: nil, session: nil)
+        @htm = HTM.new(robot_name:, working_memory_size:, namespace:, session:)
       end
 
       # Get current HTM instance

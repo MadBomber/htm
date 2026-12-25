@@ -92,7 +92,7 @@ class HTM
       # @return [Boolean] true when it warned
       def warn_if_stale(config = HTM.config)
         profile = current(config)
-        return false unless first_check?(profile) && stale?(config)
+        return false unless first_check?([profile, HTM::Namespace.home]) && stale?(config)
 
         HTM.logger.warn "Stored embeddings were made with another model or prefix than the one in use " \
                         "(#{profile['model']}, document prefix #{profile['prefix'].inspect}). Vector search compares " \
@@ -112,7 +112,7 @@ class HTM
 
       # @param profile [Hash]
       # @return [Boolean] true the first time +profile+ is given
-      def first_check?(profile) = @mutex.synchronize { !@warned.add?(profile).nil? }
+      def first_check?(key) = @mutex.synchronize { !@warned.add?(key).nil? }
     end
 
     # SQL: a node's record

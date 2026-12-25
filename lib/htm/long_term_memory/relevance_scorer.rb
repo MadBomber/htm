@@ -115,17 +115,15 @@ class HTM
       #
       def fetch_candidates_by_timeframe(options)
         filters = options.fetch(:filters)
-        conditions = ['deleted_at IS NULL', *filters.conditions]
-
         sql = <<~SQL
           SELECT id, content, access_count, restated_count, created_at, occurred_at, token_count
           FROM nodes
-          WHERE #{conditions.join(' AND ')}
+          WHERE deleted_at IS NULL ?
           ORDER BY #{filters.time_column} DESC
           LIMIT ?
         SQL
 
-        HTM.db.fetch(sql, options.fetch(:limit)).all.map { |row| row.transform_keys(&:to_s) }
+        HTM.db.fetch(sql, Sequel.lit(filters.and_sql), options.fetch(:limit)).all.map { |row| row.transform_keys(&:to_s) }
       end
 
       # Search nodes by tags

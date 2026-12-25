@@ -39,10 +39,11 @@ class HTM
         #
         # @param query_literal [String] SQL-escaped query string
         # @param limit [Integer] how many of the best matches the caller keeps
-        # @param additional_sql [String] extra WHERE conditions ("AND ...", no table alias)
+        # @param additional_sql [String] extra WHERE conditions ("AND ...", no table alias);
+        #   HTM::SearchFilters#and_sql, which holds the one on the namespace
         # @return [String]
         #
-        def cte(query_literal:, limit:, additional_sql: '')
+        def cte(query_literal:, limit:, additional_sql:)
           <<~SQL.chomp
             trigram_matches AS (
               SELECT id, text_rank

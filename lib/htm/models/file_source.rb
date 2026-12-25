@@ -1,5 +1,7 @@
 # frozen_string_literal: true
 
+require_relative 'namespaced'
+
 class HTM
   module Models
     # FileSource model - tracks loaded source files
@@ -16,6 +18,8 @@ class HTM
       one_to_many :nodes, class: 'HTM::Models::Node', key: :source_id
 
       # Plugins
+      include Namespaced
+
       plugin :validation_helpers
       plugin :timestamps, update_on_create: true
 
@@ -23,7 +27,7 @@ class HTM
       def validate
         super
         validates_presence :file_path
-        validates_unique :file_path
+        validates_unique(:file_path) { it.in_namespace(namespace) }
       end
 
       # Dataset methods (scopes)
@@ -40,6 +44,8 @@ class HTM
           order(Sequel.desc(:last_synced_at))
         end
       end
+
+      keep_to_namespace
 
       # Check if file needs re-sync based on mtime
       #

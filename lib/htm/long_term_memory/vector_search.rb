@@ -70,9 +70,10 @@ class HTM
 
         # Validates that every value is numeric before it reaches SQL
         embedding_str = HTM::SqlBuilder.sanitize_embedding(query_embedding)
-        sql = HTM::SqlBuilder.vector_search_sql(filters.conditions)
+        sql = HTM::SqlBuilder.vector_search_sql(['?'])
 
-        HTM.db.fetch(sql, embedding_str, embedding_str, limit).all.map { it.transform_keys(&:to_s) }
+        conditions = Sequel.lit(filters.conditions.join(' AND '))
+        HTM.db.fetch(sql, embedding_str, conditions, embedding_str, limit).all.map { it.transform_keys(&:to_s) }
       end
 
       # @param embedding [Object] What the embedding service returned

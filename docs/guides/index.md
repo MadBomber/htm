@@ -48,6 +48,7 @@ Dive deeper into HTM's powerful capabilities.
 - [**The Biomedical Profile**](biomedical.md) - Genes, diseases and drugs, with MeSH, HGNC and PubTator
 - [**Entity Profiles**](profiles.md) - Durable statements about a person or thing, placed ahead of memories in every context
 - [**Write Gate and Hygiene**](write-gate.md) - Keeping noise and secrets out of memory, and finding what got in
+- [**Namespaces and Sessions**](namespaces.md) - Keeping the memories of customers apart, and grouping those of one conversation
 - [**Robot Teams**](robot-teams.md) - Background memory maintenance
 - [**Telemetry**](telemetry.md) - OpenTelemetry metrics
 - [**Configuration**](configuration.md) - Configuration files, environment variables and providers

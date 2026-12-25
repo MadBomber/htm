@@ -1,8 +1,10 @@
 # frozen_string_literal: true
 
+require 'forwardable'
 require_relative "htm/version"
 require_relative "htm/errors"
 require_relative "htm/config"
+require_relative "htm/namespace"
 require_relative "htm/event_time"
 require_relative "htm/epistemics"
 require_relative "htm/search_filters"
@@ -99,13 +101,22 @@ require_relative "htm/railtie" if defined?(Rails::Railtie)
 #   context = htm.working_memory.assemble_context(strategy: :balanced)
 #
 class HTM
+  extend Forwardable
   include FileMemory
   include KnowledgeMemory
   include EntityMemory
   include ProfileMemory
   include HygieneMemory
 
-  attr_reader :robot_id, :robot_name, :working_memory, :long_term_memory
+  attr_reader :robot_id, :working_memory, :long_term_memory
+
+  # @!attribute [r] robot_name
+  #   @return [String]
+  # @!attribute [r] namespace
+  #   @return [String] where this instance remembers and recalls
+  # @!attribute [r] session
+  #   @return [String, nil] the session what it remembers belongs to
+  def_delegators :@settings, :robot_name, :namespace, :session
 
   # Validation constants
   MAX_KEY_LENGTH = 255
@@ -124,6 +135,12 @@ class HTM
   # @param db_config [Hash, nil] Database configuration (uses ENV['HTM_DATABASE__URL'] if nil)
   # @param db_cache_size [Integer] Number of database query results to cache (0 disables)
   # @param db_cache_ttl [Integer] Database cache TTL in seconds
+  # @param namespace [String, nil] The namespace everything this instance remembers goes to
+  #   and everything it reads comes from (default: the current one, normally
+  #   HTM.config.namespace). See HTM::Namespace for the names allowed.
+  # @param session [String, nil] The conversation or run this instance belongs to: the
+  #   default for remember(session:). It limits nothing that is read.
+  # @raise [ValidationError] for a namespace or session that is not a valid name
   #
   # The connection pool and its session settings are shared by every HTM
   # instance in the process; set them with database.pool_size,
@@ -132,18 +149,18 @@ class HTM
   # HTM_DATABASE__* env vars).
   #
   def initialize(working_memory_size: 128_000, robot_name: nil, db_config: nil,
-                 db_cache_size: 1000, db_cache_ttl: 300)
-    settings = HTM::Settings.new(working_memory_size:, robot_name:, db_config:, db_cache_size:, db_cache_ttl:)
+                 db_cache_size: 1000, db_cache_ttl: 300, namespace: nil, session: nil)
+    @settings = HTM::Settings.new(working_memory_size:, robot_name:, db_config:, db_cache_size:, db_cache_ttl:,
+                                  namespace:, session:).checked
 
     # Establish Sequel connection if not already connected
     HTM::SequelConfig.establish_connection! unless HTM::SequelConfig.db
 
-    @robot_name       = settings.robot_name_or_generated
-    @working_memory   = HTM::WorkingMemory.new(max_tokens: settings.working_memory_size)
-    @long_term_memory = settings.build_long_term_memory
+    @working_memory   = HTM::WorkingMemory.new(max_tokens: working_memory_size, namespace: self.namespace)
+    @long_term_memory = @settings.build_long_term_memory
 
     # Register this robot in the database and get its integer ID
-    @robot_id = @long_term_memory.register_robot(@robot_name)
+    @robot_id = @long_term_memory.register_robot(robot_name)
   end
 
   # Remember new information
@@ -179,6 +196,8 @@ class HTM
   #   entities the caller did not list, and a repeated link changes nothing.
   # @param gate [Symbol] What the write gate examines when write_gate.mode is warn or strict:
   #   :all (default), :secrets (secrets only, as for a file chunk) or :none
+  # @param session [String, nil] The session the memory belongs to (default: the one HTM.new was
+  #   given; nil for none). Content that is already stored keeps the session it has.
   # @return [Integer] Database ID of the memory node
   # @raise [RejectedError] in write_gate.mode strict, when the content is noise or holds a
   #   secret; nothing is stored, sent to a provider or enqueued (see HTM::WriteGate)
@@ -214,14 +233,15 @@ class HTM
   #
   def remember(content, tags: [], metadata: {}, occurred_at: nil, occurred_until: nil, valid_from: nil, valid_until: nil,
                supersedes: nil, reason: nil, transition: nil, status: :asserted, confidence: nil, evidence: nil, entities: [],
-               gate: :all)
+               gate: :all, session: self.session)
     content = InputValidator.remember_content!(content)
     InputValidator.tags!(tags)
     InputValidator.metadata!(metadata)
     times = InputValidator.event_times!(occurred_at:, occurred_until:, valid_from:, valid_until:)
     metadata = HTM::WriteGate.stamped(metadata, HTM::WriteGate.screen(content, scope: gate))
     known = known_entities(entities)
-    result = store_node(content, metadata:, event_time: HTM::EventTime.for_content(content, **times),
+    result = store_node(content, session: InputValidator.session!(session), metadata:,
+                                 event_time: HTM::EventTime.for_content(content, **times),
                                  knowledge: knowledge(status, confidence, evidence),
                                  change: supersede_change(supersedes, reason:, transition:))
     yield result[:node_id] if block_given?
@@ -271,6 +291,11 @@ class HTM
   #   are measured from it, in its zone. Without an explicit timeframe, memories from after it (on the
   #   time_axis) are left out. It is independent of as_of, which asks what was true at a moment and
   #   does not move the clock.
+  # @param namespace [String, Array<String>, :all, nil] Read this namespace instead of the instance's
+  #   own, or several, or every one (nil: its own). Raw results then name each memory's 'namespace'.
+  #   What is found joins working memory; nothing is written to another namespace but the count of
+  #   the access.
+  # @param session [String, Array<String>, nil] Only memories remembered in this session (or these)
   # @return [Array<String>, Array<Hash>] Content strings (raw: false) or full node hashes (raw: true);
   #   raw hashes include 'epistemic_status', 'confidence', 'evidence' and 'conflicts'
   # @raise [ValidationError] for an invalid option value
@@ -317,6 +342,12 @@ class HTM
   #   htm.recall("contracts", entities: ["Globex", "Acme Corp"], entity_match: :all)
   #   htm.recall("outages", entity_type: :service, timeframe: "last month")
   #
+  # @example Also what every customer may know
+  #   htm.recall("refund policy", namespace: ["customer-42", "shared"])
+  #
+  # @example Only this conversation
+  #   htm.recall("the address", session: conversation.id)
+  #
   # @example Why each memory was returned
   #   htm.recall("pgvector index limits", strategy: :hybrid, explain: true).first['explain']
   #   # => { 'strategy' => 'hybrid', 'rrf_score' => 0.0325, 'adjustments' => [],
@@ -326,11 +357,11 @@ class HTM
   def recall(topic, timeframe: nil, limit: 20, strategy: :fulltext, with_relevance: false,
              query_tags: [], raw: false, metadata: {}, time_axis: :event, as_of: nil, include_history: false,
              status: nil, min_confidence: nil, entity: nil, entities: nil, entity_match: :any, entity_type: nil,
-             explain: false, rerank: nil, now: nil)
+             explain: false, rerank: nil, now: nil, namespace: nil, session: nil)
     query = HTM::RecallQuery.build(topic, timeframe:, limit:, strategy:, with_relevance:,
                                           query_tags:, raw:, metadata:, time_axis:, as_of:, include_history:,
                                           status:, min_confidence:, entity:, entities:, entity_match:, entity_type:,
-                                          explain:, rerank:, now:)
+                                          explain:, rerank:, now:, namespace:, session:)
     nodes = query.search(@long_term_memory)
 
     # Add to working memory (evict if needed); earlier states never go there.
@@ -339,7 +370,7 @@ class HTM
     @long_term_memory.mark_recalled(robot_id: @robot_id, node_ids: @working_memory.held(nodes.map { it['id'] }))
 
     update_robot_activity
-    found = query.annotate(query.with_history(nodes))
+    found = query.complete(nodes)
     query.log(found, robot_id: @robot_id)
     query.present(found)
   end
@@ -447,7 +478,7 @@ class HTM
     true
   end
 
-  # Permanently delete all soft-deleted nodes older than specified time
+  # Permanently delete all soft-deleted nodes of this namespace older than specified time
   #
   # @param older_than [Time, ActiveSupport::Duration] Purge nodes soft-deleted before this time
   # @param confirm [Symbol] Must be :confirmed to proceed
@@ -506,11 +537,11 @@ class HTM
     enrichment = HTM::NodeEnrichment.new(node_id, robot_id: @robot_id)
 
     if result[:is_new]
-      HTM.logger.info "Node #{node_id} created for robot #{@robot_name} (#{token_count} tokens)"
+      HTM.logger.info "Node #{node_id} created for robot #{robot_name} (#{token_count} tokens)"
       enrichment.enrich_new(tags:)
     else
       remember_count = result[:robot_node].remember_count
-      HTM.logger.info "Node #{node_id} already exists, linked to robot #{@robot_name} (remember_count: #{remember_count})"
+      HTM.logger.info "Node #{node_id} already exists, linked to robot #{robot_name} (remember_count: #{remember_count})"
       enrichment.add_manual_tags(tags)
     end
   end
@@ -566,4 +597,8 @@ class HTM
     update_robot_activity
     forgotten
   end
+
+  # Every public method works in the instance's namespace, the ones of the included modules too
+  HTM::Namespace::Bound.wrap(self, public_instance_methods - Object.public_instance_methods -
+                                    %i[robot_id robot_name working_memory long_term_memory namespace session])
 end

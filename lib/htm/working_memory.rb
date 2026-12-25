@@ -1,5 +1,6 @@
 # frozen_string_literal: true
 
+require_relative "namespace"
 require_relative "working_memory/entry"
 require_relative "working_memory/store"
 
@@ -14,7 +15,7 @@ class HTM
   # itself lives in {Store}, which is not thread-safe on its own.
   #
   class WorkingMemory
-    attr_reader :max_tokens
+    attr_reader :max_tokens, :namespace
 
     # Values of entries, in order, that fit within a token budget. Stops at
     # the first entry that would exceed it.
@@ -43,9 +44,12 @@ class HTM
     # Initialize working memory
     #
     # @param max_tokens [Integer] Maximum tokens allowed in working memory
+    # @param namespace [String, nil] where profiles and the nodes of {#restore} are looked up
+    #   (nil: the current one at each call, see HTM::Namespace)
     #
-    def initialize(max_tokens:)
+    def initialize(max_tokens:, namespace: nil)
       @max_tokens = max_tokens
+      @namespace = namespace
       @store = Store.new
       @mutex = Mutex.new
     end
@@ -190,7 +194,10 @@ class HTM
     # @param keys [Array] working-memory keys (node ids)
     # @return [Array<Hash>] knowledge_labels and retirement_notes for +keys+
     #
-    def self.context_prefixes(keys) = [knowledge_labels(keys), retirement_notes(keys)]
+    # Of any namespace: the nodes are in this memory because a recall was told to read there.
+    def self.context_prefixes(keys)
+      HTM::Namespace.reading(HTM::Namespace::ALL) { [knowledge_labels(keys), retirement_notes(keys)] }
+    end
 
     # Epistemic labels for the nodes among +keys+ (node ids); empty when
     # there are none or the database cannot be read
@@ -322,5 +329,8 @@ class HTM
         { id: node.id, content: node.content, token_count: node.token_count.to_i, created_at: node.created_at }
       end
     end
+
+    # The methods that read the database
+    HTM::Namespace::Bound.wrap(self, %i[assemble_context restore])
   end
 end

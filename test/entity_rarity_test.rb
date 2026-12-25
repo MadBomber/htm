@@ -51,11 +51,12 @@ class EntityRarityTest < Minitest::Test
   def test_weights_cte_counts_mentions_as_the_entity_model_does
     sql = EntityRarity.weights_cte
 
-    assert_includes sql, format(HTM::Models::Entity::MENTIONS_SQL, members: 'entity_named AS r(id, root_id)', columns: '')
-    assert_equal EntityRarity.mention_counts_sql,
-                 format(HTM::Models::Entity::MENTIONS_SQL, members: 'entity_named AS r(id, root_id)', columns: '')
+    counts = HTM::Namespace.expand(format(HTM::Models::Entity::MENTIONS_SQL, members: 'entity_named AS r(id, root_id)', columns: ''))
+
+    assert_equal EntityRarity.mention_counts_sql, counts
+    assert_includes sql, counts
     assert_includes sql, 'ln(1 + corpus.total::numeric / m.mention_count) as weight'
-    assert_includes sql, '(SELECT count(*) as total FROM nodes WHERE deleted_at IS NULL) corpus'
+    assert_includes sql, '(SELECT count(*) as total FROM nodes WHERE deleted_at IS NULL AND nodes.namespace = \'default\') corpus'
   end
 
   def test_the_entity_listing_counts_mentions_with_the_same_sql

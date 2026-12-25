@@ -198,6 +198,9 @@ def configure_htm_with_mocks(dimensions: 768)
   mock_service
 end
 
+# The method as its class wrote it, with its parameters (see HTM::Namespace::Bound)
+def defined_method(target, name) = HTM::Namespace::Bound.original(target, name)
+
 # Runs the block with HTM::PropositionService.extract_attributed (what
 # GeneratePropositionsJob calls) returning the given propositions, so no
 # extractor is called

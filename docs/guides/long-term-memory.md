@@ -29,7 +29,7 @@ The primary storage for memories:
 |--------|------|---------|
 | `id` | bigint | Primary key |
 | `content` | text | The memory |
-| `content_hash` | varchar(64) | SHA-256 of the content; unique among active nodes |
+| `content_hash` | varchar(64) | SHA-256 of the content; unique among the active nodes of a namespace |
 | `token_count` | integer | Tokens in the content |
 | `embedding` | sparsevec(2000) | Embedding; only non-zero values are stored |
 | `embedding_dimension` | integer | The model's real dimension |
@@ -327,7 +327,7 @@ htm.purge_deleted(older_than: Time.now - (90 * 24 * 60 * 60), confirm: :confirme
 
 The propositions forgotten with a memory are purged with it (see [Forgetting a Memory](propositions.md#forgetting-a-memory)).
 
-From the shell, `htm purge` does the same, and `htm db purge_all` also removes orphaned tags and links. Purged nodes cannot be restored; superseded, merged and archived states are soft-deleted too, so purging them also removes those states from their [timelines](timeline.md).
+From the shell, `htm purge` does the same, and `htm db purge_all` also removes orphaned tags and links. Each covers one [namespace](namespaces.md#deleting-one). Purged nodes cannot be restored; superseded, merged and archived states are soft-deleted too, so purging them also removes those states from their [timelines](timeline.md).
 
 ## Performance Optimization
 

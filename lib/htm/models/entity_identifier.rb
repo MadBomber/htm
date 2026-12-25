@@ -1,5 +1,7 @@
 # frozen_string_literal: true
 
+require_relative 'namespaced'
+
 class HTM
   module Models
     # EntityIdentifier: what an entity is called in a published authority
@@ -7,9 +9,14 @@ class HTM
     # identifier belongs to the row it was given to and never moves: when that
     # entity is merged, it leads to the entity standing for it.
     class EntityIdentifier < Sequel::Model(:entity_identifiers)
+      extend Namespaced::ClassMethods
+
       many_to_one :entity, class: 'HTM::Models::Entity', key: :entity_id
 
       plugin :validation_helpers
+
+      # A row is in the namespace of its entity
+      keep_to_namespace_of :entities, :entity_id
 
       # Identifiers of the entities bound to it and of everything merged into them
       FAMILY_SQL = <<~SQL

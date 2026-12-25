@@ -13,7 +13,7 @@ class EntityScopeTest < Minitest::Test
     assert_same HTM::EntityScope::NONE, scope
     assert_predicate scope, :none?
     assert_empty scope.conditions('nodes.id')
-    assert_empty HTM::SearchFilters.none.conditions
+    assert_equal ["namespace = 'default'"], HTM::SearchFilters.none.conditions
   end
 
   def test_match_and_types_are_validated

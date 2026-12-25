@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require 'lru_redux'
+require_relative 'namespace'
 
 class HTM
   # Thread-safe query result cache with TTL and statistics
@@ -144,7 +145,7 @@ class HTM
     #
     def cache_key(method, *args)
       # Build composite hash from all arguments
-      args_hash = args.map { KeyNormalizer.normalize(it) }.hash
+      args_hash = [HTM::Namespace.current, *args].map { KeyNormalizer.normalize(it) }.hash
       # Combine method and args into a single key
       "#{method}:#{args_hash}"
     end
@@ -249,6 +250,8 @@ class HTM
           when Array
             # Recursively normalize array elements
             "Array:[#{arg.map { normalize(it) }.join(',')}]"
+          when HTM::Namespace::Scope
+            "Namespace:#{normalize(arg.reads)}"
           when Hash
             "Hash:{#{normalize_pairs(arg).join(',')}}"
           else

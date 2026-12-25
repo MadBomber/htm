@@ -50,7 +50,7 @@ group = HTM::RobotGroup.new(
 )
 ```
 
-`name` becomes part of a PostgreSQL channel name, so it may be at most 56 characters (`HTM::WorkingMemoryChannel::MAX_GROUP_NAME_LENGTH`); a longer name raises `ArgumentError`. `db_config:` defaults to `HTM::Database.default_config`. Each member is its own `HTM` instance, created with `working_memory_size: max_tokens`.
+`name` becomes part of a PostgreSQL channel name, so it may be at most 56 characters (`HTM::WorkingMemoryChannel::MAX_GROUP_NAME_LENGTH`); a longer name raises `ArgumentError`. `db_config:` defaults to `HTM::Database.default_config`. Each member is its own `HTM` instance, created with `working_memory_size: max_tokens`. `namespace:` puts every member in one [namespace](../guides/namespaces.md); outside `default` the group's name may be at most 39 characters, because the channel name also holds a digest of the namespace.
 
 **Key Methods:**
 

@@ -1,5 +1,6 @@
 # frozen_string_literal: true
 
+require_relative 'namespace'
 require_relative 'node_merge'
 
 class HTM
@@ -26,6 +27,11 @@ class HTM
   # the other is removing. Storing a proposition and restoring a node share
   # the lock among themselves (.while_live, Node#restore!).
   #
+  # Every operation, .purge included, covers the current namespace
+  # (HTM::Namespace). An id of another one is left alone, and a link that
+  # leads to another one is not followed: a source there neither supports a
+  # proposition here nor takes it along.
+  #
   # @example
   #   HTM::Forgetting.soft([12])       # => #<data named=[12], propositions=[13, 14]>
   #   HTM::Forgetting.permanent([12])
@@ -44,6 +50,16 @@ class HTM
 
     # SQL condition on node_links +l+: made by the propositions job
     EXTRACTED = "l.kind = 'derived_from' AND l.process = 'proposition_job'"
+
+    # CTE links: the node_links with both ends in the namespace. Inlined where
+    # it is used, so each step still finds its links by index.
+    LINKS = <<~SQL.chomp
+      links AS NOT MATERIALIZED (
+        SELECT k.* FROM node_links k
+        JOIN nodes a ON a.id = k.from_node_id AND IN_NAMESPACE(a)
+        JOIN nodes b ON b.id = k.to_node_id AND IN_NAMESPACE(b)
+      )
+    SQL
 
     module_function
 
@@ -85,7 +101,7 @@ class HTM
       end
     end
 
-    # Permanently deletes every node soft-deleted before a time. A
+    # Permanently deletes every node of the namespace soft-deleted before a time. A
     # proposition forgotten with its source has the same deleted_at, so it
     # is purged with it.
     #
@@ -93,10 +109,9 @@ class HTM
     # @return [Integer] nodes deleted
     #
     def purge(older_than)
-      db = HTM.db
-      db.transaction do
+      HTM.db.transaction do
         HTM::NodeMerge.lock
-        delete_rows(db[:nodes].where { deleted_at < older_than }.select(:id))
+        delete_rows(own_rows.where { deleted_at < older_than }.select(:id))
       end
     end
 
@@ -118,13 +133,13 @@ class HTM
     # @return [Boolean] true for an active node, and for one merged into an active node
     #
     def live?(id)
-      HTM.db.fetch(<<~SQL, id:).any?
-        WITH RECURSIVE holders(id) AS (
+      HTM::Namespace.fetch(<<~SQL, id:).any?
+        WITH RECURSIVE #{LINKS}, holders(id) AS (
           SELECT CAST(:id AS bigint)
           UNION
-          SELECT l.to_node_id FROM node_links l JOIN holders h ON l.from_node_id = h.id WHERE l.kind = 'merged_into'
+          SELECT l.to_node_id FROM links l JOIN holders h ON l.from_node_id = h.id WHERE l.kind = 'merged_into'
         )
-        SELECT 1 FROM nodes n JOIN holders h ON h.id = n.id WHERE n.deleted_at IS NULL LIMIT 1
+        SELECT 1 FROM nodes n JOIN holders h ON h.id = n.id WHERE n.deleted_at IS NULL AND IN_NAMESPACE(n) LIMIT 1
       SQL
     end
 
@@ -139,15 +154,15 @@ class HTM
       nodes = HTM::Models::Node.with_deleted
       return nodes.where(false) if ids.empty?
 
-      found = HTM.db.fetch(<<~SQL, ids:).select_map(:id)
-        WITH RECURSIVE family(id) AS (
-          SELECT id FROM nodes WHERE id IN :ids
+      found = HTM::Namespace.fetch(<<~SQL, ids:).select_map(:id)
+        WITH RECURSIVE #{LINKS}, family(id) AS (
+          SELECT id FROM nodes WHERE id IN :ids AND IN_NAMESPACE(nodes)
           UNION
-          SELECT l.from_node_id FROM node_links l JOIN family f ON l.to_node_id = f.id WHERE l.kind = 'merged_into'
+          SELECT l.from_node_id FROM links l JOIN family f ON l.to_node_id = f.id WHERE l.kind = 'merged_into'
         ), yielded(id) AS (
-          SELECT l.from_node_id FROM node_links l JOIN family f ON l.to_node_id = f.id WHERE #{EXTRACTED}
+          SELECT l.from_node_id FROM links l JOIN family f ON l.to_node_id = f.id WHERE #{EXTRACTED}
           UNION
-          SELECT l.to_node_id FROM node_links l JOIN yielded y ON l.from_node_id = y.id WHERE l.kind = 'merged_into'
+          SELECT l.to_node_id FROM links l JOIN yielded y ON l.from_node_id = y.id WHERE l.kind = 'merged_into'
         )
         SELECT id FROM yielded
       SQL
@@ -182,14 +197,14 @@ class HTM
       ids = propositions.order(HTM::Models::Node::ID).for_update.select_map(HTM::Models::Node::ID)
       return [] if ids.empty?
 
-      HTM.db.fetch(<<~SQL, ids:, gone:).select_map(:id)
-        WITH RECURSIVE #{origins_sql}, holders(source, id) AS (
+      HTM::Namespace.fetch(<<~SQL, ids:, gone:).select_map(:id)
+        WITH RECURSIVE #{LINKS}, #{origins_sql}, holders(source, id) AS (
           SELECT source, source FROM origins
           UNION
-          SELECT h.source, l.to_node_id FROM node_links l JOIN holders h ON l.from_node_id = h.id WHERE l.kind = 'merged_into'
+          SELECT h.source, l.to_node_id FROM links l JOIN holders h ON l.from_node_id = h.id WHERE l.kind = 'merged_into'
         )
         SELECT n.id FROM nodes n
-        WHERE n.id IN :ids
+        WHERE n.id IN :ids AND IN_NAMESPACE(n)
           AND n.restated_count <= (SELECT count(*) FROM origins o WHERE o.root = n.id)
           AND NOT EXISTS (
             SELECT 1 FROM origins o
@@ -202,6 +217,9 @@ class HTM
     end
 
     # -- helpers -------------------------------------------------------------
+
+    # The rows of nodes in the namespace, soft-deleted ones included, past the model
+    def own_rows = HTM.db[:nodes].where(HTM::Namespace.condition(:nodes))
 
     # Yields the rows of +ids+ in a transaction that holds the merge lock
     def removing(ids)
@@ -219,11 +237,11 @@ class HTM
     def origins_sql
       <<~SQL.chomp
         parts(root, id) AS (
-          SELECT id, id FROM nodes WHERE id IN :ids
+          SELECT id, id FROM nodes WHERE id IN :ids AND IN_NAMESPACE(nodes)
           UNION
-          SELECT p.root, l.from_node_id FROM node_links l JOIN parts p ON l.to_node_id = p.id WHERE l.kind = 'merged_into'
+          SELECT p.root, l.from_node_id FROM links l JOIN parts p ON l.to_node_id = p.id WHERE l.kind = 'merged_into'
         ), origins AS (
-          SELECT p.root, l.to_node_id AS source FROM parts p JOIN node_links l ON l.from_node_id = p.id AND #{EXTRACTED}
+          SELECT p.root, l.to_node_id AS source FROM parts p JOIN links l ON l.from_node_id = p.id AND #{EXTRACTED}
         )
       SQL
     end
@@ -234,7 +252,7 @@ class HTM
 
       HTM::Models::RobotNode.where(node_id: ids).update(deleted_at: time)
       HTM::Models::NodeTag.where(node_id: ids).update(deleted_at: time)
-      HTM.db[:nodes].where(id: ids).update(deleted_at: time)
+      own_rows.where(id: ids).update(deleted_at: time)
     end
 
     # Deletes node rows, whose links go with them. First what they were
@@ -247,7 +265,7 @@ class HTM
     def delete_rows(gone)
       before = sources_counted(losing_links(gone))
       hand_over_links(gone)
-      deleted = HTM.db[:nodes].where(id: gone).delete
+      deleted = own_rows.where(id: gone).delete
       uncount_lost(before, sources_counted(before.keys))
       deleted
     end
@@ -265,15 +283,15 @@ class HTM
     # Propositions not in +gone+ with a link, their own or that of a
     # proposition merged into them, that ends at a node in +gone+
     def losing_links(gone)
-      HTM.db.fetch(<<~SQL, gone:).select_map(:id)
-        WITH RECURSIVE touched(id) AS (
-          SELECT l.from_node_id FROM node_links l WHERE #{EXTRACTED} AND l.to_node_id IN :gone
+      HTM::Namespace.fetch(<<~SQL, gone:).select_map(:id)
+        WITH RECURSIVE #{LINKS}, touched(id) AS (
+          SELECT l.from_node_id FROM links l WHERE #{EXTRACTED} AND l.to_node_id IN :gone
           UNION
-          SELECT l.from_node_id FROM node_links l WHERE #{EXTRACTED} AND l.from_node_id IN :gone
+          SELECT l.from_node_id FROM links l WHERE #{EXTRACTED} AND l.from_node_id IN :gone
         ), keepers(id) AS (
           SELECT id FROM touched
           UNION
-          SELECT l.to_node_id FROM node_links l JOIN keepers k ON l.from_node_id = k.id WHERE l.kind = 'merged_into'
+          SELECT l.to_node_id FROM links l JOIN keepers k ON l.from_node_id = k.id WHERE l.kind = 'merged_into'
         )
         SELECT id FROM keepers WHERE id NOT IN :gone
       SQL
@@ -286,25 +304,24 @@ class HTM
     def sources_counted(ids)
       return {} if ids.empty?
 
-      HTM.db.fetch("WITH RECURSIVE #{origins_sql} SELECT root, count(*) AS links FROM origins GROUP BY root", ids:)
-         .to_hash(:root, :links)
+      HTM::Namespace.fetch("WITH RECURSIVE #{LINKS}, #{origins_sql} SELECT root, count(*) AS links FROM origins GROUP BY root", ids:)
+                    .to_hash(:root, :links)
     end
 
     # Copies the propositions job's links of the nodes in +gone+ to the
     # nodes they were merged into, so that those are still known as the
     # source (or the proposition) once the merged row is deleted
     def hand_over_links(gone)
-      db = HTM.db
-      db.execute_dui(db.fetch(<<~SQL, gone:).sql)
-        WITH RECURSIVE heirs(id, heir) AS (
-          SELECT l.from_node_id, l.to_node_id FROM node_links l WHERE l.kind = 'merged_into' AND l.from_node_id IN :gone
+      HTM.db.execute_dui(HTM::Namespace.fetch(<<~SQL, gone:).sql)
+        WITH RECURSIVE #{LINKS}, heirs(id, heir) AS (
+          SELECT l.from_node_id, l.to_node_id FROM links l WHERE l.kind = 'merged_into' AND l.from_node_id IN :gone
           UNION
-          SELECT h.id, l.to_node_id FROM node_links l JOIN heirs h ON l.from_node_id = h.heir
+          SELECT h.id, l.to_node_id FROM links l JOIN heirs h ON l.from_node_id = h.heir
           WHERE l.kind = 'merged_into' AND h.heir IN :gone
         ), moved AS (
           SELECT COALESCE(p.heir, l.from_node_id) AS from_id, COALESCE(s.heir, l.to_node_id) AS to_id,
                  p.heir AS proposition_heir, l.*
-          FROM node_links l
+          FROM links l
           LEFT JOIN heirs p ON p.id = l.from_node_id AND p.heir NOT IN :gone
           LEFT JOIN heirs s ON s.id = l.to_node_id AND s.heir NOT IN :gone
           WHERE #{EXTRACTED} AND (l.from_node_id IN :gone OR l.to_node_id IN :gone)
@@ -315,7 +332,7 @@ class HTM
         FROM moved m
         WHERE m.from_id <> m.to_id AND m.from_id NOT IN :gone AND m.to_id NOT IN :gone
           AND (m.proposition_heir IS NULL
-               OR EXISTS (SELECT 1 FROM node_links l WHERE l.from_node_id = m.proposition_heir AND #{EXTRACTED}))
+               OR EXISTS (SELECT 1 FROM links l WHERE l.from_node_id = m.proposition_heir AND #{EXTRACTED}))
         ON CONFLICT DO NOTHING
       SQL
     end
@@ -324,7 +341,7 @@ class HTM
     #
     # @return [Integer] rows updated
     def uncount_statements(ids, count)
-      HTM.db[:nodes].where(id: ids).update(restated_count: Sequel.function(:greatest, Sequel[:restated_count] - count, 1))
+      own_rows.where(id: ids).update(restated_count: Sequel.function(:greatest, Sequel[:restated_count] - count, 1))
     end
   end
 end

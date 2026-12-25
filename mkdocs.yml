@@ -199,6 +199,7 @@ nav:
           - Biomedical Profile: guides/biomedical.md
           - Entity Profiles: guides/profiles.md
           - Write Gate and Hygiene: guides/write-gate.md
+          - Namespaces and Sessions: guides/namespaces.md
           - Telemetry: guides/telemetry.md
           - Search Strategies: guides/search-strategies.md
           - Robot Teams: guides/robot-teams.md

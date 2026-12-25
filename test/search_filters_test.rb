@@ -14,11 +14,11 @@ class SearchFiltersTest < Minitest::Test
 
   # HTM::SearchFilters
 
-  def test_no_filters_give_no_conditions
+  def test_no_filters_leave_only_the_namespace
     filters = HTM::SearchFilters.none
 
-    assert_equal [], filters.conditions
-    assert_equal "", filters.and_sql
+    assert_equal ["namespace = 'default'"], filters.conditions
+    assert_equal "AND n.namespace = 'default'", filters.and_sql(table_alias: 'n')
     assert_equal "occurred_at", filters.time_column
   end
 
@@ -28,10 +28,10 @@ class SearchFiltersTest < Minitest::Test
 
     conditions = HTM::SearchFilters.build(timeframe: range, metadata: { 'a' => 1 }).conditions(table_alias: 'n')
 
-    assert_equal 2, conditions.size
+    assert_equal 3, conditions.size
     assert_includes conditions.first, "n.occurred_at <= '2026-02-01T00:00:00Z'"
     assert_includes conditions.first, "COALESCE(n.occurred_until, n.occurred_at) >= '2026-01-01T00:00:00Z'"
-    assert_match(/n\.metadata @>/, conditions.last)
+    assert_match(/n\.metadata @>/, conditions[1])
   end
 
   def test_recorded_axis_reads_created_at

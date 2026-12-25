@@ -23,11 +23,12 @@ class HTM
       def unreviewed_with_nearest(unreviewed, limit:, neighbors:)
         db = HTM.db
         paths = HTM::Models::Tag.method(:paths_sql)
-        db.fetch(<<~SQL, limit.to_i, neighbors.to_i).all
+        HTM::Namespace.fetch(<<~SQL, limit.to_i, neighbors.to_i).all
           WITH todo AS (
             SELECT n.id, n.embedding, n.metadata, n.updated_at
             FROM nodes n
             WHERE n.deleted_at IS NULL
+              AND IN_NAMESPACE(n)
               AND n.embedding IS NOT NULL
               AND #{db.literal(unreviewed)}
             ORDER BY n.updated_at DESC
@@ -44,6 +45,7 @@ class HTM
             SELECT m.id, (todo.embedding <=> m.embedding) AS distance
             FROM nodes m
             WHERE m.deleted_at IS NULL
+              AND IN_NAMESPACE(m)
               AND m.embedding IS NOT NULL
               AND m.id <> todo.id
               AND #{HTM::Models::NodeLink.unrelated_by_derivation_sql('todo.id', 'm.id')}

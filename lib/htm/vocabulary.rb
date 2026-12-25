@@ -67,10 +67,11 @@ class HTM
       def rename_tags(name)
         HTM.db[<<~SQL, name].update
           UPDATE tags SET name = moved.path
-          FROM (SELECT DISTINCT ON (terms.id) tags.id, terms.path
+          FROM (SELECT DISTINCT ON (tags.namespace, terms.id) tags.id, terms.path
                 FROM tags JOIN vocabulary_terms terms ON terms.id = tags.vocabulary_term_id
-                WHERE terms.vocabulary = ? AND NOT EXISTS (SELECT 1 FROM tags same WHERE same.name = terms.path)
-                ORDER BY terms.id, tags.id) moved
+                WHERE terms.vocabulary = ? AND NOT EXISTS (SELECT 1 FROM tags same
+                                                           WHERE same.name = terms.path AND same.namespace = tags.namespace)
+                ORDER BY tags.namespace, terms.id, tags.id) moved
           WHERE tags.id = moved.id
         SQL
       end

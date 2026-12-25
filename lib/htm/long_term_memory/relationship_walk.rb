@@ -74,7 +74,7 @@ class HTM
                 SELECT source_id, weight FROM node_relationships WHERE target_id = seed.id
               ) edge
               JOIN nodes n ON n.id = edge.id
-              WHERE n.deleted_at IS NULL
+              WHERE n.deleted_at IS NULL AND #{HTM::Namespace.sql('n')}
               #{additional_sql_n}
               GROUP BY n.id
               ORDER BY weight DESC, n.id DESC

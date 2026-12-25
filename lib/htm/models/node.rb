@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require 'digest'
+require_relative 'namespaced'
 
 class HTM
   module Models
@@ -39,6 +40,15 @@ class HTM
         # before it, and not invalidated by then
         def current_at(time)
           where(Sequel.lit(HTM::SearchFilters.build(as_of: time).conditions(table_alias: 'nodes').first))
+        end
+
+        # Nodes remembered in a session, in that order
+        #
+        # @param id [String]
+        # @return [Sequel::Dataset]
+        #
+        def in_session(id)
+          where(session_id: id).order(:created_at, ID)
         end
 
         # Oldest event first
@@ -299,6 +309,7 @@ class HTM
         end
       end
 
+      include Namespaced
       include VectorSimilarity
       include EmbeddingRecord
       include SoftDeletion
@@ -332,11 +343,11 @@ class HTM
         super
         validates_presence %i[content content_hash]
         # content_hash is unique among active nodes only (the default dataset)
-        validates_unique :content_hash if deleted_at.nil?
+        validates_unique(:content_hash) { it.in_namespace(namespace) } if deleted_at.nil?
       end
 
       dataset_module Scopes
-
+      keep_to_namespace
       # Apply default scope for active records
       set_dataset(dataset.where(Sequel[:nodes][:deleted_at] => nil))
 
@@ -363,8 +374,8 @@ class HTM
 
       # Class methods
 
-      # Permanently delete all soft-deleted nodes older than the specified
-      # time (see HTM::Forgetting.purge)
+      # Permanently delete all soft-deleted nodes of the current namespace
+      # older than the specified time (see HTM::Forgetting.purge)
       #
       # @param older_than [Time] Delete nodes soft-deleted before this time
       # @return [Integer] Number of nodes permanently deleted
@@ -398,7 +409,7 @@ class HTM
       # @return [Node] the new proposition node
       #
       def self.create_proposition(text, source:, robot_id:, speaker: nil)
-        node = create(content: text, token_count: HTM.count_tokens(text), epistemic_status: 'extracted',
+        node = create(content: text, token_count: HTM.count_tokens(text), epistemic_status: 'extracted', session_id: source.session_id,
                       **proposition_metadata(speaker), **HTM::EventTime.for_derived_text(text, source))
         node_id = node.id
         HTM::Models::NodeLink.link(from: node_id, to: source.id, kind: :derived_from, process: :proposition_job)
@@ -523,6 +534,8 @@ class HTM
         values.transform_keys(&:to_s)
       end
       alias attributes to_hash
+
+      in_own_namespace :soft_delete!, :restore!, :entities, :add_tags, :remove_tag, :nearest_neighbors
     end
   end
 end

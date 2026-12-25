@@ -91,7 +91,7 @@ class HTM
         # @return [Array<Hash>] :a and :b (entity ids, a < b), :type, :a_name, :b_name,
         #   :similarity (the best of their names and aliases), :contained and :same_identifier (Boolean)
         def pending(limit)
-          HTM.db.fetch(EntityPairs::SQL, team: slug, ignored: EntityNames::IGNORED.to_json,
+          HTM::Namespace.fetch(EntityPairs::SQL, team: slug, ignored: EntityNames::IGNORED.to_json,
                                   min_similarity: setting(:min_similarity).to_f, limit: limit.to_i).all
         end
 

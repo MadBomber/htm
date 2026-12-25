@@ -171,7 +171,7 @@ class HTM
         # before they are queued, so they know which file the node is from
         node = nil
         @htm.remember(chunk.content, metadata: self.class.chunk_metadata(chunk.cursor),
-                                     status: :extracted, gate: HTM::WriteGate.file_scope) { node = place(HTM::Models::Node[it], chunk) }
+                                     status: :extracted, gate: HTM::WriteGate.file_scope, session: nil) { node = place(HTM::Models::Node[it], chunk) }
         node
       rescue Sequel::UniqueConstraintViolation
         adopt_duplicate(chunk)

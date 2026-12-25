@@ -38,41 +38,37 @@ class HTM
         end
       }.freeze
 
-      # A value computed at most once per TTL, shared across threads
+      # A value per key, computed at most once per TTL, shared across threads
       class ExpiringValue
         # @param ttl [Numeric] Seconds the value stays fresh
         #
         def initialize(ttl)
           @ttl = ttl
           @mutex = Mutex.new
-          @value = nil
-          @expires_at = nil
+          @values = {} # key => [value, expires_at]
         end
 
         # The value, recomputed by the block when it has never been computed
         # or has expired
         #
         # @param now [Time] Current time
+        # @param key [Object] What the value is for
         # @yield Computes a fresh value
         # @return [Object]
         #
-        def fetch(now = Time.now)
+        def fetch(now = Time.now, key: nil)
           @mutex.synchronize do
-            expires_at = @expires_at
-            if expires_at.nil? || now > expires_at
-              @value = yield
-              @expires_at = now + @ttl
-            end
-            @value
+            @values.delete_if { |_key, (_value, expires_at)| now > expires_at }
+            (@values[key] ||= [yield, now + @ttl]).first
           end
         end
 
-        # Forget the value, so the next fetch computes it
+        # Forget the values, so the next fetch computes them
         #
         # @return [void]
         #
         def clear
-          @mutex.synchronize { @expires_at = nil }
+          @mutex.synchronize { @values.clear }
         end
       end
 
@@ -106,8 +102,8 @@ class HTM
           def name_in(names, priority)
             return if names.empty?
 
-            ["(SELECT name, #{priority} as priority FROM tags WHERE name IN (#{Array.new(names.size, '?').join(', ')}))",
-             names]
+            places = Array.new(names.size, '?').join(', ')
+            ["(SELECT name, #{priority} as priority FROM tags WHERE IN_NAMESPACE(tags) AND name IN (#{places}))", names]
           end
 
           # @param components [Array<String>] Tag levels
@@ -117,7 +113,7 @@ class HTM
             return if components.empty?
 
             conditions = Array.new(components.size, "(name = ? OR name LIKE ? OR name LIKE ? OR name LIKE ?)")
-            ["(SELECT name, 3 as priority FROM tags WHERE #{conditions.join(' OR ')})",
+            ["(SELECT name, 3 as priority FROM tags WHERE IN_NAMESPACE(tags) AND (#{conditions.join(' OR ')}))",
              components.flat_map { component_params(it) }]
           end
 
@@ -139,7 +135,7 @@ class HTM
 
             safe_similarity = min_similarity.to_f.clamp(0.0, 1.0)
             conditions = Array.new(components.size, "similarity(name, ?) >= ?")
-            ["(SELECT name, 4 as priority FROM tags WHERE #{conditions.join(' OR ')})",
+            ["(SELECT name, 4 as priority FROM tags WHERE IN_NAMESPACE(tags) AND (#{conditions.join(' OR ')}))",
              components.flat_map { [it, safe_similarity] }]
           end
         end
@@ -163,11 +159,14 @@ class HTM
       # @param node_id [Integer] Node database ID
       # @param tag [String] Tag name
       # @return [void]
+      # @raise [HTM::NotFoundError] when no such node is in the namespace
       #
       # @example
       #   add_tag(node_id: 123, tag: "database:postgresql:extensions")
       #
       def add_tag(node_id:, tag:)
+        raise HTM::NotFoundError, "Node not found: #{node_id}" if HTM::Models::Node.with_deleted.where(id: node_id).empty?
+
         HTM::Models::NodeTag.link_names(node_id:, names: [tag])
       rescue Sequel::UniqueConstraintViolation
         # Tag association already exists, ignore
@@ -224,13 +223,14 @@ class HTM
             AND t1.deleted_at IS NULL AND t2.deleted_at IS NULL
             AND nt1.deleted_at IS NULL AND nt2.deleted_at IS NULL
             AND n.deleted_at IS NULL
+            AND IN_NAMESPACE(t1) AND IN_NAMESPACE(t2) AND IN_NAMESPACE(n)
           GROUP BY t1.name, t2.name
           HAVING COUNT(DISTINCT nt1.node_id) >= ?
           ORDER BY shared_nodes DESC, topic1, topic2
           LIMIT ?
         SQL
 
-        HTM.db.fetch(sql, safe_min, safe_limit).all.map { |row| row.transform_keys(&:to_s) }
+        HTM::Namespace.fetch(sql, safe_min, safe_limit).all.map { |row| row.transform_keys(&:to_s) }
       end
 
       # Get topics for a specific node
@@ -273,6 +273,7 @@ class HTM
         results = HTM::Models::NodeTag
                   .join(:tags, id: :tag_id)
                   .where(node_id: node_ids)
+                  .where(HTM::Namespace.condition(:tags))
                   .select_map([:node_id, Sequel[:tags][:name]])
 
         # Group by node_id
@@ -317,14 +318,14 @@ class HTM
         sql = <<~SQL
           SELECT name, similarity(name, ?) as similarity
           FROM tags
-          WHERE similarity(name, ?) >= ?
+          WHERE IN_NAMESPACE(tags) AND similarity(name, ?) >= ?
           ORDER BY similarity DESC, name
           LIMIT ?
         SQL
 
-        HTM.db.fetch(sql, query, query, safe_similarity, safe_limit)
-           .all
-           .map { |row| { name: row[:name], similarity: row[:similarity].to_f } }
+        HTM::Namespace.fetch(sql, query, query, safe_similarity, safe_limit)
+                      .all
+                      .map { |row| { name: row[:name], similarity: row[:similarity].to_f } }
       rescue Sequel::Error => e
         HTM.logger.error("Failed to search tags: #{e.message}")
         []
@@ -368,7 +369,7 @@ class HTM
       # @return [Array<String>] Popular tag names
       #
       def cached_popular_tags
-        TagOperations.popular_tag_names.fetch do
+        TagOperations.popular_tag_names.fetch(key: HTM::Namespace.current.reads) do
           HTM::TagUsage.without_overused(popular_tags(limit: MAX_TAG_SAMPLE_SIZE).map { it[:name] })
         end
       rescue StandardError => e
@@ -434,7 +435,7 @@ class HTM
         )
         return [] unless sql
 
-        HTM.db.fetch(sql, *params).all.map { it[:name] }
+        HTM::Namespace.fetch(sql, *params).all.map { it[:name] }
       rescue Sequel::Error => e
         HTM.logger.error("Failed to find matching tags: #{e.message}")
         []
@@ -447,6 +448,7 @@ class HTM
         HTM::Models::Tag
           .join(:node_tags, tag_id: :id)
           .join(:nodes, id: node_tags[:node_id])
+          .where(HTM::Namespace.condition(:nodes))
           .group(tags[:id], tag_name)
           .select(tag_name, Sequel.function(:count, node_tags[:id]).as(:usage_count))
       end
@@ -469,6 +471,7 @@ class HTM
                        .select(node_id)
                        .join(:node_tags, node_id: :id)
                        .join(:tags, id: Sequel[:node_tags][:tag_id])
+                       .where(HTM::Namespace.condition(:tags))
                        .distinct
 
         TOPIC_MATCHERS.fetch(mode).call(tagged_nodes, topic_path, min_similarity).select_map(node_id)

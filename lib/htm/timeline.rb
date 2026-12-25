@@ -83,8 +83,8 @@ class HTM
     # @return [Array<Hash>] state and transition entries in time order
     #
     def entries(seed_ids, **)
-      ids   = walk(seed_ids, **).keys
-      nodes = nodes_by_id(ids)
+      nodes = nodes_by_id(walk(seed_ids, **).keys)
+      ids   = nodes.keys
       links = HTM::Models::NodeLink.history.where(from_node_id: ids, to_node_id: ids).order(:id).all
       retired_by = links.to_h { [it.older_id, it] }
 

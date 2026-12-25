@@ -305,13 +305,13 @@ class HTM
       # number of such nodes; every entity counts as its canonical entity
       RELATED_SQL = <<~SQL
         WITH RECURSIVE roots(id, root_id) AS (
-          SELECT id, id FROM entities WHERE merged_into_id IS NULL AND deleted_at IS NULL
+          SELECT id, id FROM entities WHERE merged_into_id IS NULL AND deleted_at IS NULL AND IN_NAMESPACE(entities)
           UNION ALL
           SELECT e.id, r.root_id FROM entities e JOIN roots r ON e.merged_into_id = r.id WHERE e.deleted_at IS NULL
         )
         SELECT e.id, e.name, e.entity_type AS type, COUNT(DISTINCT n.id) AS weight
         FROM node_entities mine
-        JOIN nodes n ON n.id = mine.node_id AND n.deleted_at IS NULL
+        JOIN nodes n ON n.id = mine.node_id AND n.deleted_at IS NULL AND IN_NAMESPACE(n)
         JOIN node_entities other ON other.node_id = n.id
         JOIN roots r ON r.id = other.entity_id
         JOIN entities e ON e.id = r.root_id
@@ -325,7 +325,7 @@ class HTM
       # to it, and those entities' own aliases, by entity
       OTHER_NAMES_SQL = <<~SQL
         WITH RECURSIVE family(id, root_id) AS (
-          SELECT id, id FROM entities WHERE id IN ?
+          SELECT id, id FROM entities WHERE id IN ? AND IN_NAMESPACE(entities)
           UNION ALL
           SELECT e.id, f.root_id FROM entities e JOIN family f ON e.merged_into_id = f.id WHERE e.deleted_at IS NULL
         )
@@ -473,7 +473,7 @@ class HTM
           return {} if entities.empty?
 
           own = entities.to_h { [it.id, it.name] }
-          HTM.db.fetch(OTHER_NAMES_SQL, own.keys).all.group_by { it[:root_id] }.to_h do |id, rows|
+          HTM::Namespace.fetch(OTHER_NAMES_SQL, own.keys).all.group_by { it[:root_id] }.to_h do |id, rows|
             [id, distinct_names(rows.map { it[:name] }, except: own[id])]
           end
         end
@@ -487,7 +487,7 @@ class HTM
         # @param limit [Integer]
         # @return [Array<Hash>] { id:, name:, type:, weight: }, heaviest first
         def related(entity, limit:)
-          HTM.db.fetch(RELATED_SQL, family: entity.family_ids, id: entity.id, limit: limit.to_i).all
+          HTM::Namespace.fetch(RELATED_SQL, family: entity.family_ids, id: entity.id, limit: limit.to_i).all
         end
 
         # The search filters for a list of an entity's nodes

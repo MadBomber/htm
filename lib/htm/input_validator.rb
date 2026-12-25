@@ -156,6 +156,28 @@ class HTM
       raise ValidationError, "transition must be one of: #{HTM::TRANSITIONS.join(', ')}"
     end
 
+    # @param value [Object] a session id
+    # @return [String, nil] it as a String; nil for nil
+    # @raise [ValidationError] if it is blank or longer than {MAX_KEY_LENGTH}
+    def self.session!(value)
+      return if value.nil?
+
+      text = value.to_s.strip
+      return text if text.length.between?(1, MAX_KEY_LENGTH)
+
+      raise ValidationError, "session must have 1 to #{MAX_KEY_LENGTH} characters (got #{value.inspect[0, 60]})"
+    end
+
+    # @param value [Object] session id(s) a recall is limited to
+    # @return [String, Array<String>, nil]
+    # @raise [ValidationError] for a blank session or an empty list
+    def self.sessions!(value)
+      return session!(value) unless value.is_a?(Array)
+      raise ValidationError, "session needs at least one session" if value.empty?
+
+      value.map { session!(it) or raise ValidationError, "session cannot be nil" }.uniq
+    end
+
     # @param metadata [Object] Metadata that must be a Hash with String or Symbol keys
     # @raise [ValidationError] if metadata is not a Hash or has another key type
     def self.metadata!(metadata)

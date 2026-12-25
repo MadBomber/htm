@@ -180,7 +180,7 @@ class RecallExplainOptionTest < Minitest::Test
     searches = %i[search search_fulltext search_hybrid search_with_relevance]
 
     searches.each do |name|
-      keywords = HTM::LongTermMemory.instance_method(name).parameters.map(&:last)
+      keywords = defined_method(HTM::LongTermMemory, name).parameters.map(&:last)
 
       assert_includes keywords, :explain, name
     end

@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require_relative 'enrichment_stamp'
+require_relative 'namespace'
 
 class HTM
   # How propositions get their source's tags when proposition.tag_mode is
@@ -43,7 +44,7 @@ class HTM
     # @return [Integer] nodes stamped
     #
     def self.stamp(source_id, propositions)
-      nodes = HTM.db[:nodes]
+      nodes = HTM.db[:nodes].where(HTM::Namespace.condition(:nodes))
       stamped = EnrichmentStamp.stamped(EnrichmentStamp::TAGS)
       return 0 if nodes.where(id: source_id).where(stamped).empty?
 

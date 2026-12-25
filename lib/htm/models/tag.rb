@@ -2,12 +2,14 @@
 
 require_relative '../tag_tree'
 require_relative 'soft_deletion'
+require_relative 'namespaced'
 
 class HTM
   module Models
     # Tag model - represents unique tag names
     # Tags have a many-to-many relationship with nodes through node_tags
     class Tag < Sequel::Model(:tags)
+      include Namespaced
       include SoftDeletion
 
       # Associations
@@ -76,10 +78,11 @@ class HTM
         validates_presence :name
         validates_format TAG_FORMAT, :name,
                          message: "must be lowercase with hyphens, using colons for hierarchy (e.g., 'database:postgresql:performance')"
-        validates_unique :name, message: "already exists"
+        validates_unique(:name, message: "already exists") { it.in_namespace(namespace) }
       end
 
       dataset_module Scopes
+      keep_to_namespace
 
       # Apply default scope for active records
       set_dataset(dataset.where(Sequel[:tags][:deleted_at] => nil))
@@ -128,11 +131,11 @@ class HTM
       #   from_vocabulary: made from a vocabulary term
       #
       def self.usage
-        row = db[<<~SQL].first
+        row = HTM::Namespace.fetch(<<~SQL).first
           SELECT count(*) AS tags, count(*) FILTER (WHERE used = 1) AS used_once, count(vocabulary_term_id) AS from_vocabulary
           FROM (SELECT tags.id, tags.vocabulary_term_id, count(*) AS used
                 FROM tags JOIN node_tags ON node_tags.tag_id = tags.id JOIN nodes ON nodes.id = node_tags.node_id
-                WHERE tags.deleted_at IS NULL AND node_tags.deleted_at IS NULL AND nodes.deleted_at IS NULL
+                WHERE IN_NAMESPACE(tags) AND tags.deleted_at IS NULL AND node_tags.deleted_at IS NULL AND nodes.deleted_at IS NULL
                 GROUP BY tags.id) counted
         SQL
         { **row, used_once_share: row[:used_once].fdiv([row[:tags], 1].max).round(3) }
@@ -316,6 +319,8 @@ class HTM
       def usage_count
         node_tags_dataset.count
       end
+
+      in_own_namespace :restore!
     end
   end
 end
