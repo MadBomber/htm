@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Upgrading from 0.3.0
+- **Run `htm db migrate`, then `VACUUM nodes`** (in `psql`, as the table's owner). Migration `00024` drops two indexes and sets a fillfactor; the vacuum removes the copies that earlier recalls left in the vector index. `REINDEX INDEX CONCURRENTLY idx_nodes_embedding` is optional: it makes the index smaller, but the vacuum alone restores the search results. The migration does neither.
+
 ### Changed
 - **Benchmark enrichment model.** `--enrichment configured` extracts tags, propositions and entities with `claude_code/claude-haiku-5-5`, set by the harness so a user config file cannot change it, instead of whatever HTM is configured with. `--enrichment-model PROVIDER/MODEL` names another. The embedding is unchanged.
 - **Duplicated code removed; Exhale reports none.** The examples print with heredocs instead of runs of `puts` (their output is unchanged), `HTM::Models::SoftDeletion` holds the soft delete that five models each had a copy of, and `TagService` and `EmbeddingService` report failures through `CircuitBreaker::Guarded#failing_as`, as `EntityService` does. A failure is now logged as `TagService: Tag extraction failed: ...` and `EmbeddingService: Embedding generation failed: ...`, the text of the error that is raised.
@@ -16,6 +19,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **A test seed can be run twice on one database** (#157). The hybrid search tests create tags the way the library does, so a soft-deleted tag from an earlier run is restored rather than inserted again.
 - **An example that cannot use its database now shows the real error**, such as a table missing because migrations have not been applied, and names `asgard examples setup` as the fix. It used to say only that the database was not available.
 - **Documentation checked against the code.** The API pages list every option of `remember`, `recall`, `timeline` and `search_with_relevance`. Provider keys are given as the `HTM_PROVIDERS__*` variables HTM reads, not as plain `OPENAI_API_KEY` and the like. The `:fiber` job backend is described as it works: jobs run in the background only inside an `Async` reactor. Hybrid search is shown with its entity source, the five tables added since 0.1.0 are listed, and sample output, dead links, ADR statuses and the tool count (74) are corrected.
+- **Vector searches return as many memories as asked for, and more of the nearest ones.** Three causes, all in the HNSW index, which vector and hybrid recall, near-duplicate detection, relationships and the robot teams use:
+  - Deleted and filtered rows were taken out after the index had picked its candidates, so on pgvector before 1.0 a filtered search could return a few rows or none. Every pooled connection now sets `hnsw.iterative_scan = strict_order`.
+  - Each recall updated two indexed columns, `access_count` and `last_accessed`, which added a copy of every returned memory to the index. Hundreds of recalls of the same memories between two vacuums hid other memories. Migration `00024` drops those two indexes, which also makes recording a recall much faster.
+  - pgvector looks at 40 candidates by default, which missed about one in ten of the nearest memories at 12,000. The new setting `database.hnsw_ef_search` (1 to 1000) defaults to 200.
 
 ### Added
 - **Example model setups.** `examples/00_common.rb` lets every example run with HTM's configured models (`config`, the default), all-LM Studio models (`lms`) or Claude Code for tags, propositions and entities (`claude_code`), chosen with `--models NAME` or `EXAMPLES_MODELS`. `examples/00_cc_setup.rb` checks that the `claude` CLI is installed and logged in and that each claude_code model answers.
