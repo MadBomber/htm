@@ -18,6 +18,11 @@ class HTM
         validates_presence %i[vocabulary external_id label path]
       end
 
+      # Record that this term's tag stands for it, unless it already stands for a term
+      #
+      # @return [Integer] tags changed
+      def claim_tag = HTM::Models::Tag.where(name: path, vocabulary_term_id: nil).update(vocabulary_term_id: id)
+
       dataset_module do
         # @param name [String, Symbol] a vocabulary's name
         def of(name) = where(vocabulary: name.to_s)
@@ -35,6 +40,16 @@ class HTM
           return terms if stop.empty?
 
           terms.exclude(external_id: stop).exclude(Sequel.lit('names[1]') => stop.map { HTM::Domain::Slug.fold(it) })
+        end
+
+        # The term a heading names: by identifier, else by label, else by synonym
+        #
+        # @param text [String]
+        # @return [VocabularyTerm, nil]
+        def titled(text)
+          name = HTM::Domain::Slug.fold(text)
+          first(external_id: text.strip) ||
+            where(Sequel.lit('names @> ARRAY[?]::text[]', name)).order(Sequel.lit('names[1] = ? DESC', name), :path).first
         end
 
         # The terms with one of the phrases as a name. Each phrase is looked

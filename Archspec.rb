@@ -103,6 +103,10 @@ component :services, in: %w[
   lib/htm/entity_resolver.rb
   lib/htm/entity_propagation.rb
   lib/htm/tag_propagation.rb
+  lib/htm/annotators.rb
+  lib/htm/annotators/**/*.rb
+  lib/htm/document_annotations.rb
+  lib/htm/heading_tags.rb
 ]
 
 component :long_term_memory, in: %w[lib/htm/long_term_memory.rb lib/htm/long_term_memory/**/*.rb]

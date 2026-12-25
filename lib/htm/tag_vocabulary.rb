@@ -67,6 +67,19 @@ class HTM
         Shortlist.new(terms: named)
       end
 
+      # The term a subject heading names, within the limits of the profile
+      # that takes its tags from the vocabulary
+      #
+      # @param text [String] a label, a synonym or an identifier, also as
+      #   indexers write it with a qualifier: "Down Syndrome/genetics*"
+      # @param vocabulary [String]
+      # @return [HTM::Models::VocabularyTerm, nil]
+      def heading(text, vocabulary)
+        source  = sources.find { it.name == vocabulary } || Domain::TagSource.new(name: vocabulary)
+        offered = Models::VocabularyTerm.offered(**source.to_h)
+        [text, text[%r{\A[^/]+}]].compact.uniq.lazy.filter_map { offered.titled(it) }.first
+      end
+
       # Record which term each of the tags stands for
       #
       # @param tag_names [Array<String>]

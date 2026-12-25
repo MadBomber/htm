@@ -69,6 +69,8 @@ predicates:
 | `describe_in_prompt` | `false` leaves the type descriptions out of the entity prompt (default `true`) |
 | `tag_vocabulary` | The imported vocabulary tags are taken from: its name, or a mapping of `name`, `max_depth` and `stop`. Used while `tag.mode` is `controlled` or `mixed`; see [Tagging from a Published Vocabulary](tags.md#tagging-from-a-published-vocabulary) |
 | `authorities` | The imported authorities that mentions of this profile's entity types are looked up in, in order: each a name, or a mapping of `name` and `case_sensitive`. See [Entity authorities](entities.md#entity-authorities) |
+| `frontmatter` | What the profile makes of frontmatter keys of loaded files: `{ tags: VOCABULARY }`, with `every_chunk: true` to tag chunks that do not name the heading, or `{ entities: TYPE }`. See [Document Annotations](annotations.md) |
+| `annotator` | A service that already knows the entities of a published document, such as `pubtator`: a name, or a mapping of `name` and `types`. **HTM then sends document identifiers to it.** See [Document Annotations](annotations.md#annotation-services) |
 
 The descriptions of the entity types go into the extraction prompt, so write them for the model: say what the type covers and give an example. The text around them is `entity.described_types` in the [configuration](configuration.md#entity-extraction-configuration).
 

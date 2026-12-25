@@ -4,6 +4,7 @@ require_relative '../errors'
 require_relative '../tag_service'
 require_relative '../tag_usage'
 require_relative '../tag_propagation'
+require_relative '../heading_tags'
 
 require_relative 'node_lookup'
 require_relative 'failure_logging'
@@ -42,9 +43,12 @@ class HTM
       class << self
         private
 
-        # Extract and link the node's tags, then record success. A text with
+        # Link the node's tags: those of the subject headings in its file's
+        # frontmatter, which need no call, else extracted ones. A text with
         # no subject ("Hi! How are you?") has no tags, which is a success too.
         def tag(node, timer)
+          return if HTM::HeadingTags.apply(node).any?
+
           node_id = node.id
           tag_names = extract_tags_for(node)
           associate_tags(node_id, tag_names)

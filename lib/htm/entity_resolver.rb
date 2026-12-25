@@ -74,14 +74,14 @@ class HTM
       # Link every mention HTM::EntityService.extract returned to a node
       #
       # @param node [HTM::Models::Node, Integer]
-      # @param mentions [Array<Hash>] { text:, type:, canonical_name:, confidence:, start_offset:, end_offset: }
+      # @param mentions [Array<Hash>] { text:, type:, canonical_name:, confidence:, start_offset:, end_offset:, identifiers: }
       # @return [Array<HTM::Models::NodeEntity>]
       #
       def link_mentions(node, mentions)
         node = node_for(node)
         mentions.map do |mention|
-          canonical_name, type, text = mention.values_at(:canonical_name, :type, :text)
-          new(name: canonical_name, type:, surface_text: text)
+          canonical_name, type, text, identifiers = mention.values_at(:canonical_name, :type, :text, :identifiers)
+          new(name: canonical_name, type:, surface_text: text, identifiers:)
             .link_to(node, **mention.slice(*HTM::Models::NodeEntity::DETAILS))
         end
       end
@@ -120,14 +120,17 @@ class HTM
     # @param surface_text [String, nil] the entity as written (default: name)
     # @param context [String, nil] the text the name was found in; #link_to
     #   supplies the node's content when none is given
+    # @param identifiers [Hash{String => String}, nil] authority => the entity's identifier in
+    #   it, when whoever found the mention knows it: an entity that has one is the entity
     # @raise [HTM::EntityError] for an unusable name or a type that is not configured
     #
-    def initialize(name:, type:, surface_text: nil, context: nil)
+    def initialize(name:, type:, surface_text: nil, context: nil, identifiers: nil)
       @name = HTM::EntityText.normalize_name(name)
       surface = HTM::EntityText.normalize_name(surface_text)
       @surface_text = surface.empty? ? @name : surface
       @context = context
-      @authority = HTM::AuthorityMatch.new([@name, @surface_text], type: HTM::EntityText.normalize_type(type))
+      @authority = HTM::AuthorityMatch.new([@name, @surface_text], type: HTM::EntityText.normalize_type(type),
+identifiers: identifiers.to_h)
       validate!
     end
 
@@ -172,7 +175,8 @@ class HTM
     #
     def matched
       model   = HTM::Models::Entity
-      by_name = model.matched(name, type:) || (@authority.any? ? @authority.entity : fuzzy_match) or return nil
+      by_name = @authority.identified || @authority.compatible(model.matched(name, type:))
+      by_name ||= (@authority.any? ? @authority.entity : fuzzy_match) or return nil
       by_text = model.matched(surface_text, type:)
       by_text && by_text.canonical.id == by_name.canonical.id ? by_text : by_name
     end
