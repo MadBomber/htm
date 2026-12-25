@@ -94,7 +94,7 @@ class HTM
         # @return [Array<Hash>] :node_id and :entity_id (a canonical entity), oldest memory first
         def pending(limit)
           HTM::Namespace.fetch(PENDING_SQL, team: slug, statuses: Actions::DIRECT_STATUSES, limit: limit.to_i)
-             .all.map { it.slice(:node_id, :entity_id) }
+                        .all.map { it.slice(:node_id, :entity_id) }
         end
 
         # The memory and the entity of the case a robot was briefed on: what

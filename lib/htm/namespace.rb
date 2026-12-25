@@ -95,6 +95,13 @@ class HTM
       # @return [Object] what the block returns
       def with(name, &) = using(Scope.new(home: chosen(name)), &)
 
+      # {with} for a name that has to be given: HTM.with_namespace
+      #
+      # @param name [String]
+      # @return [Object] what the block returns
+      # @raise [HTM::ValidationError] for an invalid name
+      def enter(name, &) = with(name!(name), &)
+
       # Run the block in the namespace of a row, if the row's is known
       #
       # @param name [String, nil] nil changes nothing
@@ -185,21 +192,18 @@ class HTM
       end
     end
 
-    # For HTM itself: the calls that are not about one instance
-    module Switch
-      # Run the block in a namespace, for code that uses the models or the
-      # background teams directly. An HTM instance keeps to its own.
-      #
-      # @param name [String]
-      # @return [Object] what the block returns
-      # @raise [HTM::ValidationError] for an invalid name
-      # @example Run the maintenance teams over every namespace
-      #   HTM.namespaces.each_key { |name| HTM.with_namespace(name) { HTM::Robots.supervisor.cycle } }
-      #
-      def with_namespace(name, &) = Namespace.with(Namespace.name!(name), &)
+    # For an object that works in the namespace it was made in
+    module Resident
+      # @return [String]
+      attr_reader :namespace
 
-      # @return [Hash{String => Integer}] every namespace in use and its number of active nodes
-      def namespaces = Namespace.counts
+      private
+
+      # @param name [String, nil] nil: the current namespace
+      # @return [void]
+      def reside(name)
+        @namespace = HTM::Namespace.chosen(name)
+      end
     end
 
     # Datasets of the models that belong to a namespace (HTM::Models::Namespaced)

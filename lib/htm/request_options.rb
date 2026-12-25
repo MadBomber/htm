@@ -208,10 +208,13 @@ class HTM
     # @param nodes [Array<Hash>]
     # @return [Array<Hash>] the nodes, each with the 'namespace' it is in
     def name_namespaces(nodes)
-      ids   = nodes.map { it['id'].to_i }
-      names = HTM::Models::Node.with_deleted.with_ids(ids).select_hash(:id, :namespace).values_at(*ids)
-      nodes.zip(names).map { |node, name| node.merge('namespace' => name) }
+      names = HTM::Models::Node.with_deleted.with_ids(nodes.map { node_id(it) }).select_hash(:id, :namespace)
+      nodes.map { it.merge('namespace' => names[node_id(it)]) }
     end
+
+    # @param row [Hash]
+    # @return [Integer]
+    def node_id(row) = row['id'].to_i
 
     # @param nodes [Array<Hash>] Nodes found by {#search}
     # @return [Array<Hash>] the nodes, each followed by the states it

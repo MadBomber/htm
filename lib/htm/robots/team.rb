@@ -17,6 +17,7 @@ class HTM
     # no robot is needed for.
     class Team
       include NodeReviews
+      include HTM::Namespace::Resident
 
       DECIDE = <<~TEXT.strip
         You maintain a long-term memory store that other AI robots rely on.
@@ -31,14 +32,11 @@ class HTM
       # @param robot_factory [#call, nil] Builds the robot for one case; a test seam
       def initialize(htm: nil, settings: Robots.settings, robot_factory: method(:build_robot))
         @htm           = htm
-        @settings      = { **settings, namespace: htm&.namespace || HTM::Namespace.home }
+        @settings      = settings
         @robot_factory = robot_factory
         @decisions     = []
+        reside(htm&.namespace)
       end
-
-      # The namespace the team works in: its HTM instance's, else the one it was made in
-      # @return [String]
-      def namespace = @settings[:namespace]
 
       def slug = self.class::SLUG
 

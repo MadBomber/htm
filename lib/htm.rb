@@ -101,7 +101,6 @@ require_relative "htm/railtie" if defined?(Rails::Railtie)
 #
 class HTM
   extend Forwardable
-  extend Namespace::Switch
   include FileMemory
   include KnowledgeMemory
   include EntityMemory
