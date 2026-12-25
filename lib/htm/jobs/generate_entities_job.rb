@@ -41,7 +41,7 @@ class HTM
     #
     class GenerateEntitiesJob
       extend NodeLookup
-      singleton_class.prepend NodeScope
+      extend NodeScope
 
       # What the job stamps a node it has examined with (HTM::EnrichmentStamp)
       STAMP = :entities
@@ -52,10 +52,12 @@ class HTM
       # @raise [StandardError] whatever fails (see HTM::Jobs::Failure)
       #
       def self.perform(node_id:)
-        node = find_node(node_id) or return
-        return inherit(node) if node.extracted_proposition?
+        in_scope_of(node_id) do
+          node = find_node(node_id) or return
+          return inherit(node) if node.extracted_proposition?
 
-        pass_on(node, HTM::EnrichmentStamp.on?(node, STAMP) ? HTM::Models::NodeEntity.for_node(node_id).all : recognize(node))
+          pass_on(node, HTM::EnrichmentStamp.on?(node, STAMP) ? HTM::Models::NodeEntity.for_node(node_id).all : recognize(node))
+        end
       end
 
       # Replace a node's mentions with freshly found ones. A source node or
@@ -71,11 +73,13 @@ class HTM
       #   node is gone or extraction failed (its mentions are then unchanged)
       #
       def self.rebuild(node_id:)
-        node = find_node(node_id) or return
+        in_scope_of(node_id) do
+          node = find_node(node_id) or return
 
-        node.extracted_proposition? ? reinherit(node) : reextract(node)
-        HTM::JobAdapter.enqueue(HTM::Jobs::GenerateRelationshipsJob, node_id:)
-        HTM::Models::NodeEntity.for_node(node_id).count
+          node.extracted_proposition? ? reinherit(node) : reextract(node)
+          HTM::JobAdapter.enqueue(HTM::Jobs::GenerateRelationshipsJob, node_id:)
+          HTM::Models::NodeEntity.for_node(node_id).count
+        end
       rescue StandardError => e
         Failure.log(self, { node_id: }, e)
         nil

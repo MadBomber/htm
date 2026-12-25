@@ -342,8 +342,6 @@ class HTM
 
       dataset_module Scopes
       keep_to_namespace
-      in_own_namespace :canonical, :family_ids, :merge_into!, :unmerge!, :nodes, :mention_count, :first_seen_at, :last_seen_at,
-                       :mentions, :learn_alias, :restore!
       extend Families
 
       # Default scope: entities that are not soft-deleted
@@ -470,6 +468,9 @@ class HTM
       #
       # @return [Array<String>]
       def names = [name, *aliases]
+
+      in_own_namespace :canonical, :family_ids, :merge_into!, :unmerge!, :nodes, :mention_count, :first_seen_at, :last_seen_at,
+                       :mentions, :learn_alias, :restore!
     end
   end
 end

@@ -19,7 +19,7 @@ class HTM
     #
     class GenerateTagsBatchJob
       extend NodeBatch
-      singleton_class.prepend NodeScope
+      extend NodeScope
 
       # Most texts in one call; a longer list makes more calls
       BATCH_SIZE = 20
@@ -27,13 +27,16 @@ class HTM
       # @param node_ids [Array<Integer>] IDs of the nodes to tag
       # @raise [StandardError] the first temporary failure, after all nodes were tried (see NodeBatch)
       #
-      def self.perform(node_ids:)
-        pending = active_nodes(node_ids).reject { HTM::EnrichmentStamp.on?(it, GenerateTagsJob::STAMP) }
-        in_batches(pending, size: BATCH_SIZE, single: GenerateTagsJob) { |nodes| tag(nodes) }
-      end
+      def self.perform(node_ids:) = in_scopes_of(node_ids) { work_on(it) }
 
       class << self
         private
+
+        # Work on the nodes of one namespace
+        def work_on(node_ids)
+          pending = active_nodes(node_ids).reject { HTM::EnrichmentStamp.on?(it, GenerateTagsJob::STAMP) }
+          in_batches(pending, size: BATCH_SIZE, single: GenerateTagsJob) { |nodes| tag(nodes) }
+        end
 
         # Extract the tags of all +nodes+ in one call and link each its own
         def tag(nodes)

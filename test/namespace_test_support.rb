@@ -68,6 +68,17 @@ module NamespaceTestSupport
 
   def remembered(htm, text, **) = htm.remember(text, tags: ['database:postgresql'], **)
 
+  def logged
+    lines  = []
+    logger = Logger.new(StringIO.new)
+    logger.formatter = ->(_severity, _time, _program, message) { (lines << message.sub(/\A\([\d.]+s\) /, '')).then { '' } }
+    HTM.db.loggers << logger
+    yield
+    lines
+  ensure
+    HTM.db.loggers.delete(logger)
+  end
+
   def in_acme(&) = HTM.with_namespace(@acme.name, &)
 
   # @param answer [Object] what a read in acme returned

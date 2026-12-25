@@ -16,7 +16,7 @@ class HTM
     #
     class GenerateEmbeddingJob
       extend NodeLookup
-      singleton_class.prepend NodeScope
+      extend NodeScope
 
       # Generate embedding for a node. A node that has one is not embedded
       # again; what an earlier run left undone after storing it is done.
@@ -25,13 +25,15 @@ class HTM
       # @raise [StandardError] whatever fails (see HTM::Jobs::Failure)
       #
       def self.perform(node_id:)
-        node = find_node(node_id) or return
-        return follow_up(node_id) if node.embedding
+        in_scope_of(node_id) do
+          node = find_node(node_id) or return
+          return follow_up(node_id) if node.embedding
 
-        timer = LlmCallTimer.start(job: 'embedding', latency: :embedding_latency,
-                                   provider: HTM.configuration.embedding_provider)
-        timer.measure { save(node, HTM::EmbeddingService.generate(node.content)) }
-        follow_up(node.id)
+          timer = LlmCallTimer.start(job: 'embedding', latency: :embedding_latency,
+                                     provider: HTM.configuration.embedding_provider)
+          timer.measure { save(node, HTM::EmbeddingService.generate(node.content)) }
+          follow_up(node.id)
+        end
       end
 
       class << self

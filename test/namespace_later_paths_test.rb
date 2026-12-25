@@ -150,15 +150,18 @@ class NamespaceLaterPathsTest < Minitest::Test
 
   # ---- jobs run by a queue, and run again ----
 
-  def test_every_entry_point_of_a_job_reads_the_namespace_of_its_node
-    jobs = Dir[File.expand_path('../lib/htm/jobs/generate_*_job.rb', __dir__)].map do |file|
-      JOBS.const_get(File.basename(file, '.rb').split('_').map(&:capitalize).join)
-    end
+  # Whatever starts a job, called for a node of acme from outside any
+  # namespace, may send no statement that is limited to the default one
+  def test_every_entry_point_of_every_job_runs_in_the_namespace_of_its_node
+    reply_unless(-> { false })
+    refute_empty job_classes
+    job_classes.each do |job|
+      entries_of(job).each do |entry|
+        id = in_acme { HTM::Models::Node.create(content: "#{job} #{entry} for Bob Stone").id }
+        statements = logged { job.public_send(entry, **arguments(job.method(entry), id)) }.grep(/namespace"?\)? (=|IN) /)
 
-    refute_empty jobs
-    jobs.each do |job|
-      [:perform, JOBS::Runner::ENTRY_POINTS[job.name]].uniq.each do |entry|
-        assert_equal JOBS::NodeScope, job.method(entry).owner, "#{job}.#{entry}"
+        refute_empty statements.grep(/'#{@acme.name}'/), "#{job}.#{entry}"
+        assert_empty statements.grep_v(/'#{@acme.name}'/), "#{job}.#{entry}"
       end
     end
   end
@@ -262,6 +265,21 @@ class NamespaceLaterPathsTest < Minitest::Test
 
   # As a queue does it: by name, outside any namespace
   def queued(job, params) = JOBS::Runner.run("HTM::Jobs::#{job}", params.transform_keys(&:to_s))
+
+  def job_classes
+    files = Dir[File.expand_path('../lib/htm/jobs/*_job.rb', __dir__)]
+    files.map { |file| JOBS.const_get(File.basename(file, '.rb').split('_').map(&:capitalize).join) }
+  end
+
+  # The public class methods of a job that take a node's id as a keyword
+  def entries_of(job)
+    job.singleton_methods(false).select { |name| job.method(name).parameters.intersect?([%i[keyreq node_id], %i[keyreq node_ids]]) }
+  end
+
+  def arguments(method, id)
+    known = { node_id: id, node_ids: [id], robot_id: @acme.htm.robot_id }
+    known.slice(*method.parameters.map(&:last))
+  end
 
   # Model calls that fail as long as the block given says so
   def reply_unless(down)

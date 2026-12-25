@@ -8,11 +8,16 @@ class HTM
     #
     # A job may run in another process (Sidekiq, ActiveJob) or be started
     # from anywhere, so the namespace is read from the node and is not part
-    # of the job's arguments. Prepend it to the job's singleton class.
+    # of the job's arguments. Every method that starts a job calls
+    # .in_scope_of or .in_scopes_of itself. A module prepended to the job
+    # would do it unseen, but a test that stubs such a method (Minitest's
+    # stub) leaves it calling itself without end.
     #
     # @example
     #   class GenerateTagsJob
-    #     singleton_class.prepend NodeScope
+    #     extend NodeScope
+    #
+    #     def self.perform(node_id:) = in_scope_of(node_id) { ... }
     #   end
     #
     module NodeScope
@@ -23,43 +28,31 @@ class HTM
         (ids & names.keys).group_by { names[it] }
       end
 
-      # @param params [Hash] the job's arguments, with node_id: or node_ids:
-      # @return [Object] what the job returns; for node_ids: in several namespaces, of the last run
-      def perform(**params)
-        each_scope(params) { super(**it) }
-      end
-
-      # The entry point of a queue (HTM::Jobs::Runner::ENTRY_POINTS), by the same rule
-      def perform_once(**params)
-        each_scope(params) { super(**it) }
-      end
-
-      # GenerateEntitiesJob.rebuild, by the same rule
-      def rebuild(**params)
-        each_scope(params) { super(**it) }
-      end
-
       private
 
-      def each_scope(params, &)
-        case params
-        in { node_ids: } then each_namespace(NodeScope.of(node_ids), params, &)
-        in { node_id: } then HTM::Namespace.with(NodeScope.of([node_id]).keys.first) { yield params }
-        end
-      end
+      # Runs the block in the namespace of a node, or in the current one when
+      # there is no such node
+      #
+      # @param node_id [Integer]
+      # @return [Object] what the block returns
+      def in_scope_of(node_id, &) = HTM::Namespace.with(NodeScope.of([node_id]).keys.first, &)
 
-      # Every namespace has its turn before a failure is raised, as every
-      # node has in HTM::Jobs::NodeBatch
-      def each_namespace(ids_by_name, params)
-        result = failure = nil
-        ids_by_name.each do |name, own|
-          result = HTM::Namespace.with(name) { yield params.merge(node_ids: own) }
+      # Runs the block once for each namespace the nodes are in. Every
+      # namespace has its turn before a failure is raised, as every node has
+      # in HTM::Jobs::NodeBatch.
+      #
+      # @param node_ids [Array<Integer>]
+      # @yieldparam own_ids [Array<Integer>] those of one namespace
+      # @return [void]
+      # @raise [StandardError] the first failure
+      def in_scopes_of(node_ids)
+        failure = nil
+        NodeScope.of(node_ids).each do |name, own_ids|
+          HTM::Namespace.with(name) { yield own_ids }
         rescue StandardError => e
           failure ||= e
         end
         raise failure if failure
-
-        result
       end
     end
   end

@@ -348,8 +348,6 @@ class HTM
 
       dataset_module Scopes
       keep_to_namespace
-      in_own_namespace :soft_delete!, :restore!, :entities, :add_tags, :remove_tag, :nearest_neighbors
-
       # Apply default scope for active records
       set_dataset(dataset.where(Sequel[:nodes][:deleted_at] => nil))
 
@@ -536,6 +534,8 @@ class HTM
         values.transform_keys(&:to_s)
       end
       alias attributes to_hash
+
+      in_own_namespace :soft_delete!, :restore!, :entities, :add_tags, :remove_tag, :nearest_neighbors
     end
   end
 end

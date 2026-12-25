@@ -198,12 +198,8 @@ def configure_htm_with_mocks(dimensions: 768)
   mock_service
 end
 
-# The method as its class defines it, below the modules that wrap it (HTM::Namespace, telemetry)
-def defined_method(target, name)
-  method = target.instance_method(name)
-  method = method.super_method until method.owner == target || method.super_method.nil?
-  method
-end
+# The method as its class wrote it, with its parameters (see HTM::Namespace::Bound)
+def defined_method(target, name) = HTM::Namespace::Bound.original(target, name)
 
 # Runs the block with HTM::PropositionService.extract_attributed (what
 # GeneratePropositionsJob calls) returning the given propositions, so no

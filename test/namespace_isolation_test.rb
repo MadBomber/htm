@@ -658,15 +658,4 @@ class NamespaceIsolationTest < Minitest::Test
     htm.restore(id)
     HTM::Robots.team_classes.each_value { |team| team.new(htm:).pending_count }
   end
-
-  def logged
-    lines  = []
-    logger = Logger.new(StringIO.new)
-    logger.formatter = ->(_severity, _time, _program, message) { (lines << message.sub(/\A\([\d.]+s\) /, '')).then { '' } }
-    HTM.db.loggers << logger
-    yield
-    lines
-  ensure
-    HTM.db.loggers.delete(logger)
-  end
 end

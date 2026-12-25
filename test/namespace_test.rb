@@ -101,9 +101,22 @@ class NamespaceTest < Minitest::Test
   # A method added to HTM later is covered without anyone thinking of it
   def test_every_public_method_of_htm_is_bound
     { HTM => %i[robot_id robot_name working_memory long_term_memory namespace session], HTM::LongTermMemory => [:namespace] }.each do |target, attributes|
-      bound = target.ancestors.grep(Namespace::Bound::Wrapper).flat_map(&:public_instance_methods)
+      bound = Namespace::Bound::REPLACED[target].keys
 
       assert_empty target.public_instance_methods - Object.public_instance_methods - attributes - bound
+    end
+  end
+
+  # A definition further down in the class would take the wrapper's place
+  def test_no_wrapped_method_was_defined_again
+    assert_includes Namespace::Bound::REPLACED.keys, HTM::RobotGroup
+    Namespace::Bound::REPLACED.each do |target, methods|
+      methods.each do |name, pair|
+        method = target.instance_method(name)
+        method = method.super_method until method.nil? || method.owner == target
+
+        assert_equal pair.replacement, method, "#{target}##{name}"
+      end
     end
   end
 

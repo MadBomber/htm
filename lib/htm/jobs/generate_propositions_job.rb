@@ -28,7 +28,7 @@ class HTM
     #
     class GeneratePropositionsJob
       extend NodeLookup
-      singleton_class.prepend NodeScope
+      extend NodeScope
 
       # What the job stamps a node it has extracted from with (HTM::EnrichmentStamp)
       STAMP = :propositions
@@ -43,15 +43,17 @@ class HTM
       # @raise [StandardError] whatever fails (see HTM::Jobs::Failure)
       #
       def self.perform(node_id:, robot_id:)
-        node = find_node(node_id) or return
-        return if made_by_this_job?(node)
+        in_scope_of(node_id) do
+          node = find_node(node_id) or return
+          return if made_by_this_job?(node)
 
-        fresh = HTM::EnrichmentStamp.on?(node, STAMP) ? unfinished(node_id) : propose(node, robot_id)
-        return unless fresh # forgotten meanwhile
+          fresh = HTM::EnrichmentStamp.on?(node, STAMP) ? unfinished(node_id) : propose(node, robot_id)
+          return unless fresh # forgotten meanwhile
 
-        PropositionEnrichment.enqueue(fresh, source_id: node_id)
-        HTM::EntityPropagation.to_propositions(node)
-        HTM::NearDuplicate.after_entities(node)
+          PropositionEnrichment.enqueue(fresh, source_id: node_id)
+          HTM::EntityPropagation.to_propositions(node)
+          HTM::NearDuplicate.after_entities(node)
+        end
       end
 
       class << self

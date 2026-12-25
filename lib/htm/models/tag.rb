@@ -83,7 +83,6 @@ class HTM
 
       dataset_module Scopes
       keep_to_namespace
-      in_own_namespace :restore!
 
       # Apply default scope for active records
       set_dataset(dataset.where(Sequel[:tags][:deleted_at] => nil))
@@ -320,6 +319,8 @@ class HTM
       def usage_count
         node_tags_dataset.count
       end
+
+      in_own_namespace :restore!
     end
   end
 end

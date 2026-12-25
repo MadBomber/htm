@@ -36,6 +36,7 @@ A leak is the failure that matters. The library writes some 25 SQL statements as
 - **A purge covers one namespace**, like every other write. One purge for the whole table would let the retention period of one customer delete the memories of another. An installation that wants one period runs it for each name in `HTM.namespaces`.
 - **Forgetting follows no link out of the namespace.** A source elsewhere neither keeps a proposition alive nor takes it along, and no statement count elsewhere changes. HTM makes no such links; the rule covers rows written by other means.
 - **The lock on a text includes the namespace; the merge lock does not.** Two namespaces store the same text without waiting for each other. Merges and forgets take one lock for the database, as before, always before the lock on a text (`HTM::NodeMerge.lock_shared`).
+- **Nothing is prepended.** Methods are wrapped by replacing them, and jobs enter their namespace themselves. A test tool that stubs a method aliases it in the class; with a prepended wrapper it leaves a method that calls itself without end, in the tests of every application.
 - **Names are restricted** to letters, digits and `_ . @ / + -`, because they enter SQL text.
 - **A repeated memory keeps its first session.** A node has one session; the alternative is a join table, for a grouping that is meant to be loose.
 - **Pruning the recall log counts all namespaces.** `recall_log.max_rows` bounds the table.
@@ -52,7 +53,8 @@ A leak is the failure that matters. The library writes some 25 SQL statements as
 
 - Ambient state is less visible than a parameter. Reading a method does not show which namespace it runs in.
 - The boundary is in the library. SQL of an application, a console and tools with the credentials see every row.
-- `HTM.instance_method(:recall)` is the wrapper; its `super_method` has the keywords.
+- `HTM.instance_method(:recall)` is the wrapper; `HTM::Namespace::Bound.original(HTM, :recall)` has the keywords.
+- A public method that an application redefines by reopening `HTM` is no longer run in the namespace of the instance. A module it prepends is.
 - A shared document has to be stored once and read with `recall(namespace: [own, "shared"])`. Its entities and tags are not joined with those of the reader.
 - Robot teams have to be run for each namespace.
 

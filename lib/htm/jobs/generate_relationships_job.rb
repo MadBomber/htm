@@ -43,7 +43,7 @@ class HTM
     #
     class GenerateRelationshipsJob
       extend NodeLookup
-      singleton_class.prepend NodeScope
+      extend NodeScope
 
       # Edge origins, in the order that settles a tie between equal scores
       ORIGINS = %w[embedding_similarity entity_cooccurrence].freeze
@@ -95,14 +95,16 @@ class HTM
       # @raise [StandardError] whatever fails (see HTM::Jobs::Failure)
       #
       def self.perform(node_id:)
-        find_node(node_id) or return
+        in_scope_of(node_id) do
+          find_node(node_id) or return
 
-        start_time = Process.clock_gettime(Process::CLOCK_MONOTONIC)
-        count = relate(node_id)
-        if count.zero?
-          HTM.logger.info "GenerateRelationshipsJob: No similar or entity-sharing neighbors for node #{node_id}"
-        else
-          HTM.logger.info "GenerateRelationshipsJob: Upserted #{count} edges for node #{node_id} (#{elapsed_ms(start_time)}ms)"
+          start_time = Process.clock_gettime(Process::CLOCK_MONOTONIC)
+          count = relate(node_id)
+          if count.zero?
+            HTM.logger.info "GenerateRelationshipsJob: No similar or entity-sharing neighbors for node #{node_id}"
+          else
+            HTM.logger.info "GenerateRelationshipsJob: Upserted #{count} edges for node #{node_id} (#{elapsed_ms(start_time)}ms)"
+          end
         end
       end
 

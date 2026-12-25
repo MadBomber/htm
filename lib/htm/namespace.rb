@@ -225,28 +225,47 @@ class HTM
 
     # Runs public methods of a class in the namespace of the object
     #
-    # The object's namespace is its `namespace`. The methods are wrapped by a
-    # prepended module, so a method cannot be added to the class and left out
-    # as long as the class passes all of its public methods.
+    # The object's namespace is its `namespace`. Each method is replaced in
+    # the class by one that calls it there. The class therefore wraps its
+    # methods after it has defined them, and passes all of its public ones,
+    # so that none is left out.
+    #
+    # The methods are not wrapped by a prepended module: tools that stub a
+    # method for every instance alias it in the class, and the wrapper would
+    # afterwards call itself without end.
     module Bound
-      # The kind of module that does it, to tell it from other wrappers
-      class Wrapper < Module
-        # @param name [Symbol] the method to run in the object's namespace
-        # @param entry [Symbol]
-        # @return [void]
-        def bind(name, entry)
-          define_method(name) do |*args, **options, &block|
-            HTM::Namespace.public_send(entry, namespace) { Bound.fixed(super(*args, **options, &block)) }
-          end
-        end
-      end
+      # What was replaced: { class => { method name => Pair } }
+      REPLACED = Hash.new { |classes, target| classes[target] = {} }
+
+      # A method as the class defined it, and the one that took its place
+      Pair = Data.define(:original, :replacement)
 
       # @param target [Class]
       # @param methods [Array<Symbol>]
       # @param entry [Symbol] :with, :within to leave a wider read as it is, or :own for a row
       # @return [void]
       def self.wrap(target, methods, entry: :with)
-        target.prepend(wrapper(methods, entry))
+        methods.each { |name| REPLACED[target][name] = replace(target, target.instance_method(name), entry) }
+      end
+
+      # @param target [Class]
+      # @param name [Symbol]
+      # @return [UnboundMethod] the method as it was written, with its parameters
+      # @raise [KeyError] when it is not wrapped
+      def self.original(target, name) = REPLACED[target].fetch(name).original
+
+      # @param target [Class]
+      # @param original [UnboundMethod]
+      # @param entry [Symbol]
+      # @return [Pair]
+      def self.replace(target, original, entry)
+        name = original.name
+        # Ruby warns when a method is redefined, not when it is defined anew
+        target.send(:remove_method, name) if target.method_defined?(name, false)
+        target.define_method(name) do |*args, **options, &block|
+          HTM::Namespace.public_send(entry, namespace) { Bound.fixed(original.bind_call(self, *args, **options, &block)) }
+        end
+        Pair.new(original:, replacement: target.instance_method(name))
       end
 
       # A dataset is run later, by the caller, so it takes its namespaces along
@@ -258,11 +277,6 @@ class HTM
         when ScopedDataset then result.in_scope(HTM::Namespace.current)
         else result
         end
-      end
-
-      # @return [Wrapper]
-      def self.wrapper(methods, entry)
-        Wrapper.new.tap { |wrapper| methods.each { wrapper.bind(it, entry) } }
       end
     end
   end

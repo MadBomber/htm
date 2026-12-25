@@ -46,7 +46,8 @@ class HTM
         end
 
         # Run methods of a loaded object in the object's namespace. A dataset
-        # they return stays fixed to it.
+        # they return stays fixed to it. Call it at the end of the class,
+        # once the methods are defined.
         #
         # @param names [Array<Symbol>]
         # @return [void]
