@@ -273,6 +273,46 @@ class WorkingMemoryChannelTest < Minitest::Test
 
     other_channel.stop_listening
   end
+
+  # ========================================
+  # Failure Tests
+  # ========================================
+
+  def test_a_failing_callback_is_logged_and_the_others_are_called
+    called = []
+    subscribers = HTM::WorkingMemoryChannel::Subscribers.new
+    subscribers.add(->(*) { raise Sequel::DatabaseError, "connection lost" })
+    subscribers.add(->(event, node_id, _robot_id) { called << [event, node_id] })
+
+    subscribers.dispatch({ event: "added", node_id: 7, robot_id: 1 }.to_json)
+
+    assert_equal [[:added, 7]], called
+  end
+
+  # A connection that is lost as soon as it is used
+  class LostConnection
+    def exec(*) = raise(PG::ConnectionBad, "server closed the connection")
+    def escape_identifier(name) = name
+    def close = @closed = true
+    def closed? = @closed
+  end
+
+  # A connection that works
+  class GoodConnection < LostConnection
+    def exec(*) = nil
+  end
+
+  def test_a_lost_connection_is_closed_before_it_is_replaced
+    @channel = HTM::WorkingMemoryChannel.new(@group_name, @db_config)
+    lost     = Array.new(2) { LostConnection.new }
+    opened   = [*lost, GoodConnection.new]
+    @channel.define_singleton_method(:sleep) { |_| Thread.current[HTM::WorkingMemoryChannel::STOP_KEY] = true if opened.one? }
+
+    listener = Thread.new { PG.stub(:connect, ->(*) { opened.shift }) { @channel.send(:listen_loop) } }
+
+    assert listener.join(5), "the listener did not stop"
+    assert_equal [true, true], lost.map(&:closed?)
+  end
 end
 
 class WorkingMemoryChannelNameLengthTest < Minitest::Test

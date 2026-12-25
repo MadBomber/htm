@@ -23,23 +23,36 @@ class HTM
         HTM::Models::RobotNode.where(robot_id: robot_id, working_memory: true).select_map(:node_id)
       end
 
-      # The robot_nodes row linking a robot and a node; a new unsaved row if none exists
+      # Puts nodes in the working memory of robots, in one statement: a
+      # missing robot_nodes row is created, a soft-deleted one restored, and
+      # one already in working memory left as it is
       #
-      # @param robot_id [Integer]
-      # @param node_id [Integer]
-      # @return [HTM::Models::RobotNode]
-      def self.robot_node(robot_id, node_id)
-        model = HTM::Models::RobotNode
-        model.first(robot_id: robot_id, node_id: node_id) || model.new(robot_id: robot_id, node_id: node_id)
+      # @param robot_ids [Array<Integer>]
+      # @param node_ids [Array<Integer>]
+      # @return [Integer] Number of rows created or changed
+      def self.flag(robot_ids, node_ids)
+        now  = Time.now
+        rows = robot_ids.product(node_ids).map do |robot_id, node_id|
+          { robot_id:, node_id:, working_memory: true, created_at: now, updated_at: now }
+        end
+        return 0 if rows.empty?
+
+        links = Sequel[:robot_nodes]
+        HTM.db[:robot_nodes].returning(:id).insert_conflict(
+          target: %i[robot_id node_id], update: { working_memory: true, updated_at: now, deleted_at: nil },
+          update_where: Sequel.~(links[:deleted_at] => nil) | { links[:working_memory] => false }
+        ).multi_insert(rows, return: :primary_key).size
       end
 
-      # Puts a node in a robot's working memory, creating the robot_nodes row if needed
+      # Flags, for one robot, every node in another robot's working memory
       #
-      # @param robot_id [Integer]
-      # @param node_id [Integer]
-      # @return [HTM::Models::RobotNode]
-      def self.flag(robot_id, node_id)
-        robot_node(robot_id, node_id).set(working_memory: true).save
+      # @param from_id [Integer] Source robot ID
+      # @param to_id [Integer] Target robot ID
+      # @return [Integer] Number of nodes in the source's working memory
+      def self.copy(from_id, to_id)
+        node_ids = node_ids_for(from_id)
+        flag([to_id], node_ids)
+        node_ids.size
       end
 
       # @param members [RobotGroup::Membership]
@@ -68,10 +81,7 @@ class HTM
       # @param robot_id [Integer]
       # @return [Integer] Number of nodes newly flagged
       def sync_robot(robot_id)
-        ledger  = self.class
-        pending = shared_node_ids(except: robot_id).map { ledger.robot_node(robot_id, it) }.reject(&:working_memory)
-        pending.each { it.set(working_memory: true).save }
-        pending.size
+        self.class.flag([robot_id], shared_node_ids(except: robot_id))
       end
 
       # Flags a node in the working memory of every member except one
@@ -80,7 +90,7 @@ class HTM
       # @param except [Integer] Robot that already has it
       # @return [void]
       def share(node_id, except:)
-        (@members.member_ids - [except]).each { self.class.flag(it, node_id) }
+        self.class.flag(@members.member_ids - [except], [node_id])
       end
 
       # Flags, for one robot, every node in another robot's working memory
@@ -91,10 +101,9 @@ class HTM
       # @return [Integer] Number of nodes transferred
       def transfer(from_id, to_id, options)
         ledger = self.class
-        node_ids = ledger.node_ids_for(from_id)
-        node_ids.each { ledger.flag(to_id, it) }
+        count  = ledger.copy(from_id, to_id)
         ledger.release([from_id]) if options.clear_source
-        node_ids.size
+        count
       end
 
       private

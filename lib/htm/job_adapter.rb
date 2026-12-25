@@ -2,6 +2,7 @@
 
 require 'async'
 require 'async/barrier'
+require_relative 'query_cache'
 require_relative 'jobs/runner'
 
 class HTM
@@ -33,7 +34,8 @@ class HTM
       # @return [String] the job class name
       def name = job_class.name
 
-      # Run the job now, logging (not raising) any failure
+      # Run the job now, logging (not raising) any failure. Searches cached
+      # before it do not have what it stored, so they are not used again.
       #
       # @param label [String] how the job was run, for the log ("Inline", "Fiber", ...)
       # @return [Object] the job's result
@@ -42,6 +44,8 @@ class HTM
         job_class.perform(**params)
       rescue StandardError => e
         HTM.logger.error "#{label} job #{name} failed: #{e.class.name} - #{e.message}"
+      ensure
+        HTM::QueryCache.expire_searches
       end
     end
 
