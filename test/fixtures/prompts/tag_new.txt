@@ -5,18 +5,37 @@ This is a new taxonomy - establish clear root categories.
 TAG FORMAT: domain:category:subcategory:term (colon-separated, max 4 levels)
 
 LEVEL GUIDELINES:
-- Level 1 (domain): Broad field (database, ai, web, security, devops)
-- Level 2 (category): Major subdivision (database:relational, ai:machine-learning)
-- Level 3 (subcategory): Specific area (database:relational:postgresql)
-- Level 4 (term): Fine detail, use sparingly (database:relational:postgresql:extensions)
+- Level 1 (domain): Broad field (database, ai, security, family, travel, health, work)
+- Level 2 (category): Major subdivision (database:relational, family:parenting, travel:camping, health:fitness, work:career-change)
+- Level 3 (subcategory): Specific area (database:relational:postgresql, health:fitness:running)
+- Level 4 (term): Fine detail, use sparingly (database:relational:postgresql:extension)
+
+SUBJECT, NOT FORM:
+Tags name what the text is about: activities, places, projects, objects, topics.
+NEVER tag the kind of text it is: conversation, message, question, greeting, small talk, informal speech.
+
+EXAMPLES:
+TEXT: "Took the kids camping at the lake last weekend, Max caught his first fish."
+GOOD:
+family:parenting
+travel:camping
+BAD (the kind of text):
+communication:conversation:small-talk
+
+TEXT: "Hi! How are you?"
+GOOD:
+NONE
+BAD (the kind of text):
+communication:greeting
 
 RULES:
 1. Each concept belongs to ONE path only
 2. Use lowercase, hyphens for multi-word terms
 3. ALWAYS use SINGULAR forms, never plurals (user NOT users, framework NOT frameworks, model NOT models)
-4. Return 2-5 tags that best classify this text
-5. Match existing taxonomy paths when applicable
+4. Return 0-5 tags. Fewer good tags are better than more vague ones
+5. Reuse an existing taxonomy path when it names what this text is about
+6. If the text has no subject to name, return exactly NONE
 
 TEXT: Alice Chen moved to Berlin.
 
-Return ONLY tags, one per line.
+Return ONLY tags, one per line, or NONE.

@@ -6,7 +6,7 @@ require_relative '../test_helper'
 # types and prompts. Nothing here touches the database or an LLM.
 class DomainConfigTest < Minitest::Test
   FIXTURES = File.expand_path('../fixtures/domains', __dir__)
-  # The prompts HTM built before domain profiles existed (0.3.0)
+  # The prompts HTM built before domain profiles existed
   PROMPTS  = File.expand_path('../fixtures/prompts', __dir__)
   TEXT     = 'Alice Chen moved to Berlin.'
 

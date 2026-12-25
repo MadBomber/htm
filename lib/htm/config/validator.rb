@@ -55,10 +55,18 @@ class HTM
         validate_entity_resolution
         validate_domain
         validate_write_gate
+        validate_enrichment_settings
+        validate_search_settings
+      end
+
+      def validate_enrichment_settings
         validate_dedup
-        validate_relationship_walk
         validate_tag_sample_share
         validate_proposition_tag_mode
+      end
+
+      def validate_search_settings
+        validate_relationship_walk
         validate_hnsw_ef_search
       end
 
