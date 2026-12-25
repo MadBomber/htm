@@ -402,7 +402,7 @@ node_id = htm.remember("Important fact about databases")
 1. **`GenerateEmbeddingJob`** — generates a vector embedding for the node; on success, enqueues `GenerateRelationshipsJob`
 2. **`GenerateTagsJob`** — extracts hierarchical tags using an LLM
 3. **`GenerateRelationshipsJob`** — links the node to its nearest neighbors by embedding (cosine similarity) and upserts both directions (A→B and B→A) into `node_relationships`. Tags are not a source of edges.
-4. **`GeneratePropositionsJob`** — when `proposition.enabled` is true (the bundled default), breaks the content into atomic propositions stored as their own nodes; see [Propositions](propositions.md). Propositions themselves get no proposition job; file chunks do.
+4. **`GeneratePropositionsJob`** — when `proposition.enabled` is true (the bundled default), breaks the content into atomic propositions stored as their own nodes; see [Propositions](propositions.md). Propositions themselves get no proposition job; file chunks do. The propositions of one memory are embedded together by `GenerateEmbeddingsBatchJob`, and tagged as `proposition.tag_mode` says: by default one `GenerateTagsJob` each.
 5. **`GenerateEntitiesJob`** — when `entity.enabled` is true (off by default), finds the named entities the content mentions and links the node to them; see [Named Entities](entities.md). A proposition gets no extraction call: it inherits its source's entities. A node that gained mentions gets `GenerateRelationshipsJob` again, which also scores entity co-occurrence.
 
 The embedding and tag jobs are enqueued together and run independently. A failed job is logged and leaves the node without that enrichment; `htm enrich process_all` retries pending nodes.

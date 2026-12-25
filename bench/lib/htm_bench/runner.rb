@@ -2,6 +2,7 @@
 
 require "htm"
 require_relative "answering"
+require_relative "call_meter"
 require_relative "corpus"
 require_relative "deterministic"
 require_relative "lexical_embedding"
@@ -108,6 +109,7 @@ class HTM
             config.job.backend = :inline
             config.search.disabled_sources = settings.disabled_sources
             config.proposition.enabled = settings.propositions
+            config.proposition.tag_mode = settings.proposition_tags.to_sym
             config.entity.enabled = settings.entities
             lexical_embedding(config) if settings.embedding == "lexical"
             deterministic_enrichment(config, corpus) if settings.enrichment == "deterministic"
@@ -301,7 +303,8 @@ class HTM
       end
 
       # @return [Hash] rows: (one per question, see #ask), models:, ingest:
-      #   ("turns", "seconds" and what was stored, see Database.stored) and
+      #   ("turns", "seconds", what was stored, see Database.stored, and the
+      #   calls it took, see CallMeter) and
       #   questions: ("seconds" in all, "answering_seconds" of them in tier 2)
       # @raise [HTM::Error] when the database is not one a run may empty
       def call
@@ -312,10 +315,12 @@ class HTM
         @log.call(event: "start", database: Database.name, corpus: @corpus.name, turns: @corpus.turns.size,
                   questions: @corpus.questions.size, settings: @settings.to_h, models:)
         htm = HTM.new(robot_name: "htm-bench")
-        ingest = ingest(htm)
+        meter = CallMeter.new(clock: @clock)
+        ingest = meter.measuring { ingest(htm) }
         index = TurnIndex.build(ingest[:node_turns], TurnIndex.derived_links)
         { **questions(htm, index), models:,
-          ingest: { "turns" => ingest[:node_turns].size, "seconds" => ingest[:seconds], **Database.stored } }
+          ingest: { "turns" => ingest[:node_turns].size, "seconds" => ingest[:seconds], **Database.stored,
+                    **meter.to_h } }
       ensure
         Database.clear! if Database.benchable?(Database.name)
       end

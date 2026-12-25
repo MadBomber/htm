@@ -106,6 +106,7 @@ sequenceDiagram
     loop For each proposition
         Job->>Database: Create proposition node + derived_from link
     end
+    Job->>Job: Enqueue embeddings and tags of the new propositions
 ```
 
 ### What Is Kept from the Reply
@@ -271,6 +272,46 @@ htm.remember("Complex statement about many things.")
 # (they are stored by the job, never through remember)
 ```
 
+## Embeddings and Tags of Propositions
+
+Every proposition is a node and needs an embedding and tags. A memory with three propositions would cost four embedding requests and four tag calls, so HTM can share calls between the propositions of one memory.
+
+**Embeddings** are requested together (`proposition.batch_embeddings`, on by default): one request for all the propositions of a memory, up to 64 at a time. With the default LM Studio model the vectors matched those of texts sent alone (cosine similarity 1.0).
+
+**Tags** depend on `proposition.tag_mode`:
+
+| Mode | Tag calls for a memory with n propositions | What the propositions get |
+|------|------|------|
+| `:each` (default) | 1 + n | Tags chosen for each proposition alone |
+| `:batch` | 2 (one more for every further 20 propositions) | Tags chosen for each proposition, in one call that shows them all |
+| `:inherit` | 1 | All the tags of the memory they came from |
+
+```ruby
+HTM.configure do |config|
+  config.proposition.tag_mode = :batch
+end
+```
+
+`:each` is the default because the effect of the other two on recall has not been measured. `:inherit` gives every proposition of a memory the same tags, so a tag cannot tell those propositions apart; it suits short memories about one subject. To compare the modes on your models, run the [benchmark](../development/benchmark.md) with `--propositions on --proposition-tags MODE`.
+
+**When a shared call goes wrong.** In `:batch` mode the propositions are numbered and the model must answer with one numbered line for each. If a number is missing, repeated or extra, or an answer is empty, the whole reply is dropped and each proposition is tagged with a call of its own. No tag is ever matched to a proposition by guesswork. An embedding request that fails or returns the wrong number of vectors is handled the same way. A shared request counts as one call for the circuit breaker, and nothing is retried while the breaker is open.
+
+**Custom callables.** A `tag_extractor` or `embedding_generator` of your own handles one text and keeps working in every mode, with one call per proposition. To share calls, give it a `batch` method too:
+
+```ruby
+class MyEmbedder
+  def call(text) = client.embed([text]).first
+  def batch(texts) = client.embed(texts)   # one vector per text, in order
+end
+
+class MyTagger
+  def call(text, existing_tags) = tag([text], existing_tags).first
+  def batch(texts, existing_tags) = tag(texts, existing_tags)   # one Array of tags per text, in order
+end
+```
+
+**Inherited tags** are linked when the memory is tagged and when its propositions are stored, whichever comes last. Tags added to the memory by hand later are not copied. A soft-deleted tag link of a proposition is not put back.
+
 ## Performance Considerations
 
 ### Processing Time
@@ -303,7 +344,7 @@ Proposition extraction increases storage:
 
 - Original node: 1 record
 - Propositions: 3-10 additional records (typical)
-- Each proposition gets its own embedding
+- Each proposition gets its own embedding (see [Embeddings and Tags of Propositions](#embeddings-and-tags-of-propositions) for the calls this takes)
 
 ## Best Practices
 

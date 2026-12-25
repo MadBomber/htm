@@ -50,6 +50,7 @@ component :foundation, in: %w[
   lib/htm/timeframe_extractor/**/*.rb
   lib/htm/entity_text.rb
   lib/htm/proposition_reply.rb
+  lib/htm/tag_batch.rb
   lib/htm/enrichment_stamp.rb
   lib/htm/write_gate.rb
   lib/htm/write_gate/**/*.rb
@@ -91,6 +92,7 @@ component :services, in: %w[
   lib/htm/entity_disambiguator.rb
   lib/htm/entity_resolver.rb
   lib/htm/entity_propagation.rb
+  lib/htm/tag_propagation.rb
 ]
 
 component :long_term_memory, in: %w[lib/htm/long_term_memory.rb lib/htm/long_term_memory/**/*.rb]

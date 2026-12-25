@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require_relative '../proposition_reply'
+require_relative '../tag_batch'
 
 class HTM
   class Config
@@ -166,11 +167,35 @@ class HTM
         end
       end
 
+      # Gives a callable a second way to be called, `batch`, that handles
+      # several texts with one request to the provider
+      #
+      # @param callable [Proc] handles one text
+      # @param batch [Proc] takes the texts (and what else the callable takes)
+      # @return [Proc] callable
+      def self.with_batch(callable, &)
+        callable.define_singleton_method(:batch, &)
+        callable
+      end
+
+      # The default embedding generator; its `batch` embeds an Array of texts
+      # with one request and returns their vectors in order
       def build_default_embedding_generator
+        config = self
+        Builder.with_batch(single_embedding_generator) { |texts| config.embed_with_ruby_llm(texts).vectors }
+      end
+
+      # @param input [String, Array<String>] a text, or several for one request
+      # @return [RubyLLM::Embedding]
+      def embed_with_ruby_llm(input)
+        configure_ruby_llm(embedding_provider)
+        Builder.ruby_llm_context(embedding_timeout).embed(input, model: embedding_model, provider: embedding_provider)
+      end
+
+      # @return [Proc] embeds one text
+      def single_embedding_generator
         lambda do |text|
-          configure_ruby_llm(embedding_provider)
-          response = Builder.ruby_llm_context(embedding_timeout).embed(text, model: embedding_model, provider: embedding_provider)
-          embedding = Builder.extract_embedding(response)
+          embedding = Builder.extract_embedding(embed_with_ruby_llm(text))
 
           unless embedding.is_a?(Array) && embedding.all?(Numeric)
             raise HTM::EmbeddingError, "Invalid embedding response format from #{embedding_provider}"
@@ -180,19 +205,30 @@ class HTM
         end
       end
 
+      # The default tag extractor. Its `batch` tags several texts with one
+      # call and returns the reply as text, which HTM::TagBatch reads.
       def build_default_tag_extractor
-        lambda do |text, existing_ontology = []|
-          configure_ruby_llm(tag_provider)
-
-          prompt = build_tag_extraction_prompt(text, existing_ontology)
-          system_prompt = build_tag_system_prompt
-
-          chat = Builder.ruby_llm_context(tag_timeout).chat(model: tag_model, provider: tag_provider)
-          chat.with_instructions(system_prompt)
-          response = chat.ask(prompt)
-
-          parse_tag_response(Builder.extract_text(response))
+        config = self
+        single = lambda do |text, existing_ontology = []|
+          parse_tag_response(tag_reply(build_tag_system_prompt, build_tag_extraction_prompt(text, existing_ontology)))
         end
+        Builder.with_batch(single) do |texts, existing_ontology = []|
+          config.tag_reply(config.tag.batch_system_prompt.to_s.strip, config.build_tag_batch_prompt(texts, existing_ontology))
+        end
+      end
+
+      # The tag model's reply to +prompt+, as text
+      #
+      # @param system_prompt [String]
+      # @param prompt [String]
+      # @return [String]
+      def tag_reply(system_prompt, prompt)
+        provider = tag_provider
+        configure_ruby_llm(provider)
+
+        chat = Builder.ruby_llm_context(tag_timeout).chat(model: tag_model, provider:)
+        chat.with_instructions(system_prompt)
+        Builder.extract_text(chat.ask(prompt))
       end
 
       # The default proposition extractor. Its second argument is what
@@ -255,18 +291,29 @@ class HTM
       # ==========================================================================
 
       def build_tag_extraction_prompt(text, existing_ontology)
-        taxonomy_context = if existing_ontology.any?
-                             sample_tags = existing_ontology.sample([existing_ontology.size, 20].min)
-                             tag.taxonomy_context_existing % { sample_tags: sample_tags.join(', ') }
-                           else
-                             tag.taxonomy_context_empty
-                           end
+        tag.user_prompt_template % { text:, **tag_prompt_values(existing_ontology) }
+      end
 
-        tag.user_prompt_template % {
-          text: text,
-          max_depth: max_tag_depth,
-          taxonomy_context: with_entity_note(taxonomy_context)
-        }
+      # The prompt that asks for the tags of several texts at once
+      #
+      # @param texts [Array<String>]
+      # @param existing_ontology [Array<String>] names of existing tags
+      # @return [String]
+      def build_tag_batch_prompt(texts, existing_ontology)
+        tag.batch_prompt_template % { texts: HTM::TagBatch.numbered(texts), count: texts.size, **tag_prompt_values(existing_ontology) }
+      end
+
+      # What both tag prompts say besides the text
+      #
+      # @param existing_ontology [Array<String>] names of existing tags; up to 20 are shown
+      # @return [Hash{Symbol => Object}] max_depth:, taxonomy_context:
+      def tag_prompt_values(existing_ontology)
+        context = if existing_ontology.any?
+                    tag.taxonomy_context_existing % { sample_tags: existing_ontology.sample(20).join(', ') }
+                  else
+                    tag.taxonomy_context_empty
+                  end
+        { max_depth: max_tag_depth, taxonomy_context: with_entity_note(context) }
       end
 
       # The tag prompt's taxonomy context; while entity extraction is enabled

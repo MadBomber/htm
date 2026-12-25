@@ -73,6 +73,15 @@ class BenchResultTest < Minitest::Test
     assert_match(/^ingest\s+most common tag share\s+0\.25\s+0\.75\s+\+0\.5$/, comparison)
   end
 
+  def test_the_report_shows_what_enrichment_cost
+    run = result('r1', ingest: { 'turns' => 2, 'tag_calls' => 8, 'tag_seconds' => 4.0 })
+    other = result('r2', ingest: { 'turns' => 2, 'tag_calls' => 4, 'tag_seconds' => 3.0 })
+
+    assert_match(/^type\s+calls\s+per turn\s+s per call\s+seconds\ntag\s+8\s+4\s+0\.5\s+4$/, B::Report.run(run))
+    assert_match(/^ingest\s+tag calls: per turn\s+4\s+2\s+-2$/, B::Report.compare(run, other))
+    refute_includes B::Report.run(result('r3')), 'Enrichment calls'
+  end
+
   def test_a_result_without_tag_counts_shows_no_tag_spread
     refute_includes B::Report.run(result('r1')), 'Tag spread'
     refute_includes B::Report.compare(result('r1'), result('r2')), 'distinct tags'

@@ -10,6 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 - **Benchmark enrichment model.** `--enrichment configured` extracts tags, propositions and entities with `claude_code/claude-haiku-5-5`, set by the harness so a user config file cannot change it, instead of whatever HTM is configured with. `--enrichment-model PROVIDER/MODEL` names another. The embedding is unchanged.
 - **Tags name what a text is about, not what kind of text it is** (#154). The tag prompt rules out tags such as `communication:conversation:small-talk`, has non-technical example domains, and asks for 0 to 5 tags instead of 2 to 5. A text with no subject ("Hi! How are you?") gets the answer `NONE` and no tags. Existing tags are not changed; a prompt set in your own config file is still used as it is.
+- **The propositions of one memory are embedded with one request** (#156) instead of one each, by the new `GenerateEmbeddingsBatchJob`. A request that fails is repeated one text at a time. An `embedding_generator` of your own is still called once per text unless it has a `batch` method. `proposition.batch_embeddings: false` restores one job per proposition.
 
 ### Fixed
 - **The parallel test suite honours `HTM_SERVICE__NAME`.** `asgard test_check` created worker databases under the configured service name, but the workers connected as `htmN`, so with any other service name database tests were skipped or failed. Two worktrees can now run the quality gate at the same time.
@@ -24,6 +25,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **`asgard bench run --tier2`** answers with `claude_code/claude-sonnet-5-5` and judges with `claude_code/claude-opus-5-5`; `--answer-model` or `--judge-model` replaces either one.
 - **`tag.max_sample_share`** (`HTM_TAG__MAX_SAMPLE_SHARE`, default 0.2, #154). A tag on more than this share of the newest 1,000 memories, and on at least 10 of them, is no longer shown to the model as an existing tag to reuse. `1.0` turns the limit off.
 - **Tag spread in the benchmark report** (#154): distinct tags, tag links per node and the share of nodes carrying the most common tag, for one run and side by side for two.
+- **`proposition.tag_mode`** (`HTM_PROPOSITION__TAG_MODE`, #156): `each` (default) tags every proposition with its own LLM call, `batch` tags all propositions of a memory with one call, and `inherit` gives them the memory's tags without a call. A batch reply that does not answer for every proposition exactly once is dropped and the propositions are tagged one at a time. See `docs/guides/propositions.md`.
+- `HTM::EmbeddingService.generate_batch` and `HTM::TagService.extract_batch`, and `batches?` on both (#156).
+- **Enrichment calls in the benchmark report** (#156): calls, calls per turn and seconds per call for embeddings, tags, propositions and entities, and `--proposition-tags MODE` to compare the tag modes.
 
 ## [0.3.0] - 2026-12-15
 

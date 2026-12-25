@@ -69,6 +69,8 @@ class HTM
         extract_propositions: %i[proposition enabled],
         proposition_context_limit: [:proposition, :context_limit, TO_I],
         proposition_existing_limit: [:proposition, :existing_limit, TO_I],
+        proposition_tag_mode: [:proposition, :tag_mode, TO_SYM],
+        proposition_batch_embeddings: %i[proposition batch_embeddings],
         entity_timeout: [:entity, :timeout, TO_I],
         extract_entities: %i[entity enabled],
         entity_min_confidence: [:entity, :min_confidence, TO_F],

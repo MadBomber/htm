@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require_relative 'errors'
+require_relative 'tag_batch'
 require 'active_support/core_ext/string/inflections'
 
 class HTM
@@ -56,6 +57,34 @@ class HTM
     rescue StandardError => e
       HTM.logger.error "TagService: Failed to extract tags: #{e.message}"
       raise HTM::TagError, "Tag extraction failed: #{e.message}"
+    end
+
+    # Whether the configured extractor can tag several texts in one call: it
+    # answers `batch` (texts and existing tags in, one tag list per text out).
+    # The default extractor does; a lambda of your own does not.
+    #
+    # @return [Boolean]
+    #
+    def self.batches? = HTM::Config::Validator.implements?(HTM.configuration.tag_extractor, :batch)
+
+    # Extract the tags of several texts, with one call when the extractor
+    # can (see .batches?). The call is one call for the circuit breaker.
+    #
+    # @param texts [Array<String>] Texts to analyze
+    # @param existing_ontology [Array<String>] Sample of existing tags for context
+    # @return [Array<Array<String>>] one list of validated tags per text, in order
+    # @raise [CircuitBreakerOpenError] If circuit breaker is open
+    # @raise [HTM::TagError] If the call fails, or its reply does not answer
+    #   for every text exactly once (see HTM::TagBatch)
+    #
+    def self.extract_batch(texts, existing_ontology: [])
+      return texts.map { extract(it, existing_ontology:) } unless batches?
+
+      failing_as(HTM::TagError, 'Batch tag extraction failed') do
+        reply = circuit_breaker.call { HTM.configuration.tag_extractor.batch(texts, existing_ontology) }
+        lists = HTM::TagBatch.lists(reply, texts.size)
+        texts.zip(lists).map { |content, list| validate_and_filter_tags(parse_tags(list), content:) }
+      end
     end
 
     # Parse tag response (handles string or array input)

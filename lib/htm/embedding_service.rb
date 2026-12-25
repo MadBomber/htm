@@ -45,19 +45,65 @@ class HTM
         HTM.configuration.embedding_generator.call(text)
       end
 
-      validate_embedding!(raw_embedding)
-      raw_embedding = truncate_embedding(raw_embedding)
-
-      {
-        embedding: raw_embedding,
-        dimension: raw_embedding.length,
-        storage_embedding: format_for_storage(raw_embedding)
-      }
+      processed(raw_embedding)
     rescue HTM::CircuitBreakerOpenError, HTM::EmbeddingError
       raise
     rescue StandardError => e
       HTM.logger.error "EmbeddingService: Failed to generate embedding: #{e.message}"
       raise HTM::EmbeddingError, "Embedding generation failed: #{e.message}"
+    end
+
+    # Whether the configured generator can embed several texts in one request:
+    # it answers `batch` (texts in, one vector per text out). The default
+    # generator does. A lambda of your own does not, and gets one text a call.
+    #
+    # @return [Boolean]
+    #
+    def self.batches? = HTM::Config::Validator.implements?(HTM.configuration.embedding_generator, :batch)
+
+    # Generate the embeddings of several texts, with one request when the
+    # generator can (see .batches?). The request is one call for the circuit
+    # breaker.
+    #
+    # @param texts [Array<String>]
+    # @return [Array<Hash>] one per text, in order, each as .generate returns it
+    # @raise [CircuitBreakerOpenError] If circuit breaker is open
+    # @raise [HTM::EmbeddingError] If the request fails, or any vector is
+    #   missing or invalid; no result of the batch is returned then
+    #
+    def self.generate_batch(texts)
+      return texts.map { generate(it) } unless batches?
+
+      failing_as(HTM::EmbeddingError, 'Batch embedding generation failed') do
+        vectors = circuit_breaker.call { HTM.configuration.embedding_generator.batch(texts) }
+        one_for_each!(vectors, texts.size).map { processed(it) }
+      end
+    end
+
+    # @param vectors [Object] what a generator returned for several texts
+    # @param expected [Integer] how many texts it was given
+    # @return [Array] the vectors
+    # @raise [HTM::EmbeddingError] unless there is one for each text
+    #
+    def self.one_for_each!(vectors, expected)
+      list = Array(vectors)
+      received = list.size
+      return list if received == expected
+
+      raise HTM::EmbeddingError, "Expected #{expected} embeddings, got #{received}"
+    end
+
+    # A generator's embedding, checked and made ready to store
+    #
+    # @param raw_embedding [Array<Numeric>]
+    # @return [Hash] see .generate
+    # @raise [HTM::EmbeddingError] if invalid
+    #
+    def self.processed(raw_embedding)
+      validate_embedding!(raw_embedding)
+      embedding = truncate_embedding(raw_embedding)
+
+      { embedding:, dimension: embedding.length, storage_embedding: format_for_storage(embedding) }
     end
 
     # Validate embedding response format
