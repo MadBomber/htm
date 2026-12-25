@@ -23,6 +23,18 @@ class BenchCallMeterTest < Minitest::Test
     assert_same tagger, config.tag_extractor, 'the extractor is put back'
   end
 
+  def test_the_bundled_generator_keeps_its_prefixes_while_measured
+    config = HTM::Config.new
+    config.embedding.model = 'nomic-embed-text'
+    config.embedding_generator = config.bundled_embedding_generator
+
+    assert_equal(['search_document: ', 'nomic-embed-text'],
+                 @meter.measuring(config) { [config.embedding_prefix(:document), HTM::EmbeddingProfile.current(config)['model']] })
+    config.embedding_generator = ->(_text) { [1.0] }
+
+    assert_empty(@meter.measuring(config) { config.embedding_prefix(:document) })
+  end
+
   def test_a_failed_call_is_counted_and_the_extractors_are_put_back
     config = HTM::Config.new
     config.embedding_generator = generator = ->(_text) { raise 'offline' }

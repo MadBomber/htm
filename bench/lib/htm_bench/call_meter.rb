@@ -26,6 +26,10 @@ class HTM
 
         def call(*) = @measure.call { @inner.call(*) }
 
+        # Equal to what it stands in for, so HTM still knows its own embedding
+        # generator and sends that one's task prefixes
+        def ==(other) = @inner == other
+
         # @return [Array<Array>] the parameters of the inner callable
         def parameters = (@inner.respond_to?(:parameters) ? @inner : @inner.method(:call)).parameters
       end

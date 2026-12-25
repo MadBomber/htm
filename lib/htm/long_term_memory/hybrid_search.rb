@@ -359,7 +359,7 @@ class HTM
         config = HTM.config
         rows = HTM::Telemetry.measure(HTM::Telemetry.search_latency, 'strategy' => 'hybrid') do
           @cache.fetch(:hybrid, query, safe_limit, safe_candidates, config.entity_rarity_weighting,
-                       config.search_disabled_sources, *filters.cache_key) do
+                       config.search_disabled_sources, *HTM::EmbeddingProfile.query_key(config), *filters.cache_key) do
             search_hybrid_rrf(query, embedding_service,
                               filter_sql: build_rrf_filter_sql(filters),
                               limits: { candidate_limit: safe_candidates * CANDIDATE_MULTIPLIER, limit: safe_limit })
@@ -389,8 +389,8 @@ class HTM
         config = HTM.config
         disabled_sources = config.search_disabled_sources
         tag_info = disabled_sources.include?(:tags) ? { search_tags: [], tag_depth_map: {} } : extract_rrf_tag_info(query)
-        literals = build_rrf_literals(query, tag_info[:search_tags],
-                                      (embedding_service.embed(query) unless disabled_sources.include?(:vector)))
+        embedding = HTM::EmbeddingProfile.embed_query(embedding_service, query) unless disabled_sources.include?(:vector)
+        literals = build_rrf_literals(query, tag_info[:search_tags], embedding)
         rrf_query = RrfSql::Query.new(**literals, **filter_sql, **limits.transform_values(&:to_i),
                                       entity_values: EntitySignal.values(HTM::EntityLookup.named_in(query)),
                                       rarity_weighting: config.entity_rarity_weighting, disabled_sources:)

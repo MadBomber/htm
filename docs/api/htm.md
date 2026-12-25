@@ -1027,7 +1027,8 @@ end
 | `HTM.reset_configuration!` | `nil` | Drop the configuration; the next `HTM.config` rebuilds it |
 | `HTM.env` | String | Current environment (`HTM_ENV` > `RAILS_ENV` > `RACK_ENV` > `development`) |
 | `HTM.test?`, `HTM.development?`, `HTM.production?` | Boolean | Environment checks |
-| `HTM.embed(text)` | Array\<Float\> | Embedding from the configured provider, via `EmbeddingService.generate` |
+| `HTM.embed(text, role: :document)` | Array\<Float\> | Embedding from the configured provider, via `EmbeddingService.generate`; `role: :query` for text searched for |
+| `HTM.embed_query(text)` | Array\<Float\> | `HTM.embed(text, role: :query)`, what the searches call |
 | `HTM.extract_tags(text, existing_ontology: [])` | Array\<String\> | Tags from the configured tag provider, via `TagService.extract` |
 | `HTM.extract_propositions(text, preceding_context: nil, observed_on: nil, speaker: nil, existing: nil)` | Array\<String\> | Atomic propositions, via `PropositionService.extract`; the keywords are the optional [context](../guides/propositions.md#context-for-the-extractor) of the text |
 | `HTM.count_tokens(text)` | Integer | Token count from the configured counter; raises `HTM::ValidationError` if counting fails |

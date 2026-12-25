@@ -153,6 +153,8 @@ embedding:
   dimensions: 768           # Vector dimensions
   timeout: 120              # Request timeout (seconds)
   max_dimension: 2000       # Size of the sparsevec column
+  document_prefix: ~        # Put before stored text; ~ = what the model needs
+  query_prefix: ~           # Put before a query; ~ = what the model needs
 ```
 
 Embeddings are stored as `sparsevec(2000)` without padding. The HNSW index accepts at most 1,000 non-zero values, so models with more than 1,000 dimensions (such as OpenAI's 1536-dimension `text-embedding-3-small`) are rejected; use a model of 1,000 dimensions or fewer (for example `text-embedding-nomic-embed-text-v1.5` at 768, or Gemini `text-embedding-004`). `claude_code`, `codex`, `copilot`, `apfel` and `anthropic` provide no embeddings.
@@ -164,6 +166,41 @@ HTM_EMBEDDING__MODEL=text-embedding-004
 HTM_EMBEDDING__DIMENSIONS=768
 HTM_EMBEDDING__TIMEOUT=120
 ```
+
+#### Task prefixes
+
+Some embedding models are trained to be told whether they read a stored document or a query, by a short text put before it. HTM embeds what it stores as a *document* and what `recall` searches for as a *query*:
+
+| Model | `document_prefix` | `query_prefix` | How |
+|-------|-------------------|----------------|-----|
+| any `nomic-embed-text` (the default model) | `"search_document: "` | `"search_query: "` | Automatic while both are unset |
+| E5 family | `"passage: "` | `"query: "` | Set them |
+| BGE (English, v1.5) | `""` | `"Represent this sentence for searching relevant passages: "` | Set `query_prefix` |
+| other models | none | none | See the model's documentation |
+
+```yaml
+embedding:
+  provider: lms
+  model: text-embedding-e5-base-v2
+  document_prefix: "passage: "   # quote it: the trailing space counts
+  query_prefix: "query: "
+```
+
+- Each setting stands alone: an unset one takes the prefix the model is known to need, and `""` sends none.
+- Changing `embedding.model` to a model HTM does not know drops the nomic prefixes with it.
+- A custom `embedding_generator` gets the bare text unless you set the prefixes, because HTM cannot tell which model it calls. If yours calls nomic, set both.
+- The prefix goes to the model only. It is not stored in the memory, not counted in `token_count`, and does not count against the 1,000,000-byte content limit. It does use a few tokens of the model's own input limit.
+
+!!! warning "Rebuild the embeddings after changing the model or `document_prefix`"
+    Vectors made with different models or document prefixes are not comparable, and HTM up to 0.3.0 sent no prefix. **A database filled with the default nomic model before the prefixes existed needs one rebuild:**
+
+    ```bash
+    htm db rebuild_embeddings    # embeds every active memory again, then rebuilds the relationships
+    ```
+
+    Until then vector search still answers, but compares prefixed queries with unprefixed memories. To put the rebuild off, set both prefixes to `""`, which is the old behaviour.
+
+    Each embedding records its model and prefix in `metadata.enrichment.embedding`. The first vector or hybrid search of a process looks at the 1,000 oldest embedded memories and logs one warning when any was made another way. `HTM::EmbeddingProfile.stale.count` counts them all. Changing only `query_prefix` needs no rebuild. A forgotten memory is not rebuilt; restored later, it is counted as stale. Two custom generators are both recorded as `custom`, so a change from one to another is not noticed.
 
 ### Tag Extraction Configuration
 
@@ -568,6 +605,8 @@ service:
 | `HTM_EMBEDDING__DIMENSIONS` | Vector dimensions | `768` |
 | `HTM_EMBEDDING__TIMEOUT` | Timeout (seconds) | `120` |
 | `HTM_EMBEDDING__MAX_DIMENSION` | Max dimensions | `2000` |
+| `HTM_EMBEDDING__DOCUMENT_PREFIX` | Text put before stored text; empty for none | what the model needs |
+| `HTM_EMBEDDING__QUERY_PREFIX` | Text put before a query; empty for none | what the model needs |
 
 ### Tag Extraction
 

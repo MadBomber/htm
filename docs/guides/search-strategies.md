@@ -108,7 +108,9 @@ Vector search finds memories based on semantic similarity using embeddings.
 ```
 User Query: "database optimization techniques"
       ↓
-   Embedding via RubyLLM (LM Studio, OpenAI, etc.)
+   The model's query prefix, if it needs one ("search_query: " for nomic)
+      ↓
+   Embedding via RubyLLM (LM Studio, Gemini, etc.)
       ↓
   [0.234, -0.567, 0.123, ...]  ← Vector representation
       ↓
@@ -120,6 +122,8 @@ User Query: "database optimization techniques"
 ```
 
 Memories whose embedding has not been generated yet (the background job has not run, or failed) are not found by vector search.
+
+Memories embedded with another model or document prefix are found, but ranked by meaningless distances. HTM logs a warning when it sees some; see [Task prefixes](configuration.md#task-prefixes).
 
 ### Basic Usage
 
@@ -635,7 +639,7 @@ keyword or tag with it is still found.
 results = htm.long_term_memory.search_hybrid(
   query: "database optimization",
   limit: 10,
-  embedding_service: HTM,  # anything that responds to embed(text)
+  embedding_service: HTM,  # anything that responds to embed(text); embed_query(text) is used when it has it
   candidate_limit: 200,    # More candidates per search
   filters: HTM::SearchFilters.build(timeframe: (Time.now - 365*24*3600)..Time.now)
 )

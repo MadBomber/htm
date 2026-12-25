@@ -30,7 +30,12 @@ class HTM
 
     # Generate embedding with validation and processing
     #
+    # The generator is given the text after the role's prefix
+    # (HTM::Config::EmbeddingPrefixes); the text itself is not changed.
+    #
     # @param text [String] Text to embed
+    # @param role [Symbol] :document for text that is stored or compared with
+    #   stored text, :query for text searched for
     # @return [Hash] Processed embedding with metadata
     #   {
     #     embedding: Array<Float>,           # Original embedding
@@ -39,13 +44,10 @@ class HTM
     #   }
     # @raise [CircuitBreakerOpenError] If circuit breaker is open
     #
-    def self.generate(text)
-      # Use circuit breaker to protect against cascading failures
-      raw_embedding = circuit_breaker.call do
-        HTM.configuration.embedding_generator.call(text)
-      end
-
-      processed(raw_embedding)
+    def self.generate(text, role: :document)
+      input = generator_input(text, role)
+      # The circuit breaker protects against cascading failures
+      processed(circuit_breaker.call { HTM.configuration.embedding_generator.call(input) })
     rescue HTM::CircuitBreakerOpenError, HTM::EmbeddingError
       raise
     rescue StandardError => e
@@ -66,19 +68,38 @@ class HTM
     # breaker.
     #
     # @param texts [Array<String>]
+    # @param role [Symbol] :document or :query, as for .generate; every text
+    #   gets the role's prefix
     # @return [Array<Hash>] one per text, in order, each as .generate returns it
     # @raise [CircuitBreakerOpenError] If circuit breaker is open
     # @raise [HTM::EmbeddingError] If the request fails, or any vector is
     #   missing or invalid; no result of the batch is returned then
     #
-    def self.generate_batch(texts)
-      return texts.map { generate(it) } unless batches?
+    def self.generate_batch(texts, role: :document)
+      return texts.map { generate(it, role:) } unless batches?
 
       failing_as(HTM::EmbeddingError, 'Batch embedding generation failed') do
-        vectors = circuit_breaker.call { HTM.configuration.embedding_generator.batch(texts) }
-        one_for_each!(vectors, texts.size).map { processed(it) }
+        one_for_each!(request_batch(texts, role), texts.size).map { processed(it) }
       end
     end
+
+    # @param texts [Array<String>]
+    # @param role [Symbol] :document or :query
+    # @return [Object] what the generator returned for all the texts, asked once
+    #
+    def self.request_batch(texts, role)
+      inputs = texts.map { generator_input(it, role) }
+      circuit_breaker.call { HTM.configuration.embedding_generator.batch(inputs) }
+    end
+
+    # What a generator is given for a text, alone or in a batch: the text
+    # after its role's prefix. Every text that is embedded goes through here.
+    #
+    # @param text [String]
+    # @param role [Symbol] :document or :query
+    # @return [String]
+    #
+    def self.generator_input(text, role) = "#{HTM.configuration.embedding_prefix(role)}#{text}"
 
     # @param vectors [Object] what a generator returned for several texts
     # @param expected [Integer] how many texts it was given

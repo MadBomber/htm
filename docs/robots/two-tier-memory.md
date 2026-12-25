@@ -338,7 +338,7 @@ node = HTM::Models::Node.first(id: node_id)
 ```ruby
 # HTM::LongTermMemory#search (called by recall(strategy: :vector))
 ltm.search(query: "database optimization", limit: 20,
-           embedding_service: HTM::EmbeddingService,
+           embedding_service: HTM,
            filters: HTM::SearchFilters.none)
 ```
 

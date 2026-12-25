@@ -15,7 +15,7 @@ Tier 1 runs on every change. By default it uses no model at all, so it is free, 
 - **Tags and entities:** found by the corpus's own lists, not by a model. For LoCoMo the entities are the two speakers and there is no taxonomy, so the tag source finds nothing.
 - **Propositions** (off by default): one per sentence.
 
-`--embedding configured` and `--enrichment configured` use the models HTM is configured with instead. The embedding is HTM's default (`text-embedding-nomic-embed-text-v1.5` in LM Studio). Tags, propositions and entities use `claude_code/claude-haiku-5-5` (the `claude_code` provider runs the `claude` CLI), or the model given with `--enrichment-model PROVIDER/MODEL`. The harness sets this model itself, so HTM's config files and `HTM_TAG__MODEL`-style variables do not change it. The numbers then depend on those models, and the run is no longer deterministic. With configured enrichment the proposition extractor is given the turns said before the one being stored, in its session, as its preceding context (up to `proposition.context_limit` characters), as a caller that has the conversation would give them; HTM itself finds a preceding context only for a file chunk.
+`--embedding configured` and `--enrichment configured` use the models HTM is configured with instead. The embedding is HTM's default (`text-embedding-nomic-embed-text-v1.5` in LM Studio), sent with its task prefixes; the report names them. Tags, propositions and entities use `claude_code/claude-haiku-5-5` (the `claude_code` provider runs the `claude` CLI), or the model given with `--enrichment-model PROVIDER/MODEL`. The harness sets this model itself, so HTM's config files and `HTM_TAG__MODEL`-style variables do not change it. The numbers then depend on those models, and the run is no longer deterministic. With configured enrichment the proposition extractor is given the turns said before the one being stored, in its session, as its preceding context (up to `proposition.context_limit` characters), as a caller that has the conversation would give them; HTM itself finds a preceding context only for a file chunk.
 
 Tier 2 is turned on by `--tier2`, which answers with `claude_code/claude-sonnet-5-5` and judges with `claude_code/claude-opus-5-5`, or by giving both `--answer-model PROVIDER/MODEL` and `--judge-model PROVIDER/MODEL`. Either flag given with `--tier2` replaces that one default. The prompts are `bench/prompts/answer.txt` and `bench/prompts/judge.txt`. The judge prompt's SHA-256 is pinned in `bench/prompts/judge.sha256`, and a tier-2 run refuses to start when the prompt no longer matches it, so a changed judge cannot pass for an unchanged one. Tier 2 has not been run yet: the choice of models and the budget are still open.
 
@@ -182,3 +182,16 @@ All ten LoCoMo conversations, pooled (the run that recorded `bench/thresholds.js
 By conversation, recall@10 runs from 0.29 (`conv-26`, `conv-41`, `conv-50`) to 0.54 (`conv-30`). Evidence found by: fulltext 0.39, vector 0.39, entities 0.37 (tags never, without a taxonomy). 5880 turns stored in 149 s in all; latency p50 20 to 34 ms; about 250 tokens per question.
 
 These numbers are low, and that is expected of tier 1. LoCoMo's questions are often worded differently from the turns that answer them, and many ask what a set of turns adds up to (multi-hop) or what follows from them (open-domain); a lexical embedding finds only shared words. Its only entities are the two speakers, who are in nearly every turn, so the entity source barely narrows anything, and it has no tags. These numbers are the floor that a semantic embedding (`--embedding configured`) and model enrichment have to raise; they are not comparable with published LoCoMo results, which grade answers (tier 2) with semantic retrieval.
+
+### The configured embedding, with and without its task prefixes
+
+`conv-30` alone (81 scored questions), `--embedding configured` with deterministic enrichment, one run each. "Without" sets `embedding.document_prefix` and `embedding.query_prefix` to `""`, as HTM worked up to 0.3.0.
+
+| Sources | Prefixes | recall@1 | recall@3 | recall@5 | recall@10 | MRR |
+|---------|----------|----------|----------|----------|-----------|-----|
+| all | without | 0.2963 | 0.5 | 0.5638 | 0.6687 | 0.4363 |
+| all | with | 0.3827 | 0.5412 | 0.6152 | 0.7016 | 0.5091 |
+| vector only | without | 0.3852 | 0.4819 | 0.5498 | 0.6691 | 0.4922 |
+| vector only | with | 0.3909 | 0.5556 | 0.6173 | 0.7062 | 0.5311 |
+
+With every source, recall@5 fell for the 11 multi-session questions (0.1061 to 0.0758) while their recall@10 rose (0.1061 to 0.1667). One conversation is a small sample.
