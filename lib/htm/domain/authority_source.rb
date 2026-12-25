@@ -1,5 +1,7 @@
 # frozen_string_literal: true
 
+require_relative 'named_source'
+
 class HTM
   module Domain
     # An entity authority a profile names. It is consulted for the entity
@@ -9,9 +11,7 @@ class HTM
     # case_sensitive - whether a name must be written as published. True unless
     #                  the profile says otherwise: CAT is a gene, a cat is not.
     AuthoritySource = Data.define(:name, :case_sensitive) do
-      # @param value [String, Hash] an entry of a profile's authorities
-      # @return [AuthoritySource]
-      def self.from(value) = value.is_a?(Hash) ? new(**value.transform_keys(&:to_sym)) : new(name: value)
+      extend NamedSource
 
       def initialize(name:, case_sensitive: nil) = super(name:, case_sensitive: case_sensitive != false)
 
