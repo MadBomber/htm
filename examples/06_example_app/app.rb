@@ -39,10 +39,12 @@ class ExampleApp
       c.reset_to_defaults
     end
 
-    puts "✓ Configured with LM Studio:"
-    puts "  - Embeddings: #{HTM.configuration.embedding_model}"
-    puts "  - Tags: #{HTM.configuration.tag_model}"
-    puts "  - LM Studio URL: #{HTM.configuration.lms_url}"
+    puts <<~CONFIGURED
+      ✓ Configured with LM Studio:
+        - Embeddings: #{HTM.configuration.embedding_model}
+        - Tags: #{HTM.configuration.tag_model}
+        - LM Studio URL: #{HTM.configuration.lms_url}
+    CONFIGURED
 
     # Check if the LM Studio server is running
     puts "\nChecking LM Studio connection..."
@@ -54,9 +56,11 @@ class ExampleApp
 
       puts "✓ LM Studio server is running"
     rescue StandardError => e
-      puts "⚠ Warning: Cannot connect to LM Studio (#{e.message})"
-      puts "  Embeddings and tags will not be generated."
-      puts "  Install LM Studio from https://lmstudio.ai, then run: lms server start"
+      puts <<~WARNING
+        ⚠ Warning: Cannot connect to LM Studio (#{e.message})
+          Embeddings and tags will not be generated.
+          Install LM Studio from https://lmstudio.ai, then run: lms server start
+      WARNING
     end
 
     # Create HTM instance
@@ -112,77 +116,66 @@ class ExampleApp
 
     # 1. Full-text search (doesn't require embeddings)
     puts "\n1. Full-text Search for 'memory':"
-    fulltext_memories = htm.recall(
-      "memory",
-      strategy: :fulltext,
-      limit: 3
-    )
-    puts "Found #{fulltext_memories.length} memories:"
-    fulltext_memories.each do |content|
-      puts "  - #{content[0..60]}..."
-    end
+    show_recall(htm, "memory", :fulltext)
 
     # 2. Vector search (requires embeddings)
     puts "\n2. Vector Search for 'intelligent memory system':"
-    begin
-      vector_memories = htm.recall(
-        "intelligent memory system",
-        strategy: :vector,
-        limit: 3
-      )
-      puts "Found #{vector_memories.length} memories:"
-      vector_memories.each do |content|
-        puts "  - #{content[0..60]}..."
-      end
-    rescue StandardError => e
-      puts "  ⚠ Vector search error: #{e.message}"
-      puts "     #{e.class}: #{e.backtrace.first}"
-    end
+    show_recall(htm, "intelligent memory system", :vector)
 
     # 3. Hybrid search (combines both)
     puts "\n3. Hybrid Search for 'working memory architecture':"
-    begin
-      hybrid_memories = htm.recall(
-        "working memory architecture",
-        strategy: :hybrid,
-        limit: 3
-      )
-      puts "Found #{hybrid_memories.length} memories:"
-      hybrid_memories.each do |content|
-        puts "  - #{content[0..60]}..."
-      end
-    rescue StandardError => e
-      puts "  ⚠ Hybrid search error: #{e.message}"
-      puts "     #{e.class}: #{e.backtrace.first}"
-    end
+    show_recall(htm, "working memory architecture", :hybrid)
 
     # Summary
-    puts "\n" + "="*60
-    puts "✓ Demo Complete!"
-    puts "="*60
-    puts "\nThe HTM API provides 3 core methods:"
-    puts "  1. htm.remember(content, tags: [])"
-    puts "     - Stores information in long-term memory"
-    puts "     - Adds to working memory for immediate use"
-    puts "     - Generates embeddings and tags in background"
-    puts "     - occurred_at:/valid_from: record when it happened and held true"
-    puts ""
-    puts "  2. htm.recall(topic, timeframe:, strategy:, limit:)"
-    puts "     - Retrieves relevant memories"
-    puts "     - Strategies: :fulltext, :vector, :hybrid"
-    puts "     - timeframe: filters on when it happened; as_of: on what was true then"
-    puts "     - Results added to working memory"
-    puts ""
-    puts "  3. htm.forget(node_id)"
-    puts "     - Soft deletes a memory node (htm.restore(node_id) brings it back)"
-    puts "     - htm.forget(node_id, soft: false, confirm: :confirmed) deletes it for good"
-    puts ""
-    puts "Background Features:"
-    puts "  - Automatic embedding generation (#{HTM.configuration.embedding_model})"
-    puts "  - Automatic hierarchical tag extraction (#{HTM.configuration.tag_model})"
-    puts "  - Token counting for context management"
-    puts "  - Multi-robot shared memory (hive mind)"
-    puts ""
+    print_summary
+  end
+
+  # Recall up to 3 memories and print the start of each
+  #
+  # @param htm [HTM]
+  # @param topic [String]
+  # @param strategy [Symbol] :fulltext, :vector or :hybrid
+  def self.show_recall(htm, topic, strategy)
+    memories = htm.recall(topic, strategy:, limit: 3)
+    puts "Found #{memories.length} memories:"
+    memories.each { |content| puts "  - #{content[0..60]}..." }
+  rescue StandardError => e
+    puts "  ⚠ #{strategy.capitalize} search error: #{e.message}"
+    puts "     #{e.class}: #{e.backtrace.first}"
+  end
+
+  # What the demo showed, and the API behind it
+  def self.print_summary
+    puts <<~SUMMARY
+
+      #{'=' * 60}
+      ✓ Demo Complete!
+      #{'=' * 60}
+
+      The HTM API provides 3 core methods:
+        1. htm.remember(content, tags: [])
+           - Stores information in long-term memory
+           - Adds to working memory for immediate use
+           - Generates embeddings and tags in background
+           - occurred_at:/valid_from: record when it happened and held true
+
+        2. htm.recall(topic, timeframe:, strategy:, limit:)
+           - Retrieves relevant memories
+           - Strategies: :fulltext, :vector, :hybrid
+           - timeframe: filters on when it happened; as_of: on what was true then
+           - Results added to working memory
+
+        3. htm.forget(node_id)
+           - Soft deletes a memory node (htm.restore(node_id) brings it back)
+           - htm.forget(node_id, soft: false, confirm: :confirmed) deletes it for good
+
+      Background Features:
+        - Automatic embedding generation (#{HTM.configuration.embedding_model})
+        - Automatic hierarchical tag extraction (#{HTM.configuration.tag_model})
+        - Token counting for context management
+        - Multi-robot shared memory (hive mind)
+
+    SUMMARY
   end
 end
 

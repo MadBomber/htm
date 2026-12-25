@@ -71,6 +71,17 @@ class ObservabilityTest < Minitest::Test
     assert stats[:tag_extraction][:avg_ms].positive?
   end
 
+  def test_a_full_list_of_timings_drops_its_oldest_sample
+    limit = HTM::Observability.instance_variable_get(:@max_timing_samples)
+    HTM::Observability.record_tag_timing(1_000_000.0)
+    limit.times { HTM::Observability.record_tag_timing(5.0) }
+
+    stats = HTM::Observability.service_timing_stats[:tag_extraction]
+
+    assert_equal limit, stats[:sample_count]
+    assert_in_delta 5.0, stats[:max_ms]
+  end
+
   def test_memory_stats
     stats = HTM::Observability.memory_stats
 

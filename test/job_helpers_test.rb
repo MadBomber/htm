@@ -65,6 +65,17 @@ class JobHelpersTest < Minitest::Test
     assert_equal [[1, { 'job' => 'tags', 'status' => 'circuit_open' }]], @counter.calls
   end
 
+  def test_measure_records_how_the_call_ended
+    timer = HTM::Jobs::LlmCallTimer.start(job: 'tags', latency: :tag_latency, provider: :lms)
+    with_instruments do
+      assert_equal(7, timer.measure { 7 })
+      assert_raises(HTM::TagError) { timer.measure { raise HTM::TagError, 'bad' } }
+      assert_raises(HTM::CircuitBreakerOpenError) { timer.measure { raise HTM::CircuitBreakerOpenError, 'open' } }
+    end
+
+    assert_equal(%w[success error circuit_open], @counter.calls.map { |_count, attributes| attributes['status'] })
+  end
+
   def test_log_failure_uses_the_label_for_known_errors
     log = capture_log { SampleJob.failure(7, HTM::TagError.new('bad'), known: { HTM::TagError => 'Failed' }) }
 
