@@ -240,7 +240,10 @@ class HTM
 
       # Soft deletion that cascades to the node's robot_nodes and node_tags
       module SoftDeletion
-        # Soft delete - mark node as deleted without removing from database
+        # Soft delete - mark node as deleted without removing from database.
+        # The propositions extracted from it stay: this is how a merge,
+        # supersede or archive retires a node. To forget a memory, use
+        # HTM#forget (HTM::Forgetting.soft).
         #
         # @return [Boolean] true if soft deleted successfully
         #
@@ -259,7 +262,8 @@ class HTM
         end
 
         # Restore a soft-deleted node, with its robot_nodes, node_tags and
-        # the propositions soft-deleted along with it (same deleted_at)
+        # the propositions soft-deleted along with it (same deleted_at). A
+        # proposition whose content an active node holds now stays deleted.
         #
         # @return [Boolean] true if restored successfully
         # @raise [HTM::ValidationError] when an active node already holds the same content
@@ -267,7 +271,8 @@ class HTM
         def restore!
           restorable!
           db.transaction do
-            ids = [id] + deleted_with_propositions
+            HTM::NodeMerge.lock_shared
+            ids = [id] + HTM::Forgetting.deleted_with(id)
             all = self.class.dataset.unfiltered
             all.where(id: ids).update(deleted_at: nil)
             HTM::Models::RobotNode.dataset.unfiltered.where(node_id: ids).update(deleted_at: nil)
@@ -291,12 +296,6 @@ class HTM
         def restorable!
           clash = self.class.where(content_hash:).exclude(ID => id).get(ID)
           raise HTM::ValidationError, "Node #{clash} already holds this content; it cannot be restored alongside it" if clash
-        end
-
-        # Ids of the propositions soft-deleted along with this node (same deleted_at)
-        def deleted_with_propositions
-          all = self.class.dataset.unfiltered
-          all.propositions.from_sources([id]).where(deleted_at: all.where(id:).select(:deleted_at)).select_map(:id)
         end
       end
 
@@ -364,34 +363,27 @@ class HTM
 
       # Class methods
 
-      # Permanently delete all soft-deleted nodes older than the specified time
+      # Permanently delete all soft-deleted nodes older than the specified
+      # time (see HTM::Forgetting.purge)
       #
       # @param older_than [Time] Delete nodes soft-deleted before this time
       # @return [Integer] Number of nodes permanently deleted
       #
       def self.purge_deleted(older_than:)
-        dataset.unfiltered.where { deleted_at < older_than }.delete
+        HTM::Forgetting.purge(older_than)
       end
 
       # Soft delete file chunk nodes and the propositions extracted from
-      # them, with their robot_nodes and node_tags. Everything gets the same
-      # deleted_at, so Node#restore! on a chunk revives its propositions
+      # them, with their robot_nodes and node_tags, by the rule HTM#forget
+      # follows (HTM::Forgetting): a proposition that another live node
+      # yields, or that was remembered directly, stays. Everything gets the
+      # same deleted_at, so Node#restore! on a chunk revives its propositions
       #
       # @param ids [Array<Integer>] Chunk node ids
       # @return [Integer] Number of chunks soft-deleted
       #
       def self.soft_delete_chunks(ids)
-        return 0 if ids.empty?
-
-        db.transaction do
-          now = Time.now
-          proposition_ids = propositions.from_sources(ids).select_map(:id)
-          all_ids = ids + proposition_ids
-          HTM::Models::RobotNode.where(node_id: all_ids).update(deleted_at: now)
-          HTM::Models::NodeTag.where(node_id: all_ids).update(deleted_at: now)
-          where(id: proposition_ids).update(deleted_at: now)
-          where(id: ids).update(deleted_at: now)
-        end
+        HTM::Forgetting.soft(ids).named.size
       end
 
       # Stores +text+ as a proposition extracted from +source+: an extracted

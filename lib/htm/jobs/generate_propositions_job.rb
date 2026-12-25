@@ -4,6 +4,7 @@ require_relative '../errors'
 require_relative '../proposition_service'
 require_relative '../proposition_context'
 require_relative '../entity_propagation'
+require_relative '../forgetting'
 require_relative '../near_duplicate'
 require_relative '../tag_propagation'
 require_relative 'proposition_enrichment'
@@ -55,7 +56,9 @@ class HTM
         # proposition extracted from another source counts one more statement
         # (see .restated?). Each proposition takes the source's event time,
         # unless it states its own (read relative to when the source was
-        # recorded).
+        # recorded). Nothing is stored once +source+ has been forgotten: the
+        # check and the write are one step for HTM::Forgetting, so a memory
+        # forgotten while its propositions are extracted keeps none.
         #
         # @param text [String]
         # @param source [HTM::Models::Node]
@@ -64,15 +67,20 @@ class HTM
         #   of a new proposition node
         # @yieldparam node [HTM::Models::Node] a new proposition node, to enrich
         # @return [HTM::Models::Node, nil] the node created or revived; nil
-        #   when the text was already stored
+        #   when the text was already stored or +source+ is forgotten
         #
         def store_proposition(text, source:, robot_id:, speaker: nil)
-          existing = stored_proposition(text)
-          return HTM::Models::Node.create_proposition(text, source:, robot_id:, speaker:).tap { yield it } unless existing
-          return existing if revived?(existing, source.id)
+          source_id = source.id
+          HTM::CreationLock.hold(:node, HTM::Models::Node.generate_content_hash(text)) do
+            HTM::Forgetting.while_live(source_id) do
+              existing = stored_proposition(text)
+              next HTM::Models::Node.create_proposition(text, source:, robot_id:, speaker:).tap { yield it } unless existing
+              next existing if revived?(existing, source_id)
 
-          restated?(existing, source)
-          nil
+              restated?(existing, source)
+              nil
+            end
+          end
         end
 
         # Counts +existing+, a proposition already stored, as stated once more
@@ -166,8 +174,12 @@ class HTM
 
           node.restore!
           node_id = node.id
-          HTM::Models::NodeLink.of_kind(:derived_from).where(from_node_id: node_id).delete
+          links   = HTM::Models::NodeLink.of_kind(:derived_from).where(from_node_id: node_id)
+          sources = links.where(process: 'proposition_job').count
+          links.delete
           HTM::Models::NodeLink.link(from: node_id, to: source_node_id, kind: :derived_from, process: :proposition_job)
+          # one source left, so one statement: HTM::Forgetting compares the two
+          HTM::Forgetting.uncount_statements([node_id], sources - 1) if sources > 1
           true
         end
       end

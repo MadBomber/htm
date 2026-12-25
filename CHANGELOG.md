@@ -39,6 +39,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Storing the same thing from several threads or processes no longer fails.** Remembering the same content, or using the same new tag, at the same moment raised `Sequel::UniqueConstraintViolation` for all but one caller, and creating `HTM` instances with the same new robot name could store that robot several times. Robots duplicated earlier are not merged.
 - **A cached search no longer hides what was stored since.** An invalidation now reaches every `HTM` instance in the process, a finished background job invalidates cached searches (a memory stored just before a vector recall could stay unfindable until the cache expired), and a search that was running during an invalidation is not used afterwards. The cache also no longer keeps the keys of entries it has dropped.
 - **An error while applying a robot group's change no longer ends the process.** It is logged, and the listener goes on. A listener that loses its connection closes it before opening another.
+- **`forget` also forgets the propositions extracted from the memory** (#183). They used to stay recallable, after a soft or a permanent delete, `forget_content` and `forget_entity`. `restore` brings back exactly those that went with the memory. See `docs/guides/propositions.md#forgetting-a-memory`.
+  - A proposition stays while another active memory yields it, or when it was also remembered directly. Unloading or re-syncing a file now follows this rule too; it used to delete the propositions of a removed chunk whatever else supported them.
+  - A propositions job still running when its memory is forgotten stores nothing more.
+  - Propositions leave working memory with their source, also in `unload_file`.
+  - Propositions of memories forgotten before this version are not touched. `htm.forget(id, soft: false, confirm: :confirmed)` on such a memory removes them.
+- **`forget(id, soft: false)` deletes a memory that is already soft-deleted.** It returned `true` and deleted nothing. Forgetting a soft-deleted memory again no longer raises `Sequel::NoExistingObject`.
 
 ### Added
 - **Example model setups.** `examples/00_common.rb` lets every example run with HTM's configured models (`config`, the default), all-LM Studio models (`lms`) or Claude Code for tags, propositions and entities (`claude_code`), chosen with `--models NAME` or `EXAMPLES_MODELS`. `examples/00_cc_setup.rb` checks that the `claude` CLI is installed and logged in and that each claude_code model answers.

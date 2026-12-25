@@ -83,6 +83,15 @@ class HTM
       @mutex.synchronize { @store.delete(key) }
     end
 
+    # Remove several nodes from working memory
+    #
+    # @param keys [Array<Object>] Node identifiers
+    # @return [void]
+    #
+    def remove_all(keys)
+      @mutex.synchronize { keys.each { @store.delete(it) } }
+    end
+
     # Which of the given nodes are in working memory
     #
     # @param keys [Array<Object>] Node identifiers

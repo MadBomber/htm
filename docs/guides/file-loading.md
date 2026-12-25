@@ -99,7 +99,7 @@ end
 
 ### unload_file(path)
 
-Soft deletes all nodes from a file, along with their tag associations, robot links and the propositions extracted from them, removes them from working memory, and removes the file source. Both database steps run in one transaction, so if either fails nothing changes. Returns the number of chunks soft-deleted (0 when the file was never loaded). Loading the same content again restores them.
+Soft deletes all nodes from a file, along with their tag associations, robot links and the propositions extracted from them, removes them from working memory, and removes the file source. Both database steps run in one transaction, so if either fails nothing changes. Returns the number of chunks soft-deleted (0 when the file was never loaded). Loading the same content again restores them. A proposition that another active memory yields too, or that was also remembered directly, [stays](propositions.md#forgetting-a-memory).
 
 ```ruby
 count = htm.unload_file("docs/guide.md")
