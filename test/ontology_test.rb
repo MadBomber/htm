@@ -227,7 +227,7 @@ class OntologyTest < Minitest::Test
   # Helper method to add tags to a node
   def add_node_tags(node_id, tags)
     tags.each do |tag_name|
-      tag = HTM::Models::Tag.find_or_create(name: tag_name)
+      tag = HTM::Models::Tag.find_or_create_by_name(tag_name)
       HTM::Models::NodeTag.find_or_create(node_id: node_id, tag_id: tag.id)
     end
   end

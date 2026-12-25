@@ -81,7 +81,7 @@ class StripFrontmatterMigrationTest < Minitest::Test
   end
 
   def tag_node(node)
-    tag = HTM::Models::Tag.find_or_create(name: "fm#{@run}")
+    tag = HTM::Models::Tag.find_or_create_by_name("fm#{@run}")
     HTM.db[:node_tags].insert(node_id: node.id, tag_id: tag.id, created_at: Time.now)
   end
 end
