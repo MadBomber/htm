@@ -89,7 +89,7 @@ class TrigramSearchTest < Minitest::Test
   # On a table that is all but empty every index costs the same
   def test_the_index_answers_the_query
     plan = HTM.db.transaction(rollback: :always) do
-      store(*Array.new(400) { |number| "lantern #{number} " * (number % 40 == 0 ? 200 : 5) })
+      store(*Array.new(400) { |number| "lantern #{number} " * ((number % 40).zero? ? 200 : 5) })
       HTM.db.run('ANALYZE nodes')
       %w[seqscan bitmapscan sort].each { HTM.db.run("SET LOCAL enable_#{it} = off") }
       HTM.db.fetch("EXPLAIN #{trigram_sql('lanterm', 5, '')}").map { it.values.first }.join("\n")

@@ -17,7 +17,14 @@ class NamespaceLaterPathsTest < Minitest::Test
     return unless @acme
 
     HTM.config.circuit_breaker.failure_threshold = 100
+    reset_breakers
     @facts = [@acme, @beta].to_h { [it, proposition(it, FACT, it.own)] }
+  end
+
+  # The breakers keep the threshold they were made with
+  def teardown
+    super
+    reset_breakers
   end
 
   # ---- forgetting ----
@@ -210,6 +217,10 @@ class NamespaceLaterPathsTest < Minitest::Test
   end
 
   private
+
+  def reset_breakers
+    [HTM::EmbeddingService, HTM::TagService, HTM::PropositionService, HTM::EntityService].each(&:reset_circuit_breaker!)
+  end
 
   def refute_none(answer) = answer.tap { refute_empty it }
 
