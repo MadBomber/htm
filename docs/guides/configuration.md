@@ -287,6 +287,24 @@ HTM_PROPOSITION__TAG_MODE=batch
 HTM_PROPOSITION__BATCH_EMBEDDINGS=false
 ```
 
+### Domain Profiles
+
+Access: `HTM.config.domain_profiles`, `HTM.config.domain_path`
+
+```yaml
+domain:
+  profiles: [general]       # Active domain profiles, merged; the entity types come from them
+  path: ~                   # A directory with profiles of your own (NAME.yml)
+```
+
+**Environment variables:**
+```bash
+HTM_DOMAIN__PROFILES=genetics,general
+HTM_DOMAIN__PATH=config/domains
+```
+
+See [Domain Profiles](domains.md).
+
 ### Entity Extraction Configuration
 
 Access: `HTM.config.extract_entities`, `HTM.config.entity_types`, `HTM.config.entity_resolution`, etc.
@@ -297,8 +315,8 @@ entity:
   provider: ~               # Defaults to tag.provider
   model: ~                  # Defaults to tag.model
   timeout: 180
-  types: [person, organization, location, product, event]
-  custom_types: ~           # Your own types, appended to types
+  types: ~                  # None: the types of the active domain profiles; a list takes their place
+  custom_types: ~           # Your own types, appended to those
   min_confidence: 0.5       # Rated mentions below this are dropped; unrated ones are kept
   resolution: exact         # exact, fuzzy or auto: how a name is matched to a known entity
   fuzzy_threshold: 0.8      # pg_trgm similarity for fuzzy and auto
@@ -318,7 +336,7 @@ entity:
     ...
 ```
 
-The section also holds `context_existing` and `context_empty` (the known-entity part of the prompt), `disambiguation_system_prompt` and `disambiguation_prompt_template` (asked with `resolution: auto` when a name is similar to several entities), and `tag_prompt_note` (a line added to the tag prompt while extraction is enabled). `htm config` prints them all.
+The section also holds `context_existing` and `context_empty` (the known-entity part of the prompt), `described_types` (added after the type names for the types a [domain profile](domains.md) explains), `disambiguation_system_prompt` and `disambiguation_prompt_template` (asked with `resolution: auto` when a name is similar to several entities), and `tag_prompt_note` (a line added to the tag prompt while extraction is enabled). `htm config` prints them all.
 
 **Environment variables:**
 ```bash
@@ -665,6 +683,13 @@ service:
 | `HTM_PROPOSITION__TAG_MODE` | How propositions are tagged: `each`, `batch` or `inherit` (see [Propositions](propositions.md#embeddings-and-tags-of-propositions)) | `each` |
 | `HTM_PROPOSITION__BATCH_EMBEDDINGS` | Embed a memory's propositions with one request when the generator can | `true` |
 
+### Domain Profiles
+
+| Variable | Description | Default |
+|----------|-------------|---------|
+| `HTM_DOMAIN__PROFILES` | Active domain profiles (comma-separated) | `general` |
+| `HTM_DOMAIN__PATH` | Directory with your own profiles | none |
+
 ### Entity Extraction
 
 | Variable | Description | Default |
@@ -673,7 +698,7 @@ service:
 | `HTM_ENTITY__PROVIDER` | LLM provider | tag provider |
 | `HTM_ENTITY__MODEL` | Model name | tag model |
 | `HTM_ENTITY__TIMEOUT` | Timeout (seconds) | `180` |
-| `HTM_ENTITY__TYPES` | Entity types (comma-separated) | `person,organization,location,product,event` |
+| `HTM_ENTITY__TYPES` | Entity types (comma-separated), in place of the domain profiles' types | none |
 | `HTM_ENTITY__CUSTOM_TYPES` | Extra types (comma-separated) | none |
 | `HTM_ENTITY__MIN_CONFIDENCE` | Lowest rated confidence kept | `0.5` |
 | `HTM_ENTITY__RESOLUTION` | `exact`, `fuzzy` or `auto` | `exact` |

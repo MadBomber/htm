@@ -18,6 +18,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **The propositions of one memory are embedded with one request** (#156) instead of one each, by the new `GenerateEmbeddingsBatchJob`. A request that fails is repeated one text at a time. An `embedding_generator` of your own is still called once per text unless it has a `batch` method. `proposition.batch_embeddings: false` restores one job per proposition.
 - **The benchmark asks each question with `recall(now:)`** (#155) and no longer resolves time phrases itself. `asgard bench run --timeframe auto` lets recall find the phrase in the question's text.
 - **The benchmark reads exact nearest neighbours** (#155). PostgreSQL used the approximate HNSW index for some questions and not others, depending on when autovacuum ran, so two runs of the same code could rank questions differently.
+- **`entity.types` is empty by default** (#125): the entity types come from the active domain profiles. A configuration that sets it still replaces the types. Read `HTM.config.entity_types` for the effective list, as before.
 
 ### Fixed
 - **The parallel test suite honours `HTM_SERVICE__NAME`.** `asgard test_check` created worker databases under the configured service name, but the workers connected as `htmN`, so with any other service name database tests were skipped or failed. Two worktrees can now run the quality gate at the same time.
@@ -50,6 +51,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **`recall(now:)`** (#155) asks a question as if it were another moment. Relative time phrases (`timeframe: "last week"`, `:auto`) are measured from it, in its zone; without an explicit timeframe, memories from after it are left out; and `with_relevance` counts a memory's age back from it. It is independent of `as_of:`. Without it nothing changes. See `docs/guides/recalling-memories.md`.
   - `HTM::Timeframe.normalize`, `HTM::TimeframeExtractor.extract` and `.parse` take `now:`; `HTM::SearchFilters.build` takes `now:` and `not_after:`; `HTM::NodeView.recall_options` passes `now`.
 - **`asgard bench diff RUN RUN`** (#159) lists the evidence turns that fell out of the first k results, or entered them, from one benchmark run to another, with their ranks and the counts per question kind. It refuses runs over different questions, evidence or data. `--fail-on-worse` exits 1 when any question got worse. See `docs/development/benchmark.md`.
+- **Domain profiles** (#125): a YAML file naming the entity types of one field and the predicates that may relate them. See `docs/guides/domains.md` and ADR-022.
+  - `domain.profiles` (`HTM_DOMAIN__PROFILES`) lists the active profiles, which are merged; `domain.path` is a directory with your own. The default is the bundled `general` profile, which holds the same five entity types as before, so entity types and prompts are unchanged.
+  - `HTM::Domain` answers `entity_types`, `predicates`, `predicate(name)` and `allows?(subject_type, predicate, object_type)`, checks a file with `HTM::Domain.validate(file)` and lists what can be activated with `HTM::Domain.library`. An unknown or invalid profile raises `HTM::DomainError` (an `HTM::ConfigurationError`) when the configuration loads.
+  - The entity prompt explains the types of a profile that describes them (`entity.described_types`).
+  - `general` also holds ADR-021's ten predicates. Relations are not extracted yet.
 
 ## [0.3.0] - 2026-12-15
 

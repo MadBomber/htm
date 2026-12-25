@@ -53,6 +53,7 @@ class HTM
         validate_week_start
         validate_relevance_weights
         validate_entity_resolution
+        validate_domain
         validate_write_gate
         validate_enrichment_settings
         validate_search_settings
@@ -99,6 +100,11 @@ class HTM
       def validate_entity_resolution
         validate_choice('entity.resolution', entity_resolution, SUPPORTED_ENTITY_RESOLUTIONS)
       end
+
+      # Reads the active domain profiles, so a mistake is reported here and not in a background job
+      #
+      # @raise [HTM::DomainError] for an unknown or invalid profile
+      def validate_domain = active_domain
 
       def validate_write_gate
         validate_choice('write_gate.mode', write_gate_mode, SUPPORTED_WRITE_GATE_MODES)

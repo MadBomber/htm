@@ -49,6 +49,8 @@ component :foundation, in: %w[
   lib/htm/timeframe_extractor.rb
   lib/htm/timeframe_extractor/**/*.rb
   lib/htm/entity_text.rb
+  lib/htm/domain.rb
+  lib/htm/domain/**/*.rb
   lib/htm/proposition_reply.rb
   lib/htm/tag_batch.rb
   lib/htm/enrichment_stamp.rb

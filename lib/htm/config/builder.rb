@@ -354,9 +354,23 @@ class HTM
       def build_entity_extraction_prompt(text, existing_entities = {})
         entity.user_prompt_template % {
           text:,
-          types: entity_types.join(', '),
+          types: build_entity_type_list,
           entity_context: build_entity_context(existing_entities)
         }
+      end
+
+      # The entity types as the prompt lists them: their names, and what
+      # they mean for the types an active domain profile explains. The
+      # general profile explains none, so by default this is the names only.
+      #
+      # @return [String]
+      def build_entity_type_list
+        types     = entity_types
+        described = active_domain.described_types.select { types.include?(it.name) }
+        names     = types.join(', ')
+        return names if described.empty?
+
+        "#{names}\n\n#{entity.described_types % { descriptions: described.map { "- #{it.to_line}" }.join("\n") }}"
       end
 
       # What the entity prompt says about the entities already known

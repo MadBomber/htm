@@ -295,6 +295,25 @@ defaults:
       If there are no facts, return exactly NONE, with no explanation. Do NOT ask for more text.
 
   # ---------------------------------------------------------------------------
+  # Domain Profiles (what the memories are about; HTM::Domain, ADR-022)
+  # Access: HTM.config.domain_profiles, HTM.config.domain_path
+  #
+  # A profile is a YAML file with the entity types and predicates of one
+  # field. The active ones are merged; for a name two of them share, the
+  # first one's description is used.
+  #
+  # profiles: names of the active profiles (a comma-separated String in
+  #   HTM_DOMAIN__PROFILES). general is bundled and holds the five types
+  #   person, organization, location, product and event.
+  # path: a directory with profiles of your own (NAME.yml), searched before
+  #   the bundled ones.
+  # ---------------------------------------------------------------------------
+  domain:
+    profiles:
+      - general
+    path: ~
+
+  # ---------------------------------------------------------------------------
   # Entity Extraction Configuration (named entity recognition)
   # Access: HTM.config.entity.enabled, HTM.config.entity.types, etc.
   #
@@ -303,9 +322,11 @@ defaults:
   # inherit the entities they name). provider/model default to the tag
   # provider/model.
   #
-  # types and custom_types are lists (or comma-separated strings, as in
+  # The entity types come from the active domain profiles (domain.profiles
+  # above). types, when set, takes their place; custom_types adds to either.
+  # Both are lists (or comma-separated strings, as in
   # HTM_ENTITY__CUSTOM_TYPES=project,service); HTM.config.entity_types is
-  # both together. Dates, times, money, quantities and percentages are not
+  # the result. Dates, times, money, quantities and percentages are not
   # entity types: HTM::EventTime owns dates.
   #
   # resolution: how an extracted name finds its entity
@@ -332,12 +353,7 @@ defaults:
     provider: ~
     model: ~
     timeout: 180
-    types:
-      - person
-      - organization
-      - location
-      - product
-      - event
+    types: ~                 # none: the types of the active domain profiles
     custom_types: ~
     min_confidence: 0.5      # mentions the extractor rates below this are dropped (unrated ones are kept)
     resolution: :exact
@@ -386,6 +402,11 @@ defaults:
 
     context_existing: "KNOWN ENTITIES (when the text means one of these, use its name as canonical_name):\n%{known_entities}\n\nThis list only helps you spell names the same way. It is NOT a list of what to find: the text may name people, organizations, places, products or events that are not in it. Return those too."
     context_empty: "No entities are known yet."
+
+    # Added after the type names when an active domain profile explains its
+    # types (the general profile does not). Placeholder: %{descriptions}, one
+    # "- type: description" line each
+    described_types: "What these types mean:\n%{descriptions}\n\nA specific thing that fits one of these descriptions is a named entity here, even when it is not a person, organization, place, product or event."
 
     # resolution auto only: asked when a name is similar to several known entities.
     # Placeholders: %{name}, %{type}, %{surface_text}, %{context} (the text the name is in),

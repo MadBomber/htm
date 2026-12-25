@@ -12,6 +12,7 @@ class HTM
   end
 end
 
+require_relative 'domain'
 require_relative 'config/validator'
 require_relative 'config/database'
 require_relative 'config/builder'
@@ -359,6 +360,7 @@ class HTM
     end
 
     def validate!
+      validate_domain
       validate_callables
       validate_logger
     end
