@@ -18,7 +18,7 @@
         <link rel="prev" href="../domains/">
       
       
-        <link rel="next" href="../profiles/">
+        <link rel="next" href="../annotations/">
       
       
         
@@ -903,6 +903,10 @@
       
         
       
+        
+      
+        
+      
     
     
     
@@ -1275,7 +1279,29 @@
     </span>
   </a>
   
-    <nav class="md-nav" aria-label="Loading a tag vocabulary">
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#loading-an-entity-authority" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Loading an entity authority
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#import-options" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Import options
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Import options">
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
@@ -1342,6 +1368,62 @@
   
 </nav>
       
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../annotations/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Document Annotations
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../biomedical/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Biomedical Profile
+  
+
+    
+  </span>
+  
+  
+
+      </a>
     </li>
   
 
@@ -7164,7 +7246,29 @@
     </span>
   </a>
   
-    <nav class="md-nav" aria-label="Loading a tag vocabulary">
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#loading-an-entity-authority" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Loading an entity authority
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#import-options" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Import options
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Import options">
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
@@ -7369,19 +7473,28 @@
 <h2 id="loading-a-tag-vocabulary">Loading a tag vocabulary<a class="headerlink" href="#loading-a-tag-vocabulary" title="Permanent link">&para;</a></h2>
 <div class="language-ruby highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="n">result</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="no">HTM</span><span class="o">::</span><span class="no">DomainImport</span><span class="o">.</span><span class="n">run</span><span class="p">(</span><span class="ss">:mesh</span><span class="p">,</span><span class="w"> </span><span class="s2">"desc2026.gz"</span><span class="p">,</span><span class="w"> </span><span class="ss">as</span><span class="p">:</span><span class="w"> </span><span class="ss">:vocabulary</span><span class="p">,</span><span class="w"> </span><span class="nb">name</span><span class="p">:</span><span class="w"> </span><span class="s2">"mesh"</span><span class="p">)</span>
 </span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a><span class="n">result</span><span class="o">.</span><span class="n">to_h</span>
-</span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a><span class="c1"># =&gt; { vocabulary: "mesh", read: 31110, inserted: 31110, updated: 0, unchanged: 0, absent: 0 }</span>
+</span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a><span class="c1"># =&gt; { vocabulary: "mesh", read: 31110, inserted: 31110, updated: 0, unchanged: 0, absent: 0, renamed: 0 }</span>
 </span><span id="__span-0-4"><a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a>
 </span><span id="__span-0-5"><a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a><span class="no">HTM</span><span class="o">::</span><span class="no">Vocabulary</span><span class="o">.</span><span class="n">stored</span><span class="w">            </span><span class="c1"># =&gt; { "mesh" =&gt; 31110 }</span>
 </span><span id="__span-0-6"><a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a><span class="no">HTM</span><span class="o">::</span><span class="no">Vocabulary</span><span class="o">.</span><span class="n">remove</span><span class="p">(</span><span class="s2">"mesh"</span><span class="p">)</span><span class="w">    </span><span class="c1"># tags made from it stay, as free tags</span>
 </span></code></pre></div>
-<p>The terms go into the <code>vocabulary_terms</code> table (migration <code>00020</code>). Nothing uses them for tagging yet; that is <a href="https://github.com/MadBomber/htm/issues/126">#126</a>.</p>
+<p>The terms go into the <code>vocabulary_terms</code> table (migration <code>00020</code>). To tag from them, see <a href="../tags/#tagging-from-a-published-vocabulary">Tagging from a Published Vocabulary</a>.</p>
 <ul>
 <li><strong>One tag name per term.</strong> A term that the taxonomy places in several branches gets the shortest of its positions as its <code>path</code>; the other positions are kept as <code>extra_paths</code>. Down Syndrome has four positions in MeSH and one path, <code>diseases:congenital-hereditary-and-neonatal-diseases-and-abnormalities:congenital-abnormalities:abnormalities-multiple:down-syndrome</code>.</li>
 <li><strong>Large ontologies stay finite.</strong> In an <code>obo</code> or <code>skos</code> file a term has one position per broader term, each by the shortest route from the top, and not one per possible route.</li>
 <li><strong>Two terms never share a path.</strong> If only punctuation tells their names apart, the later one gets its identifier appended.</li>
-<li><strong>Importing again is safe.</strong> The same file changes nothing. A newer edition updates the terms that changed and adds the new ones; terms it no longer has are kept, because tags may stand for them, and are counted as <code>absent</code>.</li>
+<li><strong>Importing again is safe.</strong> The same file changes nothing. A newer edition updates the terms that changed and adds the new ones; terms it no longer has are kept, because tags may stand for them, and are counted as <code>absent</code>. A tag whose term has moved is renamed to its new place (<code>renamed</code>).</li>
 <li><strong>All or nothing.</strong> A file that fails half way stores nothing.</li>
 </ul>
+<h2 id="loading-an-entity-authority">Loading an entity authority<a class="headerlink" href="#loading-an-entity-authority" title="Permanent link">&para;</a></h2>
+<div class="language-ruby highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="no">HTM</span><span class="o">::</span><span class="no">DomainImport</span><span class="o">.</span><span class="n">run</span><span class="p">(</span><span class="ss">:tsv</span><span class="p">,</span><span class="w"> </span><span class="s2">"hgnc_complete_set.txt"</span><span class="p">,</span><span class="w"> </span><span class="ss">as</span><span class="p">:</span><span class="w"> </span><span class="ss">:authority</span><span class="p">,</span><span class="w"> </span><span class="nb">name</span><span class="p">:</span><span class="w"> </span><span class="s2">"hgnc"</span><span class="p">,</span>
+</span><span id="__span-1-2"><a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a><span class="w">                      </span><span class="nb">id</span><span class="p">:</span><span class="w"> </span><span class="s2">"hgnc_id"</span><span class="p">,</span><span class="w"> </span><span class="ss">label</span><span class="p">:</span><span class="w"> </span><span class="s2">"symbol"</span><span class="p">,</span><span class="w"> </span><span class="ss">synonyms</span><span class="p">:</span><span class="w"> </span><span class="sx">%w[alias_symbol prev_symbol]</span><span class="p">,</span><span class="w"> </span><span class="ss">type</span><span class="p">:</span><span class="w"> </span><span class="s2">"gene"</span><span class="p">)</span><span class="o">.</span><span class="n">to_h</span>
+</span><span id="__span-1-3"><a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a><span class="c1"># =&gt; { authority: "hgnc", read: 45601, inserted: 45601, updated: 0, unchanged: 0, absent: 0 }</span>
+</span><span id="__span-1-4"><a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a>
+</span><span id="__span-1-5"><a id="__codelineno-1-5" name="__codelineno-1-5" href="#__codelineno-1-5"></a><span class="no">HTM</span><span class="o">::</span><span class="no">Authority</span><span class="o">.</span><span class="n">stored</span><span class="w">             </span><span class="c1"># =&gt; { "hgnc" =&gt; 45601 }</span>
+</span></code></pre></div>
+<p>The records go into the <code>authority_records</code> table (migration <code>00021</code>). They are used once a domain profile lists the authority; see <a href="../entities/#entity-authorities">Entity authorities</a>. Importing again is as safe as for a vocabulary.</p>
+<h2 id="import-options">Import options<a class="headerlink" href="#import-options" title="Permanent link">&para;</a></h2>
 <p>Options are the importer's own:</p>
 <table>
 <thead>
@@ -7426,31 +7539,30 @@
 </table>
 <h3 id="skos-files-in-turtle-or-rdfxml">SKOS files in Turtle or RDF/XML<a class="headerlink" href="#skos-files-in-turtle-or-rdfxml" title="Permanent link">&para;</a></h3>
 <p>Only N-Triples is read, because the other two need an RDF library. If the publisher does not offer it, convert the file first with Apache Jena or Raptor:</p>
-<div class="language-bash highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>riot<span class="w"> </span>--output<span class="o">=</span>ntriples<span class="w"> </span>unesco-thesaurus.ttl<span class="w"> </span>&gt;<span class="w"> </span>unesco-thesaurus.nt
-</span><span id="__span-1-2"><a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a>rapper<span class="w"> </span>-i<span class="w"> </span>turtle<span class="w"> </span>-o<span class="w"> </span>ntriples<span class="w"> </span>unesco-thesaurus.ttl<span class="w"> </span>&gt;<span class="w"> </span>unesco-thesaurus.nt
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>riot<span class="w"> </span>--output<span class="o">=</span>ntriples<span class="w"> </span>unesco-thesaurus.ttl<span class="w"> </span>&gt;<span class="w"> </span>unesco-thesaurus.nt
+</span><span id="__span-2-2"><a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a>rapper<span class="w"> </span>-i<span class="w"> </span>turtle<span class="w"> </span>-o<span class="w"> </span>ntriples<span class="w"> </span>unesco-thesaurus.ttl<span class="w"> </span>&gt;<span class="w"> </span>unesco-thesaurus.nt
 </span></code></pre></div>
 <h2 id="drafting-a-domain-profile">Drafting a domain profile<a class="headerlink" href="#drafting-a-domain-profile" title="Permanent link">&para;</a></h2>
 <p>A schema becomes the text of a draft <a href="../domains/">domain profile</a>:</p>
-<div class="language-ruby highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="n">draft</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="no">HTM</span><span class="o">::</span><span class="no">Domain</span><span class="o">.</span><span class="n">draft_profile</span><span class="p">(</span><span class="ss">:linkml</span><span class="p">,</span><span class="w"> </span><span class="s2">"biolink-model.yaml"</span><span class="p">,</span><span class="w"> </span><span class="nb">name</span><span class="p">:</span><span class="w"> </span><span class="s2">"biomedical"</span><span class="p">)</span>
-</span><span id="__span-2-2"><a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a><span class="no">File</span><span class="o">.</span><span class="n">write</span><span class="p">(</span><span class="s2">"biomedical.draft.yml"</span><span class="p">,</span><span class="w"> </span><span class="n">draft</span><span class="p">)</span>
+<div class="language-ruby highlight"><pre><span></span><code><span id="__span-3-1"><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="n">draft</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="no">HTM</span><span class="o">::</span><span class="no">Domain</span><span class="o">.</span><span class="n">draft_profile</span><span class="p">(</span><span class="ss">:linkml</span><span class="p">,</span><span class="w"> </span><span class="s2">"biolink-model.yaml"</span><span class="p">,</span><span class="w"> </span><span class="nb">name</span><span class="p">:</span><span class="w"> </span><span class="s2">"biomedical"</span><span class="p">)</span>
+</span><span id="__span-3-2"><a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a><span class="no">File</span><span class="o">.</span><span class="n">write</span><span class="p">(</span><span class="s2">"biomedical.draft.yml"</span><span class="p">,</span><span class="w"> </span><span class="n">draft</span><span class="p">)</span>
 </span></code></pre></div>
 <p>A draft is raw material. Biolink gives 157 entity types and 247 predicates, and a usable profile has perhaps 15 of each. Cut it down, write the descriptions for your extraction model, and fill in the empty <code>subject</code> and <code>object</code> lists: many published predicates do not say what they accept (95 of Biolink's 247 have neither end). <code>HTM::Domain.validate</code> lists what is left to do. Nothing is written or activated for you.</p>
 <h2 id="reading-records-without-storing-them">Reading records without storing them<a class="headerlink" href="#reading-records-without-storing-them" title="Permanent link">&para;</a></h2>
-<div class="language-ruby highlight"><pre><span></span><code><span id="__span-3-1"><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="n">genes</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="no">HTM</span><span class="o">::</span><span class="no">Domain</span><span class="o">.</span><span class="n">read_standard</span><span class="p">(</span><span class="ss">:tsv</span><span class="p">,</span><span class="w"> </span><span class="s2">"hgnc_complete_set.txt"</span><span class="p">,</span><span class="w"> </span><span class="ss">as</span><span class="p">:</span><span class="w"> </span><span class="ss">:authority</span><span class="p">,</span>
-</span><span id="__span-3-2"><a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a><span class="w">                                  </span><span class="nb">id</span><span class="p">:</span><span class="w"> </span><span class="s2">"hgnc_id"</span><span class="p">,</span><span class="w"> </span><span class="ss">label</span><span class="p">:</span><span class="w"> </span><span class="s2">"symbol"</span><span class="p">,</span><span class="w"> </span><span class="ss">synonyms</span><span class="p">:</span><span class="w"> </span><span class="sx">%w[alias_symbol prev_symbol]</span><span class="p">,</span><span class="w"> </span><span class="ss">type</span><span class="p">:</span><span class="w"> </span><span class="s2">"gene"</span><span class="p">)</span>
-</span><span id="__span-3-3"><a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a><span class="n">genes</span><span class="o">.</span><span class="n">find</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">it</span><span class="o">.</span><span class="n">external_id</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="s2">"HGNC:4984"</span><span class="w"> </span><span class="p">}</span><span class="o">.</span><span class="n">synonyms</span>
-</span><span id="__span-3-4"><a id="__codelineno-3-4" name="__codelineno-3-4" href="#__codelineno-3-4"></a><span class="c1"># =&gt; ["FLJ27265", "FLJ31471", "MGC104230", "MGC117425", "HMG14"]</span>
+<div class="language-ruby highlight"><pre><span></span><code><span id="__span-4-1"><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="n">genes</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="no">HTM</span><span class="o">::</span><span class="no">Domain</span><span class="o">.</span><span class="n">read_standard</span><span class="p">(</span><span class="ss">:tsv</span><span class="p">,</span><span class="w"> </span><span class="s2">"hgnc_complete_set.txt"</span><span class="p">,</span><span class="w"> </span><span class="ss">as</span><span class="p">:</span><span class="w"> </span><span class="ss">:authority</span><span class="p">,</span>
+</span><span id="__span-4-2"><a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a><span class="w">                                  </span><span class="nb">id</span><span class="p">:</span><span class="w"> </span><span class="s2">"hgnc_id"</span><span class="p">,</span><span class="w"> </span><span class="ss">label</span><span class="p">:</span><span class="w"> </span><span class="s2">"symbol"</span><span class="p">,</span><span class="w"> </span><span class="ss">synonyms</span><span class="p">:</span><span class="w"> </span><span class="sx">%w[alias_symbol prev_symbol]</span><span class="p">,</span><span class="w"> </span><span class="ss">type</span><span class="p">:</span><span class="w"> </span><span class="s2">"gene"</span><span class="p">)</span>
+</span><span id="__span-4-3"><a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a><span class="n">genes</span><span class="o">.</span><span class="n">find</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">it</span><span class="o">.</span><span class="n">external_id</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="s2">"HGNC:4984"</span><span class="w"> </span><span class="p">}</span><span class="o">.</span><span class="n">synonyms</span>
+</span><span id="__span-4-4"><a id="__codelineno-4-4" name="__codelineno-4-4" href="#__codelineno-4-4"></a><span class="c1"># =&gt; ["FLJ27265", "FLJ31471", "MGC104230", "MGC117425", "HMG14"]</span>
 </span></code></pre></div>
-<p><code>as: :authority</code> can be read but not stored yet; that is <a href="https://github.com/MadBomber/htm/issues/127">#127</a>.</p>
 <h2 id="adding-a-format">Adding a format<a class="headerlink" href="#adding-a-format" title="Permanent link">&para;</a></h2>
 <p>An importer is any object with <code>call(file, as:, **options)</code> that returns records: <code>HTM::Domain::Term</code> for a vocabulary, <code>HTM::Domain::AuthorityRecord</code> for an authority, <code>HTM::Domain::TypeDef</code> and <code>HTM::Domain::PredicateDef</code> for a profile.</p>
-<div class="language-ruby highlight"><pre><span></span><code><span id="__span-4-1"><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="no">HTM</span><span class="o">::</span><span class="no">Domain</span><span class="o">.</span><span class="n">register_importer</span><span class="p">(</span><span class="ss">:subjects</span><span class="p">,</span><span class="w"> </span><span class="nb">lambda</span><span class="w"> </span><span class="k">do</span><span class="w"> </span><span class="o">|</span><span class="n">file</span><span class="p">,</span><span class="w"> </span><span class="ss">as</span><span class="p">:,</span><span class="w"> </span><span class="o">**|</span>
-</span><span id="__span-4-2"><a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a><span class="w">  </span><span class="no">File</span><span class="o">.</span><span class="n">foreach</span><span class="p">(</span><span class="n">file</span><span class="p">,</span><span class="w"> </span><span class="nb">chomp</span><span class="p">:</span><span class="w"> </span><span class="kp">true</span><span class="p">)</span><span class="o">.</span><span class="n">map</span><span class="w"> </span><span class="k">do</span><span class="w"> </span><span class="o">|</span><span class="n">line</span><span class="o">|</span>
-</span><span id="__span-4-3"><a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a><span class="w">    </span><span class="nb">id</span><span class="p">,</span><span class="w"> </span><span class="n">label</span><span class="p">,</span><span class="w"> </span><span class="n">parent</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">line</span><span class="o">.</span><span class="n">split</span><span class="p">(</span><span class="s2">";"</span><span class="p">)</span>
-</span><span id="__span-4-4"><a id="__codelineno-4-4" name="__codelineno-4-4" href="#__codelineno-4-4"></a><span class="w">    </span><span class="no">HTM</span><span class="o">::</span><span class="no">Domain</span><span class="o">::</span><span class="no">Term</span><span class="o">.</span><span class="n">new</span><span class="p">(</span><span class="ss">external_id</span><span class="p">:</span><span class="w"> </span><span class="nb">id</span><span class="p">,</span><span class="w"> </span><span class="ss">label</span><span class="p">:,</span><span class="w"> </span><span class="ss">positions</span><span class="p">:</span><span class="w"> </span><span class="o">[[</span><span class="n">parent</span><span class="p">,</span><span class="w"> </span><span class="n">label</span><span class="o">].</span><span class="n">compact</span><span class="o">]</span><span class="p">)</span>
-</span><span id="__span-4-5"><a id="__codelineno-4-5" name="__codelineno-4-5" href="#__codelineno-4-5"></a><span class="w">  </span><span class="k">end</span>
-</span><span id="__span-4-6"><a id="__codelineno-4-6" name="__codelineno-4-6" href="#__codelineno-4-6"></a><span class="k">end</span><span class="p">)</span>
-</span><span id="__span-4-7"><a id="__codelineno-4-7" name="__codelineno-4-7" href="#__codelineno-4-7"></a><span class="no">HTM</span><span class="o">::</span><span class="no">DomainImport</span><span class="o">.</span><span class="n">run</span><span class="p">(</span><span class="ss">:subjects</span><span class="p">,</span><span class="w"> </span><span class="s2">"subjects.csv"</span><span class="p">,</span><span class="w"> </span><span class="ss">as</span><span class="p">:</span><span class="w"> </span><span class="ss">:vocabulary</span><span class="p">,</span><span class="w"> </span><span class="nb">name</span><span class="p">:</span><span class="w"> </span><span class="s2">"subjects"</span><span class="p">)</span>
+<div class="language-ruby highlight"><pre><span></span><code><span id="__span-5-1"><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a><span class="no">HTM</span><span class="o">::</span><span class="no">Domain</span><span class="o">.</span><span class="n">register_importer</span><span class="p">(</span><span class="ss">:subjects</span><span class="p">,</span><span class="w"> </span><span class="nb">lambda</span><span class="w"> </span><span class="k">do</span><span class="w"> </span><span class="o">|</span><span class="n">file</span><span class="p">,</span><span class="w"> </span><span class="ss">as</span><span class="p">:,</span><span class="w"> </span><span class="o">**|</span>
+</span><span id="__span-5-2"><a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a><span class="w">  </span><span class="no">File</span><span class="o">.</span><span class="n">foreach</span><span class="p">(</span><span class="n">file</span><span class="p">,</span><span class="w"> </span><span class="nb">chomp</span><span class="p">:</span><span class="w"> </span><span class="kp">true</span><span class="p">)</span><span class="o">.</span><span class="n">map</span><span class="w"> </span><span class="k">do</span><span class="w"> </span><span class="o">|</span><span class="n">line</span><span class="o">|</span>
+</span><span id="__span-5-3"><a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a><span class="w">    </span><span class="nb">id</span><span class="p">,</span><span class="w"> </span><span class="n">label</span><span class="p">,</span><span class="w"> </span><span class="n">parent</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">line</span><span class="o">.</span><span class="n">split</span><span class="p">(</span><span class="s2">";"</span><span class="p">)</span>
+</span><span id="__span-5-4"><a id="__codelineno-5-4" name="__codelineno-5-4" href="#__codelineno-5-4"></a><span class="w">    </span><span class="no">HTM</span><span class="o">::</span><span class="no">Domain</span><span class="o">::</span><span class="no">Term</span><span class="o">.</span><span class="n">new</span><span class="p">(</span><span class="ss">external_id</span><span class="p">:</span><span class="w"> </span><span class="nb">id</span><span class="p">,</span><span class="w"> </span><span class="ss">label</span><span class="p">:,</span><span class="w"> </span><span class="ss">positions</span><span class="p">:</span><span class="w"> </span><span class="o">[[</span><span class="n">parent</span><span class="p">,</span><span class="w"> </span><span class="n">label</span><span class="o">].</span><span class="n">compact</span><span class="o">]</span><span class="p">)</span>
+</span><span id="__span-5-5"><a id="__codelineno-5-5" name="__codelineno-5-5" href="#__codelineno-5-5"></a><span class="w">  </span><span class="k">end</span>
+</span><span id="__span-5-6"><a id="__codelineno-5-6" name="__codelineno-5-6" href="#__codelineno-5-6"></a><span class="k">end</span><span class="p">)</span>
+</span><span id="__span-5-7"><a id="__codelineno-5-7" name="__codelineno-5-7" href="#__codelineno-5-7"></a><span class="no">HTM</span><span class="o">::</span><span class="no">DomainImport</span><span class="o">.</span><span class="n">run</span><span class="p">(</span><span class="ss">:subjects</span><span class="p">,</span><span class="w"> </span><span class="s2">"subjects.csv"</span><span class="p">,</span><span class="w"> </span><span class="ss">as</span><span class="p">:</span><span class="w"> </span><span class="ss">:vocabulary</span><span class="p">,</span><span class="w"> </span><span class="nb">name</span><span class="p">:</span><span class="w"> </span><span class="s2">"subjects"</span><span class="p">)</span>
 </span></code></pre></div>
 <h2 id="files-are-untrusted-data">Files are untrusted data<a class="headerlink" href="#files-are-untrusted-data" title="Permanent link">&para;</a></h2>
 <ul>
@@ -7490,6 +7602,20 @@
 <td>2.3 s</td>
 <td>2.2 s</td>
 <td>120 MB</td>
+</tr>
+<tr>
+<td>HGNC as an authority</td>
+<td>45,601 genes</td>
+<td>3.5 s</td>
+<td>2.5 s</td>
+<td>164 MB</td>
+</tr>
+<tr>
+<td>MeSH as an authority</td>
+<td>21,710 descriptors</td>
+<td>6.4 s</td>
+<td>4.4 s</td>
+<td>181 MB</td>
 </tr>
 </tbody>
 </table>
@@ -7599,13 +7725,13 @@
         
         
           
-          <a href="../profiles/" class="md-footer__link md-footer__link--next" aria-label="Next: Entity Profiles">
+          <a href="../annotations/" class="md-footer__link md-footer__link--next" aria-label="Next: Document Annotations">
             <div class="md-footer__title">
               <span class="md-footer__direction">
                 Next
               </span>
               <div class="md-ellipsis">
-                Entity Profiles
+                Document Annotations
               </div>
             </div>
             <div class="md-footer__button md-icon">

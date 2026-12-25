@@ -903,6 +903,10 @@
       
         
       
+        
+      
+        
+      
     
     
     
@@ -1312,6 +1316,62 @@
     
   
     Published Standards
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../annotations/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Document Annotations
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../biomedical/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Biomedical Profile
   
 
     
@@ -7272,6 +7332,7 @@
 <li>its <strong>predicates</strong> (treats, regulates), each with the entity types it relates</li>
 </ul>
 <p>The bundled <code>general</code> profile is active by default. It holds the five types HTM extracts out of the box: <code>person</code>, <code>organization</code>, <code>location</code>, <code>product</code> and <code>event</code>.</p>
+<p>Two more are bundled and off until you name them: <a href="../biomedical/"><code>biomedical</code></a>, and <a href="../biomedical/#pubtator"><code>pubtator</code></a>, which only looks papers up in PubTator.</p>
 <div class="admonition note">
 <p class="admonition-title">Predicates are not extracted yet</p>
 <p>HTM loads and checks predicates and answers questions about them. Extracting relations between entities is designed (ADR-021) but not built, so a profile's predicates have no effect on what is stored.</p>
@@ -7344,8 +7405,20 @@
 <td><code>false</code> leaves the type descriptions out of the entity prompt (default <code>true</code>)</td>
 </tr>
 <tr>
-<td><code>tag_vocabulary</code>, <code>authorities</code></td>
-<td>Names of a tag vocabulary and of entity authorities. Accepted and checked; nothing uses them yet</td>
+<td><code>tag_vocabulary</code></td>
+<td>The imported vocabulary tags are taken from: its name, or a mapping of <code>name</code>, <code>max_depth</code> and <code>stop</code>. Used while <code>tag.mode</code> is <code>controlled</code> or <code>mixed</code>; see <a href="../tags/#tagging-from-a-published-vocabulary">Tagging from a Published Vocabulary</a></td>
+</tr>
+<tr>
+<td><code>authorities</code></td>
+<td>The imported authorities that mentions of this profile's entity types are looked up in, in order: each a name, or a mapping of <code>name</code> and <code>case_sensitive</code>. See <a href="../entities/#entity-authorities">Entity authorities</a></td>
+</tr>
+<tr>
+<td><code>frontmatter</code></td>
+<td>What the profile makes of frontmatter keys of loaded files: <code>{ tags: VOCABULARY }</code>, with <code>every_chunk: true</code> to tag chunks that do not name the heading, or <code>{ entities: TYPE }</code>. See <a href="../annotations/">Document Annotations</a></td>
+</tr>
+<tr>
+<td><code>annotator</code></td>
+<td>A service that already knows the entities of a published document, such as <code>pubtator</code>: a name, or a mapping of <code>name</code> and <code>types</code>. <strong>HTM then sends document identifiers to it.</strong> See <a href="../annotations/#annotation-services">Document Annotations</a></td>
 </tr>
 </tbody>
 </table>
