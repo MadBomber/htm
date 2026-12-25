@@ -34,8 +34,8 @@ Options go after the task name; positional arguments are plain words (`asgard do
 The test database is created and set up with the `htm` CLI:
 
 ```bash
-HTM_ENV=test bundle exec bin/htm db create
-HTM_ENV=test bundle exec bin/htm db setup
+HTM_ENV=test bundle exec htm db create
+HTM_ENV=test bundle exec htm db setup
 ```
 
 ---
@@ -86,9 +86,8 @@ asgard bench check
 
 | Task | What it does |
 |------|--------------|
-| `quality` | Run every `*_check` gate in parallel: `rubocop_check`, `reek_check` (against `.quality/reek_baseline.txt`), `flay_check`, `flog_check`, `scrap_check`, `typos_check`, `bundler_audit_check`, `fasterer_check`, `erb_lint_check`, `archspec_check`, `exhale_check`, `jscpd_check` and `test_check` |
+| `quality` | Run every `*_check` gate in parallel: `rubocop_check`, `reek_check` (fails on any smell `.reek.yml` does not accept), `flay_check`, `flog_check`, `scrap_check`, `typos_check`, `bundler_audit_check`, `fasterer_check`, `erb_lint_check`, `archspec_check`, `exhale_check`, `jscpd_check` and `test_check` |
 | `rubocop_fix` / `typos_fix` | Auto-correct RuboCop offenses / spelling |
-| `reek_baseline` | Regenerate `.quality/reek_baseline.txt` |
 | `build` | `quality`, then build `pkg/htm-VERSION.gem` |
 | `install` | `build`, then install the gem locally |
 | `release` | From the release branch only: `build`, tag, push and `gem push` |

@@ -564,7 +564,7 @@ Monitor and maintain indexes for optimal performance:
 
 ```sql
 -- Check index usage
-SELECT schemaname, tablename, indexname, idx_scan, idx_tup_read, idx_tup_fetch
+SELECT schemaname, relname, indexrelname, idx_scan, idx_tup_read, idx_tup_fetch
 FROM pg_stat_user_indexes
 WHERE schemaname = 'public'
 ORDER BY idx_scan DESC;
@@ -597,8 +597,10 @@ The schema is managed through Sequel migrations in `db/migrate/`, run in order b
 15. `00015_create_entities.rb` - Creates entities, entity_aliases and node_entities
 16. `00016_link_most_specific_tags.rb` - Keeps only each node's most specific tag links and deletes the tag-based edges
 17. `00017_create_recall_logs.rb` - Creates recall_logs
+18. `00018_add_restated_count_to_nodes.rb` - Adds `nodes.restated_count` and backfills it from `robot_nodes.remember_count`
+19. `00019_create_profile_entries.rb` - Creates profile_entries and the `profile_entries_node_purged` trigger
 
-Each file defines a subclass of `HTM::Migration` (`lib/htm/migration.rb`) with `up` and `down` methods that use Sequel's schema DSL (`create_table`, `alter_table`, `add_index`) and `run` for raw SQL. A new migration takes the next number (`00018_...rb`).
+Each file defines a subclass of `HTM::Migration` (`lib/htm/migration.rb`) with `up` and `down` methods that use Sequel's schema DSL (`create_table`, `alter_table`, `add_index`) and `run` for raw SQL. A new migration takes the next number (`00020_...rb`).
 
 To check which migrations have run:
 ```bash

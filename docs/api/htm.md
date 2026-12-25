@@ -137,7 +137,8 @@ Remember new information by storing it in long-term memory.
 remember(content, tags: [], metadata: {},
          occurred_at: nil, occurred_until: nil, valid_from: nil, valid_until: nil,
          supersedes: nil, reason: nil, transition: nil,
-         status: :asserted, confidence: nil, evidence: nil)
+         status: :asserted, confidence: nil, evidence: nil, entities: [],
+         gate: :all)
 ```
 
 #### Parameters
@@ -157,6 +158,7 @@ remember(content, tags: [], metadata: {},
 | `status` | Symbol, String | `:asserted` | How it is known: `:asserted`, `:extracted`, `:inferred` or `:hypothesis` (applies to a new node only). See [Epistemic Status](../guides/epistemic-status.md) |
 | `confidence` | Float | `nil` | Confidence in it, 0 to 1 (unrated when nil; applies to a new node only) |
 | `evidence` | Integer, Array\<Integer\> | `nil` | Nodes it rests on; each is linked `derived_from` in the same transaction (also when the content was already stored) |
+| `entities` | Array\<Hash\> | `[]` | Entities the content is known to mention, each `{ name:, type: }` (and `surface_text:` when the content writes it another way). They are linked at once, whatever `entity.enabled` says. See [Entities](../guides/entities.md) |
 | `gate` | Symbol | `:all` | What the write gate examines when `write_gate.mode` is `warn` or `strict`: `:all`, `:secrets` or `:none`. In `strict` mode flagged content raises `HTM::RejectedError` and nothing is stored. See [Write Gate and Hygiene](../guides/write-gate.md) |
 
 #### Returns
@@ -165,7 +167,9 @@ remember(content, tags: [], metadata: {},
 
 #### Raises
 
-- `HTM::ValidationError` - `content` is nil, blank or over 1,000,000 bytes; `tags` is not an Array or holds a malformed tag; `metadata` is invalid; a time cannot be parsed or a span ends before it starts; a `supersedes` id is not an active node; `transition` or `status` is not a known kind; `confidence` is outside 0 to 1; or an `evidence` id is unknown
+- `HTM::ValidationError` - `content` is nil, blank or over 1,000,000 bytes; `tags` is not an Array or holds a malformed tag; `metadata` is invalid; a time cannot be parsed or a span ends before it starts; a `supersedes` id is not an active node; `transition` or `status` is not a known kind; `confidence` is outside 0 to 1; an `evidence` id is unknown; or `entities` is not a list of `{ name:, type: }`
+- `HTM::RejectedError` - the write gate refused the content (`write_gate.mode` `strict`)
+- `HTM::EntityError` - a blank entity name or a type that is not configured
 
 #### Side Effects
 
@@ -249,6 +253,10 @@ recall(
   include_history: false,
   status: nil,
   min_confidence: nil,
+  entity: nil,
+  entities: nil,
+  entity_match: :any,
+  entity_type: nil,
   explain: false
 )
 ```
@@ -270,6 +278,10 @@ recall(
 | `include_history` | Boolean | `false` | Follow each result with the earlier states it replaced. Raw rows gain `status` and `history_note`; strings are prefixed with the note, e.g. `"(superseded by #41 on 2026-03-03: moved) Alice lives in Paris"`. Earlier states do not join working memory, and the result can be longer than `limit` |
 | `status` | Symbol, String, Array | `nil` | Only memories with these epistemic statuses (an array or a comma-separated string). Raw rows always carry `epistemic_status`, `confidence`, `evidence` and `conflicts` |
 | `min_confidence` | Float | `nil` | Only memories at least this confident; an unrated memory counts as 1.0 |
+| `entity` | String, Integer, `HTM::Models::Entity` | `nil` | Only memories that mention this entity (name, alias, id or record). A name memory does not know matches nothing |
+| `entities` | Array | `nil` | Only memories that mention these entities |
+| `entity_match` | Symbol | `:any` | `:any` of the entities, or `:all` of them |
+| `entity_type` | String, Symbol, Array | `nil` | Only memories that mention an entity of the type(s); also the types an entity name is looked up in |
 | `explain` | Boolean | `false` | Add an `explain` hash to each result: its rank and raw score in each search that found it, its RRF score (hybrid) and any later adjustment. Returns full node hashes, as `raw: true` does. See [Explaining Results](../guides/recalling-memories.md#explaining-results) |
 
 #### Timeframe Formats
@@ -296,14 +308,14 @@ A blank string means no time filter. Any other string HTM does not recognize (`"
 |----------|-------------|----------|
 | `:vector` | Semantic similarity using embeddings | Find conceptually related content |
 | `:fulltext` | PostgreSQL full-text search | Find exact terms and phrases |
-| `:hybrid` | Vector + fulltext + tag matching | Best accuracy with tag boosting |
+| `:hybrid` | Vector + fulltext + tag + entity matching | Best accuracy with tag boosting |
 
 #### Hybrid Search
 
 When using the `:hybrid` strategy:
 
 1. Tags are extracted from the query by the tag LLM and matched against stored tags
-2. Fulltext, tag and vector (nearest neighbour) candidates are gathered independently from all nodes
+2. Fulltext, tag, vector (nearest neighbour) and entity candidates are gathered independently from all nodes
 3. The rankings are merged with Reciprocal Rank Fusion: `rrf_score = Σ 1/(60 + rank)`
 4. Results are sorted by `rrf_score`; a node found by several searches ranks higher
 
@@ -346,7 +358,7 @@ When `raw: true`, each hash has String keys:
 
 #### Raises
 
-- `HTM::ValidationError` - an invalid option value (strategy, timeframe type, limit, `query_tags`, metadata, `time_axis`, `as_of`, `status`, `min_confidence`, `explain`)
+- `HTM::ValidationError` - an invalid option value (strategy, timeframe type, limit, `query_tags`, metadata, `time_axis`, `as_of`, `status`, `min_confidence`, `entity_match`, `entity_type`, `explain`)
 - `ArgumentError` - an unknown option
 
 #### Examples
@@ -440,19 +452,20 @@ HTM::RecallLog.for_node(1905, limit: 20)         # the recalls that returned nod
 
 `limit` defaults to 20 and is capped at 1000. `HTM::NodeView.recall_log_entries(entries)` gives the entries with ISO8601 times. See [The Recall Log](../guides/recalling-memories.md#the-recall-log).
 
-### `timeline(subject, strategy:, limit:, max_depth:)` {: #timeline }
+### `timeline(subject, entity:, strategy:, limit:, max_depth:)` {: #timeline }
 
 The history of a memory: every state it went through and each change between them, oldest first.
 
 ```ruby
-timeline(subject, strategy: :fulltext, limit: 5, max_depth: 25)
+timeline(subject = nil, entity: nil, strategy: :fulltext, limit: 5, max_depth: 25)
 ```
 
 #### Parameters
 
 | Parameter | Type | Default | Description |
 |-----------|------|---------|-------------|
-| `subject` | Integer, String | *required* | A node id (any state in the history, retired or not), or a query whose top matches seed the histories |
+| `subject` | Integer, String | `nil` | A node id (any state in the history, retired or not), or a query whose top matches seed the histories |
+| `entity` | String, Integer, `HTM::Models::Entity` | `nil` | An entity whose memories' histories to return; used in place of `subject` |
 | `strategy` | Symbol | `:fulltext` | Search strategy for a query |
 | `limit` | Integer | `5` | Matches to seed from |
 | `max_depth` | Integer | `25` | Links to follow at most |
@@ -461,7 +474,7 @@ timeline(subject, strategy: :fulltext, limit: 5, max_depth: 25)
 
 `Array<Hash>`: one `{ node_ids:, entries: }` per distinct history. Entries are sorted by time:
 
-- `{ type: 'state', node_id:, content:, status:, at:, valid_from:, valid_until:, occurred_at:, recorded_at:, deleted_at: }`
+- `{ type: 'state', node_id:, content:, status:, epistemic_status:, confidence:, at:, valid_from:, valid_until:, occurred_at:, recorded_at:, deleted_at: }`
 - `{ type: 'transition', kind:, transition:, at:, node_id:, replaces:, reason:, robot_id: }`
 
 #### Raises

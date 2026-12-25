@@ -269,7 +269,7 @@ long_term_memory.mark_evicted(robot_id: robot_id, node_ids: evicted_keys)
 Assemble context string for LLM consumption.
 
 ```ruby
-assemble_context(strategy:, max_tokens: nil, profile: nil)
+assemble_context(strategy:, max_tokens: @max_tokens, profile: nil)
 ```
 
 #### Parameters

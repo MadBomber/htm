@@ -176,7 +176,7 @@ sequenceDiagram
     HTM->>LongTermMemory: search / search_fulltext / search_hybrid
     LongTermMemory->>EmbeddingService: generate(topic) (vector and hybrid only)
     EmbeddingService-->>LongTermMemory: query_embedding
-    LongTermMemory->>Database: SELECT with vector, full-text and tag ranking
+    LongTermMemory->>Database: SELECT with vector, full-text, tag and entity ranking
     Database-->>LongTermMemory: matching nodes
     LongTermMemory-->>HTM: recalled_memories
     loop For each recalled memory
@@ -190,7 +190,7 @@ sequenceDiagram
 
 ### 1. Never Forget (Unless Told)
 
-HTM implements a "never forget" philosophy. Eviction from working memory moves data to long-term storage, it doesn't delete it. `forget(node_id)` is a soft delete that `restore(node_id)` undoes; only `forget(node_id, soft: false, confirm: :confirmed)` deletes data permanently.
+HTM implements a "never forget" philosophy. Eviction from working memory doesn't delete data: every memory is already in long-term storage and stays there. `forget(node_id)` is a soft delete that `restore(node_id)` undoes; only `forget(node_id, soft: false, confirm: :confirmed)` deletes data permanently.
 
 !!! info "Design Principle"
     Memory eviction is about managing working memory tokens, not data deletion. All evicted memories remain searchable and recallable from long-term storage.
@@ -222,7 +222,7 @@ HTM uses Retrieval-Augmented Generation patterns with hybrid search strategies c
 !!! note "Search Strategies"
     - **Vector**: Pure semantic similarity
     - **Full-text**: Keyword-based search
-    - **Hybrid**: Fuses vector, full-text and tag rankings with Reciprocal Rank Fusion (RRF)
+    - **Hybrid**: Fuses vector, full-text, tag and entity rankings with Reciprocal Rank Fusion (RRF)
 
 **Related ADRs:** [ADR-005](adrs/005-rag-retrieval.md)
 
@@ -286,7 +286,7 @@ Explore detailed architecture documentation:
 | **Full-Text** | PostgreSQL tsvector + pg_trgm | Keyword search and fuzzy text matching |
 | **Embeddings and tags** | RubyLLM 2.x (multi-provider) | Vector generation, tag and proposition extraction |
 | **Background jobs** | async (default `:fiber`), ActiveJob, Sidekiq | Embedding, tag, proposition and relationship jobs |
-| **Command line** | Thor | The `htm` executable |
+| **Command line** | Thor | The `htm` executable (the separate `htm-cli` gem) |
 | **Testing** | Minitest | Test framework |
 
 ## Performance Characteristics

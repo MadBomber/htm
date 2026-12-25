@@ -205,7 +205,7 @@ HTM/
 │   │   ├── config.rb             # Multi-provider LLM configuration
 │   │   ├── config/defaults.yml   # Default configuration values
 │   │   ├── models/               # Sequel models (Node, Tag, Robot, ...)
-│   │   ├── jobs/                 # Background jobs (embeddings, tags, propositions, relationships)
+│   │   ├── jobs/                 # Background jobs (embeddings, tags, propositions, entities, relationships)
 │   │   └── version.rb            # Version constant
 ├── db/
 │   ├── migrate/                  # Sequel migrations
@@ -219,7 +219,6 @@ HTM/
 │   └── 01_basic_usage.rb         # Basic usage example
 ├── SETUP.md                      # This file
 ├── README.md                     # Project overview
-├── CLAUDE.md                     # AI assistant instructions
 ├── Gemfile
 ├── htm.gemspec
 ├── bin/console                  # IRB with the library loaded (helpers in bin/console_helpers.rb)

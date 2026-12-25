@@ -35,6 +35,7 @@ The primary storage for memories:
 | `embedding_dimension` | integer | The model's real dimension |
 | `metadata` | jsonb | Arbitrary key-value data (GIN index) |
 | `access_count`, `last_accessed` | integer, timestamptz | Recall statistics |
+| `restated_count` | integer | How often it was stated (starts at 1) |
 | `created_at`, `updated_at` | timestamptz | When HTM stored/changed the row |
 | `occurred_at`, `occurred_until` | timestamptz | When it happened (`occurred_at` is never null) |
 | `valid_from`, `valid_until` | timestamptz | When the stated state was true |
