@@ -18,7 +18,7 @@
         <link rel="prev" href="../entities/">
       
       
-        <link rel="next" href="../profiles/">
+        <link rel="next" href="../standards/">
       
       
         
@@ -901,6 +901,8 @@
       
         
       
+        
+      
     
     
     
@@ -1290,6 +1292,34 @@
   
 </nav>
       
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../standards/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Published Standards
+  
+
+    
+  </span>
+  
+  
+
+      </a>
     </li>
   
 
@@ -7330,6 +7360,7 @@
 </span><span id="__span-3-4"><a id="__codelineno-3-4" name="__codelineno-3-4" href="#__codelineno-3-4"></a><span class="n">report</span><span class="o">.</span><span class="n">warnings</span><span class="w">  </span><span class="c1"># =&gt; []</span>
 </span></code></pre></div>
 <p>Every problem is listed at once: unknown keys, missing or repeated names, and predicates naming a type the profile does not define. A profile file is data. It is read without creating Ruby objects, and YAML aliases are not accepted.</p>
+<p>To start from a published schema such as Biolink or schema.org, see <a href="../standards/#drafting-a-domain-profile">Published Standards</a>.</p>
 <h2 id="asking-about-the-active-profiles">Asking about the active profiles<a class="headerlink" href="#asking-about-the-active-profiles" title="Permanent link">&para;</a></h2>
 <div class="language-ruby highlight"><pre><span></span><code><span id="__span-4-1"><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="no">HTM</span><span class="o">::</span><span class="no">Domain</span><span class="o">.</span><span class="n">entity_types</span><span class="o">.</span><span class="n">map</span><span class="p">(</span><span class="o">&amp;</span><span class="ss">:name</span><span class="p">)</span><span class="w">      </span><span class="c1"># the profiles' types (HTM.config.entity_types adds custom_types)</span>
 </span><span id="__span-4-2"><a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a><span class="no">HTM</span><span class="o">::</span><span class="no">Domain</span><span class="o">.</span><span class="n">predicates</span><span class="o">.</span><span class="n">map</span><span class="p">(</span><span class="o">&amp;</span><span class="ss">:name</span><span class="p">)</span><span class="w">        </span><span class="c1"># =&gt; ["works_for", "member_of", "part_of", ...]</span>
@@ -7448,13 +7479,13 @@
         
         
           
-          <a href="../profiles/" class="md-footer__link md-footer__link--next" aria-label="Next: Entity Profiles">
+          <a href="../standards/" class="md-footer__link md-footer__link--next" aria-label="Next: Published Standards">
             <div class="md-footer__title">
               <span class="md-footer__direction">
                 Next
               </span>
               <div class="md-ellipsis">
-                Entity Profiles
+                Published Standards
               </div>
             </div>
             <div class="md-footer__button md-icon">

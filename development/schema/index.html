@@ -894,6 +894,8 @@
       
         
       
+        
+      
     
     
     
@@ -1176,6 +1178,34 @@
     
   
     Domain Profiles
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/standards/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Published Standards
   
 
     
@@ -6440,6 +6470,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#vocabulary-terms" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Vocabulary Terms
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#content-deduplication" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -7778,6 +7819,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#vocabulary-terms" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Vocabulary Terms
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#content-deduplication" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -8268,6 +8320,11 @@
 <td>Entity profiles: short, capped lists of durable statements about one entity</td>
 <td>Kind, one-line content, source node ids (<code>bigint[]</code>), writing robot; soft delete; see <a href="#profile-entries">Profile Entries</a></td>
 </tr>
+<tr>
+<td><code>vocabulary_terms</code></td>
+<td>Terms of imported tag vocabularies (MeSH, SKOS thesauri)</td>
+<td>Identifier, label, tag path and synonyms; empty until one is imported; see <a href="#vocabulary-terms">Vocabulary Terms</a></td>
+</tr>
 </tbody>
 </table>
 <h3 id="join-tables">Join Tables<a class="headerlink" href="#join-tables" title="Permanent link">&para;</a></h3>
@@ -8660,6 +8717,70 @@
 <li><strong>The profile keeper stamps the node</strong>, under <code>nodes.metadata.robot_review.profile_keeper.&lt;entity id&gt;</code>.</li>
 </ul>
 <p><strong>Ruby model:</strong> <code>HTM::Models::ProfileEntry</code>; the domain is <code>HTM::Profile</code>.</p>
+<h3 id="vocabulary-terms">Vocabulary Terms<a class="headerlink" href="#vocabulary-terms" title="Permanent link">&para;</a></h3>
+<p><strong><code>vocabulary_terms</code></strong> (migration <code>00020</code>; see the <a href="../../guides/standards/">Published Standards guide</a>) holds one term of one imported vocabulary per row.</p>
+<table>
+<thead>
+<tr>
+<th>Column</th>
+<th>Type</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>id</code></td>
+<td>bigint</td>
+<td>Primary key</td>
+</tr>
+<tr>
+<td><code>vocabulary</code></td>
+<td>text</td>
+<td>The name it was imported under, e.g. <code>mesh</code> (not null)</td>
+</tr>
+<tr>
+<td><code>external_id</code></td>
+<td>text</td>
+<td>The publisher's identifier, e.g. <code>D004314</code> (not null; unique per vocabulary)</td>
+</tr>
+<tr>
+<td><code>label</code></td>
+<td>text</td>
+<td>The name as published (not null)</td>
+</tr>
+<tr>
+<td><code>path</code></td>
+<td>text</td>
+<td>The one tag name of the term (not null)</td>
+</tr>
+<tr>
+<td><code>extra_paths</code></td>
+<td>text[]</td>
+<td>Tag names of its other positions in the taxonomy (not null, default <code>{}</code>)</td>
+</tr>
+<tr>
+<td><code>synonyms</code></td>
+<td>text[]</td>
+<td>Other names as published (not null, default <code>{}</code>)</td>
+</tr>
+<tr>
+<td><code>names</code></td>
+<td>text[]</td>
+<td>Label and synonyms in lowercase without punctuation, for comparing with a text (not null, default <code>{}</code>)</td>
+</tr>
+<tr>
+<td><code>created_at</code>, <code>updated_at</code></td>
+<td>timestamptz</td>
+<td>Not null, default now. An import that changes nothing leaves <code>updated_at</code> alone</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li><code>idx_vocabulary_terms_external_id</code>: unique on <code>(vocabulary, external_id)</code>, the key an import finds a term by.</li>
+<li><code>idx_vocabulary_terms_path</code> on <code>(vocabulary, path)</code>; <code>idx_vocabulary_terms_names</code>: GIN on <code>names</code>; <code>idx_vocabulary_terms_label_text</code>: GIN full-text on <code>label</code>. Both have <code>fastupdate</code> off, so that looking terms up is fast right after an import.</li>
+</ul>
+<p><code>tags.vocabulary_term_id</code> (FK → vocabulary_terms.id, ON DELETE SET NULL) is the term a tag stands for, and <code>NULL</code> for a free tag.</p>
+<p><strong>Ruby model:</strong> <code>HTM::Models::VocabularyTerm</code>; the domain is <code>HTM::Vocabulary</code>.</p>
 <h3 id="content-deduplication">Content Deduplication<a class="headerlink" href="#content-deduplication" title="Permanent link">&para;</a></h3>
 <p>Content deduplication is enforced via SHA-256 hashing in the <code>nodes</code> table:</p>
 <ol>
@@ -9073,6 +9194,7 @@
 <li><code>00017_create_recall_logs.rb</code> - Creates recall_logs</li>
 <li><code>00018_add_restated_count_to_nodes.rb</code> - Adds <code>nodes.restated_count</code> and backfills it from <code>robot_nodes.remember_count</code></li>
 <li><code>00019_create_profile_entries.rb</code> - Creates profile_entries and the <code>profile_entries_node_purged</code> trigger</li>
+<li><code>00020_create_vocabulary_terms.rb</code> - Creates vocabulary_terms and <code>tags.vocabulary_term_id</code></li>
 <li><code>00024_make_access_tracking_cheap.rb</code> - Drops the indexes on <code>nodes.access_count</code> and <code>nodes.last_accessed</code> and sets a fillfactor of 85</li>
 </ol>
 <p>Each file defines a subclass of <code>HTM::Migration</code> (<code>lib/htm/migration.rb</code>) with <code>up</code> and <code>down</code> methods that use Sequel's schema DSL (<code>create_table</code>, <code>alter_table</code>, <code>add_index</code>) and <code>run</code> for raw SQL. A new migration takes the next number (<code>00025_...rb</code>).</p>
