@@ -48,7 +48,7 @@ htm.remember("Q1 planning offsite", occurred_at: "2026-01-12", occurred_until: "
 htm.remember("Alice lives in Berlin", valid_from: "2025-06-01")
 ```
 
-Times are a `Time`, a `Date`, an ISO8601 string, or natural language ("last Tuesday", "3 days ago"). Natural language is read as the past. Only past times are inferred from content: "we ship next week" stays `recorded`.
+Times are a `Time`, a `Date`, an ISO8601 string, or natural language ("last Tuesday", "3 days ago"). Natural language is read as the past. Only past times are inferred from content: "we ship next week" stays `recorded`. "The last week of August 2023" is read as [recall reads it](recalling-memories.md#parts-of-a-named-period); when such a phrase has no clear dates ("the second week of March 2025"), content gets the start of the period it names (March 1), and an `occurred_at:` argument raises `ArgumentError`.
 
 Remembering content that is already stored reuses the existing node and keeps its event time.
 

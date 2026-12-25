@@ -196,6 +196,32 @@ htm.recall("...", timeframe: "recently")
 
 A string HTM does not recognize (for example `"all time"` or `"2026-02-30"`) raises `HTM::ValidationError`; to search all time, leave `timeframe` out. `HTM::Timeframe.normalize("...")` shows the range a phrasing produces.
 
+### Parts of a Named Period
+
+A part of a named month, quarter or year is read as that part:
+
+| Phrase | Timeframe |
+|---|---|
+| "the last week of August 2023" | August 25 to 31: a week is seven days from the start or end of the period |
+| "the last two weeks of August 2023", "the first 3 days of May" | that many days or weeks from the end or start |
+| "the first weekend of August 2023" | Saturday August 5 and Sunday August 6 |
+| "last Friday of March 2025", "the second Monday of May" | that day |
+| "the first half of September", "the second half of 2025" | September 1 to 15; July to December. The halves of a 31-day month share the 16th |
+| "the last quarter of 2025", "the first month of Q2 2025" | October to December; April |
+| "the last week of last month", "the first week of this year" | counted from the current month, quarter or year |
+| "since the last week of August 2023" | August 25, 2023 to now |
+
+Without a year, it is the latest one that has begun: "the last week of August" asked in February is last year's.
+
+Some phrases have no clear dates. HTM does not guess, because a wrong timeframe hides the memories you asked for. `:auto` leaves them in the query and sets no timeframe, and as a `timeframe:` string they raise `HTM::ValidationError`:
+
+- "the second week of November": days 8 to 14, or the second week on the calendar
+- a weekend that runs over the edge it is counted from: "the first weekend of October 2023", whose 1st is a Sunday
+- "last week in August": last week, which was in August, or the last week of August ("the last week in August" and "last week in August 2023" are clear)
+- "the last day of the month", "last week before January 23", "until the last week of May", or two such phrases in one query
+
+"Last week", "last week of work" and other phrases that name no month, quarter or year keep their usual meaning.
+
 ### Extracting the Timeframe from the Query
 
 With `timeframe: :auto`, HTM reads the time expression out of the topic and searches for the rest:
@@ -220,7 +246,7 @@ htm.recall("deploy pipeline", now: Time.utc(2026, 2, 18))
 
 - Relative phrases, in `timeframe:` or found in the topic by `:auto`, are measured from `now` and read in its zone: "yesterday" at a UTC moment is the UTC day before. ISO8601 dates and Ruby times and ranges say which time they mean and are not affected.
 - Without an explicit `timeframe:` (none, blank or `:auto`), memories from after `now` are left out: those whose `occurred_at` is later, or whose `created_at` is with `time_axis: :recorded`. An explicit timeframe decides alone.
-- With `with_relevance: true`, a memory's age is counted back from `now`. A memory from after it counts as brand-new.
+- With `with_relevance: true`, a memory's age is counted back from `now`. A memory from after it counts as brand-new, as one from after the current time does without `now`.
 - `now` takes a `Time`, `Date` (its first moment) or string, like `as_of`.
 
 `now:` and `as_of:` are independent, and neither sets the other:

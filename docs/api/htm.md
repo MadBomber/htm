@@ -293,6 +293,7 @@ recall(
     - `"last 30 days"`, `"past 24 hours"`, `"in the last two weeks"`, `"last few days"`, `"past week"`, `"last hour"` (a window ending now)
     - `"recently"` (the last 3 days to now)
     - `"since March 1, 2026"` (from then to now), `"March 3, 2025"` (that day)
+    - `"the last week of August 2023"`, `"the first Monday of May"`, `"the second half of last year"`, `"the last quarter of 2025"` (a [part of a named period](../guides/recalling-memories.md#parts-of-a-named-period))
     - `"3 days ago"`, `"an hour ago"`, `"2 weeks ago"`, `"a month ago"` (the whole day, clock hour, week from `week_start`, or calendar month it falls in)
 
 A blank string means no time filter. Any other string HTM does not recognize (`"all time"`, `"2026-02-30"`) raises `HTM::ValidationError`.
