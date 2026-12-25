@@ -40,7 +40,7 @@ class NamespaceLaterPathsTest < Minitest::Test
     derive(@facts[@beta], @acme.own)
     before = row(@facts[@beta])
 
-    assert_equal [@facts[@acme].id], in_acme { HTM::Forgetting.candidates([@acme.own.id]).select_map(:id) }
+    assert_equal([@facts[@acme].id], in_acme { HTM::Forgetting.candidates([@acme.own.id]).select_map(:id) })
     @acme.htm.forget(@acme.own.id)
     refute_nil deleted_at(@facts[@acme].id).first
     @acme.htm.restore(@acme.own.id)
@@ -90,7 +90,7 @@ class NamespaceLaterPathsTest < Minitest::Test
     before = [@beta.own, @facts[@beta]].map { row(it) }
 
     # own, its proposition and the superseded memory
-    assert_equal 3, in_acme { HTM::Models::Node.purge_deleted(older_than: later) }
+    assert_equal(3, in_acme { HTM::Models::Node.purge_deleted(older_than: later) })
     assert_equal 0, @acme.htm.purge_deleted(older_than: later, confirm: :confirmed)
     assert_equal(before, [@beta.own, @facts[@beta]].map { row(it) })
     @beta.htm.restore(@beta.own.id)
@@ -98,7 +98,7 @@ class NamespaceLaterPathsTest < Minitest::Test
   end
 
   def test_unloading_a_chunk_leaves_the_other_namespace_alone
-    assert_equal 0, in_acme { HTM::Models::Node.soft_delete_chunks([@beta.own.id]) }
+    assert_equal(0, in_acme { HTM::Models::Node.soft_delete_chunks([@beta.own.id]) })
     assert_equal [nil, nil], deleted_at(@beta.own.id, @facts[@beta].id)
   end
 
@@ -184,7 +184,9 @@ class NamespaceLaterPathsTest < Minitest::Test
     end
 
     assert_raises(HTM::TagError) { queued(:GenerateTagsBatchJob, { node_ids: ids }) }
-    assert_equal [0, 1], (ids.map { HTM.db[:node_tags].where(node_id: it).count })
+    tagged = ids.map { HTM.db[:node_tags].where(node_id: it).count }
+
+    assert_equal [0, 1], tagged
     assert_equal @beta.name, HTM.db[:tags].where(name: 'database:mysql', namespace: [@acme.name, @beta.name]).get(:namespace)
   end
 
@@ -232,8 +234,8 @@ class NamespaceLaterPathsTest < Minitest::Test
 
   def assert_no_crossing
     crossing = HTM.db[:node_links].join(Sequel[:nodes].as(:a), id: :from_node_id)
-                                  .join(Sequel[:nodes].as(:b), id: Sequel[:node_links][:to_node_id])
-                                  .exclude(Sequel[:a][:namespace] => Sequel[:b][:namespace])
+                  .join(Sequel[:nodes].as(:b), id: Sequel[:node_links][:to_node_id])
+                  .exclude(Sequel[:a][:namespace] => Sequel[:b][:namespace])
 
     assert_equal 0, crossing.count
   end
