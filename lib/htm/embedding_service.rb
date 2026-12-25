@@ -30,7 +30,12 @@ class HTM
 
     # Generate embedding with validation and processing
     #
+    # The generator is given the text after the role's prefix
+    # (HTM::Config::EmbeddingPrefixes); the text itself is not changed.
+    #
     # @param text [String] Text to embed
+    # @param role [Symbol] :document for text that is stored or compared with
+    #   stored text, :query for text searched for
     # @return [Hash] Processed embedding with metadata
     #   {
     #     embedding: Array<Float>,           # Original embedding
@@ -39,12 +44,8 @@ class HTM
     #   }
     # @raise [CircuitBreakerOpenError] If circuit breaker is open
     #
-    def self.generate(text)
-      # Use circuit breaker to protect against cascading failures
-      raw_embedding = circuit_breaker.call do
-        HTM.configuration.embedding_generator.call(text)
-      end
-
+    def self.generate(text, role: :document)
+      raw_embedding = request(text, role)
       validate_embedding!(raw_embedding)
       raw_embedding = truncate_embedding(raw_embedding)
 
@@ -58,6 +59,19 @@ class HTM
     rescue StandardError => e
       HTM.logger.error "EmbeddingService: Failed to generate embedding: #{e.message}"
       raise HTM::EmbeddingError, "Embedding generation failed: #{e.message}"
+    end
+
+    # Ask the generator for a text's embedding, its role's prefix put first,
+    # through the circuit breaker, to protect against cascading failures
+    #
+    # @param text [String]
+    # @param role [Symbol] :document or :query
+    # @return [Object] what the generator returned
+    #
+    def self.request(text, role)
+      config = HTM.configuration
+      input = "#{config.embedding_prefix(role)}#{text}"
+      circuit_breaker.call { config.embedding_generator.call(input) }
     end
 
     # Validate embedding response format

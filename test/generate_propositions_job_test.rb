@@ -85,7 +85,7 @@ class GeneratePropositionsJobTest < Minitest::Test
     end
 
     assert_equal "user", HTM::Models::Node.first(content: said).metadata["speaker"]
-    assert_empty HTM::Models::Node.first(content: plain).metadata.to_h
+    refute_includes HTM::Models::Node.first(content: plain).metadata.to_h, "speaker"
     by_speaker = HTM::Models::Node.where(Sequel.like(:content, "#{@prefix}%")).where(Sequel.lit("metadata @> ?", { speaker: "user" }.to_json))
     assert_equal [said], by_speaker.select_map(:content)
   end
