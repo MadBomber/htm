@@ -51,41 +51,31 @@ class PropositionReplyTest < Minitest::Test
     assert_empty(FACTS.select { Reply.non_answer?(it) })
   end
 
-  def test_only_list_items_count_when_there_are_any
-    reply = "Here are the propositions:\n- Alice leads billing.\n  - Billing runs on Stripe.\nLet me know if you need more."
+  # what the case shows => [the reply, the lines kept]
+  READINGS = {
+    "only list items count when there are any" => [
+      "Here are the propositions:\n- Alice leads billing.\n  - Billing runs on Stripe.\nLet me know if you need more.",
+      ["Alice leads billing.", "Billing runs on Stripe."]
+    ],
+    "every kind of list marker is removed" => [
+      "-Alice leads.\n*   Bob leads.\n• Carol leads.\n1. Dan leads.\n2) Eve leads.\n- 3. Fay leads.",
+      ["Alice leads.", "Bob leads.", "Carol leads.", "Dan leads.", "Eve leads.", "Fay leads."]
+    ],
+    "a number is part of the fact in a list" => ["- 3.5 million people live here.", ["3.5 million people live here."]],
+    "a number is part of the fact outside a list" => ["3.5 million people live here.", ["3.5 million people live here."]],
+    "bold text and rules are not list items" => ["**Propositions:**\n---\n- Alice leads.", ["Alice leads."]],
+    "a reply without a list is read line by line" => ["Alice leads.\n\n Bob leads. \n", ["Alice leads.", "Bob leads."]],
+    "NONE among facts drops only itself" => ["- Alice leads.\n- NONE", ["Alice leads."]],
+    "NONE is an empty reply" => ["NONE", []],
+    "NONE may be in lowercase" => [" none ", []],
+    "NONE may be a list item" => ["- None.\n", []],
+    "remarks after NONE are not propositions" => ["NONE\n\nThe text contains only a question about the weekend.", []],
+    "an empty reply has no lines" => ["", []],
+    "a missing reply has no lines" => [nil, []]
+  }.freeze
 
-    assert_equal ['Alice leads billing.', 'Billing runs on Stripe.'], Reply.lines(reply)
-  end
-
-  def test_every_kind_of_list_marker_is_removed
-    reply = "-Alice leads billing.\n*   Bob leads support.\n• Carol leads sales.\n1. Dan leads design.\n2) Eve leads data.\n- 3. Fay leads ops."
-
-    assert_equal ['Alice leads billing.', 'Bob leads support.', 'Carol leads sales.', 'Dan leads design.',
-                  'Eve leads data.', 'Fay leads ops.'], Reply.lines(reply)
-  end
-
-  def test_a_number_that_belongs_to_the_fact_is_kept
-    assert_equal ['3.5 million people live in Berlin.'], Reply.lines('- 3.5 million people live in Berlin.')
-    assert_equal ['3.5 million people live in Berlin.'], Reply.lines('3.5 million people live in Berlin.')
-  end
-
-  def test_bold_text_and_rules_are_not_list_items
-    assert_equal ['Alice leads billing.'], Reply.lines("**Propositions:**\n---\n- Alice leads billing.")
-  end
-
-  def test_a_reply_without_a_list_is_read_line_by_line
-    assert_equal ['Alice leads billing.', 'Billing runs on Stripe.'],
-                 Reply.lines("Alice leads billing.\n\n Billing runs on Stripe. \n")
-  end
-
-  def test_none_is_an_empty_reply
-    ['NONE', ' none ', '- NONE', "- None.\n", "NONE\n\nThe text contains only a question about the weekend.", '', nil].each do |reply|
-      assert_empty Reply.lines(reply), reply.inspect
-    end
-  end
-
-  def test_none_among_facts_drops_only_itself
-    assert_equal ['Alice leads billing.'], Reply.lines("- Alice leads billing.\n- NONE")
+  READINGS.each do |shown, (reply, kept)|
+    define_method(:"test_#{shown.downcase.tr(" ", "_")}") { assert_equal kept, Reply.lines(reply) }
   end
 
   def test_dropped_lines_are_logged_at_debug
@@ -93,5 +83,6 @@ class PropositionReplyTest < Minitest::Test
     HTM.stub(:logger, Logger.new(log)) { Reply.lines("Here they are:\n- Alice leads billing.") }
 
     assert_match(/DEBUG.*Not a list item, skipping: Here they are:/, log.string)
+    assert_equal 1, log.string.lines.size
   end
 end
