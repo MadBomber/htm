@@ -18,27 +18,12 @@ class HTM
       def to_h = { authority:, **counts.to_h, unchanged: counts.unchanged, absent: }
     end
 
+    TABLE = :authority_records
     COLUMNS = %i[entity_type name names folded].freeze
 
+    extend BulkUpsert::Store
+
     class << self
-      # Store the records of an authority, or bring the stored ones up to
-      # date. Storing the same records again changes nothing. All or nothing
-      # is stored.
-      #
-      # @param name [String, Symbol] what the authority is called ("hgnc")
-      # @param records [Enumerable<HTM::Domain::AuthorityRecord>]
-      # @return [Result]
-      # @raise [HTM::DomainError] for a name that is not letters, digits, "-" and "_"
-      def store(name, records)
-        name = name.to_s
-        raise HTM::DomainError, "Unusable authority name #{name.inspect}" unless Domain::Values.name?(name)
-
-        rows   = rows(name, records)
-        result = HTM.db.transaction { write(name, rows) }
-        Models::AuthorityRecord.db.run('ANALYZE authority_records')
-        result
-      end
-
       # @return [Hash{String => Integer}] the stored authorities and their number of records
       def stored = Models::AuthorityRecord.group_and_count(:authority).order(:authority).to_hash(:authority, :count)
 
@@ -73,7 +58,7 @@ class HTM
 
       # @return [Result]
       def write(name, rows)
-        counts = BulkUpsert.new(:authority_records, key: %i[authority external_id], columns: COLUMNS).write(rows.each_value)
+        counts = BulkUpsert.new(TABLE, key: %i[authority external_id], columns: COLUMNS).write(rows.each_value)
         absent = Models::AuthorityRecord.of(name).select_map(:external_id).count { !rows.key?(it) }
         Result.new(authority: name, counts:, absent:)
       end
