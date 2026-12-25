@@ -4,7 +4,7 @@ require_relative "test_helper"
 
 class RelevanceScorerTest < Minitest::Test
   def setup
-    skip "Database not available" unless database_available?
+    skip_without_database
 
     @mock_service = configure_htm_with_mocks(dimensions: 768)
 

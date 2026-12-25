@@ -418,7 +418,18 @@ No minimum is enforced; aim to keep coverage where it is or raise it.
 
 ## Continuous Integration
 
-The only GitHub workflow, `.github/workflows/deploy-github-pages.yml`, publishes the documentation site. Tests and the other gates run locally: `asgard quality` runs every `*_check` gate in parallel (RuboCop, Reek, Flay, Flog, SCRAP, Typos, Bundler Audit, Fasterer, ERBLint, ArchSpec, exhale, jscpd and `test_check`), and `asgard build` runs `quality` before it builds the gem.
+`.github/workflows/tests.yml` runs on every pull request and on pushes to `main` and `develop`. It needs no model server and no secrets.
+
+| Job | What it runs |
+|-----|--------------|
+| Tests | The whole suite in 4 processes, on the oldest Ruby HTM supports and the one in `.ruby-version`, with pgvector 0.7 and 0.8 on PostgreSQL 17 and 1.0 on 18. `REQUIRE_TEST_DATABASE=true` makes database tests fail, not skip, when they cannot connect |
+| Quality gates | `asgard gates`: every gate of `asgard quality` except the tests. It fails when a gate fails, and when RuboCop, Reek, Flog, Flay, ArchSpec, Bundler Audit or Typos was skipped |
+
+The gates come from the shared tasks in [MadBomber/dev](https://github.com/MadBomber/dev), which CI checks out next to HTM; `.github/ci/repo_dev.loki` stands in for the project's own `repo_dev.loki`. No lockfile is committed, so CI installs the newest gems the Gemfile allows: a release of one of them can fail a pull request that did not cause it.
+
+`.github/workflows/benchmark.yml` compares recall on two versions of the code; see [Recall Benchmark](benchmark.md#in-ci). `deploy-github-pages.yml` publishes this site.
+
+Locally, `asgard quality` runs every `*_check` gate in parallel (RuboCop, Reek, Flay, Flog, SCRAP, Typos, Bundler Audit, Fasterer, ERBLint, ArchSpec, exhale, jscpd and `test_check`), and `asgard build` runs `quality` before it builds the gem.
 
 ### Requirements
 

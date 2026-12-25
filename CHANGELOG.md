@@ -27,6 +27,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - Memories longer than 2,000 characters do not fit in the index and are still compared one by one. A query that shares no three-letter sequence with most memories takes as long as before.
 
 ### Fixed
+- **`asgard` works in a clone of this repository alone** (#172). Every command stopped with `undefined local variable or method 'gem_version'` unless the shared `dev` tasks were there too. The tasks they provide, such as `quality`, still need them.
 - **The parallel test suite honours `HTM_SERVICE__NAME`.** `asgard test_check` created worker databases under the configured service name, but the workers connected as `htmN`, so with any other service name database tests were skipped or failed. Two worktrees can now run the quality gate at the same time.
 - **A test seed can be run twice on one database** (#157). The hybrid search tests create tags the way the library does, so a soft-deleted tag from an earlier run is restored rather than inserted again.
 - **An example that cannot use its database now shows the real error**, such as a table missing because migrations have not been applied, and names `asgard examples setup` as the fix. It used to say only that the database was not available.
@@ -58,6 +59,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Full-text and vector search accept a metadata filter whose value contains a question mark.** They raised `Sequel::Error` (mismatched number of placeholders).
 
 ### Added
+- **CI runs the tests and quality gates on every pull request** (#172), and compares recall between two versions on request (Actions, Benchmark). `asgard gates` runs the same gates locally.
 - **Example model setups.** `examples/00_common.rb` lets every example run with HTM's configured models (`config`, the default), all-LM Studio models (`lms`) or Claude Code for tags, propositions and entities (`claude_code`), chosen with `--models NAME` or `EXAMPLES_MODELS`. `examples/00_cc_setup.rb` checks that the `claude` CLI is installed and logged in and that each claude_code model answers.
 - **Benchmark progress.** A benchmark run prints how many turns and questions are done and about how long the rest takes, at most every 30 seconds, and `run.log` gets one line per stored turn. It used to print nothing while it stored a conversation, which takes hours with real models.
 - **`asgard bench run --tier2`** answers with `claude_code/claude-sonnet-5-5` and judges with `claude_code/claude-opus-5-5`; `--answer-model` or `--judge-model` replaces either one.

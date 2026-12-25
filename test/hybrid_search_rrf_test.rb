@@ -5,7 +5,7 @@ require_relative "test_helper"
 
 class HybridSearchRRFTest < Minitest::Test
   def setup
-    skip "Database not available" unless database_available?
+    skip_without_database
 
     # Clean up any leftover test data from previous runs FIRST
     cleanup_old_test_data

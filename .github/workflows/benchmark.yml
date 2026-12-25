@@ -1,0 +1,96 @@
+name: Benchmark
+
+# Tier 1 of the recall benchmark (no model) on two versions of the code, then
+# the questions that got worse. See docs/development/benchmark.md.
+
+on:
+  workflow_dispatch:
+    inputs:
+      base:
+        description: Branch, tag or commit to compare with
+        default: develop
+      conversations:
+        description: LoCoMo conversations, e.g. conv-26,conv-30 (empty for all ten)
+        default: ""
+  # A change to this file is tried out on one conversation
+  pull_request:
+    paths: [.github/workflows/benchmark.yml]
+
+permissions:
+  contents: read
+
+jobs:
+  compare:
+    name: Compare with ${{ inputs.base || github.base_ref }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+
+    env:
+      HTM_ENV: bench
+      CONVERSATIONS: ${{ github.event_name == 'pull_request' && 'conv-30' || inputs.conversations }}
+      # LoCoMo is CC BY-NC 4.0 (non-commercial use only): it is downloaded for
+      # each run, and neither it nor the run logs are cached or uploaded. The
+      # reports printed here name questions by id and quote nothing.
+      HTM_BENCH_DATA_DIR: ${{ github.workspace }}/data
+      RESULTS: ${{ github.workspace }}/results
+
+    services:
+      postgres:
+        image: pgvector/pgvector:1.0.0-pg18
+        env:
+          POSTGRES_USER: runner
+          POSTGRES_HOST_AUTH_METHOD: trust
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U runner"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+
+    steps:
+      - name: Check out the candidate
+        uses: actions/checkout@v4
+        with:
+          path: candidate
+
+      - name: Check out the base
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.base || github.base_ref }}
+          path: base
+
+      - name: Set up Ruby
+        uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: "4.0"
+
+      - name: Install the gems
+        run: |
+          for side in base candidate; do
+            (cd "$side" && bundle install --jobs 4)
+          done
+
+      - name: Download LoCoMo
+        working-directory: candidate
+        run: bundle exec ruby bench/bin/fetch
+
+      # Each side has its own schema, code and copy of the benchmark
+      - name: Run both
+        run: |
+          options=(--results-dir "$RESULTS")
+          if [ -n "$CONVERSATIONS" ]; then options+=(--conversations "$CONVERSATIONS"); fi
+          for side in base candidate; do
+            export HTM_SERVICE__NAME="htm$side"
+            export HTM_DATABASE__URL="postgresql://runner@localhost:5432/htm${side}_bench"
+            (
+              cd "$side"
+              bundle exec htm db create
+              bundle exec htm db setup
+              bundle exec ruby bench/bin/run --label "$side" "${options[@]}"
+            )
+          done
+
+      - name: Fail when a question got worse
+        working-directory: candidate
+        run: bundle exec ruby bench/bin/diff --fail-on-worse --results-dir "$RESULTS" base candidate

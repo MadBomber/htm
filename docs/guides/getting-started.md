@@ -7,7 +7,7 @@ Welcome to HTM! This guide will help you build your first intelligent memory sys
 Before starting, ensure you have:
 
 1. **Ruby 4.0+** installed
-2. **PostgreSQL 14+** (17 recommended) with pgvector and pg_trgm extensions
+2. **PostgreSQL 17+** with pgvector and pg_trgm extensions
 3. **LLM Provider** configured - LM Studio (`:lms`, default for local development), OpenAI, Anthropic, Gemini, or others via RubyLLM
 4. Basic understanding of Ruby and LLMs
 
