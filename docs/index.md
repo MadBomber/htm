@@ -30,7 +30,7 @@ The two tiers work seamlessly together - working memory pulls from long-term sto
 HTM follows a "never forget unless explicitly told" principle:
 
 - All memories persist in long-term storage indefinitely
-- Working memory evictions move data to long-term storage, never delete it
+- Working memory evictions never delete data: it is already in long-term storage and stays there
 - `forget()` is a soft delete by default; `restore()` brings a memory back
 - Permanent deletion requires `soft: false, confirm: :confirmed`
 - Superseded, merged and archived memories keep their history in `node_links` (see `timeline`)
@@ -41,7 +41,7 @@ HTM uses advanced Retrieval-Augmented Generation techniques:
 
 - **Vector Similarity Search**: Semantic search using pgvector with embeddings via RubyLLM (multiple providers supported)
 - **Full-Text Search**: PostgreSQL full-text search for keyword matching
-- **Hybrid Search**: Combines both vector and full-text for best results
+- **Hybrid Search**: Combines vector, full-text, tag and entity matches for best results
 - **Temporal Filtering**: Natural language time queries like "last week" or "yesterday", matched against when a memory happened (or, with `time_axis: :recorded`, when it was stored)
 - **Relevance Scoring**: Optional composite score from semantic similarity, tag overlap, recency and access frequency (`with_relevance: true`)
 

@@ -86,7 +86,7 @@ The profile is not part of working memory: it is never evicted, and it does not 
 
 - When the whole profile fits, the memories get the tokens left.
 - When it does not, the profile is cut by whole entries, from the end (attributes go before relationships, instructions and identity), a warning is logged, and no memories are added: a memory never takes room that a profile entry could not get.
-- The context is never longer than `max_tokens`.
+- The profile is never longer than `max_tokens`. The memories after it are fitted by the tokens of their content; their labels and the blank lines are not counted, so the whole context can be longer.
 
 `htm.profile_context(entity, max_tokens:)` returns the profile block alone, cut the same way.
 

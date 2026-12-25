@@ -164,7 +164,7 @@ ruby show_config.rb
 ```
 
 **Features:**
-- Configuration priority order (defaults → XDG → project → local → env vars)
+- Configuration priority order (defaults → XDG → project or `HTM_CONF` file → env vars)
 - Source tracing showing origin of each config value
 - `HTM_CONF` environment variable for custom config file paths
 - Environment-specific configuration (`HTM_ENV`)
@@ -172,8 +172,11 @@ ruby show_config.rb
 
 **Usage examples:**
 ```bash
-# Basic - loads ./config/htm.local.yml automatically
+# Basic
 ruby show_config.rb
+
+# Also load ./config/htm.local.yml
+RACK_ENV=development ruby show_config.rb
 
 # Use custom config file
 HTM_CONF=./custom_config.yml ruby show_config.rb
@@ -205,7 +208,7 @@ ruby examples/03_custom_llm_configuration.rb
 - Custom lambdas for tag extraction
 - Service object integration pattern
 - Mixed configuration (custom embedding + default tags)
-- Provider settings (OpenAI, Anthropic, Gemini, etc.)
+- Provider settings for the default generators (LM Studio)
 
 ---
 
@@ -298,7 +301,7 @@ ruby examples/07_cli_app/htm_cli.rb
 - Synchronous job execution (`:inline` backend)
 - Real-time progress feedback
 - Tag extraction visibility during search
-- Hybrid search with scoring (similarity, tag_boost, combined)
+- Hybrid search
 - RubyLLM chat integration for context-aware responses
 - Response storage in long-term memory
 
@@ -320,7 +323,7 @@ The MCP server it starts (`htm mcp`) is part of the [htm-cli](https://github.com
 
 **Features:**
 - Prompts for robot name on startup (or uses `HTM_ROBOT_NAME` env var)
-- Calls the server's `SetRobotTool` (exposed as `HTMMCPSetRobotTool`) to establish robot identity
+- Calls the server's `SetRobotTool` (exposed as `set_robot`) to establish robot identity
 - Offers to restore previous session from working memory
 - Connects to MCP server automatically via STDIO transport
 - Interactive chat loop with tool calling
@@ -330,6 +333,8 @@ The MCP server it starts (`htm mcp`) is part of the [htm-cli](https://github.com
 **Commands:**
 - `/tools` - List available MCP tools
 - `/resources` - List available MCP resources
+- `/stats` - Show memory statistics
+- `/tags` - List all tags
 - `/clear` - Clear chat history
 - `/help` - Show help
 - `/exit` - Quit
@@ -339,13 +344,13 @@ The MCP server it starts (`htm mcp`) is part of the [htm-cli](https://github.com
 $ ruby examples/09_mcp_client.rb
 Connecting to HTM MCP server...
 [✓] Connected to HTM MCP server
-[✓] Found 23 tools:
-    - HTMMCPSetRobotTool: Set the robot identity for this session...
-    - HTMMCPGetRobotTool: Get information about the current robot...
-    - HTMMCPGetWorkingMemoryTool: Get all working memory contents...
+[✓] Found 74 tools:
+    - set_robot: Set the robot identity for this session...
+    - get_robot: Get information about the current robot...
+    - get_working_memory: Get all working memory contents...
     ...
 
-Enter your robot name (or press Enter for default): alice-assistant
+Enter your robot name (or press Enter for "Assistant"): alice-assistant
 [✓] Robot name: alice-assistant
 Setting robot identity on MCP server...
 [✓] Robot identity set: alice-assistant (id=5, nodes=12)
@@ -379,7 +384,7 @@ lms get openai/gpt-oss-20b  # Or another model that supports tool calling
 ```
 
 **Environment Variables:**
-- `HTM_DATABASE__URL` - PostgreSQL connection (required)
+- `HTM_DATABASE__URL` - Not needed: `examples_helper.rb` sets it to `htm_examples` and refuses a URL that does not name an examples database
 - `HTM_PROVIDERS__LMS__URL` - LM Studio server URL (default: http://localhost:1234/v1)
 - `CHAT_MODEL` - LM Studio model id to chat with (default: openai/gpt-oss-20b)
 - `HTM_ROBOT_NAME` - Robot name (optional, prompts if not set)
@@ -498,15 +503,17 @@ The same features from the command line (`htm entities`, `htm recall --entity`, 
 examples/
 ├── README.md                           # This file
 ├── examples_helper.rb                  # Shared setup for all examples
+├── 00_common.rb                        # Model setups (--models)
 ├── 00_create_examples_db.rb            # Database setup
 ├── 00_lms_setup.rb                     # LM Studio server and models
+├── 00_cc_setup.rb                      # Claude Code CLI check
 ├── 01_basic_usage.rb                   # Core API demonstration
 ├── 02_config_file_example/
 │   ├── show_config.rb                  # Config source tracing demo
 │   ├── custom_config.yml               # Example for HTM_CONF
 │   ├── README.md                       # Configuration documentation
 │   └── config/
-│       └── htm.local.yml               # Auto-loaded local overrides
+│       └── htm.local.yml               # Local overrides (RACK_ENV=development)
 ├── 03_custom_llm_configuration.rb      # LLM integration patterns
 ├── 04_file_loader_usage.rb             # Document loading
 ├── 05_timeframe_demo.rb                # Time-based recall, event time, as_of
@@ -519,10 +526,12 @@ examples/
 ├── 09_mcp_client.rb                    # MCP client with chat interface
 ├── 10_telemetry/
 │   ├── demo.rb                         # Live Grafana metrics dashboard
+│   ├── Gemfile                         # The demo's own gems
 │   ├── README.md
 │   ├── SETUP_README.md
 │   └── grafana/dashboards/htm-metrics.json
 ├── 11_robot_groups/
+│   ├── README.md
 │   ├── same_process.rb                 # Single-process robot groups
 │   ├── multi_process.rb                # Multi-process coordination
 │   └── lib/

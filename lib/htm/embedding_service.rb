@@ -40,24 +40,19 @@ class HTM
     # @raise [CircuitBreakerOpenError] If circuit breaker is open
     #
     def self.generate(text)
-      # Use circuit breaker to protect against cascading failures
-      raw_embedding = circuit_breaker.call do
-        HTM.configuration.embedding_generator.call(text)
+      failing_as(HTM::EmbeddingError, "Embedding generation failed") do
+        # Use circuit breaker to protect against cascading failures
+        raw_embedding = circuit_breaker.call { HTM.configuration.embedding_generator.call(text) }
+
+        validate_embedding!(raw_embedding)
+        raw_embedding = truncate_embedding(raw_embedding)
+
+        {
+          embedding: raw_embedding,
+          dimension: raw_embedding.length,
+          storage_embedding: format_for_storage(raw_embedding)
+        }
       end
-
-      validate_embedding!(raw_embedding)
-      raw_embedding = truncate_embedding(raw_embedding)
-
-      {
-        embedding: raw_embedding,
-        dimension: raw_embedding.length,
-        storage_embedding: format_for_storage(raw_embedding)
-      }
-    rescue HTM::CircuitBreakerOpenError, HTM::EmbeddingError
-      raise
-    rescue StandardError => e
-      HTM.logger.error "EmbeddingService: Failed to generate embedding: #{e.message}"
-      raise HTM::EmbeddingError, "Embedding generation failed: #{e.message}"
     end
 
     # Validate embedding response format

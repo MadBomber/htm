@@ -79,6 +79,15 @@ class RobotProcess
     { status: 'error', message: "JSON parse error: #{e.message}" }
   end
 
+  # Have the robot remember +content+, then wait for the others to be notified
+  #
+  # @param content [String]
+  # @param pause [Float] seconds to wait
+  def remember(content, pause:)
+    send_command('remember', content:)
+    sleep pause
+  end
+
   def shutdown
     send_command('shutdown')
     sleep 0.2
@@ -116,6 +125,18 @@ end
 # Demo
 # =============================================================================
 
+# Print a title between two rules, followed by a blank line
+#
+# @param title [String]
+def print_heading(title)
+  puts <<~HEADING
+    #{'━' * 60}
+    #{title}
+    #{'━' * 60}
+
+  HEADING
+end
+
 def run_demo
   puts <<~BANNER
     ╔══════════════════════════════════════════════════════════════╗
@@ -136,10 +157,7 @@ def run_demo
     # =========================================================================
     # Scenario 1: Start robot processes
     # =========================================================================
-    puts '━' * 60
-    puts "SCENARIO 1: Starting Robot Processes"
-    puts '━' * 60
-    puts
+    print_heading "SCENARIO 1: Starting Robot Processes"
 
     %w[robot-alpha robot-beta robot-gamma].each do |name|
       robots << RobotProcess.new(name, group_name)
@@ -157,21 +175,14 @@ def run_demo
     # =========================================================================
     # Scenario 2: Cross-process memory sharing
     # =========================================================================
-    puts '━' * 60
-    puts "SCENARIO 2: Cross-Process Memory Sharing"
-    puts '━' * 60
-    puts
-    puts "  Alpha adds memories, others receive notifications..."
-    puts
+    print_heading "SCENARIO 2: Cross-Process Memory Sharing"
+    puts "  Alpha adds memories, others receive notifications...\n\n"
 
     alpha, beta, gamma = robots
 
-    alpha.send_command('remember', content: 'Customer John Smith prefers morning appointments.')
-    sleep 0.5
-    alpha.send_command('remember', content: 'Account #A-789 has a pending refund for $150.')
-    sleep 0.5
-    alpha.send_command('remember', content: 'Escalate billing issues to finance team.')
-    sleep 1.0
+    alpha.remember('Customer John Smith prefers morning appointments.', pause: 0.5)
+    alpha.remember('Account #A-789 has a pending refund for $150.', pause: 0.5)
+    alpha.remember('Escalate billing issues to finance team.', pause: 1.0)
 
     puts
     puts "  Working memory status:"
@@ -186,15 +197,10 @@ def run_demo
     # =========================================================================
     # Scenario 3: Collaborative memory
     # =========================================================================
-    puts '━' * 60
-    puts "SCENARIO 3: Collaborative Memory"
-    puts '━' * 60
-    puts
+    print_heading "SCENARIO 3: Collaborative Memory"
 
-    beta.send_command('remember', content: 'Customer confirmed refund was processed.')
-    sleep 0.5
-    gamma.send_command('remember', content: 'Customer wants email confirmation.')
-    sleep 1.0
+    beta.remember('Customer confirmed refund was processed.', pause: 0.5)
+    gamma.remember('Customer wants email confirmation.', pause: 1.0)
 
     puts "  Each robot recalls 'refund':"
     robots.each do |robot|
@@ -208,10 +214,7 @@ def run_demo
     # =========================================================================
     # Scenario 4: Failover
     # =========================================================================
-    puts '━' * 60
-    puts "SCENARIO 4: Simulated Failover"
-    puts '━' * 60
-    puts
+    print_heading "SCENARIO 4: Simulated Failover"
 
     puts "  Killing robot-alpha..."
     alpha.kill!
@@ -235,10 +238,7 @@ def run_demo
     # =========================================================================
     # Scenario 5: Dynamic scaling
     # =========================================================================
-    puts '━' * 60
-    puts "SCENARIO 5: Dynamic Scaling"
-    puts '━' * 60
-    puts
+    print_heading "SCENARIO 5: Dynamic Scaling"
 
     puts "  Adding robot-delta..."
     delta = RobotProcess.new('robot-delta', group_name)
@@ -248,8 +248,7 @@ def run_demo
     result = delta.send_command('ping')
     puts "  ✓ robot-delta (PID #{delta.pid}) joined" if result&.dig(:status) == 'ok'
 
-    delta.send_command('remember', content: 'New robot ready to assist.')
-    sleep 1.0
+    delta.remember('New robot ready to assist.', pause: 1.0)
 
     puts
     puts "  Notifications received:"
@@ -264,16 +263,18 @@ def run_demo
     # =========================================================================
     # Summary
     # =========================================================================
-    puts '━' * 60
-    puts "DEMO COMPLETE"
-    puts '━' * 60
-    puts
-    puts "  Demonstrated:"
-    puts "    • Real-time sync across #{robots.length} processes"
-    puts "    • PostgreSQL LISTEN/NOTIFY pub/sub"
-    puts "    • Failover with context preservation"
-    puts "    • Dynamic scaling"
-    puts
+    puts <<~SUMMARY
+      #{'━' * 60}
+      DEMO COMPLETE
+      #{'━' * 60}
+
+        Demonstrated:
+          • Real-time sync across #{robots.length} processes
+          • PostgreSQL LISTEN/NOTIFY pub/sub
+          • Failover with context preservation
+          • Dynamic scaling
+
+    SUMMARY
 
   ensure
     puts "Cleaning up..."

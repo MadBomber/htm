@@ -36,6 +36,7 @@ defaults:
     pool_size: 10              # connections in the process-wide pool
     timeout: 5000              # ms to wait for a free pooled connection
     statement_timeout: 30000   # ms before PostgreSQL cancels a query (every pooled connection)
+    hnsw_ef_search: 200        # 1..1000; candidates a vector search looks at: higher finds more of the nearest, slower
     sslmode: prefer
 
   # ---------------------------------------------------------------------------
