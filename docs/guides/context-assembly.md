@@ -133,7 +133,7 @@ PROMPT
 response = llm.complete(prompt)
 ```
 
-The nodes are joined with blank lines. Each node is prefixed with how it is known and when, for example `[stated 2026-11-21]` or `[inferred from #88, 2026-11-22, confidence 0.60]` (see [Epistemic Status](epistemic-status.md)). A node retired since it entered working memory (superseded, merged or archived) also carries a note such as `(superseded by #41 on 2026-03-03: moved)`. An unknown strategy raises `ArgumentError`.
+The nodes are joined with blank lines. Each node is prefixed with how it is known and when, for example `[stated 2026-11-21]` or `[inferred from #88, 2026-11-22, confidence 0.60]` (see [Epistemic Status](epistemic-status.md)). A node retired since it entered working memory (superseded, merged or archived) also carries a note such as `(superseded by #41 on 2026-03-03: moved)`. Nodes are fitted to `max_tokens` by the token counts of their content. The prefixes, notes and blank lines are not counted, so the context can be longer than `max_tokens`, by several times when the memories are short. An unknown strategy raises `ArgumentError`.
 
 The same context is available from the shell with `htm wm context` and from the MCP server with the `assemble_context` tool.
 
@@ -460,20 +460,14 @@ Benchmark.bm(15) do |x|
   end
 end
 
-# Typical results:
-#                       user     system      total        real
-# Recent:           0.050000   0.000000   0.050000 (  0.051234)
-# Frequent:         0.045000   0.000000   0.045000 (  0.047891)
-# Balanced:         0.080000   0.000000   0.080000 (  0.082456)
+# Typical results: about 5 seconds for each strategy (~50ms per call with 1000 nodes)
 ```
 
 **Notes:**
 
-- `:recent` is fastest (no sort; it reads the access order)
-- `:frequent` is fast (simple sort)
-- `:balanced` is slower (computes a score per node)
+- `:recent` needs no sort (it reads the access order), `:frequent` is a simple sort and `:balanced` computes a score per node; the difference is small
 - All are typically < 100ms for normal working memory sizes
-- Each call also reads the epistemic labels and retirement notes of the nodes from the database
+- Each call also reads the epistemic labels and retirement notes of the nodes from the database, which takes most of the time
 
 ### Quality Comparison
 
@@ -658,10 +652,10 @@ class TokenAwareContext
 
     if actual_tokens > available
       warn "Context exceeded limit! Truncating..."
-      # Retry with smaller limit
+      # Retry with the limit scaled down by the overshoot (labels are not counted)
       context = @htm.working_memory.assemble_context(
         strategy: strategy,
-        max_tokens: (available * 0.9).to_i  # 90% to be safe
+        max_tokens: available * available / actual_tokens
       )
     end
 

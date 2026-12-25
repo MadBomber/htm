@@ -4,7 +4,7 @@ class HTM
   class LongTermMemory
     # Hybrid search using Reciprocal Rank Fusion (RRF)
     #
-    # Performs up to four independent searches over the whole corpus and
+    # Performs up to five searches over the whole corpus and
     # merges the results:
     # 1. Vector similarity search for semantic matching (nearest neighbours
     #    of the query embedding)
@@ -17,6 +17,10 @@ class HTM
     #    more than one most nodes mention; with entity.rarity_weighting off, by
     #    how many of them they mention. Nodes of equal weight (or count) share
     #    a rank, so each gets the same boost.
+    #
+    # 5. Relationship walk, when relationships.recall_enabled: the nodes one
+    #    node_relationships edge away from the best vector matches, ranked by
+    #    the summed weight of the edges that reach them (RelationshipWalk)
     #
     # No search filters another: a node that is semantically close to the
     # query but shares no keyword or tag with it is still found.
@@ -111,7 +115,12 @@ class HTM
           entities: Source.new(name: 'er', table: 'entity_ranked', from: 'entity_candidates',
                                ranked_column: 'entity_matches', order: 'entity_matches', ranking: 'DENSE_RANK()',
                                score_fields: ['er.rank as entity_rank', 'er.entity_matches'],
-                               select_fields: ['rrf.entity_rank', 'COALESCE(rrf.entity_matches, 0) as entity_matches'])
+                               select_fields: ['rrf.entity_rank', 'COALESCE(rrf.entity_matches, 0) as entity_matches']),
+          relationships: Source.new(name: 'wr', table: 'relationship_ranked', from: 'relationship_candidates',
+                                    ranked_column: 'relationship_weight', order: 'relationship_weight', ranking: 'DENSE_RANK()',
+                                    score_fields: ['wr.rank as relationship_rank', 'wr.relationship_weight'],
+                                    select_fields: ['rrf.relationship_rank',
+                                                    'COALESCE(rrf.relationship_weight, 0.0) as relationship_weight'])
         }.freeze
 
         # The query, including or leaving out CTEs by the components available:
@@ -119,6 +128,7 @@ class HTM
         # - With tag_literals: tag candidates
         # - With embedding_literal: vector candidates (nearest neighbours)
         # - With entity_values: entity candidates (nodes mentioning the entities the query names)
+        # - With walk and vector candidates: relationship candidates (nodes tied to the best of those)
         #
         # @!attribute query_literal [String] SQL-escaped query string
         # @!attribute embedding_literal [String, nil] SQL-escaped embedding vector (nil to skip vector)
@@ -133,13 +143,15 @@ class HTM
         #   (EntityRarity) instead of by how many named entities they mention; false when not given
         # @!attribute disabled_sources [Array<Symbol>] Names (keys of SOURCES) of the sources
         #   left out whatever the query has (search.disabled_sources); none when not given
+        # @!attribute walk [RelationshipWalk, nil] The relationship walk (nil to skip it); none when not given
         Query = Data.define(:query_literal, :embedding_literal, :tag_literals, :entity_values,
                             :additional_sql, :additional_sql_n, :candidate_limit, :limit, :rarity_weighting,
-                            :disabled_sources) do
+                            :disabled_sources, :walk) do
           # @param rarity_weighting [Boolean]
           # @param disabled_sources [Array<Symbol>]
+          # @param walk [RelationshipWalk, nil]
           # @param parts [Hash] the other members
-          def initialize(rarity_weighting: false, disabled_sources: [], **parts) = super
+          def initialize(rarity_weighting: false, disabled_sources: [], walk: nil, **parts) = super
 
           # @param name [Symbol] a key of SOURCES
           # @return [Boolean] false for a source in disabled_sources
@@ -157,10 +169,15 @@ class HTM
           # @return [Boolean] true when entity candidates take part
           def entities? = !entity_values.nil? && enabled?(:entities)
 
+          # @return [Boolean] true when the relationship walk takes part; it starts
+          #   from the vector candidates, so never without them
+          def relationships? = !walk.nil? && embedding? && enabled?(:relationships)
+
           # @return [Array<Source>] the sources taking part, in join order
           def sources
             SOURCES.merge(entities: entity_source)
-                   .values_at(*[(:fulltext if fulltext?), (:tags if tags?), (:vector if embedding?), (:entities if entities?)].compact)
+                   .values_at(*[(:fulltext if fulltext?), (:tags if tags?), (:vector if embedding?), (:entities if entities?),
+                                (:relationships if relationships?)].compact)
           end
 
           # @return [Source] the entity source, ranked on the rarity weight
@@ -184,7 +201,7 @@ class HTM
 
           # @return [Array<String>] the CTEs, in the order the query needs them
           def ctes
-            [*fulltext_ctes, tag_candidates_cte, vector_candidates_cte, entity_candidates_cte,
+            [*fulltext_ctes, tag_candidates_cte, vector_candidates_cte, entity_candidates_cte, relationship_candidates_cte,
              *sources.map(&:ranked_cte), rrf_scores_cte].compact
           end
 
@@ -254,7 +271,9 @@ class HTM
           # The nearest neighbours of the query embedding across all nodes,
           # independent of the fulltext and tag candidates. It has the same
           # ORDER BY distance / LIMIT shape as the :vector strategy, so on a
-          # large table PostgreSQL can answer it from the HNSW index.
+          # large table PostgreSQL can answer it from the HNSW index. Equal
+          # distances come newest first, so which of them the LIMIT keeps does
+          # not depend on the order of the rows in the table.
           #
           # @return [String, nil] the vector_candidates CTE; nil without an embedding
           def vector_candidates_cte
@@ -268,7 +287,7 @@ class HTM
                 WHERE deleted_at IS NULL
                 AND embedding IS NOT NULL
                 #{additional_sql}
-                ORDER BY embedding <=> #{embedding_literal}::sparsevec
+                ORDER BY embedding <=> #{embedding_literal}::sparsevec, id DESC
                 LIMIT #{candidate_limit}
               )
             SQL
@@ -299,6 +318,11 @@ class HTM
                 LIMIT #{candidate_limit}
               )
             SQL
+          end
+
+          # @return [String, nil] the CTEs of the relationship walk; nil when it takes no part
+          def relationship_candidates_cte
+            walk.ctes(additional_sql_n:, candidate_limit:) if relationships?
           end
 
           # @return [String] the rrf_scores CTE, joining the ranked sources
@@ -359,7 +383,9 @@ class HTM
         config = HTM.config
         rows = HTM::Telemetry.measure(HTM::Telemetry.search_latency, 'strategy' => 'hybrid') do
           @cache.fetch(:hybrid, query, safe_limit, safe_candidates, config.entity_rarity_weighting,
-                       config.search_disabled_sources, *filters.cache_key) do
+                       config.search_disabled_sources, *HTM::EmbeddingProfile.query_key(config),
+                       *RelationshipWalk.configured(config).to_h.values,
+                       *filters.cache_key) do
             search_hybrid_rrf(query, embedding_service,
                               filter_sql: build_rrf_filter_sql(filters),
                               limits: { candidate_limit: safe_candidates * CANDIDATE_MULTIPLIER, limit: safe_limit })
@@ -389,11 +415,12 @@ class HTM
         config = HTM.config
         disabled_sources = config.search_disabled_sources
         tag_info = disabled_sources.include?(:tags) ? { search_tags: [], tag_depth_map: {} } : extract_rrf_tag_info(query)
-        literals = build_rrf_literals(query, tag_info[:search_tags],
-                                      (embedding_service.embed(query) unless disabled_sources.include?(:vector)))
+        embedding = HTM::EmbeddingProfile.embed_query(embedding_service, query) unless disabled_sources.include?(:vector)
+        literals = build_rrf_literals(query, tag_info[:search_tags], embedding)
         rrf_query = RrfSql::Query.new(**literals, **filter_sql, **limits.transform_values(&:to_i),
                                       entity_values: EntitySignal.values(HTM::EntityLookup.named_in(query)),
-                                      rarity_weighting: config.entity_rarity_weighting, disabled_sources:)
+                                      rarity_weighting: config.entity_rarity_weighting, disabled_sources:,
+                                      walk: RelationshipWalk.configured(config))
         return [] if rrf_query.sources.empty?
 
         post_process_rrf_results(HTM.db.fetch(rrf_query.to_sql).all, tag_info[:tag_depth_map])
@@ -514,7 +541,7 @@ class HTM
       module RrfRows
         # The rank column of each search, by the name it has in a row's sources
         RANK_KEYS = { 'vector' => 'vector_rank', 'fulltext' => 'fulltext_rank', 'tags' => 'tag_rank',
-                      'entities' => 'entity_rank' }.freeze
+                      'entities' => 'entity_rank', 'relationships' => 'relationship_rank' }.freeze
 
         class << self
           # Give an rrf_scores row string keys, parsed matched_tags, a
@@ -546,12 +573,13 @@ class HTM
               'similarity'     => row['similarity'].to_f,
               'text_rank'      => row['text_rank'].to_f,
               'entity_matches' => row['entity_matches'].to_i,
+              'relationship_weight' => row['relationship_weight'].to_f,
               'rrf_score'      => row['rrf_score'].to_f
             }
           end
 
           # @param row [Hash] rrf_scores row with string keys
-          # @return [Array<String>] 'vector', 'fulltext', 'tags' and 'entities',
+          # @return [Array<String>] 'vector', 'fulltext', 'tags', 'entities' and 'relationships',
           #   for each search that ranked the row
           #
           def sources(row) = RANK_KEYS.filter_map { |source, rank_key| source if row[rank_key] }

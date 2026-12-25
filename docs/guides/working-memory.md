@@ -138,9 +138,9 @@ class MemoryMonitor
     case util
     when 0..50
       { status: :healthy, message: "Plenty of space" }
-    when 51..80
+    when 50..80
       { status: :warning, message: "Approaching capacity" }
-    when 81..95
+    when 80..95
       { status: :critical, message: "Nearly full, evictions likely" }
     else
       { status: :full, message: "At capacity, frequent evictions" }
@@ -183,7 +183,7 @@ Metadata (such as a `priority` key) does not affect eviction.
 # Fill working memory
 htm = HTM.new(
   robot_name: "Test",
-  working_memory_size: 10_000  # Small for demo
+  working_memory_size: 200  # Small for demo
 )
 
 # Add a fact (metadata does not protect it from eviction)
@@ -434,7 +434,7 @@ HTM counts tokens with the configured `token_counter` (Tiktoken by default):
 ```ruby
 # Token counts vary by content
 short = "Hello world"  # ~2 tokens
-medium = "A" * 100     # ~25 tokens
+medium = "A" * 100     # ~13 tokens
 long = "word " * 1000  # ~1000 tokens
 
 # Check token count of a string
@@ -445,7 +445,7 @@ puts "Token count: #{tokens}"
 !!! note "Token vs Characters"
     - 1 token ≈ 4 characters (English)
     - 128K tokens ≈ 512KB text
-    - Code uses fewer tokens per character
+    - Code uses more tokens per character
     - Special characters use more tokens
 
 ## Performance Considerations
@@ -489,7 +489,7 @@ Benchmark.bm do |x|
 end
 
 # Typical results:
-# assemble_context: ~1ms per call
+# assemble_context: ~50ms per call (most of it reading the nodes' labels from the database)
 ```
 
 ### Optimization Tips

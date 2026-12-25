@@ -119,6 +119,13 @@ class TagServiceTest < Minitest::Test
     assert_empty tags
   end
 
+  def test_parse_tags_reads_none_as_no_tags
+    ["NONE", "none", "None.", "`NONE`\n", ["NONE"], ["", "none"]].each do |reply|
+      assert_empty HTM::TagService.parse_tags(reply), reply.inspect
+    end
+    assert_equal ["family:parenting", "none:left"], HTM::TagService.parse_tags("NONE\nfamily:parenting\nnone:left")
+  end
+
   def test_extract_with_existing_ontology
     existing = ["database:postgresql", "database:mysql"]
     tags = HTM::TagService.extract("PostgreSQL query optimization", existing_ontology: existing)
