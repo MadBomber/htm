@@ -7,6 +7,8 @@ A domain profile tells HTM what a collection of memories is about. It is one YAM
 
 The bundled `general` profile is active by default. It holds the five types HTM extracts out of the box: `person`, `organization`, `location`, `product` and `event`.
 
+Two more are bundled and off until you name them: [`biomedical`](biomedical.md), and [`pubtator`](biomedical.md#pubtator), which only looks papers up in PubTator.
+
 !!! note "Predicates are not extracted yet"
     HTM loads and checks predicates and answers questions about them. Extracting relations between entities is designed (ADR-021) but not built, so a profile's predicates have no effect on what is stored.
 

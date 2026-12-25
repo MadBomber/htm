@@ -1,0 +1,20 @@
+#!/usr/bin/env ruby
+# frozen_string_literal: true
+
+# Loads files under one domain configuration and prints what came of it as
+# JSON: tags, entities, possible relations and extractor calls.
+#
+#   HTM_ENV=bench HTM_DATABASE__URL=... bundle exec ruby bench/bin/domain [options] FILE...
+#
+# bench/bin/domain --help lists the options; docs/guides/biomedical.md has an example.
+
+$LOAD_PATH.unshift(File.expand_path("../../lib", __dir__))
+require_relative "../lib/htm_bench"
+require_relative "../lib/htm_bench/domain_run"
+
+begin
+  puts JSON.pretty_generate(HTM::Bench::DomainRun.new(HTM::Bench::DomainRun.parse(ARGV)).call)
+rescue OptionParser::ParseError, ArgumentError, HTM::Error => e
+  $stderr.write("bench: #{e.message}\n")
+  exit 2
+end
