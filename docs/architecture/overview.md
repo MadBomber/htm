@@ -253,7 +253,7 @@ Main runtime dependencies (see `htm.gemspec` for the full list):
 gem 'pg', '>= 1.5.0'                 # PostgreSQL client
 gem 'sequel', '>= 5.0'               # ORM, migrations, connection pool
 gem 'sequel_pg'                      # Faster Sequel on PostgreSQL
-gem 'ruby_llm', '>= 2.2.3', '< 3'    # Multi-provider LLM client
+gem 'ruby_llm', '>= 2.2.3', '< 2.3'  # Multi-provider LLM client
 gem 'ruby_llm-providers-lms'         # LM Studio (default provider); also -apfel, -claude_code, -codex, -copilot
 gem 'tiktoken_ruby'                  # Token counting
 gem 'async', '~> 2.0'                # Fiber job backend
