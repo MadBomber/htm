@@ -68,6 +68,14 @@ class SearchLayerUnitsTest < Minitest::Test
     assert_in_delta Math.exp(-2.0), scorer.recency_score(Time.now - 7200), 0.001
   end
 
+  def test_a_future_memory_is_no_more_recent_than_one_from_this_moment
+    now = Time.now
+
+    assert_in_delta 1.0, Scorer.new.recency_score(now + (30 * 86_400))
+    assert_in_delta 1.0, Scorer.new.recency_score(now + (30 * 86_400), now)
+    assert_in_delta 1.0, Scorer.new.recency_score(now, now)
+  end
+
   def test_access_score_is_log_normalized
     scorer = Scorer.new
 
