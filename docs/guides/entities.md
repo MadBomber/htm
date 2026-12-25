@@ -381,7 +381,7 @@ A memory without mentions is handled exactly as it was before entities existed.
 HTM::Models::NodeRelationship.by_origin("entity_cooccurrence").count
 ```
 
-The job runs after tagging, as before, and after a memory gains mentions.
+The job runs after a memory's embedding is stored, and after a memory gains mentions.
 
 ## Your own extractor and disambiguator
 
@@ -575,7 +575,7 @@ The `htm://entities` resource lists the 50 most mentioned entities, `htm://stati
 - **Fuzzy resolution misses one-letter typos in short names** at the default `entity.fuzzy_threshold` of 0.8 (such a pair scores about 0.75).
 - **The other teams do not look again after a merge.** The consolidator and the contradiction detector clear a pair of memories whose entities differ. If those entities ("Alice Chen", "A. Chen") are merged later, the pair is not reviewed again.
 - **Edges are not withdrawn.** A pair of memories that no longer shares an entity keeps its last relationship edge, as with tags.
-- **`remove_entity` does not reach propositions.** Remove the mention from each proposition that should lose it.
+- **`remove_entity` can leave the mention on a proposition.** A proposition with another source that still mentions the entity keeps it. Remove it from that proposition yourself if it should go.
 
 Not built: entity embeddings (matching is by name, alias and trigram similarity only), typed relations between entities ("works at", "located in"), entity priority in working memory, and LLM-written entity summaries. `related_entities` reports co-occurrence, not a typed relation.
 

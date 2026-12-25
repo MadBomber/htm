@@ -2,7 +2,7 @@
 
 A full-stack Rails application demonstrating HTM integration: a chatbot that draws on HTM memories (RAG), and a UI for exploring and managing them.
 
-**Source:** [`examples/12_rails_app/`](https://github.com/madbomber/htm/tree/main/examples/12_rails_app) (see its [README](https://github.com/madbomber/htm/blob/main/examples/12_rails_app/README.md))
+**Source:** [`examples/12_rails_app/`](https://github.com/madbomber/htm/tree/85ec0fc5/examples/12_rails_app) (see its [README](https://github.com/madbomber/htm/blob/85ec0fc5/examples/12_rails_app/README.md)). The app is no longer in the current tree; this page describes its last version there, commit `85ec0fc5`.
 
 ## Overview
 
@@ -37,6 +37,7 @@ The HTM management section (`/htm`):
 The app uses two databases: `chatbot_development` (the Rails database, holding the chat transcripts) and `htm_examples` (HTM's memories).
 
 ```bash
+git checkout 85ec0fc5   # the last commit with the app
 cd examples/12_rails_app
 
 # Install dependencies

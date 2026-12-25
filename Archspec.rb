@@ -60,6 +60,7 @@ component :configuration, in: %w[lib/htm/config.rb lib/htm/config/**/*.rb]
 component :database, in: %w[
   lib/htm/database.rb
   lib/htm/sequel_config.rb
+  lib/htm/vector_session.rb
   lib/htm/migration.rb
 ]
 

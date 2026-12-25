@@ -125,12 +125,13 @@ database:
   pool_size: 10             # connections in the process-wide pool
   timeout: 5000             # ms to wait for a free pooled connection
   statement_timeout: 30000  # ms before PostgreSQL cancels a query
+  hnsw_ef_search: 200       # 1..1000; higher finds more of the nearest memories, slower
   sslmode: prefer
 ```
 
 **Environment variables:**
 ```bash
-HTM_DATABASE__URL=postgresql://user:pass@localhost:5432/htm_dev
+HTM_DATABASE__URL=postgresql://user:pass@localhost:5432/htm_development
 HTM_DATABASE__HOST=localhost
 HTM_DATABASE__PORT=5432
 HTM_DATABASE__NAME=htm_development
@@ -138,6 +139,7 @@ HTM_DATABASE__USER=postgres
 HTM_DATABASE__PASSWORD=secret
 HTM_DATABASE__POOL_SIZE=10
 HTM_DATABASE__STATEMENT_TIMEOUT=30000
+HTM_DATABASE__HNSW_EF_SEARCH=200
 ```
 
 The pool is shared by every `HTM` instance in the process; `HTM.new` takes no pool or timeout arguments. Database names must follow the `{service}_{environment}` [naming convention](../database/naming-convention.md).
@@ -260,6 +262,7 @@ entity:
   fuzzy_threshold: 0.8      # pg_trgm similarity for fuzzy and auto
   context_limit: 20         # Known entity names per type shown to the extractor
   max_name_length: 200      # Longer names are dropped
+  frontmatter_people: [author, authors]  # Frontmatter keys naming people linked to a file's first chunk
   rarity_weighting: true    # Hybrid search weighs a named entity by how rare it is (false: every entity counts the same)
 
   system_prompt: |
@@ -317,7 +320,7 @@ HTM_JOB__BACKEND=sidekiq
 
 | Backend | Behavior | Use Case |
 |---------|----------|----------|
-| `fiber` | Fiber-based concurrency (async gem) | Default |
+| `fiber` | Fiber-based concurrency (async gem); in the background only inside an `Async` reactor, otherwise the caller waits for the job | Default |
 | `~` (nil) | Auto-detect (inline in test, else active_job, sidekiq, fiber) | Opt-in |
 | `inline` | Synchronous | Testing |
 | `thread` | Background threads | Development |
@@ -395,7 +398,7 @@ relevance:
   recency_weight: 0.1       # Temporal freshness weight
   access_weight: 0.05       # Access frequency weight (how often it was recalled)
   restated_weight: 0.05     # Restatement weight (how often it was stated, restated_count)
-  recency_half_life_hours: 168.0  # Decay half-life (1 week)
+  recency_half_life_hours: 168.0  # Decay constant (1 week): recency = exp(-age / this), 0.37 at 1 week
 ```
 
 The five weights must sum to 1.0; config files and environment variables that break this fail when the configuration loads. These weights score `recall(..., with_relevance: true)`.
@@ -552,6 +555,7 @@ service:
 | `HTM_DATABASE__POOL_SIZE` | Connection pool size | `10` |
 | `HTM_DATABASE__TIMEOUT` | Wait for a free pooled connection (ms) | `5000` |
 | `HTM_DATABASE__STATEMENT_TIMEOUT` | Query timeout on every pooled connection (ms) | `30000` |
+| `HTM_DATABASE__HNSW_EF_SEARCH` | Candidates a vector search looks at, 1 to 1000 | `200` |
 | `HTM_DATABASE__SSLMODE` | SSL mode | `prefer` |
 
 ### Embedding
@@ -582,6 +586,9 @@ service:
 | `HTM_PROPOSITION__PROVIDER` | LLM provider | `lms` |
 | `HTM_PROPOSITION__MODEL` | Model name | `google/gemma-3-4b` |
 | `HTM_PROPOSITION__TIMEOUT` | Timeout (seconds) | `180` |
+| `HTM_PROPOSITION__MIN_LENGTH` | Shortest proposition kept (characters) | `10` |
+| `HTM_PROPOSITION__MAX_LENGTH` | Longest proposition kept (characters) | `1000` |
+| `HTM_PROPOSITION__MIN_WORDS` | Fewest words in a kept proposition | `5` |
 | `HTM_PROPOSITION__CONTEXT_LIMIT` | Characters of preceding context shown to the extractor (`0` = none) | `1000` |
 | `HTM_PROPOSITION__EXISTING_LIMIT` | Nearest stored propositions shown to the extractor (`0` = off) | `0` |
 
@@ -600,6 +607,8 @@ service:
 | `HTM_ENTITY__FUZZY_THRESHOLD` | pg_trgm similarity for `fuzzy`/`auto` | `0.8` |
 | `HTM_ENTITY__CONTEXT_LIMIT` | Known names per type in the prompt | `20` |
 | `HTM_ENTITY__MAX_NAME_LENGTH` | Longest name kept (characters) | `200` |
+| `HTM_ENTITY__FRONTMATTER_PEOPLE` | Frontmatter keys naming people (comma-separated; empty turns it off) | `author,authors` |
+| `HTM_ENTITY__RARITY_WEIGHTING` | Weigh named entities by rarity in hybrid search | `true` |
 
 ### Chunking
 
@@ -636,6 +645,13 @@ service:
 | `HTM_DEDUP__ENABLED` | `false` | Merge near duplicates when their embeddings are stored |
 | `HTM_DEDUP__MAX_DISTANCE` | `0.05` | Cosine distance at or below which two memories are one |
 
+### Relationship Edges
+
+| Variable | Default | Description |
+|----------|---------|-------------|
+| `HTM_RELATIONSHIPS__MAX_NEIGHBORS` | `10` | Nearest neighbors by embedding linked to each node |
+| `HTM_RELATIONSHIPS__MIN_SIMILARITY` | `0.7` | Cosine similarity a neighbor needs to be linked |
+
 ### Profiles
 
 | Variable | Default | Description |
@@ -660,7 +676,7 @@ service:
 | `HTM_RELEVANCE__RECENCY_WEIGHT` | Freshness weight | `0.1` |
 | `HTM_RELEVANCE__ACCESS_WEIGHT` | Access frequency weight | `0.05` |
 | `HTM_RELEVANCE__RESTATED_WEIGHT` | Restatement weight | `0.05` |
-| `HTM_RELEVANCE__RECENCY_HALF_LIFE_HOURS` | Decay half-life | `168.0` |
+| `HTM_RELEVANCE__RECENCY_HALF_LIFE_HOURS` | Decay constant in hours: recency is `exp(-age / this)` | `168.0` |
 
 ### Hybrid Search
 
@@ -684,6 +700,14 @@ service:
 | `HTM_ROBOTS__PROVIDER` | LLM provider for the teams | tag provider |
 | `HTM_ROBOTS__MODEL` | Model (must support tool calls) | tag model |
 | `HTM_ROBOTS__TEAMS` | Teams to run | `tag_curator,consolidator,contradiction_detector,archivist,entity_curator,profile_keeper` |
+| `HTM_ROBOTS__TAG_CURATOR__MIN_SIMILARITY` | Name similarity at which two tags are compared | `0.6` |
+| `HTM_ROBOTS__CONSOLIDATOR__MAX_DISTANCE` | Cosine distance at or below which two memories may be duplicates | `0.08` |
+| `HTM_ROBOTS__CONTRADICTION_DETECTOR__MAX_DISTANCE` | Largest cosine distance at which two memories may conflict | `0.25` |
+| `HTM_ROBOTS__ARCHIVIST__COLD_AFTER_DAYS` | Days without access before a memory is cold | `90` |
+| `HTM_ROBOTS__ARCHIVIST__MAX_ACCESS_COUNT` | Most recalls of a cold memory | `1` |
+| `HTM_ROBOTS__ARCHIVIST__MAX_RESTATED_COUNT` | Most statements of a cold memory | `1` |
+| `HTM_ROBOTS__ARCHIVIST__MIN_GROUP` | Memories needed under one tag for a digest | `3` |
+| `HTM_ROBOTS__ARCHIVIST__MAX_GROUP` | Most memories in one digest | `12` |
 | `HTM_ROBOTS__ENTITY_CURATOR__MIN_SIMILARITY` | Name similarity at which two entities are compared (a name contained in another is compared regardless) | `0.6` |
 | `HTM_ROBOTS__BATCH_SIZE` | Cases per team per cycle | `5` |
 | `HTM_ROBOTS__IDLE_SECONDS` | Pause after an idle cycle | `60` |

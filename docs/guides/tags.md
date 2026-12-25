@@ -19,8 +19,8 @@ htm = HTM.new(robot_name: "Tag Demo")
 
 # Tags are auto-extracted from content
 htm.remember("PostgreSQL supports JSON and vector search via pgvector.")
-# Auto-tags: ["database:postgresql", "database:postgresql:json",
-#             "database:postgresql:pgvector", "search:vector"]
+# Auto-tags: ["database:postgresql:json", "database:postgresql:pgvector",
+#             "search:vector"]
 
 # Or specify tags manually
 htm.remember(
@@ -147,7 +147,7 @@ A node is linked only to the tags it was given, never to their ancestors: adding
 ```ruby
 # Get tags for a node
 tags = htm.long_term_memory.node_topics(node_id)
-# => ["database", "database:postgresql", "search", "search:vector"]
+# => ["database:postgresql", "search:vector"]
 
 # Find nodes by tag (via Sequel)
 nodes = HTM::Models::Node
@@ -197,18 +197,18 @@ HTM::Models::Tag.tree
 
 Output:
 ```
-database
-├── postgresql
-│   ├── extensions
-│   │   └── pgvector
-│   └── json
-├── mysql
-└── redis
-programming
-├── ruby
-│   ├── rails
-│   └── gems
-└── python
++-- database
+|   +-- mysql
+|   +-- postgresql
+|   |   +-- extensions
+|   |   |   +-- pgvector
+|   |   +-- json
+|   +-- redis
++-- programming
+    +-- python
+    +-- ruby
+        +-- gems
+        +-- rails
 ```
 
 ### Mermaid Flowchart

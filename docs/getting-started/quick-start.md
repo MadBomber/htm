@@ -241,7 +241,7 @@ memories = htm.recall(
   "database",                      # Topic (first positional argument)
   timeframe: "today",              # Natural language time filter (when it happened)
   limit: 10,                       # Max results
-  strategy: :hybrid,               # Search strategy (vector + full-text)
+  strategy: :hybrid,               # Search strategy (vector + full-text + tags + entities)
   raw: true                        # Return full node data
 )
 
@@ -255,7 +255,7 @@ end
 
 - **`:vector`**: Semantic similarity search using embeddings
 - **`:fulltext`**: Keyword-based PostgreSQL full-text search (default)
-- **`:hybrid`**: Combines vector, full-text and tag rankings with Reciprocal Rank Fusion (recommended)
+- **`:hybrid`**: Combines vector, full-text, tag and entity rankings with Reciprocal Rank Fusion (recommended)
 
 **Timeframe Options:**
 
@@ -427,7 +427,7 @@ memories = robot_b.recall(
 puts "Robot B found #{memories.length} memories"
 # Robot B sees Robot A's memory!
 
-# Count the memories each robot has remembered or recalled (Sequel models)
+# Count the memories each robot has remembered (Sequel models)
 HTM::Models::RobotNode.group_and_count(:robot_id).each do |row|
   robot = HTM::Models::Robot[row[:robot_id]]
   puts "  #{robot.name}: #{row[:count]} memories"
@@ -466,10 +466,13 @@ htm.remember(
 
 # View tag hierarchy
 puts HTM::Models::Tag.tree_string
-# knowledge
-#   └── databases
-#       └── postgresql
-#           └── features
+# +-- knowledge
+# |   +-- databases
+# |       +-- postgresql
+# |           +-- features
+# +-- tech
+#     +-- database
+# (plus any other tags in the database)
 
 # Find all memories under a tag. A memory is linked only to its most
 # specific tags; the levels above are matched by prefix, so this
@@ -494,7 +497,7 @@ puts "✓ Memory permanently deleted"
 ```
 
 !!! info "Soft Delete by Default"
-    The `forget()` method performs a soft delete by default (sets `deleted_at` timestamp). The memory can be restored with `restore()`. Permanent deletion requires `soft: false, confirm: :confirmed`. Working memory evictions move data to long-term storage, they don't delete it.
+    The `forget()` method performs a soft delete by default (sets `deleted_at` timestamp). The memory can be restored with `restore()`. Permanent deletion requires `soft: false, confirm: :confirmed`. Working memory evictions don't delete anything: the memory is already in long-term storage and stays there.
 
 ## Next Steps
 

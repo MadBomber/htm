@@ -572,7 +572,8 @@ CREATE TABLE public.nodes (
     CONSTRAINT chk_nodes_restated_count CHECK ((restated_count >= 1)),
     CONSTRAINT chk_nodes_time_source CHECK ((time_source = ANY (ARRAY['recorded'::text, 'stated'::text, 'inferred'::text, 'derived'::text, 'frontmatter'::text, 'file'::text]))),
     CONSTRAINT chk_nodes_valid_span CHECK (((valid_until IS NULL) OR (valid_until >= COALESCE(valid_from, occurred_at))))
-);
+)
+WITH (fillfactor='85');
 ALTER TABLE ONLY public.nodes ALTER COLUMN content SET COMPRESSION lz4;
 ALTER TABLE ONLY public.nodes ALTER COLUMN metadata SET COMPRESSION lz4;
 
@@ -1306,12 +1307,6 @@ CREATE INDEX idx_node_tags_tag_id ON public.node_tags USING btree (tag_id);
 CREATE UNIQUE INDEX idx_node_tags_unique ON public.node_tags USING btree (node_id, tag_id);
 
 --
--- Name: idx_nodes_access_count; Type: INDEX; Schema: public; Owner: -
---
-
-CREATE INDEX idx_nodes_access_count ON public.nodes USING btree (access_count);
-
---
 -- Name: idx_nodes_active; Type: INDEX; Schema: public; Owner: -
 --
 
@@ -1364,12 +1359,6 @@ CREATE INDEX idx_nodes_embedding ON public.nodes USING hnsw (embedding public.sp
 --
 
 CREATE INDEX idx_nodes_epistemic_status ON public.nodes USING btree (epistemic_status);
-
---
--- Name: idx_nodes_last_accessed; Type: INDEX; Schema: public; Owner: -
---
-
-CREATE INDEX idx_nodes_last_accessed ON public.nodes USING btree (last_accessed);
 
 --
 -- Name: idx_nodes_metadata; Type: INDEX; Schema: public; Owner: -
