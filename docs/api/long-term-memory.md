@@ -342,7 +342,7 @@ end
 
 ### `search_fulltext(**params)` {: #search_fulltext }
 
-Full-text search using PostgreSQL's text search (`tsvector`), with trigram similarity (`pg_trgm`, threshold 0.1) as a fuzzy fallback for nodes the `tsvector` search misses.
+Full-text search using PostgreSQL's text search (`tsvector`), with trigram similarity (`pg_trgm`, threshold 0.1) as a fuzzy fallback for nodes the `tsvector` search misses, used when its matches do not fill `limit`. Equal scores come newest first.
 
 ```ruby
 search_fulltext(
@@ -962,7 +962,7 @@ Automatic indexes:
 
 - `content_hash` - partial UNIQUE index (active nodes) for deduplication
 - `embedding` - HNSW index (`sparsevec_cosine_ops`) for vector search
-- `content` - GIN indexes for fulltext and trigram search
+- `content` - GIN indexes for fulltext search and `ILIKE`, GiST index for trigram search
 - `metadata` - GIN index
 - `created_at`, `occurred_at` - B-tree for time-range queries
 - `robot_nodes` and `node_tags` - Indexes on foreign keys

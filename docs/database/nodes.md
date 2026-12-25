@@ -54,20 +54,21 @@ Solid edges are database foreign keys; dashed edges are polymorphic associations
 
 | Name                             | Columns                                    | Unique | Using | Condition                                            |
 | -------------------------------- | ------------------------------------------ | ------ | ----- | ---------------------------------------------------- |
-| idx_nodes_access_count           | access_count                               |        | btree |                                                      |
 | idx_nodes_active                 | id                                         |        | btree | `(deleted_at IS NULL)`                               |
 | idx_nodes_active_with_embedding  | id                                         |        | btree | `((deleted_at IS NULL) AND (embedding IS NOT NULL))` |
 | idx_nodes_content_gin            | to_tsvector('english'::regconfig, content) |        | gin   |                                                      |
 | idx_nodes_content_hash_unique    | content_hash                               | YES    | btree | `(deleted_at IS NULL)`                               |
 | idx_nodes_content_trgm           | content                                    |        | gin   |                                                      |
+| idx_nodes_content_trgm_gist      | content                                    |        | gist  | `((deleted_at IS NULL) AND (char_length(content) <= 2000))` |
 | idx_nodes_created_at             | created_at                                 |        | btree |                                                      |
 | idx_nodes_deleted_at             | deleted_at                                 |        | btree |                                                      |
 | idx_nodes_embedding              | embedding                                  |        | hnsw  |                                                      |
 | idx_nodes_epistemic_status       | epistemic_status                           |        | btree |                                                      |
-| idx_nodes_last_accessed          | last_accessed                              |        | btree |                                                      |
+| idx_nodes_long_content           | id                                         |        | btree | `((deleted_at IS NULL) AND (char_length(content) > 2000))` |
 | idx_nodes_metadata               | metadata                                   |        | gin   |                                                      |
 | idx_nodes_not_deleted_created_at | created_at                                 |        | btree | `(deleted_at IS NULL)`                               |
 | idx_nodes_occurred_at            | occurred_at                                |        | btree |                                                      |
+| idx_nodes_restated_count         | restated_count                             |        | btree |                                                      |
 | idx_nodes_source_chunk_position  | source_id, chunk_position                  |        | btree |                                                      |
 | idx_nodes_source_id              | source_id                                  |        | btree |                                                      |
 | idx_nodes_updated_at             | updated_at                                 |        | btree |                                                      |
