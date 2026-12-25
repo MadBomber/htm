@@ -497,7 +497,7 @@ puts "✓ Memory permanently deleted"
 ```
 
 !!! info "Soft Delete by Default"
-    The `forget()` method performs a soft delete by default (sets `deleted_at` timestamp). The memory can be restored with `restore()`. Permanent deletion requires `soft: false, confirm: :confirmed`. Working memory evictions don't delete anything: the memory is already in long-term storage and stays there.
+    The `forget()` method performs a soft delete by default (sets `deleted_at` timestamp). The facts extracted from the memory are forgotten with it (see [Forgetting a Memory](../guides/propositions.md#forgetting-a-memory)). The memory can be restored with `restore()`. Permanent deletion requires `soft: false, confirm: :confirmed`. Working memory evictions don't delete anything: the memory is already in long-term storage and stays there.
 
 ## Next Steps
 
