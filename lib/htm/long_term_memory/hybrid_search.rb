@@ -254,7 +254,9 @@ class HTM
           # The nearest neighbours of the query embedding across all nodes,
           # independent of the fulltext and tag candidates. It has the same
           # ORDER BY distance / LIMIT shape as the :vector strategy, so on a
-          # large table PostgreSQL can answer it from the HNSW index.
+          # large table PostgreSQL can answer it from the HNSW index. Equal
+          # distances come newest first, so which of them the LIMIT keeps does
+          # not depend on the order of the rows in the table.
           #
           # @return [String, nil] the vector_candidates CTE; nil without an embedding
           def vector_candidates_cte
@@ -268,7 +270,7 @@ class HTM
                 WHERE deleted_at IS NULL
                 AND embedding IS NOT NULL
                 #{additional_sql}
-                ORDER BY embedding <=> #{embedding_literal}::sparsevec
+                ORDER BY embedding <=> #{embedding_literal}::sparsevec, id DESC
                 LIMIT #{candidate_limit}
               )
             SQL

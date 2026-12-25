@@ -187,6 +187,10 @@ class SearchLayerUnitsTest < Minitest::Test
                       entity_values:, additional_sql: '', additional_sql_n: 'AND n.x = 1', candidate_limit: 30, limit: 10, **)
   end
 
+  def test_equal_distances_are_cut_by_id_not_by_row_order
+    assert_match(%r{ORDER BY embedding <=> '\{1:1\}/3'::sparsevec, id DESC\s+LIMIT 30}, rrf_query(embedding_literal: "'{1:1}/3'").to_sql)
+  end
+
   # search.disabled_sources
 
   def every_source_query(**) = rrf_query(embedding_literal: "'{1:1}/3'", tag_literals: "'a'", entity_values: '(7, 7)', **)
@@ -208,6 +212,7 @@ class SearchLayerUnitsTest < Minitest::Test
   end
 
   def test_a_disabled_fulltext_source_leaves_its_three_ctes_out
+    skip_without_database # the tag search's SQL comes from the Tag model, which loads on connecting
     query = every_source_query(disabled_sources: [:fulltext])
 
     assert_empty query.fulltext_ctes
@@ -220,6 +225,7 @@ class SearchLayerUnitsTest < Minitest::Test
   end
 
   def test_an_unknown_disabled_source_changes_nothing
+    skip_without_database # the tag search's SQL comes from the Tag model, which loads on connecting
     assert_equal every_source_query.to_sql, every_source_query(disabled_sources: [:graph]).to_sql
   end
 
