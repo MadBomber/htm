@@ -6,7 +6,7 @@ This guide walks through setting up a local PostgreSQL database with all require
 
 - macOS with Homebrew installed
 - PostgreSQL 17 (17.6 or later recommended)
-- Ruby 4.0+ and the `htm` gem (or a checkout, using `bundle exec bin/htm`)
+- Ruby 4.0+, the `htm` gem and the `htm-cli` gem, which provides the `htm` command (or a checkout, using `bundle exec htm`)
 - LM Studio server running locally at `http://localhost:1234/v1` (`lms server start`), with `nomic-embed-text-v1.5` and `google/gemma-3-4b` downloaded (`lms get ...`)
 
 ## Why Local Database?
@@ -104,8 +104,8 @@ Expected output:
 
 ```
 Running Sequel migrations...
-Found 14 migration files
-  --> Running 00001_enable_extensions.rb...
+Found 20 migration files
+  --> Running 00001_enable_extensions...
       Completed
   ...
 All migrations completed
@@ -252,6 +252,11 @@ HTM Tables:
   robots: X rows
   robot_nodes: X rows
   file_sources: X rows
+  entities: X rows
+  entity_aliases: X rows
+  node_entities: X rows
+  recall_logs: X rows
+  profile_entries: X rows
   schema_migrations: X rows
 
 Database Size: XX MB

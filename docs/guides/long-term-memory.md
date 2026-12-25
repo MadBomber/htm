@@ -35,6 +35,7 @@ The primary storage for memories:
 | `embedding_dimension` | integer | The model's real dimension |
 | `metadata` | jsonb | Arbitrary key-value data (GIN index) |
 | `access_count`, `last_accessed` | integer, timestamptz | Recall statistics |
+| `restated_count` | integer | How often it was stated (starts at 1) |
 | `created_at`, `updated_at` | timestamptz | When HTM stored/changed the row |
 | `occurred_at`, `occurred_until` | timestamptz | When it happened (`occurred_at` is never null) |
 | `valid_from`, `valid_until` | timestamptz | When the stated state was true |
@@ -400,11 +401,9 @@ end
 # HNSW on sparsevec indexes at most 1,000 non-zero values, so embedding
 # models with more than 1,000 dimensions are rejected.
 
-# For queries, you can adjust ef_search (per connection; higher = more accurate but slower)
-HTM.db.synchronize do |conn|
-  conn.exec("SET hnsw.ef_search = 100")
-  # run vector searches on this connection...
-end
+# For queries, set ef_search before connecting (1 to 1000, default 200;
+# higher = more accurate but slower). It applies to every pooled connection.
+HTM.configure { |config| config.database.hnsw_ef_search = 400 }
 ```
 
 The pool applies `database.statement_timeout` to every connection; raise it for long maintenance queries in the [configuration](configuration.md).

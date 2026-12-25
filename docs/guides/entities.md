@@ -43,9 +43,9 @@ Everything else in this guide works with extraction off: you can link entities y
 
 ## Entity types
 
-The default types are `person`, `organization`, `location`, `product` and `event`. Dates and times are not entities; [event time](event-time.md) handles those. Money, quantities and percentages are not extracted either.
+The default types are `person`, `organization`, `location`, `product` and `event`. They come from the `general` [domain profile](domains.md); a profile for your own field brings its types with descriptions the extractor is shown. Dates and times are not entities; [event time](event-time.md) handles those. Money, quantities and percentages are not extracted either.
 
-Add your own types with `custom_types`:
+Add single types without a profile with `custom_types`:
 
 ```ruby
 HTM.configure { |config| config.entity.custom_types = %w[project repository] }
@@ -381,7 +381,7 @@ A memory without mentions is handled exactly as it was before entities existed.
 HTM::Models::NodeRelationship.by_origin("entity_cooccurrence").count
 ```
 
-The job runs after tagging, as before, and after a memory gains mentions.
+The job runs after a memory's embedding is stored, and after a memory gains mentions.
 
 ## Your own extractor and disambiguator
 
@@ -452,8 +452,8 @@ entity:
   provider: ~             # defaults to tag.provider
   model: ~                # defaults to tag.model
   timeout: 180            # seconds
-  types: [person, organization, location, product, event]
-  custom_types: ~         # appended to types
+  types: ~                # none: the types of the active domain profiles
+  custom_types: ~         # appended to those
   min_confidence: 0.5     # rated mentions below this are dropped; unrated ones are kept
   resolution: exact       # exact, fuzzy or auto
   fuzzy_threshold: 0.8    # pg_trgm similarity for fuzzy and auto
@@ -469,7 +469,7 @@ robots:
 
 Every setting has an environment variable: `HTM_ENTITY__ENABLED`, `HTM_ENTITY__PROVIDER`, `HTM_ENTITY__MODEL`, `HTM_ENTITY__TIMEOUT`, `HTM_ENTITY__TYPES` and `HTM_ENTITY__CUSTOM_TYPES` (comma-separated), `HTM_ENTITY__MIN_CONFIDENCE`, `HTM_ENTITY__RESOLUTION`, `HTM_ENTITY__FUZZY_THRESHOLD`, `HTM_ENTITY__CONTEXT_LIMIT`, `HTM_ENTITY__MAX_NAME_LENGTH`, `HTM_ENTITY__FRONTMATTER_PEOPLE` (comma-separated), `HTM_ENTITY__RARITY_WEIGHTING` and `HTM_ROBOTS__ENTITY_CURATOR__MIN_SIMILARITY`.
 
-In Ruby, read the effective values from `HTM.config`: `extract_entities`, `entity_provider`, `entity_model`, `entity_types` (types plus custom types), `entity_min_confidence`, `entity_resolution`, `entity_fuzzy_threshold`, `entity_context_limit`, `entity_max_name_length`, `entity_frontmatter_people` and `entity_rarity_weighting`.
+In Ruby, read the effective values from `HTM.config`: `extract_entities`, `entity_provider`, `entity_model`, `entity_types` (the active profiles' types or `types`, plus custom types), `entity_min_confidence`, `entity_resolution`, `entity_fuzzy_threshold`, `entity_context_limit`, `entity_max_name_length`, `entity_frontmatter_people` and `entity_rarity_weighting`.
 
 ## Telemetry
 
@@ -575,7 +575,7 @@ The `htm://entities` resource lists the 50 most mentioned entities, `htm://stati
 - **Fuzzy resolution misses one-letter typos in short names** at the default `entity.fuzzy_threshold` of 0.8 (such a pair scores about 0.75).
 - **The other teams do not look again after a merge.** The consolidator and the contradiction detector clear a pair of memories whose entities differ. If those entities ("Alice Chen", "A. Chen") are merged later, the pair is not reviewed again.
 - **Edges are not withdrawn.** A pair of memories that no longer shares an entity keeps its last relationship edge, as with tags.
-- **`remove_entity` does not reach propositions.** Remove the mention from each proposition that should lose it.
+- **`remove_entity` can leave the mention on a proposition.** A proposition with another source that still mentions the entity keeps it. Remove it from that proposition yourself if it should go.
 
 Not built: entity embeddings (matching is by name, alias and trigram similarity only), typed relations between entities ("works at", "located in"), entity priority in working memory, and LLM-written entity summaries. `related_entities` reports co-occurrence, not a typed relation.
 

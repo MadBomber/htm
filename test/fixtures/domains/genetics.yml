@@ -1,0 +1,22 @@
+# A small profile for the domain tests
+name: genetics
+description: Genes and diseases
+entity_types:
+  - name: gene
+    description: A gene or its protein product, e.g. HMGN1
+    same_as: biolink:Gene
+  - name: disease
+    description: A disease or syndrome
+    same_as: [biolink:Disease, "umls:Disease or Syndrome"]
+  - name: event
+    description: Something that happens to a genome
+predicates:
+  - name: part_of
+    subject: [gene]
+    object: [gene]
+    description: The gene is a member of the gene family
+  - name: gene_associated_with_condition
+    subject: [gene]
+    object: [disease]
+tag_vocabulary: mesh
+authorities: [hgnc, mesh]

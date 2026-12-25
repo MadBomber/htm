@@ -286,7 +286,7 @@ htm_a.remember("User prefers debug_me over puts for debugging")
 htm_b = HTM.new(robot_name: "Code Helper B")
 
 # Robot B recalls preferences
-memories = htm_b.recall("debugging preference", timeframe: "last week")
+memories = htm_b.recall("debugging preference", timeframe: "last 7 days")
 # => Finds preference from Robot A!
 
 # Robot B knows user preference without being told
@@ -365,7 +365,7 @@ end
 
 ### 2. Attribution and History Links
 
-HTM keeps no separate operations log. Attribution lives in `robot_nodes` (who remembered what, when and how often), and changes to memories are recorded in `node_links` with the `robot_id` that made them (see [Memory Timelines](../guides/timeline.md)).
+HTM keeps no general operations log (the optional recall log, `recall_log.enabled`, off by default, records each `recall` with its robot). Attribution lives in `robot_nodes` (who remembered what, when and how often), and changes to memories are recorded in `node_links` with the `robot_id` that made them (see [Memory Timelines](../guides/timeline.md)).
 
 ### 3. Activity Queries
 
@@ -532,7 +532,7 @@ node_id = robot_a.remember(
 
 # Robot B: Implementation (different process, accesses same LTM)
 robot_b = HTM.new(robot_name: "Coder")
-decisions = robot_b.recall("database decision", timeframe: "today")
+decisions = robot_b.recall("PostgreSQL", timeframe: "today")
 # => Finds Robot A's decision automatically
 
 # If Robot B remembers the same content, it links to existing node

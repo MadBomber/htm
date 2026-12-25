@@ -20,6 +20,7 @@ require_relative "htm/entity_service"
 require_relative "htm/entity_resolver"
 require_relative "htm/entity_propagation"
 require_relative "htm/enrichment_stamp"
+require_relative "htm/embedding_profile"
 require_relative "htm/entity_agreement"
 require_relative "htm/node_merge"
 require_relative "htm/write_gate"
@@ -31,6 +32,8 @@ require_relative "htm/timeframe"
 require_relative "htm/job_adapter"
 require_relative "htm/jobs/generate_embedding_job"
 require_relative "htm/jobs/generate_tags_job"
+require_relative "htm/jobs/generate_embeddings_batch_job"
+require_relative "htm/jobs/generate_tags_batch_job"
 require_relative "htm/jobs/generate_propositions_job"
 require_relative "htm/jobs/generate_entities_job"
 require_relative "htm/jobs/generate_relationships_job"
@@ -54,8 +57,10 @@ require_relative "htm/hygiene_memory"
 require_relative "htm/class_methods"
 require_relative "htm/startup_prompt"
 require_relative "htm/tag_tree"
+require_relative "htm/tag_usage"
 require_relative "htm/timeline"
 require_relative "htm/recall_log"
+require_relative "htm/domain_import"
 
 require "pg"
 require "securerandom"
@@ -118,7 +123,8 @@ class HTM
   #
   # The connection pool and its session settings are shared by every HTM
   # instance in the process; set them with database.pool_size,
-  # database.timeout and database.statement_timeout (HTM.configure or
+  # database.timeout, database.statement_timeout and
+  # database.hnsw_ef_search (HTM.configure or
   # HTM_DATABASE__* env vars).
   #
   def initialize(working_memory_size: 128_000, robot_name: nil, db_config: nil,
@@ -251,6 +257,8 @@ class HTM
   # @param explain [Boolean] Add 'explain' to each result: its rank and raw score in each search
   #   that found it, its RRF score (hybrid) and any later adjustment. Returns full node hashes,
   #   as raw: true does. See HTM::LongTermMemory::SearchExplanation for the hash.
+  # @param rerank [Boolean, nil] Hybrid only: false returns the fused order as it is, true reranks
+  #   the fused candidates; nil (default) does what rerank.enabled says (see HTM::LongTermMemory::Reranker)
   # @param now [Time, Date, String, nil] The moment the question is asked (default: the current time).
   #   Relative time phrases ("last week", timeframe: :auto) and, with with_relevance, a memory's age
   #   are measured from it, in its zone. Without an explicit timeframe, memories from after it (on the
@@ -311,11 +319,11 @@ class HTM
   def recall(topic, timeframe: nil, limit: 20, strategy: :fulltext, with_relevance: false,
              query_tags: [], raw: false, metadata: {}, time_axis: :event, as_of: nil, include_history: false,
              status: nil, min_confidence: nil, entity: nil, entities: nil, entity_match: :any, entity_type: nil,
-             explain: false, now: nil)
+             explain: false, rerank: nil, now: nil)
     query = HTM::RecallQuery.build(topic, timeframe:, limit:, strategy:, with_relevance:,
                                           query_tags:, raw:, metadata:, time_axis:, as_of:, include_history:,
                                           status:, min_confidence:, entity:, entities:, entity_match:, entity_type:,
-                                          explain:, now:)
+                                          explain:, rerank:, now:)
     nodes = query.search(@long_term_memory)
 
     # Add to working memory (evict if needed); earlier states never go there

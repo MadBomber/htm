@@ -55,7 +55,7 @@ end
 # HTM_PROPOSITION__ENABLED=false
 ```
 
-`proposition.min_length` (10 characters), `proposition.max_length` (1000 characters) and `proposition.min_words` (5 words) bound what counts as a proposition; lines from the LLM outside these limits are dropped.
+`proposition.min_length` (10 characters), `proposition.max_length` (1000 characters) and `proposition.min_words` (5 words) bound what counts as a proposition; lines from the LLM outside these limits are dropped. See [What Is Kept from the Reply](#what-is-kept-from-the-reply) for the other lines that are.
 
 `proposition.context_limit` (1000 characters) and `proposition.existing_limit` (0, off) set how much the extractor is shown around the content: see [Context for the Extractor](#context-for-the-extractor).
 
@@ -106,7 +106,29 @@ sequenceDiagram
     loop For each proposition
         Job->>Database: Create proposition node + derived_from link
     end
+    Job->>Job: Enqueue embeddings and tags of the new propositions
 ```
+
+### What Is Kept from the Reply
+
+The prompts ask the model for one dash-prefixed line per proposition, or for the word `NONE` when the text holds no facts. A reply is read like this:
+
+1. **When any line is a list item** (`-`, `*`, `•` or `1.`), only the list items are kept. A preamble ("Here are the propositions:") and closing remarks are dropped.
+2. **When no line is a list item**, each line is read as a proposition, for models that ignore the format.
+3. **`NONE` is an empty reply**, whatever its case, bulleted or not.
+4. **A line that reports there was nothing to extract is dropped**: "Nothing to extract — the text contains only questions", "There are no extractable facts in the text". Only a line that begins that way is, so a fact such as "There are no backups of the staging database" is stored.
+
+Each line dropped for one of these reasons is logged at `debug`. The rules are in `HTM::PropositionReply`. They apply to the default extractor and to a custom one that returns a String; the elements of a returned Array are only checked against rules 3 and 4 and the length limits.
+
+HTM versions before this rule stored such replies as propositions. HTM does not delete them by itself. This lists the ones in your database; pass an id to `htm.forget` to remove it:
+
+```ruby
+HTM::Models::Node.propositions.all
+                 .select { |node| HTM::PropositionReply.non_answer?(node.content) }
+                 .each { |node| puts "#{node.id}: #{node.content}" }
+```
+
+`htm db rebuild_propositions` removes them too, by extracting every proposition again with the model.
 
 ### Proposition Nodes
 
@@ -171,7 +193,7 @@ config.proposition_extractor = lambda do |text, context|
 end
 ```
 
-It returns an Array of Strings (or one String, a proposition per line); a `[speaker: NAME]` marker at the start of a proposition is read as described above.
+It returns an Array of Strings (or one String, a proposition per line, read as described in [What Is Kept from the Reply](#what-is-kept-from-the-reply)); a `[speaker: NAME]` marker at the start of a proposition is read as described above.
 
 ## Usage
 
@@ -250,6 +272,46 @@ htm.remember("Complex statement about many things.")
 # (they are stored by the job, never through remember)
 ```
 
+## Embeddings and Tags of Propositions
+
+Every proposition is a node and needs an embedding and tags. A memory with three propositions would cost four embedding requests and four tag calls, so HTM can share calls between the propositions of one memory.
+
+**Embeddings** are requested together (`proposition.batch_embeddings`, on by default): one request for all the propositions of a memory, up to 64 at a time. With the default LM Studio model the vectors matched those of texts sent alone (cosine similarity 1.0).
+
+**Tags** depend on `proposition.tag_mode`:
+
+| Mode | Tag calls for a memory with n propositions | What the propositions get |
+|------|------|------|
+| `:each` (default) | 1 + n | Tags chosen for each proposition alone |
+| `:batch` | 2 (one more for every further 20 propositions) | Tags chosen for each proposition, in one call that shows them all |
+| `:inherit` | 1 | All the tags of the memory they came from |
+
+```ruby
+HTM.configure do |config|
+  config.proposition.tag_mode = :batch
+end
+```
+
+`:each` is the default because the effect of the other two on recall has not been measured. `:inherit` gives every proposition of a memory the same tags, so a tag cannot tell those propositions apart; it suits short memories about one subject. To compare the modes on your models, run the [benchmark](../development/benchmark.md) with `--propositions on --proposition-tags MODE`.
+
+**When a shared call goes wrong.** In `:batch` mode the propositions are numbered and the model must answer with one numbered line for each. If a number is missing, repeated or extra, or an answer is empty, the whole reply is dropped and each proposition is tagged with a call of its own. No tag is ever matched to a proposition by guesswork. An embedding request that fails or returns the wrong number of vectors is handled the same way. A shared request counts as one call for the circuit breaker, and nothing is retried while the breaker is open.
+
+**Custom callables.** A `tag_extractor` or `embedding_generator` of your own handles one text and keeps working in every mode, with one call per proposition. To share calls, give it a `batch` method too:
+
+```ruby
+class MyEmbedder
+  def call(text) = client.embed([text]).first
+  def batch(texts) = client.embed(texts)   # one vector per text, in order
+end
+
+class MyTagger
+  def call(text, existing_tags) = tag([text], existing_tags).first
+  def batch(texts, existing_tags) = tag(texts, existing_tags)   # one Array of tags per text, in order
+end
+```
+
+**Inherited tags** are linked when the memory is tagged and when its propositions are stored, whichever comes last. Tags added to the memory by hand later are not copied. A soft-deleted tag link of a proposition is not put back.
+
 ## Performance Considerations
 
 ### Processing Time
@@ -264,7 +326,7 @@ Proposition extraction adds latency:
 
 ### Async Processing
 
-With an async job backend (the default is `:fiber`), extraction happens in the background:
+With an async job backend (the default is `:fiber`), extraction happens in the background. The `:fiber` backend does this only inside an `Async` reactor; elsewhere `remember` waits for the extraction:
 
 ```ruby
 HTM.configure do |config|
@@ -272,7 +334,7 @@ HTM.configure do |config|
   config.job.backend = :fiber  # or :active_job, :sidekiq, :thread; :inline runs it synchronously
 end
 
-# Returns immediately, propositions created async
+# Inside an Async reactor this returns immediately, propositions created async
 node_id = htm.remember("Complex content...")
 ```
 
@@ -282,7 +344,7 @@ Proposition extraction increases storage:
 
 - Original node: 1 record
 - Propositions: 3-10 additional records (typical)
-- Each proposition gets its own embedding
+- Each proposition gets its own embedding (see [Embeddings and Tags of Propositions](#embeddings-and-tags-of-propositions) for the calls this takes)
 
 ## Best Practices
 

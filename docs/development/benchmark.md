@@ -15,7 +15,7 @@ Tier 1 runs on every change. By default it uses no model at all, so it is free, 
 - **Tags and entities:** found by the corpus's own lists, not by a model. For LoCoMo the entities are the two speakers and there is no taxonomy, so the tag source finds nothing.
 - **Propositions** (off by default): one per sentence.
 
-`--embedding configured` and `--enrichment configured` use the models HTM is configured with instead. The embedding is HTM's default (`text-embedding-nomic-embed-text-v1.5` in LM Studio). Tags, propositions and entities use `claude_code/claude-haiku-5-5` (the `claude_code` provider runs the `claude` CLI), or the model given with `--enrichment-model PROVIDER/MODEL`. The harness sets this model itself, so HTM's config files and `HTM_TAG__MODEL`-style variables do not change it. The numbers then depend on those models, and the run is no longer deterministic. With configured enrichment the proposition extractor is given the turns said before the one being stored, in its session, as its preceding context (up to `proposition.context_limit` characters), as a caller that has the conversation would give them; HTM itself finds a preceding context only for a file chunk.
+`--embedding configured` and `--enrichment configured` use the models HTM is configured with instead. The embedding is HTM's default (`text-embedding-nomic-embed-text-v1.5` in LM Studio), sent with its task prefixes; the report names them. Tags, propositions and entities use `claude_code/claude-haiku-5-5` (the `claude_code` provider runs the `claude` CLI), or the model given with `--enrichment-model PROVIDER/MODEL`. The harness sets this model itself, so HTM's config files and `HTM_TAG__MODEL`-style variables do not change it. The numbers then depend on those models, and the run is no longer deterministic. With configured enrichment the proposition extractor is given the turns said before the one being stored, in its session, as its preceding context (up to `proposition.context_limit` characters), as a caller that has the conversation would give them; HTM itself finds a preceding context only for a file chunk.
 
 Tier 2 is turned on by `--tier2`, which answers with `claude_code/claude-sonnet-5-5` and judges with `claude_code/claude-opus-5-5`, or by giving both `--answer-model PROVIDER/MODEL` and `--judge-model PROVIDER/MODEL`. Either flag given with `--tier2` replaces that one default. The prompts are `bench/prompts/answer.txt` and `bench/prompts/judge.txt`. The judge prompt's SHA-256 is pinned in `bench/prompts/judge.sha256`, and a tier-2 run refuses to start when the prompt no longer matches it, so a changed judge cannot pass for an unchanged one. Tier 2 has not been run yet: the choice of models and the budget are still open.
 
@@ -44,7 +44,11 @@ The tasks always use the `bench` environment and the `<service>_bench` database 
 | `--conversations LIST` | all | The LoCoMo conversations to run, e.g. `conv-26,conv-30` |
 | `--without-source NAMES` | none | Leave hybrid search sources out: `fulltext`, `tags`, `vector`, `entities` |
 | `--propositions on\|off` | `off` | Proposition extraction |
+| `--proposition-tags MODE` | `each` | How propositions are tagged: `each`, `batch` or `inherit` (`proposition.tag_mode`) |
 | `--entities on\|off` | `on` | Entity extraction |
+| `--relationships on\|off` | `off` | The relationship walk (`relationships.recall_enabled`) |
+| `--rerank on\|off` | `on` | The rerank stage (`rerank.enabled`) |
+| `--diversity X` | `0` | `rerank.diversity`, 0 to 1 |
 | `--embedding KIND` | `lexical` | `lexical` (no model) or `configured` |
 | `--enrichment KIND` | `deterministic` | `deterministic` (no model) or `configured` |
 | `--enrichment-model PROVIDER/MODEL` | `claude_code/claude-haiku-5-5` | Tags, propositions and entities with `--enrichment configured` |
@@ -103,7 +107,11 @@ locomo-conv-30 (1 of 1): storing 369 turns, then asking 105 questions
 
 The time left is for the current stage only, at its average pace so far.
 
-The report says what ingest stored (nodes, propositions, nodes without an embedding, tags, entities and their links) and how long ingest and the questions took. The job backend is inline, so every enrichment job has finished before the first question is asked.
+The report says what ingest stored (nodes, propositions, nodes without an embedding, tags, entities and their links) and how long ingest and the questions took. A `Tag spread` line shows whether the tags tell memories apart: the number of distinct tags, the tag links per node, and the share of nodes that carry the most common tag. Few distinct tags with a high share mean the tag source matches nearly everything. A report of two runs has the same figures as `ingest` rows. In a run of several conversations the counts are summed, so the share is the average of the conversations', weighted by their nodes. Results recorded before these figures existed do not show them.
+
+A table of enrichment calls gives, for each type (embedding, tag, proposition, entity), the calls made while the turns were stored, the calls per turn, the seconds per call and the total seconds. With configured enrichment a call is one model request, and a batch is one call. The deterministic stand-ins are counted the same way, so the number of calls for two `--proposition-tags` modes can be compared without a model; their seconds mean nothing. A comparison of two runs shows calls per turn and seconds per call as `ingest` rows.
+
+The job backend is inline, so every enrichment job has finished before the first question is asked.
 
 A run is identified by its id, the start of it, or its label. With real models a conversation takes hours, so run them one at a time (`--conversations conv-26`) and pool the results afterwards: `asgard bench pool --label all RUN RUN ...` pools the questions of runs with the same settings, data and models over different conversations, from their logs, into a result of its own. A failure then costs one conversation, not the whole run.
 
@@ -222,3 +230,57 @@ By conversation, recall@10 runs from 0.29 (`conv-26`, `conv-41`, `conv-50`) to 0
 `--timeframe auto` lowers them: recall@10 falls from 0.3434 to 0.3327 and MRR from 0.2334 to 0.2256 (`single_fact` 0.4253 to 0.4063; `conv-30`, where no question names a time, is unchanged). HTM finds a time in 84 of the 1981 questions, mostly "recently". LoCoMo's annotators meant those relative to the session the question is about, not to the reference date, which is why the adapter gives no time phrase and the default leaves them alone. Five name a part of a month ("the last week of August 2023"). HTM reads those dates correctly, but a turn is dated when it was said, and the evidence is often said before or after the days it is about: "the first weekend of August 2023" is answered by a plan made on Friday, August 4.
 
 These numbers are low, and that is expected of tier 1. LoCoMo's questions are often worded differently from the turns that answer them, and many ask what a set of turns adds up to (multi-hop) or what follows from them (open-domain); a lexical embedding finds only shared words. Its only entities are the two speakers, who are in nearly every turn, so the entity source barely narrows anything, and it has no tags. These numbers are the floor that a semantic embedding (`--embedding configured`) and model enrichment have to raise; they are not comparable with published LoCoMo results, which grade answers (tier 2) with semantic retrieval.
+
+### The configured embedding, with and without its task prefixes
+
+`conv-30` alone (81 scored questions), `--embedding configured` with deterministic enrichment, one run each. "Without" sets `embedding.document_prefix` and `embedding.query_prefix` to `""`, as HTM worked up to 0.3.0.
+
+| Sources | Prefixes | recall@1 | recall@3 | recall@5 | recall@10 | MRR |
+|---------|----------|----------|----------|----------|-----------|-----|
+| all | without | 0.2963 | 0.5 | 0.5638 | 0.6687 | 0.4363 |
+| all | with | 0.3827 | 0.5412 | 0.6152 | 0.7016 | 0.5091 |
+| vector only | without | 0.3852 | 0.4819 | 0.5498 | 0.6691 | 0.4922 |
+| vector only | with | 0.3909 | 0.5556 | 0.6173 | 0.7062 | 0.5311 |
+
+With every source, recall@5 fell for the 11 multi-session questions (0.1061 to 0.0758) while their recall@10 rose (0.1061 to 0.1667). One conversation is a small sample.
+
+### The relationship walk
+
+`relationships.recall_enabled` is off by default because of these numbers. `conv-30` (81 scored questions), `--embedding configured` with deterministic enrichment, one run each. *n* is `max_neighbors_per_seed`.
+
+| Walk | recall@1 | recall@3 | recall@5 | recall@10 | MRR |
+|------|----------|----------|----------|-----------|-----|
+| off | 0.3827 | 0.5412 | 0.6152 | 0.7016 | 0.5091 |
+| 10 seeds, n 10, floor 0.5 | 0.0494 | 0.1173 | 0.1914 | 0.4609 | 0.1323 |
+| 10 seeds, n 10, floor 0.65 | 0.0494 | 0.1173 | 0.2037 | 0.4609 | 0.1338 |
+| 5 seeds, n 5, floor 0.6 (the defaults) | 0.0741 | 0.2284 | 0.43 | 0.5947 | 0.2216 |
+| 3 seeds, n 3, floor 0.5 | 0.1481 | 0.3807 | 0.5473 | 0.6646 | 0.3251 |
+| 1 seed, n 3, floor 0.5 | 0.2037 | 0.4918 | 0.5658 | 0.7016 | 0.3874 |
+| 10 seeds, n 10, floor 0.5, `--entities off` | 0.2099 | 0.3786 | 0.463 | 0.5329 | 0.3462 |
+
+With `--entities off` and no walk the numbers are those of the first row. Every edge is then a nearest neighbor by embedding, and recall@10 of the 11 multi-session questions rose from 0.1667 to 0.197, the only gain at that cutoff. Leaving the entity edges out of the walk instead (a trial, not a setting) gave recall@10 0.5658 and MRR 0.3375. With entities on, almost every pair of turns shares a speaker, so its edge weighs 1.0 and says nothing.
+
+With the lexical embedding, all ten conversations and the default settings, recall@10 went from 0.3434 to 0.3432 and MRR from 0.2334 to 0.2297. The difference is small probably because few lexical similarities reach the floor of 0.6; that was not counted.
+
+### Reranking
+
+`conv-30`, `--embedding configured` with deterministic enrichment, one run each:
+
+| Rerank | recall@1 | recall@3 | recall@5 | recall@10 | MRR |
+|--------|----------|----------|----------|-----------|-----|
+| off | 0.3827 | 0.5412 | 0.6152 | 0.7016 | 0.5091 |
+| on, diversity 0 (the default) | 0.3827 | 0.5412 | 0.6152 | 0.7016 | 0.5091 |
+| diversity 0.2 | 0.3827 | 0.5535 | 0.6152 | 0.7016 | 0.5129 |
+| diversity 0.5 | 0.3827 | 0.5597 | 0.6399 | 0.7041 | 0.5011 |
+| diversity 0.8 | 0.3827 | 0.5374 | 0.6115 | 0.6757 | 0.4962 |
+
+All ten conversations, lexical embedding (1535 scored questions):
+
+| Rerank | recall@1 | recall@3 | recall@5 | recall@10 | MRR |
+|--------|----------|----------|----------|-----------|-----|
+| off | 0.1565 | 0.2431 | 0.2826 | 0.3434 | 0.2334 |
+| on, diversity 0 (the default) | 0.1565 | 0.2431 | 0.2826 | 0.3438 | 0.2335 |
+| diversity 0.2 | 0.1565 | 0.2576 | 0.2903 | 0.3481 | 0.2401 |
+| diversity 0.5 | 0.1565 | 0.2592 | 0.2969 | 0.3588 | 0.2437 |
+
+LoCoMo cannot measure the adjustments: its turns are years old, unrated and nearly all stated once, so every candidate gets nearly the same factor. (The baseline itself has varied between 0.3434 and 0.3438 from run to run.) Diversity helped a little up to 0.5, but not everywhere: at 0.5 the MRR of `conv-30` fell, and so did recall@10 of the 92 open-domain questions (0.1413 to 0.1304). It is off by default because it also widens the bound within which a more relevant memory can be overtaken, and compares every pair of candidates.

@@ -4,7 +4,8 @@ class HTM
   # RecallQuery's fields: HTM#recall's topic and options (the class is below)
   RecallQuery = Data.define(
     :topic, :timeframe, :limit, :strategy, :with_relevance, :query_tags, :raw, :metadata, :time_axis, :as_of,
-    :include_history, :status, :min_confidence, :entity, :entities, :entity_match, :entity_type, :explain, :now
+    :include_history, :status, :min_confidence, :entity, :entities, :entity_match, :entity_type, :explain,
+    :rerank, :now
   )
 
   # A caller's confirmation of a destructive operation. Only the Symbol
@@ -63,7 +64,8 @@ class HTM
     DEFAULTS = {
       timeframe: nil, limit: 20, strategy: :fulltext, with_relevance: false, query_tags: [].freeze, raw: false,
       metadata: {}.freeze, time_axis: :event, as_of: nil, include_history: false, status: nil, min_confidence: nil,
-      entity: nil, entities: nil, entity_match: :any, entity_type: nil, explain: false, now: nil
+      entity: nil, entities: nil, entity_match: :any, entity_type: nil, explain: false, rerank: nil,
+      now: nil
     }.freeze
 
     # @param topic [String] Topic to search for
@@ -83,7 +85,8 @@ class HTM
     #
     # @param given [Hash] every recall option (see DEFAULTS)
     # @return [Hash] time_axis:, as_of:, include_history:, status:, min_confidence:, entity_match:,
-    #   entity_type:, now: (a Time), explain:, and raw: (true with explain: only a node hash can carry the explanation)
+    #   entity_type:, rerank: (nil when not given), now: (a Time), explain:,
+    #   and raw: (true with explain: only a node hash can carry the explanation)
     # @raise [ValidationError] for an invalid value
     def self.checked(given)
       explain = InputValidator.boolean!(given[:explain], 'explain')
@@ -92,6 +95,7 @@ class HTM
         include_history: given[:include_history] == true, status: HTM::Epistemics.statuses!(given[:status]),
         min_confidence: HTM::Epistemics.confidence!(given[:min_confidence], 'min_confidence'),
         entity_match: HTM::EntityScope.match!(given[:entity_match]), entity_type: HTM::EntityScope.types!(given[:entity_type]),
+        rerank: given[:rerank]&.then { InputValidator.boolean!(it, 'rerank') },
         now: InputValidator.time!(given[:now], 'now')&.to_time, explain:, raw: explain || given[:raw]
       }
     end
@@ -104,10 +108,14 @@ class HTM
       InputValidator.array!(query_tags, "query_tags")
       InputValidator.metadata!(metadata)
       InputValidator.array!(Array(entities), "entities")
+      raise ValidationError, "rerank: true needs strategy: :hybrid, without with_relevance" if rerank && !fused?
     end
 
     # @return [Boolean] true for strategies that need a query embedding
     def semantic? = %i[vector hybrid].include?(strategy)
+
+    # @return [Boolean] true when hybrid search orders the results
+    def fused? = strategy == :hybrid && !with_relevance
 
     # @return [Module, nil] HTM for semantic strategies, otherwise nil
     def embedding_service = semantic? ? HTM : nil
@@ -147,6 +155,7 @@ class HTM
       base = { query:, limit:, filters:, **explain_kwargs }
       return base.merge(query_tags:, embedding_service:) if with_relevance
 
+      base = base.merge(reranker: HTM::LongTermMemory::Reranker.for(rerank)) if fused?
       semantic? ? base.merge(embedding_service:) : base
     end
 

@@ -52,7 +52,7 @@ Each ADR follows a consistent structure:
 
 ### ADR-001: PostgreSQL with TimescaleDB for Storage
 
-**Status**: Accepted (amended: TimescaleDB is not used) | **Date**: 2025-10-25
+**Status**: Superseded (2025-10-28: TimescaleDB is not used) | **Date**: 2025-10-25
 
 PostgreSQL with TimescaleDB extension chosen as the primary storage backend, providing time-series optimization, vector embeddings, full-text search, and ACID compliance in a single database system.
 
@@ -198,7 +198,7 @@ Embedding generation moved into PostgreSQL with TimescaleDB's pgai extension, th
 
 ### Later ADRs
 
-ADR-012 through ADR-021 (ontology extraction, the ORM and tagging, client-side embedding workflow, the tag ontology, async embedding and tag jobs, bitemporal event time, memory timelines, epistemic status, named entity recognition and typed entity relations, which is proposed and not built) are kept in the repository under `.architecture/decisions/adrs/`.
+ADR-012 through ADR-022 (ontology extraction, the ORM and tagging, client-side embedding workflow, the tag ontology, async embedding and tag jobs, bitemporal event time, memory timelines, epistemic status, named entity recognition, typed entity relations, which is proposed and not built, and domain profiles) are kept in the repository under `.architecture/decisions/adrs/`. ADR-012 is partially superseded (its database-side extraction went with ADR-011), and ADR-014 and ADR-015 are superseded by ADR-016.
 
 ---
 

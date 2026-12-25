@@ -1,0 +1,41 @@
+# frozen_string_literal: true
+
+class HTM
+  module Domain
+    # One domain profile, as its YAML file states it
+    #
+    # name               - what domain.profiles calls it
+    # description        - one line for people
+    # describe_in_prompt - whether the entity prompt explains its types
+    # entity_types       - Array of TypeDef
+    # predicates         - Array of PredicateDef
+    # tag_vocabulary     - name of the vocabulary its tags come from, or nil
+    # authorities        - names of the authority files its entities are looked up in
+    Profile = Data.define(:name, :description, :describe_in_prompt, :entity_types, :predicates, :tag_vocabulary, :authorities) do
+      # @param data [Object] the parsed profile file
+      # @param source [String] where it came from, for the error message
+      # @return [Profile]
+      # @raise [HTM::DomainError] listing every problem when it is not a usable profile
+      def self.from(data, source: 'profile')
+        errors = Checks.errors(data)
+        raise HTM::DomainError, "Invalid domain profile #{source}: #{errors.join('; ')}" if errors.any?
+
+        types, predicates, authorities = data.values_at('entity_types', 'predicates', 'authorities').map { Array(it) }
+        new(name: data['name'], description: data['description'], describe_in_prompt: data.fetch('describe_in_prompt', true),
+            entity_types: types.map { TypeDef.from(it) }, predicates: predicates.map { PredicateDef.from(it) },
+            tag_vocabulary: data['tag_vocabulary'], authorities:)
+      end
+
+      # A profile is found by its file's name, so the two must agree
+      #
+      # @param file [String]
+      # @return [void]
+      # @raise [HTM::DomainError]
+      def check_name!(file)
+        return if name == File.basename(file, '.*')
+
+        raise HTM::DomainError, "Domain profile #{file} calls itself #{name.inspect}; name the file #{name}.yml"
+      end
+    end
+  end
+end

@@ -3,7 +3,7 @@
 class HTM
   class Config
     # Checks on loaded settings (providers, job backend, week start,
-    # relevance weights) and on the callables set in Ruby
+    # relevance weights, vector search) and on the callables set in Ruby
     module Validator
       SUPPORTED_PROVIDERS = %i[
         openai anthropic gemini azure lms apfel
@@ -14,7 +14,14 @@ class HTM
       SUPPORTED_JOB_BACKENDS = %i[active_job sidekiq inline thread fiber].freeze
       SUPPORTED_WEEK_STARTS = %i[sunday monday].freeze
       SUPPORTED_ENTITY_RESOLUTIONS = %i[exact fuzzy auto].freeze
+      SUPPORTED_PROPOSITION_TAG_MODES = %i[each batch inherit].freeze
       SUPPORTED_WRITE_GATE_MODES = %i[off warn strict].freeze
+
+      # The values pgvector accepts for hnsw.ef_search
+      HNSW_EF_SEARCH_RANGE = (1..1000)
+
+      # Diversity compares every pair of candidates, so they are bounded
+      MAX_RERANK_CANDIDATES = 200
 
       # Settings that must be callable
       CALLABLES = %i[
@@ -49,8 +56,29 @@ class HTM
         validate_week_start
         validate_relevance_weights
         validate_entity_resolution
+        validate_domain
         validate_write_gate
+        validate_enrichment_settings
+        validate_search_settings
+      end
+
+      def validate_enrichment_settings
         validate_dedup
+        validate_tag_sample_share
+        validate_proposition_tag_mode
+      end
+
+      def validate_search_settings
+        validate_relationship_walk
+        validate_rerank
+        validate_hnsw_ef_search
+      end
+
+      def validate_hnsw_ef_search
+        size = database.hnsw_ef_search
+        return if size.nil? || HNSW_EF_SEARCH_RANGE.cover?(size.to_i)
+
+        raise_validation_error("database.hnsw_ef_search must be between 1 and 1000 (got #{size})")
       end
 
       def validate_providers
@@ -77,6 +105,11 @@ class HTM
         validate_choice('entity.resolution', entity_resolution, SUPPORTED_ENTITY_RESOLUTIONS)
       end
 
+      # Reads the active domain profiles, so a mistake is reported here and not in a background job
+      #
+      # @raise [HTM::DomainError] for an unknown or invalid profile
+      def validate_domain = active_domain
+
       def validate_write_gate
         validate_choice('write_gate.mode', write_gate_mode, SUPPORTED_WRITE_GATE_MODES)
         threshold = write_gate_noise_threshold
@@ -94,9 +127,43 @@ class HTM
         raise_validation_error("dedup.max_distance must be between 0 and 1 (got #{distance})")
       end
 
+      def validate_tag_sample_share
+        share = tag_max_sample_share
+        return if (0.0..1.0).cover?(share)
+
+        raise_validation_error("tag.max_sample_share must be between 0 and 1 (got #{share})")
+      end
+
+      def validate_proposition_tag_mode
+        validate_choice('proposition.tag_mode', proposition_tag_mode, SUPPORTED_PROPOSITION_TAG_MODES)
+      end
+
       def validate_profile_limits
         { 'profile.max_entries' => profile_max_entries, 'profile.max_entry_length' => profile_max_entry_length }.each do |name, value|
           raise_validation_error("#{name} must be a positive whole number (got #{value})") unless value.positive?
+        end
+      end
+
+      def validate_relationship_walk
+        { 'seed_limit' => relationship_seed_limit, 'max_neighbors_per_seed' => relationship_max_neighbors_per_seed }.each do |name, value|
+          raise_validation_error("relationships.#{name} must be a positive whole number (got #{value})") unless value.positive?
+        end
+
+        similarity = relationship_seed_min_similarity
+        return if (0.0..1.0).cover?(similarity)
+
+        raise_validation_error("relationships.seed_min_similarity must be between 0 and 1 (got #{similarity})")
+      end
+
+      def validate_rerank
+        unless (1..MAX_RERANK_CANDIDATES).cover?(rerank_candidates)
+          raise_validation_error("rerank.candidates must be from 1 to #{MAX_RERANK_CANDIDATES} (got #{rerank_candidates})")
+        end
+        raise_validation_error("rerank.diversity must be from 0 to 1 (got #{rerank_diversity})") unless (0.0..1.0).cover?(rerank_diversity)
+
+        { 'max_adjustment' => rerank_max_adjustment, 'recency_weight' => rerank_recency_weight,
+          'restated_weight' => rerank_restated_weight, 'confidence_weight' => rerank_confidence_weight }.each do |name, value|
+          raise_validation_error("rerank.#{name} must be 0 or more (got #{value})") if value.negative?
         end
       end
 
@@ -112,6 +179,7 @@ class HTM
       def validate_callables
         name = CALLABLES.find { !Validator.implements?(public_send(it), :call) }
         raise HTM::ValidationError, "#{name} must be callable" if name
+        raise HTM::ValidationError, 'reranker must be callable' unless reranker.nil? || Validator.implements?(reranker, :call)
       end
 
       def validate_logger

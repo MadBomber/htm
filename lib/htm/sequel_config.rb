@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require 'sequel'
+require_relative 'vector_session'
 
 # Key connection checkout by fiber, not thread: jobs on the default :fiber
 # backend run concurrently in one thread, and fibers sharing a connection
@@ -27,7 +28,7 @@ class HTM
     # The model files in lib/htm/models, in the order they are required
     MODEL_FILES = %w[
       robot node robot_node tag node_tag node_relationship node_link file_source
-      entity entity_alias node_entity recall_log profile_entry
+      entity entity_alias node_entity recall_log profile_entry vocabulary_term
     ].freeze
 
     # Statement timeout (ms) when database.statement_timeout is not set
@@ -197,10 +198,12 @@ class HTM
       # @return [Sequel::Database]
       #
       def connect(config)
+        ef_search = config.fetch(:hnsw_ef_search, HTM::VectorSession::DEFAULT_EF_SEARCH)
         db = Sequel.connect(build_connection_string(config), {
           max_connections: config[:pool] || 5,
           pool_timeout: pool_timeout(config),
           connect_sqls: session_sqls(config),
+          after_connect: ->(conn) { HTM::VectorSession.prepare(conn, ef_search:) },
           preconnect: :concurrently,
           single_threaded: false
         })

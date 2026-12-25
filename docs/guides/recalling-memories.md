@@ -402,11 +402,11 @@ memories = htm.recall(
 
 **How it works**:
 
-1. Runs full-text, tag and vector searches, each over all memories (the query's tags are extracted by the tag LLM)
+1. Runs full-text, tag and vector searches, and an entity search when the query names a known entity, each over all memories (the query's tags are extracted by the tag LLM)
 2. Ranks each result list on its own score
 3. Merges the lists with Reciprocal Rank Fusion: a memory found by more than one search ranks above one found by a single search
 
-Raw rows carry `rrf_score`, `similarity` (0.0 when the vector search did not find the row), `text_rank`, `matched_tags`, `tag_depth_score`, the per-search ranks `vector_rank`, `fulltext_rank` and `tag_rank`, and `sources` (which searches found it).
+Raw rows carry `rrf_score`, `similarity` (0.0 when the vector search did not find the row), `text_rank`, `matched_tags`, `tag_depth_score`, `entity_matches`, the per-search ranks `vector_rank`, `fulltext_rank`, `tag_rank` and `entity_rank`, and `sources` (which searches found it).
 
 **Best for**:
 
@@ -425,7 +425,7 @@ memories = htm.recall(
   strategy: :hybrid
 )
 
-# Full-text: memories mentioning "PostgreSQL" or "database"
+# Full-text: memories containing every keyword ("scaling", "PostgreSQL", "database"), or similar text
 # Vector: memories semantically close to "scaling our database", keywords or not
 # Fusion: memories in both lists rank highest
 ```
@@ -587,7 +587,7 @@ memories.first['explain']
 #     "vector"   => { "rank" => 10, "score" => 0.0398, "score_name" => "similarity", "rrf_term" => 0.014286 }
 #   },
 #   "rrf_score"   => 0.030679,
-#   "adjustments" => []
+#   "adjustments" => [{ "stage" => "rerank", "score" => 0.9764 }]
 # }
 ```
 
@@ -598,8 +598,8 @@ memories.first['explain']
 | `searches[name]['rank']` | The memory's rank in that search, 1 being the best |
 | `searches[name]['score']`, `['score_name']` | The raw score that search ranked it on, and what the score is: `text_rank` (full-text), `similarity` (vector), `tag_match_count` (tags, with the tags under `matched_tags`), `entity_matches` (entities: how many of the entities the query names the memory mentions. With `entity.rarity_weighting` on, the default, `rank` follows the summed [rarity weight](entities.md) of those entities, which the search does not return, so a memory with fewer matches can outrank one with more) |
 | `searches[name]['rrf_term']` | Hybrid only: what the search added to the RRF score, `1 / (60 + rank)` |
-| `rrf_score` | Hybrid only: the fused score the results are ordered by, the sum of the `rrf_term`s. `nil` for `:vector` and `:fulltext` |
-| `adjustments` | Stages that scored the memory again after the search, in the order they ran, each `{ "stage" => name, "score" => value }`. Empty unless such a stage ran |
+| `rrf_score` | Hybrid only: the fused score, the sum of the `rrf_term`s. `nil` for `:vector` and `:fulltext` |
+| `adjustments` | Stages that scored the memory again after the search, in the order they ran, each `{ "stage" => name, "score" => value }`. Hybrid search lists `rerank`, which [settles near-ties](search-strategies.md#reranking), unless it is turned off. Empty when no such stage ran |
 
 A memory found by one search only has one entry, so a missing entry answers "why was this not ranked higher":
 
@@ -627,7 +627,7 @@ htm.recall("pgvector index limits", with_relevance: true, explain: true).first['
 # => [{ "stage" => "relevance", "score" => 5.11 }]
 ```
 
-Without `explain` the results are exactly what they were, and no extra work is done: the explanation is built from columns the search already returns, so it costs no query. Earlier states added by `include_history: true` were not found by the search and have no `explain`. `HTM::NodeView.recall_entries` carries the hash through as `explain:`.
+Without `explain` the results are exactly what they were, and no extra work is done: the explanation is built from columns the search already returns, so it costs no query. Hybrid results are ordered by the [rerank](search-strategies.md#reranking) score; `rerank: false` orders them by `rrf_score`. Earlier states added by `include_history: true` were not found by the search and have no `explain`. `HTM::NodeView.recall_entries` carries the hash through as `explain:`.
 
 ## The Recall Log
 
@@ -781,7 +781,7 @@ def recall_time_weighted(htm, topic, timeframe: nil, recency_weight: 0.3)
     age_days = (now - m['occurred_at']) / (24 * 3600)
 
     # Decay factor: newer is better
-    recency_score = Math.exp(-age_days / 30.0)  # 30-day half-life
+    recency_score = Math.exp(-age_days / 30.0)  # 0.37 after 30 days
 
     # Combine similarity and recency
     similarity = m['similarity'].to_f
@@ -1075,13 +1075,13 @@ end
 ### Low-Quality Results
 
 ```ruby
-# Filter by similarity threshold
+# Filter by similarity threshold (results of a :vector or :hybrid recall with raw: true)
 good_results = results.select do |m|
   m['similarity'].to_f > 0.7  # Only high-quality matches
 end
 
 # Or boost limit and take top results
-htm.recall("...", timeframe: "...", limit: 100, raw: true)
+htm.recall("...", timeframe: "last month", strategy: :vector, limit: 100, raw: true)
   .sort_by { |m| -m['similarity'].to_f }
   .first(10)
 ```

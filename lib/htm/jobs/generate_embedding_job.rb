@@ -40,21 +40,30 @@ class HTM
       end
 
       class << self
-        private
-
-        # Generate and store the node's embedding, record success, merge the
-        # node with a near duplicate when dedup.enabled (HTM::NearDuplicate),
-        # then queue relationships for the node that is left: its nearest
-        # neighbors can be found now
-        def embed(node, timer)
-          result = HTM::EmbeddingService.generate(node.content)
+        # Store a node's embedding, merge the node with a near duplicate when
+        # dedup.enabled (HTM::NearDuplicate), then queue relationships for
+        # the node that is left: its nearest neighbors can be found now
+        #
+        # @param node [HTM::Models::Node]
+        # @param result [Hash] see HTM::EmbeddingService.generate
+        # @yield once the embedding is stored
+        # @return [void]
+        #
+        def store(node, result)
           dimension = result[:dimension]
           node_id = node.id
           node.update(embedding: result[:storage_embedding], embedding_dimension: dimension)
-          timer.success
+          yield if block_given?
           HTM.logger.info "GenerateEmbeddingJob: Generated embedding for node #{node_id} (#{dimension} dimensions)"
 
           HTM::JobAdapter.enqueue(HTM::Jobs::GenerateRelationshipsJob, node_id: surviving_id(node_id))
+        end
+
+        private
+
+        # Generate and store the node's embedding, and record success
+        def embed(node, timer)
+          store(node, HTM::EmbeddingService.generate(node.content)) { timer.success }
         end
 
         # The node to relate after the write-time merge: the node itself,

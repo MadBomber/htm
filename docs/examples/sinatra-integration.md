@@ -2,7 +2,7 @@
 
 A Sinatra web application demonstrating HTM integration with Sidekiq for background job processing.
 
-**Source:** [`examples/08_sinatra_app/`](https://github.com/madbomber/htm/tree/main/examples/08_sinatra_app)
+**Source:** [`examples/08_sinatra_app/`](https://github.com/madbomber/htm/tree/85ec0fc5/examples/08_sinatra_app). The app is no longer in the current tree; this page describes its last version there, commit `85ec0fc5`.
 
 ## Overview
 
@@ -35,6 +35,7 @@ lms get google/gemma-3-4b
 The app has its own Gemfile (Sinatra 3, Puma, Sidekiq 7, and HTM from the repository checkout):
 
 ```bash
+git checkout 85ec0fc5   # the last commit with the app
 cd examples/08_sinatra_app
 
 # Install dependencies
@@ -195,7 +196,7 @@ Recall memories matching a topic.
 }
 ```
 
-The three scores appear only for hybrid search results. `tag_depth_score` is always 0.0, because hybrid results carry no field of that name.
+The three scores appear only for hybrid search results. `tag_depth_score` is 0.0 when none of the memory's tags match the query.
 
 ### GET /api/stats
 
