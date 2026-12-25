@@ -19,8 +19,9 @@ class HTM
     # @!attribute enrichment [String] "deterministic" (the corpus's keyword and
     #   name lists, sentences as propositions) or "configured" (the LLMs HTM is
     #   configured with)
-    # @!attribute timeframe [String] "window" (a question's time phrase becomes
-    #   recall's timeframe) or "bound" (only "up to the reference date")
+    # @!attribute timeframe [String] "window" (a question's time phrase, as its
+    #   dataset gives it, becomes recall's timeframe), "auto" (recall finds the time
+    #   phrase in the question's text) or "bound" (only "up to the reference date")
     # @!attribute limit [Integer] How many results recall is asked for
     # @!attribute cutoffs [Array<Integer>] The k values of recall@k
     # @!attribute enrichment_model [String] "provider/model" that extracts tags,
@@ -71,7 +72,7 @@ class HTM
     EMBEDDINGS = %w[lexical configured].freeze
     ENRICHMENTS = %w[deterministic configured].freeze
     PROPOSITION_TAGS = %w[each batch inherit].freeze
-    TIMEFRAMES = %w[window bound].freeze
+    TIMEFRAMES = %w[window auto bound].freeze
 
     # The model of --enrichment configured; --enrichment-model overrides it.
     # Set here, not in HTM's config, so a user config file cannot change it.

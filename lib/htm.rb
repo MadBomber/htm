@@ -256,6 +256,11 @@ class HTM
   # @param explain [Boolean] Add 'explain' to each result: its rank and raw score in each search
   #   that found it, its RRF score (hybrid) and any later adjustment. Returns full node hashes,
   #   as raw: true does. See HTM::LongTermMemory::SearchExplanation for the hash.
+  # @param now [Time, Date, String, nil] The moment the question is asked (default: the current time).
+  #   Relative time phrases ("last week", timeframe: :auto) and, with with_relevance, a memory's age
+  #   are measured from it, in its zone. Without an explicit timeframe, memories from after it (on the
+  #   time_axis) are left out. It is independent of as_of, which asks what was true at a moment and
+  #   does not move the clock.
   # @return [Array<String>, Array<Hash>] Content strings (raw: false) or full node hashes (raw: true);
   #   raw hashes include 'epistemic_status', 'confidence', 'evidence' and 'conflicts'
   # @raise [ValidationError] for an invalid option value
@@ -276,6 +281,10 @@ class HTM
   # @example Auto-extract timeframe from query
   #   memories = htm.recall("what did we discuss last week about PostgreSQL", timeframe: :auto)
   #   # Extracts "last week" as timeframe, searches for "what did we discuss about PostgreSQL"
+  #
+  # @example As if asked at another moment
+  #   htm.recall("what changed in the deploy pipeline last week", timeframe: :auto, now: Time.utc(2026, 2, 18))
+  #   # Searches 2026-02-08 to 2026-02-14 (UTC), whatever today is
   #
   # @example Multiple time windows
   #   memories = htm.recall("meetings", timeframe: [last_monday, last_friday])
@@ -307,11 +316,11 @@ class HTM
   def recall(topic, timeframe: nil, limit: 20, strategy: :fulltext, with_relevance: false,
              query_tags: [], raw: false, metadata: {}, time_axis: :event, as_of: nil, include_history: false,
              status: nil, min_confidence: nil, entity: nil, entities: nil, entity_match: :any, entity_type: nil,
-             explain: false)
+             explain: false, now: nil)
     query = HTM::RecallQuery.build(topic, timeframe:, limit:, strategy:, with_relevance:,
                                           query_tags:, raw:, metadata:, time_axis:, as_of:, include_history:,
                                           status:, min_confidence:, entity:, entities:, entity_match:, entity_type:,
-                                          explain:)
+                                          explain:, now:)
     nodes = query.search(@long_term_memory)
 
     # Add to working memory (evict if needed); earlier states never go there

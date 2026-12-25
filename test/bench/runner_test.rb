@@ -70,6 +70,24 @@ class BenchRunnerTest < Minitest::Test
     assert_equal 7, row[:tokens]
   end
 
+  def test_recall_is_given_the_questions_moment_and_phrase
+    given = nil
+    htm = Object.new.tap { |fake| fake.define_singleton_method(:recall) { |_text, **options| (given = options) && [] } }
+    question = B::Question.new(id: 'q', kind: 'temporal', subset: 'tune', text: '?', reference_date: Date.new(2026, 2, 12),
+                               time_phrase: 'yesterday', answer: 'a', evidence: %w[t1])
+    B::Runner.new(corpus: nil, settings: B::Settings.build).ask(htm, question, {})
+
+    assert_equal ['yesterday', Time.utc(2026, 2, 12, 23, 59, 59)], given.values_at(:timeframe, :now)
+  end
+
+  def test_questions_are_asked_with_plain_index_scans_off
+    skip_without_database
+    setting = -> { HTM.db.get(Sequel.lit("current_setting('enable_indexscan')")) }
+
+    assert_equal 'off', B::Database.exact_neighbours(&setting)
+    assert_equal 'on', setting.call
+  end
+
   def test_each_stored_turn_is_logged_with_its_time
     events = []
     times = [10.0, 12.5]
