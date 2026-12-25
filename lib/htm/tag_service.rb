@@ -18,6 +18,9 @@ class HTM
   class TagService
     TAG_FORMAT = /\A[a-z0-9-]+(:[a-z0-9-]+)*\z/  # Validation regex
 
+    # What the prompt asks for when a text has no subject to tag
+    NO_TAGS = /\A[`"']?none[`"']?\.?\z/i
+
     extend HTM::CircuitBreaker::Guarded
 
     class << self
@@ -49,20 +52,23 @@ class HTM
     # Parse tag response (handles string or array input)
     #
     # @param raw_tags [String, Array] Raw response from extractor
-    # @return [Array<String>] Parsed tag strings
+    # @return [Array<String>] Parsed tag strings; none for the answer NONE
     #
     def self.parse_tags(raw_tags)
       case raw_tags
       when Array
-        # Already an array, return as-is
-        raw_tags.map(&:to_s).map(&:strip).reject(&:empty?)
+        tag_lines(raw_tags)
       when String
-        # String response - split by newlines
-        raw_tags.split("\n").map(&:strip).reject(&:empty?)
+        tag_lines(raw_tags.split("\n"))
       else
         raise HTM::TagError, "Tag response must be Array or String, got #{raw_tags.class}"
       end
     end
+
+    # @param lines [Array<#to_s>] a reply's lines
+    # @return [Array<String>] the lines that are not blank and not NONE
+    #
+    def self.tag_lines(lines) = lines.map { it.to_s.strip }.reject { it.empty? || it.match?(NO_TAGS) }
 
     # Validate and filter tags
     #

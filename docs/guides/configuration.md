@@ -177,6 +177,8 @@ tag:
   model: google/gemma-3-4b
   timeout: 180
   max_depth: 4              # Maximum tag hierarchy depth
+  max_sample_share: 0.2     # A tag on more than this share of memories is not shown to the
+                            # model as one to reuse (1.0 = no limit); see the tags guide
 
   # Prompt templates (use %{placeholder} for interpolation)
   system_prompt: |
@@ -197,6 +199,7 @@ HTM_TAG__PROVIDER=openai
 HTM_TAG__MODEL=gpt-4o-mini
 HTM_TAG__TIMEOUT=180
 HTM_TAG__MAX_DEPTH=4
+HTM_TAG__MAX_SAMPLE_SHARE=0.2
 ```
 
 ### Proposition Extraction Configuration
@@ -573,6 +576,7 @@ service:
 | `HTM_TAG__MODEL` | Model name | `google/gemma-3-4b` |
 | `HTM_TAG__TIMEOUT` | Timeout (seconds) | `180` |
 | `HTM_TAG__MAX_DEPTH` | Max hierarchy depth | `4` |
+| `HTM_TAG__MAX_SAMPLE_SHARE` | Largest share of memories a tag may be on and still be shown to the model as one to reuse | `0.2` |
 
 ### Proposition Extraction
 

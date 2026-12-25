@@ -14,6 +14,19 @@ class BenchRunnerTest < Minitest::Test
     assert_equal %i[nodes tags], B::Database.tables_to_clear(%i[schema_migrations nodes tags schema_info])
   end
 
+  def test_what_ingest_stored_includes_the_most_common_tags_nodes
+    skip_without_database
+    HTM.db.transaction(rollback: :always) do
+      HTM.db[:node_tags].delete
+      ids = Array.new(3) { HTM::Models::Node.create(content: "bench spread #{it} #{object_id}", token_count: 3).id }
+
+      assert_equal 0, B::Database.stored['most_common_tag_nodes']
+      ids.each { |node_id| HTM::Models::NodeTag.link_names(node_id:, names: ['bench:common', "bench:only-#{node_id}"]) }
+
+      assert_equal [3, 6], B::Database.stored.values_at('most_common_tag_nodes', 'node_tags')
+    end
+  end
+
   def test_a_proposition_counts_as_the_turn_it_came_from
     index = B::TurnIndex.build({ 1 => 's01-1', 2 => 's01-2' }, [[7, 1], [8, 99]])
 

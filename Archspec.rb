@@ -76,6 +76,7 @@ component :domain, in: %w[
   lib/htm/profile/**/*.rb
   lib/htm/timeline.rb
   lib/htm/tag_tree.rb
+  lib/htm/tag_usage.rb
   lib/htm/hygiene.rb
   lib/htm/node_merge.rb
   lib/htm/entity_agreement.rb

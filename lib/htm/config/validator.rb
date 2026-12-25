@@ -54,6 +54,7 @@ class HTM
         validate_entity_resolution
         validate_write_gate
         validate_dedup
+        validate_tag_sample_share
         validate_hnsw_ef_search
       end
 
@@ -103,6 +104,13 @@ class HTM
         return if (0.0..1.0).cover?(distance)
 
         raise_validation_error("dedup.max_distance must be between 0 and 1 (got #{distance})")
+      end
+
+      def validate_tag_sample_share
+        share = tag_max_sample_share
+        return if (0.0..1.0).cover?(share)
+
+        raise_validation_error("tag.max_sample_share must be between 0 and 1 (got #{share})")
       end
 
       def validate_profile_limits

@@ -12,6 +12,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 - **Benchmark enrichment model.** `--enrichment configured` extracts tags, propositions and entities with `claude_code/claude-haiku-5-5`, set by the harness so a user config file cannot change it, instead of whatever HTM is configured with. `--enrichment-model PROVIDER/MODEL` names another. The embedding is unchanged.
+- **Tags name what a text is about, not what kind of text it is** (#154). The tag prompt rules out tags such as `communication:conversation:small-talk`, has non-technical example domains, and asks for 0 to 5 tags instead of 2 to 5. A text with no subject ("Hi! How are you?") gets the answer `NONE` and no tags. Existing tags are not changed; a prompt set in your own config file is still used as it is.
 - **Duplicated code removed; Exhale reports none.** The examples print with heredocs instead of runs of `puts` (their output is unchanged), `HTM::Models::SoftDeletion` holds the soft delete that five models each had a copy of, and `TagService` and `EmbeddingService` report failures through `CircuitBreaker::Guarded#failing_as`, as `EntityService` does. A failure is now logged as `TagService: Tag extraction failed: ...` and `EmbeddingService: Embedding generation failed: ...`, the text of the error that is raised.
 
 ### Fixed
@@ -30,6 +31,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Example model setups.** `examples/00_common.rb` lets every example run with HTM's configured models (`config`, the default), all-LM Studio models (`lms`) or Claude Code for tags, propositions and entities (`claude_code`), chosen with `--models NAME` or `EXAMPLES_MODELS`. `examples/00_cc_setup.rb` checks that the `claude` CLI is installed and logged in and that each claude_code model answers.
 - **Benchmark progress.** A benchmark run prints how many turns and questions are done and about how long the rest takes, at most every 30 seconds, and `run.log` gets one line per stored turn. It used to print nothing while it stored a conversation, which takes hours with real models.
 - **`asgard bench run --tier2`** answers with `claude_code/claude-sonnet-5-5` and judges with `claude_code/claude-opus-5-5`; `--answer-model` or `--judge-model` replaces either one.
+- **`tag.max_sample_share`** (`HTM_TAG__MAX_SAMPLE_SHARE`, default 0.2, #154). A tag on more than this share of the newest 1,000 memories, and on at least 10 of them, is no longer shown to the model as an existing tag to reuse. `1.0` turns the limit off.
+- **Tag spread in the benchmark report** (#154): distinct tags, tag links per node and the share of nodes carrying the most common tag, for one run and side by side for two.
 
 ## [0.3.0] - 2026-12-15
 
