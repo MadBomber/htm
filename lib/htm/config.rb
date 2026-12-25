@@ -371,6 +371,8 @@ class HTM
       validate_entity_resolution
       validate_write_gate
       validate_dedup
+      validate_tag_sample_share
+      validate_proposition_tag_mode
       validate_profile_limits
       validate_relationship_walk
     end

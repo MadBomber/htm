@@ -271,7 +271,7 @@ search(
 | `query` | String | *required* | Search query text |
 | `limit` | Integer | *required* | Maximum results (clamped to 1..1000) |
 | `embedding_service` | Object | *required* | Responds to `embed(text)`; `HTM` itself works |
-| `filters` | HTM::SearchFilters | `HTM::SearchFilters.none` | Timeframe, metadata, time axis, `as_of`, statuses and minimum confidence (see [Search Filters](#search-filters)) |
+| `filters` | HTM::SearchFilters | `HTM::SearchFilters.none` | Timeframe, metadata, time axis, `as_of`, statuses, minimum confidence and entities (see [Search Filters](#search-filters)) |
 | `explain` | Boolean | `nil` | `true` adds `"explain"` to each node: its rank and similarity in this search (see [Explaining a Search](#explaining-a-search)) |
 
 #### Returns
@@ -368,7 +368,7 @@ results = ltm.search_fulltext(
 
 ### `search_hybrid(**params)` {: #search_hybrid }
 
-Hybrid search: fulltext, tag and vector searches run independently over all active nodes, and their rankings are merged with Reciprocal Rank Fusion.
+Hybrid search: fulltext, tag, vector and entity searches run independently over all active nodes, and their rankings are merged with Reciprocal Rank Fusion.
 
 ```ruby
 search_hybrid(
@@ -388,7 +388,7 @@ search_hybrid(
 | `query` | String | *required* | Search query |
 | `limit` | Integer | *required* | Maximum final results (clamped to 1..1000) |
 | `embedding_service` | Object | *required* | Responds to `embed(text)`; `HTM` itself works |
-| `candidate_limit` | Integer | `100` | Base candidates per search; fulltext, tag and vector each take `candidate_limit × 3` from all nodes before RRF fusion |
+| `candidate_limit` | Integer | `100` | Base candidates per search; fulltext, tag, vector and entity each take `candidate_limit × 3` from all nodes before RRF fusion |
 | `filters` | HTM::SearchFilters | `HTM::SearchFilters.none` | See [Search Filters](#search-filters) |
 | `explain` | Boolean | `nil` | `true` adds `"explain"` to each node: its rank and raw score in each search that found it, and its RRF score (see [Explaining a Search](#explaining-a-search)) |
 
@@ -411,9 +411,11 @@ search_hybrid(
   "vector_rank" => 1,           # nil when that search did not find it
   "fulltext_rank" => 2,
   "tag_rank" => 1,
+  "entity_rank" => nil,
   "similarity" => 0.87,         # vector similarity (0.0 when not found by vector)
   "text_rank" => 1.06,          # fulltext score (0.0 when not found by fulltext)
   "matched_tags" => ["database:postgresql"],
+  "entity_matches" => 0,        # entities of the query the node mentions
   "tag_depth_score" => 1.0      # how many levels of the query's tags matched (0.0-1.0)
 }
 ```
@@ -482,7 +484,11 @@ HTM::SearchFilters.build(
   time_axis: :event,    # :event (occurred_at/occurred_until span overlaps the range) or :recorded (created_at)
   as_of: nil,           # Time: COALESCE(valid_from, occurred_at) <= as_of and valid_until NULL or later
   statuses: nil,        # epistemic statuses to keep
-  min_confidence: nil   # an unrated node counts as 1.0
+  min_confidence: nil,  # an unrated node counts as 1.0
+  entity: nil,          # name, alias, id or HTM::Models::Entity the node must mention
+  entities: nil,        # several such entities
+  entity_match: :any,   # :any or :all of the entities
+  entity_type: nil      # entity type(s) the node must mention
 )
 
 HTM::SearchFilters.none  # keeps every active node
@@ -686,7 +692,8 @@ search_with_relevance(
   query_tags: [],
   limit: 20,
   embedding_service: nil,
-  filters: HTM::SearchFilters.none
+  filters: HTM::SearchFilters.none,
+  explain: nil
 )
 ```
 

@@ -17,6 +17,8 @@ class EmbeddingPrefixTest < Minitest::Test
       @texts << text
       [0.1, 0.2, 0.3]
     end
+
+    def batch(texts) = texts.map { call(it) }
   end
 
   # An embedding service that knows nothing of roles
@@ -67,6 +69,34 @@ class EmbeddingPrefixTest < Minitest::Test
     assert_equal [0.1, 0.2, 0.3], HTM.embed('stored')
     assert_equal [0.1, 0.2, 0.3], HTM.embed_query('asked')
     assert_equal ['search_document: stored', 'search_query: asked'], heard.texts
+  end
+
+  def test_a_batch_gives_the_generator_what_single_texts_do
+    %i[document query].each do |role|
+      alone = hear_bundled_generator
+      %w[one two].each { HTM::EmbeddingService.generate(it, role:) }
+      together = hear_bundled_generator
+      HTM::EmbeddingService.generate_batch(%w[one two], role:)
+
+      assert_equal alone.texts, together.texts
+      assert(together.texts.all? { it.start_with?("search_#{role}: ") })
+    end
+  end
+
+  def test_a_batch_holds_documents_unless_told_otherwise
+    heard = hear_bundled_generator
+    HTM::EmbeddingService.generate_batch(%w[stored])
+
+    assert_equal ['search_document: stored'], heard.texts
+  end
+
+  def test_a_batch_for_a_generator_without_batch_keeps_the_prefix
+    @config.embedding.document_prefix = 'passage: '
+    texts = []
+    @config.embedding_generator = ->(text) { (texts << text) && [0.1] }
+    HTM::EmbeddingService.generate_batch(%w[one two])
+
+    assert_equal ['passage: one', 'passage: two'], texts
   end
 
   def test_a_search_embeds_as_a_query_when_the_service_can

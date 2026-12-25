@@ -529,10 +529,12 @@ ORDER BY robot_count DESC;
 - **m=16**: Number of bi-directional links per node (higher = better recall, more memory)
 - **ef_construction=64**: Size of dynamic candidate list during index construction (higher = better quality, slower build)
 
-For queries, you can adjust `ef_search` (defaults to 40):
-```sql
-SET hnsw.ef_search = 100;  -- Better recall, slower queries
-```
+The index is approximate, and it drops deleted and filtered rows only after it has picked its candidates. HTM therefore sets two pgvector options on every pooled connection (`HTM::VectorSession`):
+
+- **hnsw.ef_search** = `database.hnsw_ef_search` (default 200; pgvector's own default is 40): how many candidates a search looks at. Higher finds more of the true nearest rows and is slower.
+- **hnsw.iterative_scan** = `strict_order`: keep scanning until the limit is met, or `hnsw.max_scan_tuples` rows (pgvector's default: 20,000) have been visited. Without it a filtered search can return fewer rows than its limit. pgvector before 0.8 does not have this option; HTM logs one warning and goes on.
+
+A write to an indexed column of `nodes` adds a copy of the row's vector to the index until the next vacuum, and hundreds of copies of one row can hide other rows from a search. Access tracking runs on every recall, so `access_count` and `last_accessed` are not indexed and `nodes` has a fillfactor of 85: PostgreSQL can then update them in place. Leave autovacuum on for `nodes`; after a large batch of deletes or updates, run `VACUUM nodes`.
 
 ### Full-Text Search Performance
 
@@ -564,7 +566,7 @@ Monitor and maintain indexes for optimal performance:
 
 ```sql
 -- Check index usage
-SELECT schemaname, tablename, indexname, idx_scan, idx_tup_read, idx_tup_fetch
+SELECT schemaname, relname, indexrelname, idx_scan, idx_tup_read, idx_tup_fetch
 FROM pg_stat_user_indexes
 WHERE schemaname = 'public'
 ORDER BY idx_scan DESC;
@@ -597,8 +599,11 @@ The schema is managed through Sequel migrations in `db/migrate/`, run in order b
 15. `00015_create_entities.rb` - Creates entities, entity_aliases and node_entities
 16. `00016_link_most_specific_tags.rb` - Keeps only each node's most specific tag links and deletes the tag-based edges
 17. `00017_create_recall_logs.rb` - Creates recall_logs
+18. `00018_add_restated_count_to_nodes.rb` - Adds `nodes.restated_count` and backfills it from `robot_nodes.remember_count`
+19. `00019_create_profile_entries.rb` - Creates profile_entries and the `profile_entries_node_purged` trigger
+20. `00024_make_access_tracking_cheap.rb` - Drops the indexes on `nodes.access_count` and `nodes.last_accessed` and sets a fillfactor of 85
 
-Each file defines a subclass of `HTM::Migration` (`lib/htm/migration.rb`) with `up` and `down` methods that use Sequel's schema DSL (`create_table`, `alter_table`, `add_index`) and `run` for raw SQL. A new migration takes the next number (`00018_...rb`).
+Each file defines a subclass of `HTM::Migration` (`lib/htm/migration.rb`) with `up` and `down` methods that use Sequel's schema DSL (`create_table`, `alter_table`, `add_index`) and `run` for raw SQL. A new migration takes the next number (`00025_...rb`).
 
 To check which migrations have run:
 ```bash

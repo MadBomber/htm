@@ -10,6 +10,8 @@ class HTM
     # @!attribute disabled_sources [Array<String>] Hybrid search sources left out
     #   (search.disabled_sources): fulltext, tags, vector, entities and any later one
     # @!attribute propositions [Boolean] Proposition extraction (proposition.enabled)
+    # @!attribute proposition_tags [String] "each", "batch" or "inherit": how
+    #   propositions get their tags (proposition.tag_mode)
     # @!attribute entities [Boolean] Entity extraction (entity.enabled)
     # @!attribute relationships [Boolean] The relationship walk (relationships.recall_enabled)
     # @!attribute embedding [String] "lexical" (deterministic, no model) or
@@ -25,7 +27,7 @@ class HTM
     #   propositions and entities when enrichment is "configured"
     # @!attribute answer_model [String, nil] "provider/model" that answers (tier 2)
     # @!attribute judge_model [String, nil] "provider/model" that judges (tier 2)
-    Settings = Data.define(:disabled_sources, :propositions, :entities, :relationships, :embedding, :enrichment, :timeframe,
+    Settings = Data.define(:disabled_sources, :propositions, :proposition_tags, :entities, :relationships, :embedding, :enrichment, :timeframe,
                            :limit, :cutoffs, :enrichment_model, :answer_model, :judge_model) do
       # @param overrides [Hash] members that differ from DEFAULTS
       # @return [Settings] validated
@@ -36,7 +38,8 @@ class HTM
       # @raise [ArgumentError] naming every value that is not allowed
       def validate!
         wrong = { "embedding" => EMBEDDINGS.include?(embedding), "enrichment" => ENRICHMENTS.include?(enrichment),
-                  "timeframe" => TIMEFRAMES.include?(timeframe), "limit" => limit.is_a?(Integer) && limit.positive?,
+                  "timeframe" => TIMEFRAMES.include?(timeframe),
+                  "proposition tags" => PROPOSITION_TAGS.include?(proposition_tags), "limit" => limit.is_a?(Integer) && limit.positive?,
                   "cutoffs" => cutoffs.any? && cutoffs.all? { it.is_a?(Integer) && it.positive? },
                   "answer and judge models (give both or neither)" => answer_model.nil? == judge_model.nil? }.reject { |_name, ok| ok }
         raise ArgumentError, "invalid bench settings: #{wrong.keys.join(', ')}" unless wrong.empty?
@@ -54,8 +57,8 @@ class HTM
       #   store them: "source.NAME" for every known source and every disabled one
       def to_h
         sources = (KNOWN_SOURCES | disabled_sources).to_h { ["source.#{it}", !disabled_sources.include?(it)] }
-        { **sources, "enrichment.propositions" => propositions, "enrichment.entities" => entities,
-          "search.relationships" => relationships,
+        { **sources, "enrichment.propositions" => propositions, "proposition_tags" => proposition_tags,
+          "enrichment.entities" => entities, "search.relationships" => relationships,
           "embedding" => embedding, "enrichment" => enrichment, "timeframe" => timeframe, "limit" => limit,
           "cutoffs" => cutoffs, "answer_model" => answer_model, "judge_model" => judge_model }
       end
@@ -67,6 +70,7 @@ class HTM
     KNOWN_SOURCES = %w[fulltext tags vector entities].freeze
     EMBEDDINGS = %w[lexical configured].freeze
     ENRICHMENTS = %w[deterministic configured].freeze
+    PROPOSITION_TAGS = %w[each batch inherit].freeze
     TIMEFRAMES = %w[window bound].freeze
 
     # The model of --enrichment configured; --enrichment-model overrides it.
@@ -80,9 +84,10 @@ class HTM
     # The baseline: every source on but the relationship walk, entities on, propositions off, nothing
     # that needs a model
     SETTING_DEFAULTS = {
-      disabled_sources: [].freeze, propositions: false, entities: true, relationships: false,
+      disabled_sources: [].freeze, propositions: false, proposition_tags: "each", entities: true, relationships: false,
       embedding: "lexical", enrichment: "deterministic",
-      timeframe: "window", limit: 10, cutoffs: Metrics::DEFAULT_KS, enrichment_model: DEFAULT_ENRICHMENT_MODEL,
+      timeframe: "window", limit: 10, cutoffs: Metrics::DEFAULT_KS,
+      enrichment_model: DEFAULT_ENRICHMENT_MODEL,
       answer_model: nil, judge_model: nil
     }.freeze
   end

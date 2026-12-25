@@ -41,6 +41,21 @@ class EmbeddingProfileTest < Minitest::Test
     assert_equal 'custom', memory.refresh.metadata.dig('enrichment', 'embedding', 'model')
   end
 
+  def test_an_embedding_made_in_a_batch_is_recorded_as_one_made_alone
+    @config.embedding.document_prefix = 'passage: '
+    alone, *together = Array.new(3) { node("Embedded #{it}") }
+    single = @config.embedding_generator
+    single.define_singleton_method(:batch) { |texts| texts.map(&single) }
+
+    HTM::Jobs::GenerateEmbeddingJob.perform(node_id: alone.id)
+    HTM::EmbeddingService.stub(:generate, ->(*) { flunk 'the batch was not used' }) do
+      HTM::Jobs::GenerateEmbeddingsBatchJob.perform(node_ids: together.map(&:id))
+    end
+    stamps = [alone, *together].map { it.refresh.metadata.dig('enrichment', 'embedding')&.except('at') }
+
+    assert_equal [{ 'model' => 'custom', 'prefix' => 'passage: ' }] * 3, stamps.map(&:to_h)
+  end
+
   def test_other_updates_and_a_cleared_embedding_record_nothing
     memory = node('Untouched')
     memory.update(token_count: 9)
