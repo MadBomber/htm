@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 - **Benchmark enrichment model.** `--enrichment configured` extracts tags, propositions and entities with `claude_code/claude-haiku-5-5`, set by the harness so a user config file cannot change it, instead of whatever HTM is configured with. `--enrichment-model PROVIDER/MODEL` names another. The embedding is unchanged.
+- **Duplicated code removed; Exhale reports none.** The examples print with heredocs instead of runs of `puts` (their output is unchanged), `HTM::Models::SoftDeletion` holds the soft delete that five models each had a copy of, and `TagService` and `EmbeddingService` report failures through `CircuitBreaker::Guarded#failing_as`, as `EntityService` does. A failure is now logged as `TagService: Tag extraction failed: ...` and `EmbeddingService: Embedding generation failed: ...`, the text of the error that is raised.
 
 ### Fixed
 - **The parallel test suite honours `HTM_SERVICE__NAME`.** `asgard test_check` created worker databases under the configured service name, but the workers connected as `htmN`, so with any other service name database tests were skipped or failed. Two worktrees can now run the quality gate at the same time.
