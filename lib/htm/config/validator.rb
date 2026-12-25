@@ -3,7 +3,7 @@
 class HTM
   class Config
     # Checks on loaded settings (providers, job backend, week start,
-    # relevance weights) and on the callables set in Ruby
+    # relevance weights, vector search) and on the callables set in Ruby
     module Validator
       SUPPORTED_PROVIDERS = %i[
         openai anthropic gemini azure lms apfel
@@ -14,7 +14,11 @@ class HTM
       SUPPORTED_JOB_BACKENDS = %i[active_job sidekiq inline thread fiber].freeze
       SUPPORTED_WEEK_STARTS = %i[sunday monday].freeze
       SUPPORTED_ENTITY_RESOLUTIONS = %i[exact fuzzy auto].freeze
+      SUPPORTED_PROPOSITION_TAG_MODES = %i[each batch inherit].freeze
       SUPPORTED_WRITE_GATE_MODES = %i[off warn strict].freeze
+
+      # The values pgvector accepts for hnsw.ef_search
+      HNSW_EF_SEARCH_RANGE = (1..1000)
 
       # Settings that must be callable
       CALLABLES = %i[
@@ -52,6 +56,17 @@ class HTM
         validate_domain
         validate_write_gate
         validate_dedup
+        validate_relationship_walk
+        validate_tag_sample_share
+        validate_proposition_tag_mode
+        validate_hnsw_ef_search
+      end
+
+      def validate_hnsw_ef_search
+        size = database.hnsw_ef_search
+        return if size.nil? || HNSW_EF_SEARCH_RANGE.cover?(size.to_i)
+
+        raise_validation_error("database.hnsw_ef_search must be between 1 and 1000 (got #{size})")
       end
 
       def validate_providers
@@ -100,10 +115,32 @@ class HTM
         raise_validation_error("dedup.max_distance must be between 0 and 1 (got #{distance})")
       end
 
+      def validate_tag_sample_share
+        share = tag_max_sample_share
+        return if (0.0..1.0).cover?(share)
+
+        raise_validation_error("tag.max_sample_share must be between 0 and 1 (got #{share})")
+      end
+
+      def validate_proposition_tag_mode
+        validate_choice('proposition.tag_mode', proposition_tag_mode, SUPPORTED_PROPOSITION_TAG_MODES)
+      end
+
       def validate_profile_limits
         { 'profile.max_entries' => profile_max_entries, 'profile.max_entry_length' => profile_max_entry_length }.each do |name, value|
           raise_validation_error("#{name} must be a positive whole number (got #{value})") unless value.positive?
         end
+      end
+
+      def validate_relationship_walk
+        { 'seed_limit' => relationship_seed_limit, 'max_neighbors_per_seed' => relationship_max_neighbors_per_seed }.each do |name, value|
+          raise_validation_error("relationships.#{name} must be a positive whole number (got #{value})") unless value.positive?
+        end
+
+        similarity = relationship_seed_min_similarity
+        return if (0.0..1.0).cover?(similarity)
+
+        raise_validation_error("relationships.seed_min_similarity must be between 0 and 1 (got #{similarity})")
       end
 
       def validate_relevance_weights

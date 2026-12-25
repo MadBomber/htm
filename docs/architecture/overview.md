@@ -92,7 +92,7 @@ Token counting is separate (`HTM.count_tokens`, Tiktoken). Tag and proposition e
 
 ### Memory Addition Flow
 
-This diagram shows the complete flow of adding a new memory node to HTM. The node is saved first; `GenerateEmbeddingJob`, `GenerateTagsJob` and (when enabled) `GeneratePropositionsJob` then enrich it through the configured job backend, and `GenerateEmbeddingJob` enqueues `GenerateRelationshipsJob`.
+This diagram shows the complete flow of adding a new memory node to HTM. The node is saved first; `GenerateEmbeddingJob`, `GenerateTagsJob` and (when enabled) `GeneratePropositionsJob` and `GenerateEntitiesJob` then enrich it through the configured job backend, and `GenerateEmbeddingJob` enqueues `GenerateRelationshipsJob`.
 
 ![Memory Addition Flow](../assets/images/htm-memory-addition-flow.svg)
 
@@ -229,6 +229,10 @@ Typed history and provenance links, walked by `HTM::Timeline`.
 
 Source files loaded into memory: `file_path` (unique), `file_hash`, `mtime`, `file_size`, `frontmatter` (JSONB), `last_synced_at`. Chunk nodes point here through `nodes.source_id`.
 
+#### Other tables
+
+`entities`, `entity_aliases` and `node_entities` (named entities and the nodes that mention them), `profile_entries` (entity profiles) and `recall_logs` (the optional recall log).
+
 ## Technology Stack
 
 ### Core Technologies
@@ -253,11 +257,11 @@ gem 'ruby_llm-providers-lms'         # LM Studio (default provider); also -apfel
 gem 'tiktoken_ruby'                  # Token counting
 gem 'async', '~> 2.0'                # Fiber job backend
 gem 'robot_lab', '>= 0.6.2'          # Background robot teams
-gem 'fast-mcp'                       # MCP server
-gem 'thor', '~> 1.3'                 # The htm command line
 gem 'myway_config', '>= 0.1.2'       # Layered configuration
 gem 'chronic'                        # Natural-language times
 ```
+
+The `htm` command line and the MCP server, with their `thor` and `fast-mcp` dependencies, are in the separate `htm-cli` gem.
 
 ### Embedding Providers
 

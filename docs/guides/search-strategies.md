@@ -50,7 +50,7 @@ HTM provides three search strategies for retrieving memories: vector search, ful
   <text x="740" y="125" text-anchor="middle" fill="#9C27B0" font-size="13" font-weight="bold">Best of Both Worlds</text>
 
   <text x="630" y="155" fill="#B0B0B0" font-size="12" font-weight="bold">How it works:</text>
-  <text x="630" y="175" fill="#B0B0B0" font-size="11">• Run three searches</text>
+  <text x="630" y="175" fill="#B0B0B0" font-size="11">• Run up to four searches</text>
   <text x="630" y="195" fill="#B0B0B0" font-size="11">• Apply RRF scoring</text>
   <text x="630" y="215" fill="#B0B0B0" font-size="11">• Merge & rank results</text>
 
@@ -77,9 +77,9 @@ HTM provides three search strategies for retrieving memories: vector search, ful
   <!-- Full-text Results -->
   <rect x="320" y="390" width="260" height="230" fill="rgba(76, 175, 80, 0.1)" stroke="#4CAF50" stroke-width="2" rx="3"/>
   <text x="450" y="415" text-anchor="middle" fill="#4CAF50" font-size="13" font-weight="bold">Full-Text Results</text>
-  <text x="340" y="440" fill="#B0B0B0" font-size="10">1. "Database performance" (0.95)</text>
-  <text x="340" y="460" fill="#B0B0B0" font-size="10">2. "Improve query speed" (0.88)</text>
-  <text x="340" y="480" fill="#B0B0B0" font-size="10">3. "Performance testing" (0.72)</text>
+  <text x="340" y="440" fill="#B0B0B0" font-size="10">1. "Database performance" (0.72)</text>
+  <text x="340" y="460" fill="#B0B0B0" font-size="10">2. "Performance testing" (0.32)</text>
+  <text x="340" y="480" fill="#B0B0B0" font-size="10">3. "Improve query speed" (0.20)</text>
   <text x="340" y="500" fill="#B0B0B0" font-size="10">(May miss related concepts)</text>
   <text x="450" y="530" text-anchor="middle" fill="#2196F3" font-size="11" font-weight="bold">Finds exact keyword</text>
   <text x="450" y="550" text-anchor="middle" fill="#2196F3" font-size="11" font-weight="bold">matches</text>
@@ -89,10 +89,10 @@ HTM provides three search strategies for retrieving memories: vector search, ful
   <!-- Hybrid Results -->
   <rect x="610" y="390" width="260" height="230" fill="rgba(156, 39, 176, 0.1)" stroke="#9C27B0" stroke-width="2" rx="3"/>
   <text x="740" y="415" text-anchor="middle" fill="#9C27B0" font-size="13" font-weight="bold">Hybrid Results</text>
-  <text x="630" y="440" fill="#B0B0B0" font-size="10">1. "Database performance" (0.96)</text>
-  <text x="630" y="460" fill="#B0B0B0" font-size="10">2. "Query optimization" (0.93)</text>
-  <text x="630" y="480" fill="#B0B0B0" font-size="10">3. "Improve query speed" (0.91)</text>
-  <text x="630" y="500" fill="#B0B0B0" font-size="10">4. "Caching strategies" (0.89)</text>
+  <text x="630" y="440" fill="#B0B0B0" font-size="10">1. "Database performance"</text>
+  <text x="630" y="460" fill="#B0B0B0" font-size="10">2. "Query optimization"</text>
+  <text x="630" y="480" fill="#B0B0B0" font-size="10">3. "Improve query speed"</text>
+  <text x="630" y="500" fill="#B0B0B0" font-size="10">4. "Caching strategies"</text>
   <text x="740" y="530" text-anchor="middle" fill="#FFC107" font-size="11" font-weight="bold">Balanced precision</text>
   <text x="740" y="550" text-anchor="middle" fill="#FFC107" font-size="11" font-weight="bold">& recall</text>
   <text x="740" y="570" text-anchor="middle" fill="#4CAF50" font-size="10">(Recommended!)</text>
@@ -108,7 +108,9 @@ Vector search finds memories based on semantic similarity using embeddings.
 ```
 User Query: "database optimization techniques"
       ↓
-   Embedding via RubyLLM (LM Studio, OpenAI, etc.)
+   The model's query prefix, if it needs one ("search_query: " for nomic)
+      ↓
+   Embedding via RubyLLM (LM Studio, Gemini, etc.)
       ↓
   [0.234, -0.567, 0.123, ...]  ← Vector representation
       ↓
@@ -120,6 +122,8 @@ User Query: "database optimization techniques"
 ```
 
 Memories whose embedding has not been generated yet (the background job has not run, or failed) are not found by vector search.
+
+Memories embedded with another model or document prefix are found, but ranked by meaningless distances. HTM logs a warning when it sees some; see [Task prefixes](configuration.md#task-prefixes).
 
 ### Basic Usage
 
@@ -426,7 +430,7 @@ memories.map { |m| m['match_type'] }  # => ["trigram", ...]
 
 ```ruby
 # PostgreSQL automatically stems words
-# "running" matches "run", "runs", "runner"
+# "running" matches "run" and "runs" (but not "runner")
 
 memories = htm.recall(
   "optimize",  # Matches "optimizing", "optimized", etc.
@@ -501,12 +505,14 @@ User Query: "PostgreSQL performance tuning"
   - Extract hierarchical tags from it (tag LLM), e.g. "database:postgresql",
     and look up the stored tags that match them
       ↓
-  Step 2: Up to four independent searches over all memories (one SQL query)
+  Step 2: Up to five searches over all memories (one SQL query)
   - Full-text: tsvector + pg_trgm matches, ranked by text_rank
   - Tags: nodes carrying a matching tag, ranked by how many match
   - Vector: nearest neighbours of the query embedding, ranked by similarity
   - Entities: nodes mentioning an entity the query names, ranked by the
     summed rarity of the ones they mention
+  - Relationships (off by default): nodes one edge away from the best vector
+    matches, ranked by the summed weight of the edges
   Each keeps its top candidate_limit × 3 rows
       ↓
   Step 3: Reciprocal Rank Fusion
@@ -516,9 +522,22 @@ User Query: "PostgreSQL performance tuning"
   Final Results (ordered by rrf_score; equal scores newest first)
 ```
 
-Without a usable query embedding the vector search is skipped, and without query tags the tag search is skipped; full-text always runs.
+Without a usable query embedding the vector search is skipped, and without query tags the tag search is skipped; full-text runs unless `search.disabled_sources` names it.
 
 The entity search takes part only when the query text names a known [entity](entities.md) by its name or an alias ("What did Alice Chen do at Globex"). The names are matched against the entity tables with no LLM call. Each named entity weighs `ln(1 + active nodes / nodes mentioning it)`, so an entity few nodes mention counts for more than one most nodes mention; a node is ranked by the sum over the named entities it mentions, and nodes with the same sum share a rank. `entity.rarity_weighting: false` ranks by the number of named entities mentioned instead. Raw rows carry `entity_rank` and `entity_matches`, and `sources` lists `entities` for a node this search found. See [Named Entities](entities.md#hybrid-ranking).
+
+#### The relationship walk
+
+A memory can hold the answer without matching the question: "Certificates are now renewed by a cron job on the ops host" says nothing of the checkout outage an expired certificate caused. HTM stores a weighted edge between memories with similar embeddings or shared entities (`node_relationships`). With `relationships.recall_enabled: true` hybrid search follows them:
+
+1. **Seeds:** the best vector matches, at most `seed_limit` (5), with a similarity of at least `seed_min_similarity` (0.6). No second vector search is made, and without a query embedding the walk is skipped.
+2. **One hop:** from each seed, the heaviest edges in either direction, to at most `max_neighbors_per_seed` (5) memories. Forgotten memories, and those the recall's timeframe, metadata or other filters leave out, are not reached and take no place.
+3. **Rank:** by the sum of the edge weights that reach a memory, so one tied to several seeds comes above one tied to one. Equal sums share a rank.
+
+A memory found only by the walk gets one RRF term; one that another search found too is boosted. Raw rows carry `relationship_rank` and `relationship_weight`, `sources` lists `relationships`, and `explain: true` shows both.
+
+!!! warning "Off by default: measure it on your own memories"
+    The walk counts as much as any other search in the fusion, so edges that say little push good matches down. On the [benchmark](../development/benchmark.md#the-relationship-walk) recall@10 fell from 0.70 to 0.59 with the default settings. Those conversations have two entities, their speakers, so nearly every pair of turns has an entity edge of weight 1.0. Memories with many distinct entities may do better; that has not been measured.
 
 ### Basic Usage
 
@@ -535,7 +554,7 @@ memories = htm.recall(
 memories.each do |m|
   puts "#{m['content']}"
   puts "RRF score: #{m['rrf_score']}"        # Fused score (higher is better)
-  puts "Found by: #{m['sources'].join(', ')}" # vector, fulltext, tags
+  puts "Found by: #{m['sources'].join(', ')}" # vector, fulltext, tags, entities, relationships
   puts "Similarity: #{m['similarity']}"      # Vector similarity (0.0 if not found by vector)
   puts "Text rank: #{m['text_rank']}"        # Full-text score (0.0 if not found by full-text)
   puts "Matched tags: #{m['matched_tags'].join(', ')}"
@@ -551,7 +570,7 @@ The hybrid search automatically:
 
 1. **Extracts tags from the query** with the configured tag LLM, using the most popular stored tags as context
 2. **Matches them to stored tags**: exactly, by a parent path, or by one of their levels
-3. **Searches the nodes carrying those tags** as one of the three ranked lists fused by RRF
+3. **Searches the nodes carrying those tags** as one of the ranked lists fused by RRF
 
 ```ruby
 # Check which stored tags match a query (calls the tag LLM)
@@ -622,7 +641,7 @@ end
 
 **Candidate Limit**
 
-Each search (full-text, tags and vector) runs over all memories and keeps its
+Each search (full-text, tags, vector and entities) runs over all memories and keeps its
 top `candidate_limit × 3` results before they are fused. No search filters
 another, so a memory that is semantically close to the query but shares no
 keyword or tag with it is still found.
@@ -635,7 +654,7 @@ keyword or tag with it is still found.
 results = htm.long_term_memory.search_hybrid(
   query: "database optimization",
   limit: 10,
-  embedding_service: HTM,  # anything that responds to embed(text)
+  embedding_service: HTM,  # anything that responds to embed(text); embed_query(text) is used when it has it
   candidate_limit: 200,    # More candidates per search
   filters: HTM::SearchFilters.build(timeframe: (Time.now - 365*24*3600)..Time.now)
 )
@@ -728,16 +747,16 @@ end
 # 3. "Caching strategies" (0.85)
 # 4. "Database query optimization" (0.82)
 
-# Full-text results (keyword matching):
-# 1. "Application deployment speed" (0.95) - Has "application" & "speed"
-# 2. "Improving code quality" (0.72) - Has "improving"
+# Full-text results (no memory has every word, so these are trigram matches):
+# 1. "Application deployment speed" (0.46) - Has "application" & "speed"
+# 2. "Improving code quality" (0.24) - Has "improving"
 # (May miss relevant results without exact keywords)
 
-# Hybrid results (best of both):
-# 1. "Performance optimization techniques" (0.93)
-# 2. "Application caching strategies" (0.91)
-# 3. "Code profiling for bottlenecks" (0.89)
-# 4. "Database query optimization" (0.86)
+# Hybrid results (best of both, ordered by rrf_score):
+# 1. "Performance optimization techniques"
+# 2. "Application caching strategies"
+# 3. "Code profiling for bottlenecks"
+# 4. "Database query optimization"
 ```
 
 ## Strategy Selection Guide

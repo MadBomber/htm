@@ -16,6 +16,7 @@ require_relative 'domain'
 require_relative 'config/validator'
 require_relative 'config/database'
 require_relative 'config/builder'
+require_relative 'config/embedding_prefixes'
 require_relative 'config/readers'
 require_relative 'config/coercion'
 require_relative 'config/ruby_llm_settings'
@@ -63,6 +64,7 @@ class HTM
     include Validator
     include Database
     include Builder
+    include EmbeddingPrefixes
     include Readers
     include Coercion
 
@@ -347,7 +349,7 @@ class HTM
 
     def reset_to_defaults
       @callables.merge!(
-        embedding_generator: build_default_embedding_generator,
+        embedding_generator: bundled_embedding_generator,
         tag_extractor: build_default_tag_extractor,
         proposition_extractor: build_default_proposition_extractor,
         entity_extractor: build_default_entity_extractor,
@@ -372,7 +374,10 @@ class HTM
       validate_domain
       validate_write_gate
       validate_dedup
+      validate_tag_sample_share
+      validate_proposition_tag_mode
       validate_profile_limits
+      validate_relationship_walk
     end
 
     private
@@ -385,7 +390,7 @@ class HTM
       job.backend = detect_job_backend if job_backend.nil?
       callables = @callables
       callables[:logger] ||= build_default_logger
-      callables[:embedding_generator] ||= build_default_embedding_generator
+      callables[:embedding_generator] ||= bundled_embedding_generator
       callables[:tag_extractor] ||= build_default_tag_extractor
       callables[:proposition_extractor] ||= build_default_proposition_extractor
       callables[:entity_extractor] ||= build_default_entity_extractor

@@ -2,11 +2,12 @@
 
 require "htm"
 require_relative "answering"
+require_relative "call_meter"
 require_relative "corpus"
 require_relative "deterministic"
 require_relative "lexical_embedding"
-require_relative "reference_time"
 require_relative "settings"
+require_relative "tag_spread"
 
 class HTM
   module Bench
@@ -62,6 +63,22 @@ class HTM
         # corpus could rank differently.
         def analyze! = connection.run("ANALYZE")
 
+        # Runs a block with plain index scans off, so vector search reads the
+        # exact nearest neighbours. The HNSW index is approximate and built
+        # with random levels. On tables this small the planner picks it for
+        # some questions and not others, depending on when autovacuum last ran,
+        # so without this two runs of one corpus could rank differently. (The indexes
+        # full-text search uses are read by bitmap scans, which stay on.)
+        #
+        # @yield with the setting in force on this thread's connection
+        # @return [Object] what the block returns
+        def exact_neighbours
+          connection.synchronize do
+            connection.run("SET enable_indexscan = off")
+            yield.tap { connection.run("RESET enable_indexscan") }
+          end
+        end
+
         # @return [Integer] nodes in the database, deleted ones included
         def node_count = connection[:nodes].count
 
@@ -69,13 +86,14 @@ class HTM
         #
         # @return [Hash{String => Integer}] "nodes", "propositions" (nodes
         #   extracted from another), "without_embedding", "tags", "node_tags",
-        #   "entities", "node_entities"
+        #   "most_common_tag_nodes" (see TagSpread), "entities", "node_entities"
         def stored
           db = connection
           { "nodes" => node_count,
             "propositions" => db[:node_links].where(kind: "derived_from").distinct.select(:from_node_id).count,
             "without_embedding" => db[:nodes].where(embedding: nil).count,
             "tags" => db[:tags].count, "node_tags" => db[:node_tags].count,
+            "most_common_tag_nodes" => TagSpread.most_common_nodes(db),
             "entities" => db[:entities].count, "node_entities" => db[:node_entities].count }
         end
 
@@ -106,7 +124,9 @@ class HTM
             config.job.backend = :inline
             config.search.disabled_sources = settings.disabled_sources
             config.proposition.enabled = settings.propositions
+            config.proposition.tag_mode = settings.proposition_tags.to_sym
             config.entity.enabled = settings.entities
+            config.relationships.recall_enabled = settings.relationships
             lexical_embedding(config) if settings.embedding == "lexical"
             deterministic_enrichment(config, corpus) if settings.enrichment == "deterministic"
             enrichment_model(config, settings.enrichment_model) if settings.enrichment == "configured"
@@ -169,9 +189,13 @@ class HTM
 
         # @param settings [Settings]
         # @param config [HTM::Config]
-        # @return [String] the embedding a run uses
+        # @return [String] the embedding a run uses, with the prefixes it sends
         def embedding_model(settings, config)
-          settings.embedding == "lexical" ? LexicalEmbedding::NAME : "#{config.embedding_provider}/#{config.embedding_model}"
+          return LexicalEmbedding::NAME if settings.embedding == "lexical"
+
+          name = "#{config.embedding_provider}/#{config.embedding_model}"
+          prefixes = %i[document query].map { config.embedding_prefix(it) }
+          prefixes.all?(&:empty?) ? name : "#{name} (prefixes #{prefixes.map(&:inspect).join(', ')})"
         end
 
         # @param config [HTM::Config]
@@ -299,7 +323,8 @@ class HTM
       end
 
       # @return [Hash] rows: (one per question, see #ask), models:, ingest:
-      #   ("turns", "seconds" and what was stored, see Database.stored) and
+      #   ("turns", "seconds", what was stored, see Database.stored, and the
+      #   calls it took, see CallMeter) and
       #   questions: ("seconds" in all, "answering_seconds" of them in tier 2)
       # @raise [HTM::Error] when the database is not one a run may empty
       def call
@@ -310,10 +335,12 @@ class HTM
         @log.call(event: "start", database: Database.name, corpus: @corpus.name, turns: @corpus.turns.size,
                   questions: @corpus.questions.size, settings: @settings.to_h, models:)
         htm = HTM.new(robot_name: "htm-bench")
-        ingest = ingest(htm)
+        meter = CallMeter.new(clock: @clock)
+        ingest = meter.measuring { ingest(htm) }
         index = TurnIndex.build(ingest[:node_turns], TurnIndex.derived_links)
         { **questions(htm, index), models:,
-          ingest: { "turns" => ingest[:node_turns].size, "seconds" => ingest[:seconds], **Database.stored } }
+          ingest: { "turns" => ingest[:node_turns].size, "seconds" => ingest[:seconds], **Database.stored,
+                    **meter.to_h } }
       ensure
         Database.clear! if Database.benchable?(Database.name)
       end
@@ -326,7 +353,7 @@ class HTM
       def questions(htm, index)
         @answering_seconds = 0.0
         started = @clock.call
-        rows = @corpus.questions.map { answered(ask(htm, it, index), it) }
+        rows = Database.exact_neighbours { @corpus.questions.map { answered(ask(htm, it, index), it) } }
         seconds = (@clock.call - started).round(3)
         @log.call(event: "asked", questions: rows.size, seconds:)
         { rows:, questions: { "seconds" => seconds, "answering_seconds" => @answering_seconds.round(3) } }
@@ -380,9 +407,9 @@ class HTM
       #   result, best first), latency_ms:, tokens:, returned:, context:
       #   (what an answer may be made from: each result's date and content)
       def ask(htm, question, index)
-        timeframe = ReferenceTime.timeframe(question.reference_date, phrase: question.time_phrase, mode: @settings.timeframe.to_sym)
+        timeframe = question.timeframe(@settings.timeframe)
         started = @clock.call
-        results = htm.recall(question.text, strategy: :hybrid, limit: @settings.limit, raw: true, timeframe:)
+        results = htm.recall(question.text, strategy: :hybrid, limit: @settings.limit, raw: true, timeframe:, now: question.asked_at)
         latency_ms = ((@clock.call - started) * 1000).round(2)
         row(question, results, index).merge(latency_ms:)
       end

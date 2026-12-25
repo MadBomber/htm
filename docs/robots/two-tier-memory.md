@@ -338,7 +338,7 @@ node = HTM::Models::Node.first(id: node_id)
 ```ruby
 # HTM::LongTermMemory#search (called by recall(strategy: :vector))
 ltm.search(query: "database optimization", limit: 20,
-           embedding_service: HTM::EmbeddingService,
+           embedding_service: HTM,
            filters: HTM::SearchFilters.none)
 ```
 
@@ -346,15 +346,15 @@ It embeds the query, then orders active nodes that have an embedding by cosine d
 
 **Time Complexity:** O(log n) with HNSW approximate nearest neighbor
 
-#### Hybrid Search (Vector + Full-Text + Tags)
+#### Hybrid Search (Vector + Full-Text + Tags + Entities)
 
-`search_hybrid(query:, limit:, embedding_service:, candidate_limit: nil, filters:)` runs three independent searches over the whole corpus (vector nearest neighbours, full-text, and tags matching the query) and fuses them with Reciprocal Rank Fusion in one SQL statement:
+`search_hybrid(query:, limit:, embedding_service:, candidate_limit: nil, filters:)` runs up to four independent searches over the whole corpus (vector nearest neighbours, full-text, tags matching the query, and entities the query names) and fuses them with Reciprocal Rank Fusion in one SQL statement:
 
 ```text
 score(node) = Σ 1 / (60 + rank)   over each search that found the node
 ```
 
-No search filters another, so a node that is semantically close but shares no keyword or tag is still found. Nodes found by more than one search rank higher.
+No search filters another, so a node that is semantically close but shares no keyword, tag or entity is still found. Nodes found by more than one search rank higher.
 
 !!! info "Related ADR"
     See [ADR-005: RAG-Based Retrieval with Hybrid Search](../architecture/adrs/005-rag-retrieval.md) for search strategy details.
@@ -389,7 +389,7 @@ Keyword-based matching using PostgreSQL GIN indexes.
 
 **Best For:**
 
-- Exact phrase matching
+- Exact word matching (stemmed, in any order; not phrases)
 - Keyword search
 - Code snippets
 - Proper nouns
@@ -404,7 +404,7 @@ memories = htm.recall("TimescaleDB compression", timeframe: "last week", strateg
 
 ##### 3. Hybrid Search (`:hybrid`) - **Recommended**
 
-Combines vector, full-text and tag rankings with RRF scoring.
+Combines vector, full-text, tag and entity rankings with RRF scoring.
 
 **Best For:**
 
@@ -424,10 +424,10 @@ memories = htm.recall("PostgreSQL performance", timeframe: "last month", strateg
 | Operation | Time Complexity | Typical Latency | Notes |
 |-----------|----------------|-----------------|-------|
 | Add node | O(log n) | 20-50ms | Includes index updates |
-| Retrieve by key | O(1) | 5-10ms | Unique index lookup |
+| Retrieve by key | O(log n) | 5-10ms | Unique index lookup |
 | Vector search | O(log n) | 50-100ms | HNSW approximate |
 | Full-text search | O(log n) | 20-40ms | GIN index |
-| Hybrid search | O(log n) | 80-150ms | Both + RRF merge |
+| Hybrid search | O(log n) | 80-150ms | All searches + RRF merge |
 | Delete node | O(log n) | 10-30ms | Cascading deletes |
 
 **Storage Efficiency:**
@@ -459,13 +459,13 @@ htm.remember(large_documentation)
 # 1. Stores the node in long-term memory (PostgreSQL: ~15ms)
 # 2. Enqueues background jobs for its embedding, tags and propositions
 # 3. Checks working memory space: 5000 + 127500 > 128000 (no space!)
-# 4. Evicts the least used, longest untouched nodes until 4500+ tokens are freed
+# 4. Evicts the least used, longest untouched nodes until 5000+ tokens are freed
 #    and clears their robot_nodes.working_memory flags
 # 5. Adds the new memory to working memory
 
 # New state
 [wm.token_count, wm.node_count]
-# => [~128_000, 83]  # Lost 3 nodes, gained 1
+# => [127_500 or less, 83]  # Lost 3 nodes, gained 1
 
 # Evicted nodes still in long-term memory!
 # Retrieve via recall with the original content
@@ -492,10 +492,11 @@ context = htm.working_memory.assemble_context(strategy: :recent, max_tokens: 800
 
 # Typical output (recent conversation):
 # """
-# User: What's the capital of France?
-# Assistant: The capital of France is Paris.
-# User: Tell me about its history.
-# Assistant: Paris has been inhabited since...
+# [stated 2026-02-01] User: Tell me about its history.
+#
+# [stated 2026-02-01] Assistant: The capital of France is Paris.
+#
+# [stated 2026-02-01] User: What's the capital of France?
 # ...
 # """
 ```
@@ -508,9 +509,11 @@ context = htm.working_memory.assemble_context(strategy: :frequent, max_tokens: 4
 
 # Typical output (critical facts):
 # """
-# Decision: Use PostgreSQL for storage (accessed 10 times)
-# User preference: Always use debug_me over puts (accessed 8 times)
-# Architecture: Two-tier memory system (accessed 7 times)
+# [stated 2026-01-29] Decision: Use PostgreSQL for storage
+#
+# [stated 2026-01-12] User preference: Always use debug_me over puts
+#
+# [stated 2026-01-10] Architecture: Two-tier memory system
 # ...
 # """
 ```
@@ -523,9 +526,11 @@ context = htm.working_memory.assemble_context(strategy: :balanced)
 
 # Typical output (hybrid):
 # """
-# Recent debugging: ValueError in embedding service (10 min ago)
-# Current task: Implementing RAG search (1 hour ago)
-# Critical decision: PostgreSQL chosen (accessed 10 times, 3 days ago)
+# [stated 2026-02-01] Recent debugging: ValueError in embedding service
+#
+# [stated 2026-02-01] Current task: Implementing RAG search
+#
+# [stated 2026-01-29] Critical decision: PostgreSQL chosen
 # ...
 # """
 ```
@@ -568,15 +573,16 @@ general_context = htm.working_memory.assemble_context(strategy: :balanced)
 
 ### Long-Term Memory Optimization
 
-#### 1. Leverage PostgreSQL Partitioning
+#### 1. Partial Indexes and VACUUM
 
 ```sql
--- Create a partial index for active (non-deleted) nodes
-CREATE INDEX CONCURRENTLY idx_nodes_active
-  ON nodes (created_at DESC)
-  WHERE deleted_at IS NULL;
+-- HTM already creates partial indexes for active (non-deleted) nodes,
+-- such as idx_nodes_not_deleted_created_at
+SELECT indexname FROM pg_indexes
+  WHERE tablename = 'nodes' AND indexdef LIKE '%deleted_at IS NULL%';
 
--- Periodically VACUUM to reclaim space from soft-deleted rows
+-- Periodically VACUUM to reclaim space from permanently deleted rows
+-- (soft-deleted rows stay in the table until they are purged)
 VACUUM ANALYZE nodes;
 ```
 

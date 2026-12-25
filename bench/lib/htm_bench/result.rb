@@ -117,6 +117,14 @@ class HTM
       end
 
       # @param name [String] see #load
+      # @return [Hash] result:, and rows: (the questions its log holds, see Pool.rows)
+      # @raise [ArgumentError, Errno::ENOENT] when there is no such run, or it has no log
+      def load_with_rows(name)
+        log = File.join(File.dirname(path_for(name)), "run.log")
+        { result: load(name), rows: Pool.rows(File.read(log)) }
+      end
+
+      # @param name [String] see #load
       # @return [String] the result file
       # @raise [ArgumentError] when no run, or more than one, matches
       def path_for(name)
