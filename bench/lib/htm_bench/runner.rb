@@ -111,6 +111,7 @@ class HTM
             config.proposition.enabled = settings.propositions
             config.proposition.tag_mode = settings.proposition_tags.to_sym
             config.entity.enabled = settings.entities
+            config.relationships.recall_enabled = settings.relationships
             lexical_embedding(config) if settings.embedding == "lexical"
             deterministic_enrichment(config, corpus) if settings.enrichment == "deterministic"
             enrichment_model(config, settings.enrichment_model) if settings.enrichment == "configured"

@@ -487,9 +487,10 @@ defaults:
   # ---------------------------------------------------------------------------
   search:
     # Sources hybrid search leaves out of the Reciprocal Rank Fusion:
-    # fulltext, tags, vector, entities. Empty: every source takes part.
+    # fulltext, tags, vector, entities, relationships. Empty: every source takes part.
     # For measuring what one source contributes (see docs/development/benchmark.md);
-    # a disabled vector source also skips the query embedding.
+    # a disabled vector source also skips the query embedding, and the
+    # relationships source with it.
     # Env: HTM_SEARCH__DISABLED_SOURCES=tags,entities
     disabled_sources: []
 
@@ -534,6 +535,14 @@ defaults:
   relationships:
     max_neighbors: 10       # nearest neighbors by embedding linked to each node
     min_similarity: 0.7     # cosine similarity a neighbor needs to be linked
+    # Hybrid search's relationship source: from the vector search's best
+    # matches (the seeds), follow the edges one hop, both ways, and rank the
+    # nodes reached by the summed weight of the edges that reach them. Off
+    # by default: it lowered recall on the benchmark (docs/development/benchmark.md).
+    recall_enabled: false
+    seed_limit: 5               # best vector matches the walk starts from
+    seed_min_similarity: 0.6    # cosine similarity to the query a seed needs
+    max_neighbors_per_seed: 5   # heaviest edges followed from each seed
 
   # ---------------------------------------------------------------------------
   # Recall Log (which query returned which memories)

@@ -505,12 +505,14 @@ User Query: "PostgreSQL performance tuning"
   - Extract hierarchical tags from it (tag LLM), e.g. "database:postgresql",
     and look up the stored tags that match them
       ↓
-  Step 2: Up to four independent searches over all memories (one SQL query)
+  Step 2: Up to five searches over all memories (one SQL query)
   - Full-text: tsvector + pg_trgm matches, ranked by text_rank
   - Tags: nodes carrying a matching tag, ranked by how many match
   - Vector: nearest neighbours of the query embedding, ranked by similarity
   - Entities: nodes mentioning an entity the query names, ranked by the
     summed rarity of the ones they mention
+  - Relationships (off by default): nodes one edge away from the best vector
+    matches, ranked by the summed weight of the edges
   Each keeps its top candidate_limit × 3 rows
       ↓
   Step 3: Reciprocal Rank Fusion
@@ -520,9 +522,22 @@ User Query: "PostgreSQL performance tuning"
   Final Results (ordered by rrf_score; equal scores newest first)
 ```
 
-Without a usable query embedding the vector search is skipped, and without query tags the tag search is skipped; full-text always runs.
+Without a usable query embedding the vector search is skipped, and without query tags the tag search is skipped; full-text runs unless `search.disabled_sources` names it.
 
 The entity search takes part only when the query text names a known [entity](entities.md) by its name or an alias ("What did Alice Chen do at Globex"). The names are matched against the entity tables with no LLM call. Each named entity weighs `ln(1 + active nodes / nodes mentioning it)`, so an entity few nodes mention counts for more than one most nodes mention; a node is ranked by the sum over the named entities it mentions, and nodes with the same sum share a rank. `entity.rarity_weighting: false` ranks by the number of named entities mentioned instead. Raw rows carry `entity_rank` and `entity_matches`, and `sources` lists `entities` for a node this search found. See [Named Entities](entities.md#hybrid-ranking).
+
+#### The relationship walk
+
+A memory can hold the answer without matching the question: "Certificates are now renewed by a cron job on the ops host" says nothing of the checkout outage an expired certificate caused. HTM stores a weighted edge between memories with similar embeddings or shared entities (`node_relationships`). With `relationships.recall_enabled: true` hybrid search follows them:
+
+1. **Seeds:** the best vector matches, at most `seed_limit` (5), with a similarity of at least `seed_min_similarity` (0.6). No second vector search is made, and without a query embedding the walk is skipped.
+2. **One hop:** from each seed, the heaviest edges in either direction, to at most `max_neighbors_per_seed` (5) memories. Forgotten memories, and those the recall's timeframe, metadata or other filters leave out, are not reached and take no place.
+3. **Rank:** by the sum of the edge weights that reach a memory, so one tied to several seeds comes above one tied to one. Equal sums share a rank.
+
+A memory found only by the walk gets one RRF term; one that another search found too is boosted. Raw rows carry `relationship_rank` and `relationship_weight`, `sources` lists `relationships`, and `explain: true` shows both.
+
+!!! warning "Off by default: measure it on your own memories"
+    The walk counts as much as any other search in the fusion, so edges that say little push good matches down. On the [benchmark](../development/benchmark.md#the-relationship-walk) recall@10 fell from 0.70 to 0.59 with the default settings. Those conversations have two entities, their speakers, so nearly every pair of turns has an entity edge of weight 1.0. Memories with many distinct entities may do better; that has not been measured.
 
 ### Basic Usage
 
@@ -539,7 +554,7 @@ memories = htm.recall(
 memories.each do |m|
   puts "#{m['content']}"
   puts "RRF score: #{m['rrf_score']}"        # Fused score (higher is better)
-  puts "Found by: #{m['sources'].join(', ')}" # vector, fulltext, tags, entities
+  puts "Found by: #{m['sources'].join(', ')}" # vector, fulltext, tags, entities, relationships
   puts "Similarity: #{m['similarity']}"      # Vector similarity (0.0 if not found by vector)
   puts "Text rank: #{m['text_rank']}"        # Full-text score (0.0 if not found by full-text)
   puts "Matched tags: #{m['matched_tags'].join(', ')}"
@@ -555,7 +570,7 @@ The hybrid search automatically:
 
 1. **Extracts tags from the query** with the configured tag LLM, using the most popular stored tags as context
 2. **Matches them to stored tags**: exactly, by a parent path, or by one of their levels
-3. **Searches the nodes carrying those tags** as one of the three ranked lists fused by RRF
+3. **Searches the nodes carrying those tags** as one of the ranked lists fused by RRF
 
 ```ruby
 # Check which stored tags match a query (calls the tag LLM)

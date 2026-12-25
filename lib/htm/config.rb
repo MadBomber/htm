@@ -363,16 +363,10 @@ class HTM
       validate_logger
     end
 
+    # Every check made when the settings load, and those on limits that are
+    # set in Ruby
     def validate_settings!
-      validate_providers
-      validate_job_backend
-      validate_week_start
-      validate_relevance_weights
-      validate_entity_resolution
-      validate_write_gate
-      validate_dedup
-      validate_tag_sample_share
-      validate_proposition_tag_mode
+      validate_config
       validate_profile_limits
     end
 

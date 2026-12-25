@@ -306,7 +306,7 @@ The `node_relationships` table stores weighted directed edges between nodes. Edg
 | `updated_at` | timestamptz | When edge weight was last refreshed |
 
 **Design principles:**
-- Both directions stored explicitly (A→B and B→A) so traversal only needs `WHERE source_id IN (seeds)` — no OR across columns
+- Both directions stored explicitly (A→B and B→A) so traversal only needs `WHERE source_id IN (seeds)` — no OR across columns. An edge written another way may be stored once, so hybrid search's [relationship walk](../guides/search-strategies.md#the-relationship-walk) reads both columns, each from its own index (`idx_node_relationships_source_id`, `idx_node_relationships_target_id`), and counts a pair once
 - Unique constraint on `(source_id, target_id, rel_type)` — re-running the job refreshes weights via upsert
 - Self-loops rejected by a DB CHECK constraint
 - A node is linked to its `relationships.max_neighbors` (10) nearest neighbors by embedding whose cosine similarity reaches `relationships.min_similarity` (0.7); a proposition is not linked to its source or to its sibling propositions
@@ -677,7 +677,7 @@ SELECT content ILIKE '%pattern%' FROM nodes;          -- Pattern matching (uses 
 2. **Full-text search**: Best for keyword matching ("documents containing Y")
 3. **Fuzzy search**: Best for typo tolerance and pattern matching
 4. **Hybrid search**: Merge the vector and full-text rankings with Reciprocal Rank Fusion
-5. **Graph traversal**: Follow `node_relationships` edges via CTE for association-based retrieval
+5. **Graph traversal**: Follow `node_relationships` edges from the best vector matches (`relationships.recall_enabled`, off by default)
 
 ### Performance Tuning
 

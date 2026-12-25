@@ -451,14 +451,41 @@ Access: `HTM.config.search.disabled_sources`
 
 ```yaml
 search:
-  disabled_sources: []    # Sources left out of the fusion: fulltext, tags, vector, entities
+  disabled_sources: []    # Sources left out of the fusion: fulltext, tags, vector, entities, relationships
 ```
 
-Empty by default: every source takes part in the Reciprocal Rank Fusion. A disabled source is not queried and adds nothing to the fused ranking; with `vector` disabled the query is not embedded, and with `tags` disabled no tags are extracted from it. It is meant for measuring what one source contributes (the [recall benchmark](../development/benchmark.md) uses it for `--without-source`), not for production. Names are case-insensitive; a name that is not a source is ignored.
+Empty by default: every source takes part (`relationships` only when it is [turned on](#relationship-configuration)) in the Reciprocal Rank Fusion. A disabled source is not queried and adds nothing to the fused ranking; with `vector` disabled the query is not embedded and the relationship walk has nothing to start from, and with `tags` disabled no tags are extracted from it. It is meant for measuring what one source contributes (the [recall benchmark](../development/benchmark.md) uses it for `--without-source`), not for production. Names are case-insensitive; a name that is not a source is ignored.
 
 **Environment variables:**
 ```bash
 HTM_SEARCH__DISABLED_SOURCES=tags,entities
+```
+
+### Relationship Configuration
+
+Access: `HTM.config.relationships.recall_enabled`, `HTM.config.relationships.max_neighbors`, etc.
+
+```yaml
+relationships:
+  # The edges GenerateRelationshipsJob writes
+  max_neighbors: 10           # Nearest neighbors by embedding linked to each node
+  min_similarity: 0.7         # Cosine similarity a neighbor needs to be linked
+
+  # Following them in hybrid search
+  recall_enabled: false       # The relationship walk
+  seed_limit: 5               # Best vector matches the walk starts from
+  seed_min_similarity: 0.6    # Cosine similarity to the query a seed needs
+  max_neighbors_per_seed: 5   # Heaviest edges followed from each seed
+```
+
+The walk is described in [Search Strategies](search-strategies.md#the-relationship-walk). It is off by default because no [benchmark run](../development/benchmark.md#the-relationship-walk) made so far had better overall numbers with it, and most had clearly worse ones.
+
+Similarities depend on the embedding model: with the default model, the best match of a LoCoMo question had a similarity between 0.63 and 0.83. Choose `seed_min_similarity` for yours. The two limits must be 1 or more, and the similarity between 0 and 1.
+
+**Environment variables:**
+```bash
+HTM_RELATIONSHIPS__RECALL_ENABLED=true
+HTM_RELATIONSHIPS__SEED_LIMIT=3
 ```
 
 ### Recall Log Configuration

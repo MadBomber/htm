@@ -41,6 +41,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **`proposition.tag_mode`** (`HTM_PROPOSITION__TAG_MODE`, #156): `each` (default) tags every proposition with its own LLM call, `batch` tags all propositions of a memory with one call, and `inherit` gives them the memory's tags without a call. A batch reply that does not answer for every proposition exactly once is dropped and the propositions are tagged one at a time. See `docs/guides/propositions.md`.
 - `HTM::EmbeddingService.generate_batch` (it takes `role:` and sends the task prefixes, as `generate` does) and `HTM::TagService.extract_batch`, and `batches?` on both (#156).
 - **Enrichment calls in the benchmark report** (#156): calls, calls per turn and seconds per call for embeddings, tags, propositions and entities, and `--proposition-tags MODE` to compare the tag modes.
+- **Relationship walk in hybrid search** (#138, `relationships.recall_enabled`, off by default): a fifth search source that starts from the best vector matches and follows the `node_relationships` edges one hop, in both directions, ranking the memories it reaches by the summed weight of the edges. See `docs/guides/search-strategies.md#the-relationship-walk`.
+  - Bounded by `relationships.seed_limit` (5), `relationships.seed_min_similarity` (0.6) and `relationships.max_neighbors_per_seed` (5). It obeys the recall's filters, `search.disabled_sources` (`relationships`) and `explain: true`; raw hybrid rows gain `relationship_rank` and `relationship_weight`.
+  - Off because no benchmark run had better overall numbers with it, and most had clearly worse ones (`docs/development/benchmark.md`). `asgard bench run --relationships on` measures it.
 
 ## [0.3.0] - 2026-12-15
 
