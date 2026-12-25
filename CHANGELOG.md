@@ -21,6 +21,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **`entity.types` is empty by default** (#125): the entity types come from the active domain profiles. A configuration that sets it still replaces the types. Read `HTM.config.entity_types` for the effective list, as before.
 - **Hybrid recall reranks its results** (#140). `recall(strategy: :hybrid)` now settles near-ties by recency, restatement and confidence, and returns a proposition and the memory it came from as one result. `recall(rerank: false)` or `rerank.enabled: false` gives the previous order.
 - **Recall and robot groups send far fewer statements.** `recall` marks the memories it returns in working memory with one `UPDATE` instead of two queries each: a recall of 100 sends 4 statements instead of 106. A robot group flags a shared memory for all its members at once, so syncing 100 memories to a robot takes 2 statements instead of 501 and about 3 ms instead of 55. `assemble_context` no longer reads the embedding and text of every memory to label it: about 20 ms instead of 57 with 1,000 memories. Full-text recall skips its fuzzy matching, which compares every memory, when the word matches already fill the limit; the results are the same.
+- **Hybrid and full-text recall find fuzzy matches through an index** (#182) instead of comparing the query with every memory. With 12,000 synthetic memories hybrid recall went from 427-1,155 ms to 143-200 ms, and full-text recall from 306-1,000 ms to 12-41 ms when it needs fuzzy matches. The same memories are returned; in full-text recall, equal scores now come newest first instead of in no fixed order.
+  - Migration `00025` adds the indexes. It takes about half a second and 11 MB for 12,000 memories, blocks writes to `nodes` while it runs, and makes storing a memory about 0.2 ms slower.
+  - Memories longer than 2,000 characters do not fit in the index and are still compared one by one. A query that shares no three-letter sequence with most memories takes as long as before.
 
 ### Fixed
 - **The parallel test suite honours `HTM_SERVICE__NAME`.** `asgard test_check` created worker databases under the configured service name, but the workers connected as `htmN`, so with any other service name database tests were skipped or failed. Two worktrees can now run the quality gate at the same time.
@@ -45,6 +48,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - Propositions leave working memory with their source, also in `unload_file`.
   - Propositions of memories forgotten before this version are not touched. `htm.forget(id, soft: false, confirm: :confirmed)` on such a memory removes them.
 - **`forget(id, soft: false)` deletes a memory that is already soft-deleted.** It returned `true` and deleted nothing. Forgetting a soft-deleted memory again no longer raises `Sequel::NoExistingObject`.
+- **Full-text search accepts a metadata filter whose value contains a question mark.** It raised `Sequel::Error` (mismatched number of placeholders).
 
 ### Added
 - **Example model setups.** `examples/00_common.rb` lets every example run with HTM's configured models (`config`, the default), all-LM Studio models (`lms`) or Claude Code for tags, propositions and entities (`claude_code`), chosen with `--models NAME` or `EXAMPLES_MODELS`. `examples/00_cc_setup.rb` checks that the `claude` CLI is installed and logged in and that each claude_code model answers.

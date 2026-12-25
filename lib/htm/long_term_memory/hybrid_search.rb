@@ -220,15 +220,7 @@ class HTM
                 #{additional_sql}
               )
             SQL
-              trigram_matches AS (
-                SELECT id,
-                       similarity(content, #{query_literal}) as text_rank
-                FROM nodes
-                WHERE deleted_at IS NULL
-                AND similarity(content, #{query_literal}) >= 0.1
-                AND id NOT IN (SELECT id FROM tsvector_matches)
-                #{additional_sql}
-              )
+              #{TrigramSql.cte(query_literal:, limit: candidate_limit, additional_sql:)}
             SQL
               fulltext_candidates AS (
                 SELECT * FROM tsvector_matches
