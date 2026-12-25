@@ -167,14 +167,24 @@ class HTM
       # @return [HTM::Models::Node, nil] The created node, or the stored duplicate
       #
       def create_node(chunk)
-        # Use remember to get proper embedding/tag processing
-        node = HTM::Models::Node[@htm.remember(chunk.content, metadata: self.class.chunk_metadata(chunk.cursor),
-                                                              status: :extracted, gate: HTM::WriteGate.file_scope)]
-        node.update(source_id: @source.id, chunk_position: chunk.position,
-                    **(node.time_source == 'recorded' ? @file_time : {}))
+        # remember gives the node its embedding and tag jobs; the block runs
+        # before they are queued, so they know which file the node is from
+        node = nil
+        @htm.remember(chunk.content, metadata: self.class.chunk_metadata(chunk.cursor),
+                                     status: :extracted, gate: HTM::WriteGate.file_scope) { node = place(HTM::Models::Node[it], chunk) }
         node
       rescue Sequel::UniqueConstraintViolation
         adopt_duplicate(chunk)
+      end
+
+      # Record where in the file a new node is from
+      #
+      # @param node [HTM::Models::Node]
+      # @return [HTM::Models::Node]
+      #
+      def place(node, chunk)
+        node.update(source_id: @source.id, chunk_position: chunk.position,
+                    **(node.time_source == 'recorded' ? @file_time : {}))
       end
 
       # The node already holding a chunk's content (another source's, or no

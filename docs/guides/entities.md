@@ -138,6 +138,8 @@ With that profile active, a mention of `HMG14` becomes the entity `HMGN1` with t
 - An entity that existed before the authority was loaded gets its identifier the next time it is mentioned under a name the authority knows.
 - The record's synonyms become aliases, except those another record of the authority has too.
 
+Files that name their own entities, or that an annotation service knows, are described in [Document Annotations](annotations.md).
+
 An identifier works wherever a name does:
 
 ```ruby

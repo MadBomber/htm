@@ -139,6 +139,8 @@ source.frontmatter_tags # => ["database", "postgresql"]
 source.frontmatter      # => { "title" => "...", "author" => "...", ... }
 ```
 
+A [domain profile](domains.md) can also turn frontmatter keys into tags and entities, and look published papers up in an annotation service. See [Document Annotations](annotations.md).
+
 ## Chunking Strategy
 
 `HTM::Loaders::MarkdownChunker` splits a file into chunks of at most `chunk_size` characters, cutting at the coarsest markdown boundary that makes the pieces fit:

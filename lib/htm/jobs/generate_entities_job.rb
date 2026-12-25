@@ -3,6 +3,7 @@
 require_relative '../errors'
 require_relative '../entity_text'
 require_relative '../entity_service'
+require_relative '../document_annotations'
 require_relative '../entity_resolver'
 require_relative '../entity_propagation'
 require_relative '../enrichment_stamp'
@@ -18,7 +19,8 @@ class HTM
     # the node to them.
     #
     # A source node or file chunk gets one extraction call
-    # (HTM::EntityService); each mention is resolved to an entity and stored
+    # (HTM::EntityService), or none when its file is already annotated
+    # (HTM::DocumentAnnotations); each mention is resolved to an entity and stored
     # (HTM::EntityResolver), then handed down to the propositions already
     # derived from the node (HTM::EntityPropagation). A proposition gets no
     # extraction call: it inherits from its sources. Only a node the
@@ -107,8 +109,9 @@ class HTM
         # write-time merge of near duplicates waited for these entities
         # (HTM::NearDuplicate.after_entities); a node it folds away is not related.
         def recognize(node, timer)
-          linked = record(node, HTM::EntityService.extract(node.content, existing_entities:))
-          timer.success
+          annotated = HTM::DocumentAnnotations.mentions(node)
+          linked = record(node, annotated || HTM::EntityService.extract(node.content, existing_entities:))
+          timer.success unless annotated
           node_id = node.id
           HTM.logger.info "GenerateEntitiesJob: Linked #{linked.size} entity mentions to node #{node_id}"
 
@@ -137,12 +140,13 @@ class HTM
           HTM::JobAdapter.enqueue(HTM::Jobs::GenerateRelationshipsJob, node_id: node.id) if mentions.any?
         end
 
-        # Extract the node's mentions again (with the people its file's
-        # frontmatter names, for a first chunk), store them in place of the old
+        # Find the node's mentions again (with the people and other entities its
+        # file's frontmatter names), store them in place of the old
         # ones and stamp the node afresh, then let its propositions inherit again
         def reextract(node)
-          mentions = HTM::EntityService.extract(node.content, existing_entities:) + HTM::Loaders::FrontmatterPeople.mentions(node)
-          replace_mentions(node) { record(node, mentions) }
+          found = HTM::DocumentAnnotations.mentions(node) || HTM::EntityService.extract(node.content, existing_entities:)
+          mentions = [HTM::Loaders::FrontmatterPeople, HTM::Loaders::FrontmatterEntities].flat_map { it.mentions(node) }
+          replace_mentions(node) { record(node, found + mentions) }
           HTM::Models::Node.extracted_propositions.from_sources([node.id]).all.each { reinherit(it) }
         end
 

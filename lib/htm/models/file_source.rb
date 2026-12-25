@@ -70,6 +70,16 @@ class HTM
         nodes_dataset
       end
 
+      # Keep what an annotator answered about this file
+      #
+      # @param annotator [String]
+      # @param id [String] the document id it was asked about
+      # @param annotations [Array<Hash>]
+      # @return [void]
+      def keep_annotations(annotator, id, annotations)
+        update(annotations: self.annotations.to_h.merge(annotator => { 'id' => id, 'annotations' => annotations }))
+      end
+
       # Extract tags from frontmatter
       #
       # @return [Array<String>] Tag names from frontmatter 'tags' field

@@ -307,7 +307,8 @@ CREATE TABLE public.file_sources (
     frontmatter jsonb DEFAULT '{}'::jsonb,
     last_synced_at timestamp with time zone,
     created_at timestamp with time zone DEFAULT CURRENT_TIMESTAMP,
-    updated_at timestamp with time zone DEFAULT CURRENT_TIMESTAMP
+    updated_at timestamp with time zone DEFAULT CURRENT_TIMESTAMP,
+    annotations jsonb
 );
 ALTER TABLE ONLY public.file_sources ALTER COLUMN frontmatter SET COMPRESSION lz4;
 
@@ -352,6 +353,12 @@ COMMENT ON COLUMN public.file_sources.frontmatter IS 'Parsed YAML frontmatter';
 --
 
 COMMENT ON COLUMN public.file_sources.last_synced_at IS 'When file was last synced to HTM';
+
+--
+-- Name: COLUMN file_sources.annotations; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.file_sources.annotations IS 'Annotations fetched for the file, by annotator: the document id asked about and what came back';
 
 --
 -- Name: file_sources_id_seq; Type: SEQUENCE; Schema: public; Owner: -

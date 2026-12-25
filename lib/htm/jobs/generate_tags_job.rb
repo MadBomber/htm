@@ -2,6 +2,7 @@
 
 require_relative '../errors'
 require_relative '../tag_service'
+require_relative '../heading_tags'
 
 require_relative 'node_lookup'
 require_relative 'failure_logging'
@@ -40,12 +41,15 @@ class HTM
       class << self
         private
 
-        # Extract and link the node's tags, then record success
+        # Link the node's tags: those of the subject headings in its file's
+        # frontmatter, else extracted ones, recording that the call succeeded
         def tag(node, timer)
+          node_id = node.id
+          return if HTM::HeadingTags.apply(node).any?
+
           tag_names = extract_tags_for(node)
           return if tag_names.empty?
 
-          node_id = node.id
           associate_tags(node_id, tag_names)
           timer.success
           HTM.logger.info "GenerateTagsJob: Generated #{tag_names.length} tags for node #{node_id}: #{tag_names.join(', ')}"

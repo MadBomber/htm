@@ -6,7 +6,7 @@
 
 **Decision Makers**: Dewayne VanHoozer
 
-**Issues**: [#124](https://github.com/MadBomber/htm/issues/124) (survey and plan), [#125](https://github.com/MadBomber/htm/issues/125), [#128](https://github.com/MadBomber/htm/issues/128), [#126](https://github.com/MadBomber/htm/issues/126), [#127](https://github.com/MadBomber/htm/issues/127)
+**Issues**: [#124](https://github.com/MadBomber/htm/issues/124) (survey and plan), [#125](https://github.com/MadBomber/htm/issues/125), [#128](https://github.com/MadBomber/htm/issues/128), [#126](https://github.com/MadBomber/htm/issues/126), [#127](https://github.com/MadBomber/htm/issues/127), [#129](https://github.com/MadBomber/htm/issues/129)
 
 ---
 
@@ -28,7 +28,8 @@ The schemas are far too large to use whole. The Biolink Model has 157 entity typ
 6. **One importer per file format, and none per standard.** Importers return plain records (`Term`, `AuthorityRecord`, `TypeDef`, `PredicateDef`); what stores them does not know the format. Schemas become a draft profile for a person to edit, never an active one. Taxonomies go into `vocabulary_terms`. HTM downloads and ships no standard.
 7. **`tag.mode` says whether tags come from a vocabulary**: `free` (default), `controlled` or `mixed`. SQL shortlists the terms a text may be about and the tag extractor chooses among them.
 8. **A profile lists the authorities for its entity types.** The resolver asks them after exact names and aliases and before fuzzy matching.
-9. **Nothing extracts relations.** ADR-021 is not built. Predicates are loaded, checked and answered for, so that it has its vocabulary when it is.
+9. **A profile may name an annotation service.** It is the only part of a profile that causes a request to the outside, so no bundled profile names one. Its answer is stored per file.
+10. **Nothing extracts relations.** ADR-021 is not built. Predicates are loaded, checked and answered for, so that it has its vocabulary when it is.
 
 ## Design choices
 

@@ -330,6 +330,7 @@ The `file_sources` table tracks loaded documents for re-sync support:
 | `mtime` | timestamptz | File modification time for change detection |
 | `file_size` | integer | File size in bytes |
 | `frontmatter` | jsonb | Parsed YAML frontmatter metadata |
+| `annotations` | jsonb | What annotation services answered about the document, by annotator (NULL until one is asked; see [Document Annotations](../guides/annotations.md)) |
 | `last_synced_at` | timestamptz | When file was last synced |
 | `created_at` | timestamptz | When source was first loaded |
 | `updated_at` | timestamptz | When source was last updated |
@@ -658,6 +659,7 @@ The schema is managed through Sequel migrations in `db/migrate/`, run in order b
 19. `00019_create_profile_entries.rb` - Creates profile_entries with its purge trigger
 20. `00020_create_vocabulary_terms.rb` - Creates vocabulary_terms and `tags.vocabulary_term_id`
 21. `00021_create_entity_authorities.rb` - Creates authority_records and entity_identifiers
+22. `00022_add_annotations_to_file_sources.rb` - Adds `file_sources.annotations`
 
 Each file defines a subclass of `HTM::Migration` (`lib/htm/migration.rb`) with `up` and `down` methods that use Sequel's schema DSL (`create_table`, `alter_table`, `add_index`) and `run` for raw SQL. A new migration takes the next number.
 

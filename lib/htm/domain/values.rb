@@ -9,10 +9,14 @@ class HTM
       NAME = /\A[a-z0-9][a-z0-9_-]*\z/
       # How entity types and predicates are named
       TERM = /\A[a-z][a-z0-9_]*\z/
-      # The keys of a tag_vocabulary written as a mapping => the check of each
-      TAG_SOURCE_KEYS = { 'name' => :name?, 'max_depth' => :depth?, 'stop' => :list? }.freeze
-      # The same for an entry of authorities
-      AUTHORITY_KEYS = { 'name' => :name?, 'case_sensitive' => :flag? }.freeze
+      # What may be written as a mapping => its known keys with the check of each
+      MAPPINGS = {
+        tag_source: { 'name' => :name?, 'max_depth' => :depth?, 'stop' => :list? },
+        authority: { 'name' => :name?, 'case_sensitive' => :flag? },
+        annotator: { 'name' => :name?, 'types' => :types? },
+        tags: { 'tags' => :name?, 'every_chunk' => :flag? },
+        entities: { 'entities' => :term? }
+      }.freeze
 
       module_function
 
@@ -24,18 +28,35 @@ class HTM
 
       # @return [Boolean] an optional name, or a mapping of a name with a maximum depth and a stop list
       def tag_source?(value)
-        value.is_a?(Hash) ? mapping?(value, TAG_SOURCE_KEYS) : optional_name?(value)
+        value.is_a?(Hash) ? mapping?(value, :tag_source) : optional_name?(value)
       end
 
       # @return [Boolean] an optional list of authorities, each a name or a mapping of a name with its setting
       def authorities?(value)
-        value.nil? || (value.is_a?(Array) && value.all? { it.is_a?(Hash) ? mapping?(it, AUTHORITY_KEYS) : name?(it) })
+        value.nil? || (value.is_a?(Array) && value.all? { it.is_a?(Hash) ? mapping?(it, :authority) : name?(it) })
       end
 
+      # @return [Boolean] an optional name, or a mapping of a name with a mapping of types
+      def annotator?(value)
+        value.is_a?(Hash) ? mapping?(value, :annotator) : optional_name?(value)
+      end
+
+      # @return [Boolean] an optional mapping of frontmatter keys, each to tags or to entities
+      def frontmatter?(value)
+        value.nil? || (value.is_a?(Hash) && value.all? { |key, rule| key.is_a?(String) && frontmatter_rule?(rule) })
+      end
+
+      # @return [Boolean] a mapping of tags, or one of entities
+      def frontmatter_rule?(rule) = rule.is_a?(Hash) && %i[tags entities].any? { mapping?(rule, it) }
+
+      # @return [Boolean] an optional mapping of texts to entity types
+      def types?(value) = value.nil? || (value.is_a?(Hash) && value.all? { |from, to| from.is_a?(String) && term?(to) })
+
       # @param value [Hash]
-      # @param checks [Hash{String => Symbol}] the known keys => the check of each
+      # @param kind [Symbol] one of MAPPINGS
       # @return [Boolean] a mapping with only known keys and usable values
-      def mapping?(value, checks)
+      def mapping?(value, kind)
+        checks = MAPPINGS.fetch(kind)
         (value.keys - checks.keys).empty? && checks.all? { |key, check| public_send(check, value[key]) }
       end
 

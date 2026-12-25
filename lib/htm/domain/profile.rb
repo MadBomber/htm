@@ -11,7 +11,10 @@ class HTM
     # predicates         - Array of PredicateDef
     # tag_vocabulary     - TagSource its tags come from, or nil
     # authorities        - AuthoritySource its entities are looked up in, in order
-    Profile = Data.define(:name, :description, :describe_in_prompt, :entity_types, :predicates, :tag_vocabulary, :authorities) do
+    # frontmatter        - FrontmatterRule of each frontmatter key it reads
+    # annotator          - AnnotatorSource its documents are looked up in, or nil
+    Profile = Data.define(:name, :description, :describe_in_prompt, :entity_types, :predicates,
+                          :tag_vocabulary, :authorities, :frontmatter, :annotator) do
       # @param data [Object] the parsed profile file
       # @param source [String] where it came from, for the error message
       # @return [Profile]
@@ -23,7 +26,8 @@ class HTM
         types, predicates, authorities = data.values_at('entity_types', 'predicates', 'authorities').map { Array(it) }
         new(name: data['name'], description: data['description'], describe_in_prompt: data.fetch('describe_in_prompt', true),
             entity_types: types.map { TypeDef.from(it) }, predicates: predicates.map { PredicateDef.from(it) },
-            tag_vocabulary: TagSource.from(data['tag_vocabulary']), authorities: authorities.map { AuthoritySource.from(it) })
+            tag_vocabulary: TagSource.from(data['tag_vocabulary']), authorities: authorities.map { AuthoritySource.from(it) },
+            frontmatter: FrontmatterRule.all(data['frontmatter']), annotator: AnnotatorSource.from(data['annotator']))
       end
 
       # @param type [String] an entity type

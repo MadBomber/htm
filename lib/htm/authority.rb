@@ -60,6 +60,16 @@ class HTM
         HTM.config.active_domain.authority_sources(type).filter_map { record(it, name, type) }
       end
 
+      # The records with the identifiers, in the authorities asked about the type
+      #
+      # @param external_ids [Array<String>]
+      # @param type [String] a normalized entity type
+      # @return [Array<Models::AuthorityRecord>] [] without a query when there is none to look for
+      def identified(external_ids, type:)
+        names = external_ids.any? ? HTM.config.active_domain.authority_sources(type).map(&:name) : []
+        names.any? ? Models::AuthorityRecord.where(authority: names, external_id: external_ids, entity_type: type).order(:id).all : []
+      end
+
       private
 
       # @param source [Domain::AuthoritySource]
