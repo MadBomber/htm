@@ -489,7 +489,7 @@ Benchmark.bm do |x|
 end
 
 # Typical results:
-# assemble_context: ~50ms per call (most of it reading the nodes' labels from the database)
+# assemble_context: ~20ms per call (most of it reading the nodes' labels from the database)
 ```
 
 ### Optimization Tips

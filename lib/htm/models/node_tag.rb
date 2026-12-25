@@ -64,12 +64,17 @@ class HTM
       # @return [NodeTag] the active link
       #
       def self.link(node_id:, tag_id:)
-        node_tag = with_deleted.first(node_id: node_id, tag_id: tag_id)
-        return create(node_id: node_id, tag_id: tag_id) unless node_tag
-
+        ids = { node_id:, tag_id: }
+        node_tag = with_deleted.first(ids) ||
+                   HTM::CreationLock.hold(:node_tag, node_id, tag_id) { linked(ids) }
         node_tag.restore! if node_tag.deleted?
         node_tag
       end
+
+      # @param ids [Hash] node_id: and tag_id:
+      # @return [NodeTag] the row with these ids, soft-deleted or not, or a new one
+      #
+      def self.linked(ids) = with_deleted.first(ids) || create(ids)
 
       # Link a node to the most specific of +names+, creating the tags that
       # do not exist yet

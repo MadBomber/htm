@@ -204,6 +204,7 @@ end
 
 # recall(explain: true) against the database, with the mock embeddings of test_helper
 class RecallExplainTest < Minitest::Test
+  include ExactNeighbors
   include EntityTestSupport
 
   STRATEGIES = %i[fulltext vector hybrid].freeze

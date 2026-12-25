@@ -9,6 +9,7 @@ require_relative "htm/epistemics"
 require_relative "htm/search_filters"
 require_relative "htm/circuit_breaker"
 require_relative "htm/sequel_config"
+require_relative "htm/creation_lock"
 require_relative "htm/database"
 require_relative "htm/long_term_memory"
 require_relative "htm/working_memory"
@@ -357,8 +358,10 @@ class HTM
                                           explain:, rerank:, now:, namespace:, session:)
     nodes = query.in_scope { query.search(@long_term_memory) }
 
-    # Add to working memory (evict if needed); earlier states never go there
+    # Add to working memory (evict if needed); earlier states never go there.
+    # A row added later may evict one added earlier, so mark them at the end.
     nodes.each { add_to_working_memory(it) }
+    @long_term_memory.mark_recalled(robot_id: @robot_id, node_ids: @working_memory.held(nodes.map { it['id'] }))
 
     update_robot_activity
     found = query.in_scope { query.annotate(query.with_history(nodes)) }
@@ -550,14 +553,9 @@ class HTM
 
   # Adds a node row returned by a recall search to working memory
   def add_to_working_memory(row)
-    node_id = row['id']
-    entry   = HTM::WorkingMemory::Entry.recalled(row)
-
+    entry = HTM::WorkingMemory::Entry.recalled(row)
     make_room_for(entry.token_count)
-    @working_memory.add_entry(node_id, entry)
-
-    # Mark node as in working memory in the robot_nodes join table
-    HTM::Models::RobotNode.first(robot_id: @robot_id, node_id: node_id)&.update(working_memory: true)
+    @working_memory.add_entry(row['id'], entry)
   end
 
   # Evicts from working memory until token_count fits, marking the evicted

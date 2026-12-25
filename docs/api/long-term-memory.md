@@ -925,6 +925,9 @@ Cached search results are invalidated when:
 - A new node is added or a forgotten node is restored by `add`
 - A node is deleted
 - `clear_cache!` is called (by `HTM#forget`, `#restore`, `#purge_deleted`, ...)
+- A background job finishes, since it may have stored an embedding, tags or entities a search uses
+
+An invalidation reaches the caches of every `HTM` instance in the process, and the result of a search that was already running is not used again. Other processes are not told: a web process sees what a Sidekiq worker or another application stored once its own entries expire (`cache_ttl`, 5 minutes by default).
 
 ### Indexing
 

@@ -94,4 +94,47 @@ class QueryCacheTest < Minitest::Test
 
     assert_equal "Object##{object.object_id}", normalize(object)
   end
+
+  def test_an_invalidation_reaches_the_other_caches_of_the_process
+    caches = Array.new(2) { HTM::QueryCache.new(size: 10, ttl: 60) }
+    caches.each do |cache|
+      cache.fetch(:search, 'q', 5) { :old }
+      cache.fetch(:tags, 'q', 5) { :old }
+    end
+
+    caches.first.invalidate_methods!(:search)
+
+    assert_equal(%i[new new], caches.map { |cache| cache.fetch(:search, 'q', 5) { :new } })
+    assert_equal(%i[old old], caches.map { |cache| cache.fetch(:tags, 'q', 5) { :new } })
+
+    caches.first.clear!
+
+    assert_equal :new, caches.last.fetch(:tags, 'q', 5) { :new }
+  end
+
+  def test_a_result_computed_before_an_invalidation_is_not_used_after_it
+    cache = HTM::QueryCache.new(size: 10, ttl: 60)
+    cache.fetch(:search, 'q', 5) { cache.invalidate_methods!(:search) and :stale }
+
+    assert_equal :fresh, cache.fetch(:search, 'q', 5) { :fresh }
+  end
+
+  def test_invalidation_counts_only_keys_still_cached
+    cache = HTM::QueryCache.new(size: 3, ttl: 60)
+    10.times { |i| cache.fetch(:search, i, 5) { i } }
+
+    assert_equal 3, cache.invalidate_methods!(:search)
+  end
+
+  def test_searches_cached_before_a_job_are_not_used_after_it
+    cache = HTM::QueryCache.new(size: 10, ttl: 60)
+    job   = Class.new { def self.perform = raise('stored something, then failed') }
+
+    %i[search fulltext hybrid].each do |method|
+      cache.fetch(method, 'q', 5) { :old }
+      HTM::JobAdapter::Job.new(job_class: job, params: {}).run('Test')
+
+      assert_equal :new, cache.fetch(method, 'q', 5) { :new }
+    end
+  end
 end

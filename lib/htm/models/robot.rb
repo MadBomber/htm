@@ -59,7 +59,8 @@ class HTM
       # @return [Robot] The found or created robot
       #
       def self.find_or_create_by_name(robot_name)
-        find_or_create(name: robot_name)
+        first(name: robot_name) ||
+          HTM::CreationLock.hold(:robot, robot_name) { find_or_create(name: robot_name) }
       end
 
       # Instance methods

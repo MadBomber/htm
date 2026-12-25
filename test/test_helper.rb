@@ -261,5 +261,25 @@ def skip_without_database
   skip "Database not configured or unavailable. Set HTM_DATABASE__URL or ensure defaults.yml database settings are correct."
 end
 
+# Include in tests of what is done with a node's nearest neighbors. It makes
+# PostgreSQL compare every row instead of taking the HNSW index, which is
+# approximate: rows that other tests deleted stay in it until a vacuum, and the
+# tests' vectors, at right angles to all others, are easily missed.
+# vector_session_test.rb tests searches that take the index.
+module ExactNeighbors
+  SETTINGS = { enable_indexscan: "off", enable_seqscan: "on", enable_sort: "on" }.freeze
+
+  def run
+    return super unless database_available?
+
+    HTM.db.synchronize do |conn|
+      SETTINGS.each { |name, value| conn.exec("SET #{name} = #{value}") }
+      super
+    ensure
+      SETTINGS.each_key { conn.exec("RESET #{it}") }
+    end
+  end
+end
+
 # Setup default test configuration
 configure_htm_with_mocks

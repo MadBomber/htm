@@ -129,6 +129,9 @@ class HTM
                        .to_h { |id, status, confidence| [id, [status, confidence]] }
     end
 
+    # The node columns a label is made from, besides the id
+    LABEL_COLUMNS = %i[epistemic_status confidence occurred_at time_source source_id].freeze
+
     # Context labels for +ids+, e.g. "[stated 2026-11-21]" or
     # "[inferred from #88, 2026-11-22, confidence 0.60]". A date read from
     # the content is marked with a tilde ("~2026-11-22").
@@ -139,7 +142,7 @@ class HTM
       ids = Array(ids).map(&:to_i)
       return {} if ids.empty?
 
-      nodes    = HTM::Models::Node.with_deleted.with_ids(ids).all
+      nodes    = HTM::Models::Node.with_deleted.with_ids(ids).select(HTM::Models::Node::ID, *LABEL_COLUMNS).all
       evidence = evidence(ids)
       files    = HTM::Models::FileSource.where(id: nodes.filter_map(&:source_id)).select_map(%i[id file_path]).to_h
       nodes.to_h do |node|

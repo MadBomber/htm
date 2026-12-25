@@ -15,7 +15,7 @@ class HTM
       # @return [Integer] Robot ID
       #
       def register_robot(robot_name)
-        robot = HTM::Models::Robot.find_or_create(name: robot_name)
+        robot = HTM::Models::Robot.find_or_create_by_name(robot_name)
         robot.update(last_active: Time.now)
         robot.id
       end
@@ -26,8 +26,7 @@ class HTM
       # @return [void]
       #
       def update_robot_activity(robot_id)
-        robot = HTM::Models::Robot.first(id: robot_id)
-        robot&.update(last_active: Time.now)
+        HTM::Models::Robot.where(id: robot_id).update(last_active: Time.now)
       end
     end
   end

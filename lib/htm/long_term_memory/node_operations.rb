@@ -40,8 +40,9 @@ class HTM
 
         content_hash = HTM::Models::Node.generate_content_hash(content)
 
-        # Wrap in transaction to ensure data consistency
-        HTM.db.transaction do
+        # One transaction, so that all of it is stored or nothing, and one
+        # caller at a time for the same content
+        HTM::CreationLock.hold(:node, content_hash) do
           existing_node = reusable_node(content_hash)
           attributes = { content:, content_hash:, token_count:, metadata:, epistemic_status:, confidence:, session_id:, **event_time }
           node = existing_node ? reuse_node(existing_node, session_id) : store_new_node(attributes, embedding)
@@ -155,6 +156,23 @@ class HTM
         HTM::Models::RobotNode
           .where(robot_id: robot_id, node_id: node_ids)
           .update(working_memory: false)
+      end
+
+      # Mark nodes a robot recalled as in its working memory
+      #
+      # Nodes the robot has no link to stay unlinked, and links already
+      # marked are left as they are.
+      #
+      # @param robot_id [Integer] Robot ID that recalled the nodes
+      # @param node_ids [Array<Integer>] Node IDs now in its working memory
+      # @return [void]
+      #
+      def mark_recalled(robot_id:, node_ids:)
+        return if node_ids.empty?
+
+        HTM::Models::RobotNode
+          .where(robot_id:, node_id: node_ids, working_memory: false)
+          .update(working_memory: true, updated_at: Time.now)
       end
 
       # Track access for multiple nodes (bulk operation)

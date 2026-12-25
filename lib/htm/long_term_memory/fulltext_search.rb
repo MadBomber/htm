@@ -81,12 +81,14 @@ class HTM
             ?
           ),
           trigram_matches AS (
-            -- Fallback: trigram fuzzy matching (typos, partial words)
+            -- Fallback: trigram fuzzy matching (typos, partial words). It compares every
+            -- node, and ranks below any tsvector match, so it is skipped when those fill the limit
             SELECT id, content, access_count, restated_count, created_at, occurred_at, token_count,
                    similarity(content, ?) as score,
                    'trigram' as match_type
             FROM nodes
             WHERE deleted_at IS NULL
+            AND (SELECT count(*) FROM tsvector_matches) < ?
             AND similarity(content, ?) >= ?
             AND id NOT IN (SELECT id FROM tsvector_matches)
             ?
@@ -111,6 +113,7 @@ class HTM
           query,                           # query for plainto_tsquery
           additional_sql,
           query,                           # query for similarity (trigram)
+          limit,                           # tsvector matches that make trigram unnecessary
           query,                           # query for similarity condition
           TRIGRAM_SIMILARITY_THRESHOLD,    # similarity threshold
           additional_sql,
