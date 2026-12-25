@@ -6376,6 +6376,17 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
+  <a href="#in-ci" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        In CI
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#why-the-method-and-not-the-tool" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -7433,6 +7444,17 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
+  <a href="#in-ci" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        In CI
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#why-the-method-and-not-the-tool" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -7834,6 +7856,11 @@
 </ul>
 <p>The gate depends on two runs of the same code giving the same rankings. A tier-1 run without configured models does; a run with them does not.</p>
 <p>Nothing runs it automatically. This repository's only GitHub workflow publishes the documentation; the benchmark needs PostgreSQL with pgvector and the LoCoMo download.</p>
+<h3 id="in-ci">In CI<a class="headerlink" href="#in-ci" title="Permanent link">&para;</a></h3>
+<p>The <strong>Benchmark</strong> workflow (<code>.github/workflows/benchmark.yml</code>) runs tier 1 on a base and on a candidate and fails when a question got worse. Start it from the repository's Actions tab: choose the candidate's branch under "Use workflow from", and give the base (default <code>develop</code>) and, for a shorter run, some conversations. GitHub offers the button only once the file is on the default branch, <code>main</code>. Or, with the GitHub CLI:</p>
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-4-1"><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a>gh<span class="w"> </span>workflow<span class="w"> </span>run<span class="w"> </span>benchmark.yml<span class="w"> </span>--ref<span class="w"> </span>my-branch<span class="w"> </span>-f<span class="w"> </span><span class="nv">base</span><span class="o">=</span>develop<span class="w"> </span>-f<span class="w"> </span><span class="nv">conversations</span><span class="o">=</span>conv-26,conv-30
+</span></code></pre></div>
+<p>A pull request that changes the workflow itself runs it on one conversation. LoCoMo is downloaded for each run; neither it nor the run logs are cached or uploaded, and the printed reports name questions by id only.</p>
 <h3 id="why-the-method-and-not-the-tool">Why the method and not the tool<a class="headerlink" href="#why-the-method-and-not-the-tool" title="Permanent link">&para;</a></h3>
 <p><a href="https://github.com/MadBomber/htm/issues/159">#159</a> proposed <a href="https://github.com/danielfullsite/memora-checks">memora-checks</a>, a Python and Node.js checker that compares a baseline and a candidate pair by pair. HTM adopted the method and not the tool:</p>
 <ul>
@@ -7846,7 +7873,7 @@
 <p><code>bench/thresholds.json</code> holds the floor for recall@k and MRR, over all questions, for each kind and for each conversation, recorded from a baseline run at the measured value minus a margin (0.02). <code>asgard bench check</code>, or <code>asgard bench run --check</code>, fails when a number falls below its floor. A check also fails, rather than comparing, when the corpus's SHA-256 or any recorded setting differs from the run's: numbers from a different corpus or different settings say nothing about a regression. Latency is reported but not checked, because it depends on the machine. A run of some conversations (<code>--conversations</code>) is checked against those conversations' floors only; the floors for all questions and each kind apply to a run of all ten.</p>
 <p>The Minitest regression test (<code>test/bench/regression_test.rb</code>) runs <code>conv-30</code> against the test database, inside a transaction it rolls back, and checks it against its floor. It is skipped, never downloads anything, when LoCoMo has not been fetched.</p>
 <p>When a change improves recall on purpose, or the pinned dataset changes, record the thresholds again from the new baseline and commit <code>bench/thresholds.json</code> with the change:</p>
-<div class="language-bash highlight"><pre><span></span><code><span id="__span-4-1"><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a>asgard<span class="w"> </span>bench<span class="w"> </span>run<span class="w"> </span>--record-thresholds<span class="w"> </span>--label<span class="w"> </span>baseline
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-5-1"><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a>asgard<span class="w"> </span>bench<span class="w"> </span>run<span class="w"> </span>--record-thresholds<span class="w"> </span>--label<span class="w"> </span>baseline
 </span></code></pre></div>
 <h2 id="data">Data<a class="headerlink" href="#data" title="Permanent link">&para;</a></h2>
 <p>The owner's decision for <a class="magiclink magiclink-github magiclink-issue" href="https://github.com/madbomber/htm/issues/139" title="GitHub Issue: madbomber/htm #139">#139</a>: the benchmark uses only datasets that are free to use under non-commercial terms, each one's licence checked at its source, and no benchmark data is ever committed to this repository. It is downloaded when needed.</p>

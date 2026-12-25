@@ -8835,7 +8835,28 @@
 </span></code></pre></div>
 <p>No minimum is enforced; aim to keep coverage where it is or raise it.</p>
 <h2 id="continuous-integration">Continuous Integration<a class="headerlink" href="#continuous-integration" title="Permanent link">&para;</a></h2>
-<p>The only GitHub workflow, <code>.github/workflows/deploy-github-pages.yml</code>, publishes the documentation site. Tests and the other gates run locally: <code>asgard quality</code> runs every <code>*_check</code> gate in parallel (RuboCop, Reek, Flay, Flog, SCRAP, Typos, Bundler Audit, Fasterer, ERBLint, ArchSpec, exhale, jscpd and <code>test_check</code>), and <code>asgard build</code> runs <code>quality</code> before it builds the gem.</p>
+<p><code>.github/workflows/tests.yml</code> runs on every pull request and on pushes to <code>main</code> and <code>develop</code>. It needs no model server and no secrets.</p>
+<table>
+<thead>
+<tr>
+<th>Job</th>
+<th>What it runs</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Tests</td>
+<td>The whole suite in 4 processes, on the oldest Ruby HTM supports and the one in <code>.ruby-version</code>, with pgvector 0.7 and 0.8 on PostgreSQL 17 and 1.0 on 18. <code>REQUIRE_TEST_DATABASE=true</code> makes database tests fail, not skip, when they cannot connect</td>
+</tr>
+<tr>
+<td>Quality gates</td>
+<td><code>asgard gates</code>: every gate of <code>asgard quality</code> except the tests. It fails when a gate fails, and when RuboCop, Reek, Flog, Flay, ArchSpec, Bundler Audit or Typos was skipped</td>
+</tr>
+</tbody>
+</table>
+<p>The gates come from the shared tasks in <a href="https://github.com/MadBomber/dev">MadBomber/dev</a>, which CI checks out next to HTM; <code>.github/ci/repo_dev.loki</code> stands in for the project's own <code>repo_dev.loki</code>. No lockfile is committed, so CI installs the newest gems the Gemfile allows: a release of one of them can fail a pull request that did not cause it.</p>
+<p><code>.github/workflows/benchmark.yml</code> compares recall on two versions of the code; see <a href="../benchmark/#in-ci">Recall Benchmark</a>. <code>deploy-github-pages.yml</code> publishes this site.</p>
+<p>Locally, <code>asgard quality</code> runs every <code>*_check</code> gate in parallel (RuboCop, Reek, Flay, Flog, SCRAP, Typos, Bundler Audit, Fasterer, ERBLint, ArchSpec, exhale, jscpd and <code>test_check</code>), and <code>asgard build</code> runs <code>quality</code> before it builds the gem.</p>
 <h3 id="requirements">Requirements<a class="headerlink" href="#requirements" title="Permanent link">&para;</a></h3>
 <p>All pull requests must:</p>
 <ul>
