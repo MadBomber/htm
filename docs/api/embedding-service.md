@@ -274,9 +274,9 @@ lms server start
 
 ```ruby
 # Error: API key not set
-# Solution: Set environment variable
-ENV['HTM_PROVIDERS__OPENAI__API_KEY'] = 'sk-...'  # For OpenAI, before HTM loads
-ENV['HTM_PROVIDERS__GEMINI__API_KEY'] = '...'     # For Gemini
+# Solution: Set the environment variable before HTM reads its configuration
+ENV['HTM_PROVIDERS__OPENAI__API_KEY'] = 'sk-...'     # For OpenAI
+ENV['HTM_PROVIDERS__GEMINI__API_KEY'] = '...'        # For Gemini
 ```
 
 **Model not found (LM Studio):**

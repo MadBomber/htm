@@ -49,6 +49,7 @@ component :foundation, in: %w[
   lib/htm/timeframe_extractor.rb
   lib/htm/timeframe_extractor/**/*.rb
   lib/htm/entity_text.rb
+  lib/htm/proposition_reply.rb
   lib/htm/enrichment_stamp.rb
   lib/htm/write_gate.rb
   lib/htm/write_gate/**/*.rb
@@ -59,6 +60,7 @@ component :configuration, in: %w[lib/htm/config.rb lib/htm/config/**/*.rb]
 component :database, in: %w[
   lib/htm/database.rb
   lib/htm/sequel_config.rb
+  lib/htm/vector_session.rb
   lib/htm/migration.rb
 ]
 
@@ -74,6 +76,7 @@ component :domain, in: %w[
   lib/htm/profile/**/*.rb
   lib/htm/timeline.rb
   lib/htm/tag_tree.rb
+  lib/htm/tag_usage.rb
   lib/htm/hygiene.rb
   lib/htm/node_merge.rb
   lib/htm/entity_agreement.rb

@@ -55,6 +55,7 @@ require_relative "htm/hygiene_memory"
 require_relative "htm/class_methods"
 require_relative "htm/startup_prompt"
 require_relative "htm/tag_tree"
+require_relative "htm/tag_usage"
 require_relative "htm/timeline"
 require_relative "htm/recall_log"
 
@@ -119,7 +120,8 @@ class HTM
   #
   # The connection pool and its session settings are shared by every HTM
   # instance in the process; set them with database.pool_size,
-  # database.timeout and database.statement_timeout (HTM.configure or
+  # database.timeout, database.statement_timeout and
+  # database.hnsw_ef_search (HTM.configure or
   # HTM_DATABASE__* env vars).
   #
   def initialize(working_memory_size: 128_000, robot_name: nil, db_config: nil,

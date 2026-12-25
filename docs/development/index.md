@@ -97,15 +97,15 @@ bundle install
 
 # Configure database (see setup guide)
 export HTM_DATABASE__URL="postgresql://$(whoami)@localhost:5432/htm_development"
-bundle exec bin/htm db create
-bundle exec bin/htm db setup
+bundle exec htm db create
+bundle exec htm db setup
 
 # Verify setup
-bundle exec bin/htm db verify
+bundle exec htm db verify
 
 # Create the test database
-HTM_ENV=test bundle exec bin/htm db create
-HTM_ENV=test bundle exec bin/htm db setup
+HTM_ENV=test bundle exec htm db create
+HTM_ENV=test bundle exec htm db setup
 ```
 
 ### 2. Run the Tests

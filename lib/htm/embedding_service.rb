@@ -45,20 +45,17 @@ class HTM
     # @raise [CircuitBreakerOpenError] If circuit breaker is open
     #
     def self.generate(text, role: :document)
-      raw_embedding = request(text, role)
-      validate_embedding!(raw_embedding)
-      raw_embedding = truncate_embedding(raw_embedding)
+      failing_as(HTM::EmbeddingError, "Embedding generation failed") do
+        raw_embedding = request(text, role)
+        validate_embedding!(raw_embedding)
+        raw_embedding = truncate_embedding(raw_embedding)
 
-      {
-        embedding: raw_embedding,
-        dimension: raw_embedding.length,
-        storage_embedding: format_for_storage(raw_embedding)
-      }
-    rescue HTM::CircuitBreakerOpenError, HTM::EmbeddingError
-      raise
-    rescue StandardError => e
-      HTM.logger.error "EmbeddingService: Failed to generate embedding: #{e.message}"
-      raise HTM::EmbeddingError, "Embedding generation failed: #{e.message}"
+        {
+          embedding: raw_embedding,
+          dimension: raw_embedding.length,
+          storage_embedding: format_for_storage(raw_embedding)
+        }
+      end
     end
 
     # Ask the generator for a text's embedding, its role's prefix put first,

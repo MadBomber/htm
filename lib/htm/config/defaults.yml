@@ -36,6 +36,7 @@ defaults:
     pool_size: 10              # connections in the process-wide pool
     timeout: 5000              # ms to wait for a free pooled connection
     statement_timeout: 30000   # ms before PostgreSQL cancels a query (every pooled connection)
+    hnsw_ef_search: 200        # 1..1000; candidates a vector search looks at: higher finds more of the nearest, slower
     sslmode: prefer
 
   # ---------------------------------------------------------------------------
@@ -82,11 +83,17 @@ defaults:
     model: google/gemma-3-4b
     timeout: 180
     max_depth: 4
+    # A tag on more than this share of the newest memories (up to 1,000) is
+    # not shown to the model as an existing path to reuse. A tag on fewer than
+    # 10 memories is always shown. 1.0 turns the limit off.
+    # Env: HTM_TAG__MAX_SAMPLE_SHARE
+    max_sample_share: 0.2
 
     system_prompt: |
       You are a taxonomy classifier that assigns texts to a hierarchical classification tree.
       Each concept has ONE canonical location in the tree.
-      Output 2-5 classification paths, one per line.
+      Classify what a text is ABOUT, never what kind of text it is.
+      Output 0-5 classification paths, one per line. If the text has no subject, output exactly NONE.
 
     user_prompt_template: |
       Extract classification tags for this text using a HIERARCHICAL TAXONOMY.
@@ -96,23 +103,42 @@ defaults:
       TAG FORMAT: domain:category:subcategory:term (colon-separated, max %{max_depth} levels)
 
       LEVEL GUIDELINES:
-      - Level 1 (domain): Broad field (database, ai, web, security, devops)
-      - Level 2 (category): Major subdivision (database:relational, ai:machine-learning)
-      - Level 3 (subcategory): Specific area (database:relational:postgresql)
-      - Level 4 (term): Fine detail, use sparingly (database:relational:postgresql:extensions)
+      - Level 1 (domain): Broad field (database, ai, security, family, travel, health, work)
+      - Level 2 (category): Major subdivision (database:relational, family:parenting, travel:camping, health:fitness, work:career-change)
+      - Level 3 (subcategory): Specific area (database:relational:postgresql, health:fitness:running)
+      - Level 4 (term): Fine detail, use sparingly (database:relational:postgresql:extension)
+
+      SUBJECT, NOT FORM:
+      Tags name what the text is about: activities, places, projects, objects, topics.
+      NEVER tag the kind of text it is: conversation, message, question, greeting, small talk, informal speech.
+
+      EXAMPLES:
+      TEXT: "Took the kids camping at the lake last weekend, Max caught his first fish."
+      GOOD:
+      family:parenting
+      travel:camping
+      BAD (the kind of text):
+      communication:conversation:small-talk
+
+      TEXT: "Hi! How are you?"
+      GOOD:
+      NONE
+      BAD (the kind of text):
+      communication:greeting
 
       RULES:
       1. Each concept belongs to ONE path only
       2. Use lowercase, hyphens for multi-word terms
       3. ALWAYS use SINGULAR forms, never plurals (user NOT users, framework NOT frameworks, model NOT models)
-      4. Return 2-5 tags that best classify this text
-      5. Match existing taxonomy paths when applicable
+      4. Return 0-5 tags. Fewer good tags are better than more vague ones
+      5. Reuse an existing taxonomy path when it names what this text is about
+      6. If the text has no subject to name, return exactly NONE
 
       TEXT: %{text}
 
-      Return ONLY tags, one per line.
+      Return ONLY tags, one per line, or NONE.
 
-    taxonomy_context_existing: "Existing taxonomy paths: %{sample_tags}\n\nPrefer reusing these paths when the text matches their domain."
+    taxonomy_context_existing: "Existing taxonomy paths: %{sample_tags}\n\nReuse one of these paths when it names what the text is about. Otherwise create a new path: do not force the text into this list."
     taxonomy_context_empty: "This is a new taxonomy - establish clear root categories."
 
   # ---------------------------------------------------------------------------
@@ -146,7 +172,7 @@ defaults:
       You are an atomic fact extraction system. Extract factual propositions from text.
       Output ONLY propositions, one per line, prefixed with a dash (-).
       NEVER ask for clarification or more text - extract what you can from the given text.
-      If the text contains no extractable facts, output nothing.
+      If the text contains no extractable facts, output exactly NONE.
 
     user_prompt_template: |
       Extract ATOMIC factual propositions from the TEXT at the end of this message.
@@ -226,7 +252,7 @@ defaults:
       TEXT: %{text}
 
       Return ONLY atomic propositions, one per line. Use a dash (-) prefix for each.
-      If you cannot extract any facts, return nothing. Do NOT ask for more text.
+      If there are no facts, return exactly NONE, with no explanation. Do NOT ask for more text.
 
   # ---------------------------------------------------------------------------
   # Entity Extraction Configuration (named entity recognition)

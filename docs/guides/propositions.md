@@ -55,7 +55,7 @@ end
 # HTM_PROPOSITION__ENABLED=false
 ```
 
-`proposition.min_length` (10 characters), `proposition.max_length` (1000 characters) and `proposition.min_words` (5 words) bound what counts as a proposition; lines from the LLM outside these limits are dropped.
+`proposition.min_length` (10 characters), `proposition.max_length` (1000 characters) and `proposition.min_words` (5 words) bound what counts as a proposition; lines from the LLM outside these limits are dropped. See [What Is Kept from the Reply](#what-is-kept-from-the-reply) for the other lines that are.
 
 `proposition.context_limit` (1000 characters) and `proposition.existing_limit` (0, off) set how much the extractor is shown around the content: see [Context for the Extractor](#context-for-the-extractor).
 
@@ -107,6 +107,27 @@ sequenceDiagram
         Job->>Database: Create proposition node + derived_from link
     end
 ```
+
+### What Is Kept from the Reply
+
+The prompts ask the model for one dash-prefixed line per proposition, or for the word `NONE` when the text holds no facts. A reply is read like this:
+
+1. **When any line is a list item** (`-`, `*`, `•` or `1.`), only the list items are kept. A preamble ("Here are the propositions:") and closing remarks are dropped.
+2. **When no line is a list item**, each line is read as a proposition, for models that ignore the format.
+3. **`NONE` is an empty reply**, whatever its case, bulleted or not.
+4. **A line that reports there was nothing to extract is dropped**: "Nothing to extract — the text contains only questions", "There are no extractable facts in the text". Only a line that begins that way is, so a fact such as "There are no backups of the staging database" is stored.
+
+Each line dropped for one of these reasons is logged at `debug`. The rules are in `HTM::PropositionReply`. They apply to the default extractor and to a custom one that returns a String; the elements of a returned Array are only checked against rules 3 and 4 and the length limits.
+
+HTM versions before this rule stored such replies as propositions. HTM does not delete them by itself. This lists the ones in your database; pass an id to `htm.forget` to remove it:
+
+```ruby
+HTM::Models::Node.propositions.all
+                 .select { |node| HTM::PropositionReply.non_answer?(node.content) }
+                 .each { |node| puts "#{node.id}: #{node.content}" }
+```
+
+`htm db rebuild_propositions` removes them too, by extracting every proposition again with the model.
 
 ### Proposition Nodes
 
@@ -171,7 +192,7 @@ config.proposition_extractor = lambda do |text, context|
 end
 ```
 
-It returns an Array of Strings (or one String, a proposition per line); a `[speaker: NAME]` marker at the start of a proposition is read as described above.
+It returns an Array of Strings (or one String, a proposition per line, read as described in [What Is Kept from the Reply](#what-is-kept-from-the-reply)); a `[speaker: NAME]` marker at the start of a proposition is read as described above.
 
 ## Usage
 
@@ -264,7 +285,7 @@ Proposition extraction adds latency:
 
 ### Async Processing
 
-With an async job backend (the default is `:fiber`), extraction happens in the background:
+With an async job backend (the default is `:fiber`), extraction happens in the background. The `:fiber` backend does this only inside an `Async` reactor; elsewhere `remember` waits for the extraction:
 
 ```ruby
 HTM.configure do |config|
@@ -272,7 +293,7 @@ HTM.configure do |config|
   config.job.backend = :fiber  # or :active_job, :sidekiq, :thread; :inline runs it synchronously
 end
 
-# Returns immediately, propositions created async
+# Inside an Async reactor this returns immediately, propositions created async
 node_id = htm.remember("Complex content...")
 ```
 

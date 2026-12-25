@@ -1,5 +1,7 @@
 # frozen_string_literal: true
 
+require_relative 'soft_deletion'
+
 class HTM
   module Models
     # Entity: one real-world thing memory knows by name (a person, an
@@ -248,29 +250,6 @@ class HTM
         #
         # @return [Sequel::Dataset] of HTM::Models::NodeEntity
         def mentions = HTM::Models::NodeEntity.for_entities(self).on_active_nodes
-      end
-
-      # Soft deletion of an entity
-      module SoftDeletion
-        # Soft delete: the entity leaves every lookup, its mentions stay stored
-        #
-        # @return [Boolean] true
-        def soft_delete!
-          update(deleted_at: Time.now)
-          true
-        end
-
-        # Restore a soft-deleted entity
-        #
-        # @return [Boolean] true
-        def restore!
-          self.class.with_deleted.where(id:).update(deleted_at: nil)
-          self.deleted_at = nil
-          true
-        end
-
-        # @return [Boolean] whether the entity is soft-deleted
-        def deleted? = !deleted_at.nil?
       end
 
       # Class methods about merged families: the row a name matches, a

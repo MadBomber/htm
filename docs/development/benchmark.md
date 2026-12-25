@@ -102,7 +102,7 @@ locomo-conv-30 (1 of 1): storing 369 turns, then asking 105 questions
 
 The time left is for the current stage only, at its average pace so far.
 
-The report says what ingest stored (nodes, propositions, nodes without an embedding, tags, entities and their links) and how long ingest and the questions took. The job backend is inline, so every enrichment job has finished before the first question is asked.
+The report says what ingest stored (nodes, propositions, nodes without an embedding, tags, entities and their links) and how long ingest and the questions took. A `Tag spread` line shows whether the tags tell memories apart: the number of distinct tags, the tag links per node, and the share of nodes that carry the most common tag. Few distinct tags with a high share mean the tag source matches nearly everything. A report of two runs has the same figures as `ingest` rows. In a run of several conversations the counts are summed, so the share is the average of the conversations', weighted by their nodes. Results recorded before these figures existed do not show them. The job backend is inline, so every enrichment job has finished before the first question is asked.
 
 A run is identified by its id, the start of it, or its label. With real models a conversation takes hours, so run them one at a time (`--conversations conv-26`) and pool the results afterwards: `asgard bench pool --label all RUN RUN ...` pools the questions of runs with the same settings, data and models over different conversations, from their logs, into a result of its own. A failure then costs one conversation, not the whole run.
 

@@ -77,7 +77,7 @@ Other strategies work the same way:
 
 ```ruby
 memories = htm.recall("database features", strategy: :vector)  # semantic similarity
-memories = htm.recall("database features", strategy: :hybrid)  # both, merged with RRF
+memories = htm.recall("database features", strategy: :hybrid)  # vector, full-text, tags and entities, merged with RRF
 ```
 
 ## Expected Output
@@ -90,6 +90,7 @@ memories = htm.recall("database features", strategy: :hybrid)  # both, merged wi
 Environment: examples
 Database: htm_examples
 Job Backend: inline
+Models: config (HTM's configuration)
 
 1. Configuring HTM...
 ✓ HTM configured (inline job backend)
@@ -114,7 +115,7 @@ Job Backend: inline
 ...
 ```
 
-The embedding provider and model shown are whatever your configuration selects.
+The embedding provider and model shown are whatever your configuration selects, unless you choose a model setup with `--models` (see `examples/00_common.rb`).
 
 ## Key Concepts
 
@@ -124,7 +125,7 @@ The embedding provider and model shown are whatever your configuration selects.
 |----------|-------------|----------|
 | `:fulltext` | Keyword matching with PostgreSQL tsvector | Exact term matches |
 | `:vector` | Semantic similarity with pgvector | Conceptual queries |
-| `:hybrid` | Combines both with RRF scoring | General queries |
+| `:hybrid` | Combines both, plus tags and entities, with RRF scoring | General queries |
 
 ### Job Backends
 

@@ -7,6 +7,7 @@ require_relative "deterministic"
 require_relative "lexical_embedding"
 require_relative "reference_time"
 require_relative "settings"
+require_relative "tag_spread"
 
 class HTM
   module Bench
@@ -69,13 +70,14 @@ class HTM
         #
         # @return [Hash{String => Integer}] "nodes", "propositions" (nodes
         #   extracted from another), "without_embedding", "tags", "node_tags",
-        #   "entities", "node_entities"
+        #   "most_common_tag_nodes" (see TagSpread), "entities", "node_entities"
         def stored
           db = connection
           { "nodes" => node_count,
             "propositions" => db[:node_links].where(kind: "derived_from").distinct.select(:from_node_id).count,
             "without_embedding" => db[:nodes].where(embedding: nil).count,
             "tags" => db[:tags].count, "node_tags" => db[:node_tags].count,
+            "most_common_tag_nodes" => TagSpread.most_common_nodes(db),
             "entities" => db[:entities].count, "node_entities" => db[:node_entities].count }
         end
 
