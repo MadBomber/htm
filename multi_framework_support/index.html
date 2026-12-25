@@ -900,6 +900,8 @@
       
         
       
+        
+      
     
     
     
@@ -1322,6 +1324,34 @@
     
   
     Write Gate and Hygiene
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../guides/namespaces/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Namespaces and Sessions
   
 
     
@@ -8332,7 +8362,7 @@
 - Each HTM instance is independent
 - Connection pool sized appropriately (<code>database.pool_size</code>, shared by every HTM instance in the process)
 - Concurrent node creation is safe
-- Shared memory across robots (by design)</p>
+- Shared memory across robots (by design). To keep users or customers apart, give each a <a href="../guides/namespaces/">namespace</a>: <code>HTM.new(namespace: "customer-#{customer.id}", session: conversation.id)</code>, or <code>init_htm(namespace:, session:)</code> in Sinatra</p>
 <p><strong>Example: Concurrent Requests</strong>
 <div class="language-ruby highlight"><pre><span></span><code><span id="__span-14-1"><a id="__codelineno-14-1" name="__codelineno-14-1" href="#__codelineno-14-1"></a><span class="c1"># Sinatra/Rails - Multiple requests simultaneously</span>
 </span><span id="__span-14-2"><a id="__codelineno-14-2" name="__codelineno-14-2" href="#__codelineno-14-2"></a><span class="c1"># Request 1:</span>

@@ -900,6 +900,8 @@
       
         
       
+        
+      
     
     
     
@@ -1322,6 +1324,34 @@
     
   
     Write Gate and Hygiene
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../guides/namespaces/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Namespaces and Sessions
   
 
     
@@ -7634,7 +7664,7 @@
 </div>
 <p><strong>Related ADRs:</strong> <a href="adrs/002-two-tier-memory/">ADR-002</a></p>
 <h3 id="3-hive-mind-architecture">3. Hive Mind Architecture<a class="headerlink" href="#3-hive-mind-architecture" title="Permanent link">&para;</a></h3>
-<p>All robots share a global long-term memory database, enabling cross-robot learning and context continuity. Each robot maintains its own working memory for process isolation.</p>
+<p>All robots share a global long-term memory database, enabling cross-robot learning and context continuity. Each robot maintains its own working memory for process isolation. <a href="../guides/namespaces/">Namespaces</a> divide the database into several such memories, for example one per customer.</p>
 <div class="admonition tip">
 <p class="admonition-title">Multi-Robot Collaboration</p>
 <p>Knowledge gained by one robot benefits all robots. Users never need to repeat information across sessions or robots.</p>

@@ -907,6 +907,8 @@
       
         
       
+        
+      
     
     
     
@@ -1329,6 +1331,34 @@
     
   
     Write Gate and Hygiene
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../namespaces/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Namespaces and Sessions
   
 
     
@@ -7424,6 +7454,7 @@
 </span></code></pre></div>
 <p>MCP clients have the same controls through the <code>run_robot_teams</code> and <code>robot_teams_status</code> tools.</p>
 <p>For one foreground pass, use <code>HTM::Robots.supervisor.cycle</code>. Each team writes as its own HTM robot, <code>htm-robots:&lt;team&gt;</code>, which is the robot that owns any digests the archivist creates.</p>
+<p>A team works in the <a href="../namespaces/#background-work">namespace</a> it was created in, <code>default</code> unless you say otherwise. Run a pass for each namespace you use.</p>
 <h2 id="configuration">Configuration<a class="headerlink" href="#configuration" title="Permanent link">&para;</a></h2>
 <p>The teams default to the tag-extraction provider and model. That model has to make tool calls, and a small model may not; <code>openai/gpt-oss-20b</code> and <code>qwen/qwen3.8-27b</code> in LM Studio both do.</p>
 <div class="language-yaml highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="nt">robots</span><span class="p">:</span>

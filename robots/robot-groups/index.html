@@ -1267,6 +1267,8 @@
       
         
       
+        
+      
     
     
     
@@ -1689,6 +1691,34 @@
     
   
     Write Gate and Hygiene
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/namespaces/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Namespaces and Sessions
   
 
     
@@ -7917,7 +7947,7 @@
 </span><span id="__span-0-5"><a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a><span class="w">  </span><span class="ss">max_tokens</span><span class="p">:</span><span class="w"> </span><span class="mi">8000</span><span class="w">   </span><span class="c1"># default 4000; each member's working memory budget</span>
 </span><span id="__span-0-6"><a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a><span class="p">)</span>
 </span></code></pre></div>
-<p><code>name</code> becomes part of a PostgreSQL channel name, so it may be at most 56 characters (<code>HTM::WorkingMemoryChannel::MAX_GROUP_NAME_LENGTH</code>); a longer name raises <code>ArgumentError</code>. <code>db_config:</code> defaults to <code>HTM::Database.default_config</code>. Each member is its own <code>HTM</code> instance, created with <code>working_memory_size: max_tokens</code>.</p>
+<p><code>name</code> becomes part of a PostgreSQL channel name, so it may be at most 56 characters (<code>HTM::WorkingMemoryChannel::MAX_GROUP_NAME_LENGTH</code>); a longer name raises <code>ArgumentError</code>. <code>db_config:</code> defaults to <code>HTM::Database.default_config</code>. Each member is its own <code>HTM</code> instance, created with <code>working_memory_size: max_tokens</code>. <code>namespace:</code> puts every member in one <a href="../../guides/namespaces/">namespace</a>; outside <code>default</code> the group's name may be at most 39 characters, because the channel name also holds a digest of the namespace.</p>
 <p><strong>Key Methods:</strong></p>
 <table>
 <thead>

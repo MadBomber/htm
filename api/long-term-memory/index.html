@@ -900,6 +900,8 @@
       
         
       
+        
+      
     
     
     
@@ -1322,6 +1324,34 @@
     
   
     Write Gate and Hygiene
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/namespaces/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Namespaces and Sessions
   
 
     
@@ -10696,7 +10726,7 @@
 <ul>
 <li><code>id</code> - bigint identity primary key</li>
 <li><code>content</code> - TEXT (the memory content)</li>
-<li><code>content_hash</code> - VARCHAR(64) (SHA-256 for deduplication; unique among active nodes)</li>
+<li><code>content_hash</code> - VARCHAR(64) (SHA-256 for deduplication; unique among the active nodes of a namespace)</li>
 <li><code>access_count</code> - INTEGER (retrieval count)</li>
 <li><code>restated_count</code> - INTEGER (how often the memory was stated; starts at 1)</li>
 <li><code>token_count</code> - INTEGER</li>
