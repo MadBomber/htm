@@ -10526,9 +10526,10 @@
 </ul>
 <h4 id="side-effects_2">Side Effects<a class="headerlink" href="#side-effects_2" title="Permanent link">&para;</a></h4>
 <ul>
-<li>Soft delete: sets <code>deleted_at</code> on the node and its <code>robot_nodes</code> and <code>node_tags</code> rows</li>
-<li>Permanent delete: removes the node; <code>robot_nodes</code>, <code>node_tags</code>, <code>node_links</code> and <code>node_relationships</code> rows go with it (CASCADE)</li>
-<li>Removes the node from working memory and clears the query cache</li>
+<li>Soft delete: sets <code>deleted_at</code> on the node and its <code>robot_nodes</code> and <code>node_tags</code> rows. A node that is already soft-deleted is left as it is</li>
+<li>Permanent delete: removes the node, also when it was soft-deleted before; <code>robot_nodes</code>, <code>node_tags</code>, <code>node_links</code> and <code>node_relationships</code> rows go with it (CASCADE)</li>
+<li>Does the same to the <a href="../../guides/propositions/#forgetting-a-memory">propositions</a> extracted from the node, except those another active memory yields too and those also remembered directly</li>
+<li>Removes all of them from this robot's working memory and clears cached searches</li>
 <li>Updates robot activity timestamp</li>
 </ul>
 <h4 id="examples_3">Examples<a class="headerlink" href="#examples_3" title="Permanent link">&para;</a></h4>
@@ -10549,7 +10550,7 @@
 </span></code></pre></div>
 <h4 id="returns_7">Returns<a class="headerlink" href="#returns_7" title="Permanent link">&para;</a></h4>
 <ul>
-<li><code>Array&lt;Integer&gt;</code> - IDs of the nodes forgotten (<code>[]</code> when none match)</li>
+<li><code>Array&lt;Integer&gt;</code> - IDs of the matching nodes, all forgotten (<code>[]</code> when none match). Propositions forgotten with a match are listed only when they match too; restoring each listed ID brings everything back</li>
 </ul>
 <h4 id="raises_6">Raises<a class="headerlink" href="#raises_6" title="Permanent link">&para;</a></h4>
 <ul>
@@ -10560,7 +10561,7 @@
 </span></code></pre></div>
 <hr />
 <h3 id="restore"><code>restore(node_id)</code><a class="headerlink" href="#restore" title="Permanent link">&para;</a></h3>
-<p>Restore a soft-deleted node: clears <code>deleted_at</code> on it, on the propositions soft-deleted with it, and on their <code>robot_nodes</code> and <code>node_tags</code>.</p>
+<p>Restore a soft-deleted node: clears <code>deleted_at</code> on it, on the propositions soft-deleted with it, and on their <code>robot_nodes</code> and <code>node_tags</code>. A proposition that was forgotten at another time stays deleted, and so does one whose content an active node holds now.</p>
 <div class="language-ruby highlight"><pre><span></span><code><span id="__span-22-1"><a id="__codelineno-22-1" name="__codelineno-22-1" href="#__codelineno-22-1"></a><span class="n">restore</span><span class="p">(</span><span class="n">node_id</span><span class="p">)</span>
 </span></code></pre></div>
 <h4 id="returns_8">Returns<a class="headerlink" href="#returns_8" title="Permanent link">&para;</a></h4>
@@ -10576,7 +10577,7 @@
 </ul>
 <hr />
 <h3 id="purge_deleted"><code>purge_deleted(older_than:, confirm:)</code><a class="headerlink" href="#purge_deleted" title="Permanent link">&para;</a></h3>
-<p>Permanently delete nodes soft-deleted before a time.</p>
+<p>Permanently delete nodes soft-deleted before a time. Propositions forgotten with a memory have the same <code>deleted_at</code>, so they are purged with it.</p>
 <div class="language-ruby highlight"><pre><span></span><code><span id="__span-23-1"><a id="__codelineno-23-1" name="__codelineno-23-1" href="#__codelineno-23-1"></a><span class="n">purge_deleted</span><span class="p">(</span><span class="ss">older_than</span><span class="p">:,</span><span class="w"> </span><span class="ss">confirm</span><span class="p">:</span><span class="w"> </span><span class="kp">nil</span><span class="p">)</span>
 </span></code></pre></div>
 <h4 id="returns_9">Returns<a class="headerlink" href="#returns_9" title="Permanent link">&para;</a></h4>
@@ -10779,6 +10780,8 @@
 <h4 id="side-effects_4">Side Effects<a class="headerlink" href="#side-effects_4" title="Permanent link">&para;</a></h4>
 <ul>
 <li>Soft-deletes all nodes from the file (sets <code>deleted_at</code>), plus their <code>node_tags</code> and <code>robot_nodes</code></li>
+<li>Soft-deletes the propositions extracted from them, by the same rule as <a href="#forget"><code>forget</code></a></li>
+<li>Removes all of them from this robot's working memory</li>
 <li>Destroys the FileSource record</li>
 </ul>
 <h4 id="examples_7">Examples<a class="headerlink" href="#examples_7" title="Permanent link">&para;</a></h4>

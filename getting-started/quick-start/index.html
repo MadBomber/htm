@@ -8315,7 +8315,7 @@
 </span></code></pre></div>
 <div class="admonition info">
 <p class="admonition-title">Soft Delete by Default</p>
-<p>The <code>forget()</code> method performs a soft delete by default (sets <code>deleted_at</code> timestamp). The memory can be restored with <code>restore()</code>. Permanent deletion requires <code>soft: false, confirm: :confirmed</code>. Working memory evictions don't delete anything: the memory is already in long-term storage and stays there.</p>
+<p>The <code>forget()</code> method performs a soft delete by default (sets <code>deleted_at</code> timestamp). The facts extracted from the memory are forgotten with it (see <a href="../../guides/propositions/#forgetting-a-memory">Forgetting a Memory</a>). The memory can be restored with <code>restore()</code>. Permanent deletion requires <code>soft: false, confirm: :confirmed</code>. Working memory evictions don't delete anything: the memory is already in long-term storage and stays there.</p>
 </div>
 <h2 id="next-steps">Next Steps<a class="headerlink" href="#next-steps" title="Permanent link">&para;</a></h2>
 <p>Congratulations! You've learned the basics of HTM. Here's what to explore next:</p>
