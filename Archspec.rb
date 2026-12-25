@@ -80,6 +80,9 @@ component :domain, in: %w[
   lib/htm/node_merge.rb
   lib/htm/entity_agreement.rb
   lib/htm/recall_log.rb
+  lib/htm/bulk_upsert.rb
+  lib/htm/vocabulary.rb
+  lib/htm/domain_import.rb
 ]
 
 component :services, in: %w[
