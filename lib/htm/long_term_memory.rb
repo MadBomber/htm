@@ -109,7 +109,8 @@ class HTM
     def stats
       base_stats = {
         total_nodes: HTM::Models::Node.count,
-        nodes_by_robot: HTM::Models::RobotNode.where(robot_id: HTM::Models::Robot.select(:id)).group_and_count(:robot_id).as_hash(:robot_id, :count),
+        nodes_by_robot: HTM::Models::RobotNode.where(robot_id: HTM::Models::Robot.select(:id))
+                                              .group_and_count(:robot_id).as_hash(:robot_id, :count),
         total_tags: HTM::Models::Tag.count,
         oldest_memory: HTM::Models::Node.min(:created_at),
         newest_memory: HTM::Models::Node.max(:created_at),

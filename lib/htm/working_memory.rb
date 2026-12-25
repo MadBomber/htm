@@ -15,7 +15,7 @@ class HTM
   # itself lives in {Store}, which is not thread-safe on its own.
   #
   class WorkingMemory
-    attr_reader :max_tokens
+    attr_reader :max_tokens, :namespace
 
     # Values of entries, in order, that fit within a token budget. Stops at
     # the first entry that would exceed it.
@@ -323,7 +323,5 @@ class HTM
 
     # The methods that read the database
     HTM::Namespace::Bound.wrap(self, %i[assemble_context restore])
-
-    attr_reader :namespace
   end
 end

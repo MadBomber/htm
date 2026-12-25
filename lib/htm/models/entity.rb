@@ -192,7 +192,8 @@ class HTM
           model.db.transaction do
             aimed = other.canonical.id
             model.lock_for_merge([id, other_id, aimed].uniq)
-            target = (model.with_deleted.first(id: other_id) or raise HTM::EntityError, "Entity #{other_id} is in another namespace").canonical
+            locked = model.with_deleted.first(id: other_id) or raise HTM::EntityError, "Entity #{other_id} is in another namespace"
+            target = locked.canonical
             refuse_merge!(target, aimed)
             update(merged_into_id: target.id)
             target

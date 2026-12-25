@@ -30,6 +30,9 @@ class HTM
       #   @return [Array<String>] Names of the passive members
       def_delegator :@passive, :keys, :passive_robot_names
 
+      # @return [String, nil] namespace of every member
+      attr_reader :namespace
+
       # @param max_tokens [Integer] Working memory size for each new member
       # @param namespace [String, nil] Namespace of every member (nil: the current one)
       def initialize(max_tokens:, namespace: nil)

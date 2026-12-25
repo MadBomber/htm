@@ -27,10 +27,10 @@ class HTM
   ) do
     def initialize(namespace: nil, session: nil, **settings) = super
 
-    # @return [Settings] with a valid namespace, the current one when none was given
+    # @return [Settings] with a robot name and a valid namespace, the current one when none was given
     # @raise [HTM::ValidationError] for an invalid namespace or session
     def checked
-      with(namespace: HTM::Namespace.name!(namespace || HTM::Namespace.home), session: InputValidator.session!(session))
+      with(robot_name: robot_name_or_generated, namespace: HTM::Namespace.chosen(namespace), session: InputValidator.session!(session))
     end
 
     # @return [String] The given robot name, or a generated one
@@ -105,7 +105,8 @@ class HTM
         entity_match: HTM::EntityScope.match!(given[:entity_match]), entity_type: HTM::EntityScope.types!(given[:entity_type]),
         rerank: given[:rerank]&.then { InputValidator.boolean!(it, 'rerank') },
         now: InputValidator.time!(given[:now], 'now')&.to_time,
-        namespace: HTM::Namespace.reads!(given[:namespace]), session: InputValidator.sessions!(given[:session]), explain:, raw: explain || given[:raw]
+        namespace: HTM::Namespace.reads!(given[:namespace]), session: InputValidator.sessions!(given[:session]),
+        explain:, raw: explain || given[:raw]
       }
     end
 
@@ -184,7 +185,14 @@ class HTM
     #
     # @param long_term_memory [HTM::LongTermMemory]
     # @return [Array<Hash>] Matching nodes
-    def search(long_term_memory) = long_term_memory.public_send(search_method, **search_kwargs)
+    def search(long_term_memory) = in_scope { long_term_memory.public_send(search_method, **search_kwargs) }
+
+    # The nodes as recall returns them: with the states they replaced and,
+    # for raw results, how each is known (see #with_history and #annotate)
+    #
+    # @param nodes [Array<Hash>] Nodes found by {#search}
+    # @return [Array<Hash>]
+    def complete(nodes) = in_scope { annotate(with_history(nodes)) }
 
     # @param nodes [Array<Hash>] Nodes found by {#search}
     # @return [Array<Hash>] the nodes with epistemic_status, confidence,
@@ -200,8 +208,9 @@ class HTM
     # @param nodes [Array<Hash>]
     # @return [Array<Hash>] the nodes, each with the 'namespace' it is in
     def name_namespaces(nodes)
-      names = HTM::Models::Node.with_deleted.with_ids(nodes.map { it['id'].to_i }).select_hash(:id, :namespace)
-      nodes.map { it.merge('namespace' => names[it['id'].to_i]) }
+      ids   = nodes.map { it['id'].to_i }
+      names = HTM::Models::Node.with_deleted.with_ids(ids).select_hash(:id, :namespace).values_at(*ids)
+      nodes.zip(names).map { |node, name| node.merge('namespace' => name) }
     end
 
     # @param nodes [Array<Hash>] Nodes found by {#search}

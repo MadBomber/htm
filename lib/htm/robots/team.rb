@@ -31,15 +31,14 @@ class HTM
       # @param robot_factory [#call, nil] Builds the robot for one case; a test seam
       def initialize(htm: nil, settings: Robots.settings, robot_factory: method(:build_robot))
         @htm           = htm
-        @settings      = settings
+        @settings      = { **settings, namespace: htm&.namespace || HTM::Namespace.home }
         @robot_factory = robot_factory
         @decisions     = []
-        @namespace     = htm&.namespace || HTM::Namespace.home
       end
 
       # The namespace the team works in: its HTM instance's, else the one it was made in
       # @return [String]
-      attr_reader :namespace
+      def namespace = @settings[:namespace]
 
       def slug = self.class::SLUG
 

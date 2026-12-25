@@ -100,7 +100,7 @@ class NamespaceTest < Minitest::Test
 
   # A method added to HTM later is covered without anyone thinking of it
   def test_every_public_method_of_htm_is_bound
-    { HTM => HTM::ATTRIBUTES, HTM::LongTermMemory => [:namespace] }.each do |target, attributes|
+    { HTM => %i[robot_id robot_name working_memory long_term_memory namespace session], HTM::LongTermMemory => [:namespace] }.each do |target, attributes|
       bound = target.ancestors.grep(Namespace::Bound::Wrapper).flat_map(&:public_instance_methods)
 
       assert_empty target.public_instance_methods - Object.public_instance_methods - attributes - bound

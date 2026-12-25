@@ -92,7 +92,7 @@ class NamespaceIsolationTest < Minitest::Test
 
   def test_search_by_time_and_tags
     ltm = @acme.htm.long_term_memory
-    filters = HTM::SearchFilters.build(timeframe: Time.now - 86_400..Time.now + 86_400)
+    filters = HTM::SearchFilters.build(timeframe: (Time.now - 86_400)..(Time.now + 86_400))
 
     assert_only_acme(refute_none(ltm.search_with_relevance(filters:)))
     assert_only_acme(refute_none(ltm.search_by_tags(tags: ['database'])))
@@ -367,7 +367,7 @@ class NamespaceIsolationTest < Minitest::Test
       File.write(path, "---\ntitle: Notes\n---\n# Notes\n\nPostgreSQL from a file, for both.\n")
       results = [@acme, @beta].map { |world| world.htm.load_file(path) }
 
-      assert_equal [1, 1], results.map { it[:chunks_created] }
+      assert_equal([1, 1], results.map { it[:chunks_created] })
       assert_only_acme(refute_none(@acme.htm.nodes_from_file(path)))
       assert_equal 1, @acme.htm.unload_file(path)
       assert_equal 1, @beta.htm.nodes_from_file(path).size
@@ -552,7 +552,6 @@ class NamespaceIsolationTest < Minitest::Test
     before = links.call
     @acme.htm.recall(TOPIC, namespace: :all, raw: true, limit: 100)
 
-
     assert_equal before, links.call
     assert_empty HTM.db[:robot_nodes].where(node_id: @beta.ids, robot_id: @acme.htm.robot_id).all
   end
@@ -630,7 +629,7 @@ class NamespaceIsolationTest < Minitest::Test
   def logged
     lines  = []
     logger = Logger.new(StringIO.new)
-    logger.formatter = ->(_severity, _time, _program, message) { lines << message.sub(/\A\([\d.]+s\) /, '') && '' }
+    logger.formatter = ->(_severity, _time, _program, message) { (lines << message.sub(/\A\([\d.]+s\) /, '')).then { '' } }
     HTM.db.loggers << logger
     yield
     lines

@@ -56,8 +56,7 @@ class HTM
       def validate_config
         validate_providers
         validate_job_backend
-        validate_week_start
-        validate_namespace
+        validate_general_settings
         validate_relevance_weights
         validate_entity_resolution
         validate_domain
@@ -65,6 +64,11 @@ class HTM
         validate_write_gate
         validate_enrichment_settings
         validate_search_settings
+      end
+
+      def validate_general_settings
+        validate_week_start
+        validate_namespace
       end
 
       def validate_enrichment_settings

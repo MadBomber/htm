@@ -95,6 +95,11 @@ class HTM
     # @return [Boolean] true when the scope filters nothing
     def none? = groups.empty? && types.empty?
 
+    # @return [String] SQL for the ids of the current namespace's entities of these types
+    def type_ids
+      format(TYPE_IDS_SQL, types: types.map { HTM.db.literal(it) }.join(', '), namespace: HTM::Namespace.sql('entities'))
+    end
+
     # SQL conditions to AND into a WHERE clause
     #
     # @param node_id [String] the node id column, qualified ("nodes.id", "n.id"): a bare "id" would
@@ -102,7 +107,7 @@ class HTM
     # @return [Array<String>]
     def conditions(node_id)
       id_lists = groups.map { it.join(', ') }
-      id_lists << format(TYPE_IDS_SQL, types: types.map { HTM.db.literal(it) }.join(', '), namespace: HTM::Namespace.sql('entities')) if types.any?
+      id_lists << type_ids if types.any?
       id_lists.map { it.empty? ? 'FALSE' : format(MENTION_SQL, node_id:, ids: it) }
     end
 

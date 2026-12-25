@@ -102,8 +102,8 @@ class HTM
           def name_in(names, priority)
             return if names.empty?
 
-            ["(SELECT name, #{priority} as priority FROM tags WHERE IN_NAMESPACE(tags) AND name IN (#{Array.new(names.size, '?').join(', ')}))",
-             names]
+            places = Array.new(names.size, '?').join(', ')
+            ["(SELECT name, #{priority} as priority FROM tags WHERE IN_NAMESPACE(tags) AND name IN (#{places}))", names]
           end
 
           # @param components [Array<String>] Tag levels
@@ -324,8 +324,8 @@ class HTM
         SQL
 
         HTM::Namespace.fetch(sql, query, query, safe_similarity, safe_limit)
-           .all
-           .map { |row| { name: row[:name], similarity: row[:similarity].to_f } }
+                      .all
+                      .map { |row| { name: row[:name], similarity: row[:similarity].to_f } }
       rescue Sequel::Error => e
         HTM.logger.error("Failed to search tags: #{e.message}")
         []

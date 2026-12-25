@@ -27,10 +27,22 @@ class HTM
     STORAGE = :htm_namespace
     MARKER  = /\bIN_NAMESPACE\((\w+)\)/
 
-    MAX_LENGTH = 255
+    # What makes a name valid
+    module Name
+      MAX_LENGTH = 255
 
-    # Names go into SQL text, so quotes, "?" and ":" (Sequel's placeholders) are not allowed
-    FORMAT = %r{\A[\p{L}\p{N}][\p{L}\p{N}_.@/+-]*\z}
+      # Names go into SQL text, so quotes, "?" and ":" (Sequel's placeholders) are not allowed
+      FORMAT = %r{\A[\p{L}\p{N}][\p{L}\p{N}_.@/+-]*\z}
+
+      # @param name [String]
+      # @return [String, nil] what is wrong with it
+      def self.problem(name)
+        return 'is reserved: it means every namespace' if name.casecmp?(ALL.to_s)
+        return "is longer than #{MAX_LENGTH} characters" if name.length > MAX_LENGTH
+
+        'must start with a letter or digit and hold only letters, digits and _ . @ / + -' unless name.match?(FORMAT)
+      end
+    end
 
     # What one piece of work writes to and reads from
     #
@@ -81,7 +93,18 @@ class HTM
       #
       # @param name [String, nil] nil keeps to the current home
       # @return [Object] what the block returns
-      def with(name, &) = using(Scope.new(home: name || home), &)
+      def with(name, &) = using(Scope.new(home: chosen(name)), &)
+
+      # Run the block in the namespace of a row, if the row's is known
+      #
+      # @param name [String, nil] nil changes nothing
+      # @return [Object] what the block returns
+      def own(name, &) = name.nil? ? yield : with(name, &)
+
+      # @param name [String, Symbol, nil] what a caller asked for
+      # @return [String] it, or the current home when it is nil
+      # @raise [HTM::ValidationError]
+      def chosen(name) = name!([name, home].compact.first)
 
       # Let the block read other namespaces; it still writes to its own
       #
@@ -124,14 +147,14 @@ class HTM
       #
       # @param statement [String] SQL with IN_NAMESPACE(alias) markers
       # @return [Sequel::Dataset]
-      def fetch(statement, *arguments) = HTM.db.fetch(expand(statement), *arguments)
+      def fetch(statement, *) = HTM.db.fetch(expand(statement), *)
 
       # @param value [String, Symbol]
       # @return [String] a valid namespace name
       # @raise [HTM::ValidationError]
       def name!(value)
         name = value.to_s
-        problem = problem_with(name)
+        problem = Name.problem(name)
         raise HTM::ValidationError, "namespace #{value.inspect} #{problem}" if problem
 
         name
@@ -160,15 +183,40 @@ class HTM
           GROUP BY namespace ORDER BY namespace
         SQL
       end
+    end
 
-      private
+    # For HTM itself: the calls that are not about one instance
+    module Switch
+      # Run the block in a namespace, for code that uses the models or the
+      # background teams directly. An HTM instance keeps to its own.
+      #
+      # @param name [String]
+      # @return [Object] what the block returns
+      # @raise [HTM::ValidationError] for an invalid name
+      # @example Run the maintenance teams over every namespace
+      #   HTM.namespaces.each_key { |name| HTM.with_namespace(name) { HTM::Robots.supervisor.cycle } }
+      #
+      def with_namespace(name, &) = Namespace.with(Namespace.name!(name), &)
 
-      def problem_with(name)
-        return "is reserved: it means every namespace" if name.casecmp?(ALL.to_s)
-        return "is longer than #{MAX_LENGTH} characters" if name.length > MAX_LENGTH
+      # @return [Hash{String => Integer}] every namespace in use and its number of active nodes
+      def namespaces = Namespace.counts
+    end
 
-        "must start with a letter or digit and hold only letters, digits and _ . @ / + -" unless name.match?(FORMAT)
-      end
+    # Datasets of the models that belong to a namespace (HTM::Models::Namespaced)
+    module ScopedDataset
+      # Sequel's unfiltered, still limited to the namespace
+      def unfiltered = super.where(model.namespace_condition)
+
+      # @param name [String]
+      # @return [Sequel::Dataset] the dataset, fixed to one namespace
+      def in_namespace(name) = in_scope(Scope.new(home: name))
+
+      # @param scope [Scope]
+      # @return [Sequel::Dataset] the dataset, fixed to what the scope reads
+      def in_scope(scope) = clone(htm_namespace: scope)
+
+      # @return [Sequel::Dataset] the dataset without the boundary, for upkeep of the whole table
+      def across_namespaces = in_scope(Scope.new(home: '', reads: ALL))
     end
 
     # Runs public methods of a class in the namespace of the object
@@ -178,11 +226,20 @@ class HTM
     # as long as the class passes all of its public methods.
     module Bound
       # The kind of module that does it, to tell it from other wrappers
-      class Wrapper < Module; end
+      class Wrapper < Module
+        # @param name [Symbol] the method to run in the object's namespace
+        # @param entry [Symbol]
+        # @return [void]
+        def bind(name, entry)
+          define_method(name) do |*args, **options, &block|
+            HTM::Namespace.public_send(entry, namespace) { Bound.fixed(super(*args, **options, &block)) }
+          end
+        end
+      end
 
       # @param target [Class]
       # @param methods [Array<Symbol>]
-      # @param entry [Symbol] :with, or :within to leave a wider read as it is
+      # @param entry [Symbol] :with, :within to leave a wider read as it is, or :own for a row
       # @return [void]
       def self.wrap(target, methods, entry: :with)
         target.prepend(wrapper(methods, entry))
@@ -193,18 +250,15 @@ class HTM
       # @param result [Object]
       # @return [Object] result, or the dataset fixed to the current scope
       def self.fixed(result)
-        result.respond_to?(:in_scope) ? result.in_scope(HTM::Namespace.current) : result
+        case result
+        when ScopedDataset then result.in_scope(HTM::Namespace.current)
+        else result
+        end
       end
 
       # @return [Wrapper]
       def self.wrapper(methods, entry)
-        Wrapper.new do
-          methods.each do |name|
-            define_method(name) do |*args, **options, &block|
-              HTM::Namespace.public_send(entry, namespace) { Bound.fixed(super(*args, **options, &block)) }
-            end
-          end
-        end
+        Wrapper.new.tap { |wrapper| methods.each { wrapper.bind(it, entry) } }
       end
     end
   end

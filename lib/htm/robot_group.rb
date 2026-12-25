@@ -50,7 +50,7 @@ class HTM
 
     # Namespace of the group and its members
     # @return [String]
-    attr_reader :namespace
+    def namespace = @members.namespace
 
     # The pub/sub channel used for real-time synchronization
     # @return [HTM::WorkingMemoryChannel]
@@ -107,6 +107,13 @@ class HTM
     #   @return [Hash] Copy of { nodes_synced:, evictions_synced: }
     def_delegator :@sync, :stats, :sync_stats
 
+    # The database and namespace a group works in
+    Place = Data.define(:db_config, :namespace) do
+      def initialize(db_config: HTM::Database.default_config, namespace: nil)
+        super(db_config:, namespace: HTM::Namespace.chosen(namespace))
+      end
+    end
+
     # Creates a new robot group with optional initial members.
     #
     # Initializes the group, sets up the PostgreSQL pub/sub channel for real-time
@@ -133,17 +140,18 @@ class HTM
     #   group.add_active('agent-1')
     #   group.add_passive('agent-2')
     #
-    def initialize(name:, active: [], passive: [], max_tokens: 4000, db_config: HTM::Database.default_config,
-                   namespace: nil)
-      @name      = name
-      @namespace = HTM::Namespace.name!(namespace || HTM::Namespace.home)
-      @members = Membership.new(max_tokens: max_tokens, namespace: @namespace)
+    # @raise [ArgumentError] for an unknown option or a name that is too long
+    #
+    def initialize(name:, active: [], passive: [], max_tokens: 4000, **place)
+      place    = Place.new(**place)
+      @name    = name
+      @members = Membership.new(max_tokens: max_tokens, namespace: place.namespace)
       @sync    = CacheSync.new(@members)
-      @channel = HTM::WorkingMemoryChannel.new(name, db_config, namespace: @namespace)
+      @channel = HTM::WorkingMemoryChannel.new(name, place.db_config, namespace:)
 
       # Apply other robots' working memory changes to our members' caches
       @channel.on_change do |event, node_id, origin_robot_id|
-        HTM::Namespace.with(@namespace) { @sync.handle(event, node_id, origin_robot_id) }
+        HTM::Namespace.with(namespace) { @sync.handle(event, node_id, origin_robot_id) }
       end
       @channel.start_listening
 

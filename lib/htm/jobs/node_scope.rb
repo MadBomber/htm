@@ -16,6 +16,13 @@ class HTM
     #   end
     #
     module NodeScope
+      # @param ids [Array<Integer>]
+      # @return [Hash{String => Array<Integer>}] the ids of each namespace, in the order given
+      def self.of(ids)
+        names = HTM.db[:nodes].where(id: ids).select_hash(:id, :namespace)
+        (ids & names.keys).group_by { names[it] }
+      end
+
       # @param params [Hash] the job's arguments, with node_id: or node_ids:
       # @return [Object] what the job returns; for node_ids: in several namespaces, of the last run
       def perform(**params)
@@ -34,13 +41,6 @@ class HTM
           return HTM::Namespace.with(NodeScope.of([params[:node_id]]).keys.first) { yield params }
 
         NodeScope.of(ids).map { |name, own| HTM::Namespace.with(name) { yield params.merge(node_ids: own) } }.last
-      end
-
-      # @param ids [Array<Integer>]
-      # @return [Hash{String => Array<Integer>}] the ids of each namespace, in the order given
-      def self.of(ids)
-        names = HTM.db[:nodes].where(id: ids).select_hash(:id, :namespace)
-        (ids & names.keys).group_by { names[it] }
       end
     end
   end
