@@ -29,6 +29,11 @@ class HTM
         each_scope(params) { super(**it) }
       end
 
+      # The entry point of a queue (HTM::Jobs::Runner::ENTRY_POINTS), by the same rule
+      def perform_once(**params)
+        each_scope(params) { super(**it) }
+      end
+
       # GenerateEntitiesJob.rebuild, by the same rule
       def rebuild(**params)
         each_scope(params) { super(**it) }
@@ -36,11 +41,25 @@ class HTM
 
       private
 
-      def each_scope(params)
-        ids = params[:node_ids] or
-          return HTM::Namespace.with(NodeScope.of([params[:node_id]]).keys.first) { yield params }
+      def each_scope(params, &)
+        case params
+        in { node_ids: } then each_namespace(NodeScope.of(node_ids), params, &)
+        in { node_id: } then HTM::Namespace.with(NodeScope.of([node_id]).keys.first) { yield params }
+        end
+      end
 
-        NodeScope.of(ids).map { |name, own| HTM::Namespace.with(name) { yield params.merge(node_ids: own) } }.last
+      # Every namespace has its turn before a failure is raised, as every
+      # node has in HTM::Jobs::NodeBatch
+      def each_namespace(ids_by_name, params)
+        result = failure = nil
+        ids_by_name.each do |name, own|
+          result = HTM::Namespace.with(name) { yield params.merge(node_ids: own) }
+        rescue StandardError => e
+          failure ||= e
+        end
+        raise failure if failure
+
+        result
       end
     end
   end

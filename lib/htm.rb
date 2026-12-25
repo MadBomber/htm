@@ -26,6 +26,7 @@ require_relative "htm/enrichment_stamp"
 require_relative "htm/embedding_profile"
 require_relative "htm/entity_agreement"
 require_relative "htm/node_merge"
+require_relative "htm/forgetting"
 require_relative "htm/write_gate"
 require_relative "htm/entity_lookup"
 require_relative "htm/entity_scope"
@@ -380,6 +381,11 @@ class HTM
   # remains in the database but is excluded from queries. Use soft: false
   # with confirm: :confirmed for permanent deletion.
   #
+  # The propositions extracted from the memory are forgotten with it, and
+  # #restore brings them back. One stays when another active memory yields it
+  # too, or when it was also remembered directly. A digest or a rewritten
+  # memory that restates the fact is a memory of its own and stays.
+  #
   # @param node_id [Integer] ID of the node to delete
   # @param soft [Boolean] If true (default), soft delete; if false, permanent delete
   # @param confirm [Symbol] Must be :confirmed to proceed with permanent deletion
@@ -399,12 +405,8 @@ class HTM
     InputValidator.positive_integer!(node_id, "node_id")
     deletion = HTM::Deletion.build(soft:, confirm:)
 
-    discard(find_node!(node_id), deletion)
-
-    # Remove from working memory either way
-    @working_memory.remove(node_id)
-
-    update_robot_activity
+    find_node!(node_id)
+    discard([node_id], deletion)
     true
   end
 
@@ -416,7 +418,9 @@ class HTM
   # @param content_substring [String] Substring to search for in node content
   # @param soft [Boolean] If true (default), soft delete; if false, permanent delete
   # @param confirm [Symbol] Must be :confirmed to proceed with permanent deletion
-  # @return [Array<Integer>] Array of node IDs that were deleted
+  # @return [Array<Integer>] IDs of the matching nodes, all deleted. The
+  #   propositions forgotten with them (see #forget) are not listed unless
+  #   they match too; restoring their source brings those back.
   # @raise [ArgumentError] if content_substring is blank
   # @raise [ArgumentError] if permanent deletion requested without confirmation
   #
@@ -441,13 +445,14 @@ class HTM
       return []
     end
 
-    node_ids.each { forget(it, **deletion.to_h) }
+    forgotten = discard(node_ids, deletion).named
 
-    HTM.logger.info "Forgot #{node_ids.length} nodes containing: #{content_substring}"
-    node_ids
+    HTM.logger.info "Forgot #{forgotten.length} nodes containing: #{content_substring}"
+    forgotten
   end
 
-  # Restore a soft-deleted memory node
+  # Restore a soft-deleted memory node, and the propositions that were
+  # forgotten with it (not any that was forgotten at another time)
   #
   # @param node_id [Integer] ID of the soft-deleted node to restore
   # @return [Boolean] true if restored
@@ -473,7 +478,7 @@ class HTM
     true
   end
 
-  # Permanently delete all soft-deleted nodes older than specified time
+  # Permanently delete all soft-deleted nodes of this namespace older than specified time
   #
   # @param older_than [Time, ActiveSupport::Duration] Purge nodes soft-deleted before this time
   # @param confirm [Symbol] Must be :confirmed to proceed
@@ -577,19 +582,20 @@ class HTM
     HTM::Models::Node.with_deleted.first(id: node_id) or raise HTM::NotFoundError, "Node not found: #{node_id}"
   end
 
-  # Soft or permanently deletes a node as the deletion says
-  def discard(node, deletion)
-    node_id = node.id
-    if deletion.permanent?
-      # Permanent delete (also invalidates cache internally)
-      @long_term_memory.delete(node_id)
-      HTM.logger.info "Node #{node_id} permanently deleted"
-    else
-      # Soft delete - mark as deleted but keep in database
-      node.soft_delete!
-      @long_term_memory.clear_cache!  # Invalidate cache since node is no longer visible
-      HTM.logger.info "Node #{node_id} soft deleted"
-    end
+  # Soft or permanently deletes nodes, and the propositions that go with
+  # them, as the deletion says; takes them out of working memory and marks
+  # the robot active
+  #
+  # @param node_ids [Array<Integer>]
+  # @param deletion [Deletion]
+  # @return [HTM::Forgetting::Forgotten]
+  def discard(node_ids, deletion)
+    operation, how = deletion.permanent? ? %i[forget_permanently permanently] : %i[forget soft]
+    forgotten = @long_term_memory.public_send(operation, node_ids)
+    @working_memory.remove_all(node_ids | forgotten.all)
+    HTM.logger.info "Nodes #{node_ids.join(', ')} #{how} deleted, with #{forgotten.propositions.size} propositions"
+    update_robot_activity
+    forgotten
   end
 
   # Every public method works in the instance's namespace, the ones of the included modules too

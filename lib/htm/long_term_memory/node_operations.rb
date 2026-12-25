@@ -42,8 +42,7 @@ class HTM
 
         # One transaction, so that all of it is stored or nothing, and one
         # caller at a time for the same content
-        HTM::CreationLock.hold(:node, content_hash) do
-          existing_node = reusable_node(content_hash)
+        with_reusable_node(content_hash) do |existing_node|
           attributes = { content:, content_hash:, token_count:, metadata:, epistemic_status:, confidence:, session_id:, **event_time }
           node = existing_node ? reuse_node(existing_node, session_id) : store_new_node(attributes, embedding)
 
@@ -51,14 +50,42 @@ class HTM
         end
       end
 
+      # Yields the stored node to reuse for a text (see #reusable_node) while
+      # no other caller stores that text.
+      #
+      # Restoring a forgotten node needs the merge lock, which comes before
+      # the lock on the text (HTM::NodeMerge.lock_shared). Only the search
+      # tells whether it is needed, so when it is, the text is let go and
+      # the search made again with both locks.
+      #
+      # @param content_hash [String]
+      # @param before [Proc, nil] takes the merge lock first, on the second try
+      # @yieldparam node [HTM::Models::Node, nil]
+      # @return [Object] the block's value
+      #
+      def with_reusable_node(content_hash, before: nil, &)
+        HTM.db.transaction(savepoint: true) do
+          before&.call
+          HTM::CreationLock.hold(:node, content_hash) do
+            node = reusable_node(content_hash)
+            # rolling back to the savepoint releases the text
+            raise Sequel::Rollback if node&.deleted? && !before
+
+            return yield(node)
+          end
+        end
+        with_reusable_node(content_hash, before: HTM::NodeMerge.method(:lock_shared), &)
+      end
+
       # The active node holding this content, else the newest plainly
-      # forgotten one (not retired by a history link)
+      # forgotten one (not retired by a history link). The active one is
+      # locked, so it cannot be forgotten before the repeat is counted.
       #
       # @param content_hash [String]
       # @return [HTM::Models::Node, nil]
       #
       def reusable_node(content_hash)
-        HTM::Models::Node.first(content_hash:) ||
+        HTM::Models::Node.where(content_hash:).for_update.first ||
           HTM::Models::Node.deleted.unretired.where(content_hash:).order(Sequel.desc(:deleted_at)).first
       end
 
@@ -119,18 +146,31 @@ class HTM
         HTM::Models::Node.where(id: node_id).update(last_accessed: Sequel.lit('NOW()'))
       end
 
-      # Delete a node
+      # Permanently delete a node, active or soft-deleted, and the
+      # propositions extracted from it that nothing else supports
       #
       # @param node_id [Integer] Node database ID
       # @return [void]
       #
       def delete(node_id)
-        node = HTM::Models::Node.first(id: node_id)
-        node&.delete
-
-        # Selectively invalidate search-related cache entries only
-        @cache&.invalidate_methods!(:search, :fulltext, :hybrid)
+        forget_permanently([node_id])
+        nil
       end
+
+      # Soft-delete nodes and the propositions extracted from them that
+      # nothing else supports (see HTM::Forgetting), and drop cached results
+      #
+      # @param node_ids [Array<Integer>]
+      # @return [HTM::Forgetting::Forgotten] the ids removed
+      #
+      def forget(node_ids) = HTM::Forgetting.soft(node_ids).tap { clear_cache! }
+
+      # .forget for good: deletes the rows, soft-deleted ones included
+      #
+      # @param node_ids [Array<Integer>]
+      # @return [HTM::Forgetting::Forgotten] the ids removed
+      #
+      def forget_permanently(node_ids) = HTM::Forgetting.permanent(node_ids).tap { invalidate_search_cache }
 
       # Check if a node exists
       #

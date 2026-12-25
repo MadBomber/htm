@@ -9,7 +9,7 @@
 ---
 
 !!! warning "Implementation has moved on (0.1.0, December 2026)"
-    `htm.forget(node_id)` is now a **soft delete** (sets `deleted_at`), undone by `htm.restore(node_id)`. Permanent deletion requires `htm.forget(node_id, soft: false, confirm: :confirmed)`; `purge_deleted(older_than:, confirm: :confirmed)` removes old soft-deleted nodes. There is no `operations_log` table; superseded, merged and archived states are kept as `node_links` history (ADR-018). Eviction still never deletes.
+    `htm.forget(node_id)` is now a **soft delete** (sets `deleted_at`), undone by `htm.restore(node_id)`. Permanent deletion requires `htm.forget(node_id, soft: false, confirm: :confirmed)`; `purge_deleted(older_than:, confirm: :confirmed)` removes old soft-deleted nodes. Each also covers the [propositions extracted from the memory](../../guides/propositions.md#forgetting-a-memory). There is no `operations_log` table; superseded, merged and archived states are kept as `node_links` history (ADR-018). Eviction still never deletes.
 
 ## Quick Summary
 

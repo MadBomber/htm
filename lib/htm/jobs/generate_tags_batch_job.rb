@@ -14,6 +14,8 @@ class HTM
     #
     # When a batch gives no usable reply, its nodes are tagged one at a time
     # by GenerateTagsJob, so no tag is ever guessed onto a node.
+    # Each node tagged is stamped (GenerateTagsJob::STAMP), and run again, the
+    # job leaves the stamped ones alone.
     #
     class GenerateTagsBatchJob
       extend NodeBatch
@@ -23,9 +25,11 @@ class HTM
       BATCH_SIZE = 20
 
       # @param node_ids [Array<Integer>] IDs of the nodes to tag
+      # @raise [StandardError] the first temporary failure, after all nodes were tried (see NodeBatch)
       #
       def self.perform(node_ids:)
-        in_batches(active_nodes(node_ids), size: BATCH_SIZE, single: GenerateTagsJob) { |nodes| tag(nodes) }
+        pending = active_nodes(node_ids).reject { HTM::EnrichmentStamp.on?(it, GenerateTagsJob::STAMP) }
+        in_batches(pending, size: BATCH_SIZE, single: GenerateTagsJob) { |nodes| tag(nodes) }
       end
 
       class << self
@@ -37,7 +41,7 @@ class HTM
           lists = timer.measure do
             HTM::TagService.extract_batch(nodes.map(&:content), existing_ontology: HTM::TagUsage.sample_names)
           end
-          nodes.zip(lists) { |node, names| HTM::Models::NodeTag.link_names(node_id: node.id, names:) }
+          nodes.zip(lists) { |node, names| GenerateTagsJob.store(node.id, names) }
           HTM.logger.info "GenerateTagsBatchJob: Tagged #{nodes.size} nodes with one call"
         end
       end

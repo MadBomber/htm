@@ -132,7 +132,7 @@ HTM::Models::Node.propositions.all
 
 ### Proposition Nodes
 
-Proposition nodes have the [epistemic status](epistemic-status.md) `extracted`: they restate their source rather than adding anything to it. (A file chunk is also `extracted`; a proposition is an extracted node with no `source_id`.) Each one also gets a `derived_from` row in `node_links`, with `process: 'proposition_job'`, that points at the node it was extracted from. Permanently deleting the source removes the link, and `htm db purge_all` then deletes the orphaned propositions it leaves behind. A proposition whose text is already stored is not created twice.
+Proposition nodes have the [epistemic status](epistemic-status.md) `extracted`: they restate their source rather than adding anything to it. (A file chunk is also `extracted`; a proposition is an extracted node with no `source_id`.) Each one also gets a `derived_from` row in `node_links`, with `process: 'proposition_job'`, that points at the node it was extracted from. Forgetting that node [forgets the proposition too](#forgetting-a-memory). A proposition whose text is already stored is not created twice.
 
 A proposition takes its source's [event time](event-time.md) (`time_source: 'derived'`), unless it states its own ("... in March 2025"), which is read relative to when the source was recorded.
 
@@ -260,6 +260,39 @@ related = HTM::Models::Node.from_sources([123])
 results = htm.recall("PostgreSQL features", strategy: :hybrid)
 ```
 
+## Forgetting a Memory
+
+A proposition states a fact of its source, so `forget` removes both:
+
+```ruby
+node_id = htm.remember("My door code is 4471")
+# The job adds "The user's door code is 4471."
+
+htm.forget(node_id)    # soft-deletes the memory and the proposition
+htm.restore(node_id)   # brings both back
+htm.forget(node_id, soft: false, confirm: :confirmed)   # deletes both for good
+```
+
+`forget_content`, `forget_entity`, `unload_file` and a chunk that leaves its file work the same way. A proposition stays when:
+
+- **another active memory yields it too.** It then goes with the last of them. After that, restoring an earlier source does not bring it back; restoring the last one does;
+- **it was also remembered directly**, with `htm.remember` and the same text. HTM compares the proposition's `restated_count` with its `derived_from` links. When the two do not settle it, the proposition is kept: databases from before HTM 0.3.0 can hold a shared proposition with a higher count than it has links.
+
+A propositions job that is still running when its memory is forgotten stores nothing more.
+
+`forget` does **not** cover:
+
+- **digests and consolidated memories.** What the archivist or the consolidator wrote from several memories is a memory of its own. It may restate the fact, so look for it and forget it by its own id;
+- **the originals behind a digest.** Forgetting a digest leaves the propositions of the memories it archived. Likewise, forgetting a memory leaves the propositions of those it superseded;
+- **other memories that say the same in other words**, a source's or another one's;
+- **the in-memory working memory of other running robots.** The database no longer lists the memory for any robot, but another process or group member drops what it already holds only when it evicts, clears or reloads it.
+
+To see what is still recalled, search for it after forgetting:
+
+```ruby
+htm.recall("door code", strategy: :hybrid, raw: true).each { |row| puts "#{row['id']}: #{row['content']}" }
+```
+
 ## Recursion Prevention
 
 Proposition nodes do **not** trigger further proposition extraction. This prevents infinite recursion: the job stores propositions directly, without `remember`, and skips any node it made itself (one with a `derived_from` link whose `process` is `proposition_job`). Every node `remember` newly stores gets the job, file chunks included, so a loaded file yields propositions; a `remember` that matched an existing node does not:
@@ -296,7 +329,7 @@ With `tag.mode` `controlled` or `mixed` every text has [vocabulary terms](tags.m
 
 `:each` is the default because the effect of the other two on recall has not been measured. `:inherit` gives every proposition of a memory the same tags, so a tag cannot tell those propositions apart; it suits short memories about one subject. To compare the modes on your models, run the [benchmark](../development/benchmark.md) with `--propositions on --proposition-tags MODE`.
 
-**When a shared call goes wrong.** In `:batch` mode the propositions are numbered and the model must answer with one numbered line for each. If a number is missing, repeated or extra, or an answer is empty, the whole reply is dropped and each proposition is tagged with a call of its own. No tag is ever matched to a proposition by guesswork. An embedding request that fails or returns the wrong number of vectors is handled the same way. A shared request counts as one call for the circuit breaker, and nothing is retried while the breaker is open.
+**When a shared call goes wrong.** In `:batch` mode the propositions are numbered and the model must answer with one numbered line for each. If a number is missing, repeated or extra, or an answer is empty, the whole reply is dropped and each proposition is tagged with a call of its own. No tag is ever matched to a proposition by guesswork. An embedding request that fails or returns the wrong number of vectors is handled the same way. A shared request counts as one call for the circuit breaker, and nothing more is tried while the breaker is open. With the `:sidekiq` and `:active_job` backends the job is then [run again later](adding-memories.md#when-a-job-fails), for the propositions that are not done yet.
 
 **Custom callables.** A `tag_extractor` or `embedding_generator` of your own handles one text and keeps working in every mode, with one call per proposition. To share calls, give it a `batch` method too:
 

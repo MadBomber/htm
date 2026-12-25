@@ -226,7 +226,7 @@ end
 
 ### `delete(node_id)` {: #delete }
 
-Delete a node permanently.
+Delete a node permanently, with the propositions extracted from it that nothing else supports.
 
 ```ruby
 delete(node_id)
@@ -240,13 +240,40 @@ delete(node_id)
 
 #### Side Effects
 
-- Deletes the active node with this ID from the database (does nothing for an unknown or soft-deleted ID)
+- Deletes the node with this ID, active or soft-deleted, from the database (does nothing for an unknown ID)
+- Deletes its [propositions](../guides/propositions.md#forgetting-a-memory) unless another active memory yields them or they were also remembered directly
 - Cascades to robot_nodes, node_tags, node_links and node_relationships
 - Invalidates cached search results
 
 #### Warning
 
 Deletion is **permanent** and cannot be undone. Use `HTM#forget` for proper confirmation flow.
+
+---
+
+### `forget(node_ids)`, `forget_permanently(node_ids)` {: #forget }
+
+Forget nodes and the propositions extracted from them that nothing else supports. `forget` soft-deletes them; `forget_permanently` deletes the rows, also those already soft-deleted, without asking for confirmation. `HTM#forget` and `HTM#forget_content` call them.
+
+```ruby
+forget(node_ids)
+forget_permanently(node_ids)
+```
+
+#### Parameters
+
+| Parameter | Type | Description |
+|-----------|------|-------------|
+| `node_ids` | Array\<Integer\> | Nodes to forget |
+
+#### Returns
+
+- `HTM::Forgetting::Forgotten` - `named` (the given nodes removed), `propositions` (those that went with them) and `all`
+
+#### Side Effects
+
+- Runs in one transaction, in about a dozen statements however many nodes and propositions there are
+- Clears cached results
 
 ---
 
@@ -315,7 +342,7 @@ end
 
 ### `search_fulltext(**params)` {: #search_fulltext }
 
-Full-text search using PostgreSQL's text search (`tsvector`), with trigram similarity (`pg_trgm`, threshold 0.1) as a fuzzy fallback for nodes the `tsvector` search misses.
+Full-text search using PostgreSQL's text search (`tsvector`), with trigram similarity (`pg_trgm`, threshold 0.1) as a fuzzy fallback for nodes the `tsvector` search misses, used when its matches do not fill `limit`. Equal scores come newest first.
 
 ```ruby
 search_fulltext(
@@ -935,7 +962,7 @@ Automatic indexes:
 
 - `content_hash` - partial UNIQUE index (active nodes) for deduplication
 - `embedding` - HNSW index (`sparsevec_cosine_ops`) for vector search
-- `content` - GIN indexes for fulltext and trigram search
+- `content` - GIN indexes for fulltext search and `ILIKE`, GiST index for trigram search
 - `metadata` - GIN index
 - `created_at`, `occurred_at` - B-tree for time-range queries
 - `robot_nodes` and `node_tags` - Indexes on foreign keys

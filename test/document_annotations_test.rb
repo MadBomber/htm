@@ -48,6 +48,7 @@ class DocumentAnnotationsTest < Minitest::Test
 
     assert_equal([%w[down-syndrome heart-defects-congenital], %w[down-syndrome]], chunks.map { last_levels(it) })
     refute_includes @asked.map(&:first), :tags
+    assert(chunks.all? { HTM::EnrichmentStamp.on?(it.refresh, :tags) })
     assert_empty HTM::Models::Tag.where(name: tag_names(chunks.first), vocabulary_term_id: nil).select_map(:name)
   end
 

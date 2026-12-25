@@ -42,7 +42,7 @@ class HTM
 
         # Generate the embedding of a new node
         def generate_embedding
-          perform(HTM::Jobs::GenerateEmbeddingJob, 'Embedding generation', node_id:) if is_new
+          perform(HTM::Jobs::GenerateEmbeddingJob, node_id:) if is_new
         end
 
         # Link the manual tags, then extract tags for a new node; an existing
@@ -51,21 +51,21 @@ class HTM
           return add_tags_to_existing_node unless is_new
 
           HTM::Models::NodeTag.link_names(node_id:, names: tags)
-          perform(HTM::Jobs::GenerateTagsJob, 'Tag generation', node_id:)
+          perform(HTM::Jobs::GenerateTagsJob, node_id:)
         end
 
         # Extract propositions from a new node (a file chunk included), when enabled
         def generate_propositions
           return unless is_new && HTM.config.extract_propositions
 
-          perform(HTM::Jobs::GeneratePropositionsJob, 'Proposition extraction', node_id:, robot_id:)
+          perform(HTM::Jobs::GeneratePropositionsJob, node_id:, robot_id:)
         end
 
         # Find the entities a new node (a file chunk included) mentions, when enabled
         def generate_entities
           return unless is_new && HTM.config.extract_entities
 
-          perform(HTM::Jobs::GenerateEntitiesJob, 'Entity extraction', node_id:)
+          perform(HTM::Jobs::GenerateEntitiesJob, node_id:)
         end
 
         # Put the node in working memory (evicting if needed) and record activity
@@ -92,10 +92,10 @@ class HTM
         end
 
         # Run a job now, logging (not raising) its failure
-        def perform(job_class, label, **params)
+        def perform(job_class, **params)
           job_class.perform(**params)
         rescue StandardError => e
-          HTM.logger.error "RememberWorkflow: #{label} failed: #{e.message}"
+          HTM::Jobs::Failure.log(job_class, params, e)
         ensure
           HTM::QueryCache.expire_searches
         end

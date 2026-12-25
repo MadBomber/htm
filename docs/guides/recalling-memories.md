@@ -361,7 +361,7 @@ memories = htm.recall(
 **How it works**:
 
 1. Turns your query into stemmed terms with `plainto_tsquery('english', ...)`; a memory matches when its `tsvector` contains every term
-2. Adds fuzzy matches from `pg_trgm` trigram similarity (at least 0.1) for typos and partial words
+2. Adds fuzzy matches from `pg_trgm` trigram similarity (at least 0.1) for typos and partial words, when the keyword matches do not fill `limit`. Memories of up to 2,000 characters are found through an index; longer ones are compared one by one
 3. Returns results ranked by `rank`: keyword matches score `1.0 + ts_rank`, so they always come before trigram matches (scored by similarity); `match_type` says which kind each row is
 
 **Best for**:

@@ -97,7 +97,7 @@ Statements in the library go through `HTM::Namespace.fetch` with `IN_NAMESPACE(a
 | `confirms` | evidence → node | The evidence upgraded the node to `asserted`; `prior_status` keeps what it was |
 | `contradicts` | node → node | An unresolved conflict recorded by the contradiction detector; both stay active |
 
-The node foreign keys cascade, so a purged node takes its links with it; `robot_id` is set to NULL when its robot is deleted. CHECK constraints limit `kind` and `transition` to the values above and forbid self-links. The unique `(from_node_id, to_node_id, kind)` index keeps one row per relationship. `process` records what wrote a link (`caller`, `proposition_job`, `consolidator`, `archivist`, `contradiction_detector`, `dedup`). The first three kinds are the history links that `HTM::Timeline` walks with a depth-bounded recursive CTE. Migration `00013` backfilled them from the `metadata` keys they replace (`supersedes`, `superseded_by`, `superseded_reason`, `merged_into`, `archived_into`, `digest_of`, `source_node_id`).
+The node foreign keys cascade, so a purged node takes its links with it (first, what it was `merged_into` takes over its `proposition_job` links, so `forget` still finds the propositions); `robot_id` is set to NULL when its robot is deleted. CHECK constraints limit `kind` and `transition` to the values above and forbid self-links. The unique `(from_node_id, to_node_id, kind)` index keeps one row per relationship. `process` records what wrote a link (`caller`, `proposition_job`, `consolidator`, `archivist`, `contradiction_detector`, `dedup`). The first three kinds are the history links that `HTM::Timeline` walks with a depth-bounded recursive CTE. Migration `00013` backfilled them from the `metadata` keys they replace (`supersedes`, `superseded_by`, `superseded_reason`, `merged_into`, `archived_into`, `digest_of`, `source_node_id`).
 
 ### Recall Log
 
@@ -174,7 +174,7 @@ Three tables record who and what each node is about (migration `00015`; see the 
 - **Aliases stay on the entity they were learned for.** A merged entity's name and aliases resolve to its canonical entity through `Entity.lookup`.
 - **A mention resolved through a merged entity is written on the merged entity's row**, not the canonical one, and so is a spelling learned for it. Clearing `merged_into_id` therefore returns everything that belongs to the merged entity, including what arrived during the merge.
 - **Merges stay within one `entity_type`.** `Entity#merge_into!` raises `HTM::EntityError` for entities of different types.
-- **Extraction stamps the node, not the mention.** A node the entity job has examined carries the time in `nodes.metadata.enrichment.entities`, whether or not it mentioned anything. `nodes.metadata.enrichment.embedding` is written the same way when an embedding is stored on a node: `{ at, model, prefix }`, what the vector was made with (`HTM::EmbeddingProfile`).
+- **Extraction stamps the node, not the mention.** A node the entity job has examined carries the time in `nodes.metadata.enrichment.entities`, whether or not it mentioned anything. The tag and proposition jobs write `enrichment.tags` and `enrichment.propositions` the same way, also when they found nothing. `nodes.metadata.enrichment.embedding` is written when an embedding is stored on a node: `{ at, model, prefix }`, what the vector was made with (`HTM::EmbeddingProfile`).
 - **Readers join active nodes.** Mentions and aliases have no `deleted_at`. A soft-deleted node keeps its mentions, and every reader filters on `nodes.deleted_at IS NULL`, so the mentions return with the node on restore. A purged node takes its mentions with it (cascade).
 - **Nothing is counted or dated.** There is no `mention_count`, `first_seen_at` or `last_seen_at` column; they are computed from the mentions on active nodes.
 
@@ -614,17 +614,24 @@ WHERE to_tsvector('english', content) @@ to_tsquery('english', 'memory & retriev
 
 ### Fuzzy Matching Performance
 
-The `idx_nodes_content_trgm` index enables similarity search and pattern matching:
+Two trigram indexes on `content` serve different queries:
 
 ```sql
--- Similarity search
-SELECT * FROM nodes
-WHERE content % 'semantic retreval';  -- Handles typos
+-- idx_nodes_content_trgm_gist (GiST): the memories most similar to a text, nearest first.
+-- Both conditions are needed: the index is partial.
+SELECT id, similarity(content, 'semantic retreval') FROM nodes
+WHERE deleted_at IS NULL AND char_length(content) <= 2000
+ORDER BY content <-> 'semantic retreval'  -- Handles typos
+LIMIT 20;
 
--- Pattern matching
+-- idx_nodes_content_trgm (GIN): pattern matching, as forget_content does
 SELECT * FROM nodes
-WHERE content ILIKE '%memry%';  -- Uses trigram index
+WHERE content ILIKE '%memory%';
 ```
+
+PostgreSQL uses a trigram index for the operators (`<->`, `%`, `ILIKE`), never for the `similarity()` function in a `WHERE` clause.
+
+A GiST entry must fit in 8191 bytes, and a text with more than about 2,700 distinct trigrams does not. The index therefore holds memories of up to 2,000 characters; `idx_nodes_long_content` lists the longer ones, which full-text and hybrid search compare one by one. The statistics object `stat_nodes_content_length` tells the planner how many there are.
 
 ### Index Maintenance
 
@@ -671,8 +678,9 @@ The schema is managed through Sequel migrations in `db/migrate/`, run in order b
 21. `00021_create_entity_authorities.rb` - Creates authority_records and entity_identifiers
 22. `00022_add_annotations_to_file_sources.rb` - Adds `file_sources.annotations`
 23. `00024_make_access_tracking_cheap.rb` - Drops the indexes on `nodes.access_count` and `nodes.last_accessed` and sets a fillfactor of 85
+24. `00025_add_trigram_search_index.rb` - Adds the GiST trigram index and the index of long memories for fuzzy matching, and statistics on the content's length
 
-Each file defines a subclass of `HTM::Migration` (`lib/htm/migration.rb`) with `up` and `down` methods that use Sequel's schema DSL (`create_table`, `alter_table`, `add_index`) and `run` for raw SQL. A new migration takes the next number (`00025_...rb`).
+Each file defines a subclass of `HTM::Migration` (`lib/htm/migration.rb`) with `up` and `down` methods that use Sequel's schema DSL (`create_table`, `alter_table`, `add_index`) and `run` for raw SQL. A new migration takes the next number (`00026_...rb`).
 
 To check which migrations have run:
 ```bash

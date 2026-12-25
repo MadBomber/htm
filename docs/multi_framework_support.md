@@ -124,6 +124,8 @@ node_id = htm.remember("text")  # ~15ms
 # Embedding and tags generated in background (~1 second)
 ```
 
+These two backends run a job again when a model or the database was unavailable; the others log the failure. See [When a job fails](guides/adding-memories.md#when-a-job-fails).
+
 ---
 
 ## Configuration

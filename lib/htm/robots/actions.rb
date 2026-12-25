@@ -332,11 +332,13 @@ class HTM
       end
 
       # Gives +keep+ its new wording, inferred at +confidence+: the embedding
-      # of the old wording goes, and so does the stamp saying entity
-      # extraction examined it (HTM::EnrichmentStamp)
+      # of the old wording goes, and so do the stamps saying its entities,
+      # tags and propositions were extracted (HTM::EnrichmentStamp)
       def reword(keep, content, content_hash, confidence:)
         keep.update(content:, content_hash:, embedding: nil, embedding_dimension: nil, epistemic_status: 'inferred', confidence:)
-        HTM::EnrichmentStamp.clear(keep.id, HTM::Jobs::GenerateEntitiesJob::STAMP)
+        [HTM::Jobs::GenerateEntitiesJob, HTM::Jobs::GenerateTagsJob, HTM::Jobs::GeneratePropositionsJob].each do |job|
+          HTM::EnrichmentStamp.clear(keep.id, job::STAMP)
+        end
       end
 
       # @raise [ArgumentError] when a node other than +keep_id+ already holds +content_hash+

@@ -164,10 +164,11 @@ The main table storing all memory nodes with embeddings, metadata, event time an
 
 - HNSW index on `embedding` (`sparsevec_cosine_ops`; at most 1,000 non-zero values per vector)
 - GIN index on `to_tsvector('english', content)` for full-text search
-- GIN trigram index on `content` for fuzzy matching
+- GiST trigram index on `content` for fuzzy matching (memories of up to 2,000 characters)
+- GIN trigram index on `content` for `ILIKE`
 - GIN index on `metadata` for `@>` containment queries
 - Unique index on `content_hash` where `deleted_at IS NULL`
-- B-tree indexes on `created_at`, `updated_at`, `last_accessed`, `access_count`, `occurred_at`, `valid_until`, `epistemic_status`, `source_id`, `deleted_at`
+- B-tree indexes on `created_at`, `updated_at`, `occurred_at`, `valid_until`, `epistemic_status`, `source_id`, `deleted_at`
 
 #### robots
 

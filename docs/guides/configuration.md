@@ -397,6 +397,8 @@ HTM_JOB__BACKEND=sidekiq
 | `sidekiq` | Sidekiq workers | Production |
 | `active_job` | Rails ActiveJob | Rails apps |
 
+`sidekiq` and `active_job` retry a job that failed for a temporary reason. See [When a job fails](adding-memories.md#when-a-job-fails).
+
 ### Event Time Configuration
 
 Access: `HTM.config.infer_event_time`
@@ -456,6 +458,8 @@ circuit_breaker:
   reset_timeout: 60         # Seconds before half-open state
   half_open_max_calls: 3    # Successes needed to close
 ```
+
+`reset_timeout` also sets how long the `sidekiq` and `active_job` backends wait before they retry a failed job: this many seconds plus 5 the first time, twice as long each time after.
 
 ### Relevance Scoring Configuration
 

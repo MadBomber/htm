@@ -54,7 +54,7 @@ The list replaces the instance's own namespace, so name that one too if it shoul
 
 ### Background work
 
-Jobs read the namespace from the memory they work on, so queued jobs need nothing new. Jobs queued before an upgrade still run.
+Jobs read the namespace from the memory they work on, so queued jobs need nothing new. Jobs queued before an upgrade still run, and a job that is retried works in the same namespace.
 
 A robot team works in the namespace it is created in. The supervisor run by one process covers one namespace; to cover all of them:
 
@@ -75,7 +75,15 @@ HTM.with_namespace("customer-42") { HTM::Models::Node.dataset.each { |node| node
 HTM.new(namespace: "customer-42").purge_deleted(older_than: Time.now, confirm: :confirmed)
 ```
 
-Tags, entities, profiles, file records and the recall log are not removed by this.
+`purge_deleted`, and `HTM::Models::Node.purge_deleted` with it, covers one namespace, so a scheduled purge has to run for each:
+
+```ruby
+HTM.namespaces.each_key do |name|
+  HTM.with_namespace(name) { HTM::Models::Node.purge_deleted(older_than: Time.now - (90 * 86_400)) }
+end
+```
+
+Tags, entities, profiles, file records and the recall log are not removed by either.
 
 ### What it does not protect against
 

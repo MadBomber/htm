@@ -89,25 +89,20 @@ class HTM
         LIMIT ?
       SQL
 
-      # Compute and persist relationship edges for a node, logging (not
-      # raising) a failure.
+      # Compute and persist relationship edges for a node
       #
       # @param node_id [Integer] ID of the node to process
+      # @raise [StandardError] whatever fails (see HTM::Jobs::Failure)
       #
       def self.perform(node_id:)
         find_node(node_id) or return
 
         start_time = Process.clock_gettime(Process::CLOCK_MONOTONIC)
-
-        begin
-          count = relate(node_id)
-          if count.zero?
-            HTM.logger.info "GenerateRelationshipsJob: No similar or entity-sharing neighbors for node #{node_id}"
-          else
-            HTM.logger.info "GenerateRelationshipsJob: Upserted #{count} edges for node #{node_id} (#{elapsed_ms(start_time)}ms)"
-          end
-        rescue StandardError => e
-          HTM.logger.error "GenerateRelationshipsJob: Failed for node #{node_id}: #{e.class.name} - #{e.message}"
+        count = relate(node_id)
+        if count.zero?
+          HTM.logger.info "GenerateRelationshipsJob: No similar or entity-sharing neighbors for node #{node_id}"
+        else
+          HTM.logger.info "GenerateRelationshipsJob: Upserted #{count} edges for node #{node_id} (#{elapsed_ms(start_time)}ms)"
         end
       end
 

@@ -31,10 +31,30 @@ class HTM
     # Waits for the merge lock and holds it until the surrounding
     # transaction ends. Taking it again in the same transaction is harmless.
     #
+    # Forgetting takes it too (HTM::Forgetting). It is one lock for all
+    # namespaces (HTM::Namespace); the lock on a text is one for each.
+    #
     # @return [void]
     #
     def lock
       HTM.db.get(Sequel.function(:pg_advisory_xact_lock, LOCK_KEY))
+      nil
+    end
+
+    # Takes the merge lock shared, for storing a proposition or restoring a
+    # node: these wait for a merge or a forget, and it for them, but not for
+    # one another. A transaction that holds it shared must not call .lock.
+    #
+    # Lock order: this lock comes before the creation lock of a node's text
+    # (HTM::CreationLock.hold(:node, ...)). Asked for the other way round, a
+    # job that holds this one and wants the text, a caller that holds the
+    # text and queues here, and a forget queued between them wait for each
+    # other, and PostgreSQL may cancel the forget.
+    #
+    # @return [void]
+    #
+    def lock_shared
+      HTM.db.get(Sequel.function(:pg_advisory_xact_lock_shared, LOCK_KEY))
       nil
     end
 

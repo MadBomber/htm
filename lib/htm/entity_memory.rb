@@ -211,8 +211,9 @@ class HTM
       Facts.summary(found)
     end
 
-    # Forget an entity: soft-delete every active node that mentions it, and
-    # every entry of its profile. HTM#restore brings a node back, and its
+    # Forget an entity: soft-delete every active node that mentions it, with
+    # the propositions extracted from those (as HTM#forget does), and every
+    # entry of its profile. HTM#restore brings a node back, and its
     # mentions with it; #profile_restore brings a profile entry back. The
     # entity's own row (name and aliases) stays, with nothing active
     # mentioning it.
@@ -229,8 +230,9 @@ class HTM
     #
     def forget_entity(name, confirm: nil)
       HTM::Confirmation.new(confirm).require!("forget_entity requires confirm: :confirmed")
-      node_ids = Facts.forget(HTM::EntityLookup.find!(name))
-      node_ids.each { @working_memory.remove(it) }
+      forgotten = Facts.forget(HTM::EntityLookup.find!(name))
+      node_ids  = forgotten.named
+      @working_memory.remove_all(forgotten.all)
       entities_changed
       HTM.logger.info "Forgot #{node_ids.size} nodes mentioning entity #{name.inspect}"
       node_ids
@@ -436,14 +438,14 @@ class HTM
         # of its profile, in one transaction
         #
         # @param entity [HTM::Models::Entity] a canonical entity
-        # @return [Array<Integer>] the ids of the nodes
+        # @return [HTM::Forgetting::Forgotten] the ids of the nodes, and of
+        #   the propositions that went with them
         def forget(entity)
-          nodes = entity.nodes.all
           HTM.db.transaction do
-            nodes.each(&:soft_delete!)
+            forgotten = HTM::Forgetting.soft(entity.nodes.all.map(&:id))
             HTM::Profile::Writer.clear(entity)
+            forgotten
           end
-          nodes.map(&:id)
         end
 
         # @param entity [HTM::Models::Entity] a canonical entity

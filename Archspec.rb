@@ -84,6 +84,7 @@ component :domain, in: %w[
   lib/htm/tag_usage.rb
   lib/htm/hygiene.rb
   lib/htm/node_merge.rb
+  lib/htm/forgetting.rb
   lib/htm/entity_agreement.rb
   lib/htm/recall_log.rb
   lib/htm/bulk_upsert.rb

@@ -33,6 +33,9 @@ A leak is the failure that matters. The library writes some 25 SQL statements as
 - **Robots belong to a namespace.** Working memory is stored per robot in `robot_nodes`. If one robot row served two namespaces, restoring its working memory would carry memories across.
 - **Robot groups are per namespace**, and their notification channel includes a digest of the name outside `default`. Two groups of one name would otherwise clear each other's working memory.
 - **Jobs take the namespace from the memory.** Their arguments do not change, so jobs queued before an upgrade run, and a job cannot be queued with the wrong one.
+- **A purge covers one namespace**, like every other write. One purge for the whole table would let the retention period of one customer delete the memories of another. An installation that wants one period runs it for each name in `HTM.namespaces`.
+- **Forgetting follows no link out of the namespace.** A source elsewhere neither keeps a proposition alive nor takes it along, and no statement count elsewhere changes. HTM makes no such links; the rule covers rows written by other means.
+- **The lock on a text includes the namespace; the merge lock does not.** Two namespaces store the same text without waiting for each other. Merges and forgets take one lock for the database, as before, always before the lock on a text (`HTM::NodeMerge.lock_shared`).
 - **Names are restricted** to letters, digits and `_ . @ / + -`, because they enter SQL text.
 - **A repeated memory keeps its first session.** A node has one session; the alternative is a join table, for a grouping that is meant to be loose.
 - **Pruning the recall log counts all namespaces.** `recall_log.max_rows` bounds the table.
@@ -68,7 +71,21 @@ On synthetic data (100,000 memories of about 300 characters with 256-dimension e
 | Vector recall, median | 5.3 ms | 5.9 ms |
 | Full-text recall, median | 2,120 ms | 2,125 ms |
 
-Most of the hybrid and full-text time is the trigram comparison of every memory, which was there before.
+This was before migration `00025`; most of the hybrid and full-text time was the comparison of the query with every memory, which that migration replaced.
+
+With the trigram index of migration `00025` (100,000 memories, medians of whole recalls with misspelt queries):
+
+| Namespace | Full-text | Hybrid | Vector |
+|---|---|---|---|
+| 87,450 memories | 92 ms | 284 ms | 7 ms |
+| 10,000 | 92 ms | 190 ms | 10 ms |
+| 2,000 | 90 ms | 97 ms | 17 ms |
+| 500 | 18 ms | 55 ms | 9 ms |
+| 50 | 8 ms | 19 ms | 6 ms |
+
+The index scan ordered by `<->` does not walk the whole index for such a query. For the nearest 20 it passed over about 1,000 memories of other namespaces at 2,000, and for the nearest 100 about 5,000 (84 and 93 ms for the fuzzy part alone; 82 and 88 ms in the largest namespace). At 500 and below PostgreSQL reads the namespace's rows and sorts them. The fuzzy matches were the same as those of a comparison with every memory. A query that shares no three-letter sequence with most memories does walk the whole index: 145 ms at 2,000, against 2 s in the largest namespace and 2.2 s without namespaces.
+
+`forget` of one memory with three propositions takes about 9 ms instead of 7, for good about 5 ms instead of 2, because both ends of each link are checked. Forgetting 1,000 at once (5 s) and purging 4,000 (0.1 s) take about as long as before.
 
 Whole calls on 4,000 memories with 768-dimension embeddings, lowest and highest median of four runs each, before and after alternated on a machine with other work:
 
