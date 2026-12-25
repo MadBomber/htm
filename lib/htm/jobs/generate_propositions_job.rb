@@ -73,13 +73,12 @@ class HTM
         #   when the text was already stored or +source+ is forgotten
         #
         def store_proposition(text, source:, robot_id:, speaker: nil)
-          source_id = source.id
           created = nil
           stored = HTM::CreationLock.hold(:node, HTM::Models::Node.generate_content_hash(text)) do
-            HTM::Forgetting.while_live(source_id) do
+            HTM::Forgetting.while_live(source.id) do
               existing = stored_proposition(text)
               next created = HTM::Models::Node.create_proposition(text, source:, robot_id:, speaker:) unless existing
-              next existing if revived?(existing, source_id)
+              next existing if revived?(existing, source)
 
               restated?(existing, source)
               nil
@@ -175,7 +174,7 @@ class HTM
         #
         # @return [Boolean] true when the node was revived
         #
-        def revived?(node, source_node_id)
+        def revived?(node, source)
           return false unless node.deleted? && node.proposition?
 
           node.restore!
@@ -183,7 +182,7 @@ class HTM
           links   = HTM::Models::NodeLink.of_kind(:derived_from).where(from_node_id: node_id)
           sources = links.where(process: 'proposition_job').count
           links.delete
-          HTM::Models::NodeLink.link(from: node_id, to: source_node_id, kind: :derived_from, process: :proposition_job)
+          HTM::Models::NodeLink.link(from: node_id, to: source.id, kind: :derived_from, process: :proposition_job)
           # one source left, so one statement: HTM::Forgetting compares the two
           HTM::Forgetting.uncount_statements([node_id], sources - 1) if sources > 1
           true
