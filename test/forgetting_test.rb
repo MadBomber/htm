@@ -2,6 +2,7 @@
 
 require_relative 'test_helper'
 require_relative 'entity_test_support'
+require 'minitest/mock'
 require 'timeout'
 require 'tmpdir'
 
@@ -316,20 +317,21 @@ class ForgettingTest < Minitest::Test
 
   # The propositions job
 
-  def test_a_memory_forgotten_during_extraction_gets_no_propositions
+  def test_a_memory_forgotten_during_extraction_gets_its_propositions_only_once_restored
     source, = remember('My door code is 4471')
     fact = named('The door code of the user is 4471')
-    HTM.configure do |config|
-      config.proposition_extractor = lambda do |_text|
-        @htm.forget(source)
-        [fact]
-      end
-    end
+    HTM::EnrichmentStamp.clear(source, :propositions)
+    forget = -> { @htm.forget(source) }
+    HTM.config.proposition_extractor = ->(_text) { [fact].tap { forget.call } }
 
-    HTM::Jobs::GeneratePropositionsJob.perform(node_id: source, robot_id: @htm.robot_id)
-
+    assert_empty(enqueued { propose(source) })
     refute active?(source)
     assert_nil HTM::Models::Node.with_deleted.first(content: fact)
+
+    @htm.restore(source)
+    forget = -> {}
+    propose(source)
+    assert HTM::Models::Node.find_by_content(fact)
   end
 
   def test_a_forget_waits_for_a_proposition_being_stored_and_takes_it
@@ -367,6 +369,23 @@ class ForgettingTest < Minitest::Test
 
     assert_nil job.value
     assert_nil HTM::Models::Node.with_deleted.first(content: text)
+  end
+
+  # Whoever waits for the merge lock holds no text: a job that has the merge
+  # lock may be waiting for that text (see HTM::NodeMerge.lock_shared)
+  def test_the_merge_lock_is_taken_before_the_lock_on_a_text
+    source, = remember('My door code is 4471')
+    forgotten, = remember('The gate code is 9')
+    @htm.forget(forgotten)
+    HTM::EnrichmentStamp.clear(source, :propositions)
+    @facts[named('My door code is 4471')] = [named('The door code is 4471')]
+
+    {
+      'The door code is 4471' => -> { propose(source) },
+      'The shed code is 12' => -> { store_proposition('The shed code is 12', HTM::Models::Node[source]) { nil } },
+      'The gate code is 9' => -> { @htm.remember(named('The gate code is 9')) }
+    }.each { |text, store| assert waits_without_text?(text, &store), text }
+    assert active?(forgotten)
   end
 
   def test_the_block_gets_a_new_proposition_after_the_commit
@@ -431,6 +450,32 @@ class ForgettingTest < Minitest::Test
 
   def store_proposition(text, source, &)
     HTM::Jobs::GeneratePropositionsJob.store_proposition(named(text), source:, robot_id: @htm.robot_id, &)
+  end
+
+  def propose(id) = HTM::Jobs::GeneratePropositionsJob.perform(node_id: id, robot_id: @htm.robot_id)
+
+  # The jobs enqueued while the block runs
+  def enqueued(&)
+    jobs = []
+    HTM::JobAdapter.stub(:enqueue, ->(job, **) { jobs << job }, &)
+    jobs
+  end
+
+  # Runs the block on another connection while this one holds the merge lock
+  #
+  # @return [Boolean] whether nobody holds +text+ while the block waits
+  def waits_without_text?(text, &)
+    key = "htm:node:#{HTM::Models::Node.generate_content_hash(named(text))}"
+    storing = nil
+    free = HTM.db.transaction do
+      HTM::NodeMerge.lock
+      storing = Thread.new(&)
+      Timeout.timeout(10) { sleep 0.01 until merge_lock_awaited? }
+      HTM.db.get(Sequel.lit('pg_try_advisory_xact_lock(hashtextextended(?, 0))', key))
+    end
+    assert storing.join(10), 'the block is still waiting'
+    storing.value
+    free
   end
 
   def merge(keep, drop)

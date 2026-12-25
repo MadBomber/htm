@@ -45,6 +45,8 @@ class HTM
         return if made_by_this_job?(node)
 
         fresh = HTM::EnrichmentStamp.on?(node, STAMP) ? unfinished(node_id) : propose(node, robot_id)
+        return unless fresh # forgotten meanwhile
+
         PropositionEnrichment.enqueue(fresh, source_id: node_id)
         HTM::EntityPropagation.to_propositions(node)
         HTM::NearDuplicate.after_entities(node)
@@ -83,8 +85,9 @@ class HTM
         #
         def store_proposition(text, source:, robot_id:, speaker: nil)
           created = nil
-          stored = HTM::CreationLock.hold(:node, HTM::Models::Node.generate_content_hash(text)) do
-            HTM::Forgetting.while_live(source.id) do
+          # in this order: see HTM::NodeMerge.lock_shared
+          stored = HTM::Forgetting.while_live(source.id) do
+            HTM::CreationLock.hold(:node, HTM::Models::Node.generate_content_hash(text)) do
               existing = stored_proposition(text)
               next created = HTM::Models::Node.create_proposition(text, source:, robot_id:, speaker:) unless existing
               next existing if revived?(existing, source)
@@ -133,27 +136,36 @@ class HTM
 
         # Extract the node's propositions and store them
         #
-        # @return [Array<Integer>] ids of the new proposition nodes
+        # @return [Array<Integer>, nil] ids of the new proposition nodes; nil
+        #   when the node was forgotten while they were extracted
         def propose(node, robot_id)
           propositions = extract_for(node)
           fresh, count = store_all(propositions, node, robot_id)
-          HTM.logger.info "GeneratePropositionsJob: Extracted #{propositions.length} propositions for node #{node.id}, stored #{count}"
+          outcome = fresh ? "stored #{count}" : 'stored none: it was forgotten meanwhile'
+          HTM.logger.info "GeneratePropositionsJob: Extracted #{propositions.length} propositions for node #{node.id}, #{outcome}"
           fresh
         end
 
         # Store every proposition and stamp the source, all or nothing. A
-        # proposition that cannot be stored is logged and left out.
+        # proposition that cannot be stored is logged and left out. A source
+        # that has been forgotten gets neither, so that the job can extract
+        # from it again once it is restored; it cannot be forgotten before
+        # this is committed.
         #
         # @param propositions [Array<HTM::PropositionService::Proposition>]
         # @param node [HTM::Models::Node] the source
         # @return [Array(Array<Integer>, Integer)] ids of the new nodes, to
-        #   enrich, and how many propositions were created or revived
+        #   enrich, and how many propositions were created or revived; nil
+        #   when the source is forgotten
         def store_all(propositions, node, robot_id)
+          source_id = node.id
           HTM.db.transaction(**retry_options) do
-            fresh = []
-            count = propositions.uniq(&:text).count { store_one(it, fresh, source: node, robot_id:) }
-            HTM::EnrichmentStamp.mark(node.id, STAMP)
-            [fresh, count]
+            HTM::Forgetting.while_live(source_id) do
+              fresh = []
+              count = propositions.uniq(&:text).count { store_one(it, fresh, source: node, robot_id:) }
+              HTM::EnrichmentStamp.mark(source_id, STAMP)
+              [fresh, count]
+            end
           end
         end
 
