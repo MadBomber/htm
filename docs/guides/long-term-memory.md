@@ -401,11 +401,9 @@ end
 # HNSW on sparsevec indexes at most 1,000 non-zero values, so embedding
 # models with more than 1,000 dimensions are rejected.
 
-# For queries, you can adjust ef_search (per connection; higher = more accurate but slower)
-HTM.db.synchronize do |conn|
-  conn.exec("SET hnsw.ef_search = 100")
-  # run vector searches on this connection...
-end
+# For queries, set ef_search before connecting (1 to 1000, default 200;
+# higher = more accurate but slower). It applies to every pooled connection.
+HTM.configure { |config| config.database.hnsw_ef_search = 400 }
 ```
 
 The pool applies `database.statement_timeout` to every connection; raise it for long maintenance queries in the [configuration](configuration.md).

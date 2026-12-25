@@ -459,6 +459,7 @@ HTM uses environment variables for configuration. Here's a complete reference:
 | `HTM_DATABASE__PORT` | Database port | `5432` |
 | `HTM_DATABASE__POOL_SIZE` | Connections in the process-wide pool | `10` |
 | `HTM_DATABASE__STATEMENT_TIMEOUT` | Query timeout in ms | `30000` |
+| `HTM_DATABASE__HNSW_EF_SEARCH` | Candidates a vector search looks at, 1 to 1000 | `200` |
 | `HTM_SERVICE__NAME` | Service identifier (for DB naming) | `htm` |
 | `HTM_ENV` | Environment (`development`, `test`, `production`, ...); the database must be named `{service}_{environment}` | `development` |
 
