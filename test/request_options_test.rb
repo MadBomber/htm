@@ -101,7 +101,8 @@ class RequestOptionsTest < Minitest::Test
     checked = HTM::RecallQuery.checked(HTM::RecallQuery::DEFAULTS.merge(include_history: 'yes', entity_match: 'ALL',
                                                                         entity_type: 'Person, work of art', min_confidence: '0.5'))
 
-    assert_equal %i[time_axis as_of include_history status min_confidence entity_match entity_type now explain raw], checked.keys
+    assert_equal %i[time_axis as_of include_history status min_confidence entity_match entity_type rerank now explain raw],
+                 checked.keys
     assert_equal [false, false], checked.values_at(:explain, :raw)
     assert_equal [false, :all, %w[person work_of_art]], checked.values_at(:include_history, :entity_match, :entity_type)
     assert_in_delta 0.5, checked[:min_confidence]

@@ -20,6 +20,9 @@ class HTM
       # The values pgvector accepts for hnsw.ef_search
       HNSW_EF_SEARCH_RANGE = (1..1000)
 
+      # Diversity compares every pair of candidates, so they are bounded
+      MAX_RERANK_CANDIDATES = 200
+
       # Settings that must be callable
       CALLABLES = %i[
         embedding_generator tag_extractor proposition_extractor entity_extractor entity_disambiguator token_counter
@@ -67,6 +70,7 @@ class HTM
 
       def validate_search_settings
         validate_relationship_walk
+        validate_rerank
         validate_hnsw_ef_search
       end
 
@@ -151,6 +155,18 @@ class HTM
         raise_validation_error("relationships.seed_min_similarity must be between 0 and 1 (got #{similarity})")
       end
 
+      def validate_rerank
+        unless (1..MAX_RERANK_CANDIDATES).cover?(rerank_candidates)
+          raise_validation_error("rerank.candidates must be from 1 to #{MAX_RERANK_CANDIDATES} (got #{rerank_candidates})")
+        end
+        raise_validation_error("rerank.diversity must be from 0 to 1 (got #{rerank_diversity})") unless (0.0..1.0).cover?(rerank_diversity)
+
+        { 'max_adjustment' => rerank_max_adjustment, 'recency_weight' => rerank_recency_weight,
+          'restated_weight' => rerank_restated_weight, 'confidence_weight' => rerank_confidence_weight }.each do |name, value|
+          raise_validation_error("rerank.#{name} must be 0 or more (got #{value})") if value.negative?
+        end
+      end
+
       def validate_relevance_weights
         total = relevance_semantic_weight + relevance_tag_weight +
                 relevance_recency_weight + relevance_access_weight + relevance_restated_weight
@@ -163,6 +179,7 @@ class HTM
       def validate_callables
         name = CALLABLES.find { !Validator.implements?(public_send(it), :call) }
         raise HTM::ValidationError, "#{name} must be callable" if name
+        raise HTM::ValidationError, 'reranker must be callable' unless reranker.nil? || Validator.implements?(reranker, :call)
       end
 
       def validate_logger

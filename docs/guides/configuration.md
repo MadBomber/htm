@@ -479,6 +479,29 @@ Empty by default: every source takes part (`relationships` only when it is [turn
 HTM_SEARCH__DISABLED_SOURCES=tags,entities
 ```
 
+### Rerank Configuration
+
+Access: `HTM.config.rerank.enabled`, `HTM.config.rerank.max_adjustment`, etc.
+
+```yaml
+rerank:
+  enabled: true           # Rerank hybrid search's fused candidates; recall(rerank: false) skips it once
+  candidates: 50          # Fused candidates considered, 1 to 200 (at least the recall's limit)
+  max_adjustment: 0.1     # The one bound on recency, restatement and confidence together
+  recency_weight: 0.5     # The three weights are relative to each other
+  restated_weight: 0.25
+  confidence_weight: 0.25
+  diversity: 0.0          # 0 (off) to 1: how much a memory loses for being close to one already chosen
+```
+
+What each setting does, and what the stage can and cannot change, is in [Search Strategies](search-strategies.md#reranking). Recency falls off with `relevance.recency_half_life_hours`. A model of your own that scores the candidates is set in Ruby with [`config.reranker`](#custom-llm-functions).
+
+**Environment variables:**
+```bash
+HTM_RERANK__ENABLED=false
+HTM_RERANK__DIVERSITY=0.5
+```
+
 ### Relationship Configuration
 
 Access: `HTM.config.relationships.recall_enabled`, `HTM.config.relationships.max_neighbors`, etc.
@@ -884,6 +907,7 @@ HTM.configure do |config|
   config.entity_extractor = ->(text, existing_entities) { MyService.entities(text) }  # Array<Hash>: text, type, canonical_name
   config.entity_disambiguator = ->(mention, context, candidates) { nil }    # a candidate id or name; nil when unsure
   config.token_counter = ->(text) { text.split.size }                       # Integer
+  config.reranker = ->(query, texts) { MyService.relevance(query, texts) }  # Array<Float>, 0 to 1, one per text; unset by default
   config.logger = Logger.new($stderr)
 end
 ```

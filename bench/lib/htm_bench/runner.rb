@@ -122,11 +122,10 @@ class HTM
           check_sources!(settings.disabled_sources)
           HTM.configure do |config|
             config.job.backend = :inline
-            config.search.disabled_sources = settings.disabled_sources
             config.proposition.enabled = settings.propositions
             config.proposition.tag_mode = settings.proposition_tags.to_sym
             config.entity.enabled = settings.entities
-            config.relationships.recall_enabled = settings.relationships
+            search_stages(config, settings)
             lexical_embedding(config) if settings.embedding == "lexical"
             deterministic_enrichment(config, corpus) if settings.enrichment == "deterministic"
             enrichment_model(config, settings.enrichment_model) if settings.enrichment == "configured"
@@ -135,6 +134,16 @@ class HTM
             end
           end
           models(settings)
+        end
+
+        # @param config [HTM::Config]
+        # @param settings [Settings]
+        # @return [void]
+        def search_stages(config, settings)
+          config.search.disabled_sources = settings.disabled_sources
+          config.relationships.recall_enabled = settings.relationships
+          config.rerank.enabled = settings.rerank
+          config.rerank.diversity = settings.diversity
         end
 
         # @param names [Array<String>] sources to disable

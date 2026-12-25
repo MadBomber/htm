@@ -47,6 +47,8 @@ The tasks always use the `bench` environment and the `<service>_bench` database 
 | `--proposition-tags MODE` | `each` | How propositions are tagged: `each`, `batch` or `inherit` (`proposition.tag_mode`) |
 | `--entities on\|off` | `on` | Entity extraction |
 | `--relationships on\|off` | `off` | The relationship walk (`relationships.recall_enabled`) |
+| `--rerank on\|off` | `on` | The rerank stage (`rerank.enabled`) |
+| `--diversity X` | `0` | `rerank.diversity`, 0 to 1 |
 | `--embedding KIND` | `lexical` | `lexical` (no model) or `configured` |
 | `--enrichment KIND` | `deterministic` | `deterministic` (no model) or `configured` |
 | `--enrichment-model PROVIDER/MODEL` | `claude_code/claude-haiku-5-5` | Tags, propositions and entities with `--enrichment configured` |
@@ -258,3 +260,26 @@ With every source, recall@5 fell for the 11 multi-session questions (0.1061 to 0
 With `--entities off` and no walk the numbers are those of the first row. Every edge is then a nearest neighbor by embedding, and recall@10 of the 11 multi-session questions rose from 0.1667 to 0.197, the only gain at that cutoff. Leaving the entity edges out of the walk instead (a trial, not a setting) gave recall@10 0.5658 and MRR 0.3375. With entities on, almost every pair of turns shares a speaker, so its edge weighs 1.0 and says nothing.
 
 With the lexical embedding, all ten conversations and the default settings, recall@10 went from 0.3434 to 0.3432 and MRR from 0.2334 to 0.2297. The difference is small probably because few lexical similarities reach the floor of 0.6; that was not counted.
+
+### Reranking
+
+`conv-30`, `--embedding configured` with deterministic enrichment, one run each:
+
+| Rerank | recall@1 | recall@3 | recall@5 | recall@10 | MRR |
+|--------|----------|----------|----------|-----------|-----|
+| off | 0.3827 | 0.5412 | 0.6152 | 0.7016 | 0.5091 |
+| on, diversity 0 (the default) | 0.3827 | 0.5412 | 0.6152 | 0.7016 | 0.5091 |
+| diversity 0.2 | 0.3827 | 0.5535 | 0.6152 | 0.7016 | 0.5129 |
+| diversity 0.5 | 0.3827 | 0.5597 | 0.6399 | 0.7041 | 0.5011 |
+| diversity 0.8 | 0.3827 | 0.5374 | 0.6115 | 0.6757 | 0.4962 |
+
+All ten conversations, lexical embedding (1535 scored questions):
+
+| Rerank | recall@1 | recall@3 | recall@5 | recall@10 | MRR |
+|--------|----------|----------|----------|-----------|-----|
+| off | 0.1565 | 0.2431 | 0.2826 | 0.3434 | 0.2334 |
+| on, diversity 0 (the default) | 0.1565 | 0.2431 | 0.2826 | 0.3438 | 0.2335 |
+| diversity 0.2 | 0.1565 | 0.2576 | 0.2903 | 0.3481 | 0.2401 |
+| diversity 0.5 | 0.1565 | 0.2592 | 0.2969 | 0.3588 | 0.2437 |
+
+LoCoMo cannot measure the adjustments: its turns are years old, unrated and nearly all stated once, so every candidate gets nearly the same factor. (The baseline itself has varied between 0.3434 and 0.3438 from run to run.) Diversity helped a little up to 0.5, but not everywhere: at 0.5 the MRR of `conv-30` fell, and so did recall@10 of the 92 open-domain questions (0.1413 to 0.1304). It is off by default because it also widens the bound within which a more relevant memory can be overtaken, and compares every pair of candidates.

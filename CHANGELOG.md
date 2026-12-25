@@ -19,6 +19,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **The benchmark asks each question with `recall(now:)`** (#155) and no longer resolves time phrases itself. `asgard bench run --timeframe auto` lets recall find the phrase in the question's text.
 - **The benchmark reads exact nearest neighbours** (#155). PostgreSQL used the approximate HNSW index for some questions and not others, depending on when autovacuum ran, so two runs of the same code could rank questions differently.
 - **`entity.types` is empty by default** (#125): the entity types come from the active domain profiles. A configuration that sets it still replaces the types. Read `HTM.config.entity_types` for the effective list, as before.
+- **Hybrid recall reranks its results** (#140). `recall(strategy: :hybrid)` now settles near-ties by recency, restatement and confidence, and returns a proposition and the memory it came from as one result. `recall(rerank: false)` or `rerank.enabled: false` gives the previous order.
 
 ### Fixed
 - **The parallel test suite honours `HTM_SERVICE__NAME`.** `asgard test_check` created worker databases under the configured service name, but the workers connected as `htmN`, so with any other service name database tests were skipped or failed. Two worktrees can now run the quality gate at the same time.
@@ -60,6 +61,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - `HTM::DomainImport.run(:mesh, "desc2026.gz", as: :vocabulary, name: "mesh")` loads a taxonomy into the new `vocabulary_terms` table (**run `htm db migrate`**, migration `00020`). Importing the same file again changes nothing. Tagging does not use the table yet.
   - `HTM::Domain.draft_profile(:linkml, "biolink-model.yaml", name: "biomedical")` returns a published schema as a draft domain profile to cut down by hand.
   - `HTM::Domain.read_standard` returns the records of a file without storing them, and `HTM::Domain.register_importer` adds a format.
+- **Reranking of hybrid results** (#140, `recall(rerank:)`, `rerank.*`). See `docs/guides/search-strategies.md#reranking`.
+  - Recency, restatement and confidence adjust the fused relevance within one shared bound, `rerank.max_adjustment` (0.1): a memory more than 10% more relevant than another is never overtaken by them.
+  - `rerank.diversity` (0, off) marks a memory down for being close to one already chosen.
+  - `config.reranker`, unset by default, is a callable that scores the candidates against the query, such as a cross-encoder. If it fails, the fused relevance is used.
+  - Raw rows gain `rerank_relevance`, `rerank_factor` and `rerank_score`, and `explain: true` lists the stage. `asgard bench run --rerank off` and `--diversity X` measure it.
 
 ## [0.3.0] - 2026-12-15
 

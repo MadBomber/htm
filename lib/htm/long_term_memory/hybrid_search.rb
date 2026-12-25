@@ -373,9 +373,12 @@ class HTM
       # @param filters [HTM::SearchFilters] timeframe, metadata, time axis and as_of
       # @param explain [Boolean, nil] true adds 'explain' to each node: its rank and raw score
       #   in each search that found it, and its RRF score (see SearchExplanation)
+      # @param reranker [Reranker, Reranker::FusedOrder] what is done with the fused candidates
+      #   before the limit: FusedOrder (default) keeps their order, Reranker.configured reranks them
       # @return [Array<Hash>] Matching nodes; each is recorded as accessed, cached result or not
       #
-      def search_hybrid(query:, limit:, embedding_service:, candidate_limit: 100, filters: HTM::SearchFilters.none, explain: nil)
+      def search_hybrid(query:, limit:, embedding_service:, candidate_limit: 100, filters: HTM::SearchFilters.none, explain: nil,
+                        reranker: Reranker::FusedOrder)
         # Enforce limits to prevent DoS
         safe_limit = limit.to_i.clamp(1, MAX_HYBRID_LIMIT)
         safe_candidates = [candidate_limit.to_i, 1].max
@@ -385,13 +388,14 @@ class HTM
           @cache.fetch(:hybrid, query, safe_limit, safe_candidates, config.entity_rarity_weighting,
                        config.search_disabled_sources, *HTM::EmbeddingProfile.query_key(config),
                        *RelationshipWalk.configured(config).to_h.values,
-                       *filters.cache_key) do
-            search_hybrid_rrf(query, embedding_service,
-                              filter_sql: build_rrf_filter_sql(filters),
-                              limits: { candidate_limit: safe_candidates * CANDIDATE_MULTIPLIER, limit: safe_limit })
+                       *reranker.cache_key, *filters.cache_key) do
+            fused = search_hybrid_rrf(query, embedding_service,
+                                      filter_sql: build_rrf_filter_sql(filters),
+                                      limits: { candidate_limit: safe_candidates * CANDIDATE_MULTIPLIER, limit: reranker.pool(safe_limit) })
+            reranker.call(query, fused, limit: safe_limit, now: filters.now || filters.as_of || Time.now)
           end
         end
-        accessed(SearchExplanation.for(explain).hybrid(rows))
+        accessed(reranker.explain(SearchExplanation.for(explain), rows))
       end
 
       private

@@ -258,6 +258,7 @@ recall(
   entity_match: :any,
   entity_type: nil,
   explain: false,
+  rerank: nil,
   now: nil
 )
 ```
@@ -285,6 +286,7 @@ recall(
 | `entity_match` | Symbol | `:any` | `:any` of the entities, or `:all` of them |
 | `entity_type` | String, Symbol, Array | `nil` | Only memories that mention an entity of the type(s); also the types an entity name is looked up in |
 | `explain` | Boolean | `false` | Add an `explain` hash to each result: its rank and raw score in each search that found it, its RRF score (hybrid) and any later adjustment. Returns full node hashes, as `raw: true` does. See [Explaining Results](../guides/recalling-memories.md#explaining-results) |
+| `rerank` | Boolean | `nil` | `:hybrid` only: `false` keeps the fused order, `true` [reranks](../guides/search-strategies.md#reranking) the fused candidates, `nil` does what `rerank.enabled` says (on by default). `true` with another strategy or with `with_relevance: true` raises `HTM::ValidationError` |
 
 #### Timeframe Formats
 
@@ -319,7 +321,7 @@ When using the `:hybrid` strategy:
 1. Tags are extracted from the query by the tag LLM and matched against stored tags, and entities the query names are looked up
 2. Fulltext, tag, vector (nearest neighbour) and entity candidates are gathered independently from all nodes
 3. The rankings are merged with Reciprocal Rank Fusion: `rrf_score = Σ 1/(60 + rank)`
-4. Results are sorted by `rrf_score`; a node found by several searches ranks higher
+4. A node found by several searches gets a higher `rrf_score`; [reranking](../guides/search-strategies.md#reranking) then settles near-ties, unless `rerank: false`
 
 See [`LongTermMemory#search_hybrid`](long-term-memory.md#search_hybrid).
 
@@ -360,7 +362,7 @@ When `raw: true`, each hash has String keys:
 
 #### Raises
 
-- `HTM::ValidationError` - an invalid option value (strategy, timeframe type, limit, `query_tags`, metadata, `time_axis`, `as_of`, `now`, `status`, `min_confidence`, `entity_match`, `entity_type`, `explain`)
+- `HTM::ValidationError` - an invalid option value (strategy, timeframe type, limit, `query_tags`, metadata, `time_axis`, `as_of`, `now`, `status`, `min_confidence`, `entity_match`, `entity_type`, `explain`, `rerank`)
 - `ArgumentError` - an unknown option
 
 #### Examples

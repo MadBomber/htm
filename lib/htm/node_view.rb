@@ -273,7 +273,8 @@ class HTM
         query_tags: filters.fetch(:query_tags, nil) || [], with_relevance: filters[:with_relevance] == true,
         time_axis: filters.fetch(:time_axis, nil) || :event, as_of: filters[:as_of],
         include_history: filters[:include_history] == true, status: filters[:status],
-        min_confidence: filters[:min_confidence], explain: filters[:explain] == true, now: filters[:now], **entity_options(filters)
+        min_confidence: filters[:min_confidence], explain: filters[:explain] == true, rerank: filters[:rerank],
+        now: filters[:now], **entity_options(filters)
       }
     end
 
