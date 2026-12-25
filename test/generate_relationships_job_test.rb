@@ -7,6 +7,8 @@ require 'securerandom'
 # HTM::Jobs::GenerateRelationshipsJob: edges to a node's nearest neighbors by
 # embedding. (Edges from shared entities: entity_relationships_test.rb.)
 class GenerateRelationshipsJobTest < Minitest::Test
+  include ExactNeighbors
+
   JOB = HTM::Jobs::GenerateRelationshipsJob
 
   # Test embeddings live in dimensions no other test's embedding uses, so
@@ -242,6 +244,8 @@ end
 
 # What starts GenerateRelationshipsJob, and `htm db rebuild_relationships`
 class RelationshipTriggersTest < Minitest::Test
+  include ExactNeighbors
+
   JOB = HTM::Jobs::GenerateRelationshipsJob
 
   def setup

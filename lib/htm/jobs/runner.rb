@@ -34,7 +34,11 @@ class HTM
       # @param params [Hash] its arguments, String or Symbol keys
       # @return [Object] the job's result
       # @raise [HTM::Error] when +job_name+ is not an HTM job
-      def run(job_name, params) = job_class(job_name).perform(**params.transform_keys(&:to_sym))
+      def run(job_name, params)
+        job_class(job_name).perform(**params.transform_keys(&:to_sym))
+      ensure
+        HTM::QueryCache.expire_searches
+      end
 
       # The HTM::Jobs class +job_name+ names; nothing outside HTM::Jobs, so a
       # queue payload cannot name an arbitrary class

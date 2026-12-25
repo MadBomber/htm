@@ -78,10 +78,20 @@ class HTM
 
         @mutex.synchronize do
           @received += 1
-          @callbacks.each { it.call(*args) }
+          @callbacks.each { call(it, args) }
         end
       rescue JSON::ParserError => e
         HTM.logger.error "Invalid notification payload: #{e.message}"
+      end
+
+      private
+
+      # Calls one callback. Its failure is logged: it must not stop the
+      # listener or keep the other callbacks from being called.
+      def call(callback, args)
+        callback.call(*args)
+      rescue StandardError => e
+        HTM.logger.error "Working memory change #{args.first} not applied: #{e.class}: #{e.message}"
       end
     end
 
@@ -264,8 +274,20 @@ class HTM
 
     private
 
+    # Listens until asked to stop. A lost connection is closed and, after a
+    # second, replaced.
     def listen_loop
-      conn = PG.connect(@db_config)
+      with_connection { listen_on(it) }
+    rescue PG::Error => e
+      unless stop_requested?
+        HTM.logger.error "WorkingMemoryChannel error: #{e.message}"
+        sleep 1
+        retry
+      end
+    end
+
+    # Passes each notification that arrives on +conn+ to the subscribers
+    def listen_on(conn)
       conn.exec("LISTEN #{conn.escape_identifier(@channel)}")
 
       until stop_requested?
@@ -274,14 +296,6 @@ class HTM
           @subscribers.dispatch(payload)
         end
       end
-    rescue PG::Error => e
-      unless stop_requested?
-        HTM.logger.error "WorkingMemoryChannel error: #{e.message}"
-        sleep 1
-        retry
-      end
-    ensure
-      conn&.close
     end
 
     # Whether {#stop_listening} has asked the current listener thread to stop

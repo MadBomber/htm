@@ -163,16 +163,15 @@ class HTM
       # @return [Tag] The found, restored or created tag
       #
       def self.find_or_create_by_name(name)
-        tag = first(name: name)
-        return tag if tag
+        first(name:) || HTM::CreationLock.hold(:tag, name) { restore_or_create(name) }
+      end
 
-        deleted_tag = with_deleted.first(name: name)
-        if deleted_tag
-          deleted_tag.restore!
-          return deleted_tag
-        end
-
-        create(name: name)
+      # @param name [String] Tag name
+      # @return [Tag] the tag with this name, restored if it was soft-deleted, or a new one
+      #
+      def self.restore_or_create(name)
+        tag = with_deleted.first(name:)
+        tag ? tag.tap(&:restore!) : create(name:)
       end
 
       # Expand a hierarchical tag name into all ancestor paths

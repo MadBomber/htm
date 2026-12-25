@@ -95,6 +95,8 @@ class HTM
           job_class.perform(**params)
         rescue StandardError => e
           HTM.logger.error "RememberWorkflow: #{label} failed: #{e.message}"
+        ensure
+          HTM::QueryCache.expire_searches
         end
       end
 

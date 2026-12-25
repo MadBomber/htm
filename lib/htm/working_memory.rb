@@ -83,6 +83,15 @@ class HTM
       @mutex.synchronize { @store.delete(key) }
     end
 
+    # Which of the given nodes are in working memory
+    #
+    # @param keys [Array<Object>] Node identifiers
+    # @return [Array<Object>]
+    #
+    def held(keys)
+      @mutex.synchronize { keys.select { @store.key?(it) } }
+    end
+
     # Check if there's space for a node
     #
     # @param token_count [Integer] Number of tokens needed

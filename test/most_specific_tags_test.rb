@@ -5,6 +5,8 @@ require "test_helper"
 # Nodes are linked only to their most specific tags; a tag's ancestors are
 # implied by its name and matched by prefix.
 class MostSpecificTagsTest < Minitest::Test
+  include ExactNeighbors
+
   def setup
     skip_without_database
 

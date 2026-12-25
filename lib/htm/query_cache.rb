@@ -29,8 +29,36 @@ class HTM
   class QueryCache
     attr_reader :enabled
 
-    # Cache key prefix for method-based invalidation
-    METHOD_PREFIX = "m:"
+    # The cached searches: what a change to memories, tags or entities makes stale
+    SEARCHES = %i[search fulltext hybrid].freeze
+
+    # How often each method's results were invalidated in this process. A
+    # result is good only for the count it was computed under, so an
+    # invalidation reaches the caches of all robots in the process, and a
+    # search that was running at the time.
+    module Generations
+      @counts = Hash.new(0)
+      @lock = Mutex.new
+
+      # @param method [Symbol]
+      # @return [Integer]
+      def self.current(method) = @lock.synchronize { @counts[:all] + @counts[method] }
+
+      # @param methods [Array<Symbol>] :all for every method
+      # @return [void]
+      def self.advance(methods)
+        @lock.synchronize { methods.each { @counts[it] += 1 } }
+      end
+    end
+
+    # A cached value and the generation it was computed under
+    Entry = Data.define(:value, :generation)
+
+    # Make the searches cached anywhere in this process stale
+    #
+    # @return [void]
+    #
+    def self.expire_searches = Generations.advance(SEARCHES)
 
     # Initialize a new query cache
     #
@@ -55,11 +83,12 @@ class HTM
       @store.fetch(method, cache_key(method, *), &)
     end
 
-    # Clear all cached entries
+    # Clear all cached entries, and make those of other caches in this process stale
     #
     # @return [void]
     #
     def clear!
+      Generations.advance([:all])
       @store.clear
     end
 
@@ -74,12 +103,14 @@ class HTM
     # Invalidate cache entries for specific methods only
     #
     # More efficient than full invalidation when only certain
-    # types of cached data need to be refreshed.
+    # types of cached data need to be refreshed. The entries of other caches
+    # in this process become stale too.
     #
     # @param methods [Array<Symbol>] Method names to invalidate
-    # @return [Integer] Number of entries invalidated
+    # @return [Integer] Number of this cache's entries dropped
     #
     def invalidate_methods!(*methods)
+      Generations.advance(methods)
       @store.invalidate(methods)
     end
 
@@ -118,8 +149,7 @@ class HTM
       "#{method}:#{args_hash}"
     end
 
-    # The entries of an enabled cache: a TTL LRU cache, the keys each method
-    # cached (for selective invalidation), and hit/miss counts
+    # The entries of an enabled cache: a TTL LRU cache, and hit/miss counts
     class Store
       # Telemetry operation name for each outcome
       OPERATIONS = { hits: 'hit', misses: 'miss' }.freeze
@@ -130,12 +160,10 @@ class HTM
       def initialize(size, ttl)
         @entries = LruRedux::TTL::ThreadSafeCache.new(size, ttl)
         @mutex = Mutex.new
-        @keys_by_method = Hash.new { |keys, method| keys[method] = Set.new }
         @counts = { hits: 0, misses: 0 }
       end
 
-      # The value cached under +key+, else the block's value, cached under
-      # +key+ and tracked under +method+
+      # The value cached under +key+, else the block's value, cached under +key+
       #
       # @param method [Symbol] Method the key belongs to
       # @param key [String] Cache key
@@ -143,14 +171,13 @@ class HTM
       # @return [Object]
       #
       def fetch(method, key)
+        generation = Generations.current(method)
         cached = @entries[key]
-        record(cached ? :hits : :misses)
-        return cached if cached
+        hit = cached&.generation == generation
+        record(hit ? :hits : :misses)
+        return cached.value if hit
 
-        yield.tap do |result|
-          @entries[key] = result
-          @mutex.synchronize { @keys_by_method[method] << key }
-        end
+        yield.tap { |value| @entries[key] = Entry.new(value:, generation:) if value }
       end
 
       # Count a hit or a miss, here and in telemetry
@@ -165,10 +192,7 @@ class HTM
 
       # @return [void]
       #
-      def clear
-        @entries.clear
-        @mutex.synchronize { @keys_by_method.clear }
-      end
+      def clear = @entries.clear
 
       # Drop the entries cached by +methods+
       #
@@ -176,11 +200,10 @@ class HTM
       # @return [Integer] Number of keys dropped
       #
       def invalidate(methods)
-        @mutex.synchronize do
-          keys = methods.flat_map { @keys_by_method.delete(it).to_a }
-          keys.each { @entries.delete(it) }
-          keys.size
-        end
+        prefixes = methods.map { "#{it}:" }
+        keys = @entries.to_a.map(&:first).select { it.start_with?(*prefixes) }
+        keys.each { @entries.delete(it) }
+        keys.size
       end
 
       # @return [Hash] hits:, misses:, hit_rate: (percent), size:

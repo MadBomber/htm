@@ -460,7 +460,7 @@ Benchmark.bm(15) do |x|
   end
 end
 
-# Typical results: about 5 seconds for each strategy (~50ms per call with 1000 nodes)
+# Typical results: about 2 seconds for each strategy (~20ms per call with 1000 nodes)
 ```
 
 **Notes:**
