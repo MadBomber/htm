@@ -606,17 +606,24 @@ WHERE to_tsvector('english', content) @@ to_tsquery('english', 'memory & retriev
 
 ### Fuzzy Matching Performance
 
-The `idx_nodes_content_trgm` index enables similarity search and pattern matching:
+Two trigram indexes on `content` serve different queries:
 
 ```sql
--- Similarity search
-SELECT * FROM nodes
-WHERE content % 'semantic retreval';  -- Handles typos
+-- idx_nodes_content_trgm_gist (GiST): the memories most similar to a text, nearest first.
+-- Both conditions are needed: the index is partial.
+SELECT id, similarity(content, 'semantic retreval') FROM nodes
+WHERE deleted_at IS NULL AND char_length(content) <= 2000
+ORDER BY content <-> 'semantic retreval'  -- Handles typos
+LIMIT 20;
 
--- Pattern matching
+-- idx_nodes_content_trgm (GIN): pattern matching, as forget_content does
 SELECT * FROM nodes
-WHERE content ILIKE '%memry%';  -- Uses trigram index
+WHERE content ILIKE '%memory%';
 ```
+
+PostgreSQL uses a trigram index for the operators (`<->`, `%`, `ILIKE`), never for the `similarity()` function in a `WHERE` clause.
+
+A GiST entry must fit in 8191 bytes, and a text with more than about 2,700 distinct trigrams does not. The index therefore holds memories of up to 2,000 characters; `idx_nodes_long_content` lists the longer ones, which full-text and hybrid search compare one by one. The statistics object `stat_nodes_content_length` tells the planner how many there are.
 
 ### Index Maintenance
 
@@ -663,8 +670,9 @@ The schema is managed through Sequel migrations in `db/migrate/`, run in order b
 21. `00021_create_entity_authorities.rb` - Creates authority_records and entity_identifiers
 22. `00022_add_annotations_to_file_sources.rb` - Adds `file_sources.annotations`
 23. `00024_make_access_tracking_cheap.rb` - Drops the indexes on `nodes.access_count` and `nodes.last_accessed` and sets a fillfactor of 85
+24. `00025_add_trigram_search_index.rb` - Adds the GiST trigram index and the index of long memories for fuzzy matching, and statistics on the content's length
 
-Each file defines a subclass of `HTM::Migration` (`lib/htm/migration.rb`) with `up` and `down` methods that use Sequel's schema DSL (`create_table`, `alter_table`, `add_index`) and `run` for raw SQL. A new migration takes the next number (`00025_...rb`).
+Each file defines a subclass of `HTM::Migration` (`lib/htm/migration.rb`) with `up` and `down` methods that use Sequel's schema DSL (`create_table`, `alter_table`, `add_index`) and `run` for raw SQL. A new migration takes the next number (`00026_...rb`).
 
 To check which migrations have run:
 ```bash

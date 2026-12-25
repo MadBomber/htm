@@ -1600,6 +1600,12 @@ CREATE UNIQUE INDEX idx_nodes_content_hash_unique ON public.nodes USING btree (c
 CREATE INDEX idx_nodes_content_trgm ON public.nodes USING gin (content public.gin_trgm_ops);
 
 --
+-- Name: idx_nodes_content_trgm_gist; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX idx_nodes_content_trgm_gist ON public.nodes USING gist (content public.gist_trgm_ops (siglen='256')) WHERE ((deleted_at IS NULL) AND (char_length(content) <= 2000));
+
+--
 -- Name: idx_nodes_created_at; Type: INDEX; Schema: public; Owner: -
 --
 
@@ -1622,6 +1628,12 @@ CREATE INDEX idx_nodes_embedding ON public.nodes USING hnsw (embedding public.sp
 --
 
 CREATE INDEX idx_nodes_epistemic_status ON public.nodes USING btree (epistemic_status);
+
+--
+-- Name: idx_nodes_long_content; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX idx_nodes_long_content ON public.nodes USING btree (id) WHERE ((deleted_at IS NULL) AND (char_length(content) > 2000));
 
 --
 -- Name: idx_nodes_metadata; Type: INDEX; Schema: public; Owner: -
@@ -1790,6 +1802,12 @@ CREATE INDEX idx_vocabulary_terms_names ON public.vocabulary_terms USING gin (na
 --
 
 CREATE INDEX idx_vocabulary_terms_path ON public.vocabulary_terms USING btree (vocabulary, path);
+
+--
+-- Name: stat_nodes_content_length; Type: STATISTICS; Schema: public; Owner: -
+--
+
+CREATE STATISTICS public.stat_nodes_content_length ON char_length(content) FROM public.nodes;
 
 --
 -- Name: nodes nodes_event_time; Type: TRIGGER; Schema: public; Owner: -
