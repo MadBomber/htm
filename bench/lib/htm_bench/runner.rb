@@ -5,7 +5,6 @@ require_relative "answering"
 require_relative "corpus"
 require_relative "deterministic"
 require_relative "lexical_embedding"
-require_relative "reference_time"
 require_relative "settings"
 
 class HTM
@@ -61,6 +60,22 @@ class HTM
         # the order near-equal fused scores come out in, so two runs of one
         # corpus could rank differently.
         def analyze! = connection.run("ANALYZE")
+
+        # Runs a block with plain index scans off, so vector search reads the
+        # exact nearest neighbours. The HNSW index is approximate and built
+        # with random levels. On tables this small the planner picks it for
+        # some questions and not others, depending on when autovacuum last ran,
+        # so without this two runs of one corpus could rank differently. (The indexes
+        # full-text search uses are read by bitmap scans, which stay on.)
+        #
+        # @yield with the setting in force on this thread's connection
+        # @return [Object] what the block returns
+        def exact_neighbours
+          connection.synchronize do
+            connection.run("SET enable_indexscan = off")
+            yield.tap { connection.run("RESET enable_indexscan") }
+          end
+        end
 
         # @return [Integer] nodes in the database, deleted ones included
         def node_count = connection[:nodes].count
@@ -326,7 +341,7 @@ class HTM
       def questions(htm, index)
         @answering_seconds = 0.0
         started = @clock.call
-        rows = @corpus.questions.map { answered(ask(htm, it, index), it) }
+        rows = Database.exact_neighbours { @corpus.questions.map { answered(ask(htm, it, index), it) } }
         seconds = (@clock.call - started).round(3)
         @log.call(event: "asked", questions: rows.size, seconds:)
         { rows:, questions: { "seconds" => seconds, "answering_seconds" => @answering_seconds.round(3) } }
@@ -380,9 +395,9 @@ class HTM
       #   result, best first), latency_ms:, tokens:, returned:, context:
       #   (what an answer may be made from: each result's date and content)
       def ask(htm, question, index)
-        timeframe = ReferenceTime.timeframe(question.reference_date, phrase: question.time_phrase, mode: @settings.timeframe.to_sym)
+        timeframe = question.timeframe(@settings.timeframe)
         started = @clock.call
-        results = htm.recall(question.text, strategy: :hybrid, limit: @settings.limit, raw: true, timeframe:)
+        results = htm.recall(question.text, strategy: :hybrid, limit: @settings.limit, raw: true, timeframe:, now: question.asked_at)
         latency_ms = ((@clock.call - started) * 1000).round(2)
         row(question, results, index).merge(latency_ms:)
       end

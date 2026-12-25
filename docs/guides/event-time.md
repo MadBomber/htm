@@ -67,7 +67,15 @@ htm.recall("deploys", timeframe: "last month", time_axis: :recorded) # when it w
 htm.recall("where does Alice live", as_of: "2024-12-31")
 ```
 
-Relevance ranking ages a memory by its event time, and timeframe-only searches order by it.
+`now` says at which moment the question is asked. It moves the clock that relative phrases ("last week") are measured from, which `as_of` does not:
+
+```ruby
+htm.recall("what changed last week", timeframe: :auto, now: Time.utc(2026, 2, 18))
+```
+
+See [Asking as of Another Moment](recalling-memories.md#asking-as-of-another-moment).
+
+Relevance ranking ages a memory by its event time, counted back from `now`, and timeframe-only searches order by it.
 
 ## Derived memories
 

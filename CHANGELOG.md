@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 - **Benchmark enrichment model.** `--enrichment configured` extracts tags, propositions and entities with `claude_code/claude-haiku-5-5`, set by the harness so a user config file cannot change it, instead of whatever HTM is configured with. `--enrichment-model PROVIDER/MODEL` names another. The embedding is unchanged.
+- **The benchmark asks each question with `recall(now:)`** (#155) and no longer resolves time phrases itself. `asgard bench run --timeframe auto` lets recall find the phrase in the question's text.
+- **The benchmark reads exact nearest neighbours** (#155). PostgreSQL used the approximate HNSW index for some questions and not others, depending on when autovacuum ran, so two runs of the same code could rank questions differently.
 
 ### Fixed
 - **The parallel test suite honours `HTM_SERVICE__NAME`.** `asgard test_check` created worker databases under the configured service name, but the workers connected as `htmN`, so with any other service name database tests were skipped or failed. Two worktrees can now run the quality gate at the same time.
@@ -19,6 +21,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Example model setups.** `examples/00_common.rb` lets every example run with HTM's configured models (`config`, the default), all-LM Studio models (`lms`) or Claude Code for tags, propositions and entities (`claude_code`), chosen with `--models NAME` or `EXAMPLES_MODELS`. `examples/00_cc_setup.rb` checks that the `claude` CLI is installed and logged in and that each claude_code model answers.
 - **Benchmark progress.** A benchmark run prints how many turns and questions are done and about how long the rest takes, at most every 30 seconds, and `run.log` gets one line per stored turn. It used to print nothing while it stored a conversation, which takes hours with real models.
 - **`asgard bench run --tier2`** answers with `claude_code/claude-sonnet-5-5` and judges with `claude_code/claude-opus-5-5`; `--answer-model` or `--judge-model` replaces either one.
+- **`recall(now:)`** (#155) asks a question as if it were another moment. Relative time phrases (`timeframe: "last week"`, `:auto`) are measured from it, in its zone; without an explicit timeframe, memories from after it are left out; and `with_relevance` counts a memory's age back from it. It is independent of `as_of:`. Without it nothing changes. See `docs/guides/recalling-memories.md`.
+  - `HTM::Timeframe.normalize`, `HTM::TimeframeExtractor.extract` and `.parse` take `now:`; `HTM::SearchFilters.build` takes `now:` and `not_after:`; `HTM::NodeView.recall_options` passes `now`.
 
 ## [0.3.0] - 2026-12-15
 

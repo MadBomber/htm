@@ -249,7 +249,12 @@ recall(
   include_history: false,
   status: nil,
   min_confidence: nil,
-  explain: false
+  entity: nil,
+  entities: nil,
+  entity_match: :any,
+  entity_type: nil,
+  explain: false,
+  now: nil
 )
 ```
 
@@ -266,10 +271,12 @@ recall(
 | `metadata` | Hash | `{}` | Filter results by metadata (uses JSONB `@>` containment) |
 | `raw` | Boolean | `false` | Return full node hashes instead of content strings |
 | `time_axis` | Symbol | `:event` | What `timeframe` reads: `:event` (when it happened; spans overlapping the range match) or `:recorded` (`created_at`) |
-| `as_of` | Time, Date, String | `nil` | Only memories whose state was true at this moment (`valid_from`/`valid_until`) |
+| `as_of` | Time, Date, String | `nil` | Only memories whose state was true at this moment (`valid_from`/`valid_until`). It does not move the clock; see `now` |
 | `include_history` | Boolean | `false` | Follow each result with the earlier states it replaced. Raw rows gain `status` and `history_note`; strings are prefixed with the note, e.g. `"(superseded by #41 on 2026-03-03: moved) Alice lives in Paris"`. Earlier states do not join working memory, and the result can be longer than `limit` |
 | `status` | Symbol, String, Array | `nil` | Only memories with these epistemic statuses (an array or a comma-separated string). Raw rows always carry `epistemic_status`, `confidence`, `evidence` and `conflicts` |
 | `min_confidence` | Float | `nil` | Only memories at least this confident; an unrated memory counts as 1.0 |
+| `entity`, `entities`, `entity_match`, `entity_type` | see [Named Entities](../guides/entities.md#recalling-by-entity) | `nil`, `nil`, `:any`, `nil` | Only memories that mention the given entities |
+| `now` | Time, Date, String | `nil` | The moment the question is asked (the current time when nil). Relative time phrases, and a memory's age under `with_relevance`, are measured from it; without an explicit `timeframe`, memories from after it are left out. See [Asking as of Another Moment](../guides/recalling-memories.md#asking-as-of-another-moment) |
 | `explain` | Boolean | `false` | Add an `explain` hash to each result: its rank and raw score in each search that found it, its RRF score (hybrid) and any later adjustment. Returns full node hashes, as `raw: true` does. See [Explaining Results](../guides/recalling-memories.md#explaining-results) |
 
 #### Timeframe Formats
@@ -296,14 +303,14 @@ A blank string means no time filter. Any other string HTM does not recognize (`"
 |----------|-------------|----------|
 | `:vector` | Semantic similarity using embeddings | Find conceptually related content |
 | `:fulltext` | PostgreSQL full-text search | Find exact terms and phrases |
-| `:hybrid` | Vector + fulltext + tag matching | Best accuracy with tag boosting |
+| `:hybrid` | Vector + fulltext + tag + entity matching | Best accuracy with tag boosting |
 
 #### Hybrid Search
 
 When using the `:hybrid` strategy:
 
-1. Tags are extracted from the query by the tag LLM and matched against stored tags
-2. Fulltext, tag and vector (nearest neighbour) candidates are gathered independently from all nodes
+1. Tags are extracted from the query by the tag LLM and matched against stored tags, and entities the query names are looked up
+2. Fulltext, tag, vector (nearest neighbour) and entity candidates are gathered independently from all nodes
 3. The rankings are merged with Reciprocal Rank Fusion: `rrf_score = Σ 1/(60 + rank)`
 4. Results are sorted by `rrf_score`; a node found by several searches ranks higher
 
@@ -346,7 +353,7 @@ When `raw: true`, each hash has String keys:
 
 #### Raises
 
-- `HTM::ValidationError` - an invalid option value (strategy, timeframe type, limit, `query_tags`, metadata, `time_axis`, `as_of`, `status`, `min_confidence`, `explain`)
+- `HTM::ValidationError` - an invalid option value (strategy, timeframe type, limit, `query_tags`, metadata, `time_axis`, `as_of`, `now`, `status`, `min_confidence`, `entity_match`, `entity_type`, `explain`)
 - `ArgumentError` - an unknown option
 
 #### Examples

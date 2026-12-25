@@ -27,6 +27,15 @@ class BenchCorpusTest < Minitest::Test
     assert_equal corpus('c1').stamp, B::Corpus.stamp([corpus('c1')])
   end
 
+  def test_a_question_is_asked_at_the_end_of_its_reference_date
+    question = B::Question.new(id: 'q1', kind: 'temporal', subset: 'c1', text: 'What happened last week?',
+                               reference_date: Date.new(2026, 2, 12), time_phrase: 'last week', answer: 'a', evidence: %w[t1])
+
+    assert_equal Time.utc(2026, 2, 12, 23, 59, 59), question.asked_at
+    assert_equal(['last week', :auto, nil], B::TIMEFRAMES.map { question.timeframe(it) })
+    assert_raises(KeyError) { question.timeframe('fortnight') }
+  end
+
   def test_an_adapter_needs_load
     assert_raises(ArgumentError) { B::Adapters.register(:broken, Object.new) }
     assert_raises(ArgumentError) { B::Adapters.fetch(:nothing_here) }

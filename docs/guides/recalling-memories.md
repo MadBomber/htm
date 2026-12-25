@@ -205,6 +205,33 @@ htm.recall("what did we discuss last week about PostgreSQL", timeframe: :auto)
 # timeframe: last week, query: "what did we discuss about PostgreSQL"
 ```
 
+### Asking as of Another Moment
+
+Relative phrases are measured from the current time. Pass `now:` to ask a question as if it were another moment: to replay a conversation, to test, or to look back at an incident.
+
+```ruby
+# On 2026-03-10, reviewing an incident of Wednesday 2026-02-18
+htm.recall("what did we change in the deploy pipeline last week", timeframe: :auto, now: Time.utc(2026, 2, 18))
+# timeframe: 2026-02-08 to 2026-02-14 (UTC), whatever today is
+
+htm.recall("deploy pipeline", now: Time.utc(2026, 2, 18))
+# no timeframe: everything up to 2026-02-18 00:00 UTC, nothing later
+```
+
+- Relative phrases, in `timeframe:` or found in the topic by `:auto`, are measured from `now` and read in its zone: "yesterday" at a UTC moment is the UTC day before. ISO8601 dates and Ruby times and ranges say which time they mean and are not affected.
+- Without an explicit `timeframe:` (none, blank or `:auto`), memories from after `now` are left out: those whose `occurred_at` is later, or whose `created_at` is with `time_axis: :recorded`. An explicit timeframe decides alone.
+- With `with_relevance: true`, a memory's age is counted back from `now`. A memory from after it counts as brand-new.
+- `now` takes a `Time`, `Date` (its first moment) or string, like `as_of`.
+
+`now:` and `as_of:` are independent, and neither sets the other:
+
+| Option | Question it answers | Effect |
+|--------|---------------------|--------|
+| `now:` | When is the question asked? | Moves the clock: phrases, ages, and the latest memory seen |
+| `as_of:` | Which states were true then? | Keeps memories whose `valid_from`/`valid_until` hold that moment; phrases still count from `now` |
+
+Give both to ask what was believed true at a past moment, in that moment's words. What memory has learned since still shows in other ways: a memory forgotten, superseded, merged or archived after `now` stays out of the results, and access counts, tags and entities are today's.
+
 ### Explicit Time Ranges
 
 For precise control, use Ruby time ranges:
@@ -507,7 +534,7 @@ uncontested = memories.select { |m| m['conflicts'].empty? }
 
 ## Relevance Scoring
 
-`with_relevance: true` adds a `relevance` score (0 to 10) and the node's `tags` to each row and orders by it. The score weighs semantic similarity, tag overlap with `query_tags:`, recency, access frequency and how often the memory was stated (weights under `relevance:` in the [configuration](configuration.md)). Candidates come from vector search for `strategy: :vector` or `:hybrid`, from full-text search otherwise.
+`with_relevance: true` adds a `relevance` score (0 to 10) and the node's `tags` to each row and orders by it. The score weighs semantic similarity, tag overlap with `query_tags:`, recency (counted back from `now:`, by default the current time), access frequency and how often the memory was stated (weights under `relevance:` in the [configuration](configuration.md)). Candidates come from vector search for `strategy: :vector` or `:hybrid`, from full-text search otherwise.
 
 ```ruby
 htm.recall(

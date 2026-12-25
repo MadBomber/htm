@@ -47,7 +47,7 @@ The tasks always use the `bench` environment and the `<service>_bench` database 
 | `--embedding KIND` | `lexical` | `lexical` (no model) or `configured` |
 | `--enrichment KIND` | `deterministic` | `deterministic` (no model) or `configured` |
 | `--enrichment-model PROVIDER/MODEL` | `claude_code/claude-haiku-5-5` | Tags, propositions and entities with `--enrichment configured` |
-| `--timeframe MODE` | `window` | `window`: a question that names a time ("last week") is limited to it; `bound`: the phrase is ignored |
+| `--timeframe MODE` | `window` | `window`: a question the dataset gives a time phrase ("last week") is limited to it; `auto`: recall finds the phrase in the question's text (`timeframe: :auto`); `bound`: phrases are ignored |
 | `--limit N` | `10` | Results asked of `recall` |
 | `--cutoffs LIST` | `1,3,5,10` | The k values of recall@k |
 | `--tier2` | off | Tier 2 with `claude_code/claude-sonnet-5-5` answering and `claude_code/claude-opus-5-5` judging |
@@ -67,8 +67,8 @@ For each conversation, one at a time:
 1. Empty the database (TRUNCATE ... RESTART IDENTITY), so every run starts from the same state and gets the same ids.
 2. Configure HTM from the run's settings. The job backend is inline, so a turn's tags, entities, embedding and propositions are all stored before the next turn is.
 3. Remember every turn in order, with `occurred_at` set to the time the turn was said and the speaker in `metadata.speaker`.
-4. `ANALYZE`, so the query plans do not depend on whether autovacuum has caught up yet.
-5. Ask each question with `recall(strategy: :hybrid, raw: true)` as of its reference date: the timeframe ends at the end of that day, so nothing said later is visible. In `window` mode a question with a time phrase is limited to the days the phrase names, counted from the reference date, not from today.
+4. `ANALYZE`, so the query plans do not depend on whether autovacuum has caught up yet. The questions are asked with plain index scans off (`enable_indexscan`), so vector search reads the exact nearest neighbours: on tables this small PostgreSQL otherwise uses the approximate HNSW index for some questions and not others, from one run to the next. The benchmark does not measure what the HNSW index misses.
+5. Ask each question with `recall(strategy: :hybrid, raw: true)` and `now:` set to the end of its reference date (UTC), so nothing said later is visible. In `window` mode a time phrase the dataset gives is recall's `timeframe`; HTM's own extractor resolves it, counted from `now`.
 6. Map each result back to the turn it came from (a proposition counts as its source turn), and score the ranking against the question's evidence.
 7. Empty the database again.
 
@@ -146,7 +146,7 @@ How the adapter maps LoCoMo (`bench/lib/htm_bench/locomo.rb`):
 | a shared photo | its caption appended to the turn: `[shares a photo: ...]` |
 | the two speakers | the corpus's entities |
 
-- The reference date of every question is the day after the last session, and no question has a time phrase. Each conversation is its own subset.
+- The reference date of every question is the day after the last session, and the adapter gives no question a time phrase (some name a time in their text; see [Numbers](#numbers)). Each conversation is its own subset.
 - Evidence ids are read with a pattern, because some annotations are malformed (`"D8:6; D9:17"`, `"D:11:26"`). An id that names no turn is dropped, and a question left without evidence (other than an adversarial one) is left out. The report says how many: two in `conv-26` and three in `conv-50`.
 - A turn whose text repeats an earlier turn of the same conversation word for word is not stored again; evidence that names it counts the earlier turn.
 - The corpus SHA-256 is that of the downloaded file, so thresholds recorded from one download do not compare with another.
@@ -176,4 +176,5 @@ All ten LoCoMo conversations, pooled (the run that recorded `bench/thresholds.js
 
 By conversation, recall@10 runs from 0.29 (`conv-26`, `conv-41`, `conv-50`) to 0.54 (`conv-30`). Evidence found by: fulltext 0.39, vector 0.39, entities 0.37 (tags never, without a taxonomy). 5880 turns stored in 149 s in all; latency p50 20 to 34 ms; about 250 tokens per question.
 
+`--timeframe auto` lowers them: recall@10 falls from 0.3434 to 0.333 and MRR from 0.2334 to 0.2257 (`single_fact` 0.4253 to 0.4063; `conv-30`, where no question names a time, is unchanged). HTM finds a time in 85 of the 1981 questions, mostly "recently". LoCoMo's annotators meant those relative to the session the question is about, not to the reference date, which is why the adapter gives no time phrase and the default leaves them alone. A few are the extractor's own misreadings: it takes "the last week of August 2023" for last week.
 These numbers are low, and that is expected of tier 1. LoCoMo's questions are often worded differently from the turns that answer them, and many ask what a set of turns adds up to (multi-hop) or what follows from them (open-domain); a lexical embedding finds only shared words. Its only entities are the two speakers, who are in nearly every turn, so the entity source barely narrows anything, and it has no tags. These numbers are the floor that a semantic embedding (`--embedding configured`) and model enrichment have to raise; they are not comparable with published LoCoMo results, which grade answers (tier 2) with semantic retrieval.

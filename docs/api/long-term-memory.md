@@ -482,13 +482,16 @@ HTM::SearchFilters.build(
   time_axis: :event,    # :event (occurred_at/occurred_until span overlaps the range) or :recorded (created_at)
   as_of: nil,           # Time: COALESCE(valid_from, occurred_at) <= as_of and valid_until NULL or later
   statuses: nil,        # epistemic statuses to keep
-  min_confidence: nil   # an unrated node counts as 1.0
+  min_confidence: nil,  # an unrated node counts as 1.0
+  entity: nil,          # entity the nodes must mention; also entities:, entity_match:, entity_type:
+  now: nil,             # Time: what search_with_relevance and search_by_tags measure ages from (nil: the current time)
+  not_after: nil        # Time: latest time, on the time axis, a node may have
 )
 
 HTM::SearchFilters.none  # keeps every active node
 ```
 
-`HTM#recall` builds one from its arguments.
+`HTM#recall` builds one from its arguments: `recall(now:)` sets `now`, and `not_after` too unless an explicit timeframe is given. Both are part of the query cache key, to the microsecond.
 
 ---
 
@@ -698,7 +701,7 @@ relevance = (semantic × relevance_semantic_weight + tag × relevance_tag_weight
              restated × relevance_restated_weight) × 10   # clamped to 0..10
 ```
 
-with the weights and the recency half-life from `HTM.configuration`. The restated score is `log(restated_count) / log(32)`, capped at 1. Tag score is the hierarchical Jaccard similarity of `query_tags` and the node's tags. Returns the top `limit` nodes, each with `relevance` and `tags`, highest relevance first.
+with the weights and the recency half-life from `HTM.configuration`. Recency is measured from `filters.now`, else from the current time; a node from after a given `now` counts as brand-new. The restated score is `log(restated_count) / log(32)`, capped at 1. Tag score is the hierarchical Jaccard similarity of `query_tags` and the node's tags. Returns the top `limit` nodes, each with `relevance` and `tags`, highest relevance first.
 
 ---
 
