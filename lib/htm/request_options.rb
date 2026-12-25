@@ -202,19 +202,8 @@ class HTM
       return nodes unless raw
 
       annotated = HTM::Epistemics.annotate(nodes)
-      namespace ? name_namespaces(annotated) : annotated
+      namespace ? annotated : annotated.map { it.except('namespace') }
     end
-
-    # @param nodes [Array<Hash>]
-    # @return [Array<Hash>] the nodes, each with the 'namespace' it is in
-    def name_namespaces(nodes)
-      names = HTM::Models::Node.with_deleted.with_ids(nodes.map { node_id(it) }).select_hash(:id, :namespace)
-      nodes.map { it.merge('namespace' => names[node_id(it)]) }
-    end
-
-    # @param row [Hash]
-    # @return [Integer]
-    def node_id(row) = row['id'].to_i
 
     # @param nodes [Array<Hash>] Nodes found by {#search}
     # @return [Array<Hash>] the nodes, each followed by the states it

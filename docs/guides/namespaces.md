@@ -79,7 +79,7 @@ Tags, entities, profiles, file records and the recall log are not removed by thi
 
 ### What it does not protect against
 
-The boundary is in the library, not in PostgreSQL. Code with the database credentials can read every row, and SQL you write yourself has to name the column. `HTM.db[:nodes]` is not limited; `HTM::Models::Node` is. Give tenants separate databases if a bug in the application must not be able to cross the boundary.
+The boundary is in the library, not in PostgreSQL. Code with the database credentials can read every row, and SQL you write yourself has to name the column. `HTM.db[:nodes]` is not limited; `HTM::Models::Node` is. The models of tables that only join others (`NodeTag`, `NodeEntity`, `NodeLink`, `NodeRelationship`, `RobotNode`, `EntityAlias` and `EntityIdentifier`) hold ids and names without a namespace of their own, so start from a node, tag or entity. Give tenants separate databases if a bug in the application must not be able to cross the boundary.
 
 ## Sessions
 
