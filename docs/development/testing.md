@@ -422,7 +422,7 @@ No minimum is enforced; aim to keep coverage where it is or raise it.
 
 | Job | What it runs |
 |-----|--------------|
-| Tests | The whole suite in 4 processes, on the oldest Ruby HTM supports and the one in `.ruby-version`, with the oldest and newest pgvector tested. `REQUIRE_TEST_DATABASE=true` makes database tests fail, not skip, when they cannot connect |
+| Tests | The whole suite in 4 processes, on the oldest Ruby HTM supports and the one in `.ruby-version`, with pgvector 0.7 and 0.8 on PostgreSQL 17 and 1.0 on 18. `REQUIRE_TEST_DATABASE=true` makes database tests fail, not skip, when they cannot connect |
 | Quality gates | `asgard gates`: every gate of `asgard quality` except the tests. It fails when a gate fails, and when RuboCop, Reek, Flog, Flay, ArchSpec, Bundler Audit or Typos was skipped |
 
 The gates come from the shared tasks in [MadBomber/dev](https://github.com/MadBomber/dev), which CI checks out next to HTM; `.github/ci/repo_dev.loki` stands in for the project's own `repo_dev.loki`. No lockfile is committed, so CI installs the newest gems the Gemfile allows: a release of one of them can fail a pull request that did not cause it.

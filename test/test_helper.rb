@@ -262,6 +262,14 @@ def skip_without_database(env = ENV)
   env['REQUIRE_TEST_DATABASE'] == 'true' ? flunk(message) : skip(message)
 end
 
+# For tests of hnsw.iterative_scan, which pgvector has since 0.8. HTM works
+# without it, but a filtered vector search can then return too few rows.
+def skip_without_iterative_scan
+  skip_without_database
+  known = HTM.db.synchronize { HTM::VectorSession.load_library(it) && HTM::VectorSession.known(it) }
+  skip "This pgvector has no hnsw.iterative_scan (before 0.8)" unless known.include?('hnsw.iterative_scan')
+end
+
 # Include in tests of what is done with a node's nearest neighbors. It makes
 # PostgreSQL compare every row instead of taking the HNSW index, which is
 # approximate: rows that other tests deleted stay in it until a vacuum, and the

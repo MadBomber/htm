@@ -11,13 +11,16 @@
 class Tasks
   REQUIRED_GATES = %i[archspec_check bundler_audit_check flay_check flog_check reek_check rubocop_check typos_check].freeze
 
-  desc "Run every quality gate except the tests; fails when a required gate is skipped (what CI runs)"
-  depends_on -> { quality_checks - [:test_check] }
-  def gates
-    results = dep_results.sort.to_h { |name, status| [name, quality_check_status(name.to_s, status)] }
-    print_quality_summary(results.transform_keys { quality_gate_label(it.to_s) })
-    missing = missing_gates(results)
-    abort "Required gates did not run: #{missing.join(', ')}" if missing.any?
+  # Not in a clone of this repository alone, which lacks the shared gates
+  if respond_to?(:quality_checks)
+    desc "Run every quality gate except the tests; fails when a required gate is skipped (what CI runs)"
+    depends_on -> { quality_checks - [:test_check] }
+    def gates
+      results = dep_results.sort.to_h { |name, status| [name, quality_check_status(name.to_s, status)] }
+      print_quality_summary(results.transform_keys { quality_gate_label(it.to_s) })
+      missing = missing_gates(results)
+      abort "Required gates did not run: #{missing.join(', ')}" if missing.any?
+    end
   end
 
   private

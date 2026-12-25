@@ -92,7 +92,7 @@ end
 
 # The settings on the pool's real connections
 class VectorSessionPoolTest < Minitest::Test
-  def setup = skip_without_database
+  def setup = skip_without_iterative_scan
 
   def test_a_new_connection_has_them_and_so_does_the_one_after_a_lost_connection
     pool = HTM::SequelConfig.send(:connect, HTM.config.database_config.merge(pool: 1, hnsw_ef_search: 123))
@@ -130,7 +130,7 @@ class VectorSearchReturnsFullResultsTest < Minitest::Test
     def embed(_text) = QUERY
   end
 
-  def setup = skip_without_database
+  def setup = skip_without_iterative_scan
 
   def test_vector_recall_past_deleted_rows
     with_nearer_rows(deleted: true) { assert_equal LIVE, vector_search.size }

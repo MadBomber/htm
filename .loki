@@ -13,5 +13,6 @@ import    "*.loki"
 class Tasks
   @@gem_name ||= "htm" # rubocop:disable Style/ClassVars -- asgard shares settings through class variables
 
-  header "htm v#{gem_version} — hierarchical temporal memory for LLM robots"
+  # gem_version comes from the shared tasks, which a clone of this repository alone does not have
+  header "htm#{" v#{gem_version}" if respond_to?(:gem_version, true)} — hierarchical temporal memory for LLM robots"
 end

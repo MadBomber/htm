@@ -23,12 +23,13 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          # The oldest Ruby the gem allows, with the oldest and newest pgvector
+          # The oldest Ruby and PostgreSQL that HTM supports. pgvector before
+          # 0.8 has no hnsw.iterative_scan, which HTM does without.
           - ruby: "4.0"
-            pgvector: 0.7.4-pg16
+            pgvector: 0.7.4-pg17
           - ruby: "4.0"
-            pgvector: 1.0.0-pg18
-          # The Ruby HTM is developed with (.ruby-version)
+            pgvector: 0.8.0-pg17
+          # The Ruby HTM is developed with (.ruby-version), and the newest pgvector
           - ruby: 4.1.0-preview1
             pgvector: 1.0.0-pg18
 
