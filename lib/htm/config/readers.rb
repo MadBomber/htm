@@ -100,6 +100,10 @@ class HTM
         relevance_recency_half_life_hours: [:relevance, :recency_half_life_hours, TO_F],
         relationship_max_neighbors: [:relationships, :max_neighbors, TO_I],
         relationship_min_similarity: [:relationships, :min_similarity, TO_F],
+        relationship_recall_enabled: %i[relationships recall_enabled],
+        relationship_seed_limit: [:relationships, :seed_limit, TO_I],
+        relationship_seed_min_similarity: [:relationships, :seed_min_similarity, TO_F],
+        relationship_max_neighbors_per_seed: [:relationships, :max_neighbors_per_seed, TO_I],
         job_backend: [:job, :backend, TO_SYM],
         service_name: %i[service name]
       }.freeze

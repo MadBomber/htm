@@ -341,7 +341,7 @@ class SearchLayerUnitsTest < Minitest::Test
   def test_rrf_row_numbers_are_floats_and_an_integer
     numbers = RrfRows.numbers('similarity' => '0.25', 'rrf_score' => 1, 'entity_matches' => '2')
 
-    assert_equal({ 'similarity' => 0.25, 'text_rank' => 0.0, 'entity_matches' => 2, 'rrf_score' => 1.0 }, numbers)
+    assert_equal({ 'similarity' => 0.25, 'text_rank' => 0.0, 'entity_matches' => 2, 'relationship_weight' => 0.0, 'rrf_score' => 1.0 }, numbers)
     assert_instance_of Float, numbers['rrf_score']
   end
 

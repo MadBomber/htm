@@ -51,6 +51,7 @@ class HTM
         validate_entity_resolution
         validate_write_gate
         validate_dedup
+        validate_relationship_walk
       end
 
       def validate_providers
@@ -98,6 +99,17 @@ class HTM
         { 'profile.max_entries' => profile_max_entries, 'profile.max_entry_length' => profile_max_entry_length }.each do |name, value|
           raise_validation_error("#{name} must be a positive whole number (got #{value})") unless value.positive?
         end
+      end
+
+      def validate_relationship_walk
+        { 'seed_limit' => relationship_seed_limit, 'max_neighbors_per_seed' => relationship_max_neighbors_per_seed }.each do |name, value|
+          raise_validation_error("relationships.#{name} must be a positive whole number (got #{value})") unless value.positive?
+        end
+
+        similarity = relationship_seed_min_similarity
+        return if (0.0..1.0).cover?(similarity)
+
+        raise_validation_error("relationships.seed_min_similarity must be between 0 and 1 (got #{similarity})")
       end
 
       def validate_relevance_weights

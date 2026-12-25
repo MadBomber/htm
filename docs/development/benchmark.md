@@ -44,6 +44,7 @@ The tasks always use the `bench` environment and the `<service>_bench` database 
 | `--without-source NAMES` | none | Leave hybrid search sources out: `fulltext`, `tags`, `vector`, `entities` |
 | `--propositions on\|off` | `off` | Proposition extraction |
 | `--entities on\|off` | `on` | Entity extraction |
+| `--relationships on\|off` | `off` | The relationship walk (`relationships.recall_enabled`) |
 | `--embedding KIND` | `lexical` | `lexical` (no model) or `configured` |
 | `--enrichment KIND` | `deterministic` | `deterministic` (no model) or `configured` |
 | `--enrichment-model PROVIDER/MODEL` | `claude_code/claude-haiku-5-5` | Tags, propositions and entities with `--enrichment configured` |
@@ -190,3 +191,21 @@ These numbers are low, and that is expected of tier 1. LoCoMo's questions are of
 | vector only | with | 0.3909 | 0.5556 | 0.6173 | 0.7062 | 0.5311 |
 
 With every source, recall@5 fell for the 11 multi-session questions (0.1061 to 0.0758) while their recall@10 rose (0.1061 to 0.1667). One conversation is a small sample.
+
+### The relationship walk
+
+`relationships.recall_enabled` is off by default because of these numbers. `conv-30` (81 scored questions), `--embedding configured` with deterministic enrichment, one run each. *n* is `max_neighbors_per_seed`.
+
+| Walk | recall@1 | recall@3 | recall@5 | recall@10 | MRR |
+|------|----------|----------|----------|-----------|-----|
+| off | 0.3827 | 0.5412 | 0.6152 | 0.7016 | 0.5091 |
+| 10 seeds, n 10, floor 0.5 | 0.0494 | 0.1173 | 0.1914 | 0.4609 | 0.1323 |
+| 10 seeds, n 10, floor 0.65 | 0.0494 | 0.1173 | 0.2037 | 0.4609 | 0.1338 |
+| 5 seeds, n 5, floor 0.6 (the defaults) | 0.0741 | 0.2284 | 0.43 | 0.5947 | 0.2216 |
+| 3 seeds, n 3, floor 0.5 | 0.1481 | 0.3807 | 0.5473 | 0.6646 | 0.3251 |
+| 1 seed, n 3, floor 0.5 | 0.2037 | 0.4918 | 0.5658 | 0.7016 | 0.3874 |
+| 10 seeds, n 10, floor 0.5, `--entities off` | 0.2099 | 0.3786 | 0.463 | 0.5329 | 0.3462 |
+
+With `--entities off` and no walk the numbers are those of the first row. Every edge is then a nearest neighbor by embedding, and recall@10 of the 11 multi-session questions rose from 0.1667 to 0.197, the only gain at that cutoff. Leaving the entity edges out of the walk instead (a trial, not a setting) gave recall@10 0.5658 and MRR 0.3375. With entities on, almost every pair of turns shares a speaker, so its edge weighs 1.0 and says nothing.
+
+With the lexical embedding, all ten conversations and the default settings, recall@10 went from 0.3434 to 0.3432 and MRR from 0.2334 to 0.2297. The difference is small probably because few lexical similarities reach the floor of 0.6; that was not counted.

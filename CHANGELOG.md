@@ -23,6 +23,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **`embedding.document_prefix` and `embedding.query_prefix`** (#152, `HTM_EMBEDDING__DOCUMENT_PREFIX`, `HTM_EMBEDDING__QUERY_PREFIX`) set the prefixes for models such as E5 and BGE. See `docs/guides/configuration.md#task-prefixes`.
   - `HTM.embed` and `HTM::EmbeddingService.generate` take `role:` (`:document` by default, or `:query`), and `HTM.embed_query` is new. An `embedding_service` given to a search is asked for `embed_query` when it has it, else `embed` as before.
   - Each stored embedding records its model and prefix in `metadata.enrichment.embedding`. `HTM::EmbeddingProfile.stale` is the dataset of memories to embed again, and the first vector search of a process logs one warning when it finds any among the oldest.
+- **Relationship walk in hybrid search** (#138, `relationships.recall_enabled`, off by default): a fifth search source that starts from the best vector matches and follows the `node_relationships` edges one hop, in both directions, ranking the memories it reaches by the summed weight of the edges. See `docs/guides/search-strategies.md#the-relationship-walk`.
+  - Bounded by `relationships.seed_limit` (5), `relationships.seed_min_similarity` (0.6) and `relationships.max_neighbors_per_seed` (5). It obeys the recall's filters, `search.disabled_sources` (`relationships`) and `explain: true`; raw hybrid rows gain `relationship_rank` and `relationship_weight`.
+  - Off because no benchmark run had better overall numbers with it, and most had clearly worse ones (`docs/development/benchmark.md`). `asgard bench run --relationships on` measures it.
 
 ## [0.3.0] - 2026-12-15
 

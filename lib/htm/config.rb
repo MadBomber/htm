@@ -372,6 +372,7 @@ class HTM
       validate_write_gate
       validate_dedup
       validate_profile_limits
+      validate_relationship_walk
     end
 
     private

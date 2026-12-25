@@ -11,6 +11,7 @@ class HTM
     #   (search.disabled_sources): fulltext, tags, vector, entities and any later one
     # @!attribute propositions [Boolean] Proposition extraction (proposition.enabled)
     # @!attribute entities [Boolean] Entity extraction (entity.enabled)
+    # @!attribute relationships [Boolean] The relationship walk (relationships.recall_enabled)
     # @!attribute embedding [String] "lexical" (deterministic, no model) or
     #   "configured" (the embedding model HTM is configured with)
     # @!attribute enrichment [String] "deterministic" (the corpus's keyword and
@@ -24,7 +25,7 @@ class HTM
     #   propositions and entities when enrichment is "configured"
     # @!attribute answer_model [String, nil] "provider/model" that answers (tier 2)
     # @!attribute judge_model [String, nil] "provider/model" that judges (tier 2)
-    Settings = Data.define(:disabled_sources, :propositions, :entities, :embedding, :enrichment, :timeframe,
+    Settings = Data.define(:disabled_sources, :propositions, :entities, :relationships, :embedding, :enrichment, :timeframe,
                            :limit, :cutoffs, :enrichment_model, :answer_model, :judge_model) do
       # @param overrides [Hash] members that differ from DEFAULTS
       # @return [Settings] validated
@@ -54,13 +55,15 @@ class HTM
       def to_h
         sources = (KNOWN_SOURCES | disabled_sources).to_h { ["source.#{it}", !disabled_sources.include?(it)] }
         { **sources, "enrichment.propositions" => propositions, "enrichment.entities" => entities,
+          "search.relationships" => relationships,
           "embedding" => embedding, "enrichment" => enrichment, "timeframe" => timeframe, "limit" => limit,
           "cutoffs" => cutoffs, "answer_model" => answer_model, "judge_model" => judge_model }
       end
     end
 
-    # The hybrid search sources there are today; a later one is disabled by
-    # name the same way
+    # The hybrid search sources on by default. The relationship walk is off by
+    # default and has a switch of its own; a later source is disabled by name
+    # the same way
     KNOWN_SOURCES = %w[fulltext tags vector entities].freeze
     EMBEDDINGS = %w[lexical configured].freeze
     ENRICHMENTS = %w[deterministic configured].freeze
@@ -74,10 +77,11 @@ class HTM
     DEFAULT_ANSWER_MODEL = "claude_code/claude-sonnet-5-5"
     DEFAULT_JUDGE_MODEL = "claude_code/claude-opus-5-5"
 
-    # The baseline: every source on, entities on, propositions off, nothing
+    # The baseline: every source on but the relationship walk, entities on, propositions off, nothing
     # that needs a model
     SETTING_DEFAULTS = {
-      disabled_sources: [].freeze, propositions: false, entities: true, embedding: "lexical", enrichment: "deterministic",
+      disabled_sources: [].freeze, propositions: false, entities: true, relationships: false,
+      embedding: "lexical", enrichment: "deterministic",
       timeframe: "window", limit: 10, cutoffs: Metrics::DEFAULT_KS, enrichment_model: DEFAULT_ENRICHMENT_MODEL,
       answer_model: nil, judge_model: nil
     }.freeze
