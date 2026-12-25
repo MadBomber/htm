@@ -1,5 +1,7 @@
 # frozen_string_literal: true
 
+require_relative '../proposition_reply'
+
 class HTM
   class Config
     # Builds HTM's default logger, token counter and RubyLLM-backed callables
@@ -84,18 +86,11 @@ class HTM
         (reader ? response.public_send(reader) : response).to_s
       end
 
-      # One proposition per non-empty line, without list bullets
+      # The propositions of a model's reply (see HTM::PropositionReply.lines)
       #
       # @param text [String]
       # @return [Array<String>]
-      def self.parse_propositions(text)
-        text.to_s
-            .split("\n")
-            .map(&:strip)
-            .map { |line| line.sub(/^[-*]\s*/, '') }
-            .map(&:strip)
-            .reject(&:empty?)
-      end
+      def self.parse_propositions(text) = HTM::PropositionReply.lines(text)
 
       # What a proposition prompt placeholder shows when its value is missing
       PROPOSITION_BLANKS = { preceding_context: '(none)', observed_on: '(unknown)', speaker: '(unknown)',

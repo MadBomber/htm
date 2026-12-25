@@ -49,6 +49,7 @@ component :foundation, in: %w[
   lib/htm/timeframe_extractor.rb
   lib/htm/timeframe_extractor/**/*.rb
   lib/htm/entity_text.rb
+  lib/htm/proposition_reply.rb
   lib/htm/enrichment_stamp.rb
   lib/htm/write_gate.rb
   lib/htm/write_gate/**/*.rb
