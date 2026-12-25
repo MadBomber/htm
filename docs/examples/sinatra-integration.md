@@ -196,7 +196,7 @@ Recall memories matching a topic.
 }
 ```
 
-The three scores appear only for hybrid search results. `tag_depth_score` is always 0.0, because hybrid results carry no field of that name.
+The three scores appear only for hybrid search results. `tag_depth_score` is 0.0 when none of the memory's tags match the query.
 
 ### GET /api/stats
 

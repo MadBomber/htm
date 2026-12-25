@@ -407,7 +407,7 @@ end
 
 ### Coverage
 
-`test/test_helper.rb` starts SimpleCov with branch coverage, filtering out `test/` and `vendor/` and grouping the report by area (Core, Long-term, Models, Jobs, Loaders, MCP, Config). Every run writes the report:
+`test/test_helper.rb` starts SimpleCov with branch coverage, filtering out `test/` and `vendor/` and grouping the report by area (Core, Long-term, Models, Jobs, Loaders, Config). Every run writes the report:
 
 ```bash
 asgard test

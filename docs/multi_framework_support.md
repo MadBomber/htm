@@ -94,7 +94,7 @@ Rails auto-configuration happens via `HTM::Railtie`:
 - Uses ActiveJob for background jobs: each runs as `HTM::Jobs::ActiveJobRunner` on the `htm` queue, carrying the HTM job's class name and arguments
 - Inline jobs in test environment
 - Verifies the database connection and extensions at boot in development
-- HTM's maintenance commands available through the `htm` executable (`bundle exec htm db setup`)
+- HTM's maintenance commands available through the `htm` executable of the `htm-cli` gem (add it to your Gemfile, then `bundle exec htm db setup`)
 
 ---
 
@@ -242,7 +242,7 @@ bundle exec ruby app.rb
 - Automatic configuration via Railtie
 - ActiveJob integration
 - Rails logger integration
-- HTM's maintenance commands available through the `htm` executable (see the [Command Line reference](https://madbomber.github.io/htm-cli/))
+- HTM's maintenance commands available through the `htm` executable of the `htm-cli` gem (see the [Command Line reference](https://madbomber.github.io/htm-cli/))
 - Test environment auto-configured
 
 **Setup:**
@@ -385,8 +385,8 @@ redis-cli ping
 # config/application.rb
 config.active_job.queue_adapter = :sidekiq
 
-# Start Sidekiq
-bundle exec sidekiq
+# Start Sidekiq (HTM jobs use the htm queue)
+bundle exec sidekiq -q default -q htm
 ```
 
 ### Slow CLI Performance

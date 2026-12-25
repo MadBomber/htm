@@ -320,8 +320,8 @@ end
 
 Set the appropriate API key:
 ```bash
-export ANTHROPIC_API_KEY="sk-ant-..."
-export GEMINI_API_KEY="..."
+export HTM_PROVIDERS__ANTHROPIC__API_KEY="sk-ant-..."
+export HTM_PROVIDERS__GEMINI__API_KEY="..."
 ```
 
 ## Step 6: Initialize Database Schema

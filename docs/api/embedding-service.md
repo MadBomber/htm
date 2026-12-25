@@ -208,7 +208,7 @@ OpenAI's embedding models cannot be used for HTM embeddings:
 `generate` raises `HTM::EmbeddingError` for them, and `GenerateEmbeddingJob` leaves the node without an embedding. HTM does not ask the provider for shortened embeddings. OpenAI chat models still work for tag and proposition extraction:
 
 ```bash
-export OPENAI_API_KEY="sk-..."
+export HTM_PROVIDERS__OPENAI__API_KEY="sk-..."
 ```
 
 ```ruby
@@ -224,7 +224,7 @@ end
 
 **Gemini:**
 ```bash
-export GEMINI_API_KEY="..."
+export HTM_PROVIDERS__GEMINI__API_KEY="..."
 ```
 ```ruby
 HTM.configure do |config|
@@ -237,20 +237,20 @@ Use a model with at most 1,000 dimensions with any provider.
 
 **Azure OpenAI:**
 ```bash
-export AZURE_OPENAI_API_KEY="..."
-export AZURE_OPENAI_ENDPOINT="https://your-resource.openai.azure.com"
+export HTM_PROVIDERS__AZURE__API_KEY="..."
+export HTM_PROVIDERS__AZURE__ENDPOINT="https://your-resource.openai.azure.com"
 ```
 
 **AWS Bedrock:**
 ```bash
-export AWS_ACCESS_KEY_ID="..."
-export AWS_SECRET_ACCESS_KEY="..."
-export AWS_REGION="us-east-1"
+export HTM_PROVIDERS__BEDROCK__ACCESS_KEY="..."
+export HTM_PROVIDERS__BEDROCK__SECRET_KEY="..."
+export HTM_PROVIDERS__BEDROCK__REGION="us-east-1"
 ```
 
 **DeepSeek:**
 ```bash
-export DEEPSEEK_API_KEY="..."
+export HTM_PROVIDERS__DEEPSEEK__API_KEY="..."
 ```
 
 See the [RubyLLM documentation](https://rubyllm.com/) for complete provider configuration.
@@ -273,9 +273,9 @@ lms server start
 
 ```ruby
 # Error: API key not set
-# Solution: Set environment variable
-ENV['OPENAI_API_KEY'] = 'sk-...'     # For OpenAI
-ENV['GEMINI_API_KEY'] = '...'        # For Gemini
+# Solution: Set the environment variable before HTM reads its configuration
+ENV['HTM_PROVIDERS__OPENAI__API_KEY'] = 'sk-...'     # For OpenAI
+ENV['HTM_PROVIDERS__GEMINI__API_KEY'] = '...'        # For Gemini
 ```
 
 **Model not found (LM Studio):**

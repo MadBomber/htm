@@ -1,6 +1,6 @@
 # ADR-001: PostgreSQL with TimescaleDB for Storage
 
-**Status**: Accepted (amended: TimescaleDB is not used)
+**Status**: Superseded (2025-10-28: TimescaleDB is not used)
 
 **Date**: 2025-10-25
 

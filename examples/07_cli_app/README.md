@@ -14,11 +14,8 @@ This example demonstrates using HTM in a command-line application with synchrono
 
 1. **PostgreSQL Database**
    ```bash
-   # Set database connection URL
-   export HTM_DATABASE__URL='postgresql://user:pass@host:port/dbname'
-
-   # Or use your existing config
-   source ~/.bashrc__tiger
+   # Create htm_examples and its schema (examples_helper.rb points the app at it)
+   asgard examples setup
    ```
 
 2. **LM Studio** (recommended but optional)
@@ -60,6 +57,11 @@ htm> remember PostgreSQL is great for time-series data
 **Search Memories**
 ```
 htm> recall PostgreSQL
+```
+
+**List Tags** (optionally by prefix)
+```
+htm> tags database
 ```
 
 **View Statistics**
@@ -119,6 +121,7 @@ Robot: cli_assistant
 Commands:
   remember <text>  - Store information
   recall <topic>   - Search memories
+  tags             - List all tags with linked nodes
   stats            - Show memory statistics
   help             - Show this help
   exit             - Quit
@@ -141,41 +144,51 @@ Processing...
 [✓] Stored as node 2 (1189.32ms)
     Embedding: 768 dimensions
     Tags: database:postgresql, database:timescaledb, time-series
+    Occurred: 2026-12-05 09:14:31 -0600 (recorded)
 
 htm> recall PostgreSQL
 
 Searching for: "PostgreSQL"
-Strategy: hybrid (vector + fulltext)
+Strategy: hybrid (vector + fulltext + tags)
+Extracted tags: database:postgresql
+Searched for:   database:postgresql, database
+Matched in DB:  database:postgresql
 [✓] Found 2 memories (45.67ms)
 
-1. Node 1 (cli_user)
-   Created: 2025-11-09 14:23:15 UTC
+1. Node 1
+   Occurred: 2026-12-05 09:14:02 -0600
+   Created:  2026-12-05 09:14:02 -0600
    Content: PostgreSQL with pgvector enables semantic search
    Tags: database:postgresql, search:semantic, ai:vector-search
 
-2. Node 2 (cli_user)
-   Created: 2025-11-09 14:23:42 UTC
+2. Node 2
+   Occurred: 2026-12-05 09:14:31 -0600
+   Created:  2026-12-05 09:14:31 -0600
    Content: TimescaleDB is built on PostgreSQL for time-series
    Tags: database:postgresql, database:timescaledb, time-series
+
+... (the prompt, then the chat model's answer)
+
+[✓] Response stored as node 3
 
 htm> stats
 
 Memory Statistics:
 
 Nodes:
-  Total: 2
-  With embeddings: 2 (100.0%)
-  With tags: 2 (100.0%)
+  Total: 3
+  With embeddings: 3 (100.0%)
+  With tags: 3 (100.0%)
 
 Tags:
   Total: 5
-  Average per node: 2.5
+  Average per node: 1.67
 
 Robots:
   Total: 1
 
 Current Robot (cli_assistant):
-  Nodes: 2
+  Nodes: 3
 
 htm> exit
 
@@ -245,14 +258,11 @@ end
 ### Database Connection Errors
 
 ```bash
-# Verify database URL
-echo $HTM_DATABASE__URL
-
-# Test connection
-psql $HTM_DATABASE__URL -c "SELECT version();"
+# The app always uses the examples database
+psql htm_examples -c "SELECT version();"
 
 # Initialize schema if needed
-cd ../.. && bundle exec htm db setup
+cd ../.. && asgard examples setup
 ```
 
 ### LM Studio Connection Errors
@@ -274,7 +284,7 @@ If your server is not on the default port, set `HTM_PROVIDERS__LMS__URL` (defaul
 
 ```bash
 # Use a smaller tag model (any chat model LM Studio has downloaded)
-export HTM_TAG__MODEL=google/gemma-3-4b
+export HTM_TAG__MODEL=google/gemma-3-1b
 
 # Or disable features
 # (modify htm_cli.rb to skip tag generation)
