@@ -256,7 +256,7 @@ class HTM
                 JOIN node_tags nt ON nt.node_id = n.id
                 JOIN tags t ON t.id = nt.tag_id
                 JOIN unnest(ARRAY[#{tag_literals}]::text[]) AS w(name)
-                  ON #{HTM::Models::Tag.under_sql('t.name', 'w.name')}
+                  ON #{HTM::TagVocabulary.under_sql('t', 'w.name')}
                 WHERE n.deleted_at IS NULL
                 AND nt.deleted_at IS NULL
                 AND t.deleted_at IS NULL

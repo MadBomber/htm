@@ -82,7 +82,7 @@ class DomainTest < Minitest::Test
   def test_a_profile_keeps_what_later_steps_need
     genetics = library.profile(:genetics)
 
-    assert_equal ['mesh', %w[hgnc mesh]], [genetics.tag_vocabulary, genetics.authorities]
+    assert_equal ['mesh', %w[hgnc mesh]], [genetics.tag_vocabulary.name, genetics.authorities.map(&:name)]
     assert_equal ['biolink:Disease', 'umls:Disease or Syndrome'], genetics.entity_types[1].same_as
     assert genetics.describe_in_prompt
   end
@@ -99,7 +99,7 @@ class DomainTest < Minitest::Test
   def test_an_unknown_profile_names_the_ones_there_are
     error = assert_raises(HTM::DomainError) { library.profile('../secrets') }
 
-    assert_equal 'Unknown domain profile "../secrets" (available: general, genetics)', error.message
+    assert_equal 'Unknown domain profile "../secrets" (available: biomedical, general, genetics, pubtator)', error.message
   end
 
   def test_a_profile_must_be_called_what_its_file_is_called

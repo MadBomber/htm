@@ -12,7 +12,7 @@ class DomainChecksTest < Minitest::Test
     { 'name' => nil } => ['profile: unusable name nil'],
     { 'name' => '../x' } => ['profile: unusable name "../x"'],
     { 'colour' => ['hgnc'] } =>
-      ['profile: unknown key "colour" (known: name, description, describe_in_prompt, entity_types, predicates, tag_vocabulary, authorities)'],
+      ['profile: unknown key "colour" (known: name, description, describe_in_prompt, entity_types, predicates, tag_vocabulary, authorities, frontmatter, annotator)'],
     { 'entity_types' => 'gene' } => ['profile: unusable entity_types "gene"'],
     { 'authorities' => 'hgnc' } => ['profile: unusable authorities "hgnc"'],
     { 'describe_in_prompt' => 'no' } => ['profile: unusable describe_in_prompt "no"'],

@@ -195,6 +195,8 @@ nav:
           - Named Entities: guides/entities.md
           - Domain Profiles: guides/domains.md
           - Published Standards: guides/standards.md
+          - Document Annotations: guides/annotations.md
+          - Biomedical Profile: guides/biomedical.md
           - Entity Profiles: guides/profiles.md
           - Write Gate and Hygiene: guides/write-gate.md
           - Telemetry: guides/telemetry.md

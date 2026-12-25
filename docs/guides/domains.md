@@ -7,6 +7,8 @@ A domain profile tells HTM what a collection of memories is about. It is one YAM
 
 The bundled `general` profile is active by default. It holds the five types HTM extracts out of the box: `person`, `organization`, `location`, `product` and `event`.
 
+Two more are bundled and off until you name them: [`biomedical`](biomedical.md), and [`pubtator`](biomedical.md#pubtator), which only looks papers up in PubTator.
+
 !!! note "Predicates are not extracted yet"
     HTM loads and checks predicates and answers questions about them. Extracting relations between entities is designed (ADR-021) but not built, so a profile's predicates have no effect on what is stored.
 
@@ -67,7 +69,10 @@ predicates:
 | `entity_types` | `name`, `description`, `same_as` |
 | `predicates` | `name`, `subject` and `object` (required lists of this profile's own entity types), `description`, `same_as` |
 | `describe_in_prompt` | `false` leaves the type descriptions out of the entity prompt (default `true`) |
-| `tag_vocabulary`, `authorities` | Names of a tag vocabulary and of entity authorities. Accepted and checked; nothing uses them yet |
+| `tag_vocabulary` | The imported vocabulary tags are taken from: its name, or a mapping of `name`, `max_depth` and `stop`. Used while `tag.mode` is `controlled` or `mixed`; see [Tagging from a Published Vocabulary](tags.md#tagging-from-a-published-vocabulary) |
+| `authorities` | The imported authorities that mentions of this profile's entity types are looked up in, in order: each a name, or a mapping of `name` and `case_sensitive`. See [Entity authorities](entities.md#entity-authorities) |
+| `frontmatter` | What the profile makes of frontmatter keys of loaded files: `{ tags: VOCABULARY }`, with `every_chunk: true` to tag chunks that do not name the heading, or `{ entities: TYPE }`. See [Document Annotations](annotations.md) |
+| `annotator` | A service that already knows the entities of a published document, such as `pubtator`: a name, or a mapping of `name` and `types`. **HTM then sends document identifiers to it.** See [Document Annotations](annotations.md#annotation-services) |
 
 The descriptions of the entity types go into the extraction prompt, so write them for the model: say what the type covers and give an example. The text around them is `entity.described_types` in the [configuration](configuration.md#entity-extraction-configuration).
 

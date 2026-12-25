@@ -1,7 +1,10 @@
 # frozen_string_literal: true
 
+require 'forwardable'
+
 require_relative 'errors'
 require_relative 'entity_text'
+require_relative 'authority_match'
 require_relative 'entity_service'
 require_relative 'entity_disambiguator'
 
@@ -13,12 +16,17 @@ class HTM
   #
   # 1. an entity of that type with that name, or a merged entity's name or
   #    an alias leading to one (HTM::Models::Entity.lookup)
-  # 2. only when entity.resolution is fuzzy or auto: the one entity of that
+  # 2. only when an active domain profile lists an entity authority for the
+  #    type and it knows what the name means: the entity with that
+  #    identifier or approved name, else a new one with both
+  #    (HTM::AuthorityMatch). Similar names are then not looked at: GATA2 is
+  #    not GATA1.
+  # 3. only when entity.resolution is fuzzy or auto: the one entity of that
   #    type whose name or alias is similar enough (pg_trgm, #fuzzy_match)
-  # 3. only when entity.resolution is auto and several entities are similar
+  # 4. only when entity.resolution is auto and several entities are similar
   #    enough: the one HTM::EntityDisambiguator picks, given the text the
   #    name was found in
-  # 4. otherwise a new entity
+  # 5. otherwise a new entity
   #
   # An ambiguous name (several entities it could stand for) is never merged
   # silently: unless the disambiguator names one of them it gets a new
@@ -35,6 +43,11 @@ class HTM
   class EntityResolver
     # entity.resolution values that consult #fuzzy_candidates
     FUZZY_MODES = %i[fuzzy auto].freeze
+
+    extend Forwardable
+
+    # type: the normalized entity type
+    def_delegator :@authority, :type
 
     class << self
       # Record that a node mentions an entity, resolving (or creating) the
@@ -61,14 +74,14 @@ class HTM
       # Link every mention HTM::EntityService.extract returned to a node
       #
       # @param node [HTM::Models::Node, Integer]
-      # @param mentions [Array<Hash>] { text:, type:, canonical_name:, confidence:, start_offset:, end_offset: }
+      # @param mentions [Array<Hash>] { text:, type:, canonical_name:, confidence:, start_offset:, end_offset:, identifiers: }
       # @return [Array<HTM::Models::NodeEntity>]
       #
       def link_mentions(node, mentions)
         node = node_for(node)
         mentions.map do |mention|
-          canonical_name, type, text = mention.values_at(:canonical_name, :type, :text)
-          new(name: canonical_name, type:, surface_text: text)
+          canonical_name, type, text, identifiers = mention.values_at(:canonical_name, :type, :text, :identifiers)
+          new(name: canonical_name, type:, surface_text: text, identifiers:)
             .link_to(node, **mention.slice(*HTM::Models::NodeEntity::DETAILS))
         end
       end
@@ -97,8 +110,6 @@ class HTM
 
     # @return [String] the normalized canonical name
     attr_reader :name
-    # @return [String] the normalized entity type
-    attr_reader :type
     # @return [String] the entity as written (the name when no surface text was given)
     attr_reader :surface_text
     # @return [String, nil] the text the name was found in, shown to the disambiguator
@@ -109,14 +120,17 @@ class HTM
     # @param surface_text [String, nil] the entity as written (default: name)
     # @param context [String, nil] the text the name was found in; #link_to
     #   supplies the node's content when none is given
+    # @param identifiers [Hash{String => String}, nil] authority => the entity's identifier in
+    #   it, when whoever found the mention knows it: an entity that has one is the entity
     # @raise [HTM::EntityError] for an unusable name or a type that is not configured
     #
-    def initialize(name:, type:, surface_text: nil, context: nil)
+    def initialize(name:, type:, surface_text: nil, context: nil, identifiers: nil)
       @name = HTM::EntityText.normalize_name(name)
-      @type = HTM::EntityText.normalize_type(type)
       surface = HTM::EntityText.normalize_name(surface_text)
       @surface_text = surface.empty? ? @name : surface
       @context = context
+      @authority = HTM::AuthorityMatch.new([@name, @surface_text], type: HTM::EntityText.normalize_type(type),
+identifiers: identifiers.to_h)
       validate!
     end
 
@@ -134,12 +148,16 @@ class HTM
     # own. Readers cover an entity's whole family, so while the merge stands
     # nothing differs. The surface text, and the name itself when it led to
     # an entity called something else, are recorded as the owner's aliases,
-    # except a text that is another entity's name.
+    # except a text that is another entity's name. An authority that knows
+    # the name adds its identifier and its unambiguous synonyms.
     #
     # @return [HTM::Models::Entity]
     #
     def owner
-      @owner ||= (matched || create).tap { |found| [name, surface_text].each { found.learn_alias(it) } }
+      @owner ||= (matched || create).tap do |found|
+        [name, surface_text].each { found.learn_alias(it) }
+        @authority.teach(found)
+      end
     end
 
     # The existing entity the name stands for, without creating one
@@ -151,13 +169,14 @@ class HTM
     # The existing entity row the name leads to (see #owner), without
     # creating one: the row the name matches, or the one the surface text
     # matches when both stand for the same entity (the text as written says
-    # best whose mention it is); failing a match, the fuzzy one
+    # best whose mention it is); failing a match, the one an authority means, or the fuzzy one
     #
     # @return [HTM::Models::Entity, nil]
     #
     def matched
       model   = HTM::Models::Entity
-      by_name = model.matched(name, type:) || fuzzy_match or return nil
+      by_name = @authority.identified || @authority.compatible(model.matched(name, type:))
+      by_name ||= (@authority.any? ? @authority.entity : fuzzy_match) or return nil
       by_text = model.matched(surface_text, type:)
       by_text && by_text.canonical.id == by_name.canonical.id ? by_text : by_name
     end
@@ -229,13 +248,15 @@ class HTM
       raise HTM::EntityError, "Unknown entity type #{type.inspect}" unless service.known_type?(type)
     end
 
-    # Create the entity; when another process created it first (the unique
-    # index on type and lower(name) refuses a second one), use that one
+    # Create the entity, under its approved name when an authority has one;
+    # when another process created it first (the unique index on type and
+    # lower(name) refuses a second one), use that one
     def create
       model = HTM::Models::Entity
-      model.db.transaction(savepoint: true) { model.create(name:, entity_type: type) }
+      label = @authority.approved_name || name
+      model.db.transaction(savepoint: true) { model.create(name: label, entity_type: type) }
     rescue Sequel::UniqueConstraintViolation
-      model.canonical.of_type(type).named(name).first or raise
+      model.canonical.of_type(type).named(label).first or raise
     end
   end
 end

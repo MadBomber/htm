@@ -292,6 +292,8 @@ HTM.configure do |config|
 end
 ```
 
+With `tag.mode` `controlled` or `mixed` every text has [vocabulary terms](tags.md#tagging-from-a-published-vocabulary) of its own to choose from, so `:batch` works as `:each`.
+
 `:each` is the default because the effect of the other two on recall has not been measured. `:inherit` gives every proposition of a memory the same tags, so a tag cannot tell those propositions apart; it suits short memories about one subject. To compare the modes on your models, run the [benchmark](../development/benchmark.md) with `--propositions on --proposition-tags MODE`.
 
 **When a shared call goes wrong.** In `:batch` mode the propositions are numbered and the model must answer with one numbered line for each. If a number is missing, repeated or extra, or an answer is empty, the whole reply is dropped and each proposition is tagged with a call of its own. No tag is ever matched to a proposition by guesswork. An embedding request that fails or returns the wrong number of vectors is handled the same way. A shared request counts as one call for the circuit breaker, and nothing is retried while the breaker is open.

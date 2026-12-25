@@ -62,6 +62,8 @@ require_relative "htm/tag_usage"
 require_relative "htm/timeline"
 require_relative "htm/recall_log"
 require_relative "htm/domain_import"
+require_relative "htm/authority_match"
+require_relative "htm/tag_vocabulary"
 
 require "pg"
 require "securerandom"
@@ -207,6 +209,8 @@ class HTM
   # @example Name the entities the content is about
   #   htm.remember("Kickoff with Globex", entities: [{ name: "Globex", type: :organization }])
   #
+  # @yieldparam node_id [Integer] the stored node, before the jobs that enrich it are queued
+  #
   def remember(content, tags: [], metadata: {}, occurred_at: nil, occurred_until: nil, valid_from: nil, valid_until: nil,
                supersedes: nil, reason: nil, transition: nil, status: :asserted, confidence: nil, evidence: nil, entities: [],
                gate: :all)
@@ -219,6 +223,7 @@ class HTM
     result = store_node(content, metadata:, event_time: HTM::EventTime.for_content(content, **times),
                                  knowledge: knowledge(status, confidence, evidence),
                                  change: supersede_change(supersedes, reason:, transition:))
+    yield result[:node_id] if block_given?
     enrich_knowing(result, known, tags:, token_count: result[:token_count])
     remembered(content, result)
   end

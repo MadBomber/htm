@@ -23,7 +23,9 @@ class HTM
           raise ArgumentError, 'cannot merge a tag into itself' if from == into
           raise ArgumentError, "cannot merge #{from} into its own descendant #{into}" if into.start_with?("#{from}:")
           raise ArgumentError, "invalid tag name: #{into}" unless into.match?(HTM::Models::Tag::TAG_FORMAT)
-          raise ArgumentError, "unknown tag: #{from}" if subtree_tags.empty?
+          tags = subtree_tags
+          raise ArgumentError, "unknown tag: #{from}" if tags.empty?
+          raise ArgumentError, "#{from} is or holds a term of a tag vocabulary and cannot be retired" if tags.any?(&:vocabulary_term_id)
         end
 
         # Tag +from+ and its descendants

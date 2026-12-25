@@ -34,7 +34,7 @@ class HTM
           dataset.where(Sequel.lit("similarity(tags.name, ?) >= ?", topic_path, min_similarity.to_f.clamp(0.0, 1.0)))
         end,
         prefix: lambda do |dataset, topic_path, _min_similarity|
-          dataset.where(Sequel.like(Sequel[:tags][:name], "#{HTM::SqlBuilder.sanitize_like_pattern(topic_path)}%"))
+          dataset.where(HTM::Models::Tag.prefix_condition(topic_path))
         end
       }.freeze
 
@@ -354,7 +354,7 @@ class HTM
         # This saves 50-300ms per call by avoiding a full table sort
         extracted_tags = HTM::TagService.extract(query, existing_ontology: cached_popular_tags)
 
-        { extracted: extracted_tags, matched: tags_matching_extracted(extracted_tags) }
+        { extracted: extracted_tags, matched: stored_tags_for(extracted_tags) }
       end
 
       private
@@ -374,6 +374,18 @@ class HTM
       rescue StandardError => e
         HTM.logger.error("Failed to fetch cached popular tags: #{e.message}")
         []
+      end
+
+      # Stored tags for the tags extracted from a query. A vocabulary term
+      # stands for itself and what is below it; its levels are not words to
+      # search for ("diseases" would match every disease).
+      #
+      # @param extracted_tags [Array<String>]
+      # @return [Array<String>] Matched tag names
+      #
+      def stored_tags_for(extracted_tags)
+        terms, others = HTM::TagVocabulary.split(extracted_tags)
+        HTM::TagVocabulary.tags_under(terms, limit: MAX_TAG_SAMPLE_SIZE) | tags_matching_extracted(others)
       end
 
       # Stored tags matching +extracted_tags+ exactly, by one of their parent

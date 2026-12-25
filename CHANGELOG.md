@@ -64,7 +64,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - The entity prompt explains the types of a profile that describes them (`entity.described_types`).
   - `general` also holds ADR-021's ten predicates. Relations are not extracted yet.
 - **Importers for published standards** (#128): MeSH, OBO, SKOS (as N-Triples), delimited text, LinkML, schema.org and the UMLS Semantic Network, with the standard library only. See `docs/guides/standards.md`.
-  - `HTM::DomainImport.run(:mesh, "desc2026.gz", as: :vocabulary, name: "mesh")` loads a taxonomy into the new `vocabulary_terms` table (**run `htm db migrate`**, migration `00020`). Importing the same file again changes nothing. Tagging does not use the table yet.
+  - `HTM::DomainImport.run(:mesh, "desc2026.gz", as: :vocabulary, name: "mesh")` loads a taxonomy into the new `vocabulary_terms` table (**run `htm db migrate`**, migration `00020`). Importing the same file again changes nothing.
   - `HTM::Domain.draft_profile(:linkml, "biolink-model.yaml", name: "biomedical")` returns a published schema as a draft domain profile to cut down by hand.
   - `HTM::Domain.read_standard` returns the records of a file without storing them, and `HTM::Domain.register_importer` adds a format.
 - **Reranking of hybrid results** (#140, `recall(rerank:)`, `rerank.*`). See `docs/guides/search-strategies.md#reranking`.
@@ -72,6 +72,25 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - `rerank.diversity` (0, off) marks a memory down for being close to one already chosen.
   - `config.reranker`, unset by default, is a callable that scores the candidates against the query, such as a cross-encoder. If it fails, the fused relevance is used.
   - Raw rows gain `rerank_relevance`, `rerank_factor` and `rerank_score`, and `explain: true` lists the stage. `asgard bench run --rerank off` and `--diversity X` measure it.
+- **Tags from a published vocabulary** (#126). `tag.mode` (`HTM_TAG__MODE`) is `free` (the default, unchanged), `controlled` (only terms of the vocabulary the active domain profiles name) or `mixed`. See `docs/guides/tags.md`.
+  - PostgreSQL shortlists at most `tag.candidate_limit` (25) terms that a text may be about, and the tag extractor chooses among them. Without a candidate, `controlled` mode makes no LLM call.
+  - `tag_vocabulary` in a profile is a name, or a mapping of `name`, `max_depth` and `stop`.
+  - One concept is one tag; its memories are also found under the term's other places in the taxonomy.
+  - `HTM::Models::Tag.usage` reports how many of the tags in use are on only one memory.
+  - The tag curator does not merge two vocabulary tags or retire one.
+- **Entity authorities** (#127): mentions can be looked up in a published list of real things, such as HGNC for genes. See `docs/guides/entities.md`.
+  - `HTM::DomainImport.run(:tsv, file, as: :authority, name: "hgnc", ...)` loads one into `authority_records` (**run `htm db migrate`**, migration `00021`), and a domain profile lists it under `authorities`.
+  - The resolver asks it after exact names and aliases and before fuzzy matching. The entity gets the approved name, the identifier and the unambiguous synonyms, so `HMG14` and `HMGN1` are one entity and `GATA1` and `GATA2` stay two.
+  - `htm.entity("HGNC:4984")` and `recall(entity: "HGNC:4984")` find an entity by its identifier.
+  - The entity curator merges entities with one identifier without an LLM call and never pairs entities with different identifiers of one authority.
+- **Document annotations** (#129): files that arrive with subject headings or annotated entities need no LLM call for them. Off until a domain profile asks for it. See `docs/guides/annotations.md`.
+  - A profile's `frontmatter` turns keys into tags of an imported vocabulary or into entities.
+  - `annotator: pubtator` looks a paper up by the PMID or PMCID in its frontmatter, once per file (**run `htm db migrate`**, migration `00022`). Only that identifier is sent. An unknown paper or a failed request falls back to the extractor.
+  - `HTM::Annotators.register` adds another service.
+  - The jobs of a new file chunk are queued after the chunk is linked to its file; until now a job could run before that. `remember` yields the node id at that point.
+- **`biomedical` domain profile** (#130): nine entity types and ten predicates from the Biolink Model, with MeSH tags and the MeSH, HGNC and Gene Ontology authorities once they are imported. See `docs/guides/biomedical.md`.
+  - The `pubtator` profile, active only when named, turns on the PubTator lookup and nothing else.
+  - `bench/bin/domain` loads files under one configuration and reports tags, entities, possible relations and extractor calls.
 
 ## [0.3.0] - 2026-12-15
 

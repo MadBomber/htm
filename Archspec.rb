@@ -87,6 +87,9 @@ component :domain, in: %w[
   lib/htm/recall_log.rb
   lib/htm/bulk_upsert.rb
   lib/htm/vocabulary.rb
+  lib/htm/authority.rb
+  lib/htm/authority_match.rb
+  lib/htm/tag_vocabulary.rb
   lib/htm/domain_import.rb
   lib/htm/embedding_profile.rb
 ]
@@ -101,6 +104,10 @@ component :services, in: %w[
   lib/htm/entity_resolver.rb
   lib/htm/entity_propagation.rb
   lib/htm/tag_propagation.rb
+  lib/htm/annotators.rb
+  lib/htm/annotators/**/*.rb
+  lib/htm/document_annotations.rb
+  lib/htm/heading_tags.rb
 ]
 
 component :long_term_memory, in: %w[lib/htm/long_term_memory.rb lib/htm/long_term_memory/**/*.rb]

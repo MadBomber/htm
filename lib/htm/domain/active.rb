@@ -21,6 +21,19 @@ class HTM
         @predicates   = profiles.flat_map(&:predicates).group_by(&:name).transform_values { it.reduce(:merge) }.freeze
       end
 
+      # @return [Array<TagSource>] the profiles' tag vocabularies, each name once
+      def tag_sources = profiles.filter_map(&:tag_vocabulary).uniq(&:name)
+
+      # @param type [String] an entity type
+      # @return [Array<AuthoritySource>] the authorities of the profiles that define it, each name once
+      def authority_sources(type) = profiles.select { it.type?(type) }.flat_map(&:authorities).uniq(&:name)
+
+      # @return [Array<FrontmatterRule>] the frontmatter keys any profile reads
+      def frontmatter = profiles.flat_map(&:frontmatter).uniq
+
+      # @return [Array<AnnotatorSource>] in profile order, each name once
+      def annotators = profiles.filter_map(&:annotator).uniq(&:name)
+
       # @return [Array<String>]
       def type_names = entity_types.map(&:name)
 

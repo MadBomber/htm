@@ -130,6 +130,60 @@ The result still passes through `HTM::TagService`, which validates and singulari
 
 An extractor that also has a `batch(texts, existing_ontology)` method can tag the propositions of a memory with one call; see [Embeddings and Tags of Propositions](propositions.md#embeddings-and-tags-of-propositions).
 
+## Tagging from a Published Vocabulary
+
+By default the model makes up each tag, one memory at a time, and in a specialist collection many tags end up on a single memory. Where a field has a curated subject taxonomy, such as MeSH in medicine, HTM can choose tags from it instead.
+
+1. Load the vocabulary: `HTM::DomainImport.run(:mesh, "desc2026.gz", as: :vocabulary, name: "mesh")` (see [Published Standards](standards.md)).
+2. Name it in a [domain profile](domains.md) with `tag_vocabulary` and activate the profile.
+3. Set `tag.mode`.
+
+```yaml
+# config/domains/medicine.yml
+name: medicine
+tag_vocabulary:
+  name: mesh
+  max_depth: 8                      # offer no term below this level (default: no limit)
+  stop: [Humans, Male, Female, Animals, D051379]   # never offer these, by label or identifier
+```
+
+```ruby
+HTM.configure do |config|
+  config.domain.path     = "config/domains"
+  config.domain.profiles = %w[medicine general]
+  config.tag.mode        = :controlled
+end
+```
+
+| `tag.mode` | Where tags come from |
+|------------|----------------------|
+| `free` (default) | The model makes them up, in the style of the existing tags |
+| `controlled` | Only terms of the active profiles' vocabularies |
+| `mixed` | A vocabulary term where one fits, else a tag as in `free` |
+
+`tag_vocabulary: mesh` is enough when no limits are needed. `controlled` and `mixed` without a profile that names a vocabulary are a configuration error.
+
+**How a tag is chosen.** A vocabulary is far too large for a prompt, so PostgreSQL first finds the terms the text may be about: those with a label or synonym in the text, the longest first, then those whose label's words are all in it in any form and order. The model then chooses among at most `tag.candidate_limit` (25) of them. "Trisomy 21" in a text therefore leads to the Down Syndrome tag.
+
+- With no candidate, `controlled` mode gives no tags and makes no LLM call; `mixed` mode does what `free` does.
+- In `controlled` mode an answer outside the candidates is dropped, so no extracted tag is outside the vocabulary.
+- A vocabulary tag is used as published: it is not singularized, and `tag.max_depth` does not apply to it.
+- Tags you add yourself are always your choice, in every mode.
+- A custom `config.tag_extractor` is called as before; its second argument is then the candidates' tag names.
+
+**One concept, one tag.** MeSH files Down Syndrome in four places. HTM uses one of them as the tag and keeps the others beside it, so the memories are found under any of them, for instance `nodes_by_topic("diseases:nervous-system-diseases")`. This applies to topic and tag searches, `Tag.with_prefix` and recall while `tag.mode` is `controlled` or `mixed`. When a new edition moves a term, importing it renames the tag.
+
+The [tag curator](robot-teams.md) does not merge two vocabulary tags, and never retires one.
+
+**Does it help?** Compare the share of tags that are on only one memory, before and after:
+
+```ruby
+HTM::Models::Tag.usage
+# => { tags: 400, used_once: 230, from_vocabulary: 0, used_once_share: 0.575 }
+```
+
+Changing the mode does not retag what is stored; `htm tags rebuild` does.
+
 ## Manual Tag Operations
 
 ### Adding Tags
