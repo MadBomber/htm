@@ -12,6 +12,7 @@ class HTM
   # - Standard time expressions via Chronic gem ("yesterday", "last week", etc.)
   # - "few" keyword mapped to FEW constant (e.g., "few days ago" → "3 days ago")
   # - "recent/recently" without units defaults to FEW days
+  # - Parts of a named period ("the last week of August 2023"); see PeriodPhrase
   #
   # @example Basic usage
   #   result = TimeframeExtractor.extract("what did we discuss last week about PostgreSQL")
@@ -132,7 +133,43 @@ class HTM
       def extract(query, now: Time.now)
         return Result.new(query: query, timeframe: nil, original_expression: nil) if query.nil? || query.strip.empty?
 
-        # Try each pattern against the ORIGINAL query
+        # "the last week of August 2023" is not last week: whether or not its
+        # dates are clear, the patterns below would misread it
+        phrase = PeriodPhrase.find(query)
+        phrase ? extract_period_part(phrase, now) : extract_pattern(query, now)
+      end
+
+      # Check if query contains a temporal expression
+      #
+      # @param query [String] The query to check
+      # @return [Boolean]
+      #
+      def temporal?(query)
+        return false if query.nil? || query.strip.empty?
+
+        !PeriodPhrase.find(query).nil? || Patterns::TEMPORAL.any? { |pattern| query.match?(pattern) }
+      end
+
+      # Parse a whole string as one temporal expression ("last 30 days",
+      # "3 days ago", "March 3, 2025"), without looking for it inside a query
+      #
+      # @param expression [String]
+      # @param now [Time] the moment it is measured from
+      # @return [Range, Time, nil] nil when the string is not a time expression
+      def parse(expression, now: Time.now)
+        text = expression.strip
+        phrase = PeriodPhrase.find(text)
+        phrase ? extract_period_part(phrase, now).timeframe : parse_expression(text, now)
+      end
+
+      private
+
+      # Try each pattern, in order, against the ORIGINAL query
+      #
+      # @param query [String]
+      # @param now [Time]
+      # @return [Result] without a timeframe when no pattern finds one
+      def extract_pattern(query, now)
         Patterns::TEMPORAL.each do |pattern|
           match = query.match(pattern)
           next unless match
@@ -155,26 +192,25 @@ class HTM
         Result.new(query: query, timeframe: nil, original_expression: nil)
       end
 
-      # Check if query contains a temporal expression
+      # Extract a part of a named period ("the last week of August 2023",
+      # "since the first Monday of May")
       #
-      # @param query [String] The query to check
-      # @return [Boolean]
-      #
-      def temporal?(query)
-        return false if query.nil? || query.strip.empty?
+      # @param phrase [PeriodPhrase] found in the query
+      # @param now [Time]
+      # @return [Result] without a timeframe when the dates are not clear
+      def extract_period_part(phrase, now)
+        query = phrase.text
+        range = phrase.range(now:, week_start: fetch_week_start) if phrase.alone?
+        since = phrase.pre_match[/\bsince\s+\z/i]
+        range = through(range.begin, now) if range && since
+        return Result.new(query:, timeframe: nil, original_expression: nil) unless range
 
-        Patterns::TEMPORAL.any? { |pattern| query.match?(pattern) }
+        expression = "#{since}#{phrase}"
+        Result.new(query: clean_query(query, expression), timeframe: range, original_expression: expression)
       end
 
-      # Parse a whole string as one temporal expression ("last 30 days",
-      # "3 days ago", "March 3, 2025"), without looking for it inside a query
-      #
-      # @param expression [String]
-      # @param now [Time] the moment it is measured from
-      # @return [Range, Time, nil] nil when the string is not a time expression
-      def parse(expression, now: Time.now) = parse_expression(expression.strip, now)
-
-      private
+      # @return [Range<Time>, nil] from +start+ to +now+; nil when it is still to come
+      def through(start, now) = (start..now if start <= now)
 
       # Normalize "few" and "a few" to the FEW constant value
       #
@@ -286,3 +322,4 @@ end
 require_relative 'timeframe_extractor/zone'
 require_relative 'timeframe_extractor/unit_span'
 require_relative 'timeframe_extractor/weekend'
+require_relative 'timeframe_extractor/period_phrase'

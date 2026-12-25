@@ -197,18 +197,18 @@ class HTM
         HierarchicalJaccard.similarity(query_tags, node_tags)
       end
 
-      # Exponential decay with the configured half-life
+      # Exponential decay with the configured half-life. A memory from after
+      # +now+ (a planned event) counts as brand-new, so it scores no higher
+      # than one from this moment.
       #
       # @param created_at [Time, String] When the memory happened, or was created
       # @param now [Time, nil] the moment its age is measured from (nil: the
-      #   current time). A memory from after a given moment counts as brand-new,
-      #   so an explicit timeframe that reaches past it does not favour the future
+      #   current time)
       # @return [Float] 1.0 for a brand-new node, falling toward 0.0 with age
       #
       def recency_score(created_at, now = nil)
-        happened = [Time.parse(created_at.to_s), now].compact.min
-        age_hours = ((now || Time.now) - happened) / 3600.0
-        Math.exp(-age_hours / recency_half_life_hours)
+        age = [now, Time.now].compact.first - Time.parse(created_at.to_s)
+        Math.exp(-age.clamp(0..) / 3600.0 / recency_half_life_hours)
       end
 
       # Log-normalized access frequency

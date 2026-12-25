@@ -709,7 +709,7 @@ relevance = (semantic × relevance_semantic_weight + tag × relevance_tag_weight
              restated × relevance_restated_weight) × 10   # clamped to 0..10
 ```
 
-with the weights and the recency half-life from `HTM.configuration`. Recency is measured from `filters.now`, else from the current time; a node from after a given `now` counts as brand-new. The restated score is `log(restated_count) / log(32)`, capped at 1. Tag score is the hierarchical Jaccard similarity of `query_tags` and the node's tags. Returns the top `limit` nodes, each with `relevance` and `tags`, highest relevance first.
+with the weights and the recency half-life from `HTM.configuration`. Recency is measured from `filters.now`, else from the current time; a node from after that moment counts as brand-new. The restated score is `log(restated_count) / log(32)`, capped at 1. Tag score is the hierarchical Jaccard similarity of `query_tags` and the node's tags. Returns the top `limit` nodes, each with `relevance` and `tags`, highest relevance first.
 
 ---
 
