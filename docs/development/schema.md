@@ -223,7 +223,7 @@ HTM::Models::Entity.most_mentioned(type: :person, limit: 10)   # each with menti
 | `created_at`, `updated_at` | timestamptz | Not null, default now. An import that changes nothing leaves `updated_at` alone |
 
 - `idx_vocabulary_terms_external_id`: unique on `(vocabulary, external_id)`, the key an import finds a term by.
-- `idx_vocabulary_terms_path` on `(vocabulary, path)`; `idx_vocabulary_terms_names`: GIN on `names`; `idx_vocabulary_terms_label_text`: GIN full-text on `label`.
+- `idx_vocabulary_terms_path` on `(vocabulary, path)`; `idx_vocabulary_terms_names`: GIN on `names`; `idx_vocabulary_terms_label_text`: GIN full-text on `label`. Both have `fastupdate` off, so that looking terms up is fast right after an import.
 
 `tags.vocabulary_term_id` (FK → vocabulary_terms.id, ON DELETE SET NULL) is the term a tag stands for, and `NULL` for a free tag.
 

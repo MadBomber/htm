@@ -1617,13 +1617,13 @@ CREATE UNIQUE INDEX idx_vocabulary_terms_external_id ON public.vocabulary_terms 
 -- Name: idx_vocabulary_terms_label_text; Type: INDEX; Schema: public; Owner: -
 --
 
-CREATE INDEX idx_vocabulary_terms_label_text ON public.vocabulary_terms USING gin (to_tsvector('english'::regconfig, label));
+CREATE INDEX idx_vocabulary_terms_label_text ON public.vocabulary_terms USING gin (to_tsvector('english'::regconfig, label)) WITH (fastupdate=off);
 
 --
 -- Name: idx_vocabulary_terms_names; Type: INDEX; Schema: public; Owner: -
 --
 
-CREATE INDEX idx_vocabulary_terms_names ON public.vocabulary_terms USING gin (names);
+CREATE INDEX idx_vocabulary_terms_names ON public.vocabulary_terms USING gin (names) WITH (fastupdate=off);
 
 --
 -- Name: idx_vocabulary_terms_path; Type: INDEX; Schema: public; Owner: -

@@ -46,8 +46,10 @@ class CreateVocabularyTerms < HTM::Migration
   def create_indexes
     add_index :vocabulary_terms, %i[vocabulary external_id], unique: true, name: :idx_vocabulary_terms_external_id
     add_index :vocabulary_terms, %i[vocabulary path], name: :idx_vocabulary_terms_path
-    run 'CREATE INDEX idx_vocabulary_terms_names ON vocabulary_terms USING gin (names)'
-    run "CREATE INDEX idx_vocabulary_terms_label_text ON vocabulary_terms USING gin (to_tsvector('english', label))"
+    # A bulk load would otherwise leave thousands of entries in the indexes'
+    # pending lists, which every lookup reads through until the next vacuum
+    run 'CREATE INDEX idx_vocabulary_terms_names ON vocabulary_terms USING gin (names) WITH (fastupdate = off)'
+    run "CREATE INDEX idx_vocabulary_terms_label_text ON vocabulary_terms USING gin (to_tsvector('english', label)) WITH (fastupdate = off)"
   end
 
   def link_tags
