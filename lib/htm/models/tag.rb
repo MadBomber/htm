@@ -1,12 +1,15 @@
 # frozen_string_literal: true
 
 require_relative '../tag_tree'
+require_relative 'soft_deletion'
 
 class HTM
   module Models
     # Tag model - represents unique tag names
     # Tags have a many-to-many relationship with nodes through node_tags
     class Tag < Sequel::Model(:tags)
+      include SoftDeletion
+
       # Associations
       one_to_many :node_tags, class: 'HTM::Models::NodeTag', key: :tag_id
       many_to_many :nodes, class: 'HTM::Models::Node',
@@ -285,34 +288,6 @@ class HTM
       #
       def usage_count
         node_tags_dataset.count
-      end
-
-      # Soft delete - mark tag as deleted without removing from database
-      #
-      # @return [Boolean] true if soft deleted successfully
-      #
-      def soft_delete!
-        update(deleted_at: Time.now)
-        true
-      end
-
-      # Restore a soft-deleted tag
-      #
-      # @return [Boolean] true if restored successfully
-      #
-      def restore!
-        # Use unfiltered dataset to bypass the default scope that excludes deleted records
-        self.class.dataset.unfiltered.where(id: id).update(deleted_at: nil)
-        self.deleted_at = nil
-        true
-      end
-
-      # Check if tag is soft-deleted
-      #
-      # @return [Boolean] true if deleted_at is set
-      #
-      def deleted?
-        !deleted_at.nil?
       end
     end
   end

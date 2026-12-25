@@ -207,8 +207,8 @@ Retrieve a specific memory by its ID:
 memory = htm.long_term_memory.retrieve(node_id)
 
 if memory
-  puts "Found: #{memory[:content]}"     # a Hash with Symbol keys
-  puts "Created: #{memory[:created_at]}"
+  puts "Found: #{memory["content"]}"     # a Hash with String keys
+  puts "Created: #{memory["created_at"]}"
 end
 ```
 
@@ -539,7 +539,7 @@ memory = htm.long_term_memory.retrieve(node_id)
 if memory.nil?
   puts "Memory not found. Check the node ID."
 else
-  puts "Found: #{memory[:content]}"
+  puts "Found: #{memory["content"]}"
 end
 
 # Or search for memories by content

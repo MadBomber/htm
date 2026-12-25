@@ -13,6 +13,7 @@
 #   asgard bench run --embedding configured --enrichment configured --tier2   # Claude models via claude_code; nomic embedding
 #   asgard bench report                   # the latest run again
 #   asgard bench report previous latest   # two runs side by side
+#   asgard bench diff previous latest     # the questions whose evidence fell out of, or entered, the top 5
 #   asgard bench pool --label all RUN RUN # runs of different conversations as one
 #   asgard bench check                    # the baseline against bench/thresholds.json
 
@@ -42,6 +43,9 @@ class BenchCommands < Tasks
 
   desc "report [RUN] [RUN]", "Print the latest run's report, a given run's, or two runs compared"
   def report(*runs) = sh(bench_command("report", runs, env: false))
+
+  desc "diff [--k N] [--fail-on-worse] RUN RUN", "List the questions that got worse or better from one run to another"
+  def diff(*args) = sh(bench_command("diff", args, env: false))
 
   desc "pool [--label TEXT] RUN RUN ...", "Pool runs over different conversations, made with the same settings, into one result"
   def pool(*args) = sh(bench_command("pool", args, env: false))

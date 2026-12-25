@@ -2,6 +2,8 @@
 
 require_relative '../errors'
 require_relative '../tag_service'
+require_relative '../tag_usage'
+require_relative '../tag_propagation'
 
 require_relative 'node_lookup'
 require_relative 'failure_logging'
@@ -40,23 +42,19 @@ class HTM
       class << self
         private
 
-        # Extract and link the node's tags, then record success
+        # Extract and link the node's tags, then record success. A text with
+        # no subject ("Hi! How are you?") has no tags, which is a success too.
         def tag(node, timer)
-          tag_names = extract_tags_for(node)
-          return if tag_names.empty?
-
           node_id = node.id
+          tag_names = extract_tags_for(node)
           associate_tags(node_id, tag_names)
           timer.success
+          HTM::TagPropagation.to_propositions(node_id) if HTM.config.proposition_tag_mode == :inherit
           HTM.logger.info "GenerateTagsJob: Generated #{tag_names.length} tags for node #{node_id}: #{tag_names.join(', ')}"
         end
 
         def extract_tags_for(node)
-          existing_ontology = HTM::Models::Tag
-                              .order(Sequel.desc(:created_at))
-                              .limit(100)
-                              .select_map(:name)
-          HTM::TagService.extract(node.content, existing_ontology:)
+          HTM::TagService.extract(node.content, existing_ontology: HTM::TagUsage.sample_names)
         end
 
         # Link the node to the most specific of the tags, not to their ancestors

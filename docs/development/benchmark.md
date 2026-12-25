@@ -28,6 +28,7 @@ asgard bench run --label baseline     # tier 1 on all ten conversations
 asgard bench run --conversations conv-30 --label quick   # one conversation
 asgard bench report                   # the latest run again
 asgard bench report RUN_A RUN_B       # two runs side by side
+asgard bench diff RUN_A RUN_B         # the questions that got worse or better
 asgard bench check                    # the baseline against bench/thresholds.json
 asgard bench pool --label all RUN RUN # runs of different conversations as one result
 ```
@@ -43,6 +44,7 @@ The tasks always use the `bench` environment and the `<service>_bench` database 
 | `--conversations LIST` | all | The LoCoMo conversations to run, e.g. `conv-26,conv-30` |
 | `--without-source NAMES` | none | Leave hybrid search sources out: `fulltext`, `tags`, `vector`, `entities` |
 | `--propositions on\|off` | `off` | Proposition extraction |
+| `--proposition-tags MODE` | `each` | How propositions are tagged: `each`, `batch` or `inherit` (`proposition.tag_mode`) |
 | `--entities on\|off` | `on` | Entity extraction |
 | `--relationships on\|off` | `off` | The relationship walk (`relationships.recall_enabled`) |
 | `--rerank on\|off` | `on` | The rerank stage (`rerank.enabled`) |
@@ -50,7 +52,7 @@ The tasks always use the `bench` environment and the `<service>_bench` database 
 | `--embedding KIND` | `lexical` | `lexical` (no model) or `configured` |
 | `--enrichment KIND` | `deterministic` | `deterministic` (no model) or `configured` |
 | `--enrichment-model PROVIDER/MODEL` | `claude_code/claude-haiku-5-5` | Tags, propositions and entities with `--enrichment configured` |
-| `--timeframe MODE` | `window` | `window`: a question that names a time ("last week") is limited to it; `bound`: the phrase is ignored |
+| `--timeframe MODE` | `window` | `window`: a question the dataset gives a time phrase ("last week") is limited to it; `auto`: recall finds the phrase in the question's text (`timeframe: :auto`); `bound`: phrases are ignored |
 | `--limit N` | `10` | Results asked of `recall` |
 | `--cutoffs LIST` | `1,3,5,10` | The k values of recall@k |
 | `--tier2` | off | Tier 2 with `claude_code/claude-sonnet-5-5` answering and `claude_code/claude-opus-5-5` judging |
@@ -70,8 +72,8 @@ For each conversation, one at a time:
 1. Empty the database (TRUNCATE ... RESTART IDENTITY), so every run starts from the same state and gets the same ids.
 2. Configure HTM from the run's settings. The job backend is inline, so a turn's tags, entities, embedding and propositions are all stored before the next turn is.
 3. Remember every turn in order, with `occurred_at` set to the time the turn was said and the speaker in `metadata.speaker`.
-4. `ANALYZE`, so the query plans do not depend on whether autovacuum has caught up yet.
-5. Ask each question with `recall(strategy: :hybrid, raw: true)` as of its reference date: the timeframe ends at the end of that day, so nothing said later is visible. In `window` mode a question with a time phrase is limited to the days the phrase names, counted from the reference date, not from today.
+4. `ANALYZE`, so the query plans do not depend on whether autovacuum has caught up yet. The questions are asked with plain index scans off (`enable_indexscan`), so vector search reads the exact nearest neighbours: on tables this small PostgreSQL otherwise uses the approximate HNSW index for some questions and not others, from one run to the next. The benchmark does not measure what the HNSW index misses.
+5. Ask each question with `recall(strategy: :hybrid, raw: true)` and `now:` set to the end of its reference date (UTC), so nothing said later is visible. In `window` mode a time phrase the dataset gives is recall's `timeframe`; HTM's own extractor resolves it, counted from `now`.
 6. Map each result back to the turn it came from (a proposition counts as its source turn), and score the ranking against the question's evidence.
 7. Empty the database again.
 
@@ -105,11 +107,57 @@ locomo-conv-30 (1 of 1): storing 369 turns, then asking 105 questions
 
 The time left is for the current stage only, at its average pace so far.
 
-The report says what ingest stored (nodes, propositions, nodes without an embedding, tags, entities and their links) and how long ingest and the questions took. The job backend is inline, so every enrichment job has finished before the first question is asked.
+The report says what ingest stored (nodes, propositions, nodes without an embedding, tags, entities and their links) and how long ingest and the questions took. A `Tag spread` line shows whether the tags tell memories apart: the number of distinct tags, the tag links per node, and the share of nodes that carry the most common tag. Few distinct tags with a high share mean the tag source matches nearly everything. A report of two runs has the same figures as `ingest` rows. In a run of several conversations the counts are summed, so the share is the average of the conversations', weighted by their nodes. Results recorded before these figures existed do not show them.
+
+A table of enrichment calls gives, for each type (embedding, tag, proposition, entity), the calls made while the turns were stored, the calls per turn, the seconds per call and the total seconds. With configured enrichment a call is one model request, and a batch is one call. The deterministic stand-ins are counted the same way, so the number of calls for two `--proposition-tags` modes can be compared without a model; their seconds mean nothing. A comparison of two runs shows calls per turn and seconds per call as `ingest` rows.
+
+The job backend is inline, so every enrichment job has finished before the first question is asked.
 
 A run is identified by its id, the start of it, or its label. With real models a conversation takes hours, so run them one at a time (`--conversations conv-26`) and pool the results afterwards: `asgard bench pool --label all RUN RUN ...` pools the questions of runs with the same settings, data and models over different conversations, from their logs, into a result of its own. A failure then costs one conversation, not the whole run.
 
 `bench/results/` is ignored by git. A run is identified by its id: `YYYYMMDD-HHMMSS-label`.
+
+## Comparing two runs question by question
+
+An average can hide a regression: recall@5 stays the same when one question loses its evidence and another finds it. `asgard bench diff RUN_A RUN_B` compares the runs one question and one evidence turn at a time, from their `run.log` files:
+
+```bash
+asgard bench run --conversations conv-30 --label baseline
+asgard bench run --conversations conv-30 --without-source vector --label no-vector
+asgard bench diff baseline no-vector                     # the first 5 results
+asgard bench diff --k 10 --fail-on-worse previous latest # exit 1 when any question got worse
+```
+
+In that comparison recall@5 rises, from 0.4259 to 0.4321, yet three questions got worse:
+
+```
+Fell out of the first 5 (turns: 3):
+question     kind         turn   rank A  rank B
+conv-30/q64  single_fact  D12:1  5       -
+conv-30/q67  single_fact  D13:7  3       7
+conv-30/q70  single_fact  D15:1  2       6
+```
+
+It prints the settings, commits and models that differ, then every evidence turn that fell out of the first k results and every one that entered them, with its rank in each run (`-`: recall did not return it), then the counts for each kind of question.
+
+- A question got **worse** when at least one of its evidence turns fell out, even if another entered. It got **better** when one entered and none fell out. A move within the first k is not reported.
+- Questions without evidence (abstention) are counted, not compared.
+- The runs must have asked the same questions, with the same evidence, of the same data, and each log must be complete; otherwise nothing is compared and the exit status is 2. More than one differing setting only gives a warning.
+- With `--fail-on-worse` the exit status is 1 when any question got worse, and 0 otherwise. This is stricter than `asgard bench check`, which compares averages with a floor. A deliberate change to ranking usually costs a few questions something, so read the list before you call it a failure.
+
+The gate depends on two runs of the same code giving the same rankings. A tier-1 run without configured models does; a run with them does not.
+
+Nothing runs it automatically. This repository's only GitHub workflow publishes the documentation; the benchmark needs PostgreSQL with pgvector and the LoCoMo download.
+
+### Why the method and not the tool
+
+[#159](https://github.com/MadBomber/htm/issues/159) proposed [memora-checks](https://github.com/danielfullsite/memora-checks), a Python and Node.js checker that compares a baseline and a candidate pair by pair. HTM adopted the method and not the tool:
+
+- `run.log` already holds each question's evidence and ranking, so the comparison is a small amount of Ruby with nothing to install. The tool would add a second language runtime and a third-party dependency to a Ruby gem's development.
+- By its author's description in the issue, the SDK compares one actual id with one expected id for each case. A LoCoMo question can have several evidence turns, and here each is followed on its own.
+- The harness knows the corpus checksum, the settings and the number of questions, so it can refuse runs that do not compare.
+
+The decision rests on the issue and its comments. The tool was not installed or run.
 
 ## Thresholds
 
@@ -149,7 +197,7 @@ How the adapter maps LoCoMo (`bench/lib/htm_bench/locomo.rb`):
 | a shared photo | its caption appended to the turn: `[shares a photo: ...]` |
 | the two speakers | the corpus's entities |
 
-- The reference date of every question is the day after the last session, and no question has a time phrase. Each conversation is its own subset.
+- The reference date of every question is the day after the last session, and the adapter gives no question a time phrase (some name a time in their text; see [Numbers](#numbers)). Each conversation is its own subset.
 - Evidence ids are read with a pattern, because some annotations are malformed (`"D8:6; D9:17"`, `"D:11:26"`). An id that names no turn is dropped, and a question left without evidence (other than an adversarial one) is left out. The report says how many: two in `conv-26` and three in `conv-50`.
 - A turn whose text repeats an earlier turn of the same conversation word for word is not stored again; evidence that names it counts the earlier turn.
 - The corpus SHA-256 is that of the downloaded file, so thresholds recorded from one download do not compare with another.
@@ -179,6 +227,7 @@ All ten LoCoMo conversations, pooled (the run that recorded `bench/thresholds.js
 
 By conversation, recall@10 runs from 0.29 (`conv-26`, `conv-41`, `conv-50`) to 0.54 (`conv-30`). Evidence found by: fulltext 0.39, vector 0.39, entities 0.37 (tags never, without a taxonomy). 5880 turns stored in 149 s in all; latency p50 20 to 34 ms; about 250 tokens per question.
 
+`--timeframe auto` lowers them: recall@10 falls from 0.3434 to 0.333 and MRR from 0.2334 to 0.2257 (`single_fact` 0.4253 to 0.4063; `conv-30`, where no question names a time, is unchanged). HTM finds a time in 85 of the 1981 questions, mostly "recently". LoCoMo's annotators meant those relative to the session the question is about, not to the reference date, which is why the adapter gives no time phrase and the default leaves them alone. A few are the extractor's own misreadings: it takes "the last week of August 2023" for last week.
 These numbers are low, and that is expected of tier 1. LoCoMo's questions are often worded differently from the turns that answer them, and many ask what a set of turns adds up to (multi-hop) or what follows from them (open-domain); a lexical embedding finds only shared words. Its only entities are the two speakers, who are in nearly every turn, so the entity source barely narrows anything, and it has no tags. These numbers are the floor that a semantic embedding (`--embedding configured`) and model enrichment have to raise; they are not comparable with published LoCoMo results, which grade answers (tier 2) with semantic retrieval.
 
 ### The configured embedding, with and without its task prefixes

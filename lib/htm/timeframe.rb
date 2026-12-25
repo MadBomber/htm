@@ -19,6 +19,7 @@ class HTM
   #   Timeframe.normalize(:auto, query: "...")    # => Extract from query text
   #   Timeframe.normalize(range1..range2)         # => Pass through
   #   Timeframe.normalize([range1, range2])       # => Array of ranges
+  #   Timeframe.normalize("yesterday", now: Time.utc(2026, 2, 14)) # => 2026-02-13, UTC
   #
   class Timeframe
     # Result structure for :auto mode
@@ -29,22 +30,24 @@ class HTM
       #
       # @param input [nil, Range, Array, Date, DateTime, Time, String, Symbol] Timeframe specification
       # @param query [String, nil] Query text (required when input is :auto)
+      # @param now [Time] the moment a relative expression ("last week") is measured from.
+      #   Only expressions read it: ISO8601 text, dates, times and ranges say which time they mean
       # @return [nil, Range, Array<Range>] Normalized timeframe
       # @return [Result] When input is :auto, returns Result with :timeframe, :query, :extracted
       #
-      def normalize(input, query: nil)
+      def normalize(input, query: nil, now: Time.now)
         case input
         when nil
           nil
 
         when :auto
-          normalize_auto(query)
+          normalize_auto(query, now)
 
         when Range
           checked_range(input)
 
         when Array
-          normalize_array(input)
+          normalize_array(input, now)
 
         when Date
           normalize_date(input)
@@ -56,7 +59,7 @@ class HTM
           normalize_time(input)
 
         when String
-          normalize_string(input)
+          normalize_string(input, now)
 
         else
           raise ArgumentError, "Unsupported timeframe type: #{input.class}. " \
@@ -85,12 +88,13 @@ class HTM
       # Normalize :auto - extract timeframe from query text
       #
       # @param query [String] Query text to parse
+      # @param now [Time] the moment it is asked
       # @return [Result] Result with :timeframe, :query (cleaned), :extracted (original expression)
       #
-      def normalize_auto(query)
+      def normalize_auto(query, now)
         raise ArgumentError, "query is required when timeframe is :auto" if query.nil? || query.strip.empty?
 
-        result = HTM::TimeframeExtractor.extract(query)
+        result = HTM::TimeframeExtractor.extract(query, now:)
 
         Result.new(
           timeframe: result.timeframe,
@@ -102,9 +106,10 @@ class HTM
       # Normalize an array of ranges
       #
       # @param array [Array] Array of Range objects
+      # @param now [Time] the moment expressions among them are measured from
       # @return [Array<Range>] Validated array of ranges
       #
-      def normalize_array(array)
+      def normalize_array(array, now)
         raise ArgumentError, "Array timeframe cannot be empty" if array.empty?
 
         array.map do |item|
@@ -118,7 +123,7 @@ class HTM
           when Time
             normalize_time(item)
           when String
-            normalize_string(item)
+            normalize_string(item, now)
           else
             raise ArgumentError, "Array elements must be Range, Date, DateTime, Time, or String. Got: #{item.class}"
           end
@@ -171,16 +176,17 @@ class HTM
       # days", "3 days ago", "March 3, 2025")
       #
       # @param string [String] Timeframe text; blank means no filter
+      # @param now [Time] the moment an expression is measured from
       # @return [Range, nil] Parsed timeframe, nil for a blank string
       # @raise [HTM::ValidationError] if the string is not a timeframe HTM understands
       #
-      def normalize_string(string)
+      def normalize_string(string, now)
         text = string.to_s.strip
         return nil if text.empty?
         return iso_date_range(text) if text.match?(/\A\d{4}-\d{2}-\d{2}\z/)
         return iso_range(text) if text.include?('..')
 
-        as_range(HTM::TimeframeExtractor.extract(text).timeframe || HTM::TimeframeExtractor.parse(text)) or
+        as_range(HTM::TimeframeExtractor.extract(text, now:).timeframe || HTM::TimeframeExtractor.parse(text, now:)) or
           raise HTM::ValidationError, "Unrecognized timeframe: #{text.inspect}. Try \"today\", \"last week\", " \
                                       "\"last 30 days\", \"3 days ago\", \"2026-03-01\" or \"2026-03-01..2026-03-31\""
       end

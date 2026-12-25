@@ -14,6 +14,19 @@ class BenchRunnerTest < Minitest::Test
     assert_equal %i[nodes tags], B::Database.tables_to_clear(%i[schema_migrations nodes tags schema_info])
   end
 
+  def test_what_ingest_stored_includes_the_most_common_tags_nodes
+    skip_without_database
+    HTM.db.transaction(rollback: :always) do
+      HTM.db[:node_tags].delete
+      ids = Array.new(3) { HTM::Models::Node.create(content: "bench spread #{it} #{object_id}", token_count: 3).id }
+
+      assert_equal 0, B::Database.stored['most_common_tag_nodes']
+      ids.each { |node_id| HTM::Models::NodeTag.link_names(node_id:, names: ['bench:common', "bench:only-#{node_id}"]) }
+
+      assert_equal [3, 6], B::Database.stored.values_at('most_common_tag_nodes', 'node_tags')
+    end
+  end
+
   def test_a_proposition_counts_as_the_turn_it_came_from
     index = B::TurnIndex.build({ 1 => 's01-1', 2 => 's01-2' }, [[7, 1], [8, 99]])
 
@@ -55,6 +68,24 @@ class BenchRunnerTest < Minitest::Test
     assert_equal %w[t2 t1], row[:ranked]
     assert_equal %w[fulltext tags], row[:found_by]
     assert_equal 7, row[:tokens]
+  end
+
+  def test_recall_is_given_the_questions_moment_and_phrase
+    given = nil
+    htm = Object.new.tap { |fake| fake.define_singleton_method(:recall) { |_text, **options| (given = options) && [] } }
+    question = B::Question.new(id: 'q', kind: 'temporal', subset: 'tune', text: '?', reference_date: Date.new(2026, 2, 12),
+                               time_phrase: 'yesterday', answer: 'a', evidence: %w[t1])
+    B::Runner.new(corpus: nil, settings: B::Settings.build).ask(htm, question, {})
+
+    assert_equal ['yesterday', Time.utc(2026, 2, 12, 23, 59, 59)], given.values_at(:timeframe, :now)
+  end
+
+  def test_questions_are_asked_with_plain_index_scans_off
+    skip_without_database
+    setting = -> { HTM.db.get(Sequel.lit("current_setting('enable_indexscan')")) }
+
+    assert_equal 'off', B::Database.exact_neighbours(&setting)
+    assert_equal 'on', setting.call
   end
 
   def test_each_stored_turn_is_logged_with_its_time

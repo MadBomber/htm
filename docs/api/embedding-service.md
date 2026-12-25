@@ -119,6 +119,16 @@ end
 
 ---
 
+### `generate_batch(texts, role: :document)` {: #generate_batch }
+
+Embeds several texts and returns one Hash per text, in order, each as `generate` returns it. Every text gets the [task prefix](../guides/configuration.md#task-prefixes) of `role`, as in `generate`. When the generator answers `batch` (the default one does), this is one request and one call for the circuit breaker; otherwise `generate` is called for each text.
+
+Raises `HTM::EmbeddingError` when the request fails, or when a vector is missing or invalid; no result of the batch is returned then.
+
+### `batches?` {: #batches }
+
+Returns true when the configured `embedding_generator` answers `batch`.
+
 ### `validate_embedding!(embedding)` {: #validate_embedding }
 
 Raises `HTM::EmbeddingError` unless the value is a non-empty Array of finite numbers.
@@ -274,9 +284,9 @@ lms server start
 
 ```ruby
 # Error: API key not set
-# Solution: Set environment variable
-ENV['HTM_PROVIDERS__OPENAI__API_KEY'] = 'sk-...'  # For OpenAI, before HTM loads
-ENV['HTM_PROVIDERS__GEMINI__API_KEY'] = '...'     # For Gemini
+# Solution: Set the environment variable before HTM reads its configuration
+ENV['HTM_PROVIDERS__OPENAI__API_KEY'] = 'sk-...'     # For OpenAI
+ENV['HTM_PROVIDERS__GEMINI__API_KEY'] = '...'        # For Gemini
 ```
 
 **Model not found (LM Studio):**
@@ -311,6 +321,14 @@ Indicative figures:
 - Model size (larger models = slower)
 - System load (CPU/GPU utilization)
 - First request to LM Studio includes JIT model loading
+
+Sending several texts in one request (`generate_batch`) saves the overhead of the separate requests. Measured with LM Studio and `text-embedding-nomic-embed-text-v1.5` on an M2 Max, one sentence per text, median of five:
+
+| Texts | One request | One request per text |
+|-------|-------------|----------------------|
+| 3 | 31 ms | 38 ms |
+| 10 | 82 ms | 101 ms |
+| 30 | 228 ms | 371 ms |
 
 ### Optimization Tips
 
@@ -412,6 +430,8 @@ HTM.configure do |config|
   config.embedding_generator = ->(text) { MyEmbedder.embed(text) } # must return Array<Numeric>
 end
 ```
+
+A generator that also has a `batch(texts)` method, returning one vector per text in order, is given the propositions of a memory together. One without it gets a call per text.
 
 ---
 

@@ -19,8 +19,8 @@ htm = HTM.new(robot_name: "Tag Demo")
 
 # Tags are auto-extracted from content
 htm.remember("PostgreSQL supports JSON and vector search via pgvector.")
-# Auto-tags: ["database:postgresql", "database:postgresql:json",
-#             "database:postgresql:pgvector", "search:vector"]
+# Auto-tags: ["database:postgresql:json", "database:postgresql:pgvector",
+#             "search:vector"]
 
 # Or specify tags manually
 htm.remember(
@@ -78,9 +78,23 @@ htm.remember("Ruby on Rails uses ActiveRecord for database access.")
 #             "web:framework:rails"]
 ```
 
+### Subject, Not Form
+
+The prompt asks what a text is **about**: people's activities, places, projects, objects, topics. It rules out tags for the **kind** of text (conversation, message, question, greeting, small talk), because a tag that fits every turn of a chat says nothing about any of them.
+
+```ruby
+htm.remember("Took the kids camping at Lake Tahoe last weekend, Max caught his first fish.")
+# Wanted:     ["family:parenting", "travel:camping"]
+# Ruled out:  ["communication:conversation:small-talk"]
+```
+
+The model may return up to five tags, or none: for a text with no subject ("Hi! How are you?") the prompt asks for the word `NONE`, and the node gets no extracted tags. `HTM::TagService` reads `NONE`, in any case, as no tags, from a custom extractor too.
+
+Tags already stored are not changed. `htm tags rebuild` extracts them again with the current prompt.
+
 ### Ontology Awareness
 
-The tag extractor receives existing tags to maintain consistency:
+The tag extractor receives up to 20 existing tags to maintain consistency:
 
 ```ruby
 # First memory creates initial tags
@@ -91,6 +105,12 @@ htm.remember("PostgreSQL is a relational database.")
 htm.remember("MySQL is also a relational database.")
 # Tags: ["database:mysql", "database:relational"]  # Reuses existing structure
 ```
+
+**Over-used tags are not offered.** A tag that a large part of the memories carries would be reused for the next one, and the next. So a tag linked to more than `tag.max_sample_share` of the memories (default 0.2, `HTM_TAG__MAX_SAMPLE_SHARE`) is left out of the list the model is shown. The tag stays on its nodes, and the model may still choose it by itself.
+
+- The share is measured over the newest 1,000 active memories, propositions included, so the check costs the same in a large database as in a small one.
+- A tag on fewer than 10 of them is always offered: in a store of a few memories every tag is on a large share.
+- In a store about one subject the main tag of that subject passes the limit too. Raise the share there, or set it to `1.0` to turn the limit off.
 
 ### Custom Tag Extractor
 
@@ -107,6 +127,8 @@ end
 ```
 
 The result still passes through `HTM::TagService`, which validates and singularizes each tag.
+
+An extractor that also has a `batch(texts, existing_ontology)` method can tag the propositions of a memory with one call; see [Embeddings and Tags of Propositions](propositions.md#embeddings-and-tags-of-propositions).
 
 ## Manual Tag Operations
 
@@ -127,7 +149,7 @@ A node is linked only to the tags it was given, never to their ancestors: adding
 ```ruby
 # Get tags for a node
 tags = htm.long_term_memory.node_topics(node_id)
-# => ["database", "database:postgresql", "search", "search:vector"]
+# => ["database:postgresql", "search:vector"]
 
 # Find nodes by tag (via Sequel)
 nodes = HTM::Models::Node
@@ -177,18 +199,18 @@ HTM::Models::Tag.tree
 
 Output:
 ```
-database
-├── postgresql
-│   ├── extensions
-│   │   └── pgvector
-│   └── json
-├── mysql
-└── redis
-programming
-├── ruby
-│   ├── rails
-│   └── gems
-└── python
++-- database
+|   +-- mysql
+|   +-- postgresql
+|   |   +-- extensions
+|   |   |   +-- pgvector
+|   |   +-- json
+|   +-- redis
++-- programming
+    +-- python
+    +-- ruby
+        +-- gems
+        +-- rails
 ```
 
 ### Mermaid Flowchart

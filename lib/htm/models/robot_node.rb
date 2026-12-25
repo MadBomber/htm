@@ -1,5 +1,7 @@
 # frozen_string_literal: true
 
+require_relative 'soft_deletion'
+
 class HTM
   module Models
     # RobotNode Join Model - Links robots to nodes (many-to-many)
@@ -8,6 +10,8 @@ class HTM
     # tracking when and how many times a robot has "remembered" a piece of content.
     #
     class RobotNode < Sequel::Model(:robot_nodes)
+      include SoftDeletion
+
       # Associations
       many_to_one :robot, class: 'HTM::Models::Robot', key: :robot_id
       many_to_one :node, class: 'HTM::Models::Node', key: :node_id
@@ -61,34 +65,6 @@ class HTM
 
       # Apply default scope for active records
       set_dataset(dataset.where(Sequel[:robot_nodes][:deleted_at] => nil))
-
-      # Soft delete - mark as deleted without removing from database
-      #
-      # @return [Boolean] true if soft deleted successfully
-      #
-      def soft_delete!
-        update(deleted_at: Time.now)
-        true
-      end
-
-      # Restore a soft-deleted entry
-      #
-      # @return [Boolean] true if restored successfully
-      #
-      def restore!
-        # Use unfiltered dataset to bypass the default scope that excludes deleted records
-        self.class.dataset.unfiltered.where(id: id).update(deleted_at: nil)
-        self.deleted_at = nil
-        true
-      end
-
-      # Check if entry is soft-deleted
-      #
-      # @return [Boolean] true if deleted_at is set
-      #
-      def deleted?
-        !deleted_at.nil?
-      end
 
       # Check if this node is in working memory
       #

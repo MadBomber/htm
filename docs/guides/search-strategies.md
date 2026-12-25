@@ -50,7 +50,7 @@ HTM provides three search strategies for retrieving memories: vector search, ful
   <text x="740" y="125" text-anchor="middle" fill="#9C27B0" font-size="13" font-weight="bold">Best of Both Worlds</text>
 
   <text x="630" y="155" fill="#B0B0B0" font-size="12" font-weight="bold">How it works:</text>
-  <text x="630" y="175" fill="#B0B0B0" font-size="11">• Run three searches</text>
+  <text x="630" y="175" fill="#B0B0B0" font-size="11">• Run up to four searches</text>
   <text x="630" y="195" fill="#B0B0B0" font-size="11">• Apply RRF scoring</text>
   <text x="630" y="215" fill="#B0B0B0" font-size="11">• Merge & rank results</text>
 
@@ -77,9 +77,9 @@ HTM provides three search strategies for retrieving memories: vector search, ful
   <!-- Full-text Results -->
   <rect x="320" y="390" width="260" height="230" fill="rgba(76, 175, 80, 0.1)" stroke="#4CAF50" stroke-width="2" rx="3"/>
   <text x="450" y="415" text-anchor="middle" fill="#4CAF50" font-size="13" font-weight="bold">Full-Text Results</text>
-  <text x="340" y="440" fill="#B0B0B0" font-size="10">1. "Database performance" (0.95)</text>
-  <text x="340" y="460" fill="#B0B0B0" font-size="10">2. "Improve query speed" (0.88)</text>
-  <text x="340" y="480" fill="#B0B0B0" font-size="10">3. "Performance testing" (0.72)</text>
+  <text x="340" y="440" fill="#B0B0B0" font-size="10">1. "Database performance" (0.72)</text>
+  <text x="340" y="460" fill="#B0B0B0" font-size="10">2. "Performance testing" (0.32)</text>
+  <text x="340" y="480" fill="#B0B0B0" font-size="10">3. "Improve query speed" (0.20)</text>
   <text x="340" y="500" fill="#B0B0B0" font-size="10">(May miss related concepts)</text>
   <text x="450" y="530" text-anchor="middle" fill="#2196F3" font-size="11" font-weight="bold">Finds exact keyword</text>
   <text x="450" y="550" text-anchor="middle" fill="#2196F3" font-size="11" font-weight="bold">matches</text>
@@ -89,10 +89,10 @@ HTM provides three search strategies for retrieving memories: vector search, ful
   <!-- Hybrid Results -->
   <rect x="610" y="390" width="260" height="230" fill="rgba(156, 39, 176, 0.1)" stroke="#9C27B0" stroke-width="2" rx="3"/>
   <text x="740" y="415" text-anchor="middle" fill="#9C27B0" font-size="13" font-weight="bold">Hybrid Results</text>
-  <text x="630" y="440" fill="#B0B0B0" font-size="10">1. "Database performance" (0.96)</text>
-  <text x="630" y="460" fill="#B0B0B0" font-size="10">2. "Query optimization" (0.93)</text>
-  <text x="630" y="480" fill="#B0B0B0" font-size="10">3. "Improve query speed" (0.91)</text>
-  <text x="630" y="500" fill="#B0B0B0" font-size="10">4. "Caching strategies" (0.89)</text>
+  <text x="630" y="440" fill="#B0B0B0" font-size="10">1. "Database performance"</text>
+  <text x="630" y="460" fill="#B0B0B0" font-size="10">2. "Query optimization"</text>
+  <text x="630" y="480" fill="#B0B0B0" font-size="10">3. "Improve query speed"</text>
+  <text x="630" y="500" fill="#B0B0B0" font-size="10">4. "Caching strategies"</text>
   <text x="740" y="530" text-anchor="middle" fill="#FFC107" font-size="11" font-weight="bold">Balanced precision</text>
   <text x="740" y="550" text-anchor="middle" fill="#FFC107" font-size="11" font-weight="bold">& recall</text>
   <text x="740" y="570" text-anchor="middle" fill="#4CAF50" font-size="10">(Recommended!)</text>
@@ -430,7 +430,7 @@ memories.map { |m| m['match_type'] }  # => ["trigram", ...]
 
 ```ruby
 # PostgreSQL automatically stems words
-# "running" matches "run", "runs", "runner"
+# "running" matches "run" and "runs" (but not "runner")
 
 memories = htm.recall(
   "optimize",  # Matches "optimizing", "optimized", etc.
@@ -531,7 +531,7 @@ The entity search takes part only when the query text names a known [entity](ent
 Fusion orders memories by how well they match. The rerank stage then settles near-ties among the best `rerank.candidates` (50), before the limit is applied. It is on by default; `recall(topic, strategy: :hybrid, rerank: false)` or `rerank.enabled: false` keeps the fused order. It applies to `:hybrid` only: `:vector` and `:fulltext` rank on one score that means something by itself, and `with_relevance: true` has weights of its own. `rerank: true` with those raises `HTM::ValidationError`.
 
 1. **Relevance.** Each RRF score is divided by the best one's, so the best is 1.0 and the ratios between scores are kept. With `config.reranker` set, relevance is the score that callable gives instead.
-2. **One bounded adjustment.** Recency, how often the memory was stated and its confidence are each put on a scale from -1 to 1 and averaged by weight. The factor is `(1 + max_adjustment) ** (average / 2)`. An unrated memory counts as confidence 1.0. Ages are measured from `as_of:` when it is given.
+2. **One bounded adjustment.** Recency, how often the memory was stated and its confidence are each put on a scale from -1 to 1 and averaged by weight. The factor is `(1 + max_adjustment) ** (average / 2)`. An unrated memory counts as confidence 1.0. Ages are measured from `now:` when it is given, else from `as_of:`, else from the current time.
 3. **Collapse.** A proposition and the memory it was extracted from say the same thing. When both are candidates only the better-ranked one is returned; raw rows list the other under `collapsed` (`id`, `content`).
 4. **Diversity**, off by default. Results are chosen one at a time, and a candidate's score is multiplied by `1 - diversity × similarity` to the closest result already chosen (maximal marginal relevance). Similarities come from the stored embeddings, in one query.
 
@@ -668,7 +668,7 @@ end
 
 **Candidate Limit**
 
-Each search (full-text, tags and vector) runs over all memories and keeps its
+Each search (full-text, tags, vector and entities) runs over all memories and keeps its
 top `candidate_limit × 3` results before they are fused. No search filters
 another, so a memory that is semantically close to the query but shares no
 keyword or tag with it is still found.
@@ -774,16 +774,16 @@ end
 # 3. "Caching strategies" (0.85)
 # 4. "Database query optimization" (0.82)
 
-# Full-text results (keyword matching):
-# 1. "Application deployment speed" (0.95) - Has "application" & "speed"
-# 2. "Improving code quality" (0.72) - Has "improving"
+# Full-text results (no memory has every word, so these are trigram matches):
+# 1. "Application deployment speed" (0.46) - Has "application" & "speed"
+# 2. "Improving code quality" (0.24) - Has "improving"
 # (May miss relevant results without exact keywords)
 
-# Hybrid results (best of both):
-# 1. "Performance optimization techniques" (0.93)
-# 2. "Application caching strategies" (0.91)
-# 3. "Code profiling for bottlenecks" (0.89)
-# 4. "Database query optimization" (0.86)
+# Hybrid results (best of both, ordered by rrf_score):
+# 1. "Performance optimization techniques"
+# 2. "Application caching strategies"
+# 3. "Code profiling for bottlenecks"
+# 4. "Database query optimization"
 ```
 
 ## Strategy Selection Guide

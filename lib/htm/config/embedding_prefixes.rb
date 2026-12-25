@@ -37,8 +37,9 @@ class HTM
       end
 
       # @return [Boolean] true when embedding_generator is the one HTM built,
-      #   which calls embedding.model
-      def bundled_embedding_generator? = embedding_generator.equal?(bundled_embedding_generator)
+      #   which calls embedding.model, or a wrapper that equals it (one that
+      #   only measures its calls, say)
+      def bundled_embedding_generator? = embedding_generator == bundled_embedding_generator
 
       # @return [Proc] HTM's own generator, the same one every time
       def bundled_embedding_generator = @bundled_embedding_generator ||= build_default_embedding_generator

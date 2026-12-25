@@ -171,6 +171,14 @@ class RerankTest < Minitest::Test
     assert_equal [near.id, before.id], ids(rerank: true, as_of: Time.utc(2020, 6, 2))
   end
 
+  def test_ages_are_measured_from_now_when_it_is_given
+    before = memory('before', similarity: 0.9, occurred_at: Time.utc(2020, 1, 1))
+    near   = memory('near', similarity: 0.89, occurred_at: Time.utc(2020, 6, 1))
+
+    assert_equal [near.id, before.id], ids(rerank: true, now: Time.utc(2020, 6, 2))
+    assert_equal [near.id, before.id], ids(rerank: true, now: Time.utc(2020, 6, 2), as_of: Time.utc(2026, 1, 1))
+  end
+
   def test_a_proposition_and_its_source_become_one_row
     source      = memory('Alice moved to Lisbon and sold her car', similarity: 0.8)
     proposition = memory('Alice moved to Lisbon', similarity: 0.9)
@@ -335,8 +343,8 @@ class RerankTest < Minitest::Test
     HTM::Models::NodeLink.link(from: proposition.id, to: source.id, kind: :derived_from, process: :proposition_job)
   end
 
-  def found(query: 'xylophone', limit: 50, as_of: nil, rerank: false, **)
-    filters = HTM::SearchFilters.build(metadata: { 'rerank' => @marker }, as_of:)
+  def found(query: 'xylophone', limit: 50, as_of: nil, now: nil, rerank: false, **)
+    filters = HTM::SearchFilters.build(metadata: { 'rerank' => @marker }, as_of:, now:)
     @ltm.search_hybrid(query:, limit:, embedding_service: FirstAxis, filters:,
                        reranker: HTM::LongTermMemory::Reranker.for(rerank), **)
   end

@@ -3,7 +3,7 @@
 class HTM
   class Config
     # Checks on loaded settings (providers, job backend, week start,
-    # relevance weights) and on the callables set in Ruby
+    # relevance weights, vector search) and on the callables set in Ruby
     module Validator
       SUPPORTED_PROVIDERS = %i[
         openai anthropic gemini azure lms apfel
@@ -14,12 +14,16 @@ class HTM
       SUPPORTED_JOB_BACKENDS = %i[active_job sidekiq inline thread fiber].freeze
       SUPPORTED_WEEK_STARTS = %i[sunday monday].freeze
       SUPPORTED_ENTITY_RESOLUTIONS = %i[exact fuzzy auto].freeze
+      SUPPORTED_PROPOSITION_TAG_MODES = %i[each batch inherit].freeze
       SUPPORTED_WRITE_GATE_MODES = %i[off warn strict].freeze
 
-      # Settings that must be callable
+      # The values pgvector accepts for hnsw.ef_search
+      HNSW_EF_SEARCH_RANGE = (1..1000)
+
       # Diversity compares every pair of candidates, so they are bounded
       MAX_RERANK_CANDIDATES = 200
 
+      # Settings that must be callable
       CALLABLES = %i[
         embedding_generator tag_extractor proposition_extractor entity_extractor entity_disambiguator token_counter
       ].freeze
@@ -52,10 +56,29 @@ class HTM
         validate_week_start
         validate_relevance_weights
         validate_entity_resolution
+        validate_domain
         validate_write_gate
+        validate_enrichment_settings
+        validate_search_settings
+      end
+
+      def validate_enrichment_settings
         validate_dedup
+        validate_tag_sample_share
+        validate_proposition_tag_mode
+      end
+
+      def validate_search_settings
         validate_relationship_walk
         validate_rerank
+        validate_hnsw_ef_search
+      end
+
+      def validate_hnsw_ef_search
+        size = database.hnsw_ef_search
+        return if size.nil? || HNSW_EF_SEARCH_RANGE.cover?(size.to_i)
+
+        raise_validation_error("database.hnsw_ef_search must be between 1 and 1000 (got #{size})")
       end
 
       def validate_providers
@@ -82,6 +105,11 @@ class HTM
         validate_choice('entity.resolution', entity_resolution, SUPPORTED_ENTITY_RESOLUTIONS)
       end
 
+      # Reads the active domain profiles, so a mistake is reported here and not in a background job
+      #
+      # @raise [HTM::DomainError] for an unknown or invalid profile
+      def validate_domain = active_domain
+
       def validate_write_gate
         validate_choice('write_gate.mode', write_gate_mode, SUPPORTED_WRITE_GATE_MODES)
         threshold = write_gate_noise_threshold
@@ -97,6 +125,17 @@ class HTM
         return if (0.0..1.0).cover?(distance)
 
         raise_validation_error("dedup.max_distance must be between 0 and 1 (got #{distance})")
+      end
+
+      def validate_tag_sample_share
+        share = tag_max_sample_share
+        return if (0.0..1.0).cover?(share)
+
+        raise_validation_error("tag.max_sample_share must be between 0 and 1 (got #{share})")
+      end
+
+      def validate_proposition_tag_mode
+        validate_choice('proposition.tag_mode', proposition_tag_mode, SUPPORTED_PROPOSITION_TAG_MODES)
       end
 
       def validate_profile_limits

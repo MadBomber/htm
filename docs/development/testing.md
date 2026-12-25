@@ -26,7 +26,7 @@ We encourage (but don't strictly require) test-driven development:
 
 ## Test Suite Overview
 
-HTM uses **Minitest** as its testing framework. Every `test/**/*_test.rb` file belongs to the suite: the top level of `test/` plus `test/admin/`, `test/loaders/`, `test/models/`, `test/robots/` and `test/examples/`. `test/data/` holds input files the tests read.
+HTM uses **Minitest** as its testing framework. Every `test/**/*_test.rb` file belongs to the suite: the top level of `test/` plus `test/bench/`, `test/loaders/`, `test/models/`, `test/robots/` and `test/examples/`. `test/data/` holds input files the tests read.
 
 ### Unit Tests
 
@@ -78,11 +78,11 @@ asgard test_check
 Create the test database once:
 
 ```bash
-HTM_ENV=test bundle exec bin/htm db create
-HTM_ENV=test bundle exec bin/htm db setup
+HTM_ENV=test bundle exec htm db create
+HTM_ENV=test bundle exec htm db setup
 
 # Start it over
-HTM_ENV=test bundle exec bin/htm db reset
+HTM_ENV=test bundle exec htm db reset
 ```
 
 `test/test_helper.rb` sets `HTM_ENV=test` before loading HTM and aborts when `HTM_DATABASE__URL` names a database without `_test` in it, so the suite cannot touch a development or production database.
@@ -407,7 +407,7 @@ end
 
 ### Coverage
 
-`test/test_helper.rb` starts SimpleCov with branch coverage, filtering out `test/` and `vendor/` and grouping the report by area (Core, Long-term, Models, Jobs, Loaders, MCP, Config). Every run writes the report:
+`test/test_helper.rb` starts SimpleCov with branch coverage, filtering out `test/` and `vendor/` and grouping the report by area (Core, Long-term, Models, Jobs, Loaders, Config). Every run writes the report:
 
 ```bash
 asgard test

@@ -12,6 +12,7 @@ class HTM
   end
 end
 
+require_relative 'domain'
 require_relative 'config/validator'
 require_relative 'config/database'
 require_relative 'config/builder'
@@ -359,21 +360,16 @@ class HTM
     end
 
     def validate!
+      validate_domain
       validate_callables
       validate_logger
     end
 
+    # Every check made when the settings load, and those on limits that are
+    # set in Ruby
     def validate_settings!
-      validate_providers
-      validate_job_backend
-      validate_week_start
-      validate_relevance_weights
-      validate_entity_resolution
-      validate_write_gate
-      validate_dedup
+      validate_config
       validate_profile_limits
-      validate_relationship_walk
-      validate_rerank
     end
 
     private
