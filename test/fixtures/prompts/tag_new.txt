@@ -1,0 +1,22 @@
+Extract classification tags for this text using a HIERARCHICAL TAXONOMY.
+
+This is a new taxonomy - establish clear root categories.
+
+TAG FORMAT: domain:category:subcategory:term (colon-separated, max 4 levels)
+
+LEVEL GUIDELINES:
+- Level 1 (domain): Broad field (database, ai, web, security, devops)
+- Level 2 (category): Major subdivision (database:relational, ai:machine-learning)
+- Level 3 (subcategory): Specific area (database:relational:postgresql)
+- Level 4 (term): Fine detail, use sparingly (database:relational:postgresql:extensions)
+
+RULES:
+1. Each concept belongs to ONE path only
+2. Use lowercase, hyphens for multi-word terms
+3. ALWAYS use SINGULAR forms, never plurals (user NOT users, framework NOT frameworks, model NOT models)
+4. Return 2-5 tags that best classify this text
+5. Match existing taxonomy paths when applicable
+
+TEXT: Alice Chen moved to Berlin.
+
+Return ONLY tags, one per line.

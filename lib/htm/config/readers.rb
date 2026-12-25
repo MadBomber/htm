@@ -77,6 +77,8 @@ class HTM
         entity_max_name_length: [:entity, :max_name_length, TO_I],
         entity_frontmatter_people: [:entity, :frontmatter_people, method(:list)],
         entity_rarity_weighting: %i[entity rarity_weighting],
+        domain_profiles: [:domain, :profiles, method(:list)],
+        domain_path: %i[domain path],
         search_disabled_sources: [:search, :disabled_sources, method(:source_list)],
         chunk_size: [:chunking, :chunk_size, TO_I],
         chunk_overlap: [:chunking, :chunk_overlap, TO_I],
@@ -148,8 +150,19 @@ class HTM
       # @return [String] entity.model, else the tag model
       def entity_model = entity.model || tag_model
 
-      # @return [Array<String>] the entity types to extract: entity.types then entity.custom_types
-      def entity_types = (Readers.type_list(entity.types) + Readers.type_list(entity.custom_types)).uniq
+      # @return [HTM::Domain::Active] the profiles of domain.profiles, merged
+      # @raise [HTM::DomainError] for an unknown or invalid profile
+      def active_domain = HTM::Domain.merged(domain_profiles, path: domain_path)
+
+      # The entity types to extract: those of the active domain profiles
+      # (entity.types, when it is set, takes their place), then entity.custom_types
+      #
+      # @return [Array<String>]
+      def entity_types
+        own  = entity.types
+        base = own.nil? ? active_domain.type_names : Readers.type_list(own)
+        (base + Readers.type_list(entity.custom_types)).uniq
+      end
 
       PROVIDER_READERS.each do |reader, (provider, key, default)|
         define_method(reader) do

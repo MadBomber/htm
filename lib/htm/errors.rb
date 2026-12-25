@@ -100,6 +100,17 @@ class HTM
   #
   class ConfigurationError < Error; end
 
+  # Raised when a domain profile cannot be used
+  #
+  # Common causes:
+  # - domain.profiles names a profile that does not exist
+  # - The profile file is not plain YAML, or has an unknown key
+  # - A predicate names an entity type its profile does not define
+  #
+  # @see HTM::Domain
+  #
+  class DomainError < ConfigurationError; end
+
   # Raised when system resources are exhausted
   #
   # Common causes:

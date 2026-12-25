@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 - **Benchmark enrichment model.** `--enrichment configured` extracts tags, propositions and entities with `claude_code/claude-haiku-5-5`, set by the harness so a user config file cannot change it, instead of whatever HTM is configured with. `--enrichment-model PROVIDER/MODEL` names another. The embedding is unchanged.
+- **`entity.types` is empty by default** (#125): the entity types come from the active domain profiles. A configuration that sets it still replaces the types. Read `HTM.config.entity_types` for the effective list, as before.
 
 ### Fixed
 - **The parallel test suite honours `HTM_SERVICE__NAME`.** `asgard test_check` created worker databases under the configured service name, but the workers connected as `htmN`, so with any other service name database tests were skipped or failed. Two worktrees can now run the quality gate at the same time.
@@ -19,6 +20,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Example model setups.** `examples/00_common.rb` lets every example run with HTM's configured models (`config`, the default), all-LM Studio models (`lms`) or Claude Code for tags, propositions and entities (`claude_code`), chosen with `--models NAME` or `EXAMPLES_MODELS`. `examples/00_cc_setup.rb` checks that the `claude` CLI is installed and logged in and that each claude_code model answers.
 - **Benchmark progress.** A benchmark run prints how many turns and questions are done and about how long the rest takes, at most every 30 seconds, and `run.log` gets one line per stored turn. It used to print nothing while it stored a conversation, which takes hours with real models.
 - **`asgard bench run --tier2`** answers with `claude_code/claude-sonnet-5-5` and judges with `claude_code/claude-opus-5-5`; `--answer-model` or `--judge-model` replaces either one.
+- **Domain profiles** (#125): a YAML file naming the entity types of one field and the predicates that may relate them. See `docs/guides/domains.md` and ADR-022.
+  - `domain.profiles` (`HTM_DOMAIN__PROFILES`) lists the active profiles, which are merged; `domain.path` is a directory with your own. The default is the bundled `general` profile, which holds the same five entity types as before, so entity types and prompts are unchanged.
+  - `HTM::Domain` answers `entity_types`, `predicates`, `predicate(name)` and `allows?(subject_type, predicate, object_type)`, checks a file with `HTM::Domain.validate(file)` and lists what can be activated with `HTM::Domain.library`. An unknown or invalid profile raises `HTM::DomainError` (an `HTM::ConfigurationError`) when the configuration loads.
+  - The entity prompt explains the types of a profile that describes them (`entity.described_types`).
+  - `general` also holds ADR-021's ten predicates. Relations are not extracted yet.
 
 ## [0.3.0] - 2026-12-15
 
