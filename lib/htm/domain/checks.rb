@@ -19,7 +19,7 @@ class HTM
       # The keys of a profile, an entity type and a predicate => the Values check of each
       PROFILE_KEYS = {
         'name' => :name?, 'description' => :text?, 'describe_in_prompt' => :flag?, 'entity_types' => :entries?,
-        'predicates' => :entries?, 'tag_vocabulary' => :tag_source?, 'authorities' => :names?
+        'predicates' => :entries?, 'tag_vocabulary' => :tag_source?, 'authorities' => :authorities?
       }.freeze
       TYPE_KEYS = { 'name' => :term?, 'description' => :text?, 'same_as' => :texts? }.freeze
       PREDICATE_KEYS = { **TYPE_KEYS, 'subject' => :terms?, 'object' => :terms? }.freeze

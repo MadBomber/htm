@@ -16,7 +16,7 @@ class HTM
     TABLES = %w[
       nodes node_tags node_relationships node_links tags robots robot_nodes
       file_sources entities entity_aliases node_entities recall_logs profile_entries
-      vocabulary_terms schema_migrations
+      vocabulary_terms authority_records entity_identifiers schema_migrations
     ].freeze
 
     # What setup does once the schema is up, by its dump_schema: value

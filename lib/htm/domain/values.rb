@@ -11,6 +11,8 @@ class HTM
       TERM = /\A[a-z][a-z0-9_]*\z/
       # The keys of a tag_vocabulary written as a mapping => the check of each
       TAG_SOURCE_KEYS = { 'name' => :name?, 'max_depth' => :depth?, 'stop' => :list? }.freeze
+      # The same for an entry of authorities
+      AUTHORITY_KEYS = { 'name' => :name?, 'case_sensitive' => :flag? }.freeze
 
       module_function
 
@@ -22,9 +24,19 @@ class HTM
 
       # @return [Boolean] an optional name, or a mapping of a name with a maximum depth and a stop list
       def tag_source?(value)
-        return optional_name?(value) unless value.is_a?(Hash)
+        value.is_a?(Hash) ? mapping?(value, TAG_SOURCE_KEYS) : optional_name?(value)
+      end
 
-        (value.keys - TAG_SOURCE_KEYS.keys).empty? && TAG_SOURCE_KEYS.all? { |key, check| public_send(check, value[key]) }
+      # @return [Boolean] an optional list of authorities, each a name or a mapping of a name with its setting
+      def authorities?(value)
+        value.nil? || (value.is_a?(Array) && value.all? { it.is_a?(Hash) ? mapping?(it, AUTHORITY_KEYS) : name?(it) })
+      end
+
+      # @param value [Hash]
+      # @param checks [Hash{String => Symbol}] the known keys => the check of each
+      # @return [Boolean] a mapping with only known keys and usable values
+      def mapping?(value, checks)
+        (value.keys - checks.keys).empty? && checks.all? { |key, check| public_send(check, value[key]) }
       end
 
       # @return [Boolean] an optional number of levels
@@ -32,9 +44,6 @@ class HTM
 
       # @return [Boolean] an optional list of texts
       def list?(value) = value.nil? || (value.is_a?(Array) && value.all?(String))
-
-      # @return [Boolean] an optional list of names
-      def names?(value) = value.nil? || (value.is_a?(Array) && value.all? { name?(it) })
 
       # @return [Boolean] a required entity type or predicate name
       def term?(value) = value.is_a?(String) && value.match?(TERM)

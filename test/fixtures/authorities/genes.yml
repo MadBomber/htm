@@ -1,0 +1,9 @@
+name: genes
+description: Genes and diseases, looked up in two authorities
+entity_types:
+  - name: gene
+  - name: disease
+authorities:
+  - hgnc_test
+  - name: mesh_test
+    case_sensitive: false

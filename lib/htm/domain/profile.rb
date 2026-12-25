@@ -10,7 +10,7 @@ class HTM
     # entity_types       - Array of TypeDef
     # predicates         - Array of PredicateDef
     # tag_vocabulary     - TagSource its tags come from, or nil
-    # authorities        - names of the authority files its entities are looked up in
+    # authorities        - AuthoritySource its entities are looked up in, in order
     Profile = Data.define(:name, :description, :describe_in_prompt, :entity_types, :predicates, :tag_vocabulary, :authorities) do
       # @param data [Object] the parsed profile file
       # @param source [String] where it came from, for the error message
@@ -23,8 +23,12 @@ class HTM
         types, predicates, authorities = data.values_at('entity_types', 'predicates', 'authorities').map { Array(it) }
         new(name: data['name'], description: data['description'], describe_in_prompt: data.fetch('describe_in_prompt', true),
             entity_types: types.map { TypeDef.from(it) }, predicates: predicates.map { PredicateDef.from(it) },
-            tag_vocabulary: TagSource.from(data['tag_vocabulary']), authorities:)
+            tag_vocabulary: TagSource.from(data['tag_vocabulary']), authorities: authorities.map { AuthoritySource.from(it) })
       end
+
+      # @param type [String] an entity type
+      # @return [Boolean] whether the profile defines it
+      def type?(type) = entity_types.any? { it.name == type }
 
       # A profile is found by its file's name, so the two must agree
       #

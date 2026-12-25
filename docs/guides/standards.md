@@ -33,6 +33,20 @@ The terms go into the `vocabulary_terms` table (migration `00020`). To tag from 
 - **Importing again is safe.** The same file changes nothing. A newer edition updates the terms that changed and adds the new ones; terms it no longer has are kept, because tags may stand for them, and are counted as `absent`. A tag whose term has moved is renamed to its new place (`renamed`).
 - **All or nothing.** A file that fails half way stores nothing.
 
+## Loading an entity authority
+
+```ruby
+HTM::DomainImport.run(:tsv, "hgnc_complete_set.txt", as: :authority, name: "hgnc",
+                      id: "hgnc_id", label: "symbol", synonyms: %w[alias_symbol prev_symbol], type: "gene").to_h
+# => { authority: "hgnc", read: 45601, inserted: 45601, updated: 0, unchanged: 0, absent: 0 }
+
+HTM::Authority.stored             # => { "hgnc" => 45601 }
+```
+
+The records go into the `authority_records` table (migration `00021`). They are used once a domain profile lists the authority; see [Entity authorities](entities.md#entity-authorities). Importing again is as safe as for a vocabulary.
+
+## Import options
+
 Options are the importer's own:
 
 | Format | `as:` | Options |
@@ -73,8 +87,6 @@ genes.find { it.external_id == "HGNC:4984" }.synonyms
 # => ["FLJ27265", "FLJ31471", "MGC104230", "MGC117425", "HMG14"]
 ```
 
-`as: :authority` can be read but not stored yet; that is [#127](https://github.com/MadBomber/htm/issues/127).
-
 ## Adding a format
 
 An importer is any object with `call(file, as:, **options)` that returns records: `HTM::Domain::Term` for a vocabulary, `HTM::Domain::AuthorityRecord` for an authority, `HTM::Domain::TypeDef` and `HTM::Domain::PredicateDef` for a profile.
@@ -102,3 +114,5 @@ Measured on an M2 Max with the complete files, on a development database:
 | MeSH 2026 | 31,110 descriptors, 65,362 positions | 12.7 s | 9.8 s | 342 MB |
 | Gene Ontology 2026-07-26 | 38,092 live terms, 57,459 positions | 13.8 s | 10.7 s | 425 MB |
 | UNESCO Thesaurus (converted) | 4,500 concepts, 4,928 positions | 2.3 s | 2.2 s | 120 MB |
+| HGNC as an authority | 45,601 genes | 3.5 s | 2.5 s | 164 MB |
+| MeSH as an authority | 21,710 descriptors | 6.4 s | 4.4 s | 181 MB |

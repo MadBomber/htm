@@ -239,14 +239,16 @@ class HTM
 
     def by_id(id) = HTM::Models::Entity.standing_for(HTM::Models::Entity.with_ids([id]).all)
 
-    # The entities named +text+ (the first lookup tier with any), else the
-    # entity whose id the text is
+    # The entities named +text+ (the first lookup tier with any), else those
+    # with that identifier ("HGNC:4984"), else the entity whose id the text is
     def by_text(text)
       return [] if text.empty?
 
       model = HTM::Models::Entity
       scope = @type ? model.of_type(@type) : model.dataset
-      named = model.lookup_tiers(scope, text).lazy.map { model.standing_for(it.all) }.find(&:any?)
+      tiers = model.lookup_tiers(scope, text)
+      tiers << scope.with_identifier(text) if text.include?(':')
+      named = tiers.lazy.map { model.standing_for(it.all) }.find(&:any?)
       named || (text.match?(/\A\d+\z/) ? by_id(text.to_i) : [])
     end
 

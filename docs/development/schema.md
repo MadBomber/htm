@@ -41,6 +41,8 @@ For detailed table definitions, columns, indexes, and constraints, see the auto-
 | [entities](../database/entities.md) | Named entities: one row per real-world person, organization, place, product or event | Canonical name and type; `merged_into_id` for reversible merges; see [Named Entities](#named-entities) |
 | profile_entries | Entity profiles: short, capped lists of durable statements about one entity | Kind, one-line content, source node ids (`bigint[]`), writing robot; soft delete; see [Profile Entries](#profile-entries) |
 | `vocabulary_terms` | Terms of imported tag vocabularies (MeSH, SKOS thesauri) | Identifier, label, tag path and synonyms; empty until one is imported; see [Vocabulary Terms](#vocabulary-terms) |
+| `authority_records` | Records of imported entity authorities (HGNC, MeSH) | Identifier, approved name and synonyms; empty until one is imported; see [Entity Authorities](#entity-authorities) |
+| `entity_identifiers` | Identifiers of entities in those authorities | One row per entity and identifier; see [Entity Authorities](#entity-authorities) |
 
 ### Join Tables
 
@@ -228,6 +230,37 @@ HTM::Models::Entity.most_mentioned(type: :person, limit: 10)   # each with menti
 `tags.vocabulary_term_id` (FK → vocabulary_terms.id, ON DELETE SET NULL) is the term a tag stands for, and `NULL` for a free tag.
 
 **Ruby model:** `HTM::Models::VocabularyTerm`; the domain is `HTM::Vocabulary`.
+
+### Entity Authorities
+
+Migration `00021`; see [Entity authorities](../guides/entities.md#entity-authorities).
+
+**`authority_records`** holds one record of one imported authority per row.
+
+| Column | Type | Description |
+|--------|------|-------------|
+| `id` | bigint | Primary key |
+| `authority` | text | The name it was imported under, e.g. `hgnc` (not null) |
+| `external_id` | text | The identifier with its prefix, e.g. `HGNC:4984` (not null; unique per authority) |
+| `entity_type` | text | The entity type it is a record of (not null) |
+| `name` | text | The approved name (not null) |
+| `names` | text[] | The approved name, then the synonyms, as published (not null, GIN) |
+| `folded` | text[] | The same in lowercase without punctuation (not null, GIN) |
+| `created_at`, `updated_at` | timestamptz | Not null, default now |
+
+**`entity_identifiers`** holds what an entity is called in an authority.
+
+| Column | Type | Description |
+|--------|------|-------------|
+| `id` | bigint | Primary key |
+| `entity_id` | bigint | FK → entities.id (ON DELETE CASCADE). A merged entity keeps its own identifiers |
+| `authority` | text | Not null |
+| `external_id` | text | Not null |
+| `created_at` | timestamptz | Not null, default now |
+
+`(entity_id, authority, external_id)` is unique. Two entities may carry one identifier until the entity curator merges them, so `(external_id, authority)` is indexed but not unique.
+
+**Ruby models:** `HTM::Models::AuthorityRecord`, `HTM::Models::EntityIdentifier`; the domain is `HTM::Authority` and `HTM::AuthorityMatch`.
 
 ### Content Deduplication
 
@@ -624,6 +657,7 @@ The schema is managed through Sequel migrations in `db/migrate/`, run in order b
 18. `00018_add_restated_count_to_nodes.rb` - Adds `nodes.restated_count`
 19. `00019_create_profile_entries.rb` - Creates profile_entries with its purge trigger
 20. `00020_create_vocabulary_terms.rb` - Creates vocabulary_terms and `tags.vocabulary_term_id`
+21. `00021_create_entity_authorities.rb` - Creates authority_records and entity_identifiers
 
 Each file defines a subclass of `HTM::Migration` (`lib/htm/migration.rb`) with `up` and `down` methods that use Sequel's schema DSL (`create_table`, `alter_table`, `add_index`) and `run` for raw SQL. A new migration takes the next number.
 

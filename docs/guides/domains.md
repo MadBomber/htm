@@ -68,7 +68,7 @@ predicates:
 | `predicates` | `name`, `subject` and `object` (required lists of this profile's own entity types), `description`, `same_as` |
 | `describe_in_prompt` | `false` leaves the type descriptions out of the entity prompt (default `true`) |
 | `tag_vocabulary` | The imported vocabulary tags are taken from: its name, or a mapping of `name`, `max_depth` and `stop`. Used while `tag.mode` is `controlled` or `mixed`; see [Tagging from a Published Vocabulary](tags.md#tagging-from-a-published-vocabulary) |
-| `authorities` | Names of entity authorities. Accepted and checked; nothing uses them yet |
+| `authorities` | The imported authorities that mentions of this profile's entity types are looked up in, in order: each a name, or a mapping of `name` and `case_sensitive`. See [Entity authorities](entities.md#entity-authorities) |
 
 The descriptions of the entity types go into the extraction prompt, so write them for the model: say what the type covers and give an example. The text around them is `entity.described_types` in the [configuration](configuration.md#entity-extraction-configuration).
 

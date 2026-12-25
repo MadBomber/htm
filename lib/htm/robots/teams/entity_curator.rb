@@ -12,6 +12,9 @@ class HTM
       # other (HTM::Robots::EntityNames.contained?: "Acme" in "Acme Inc",
       # "Dr. Chen" and "A. Chen" in "Alice Chen"). Sharing a word is not
       # enough: "Alice Chen" and "Bob Chen" are not a candidate pair.
+      # Two records with one identifier of a published authority are a pair
+      # whatever their names, and are merged without an LLM call; two with
+      # different identifiers of one authority are never a pair.
       # A pair whose names are obviously the same
       # (HTM::Robots::EntityNames.obvious_rule) is merged without an LLM
       # call, the less mentioned record into the more mentioned one, unless
@@ -40,57 +43,13 @@ class HTM
           keep the records separate: a wrong merge mixes up two identities.
         TEXT
 
-        # One name contained in the other, as EntityNames.contained? has it:
-        # a shared word, and one name's words all words or initials of the other's
-        CONTAINED_SQL = '(a.key && b.key AND (a.key <@ b.reach OR b.key <@ a.reach))'
-
-        # Pairs of entities of one type with similar or contained names that
-        # the team has not reviewed: contained names first, then the most
-        # similar. Each name and alias is folded as EntityNames.fold does and
-        # loses what EntityNames::IGNORED lists for its type; key holds its
-        # words, reach its words and their initials.
-        # Binds: :team, :ignored (JSON), :min_similarity, :limit.
-        PAIRS_SQL = <<~SQL.freeze
-          WITH labels AS (
-            SELECT e.id, e.entity_type, e.metadata, e.name, e.name AS label
-            FROM entities e
-            WHERE e.deleted_at IS NULL AND e.merged_into_id IS NULL
-            UNION ALL
-            SELECT e.id, e.entity_type, e.metadata, e.name, al.alias AS label
-            FROM entities e
-            JOIN entity_aliases al ON al.entity_id = e.id
-            WHERE e.deleted_at IS NULL AND e.merged_into_id IS NULL
-          ),
-          names AS (
-            SELECT l.*, k.key, k.key || ARRAY(SELECT left(word, 1) FROM unnest(k.key) AS word) AS reach
-            FROM labels l
-            CROSS JOIN LATERAL (
-              SELECT string_to_array(
-                regexp_replace(
-                  btrim(regexp_replace(regexp_replace(lower(normalize(l.label, NFKC)), '[.''’]', '', 'g'),
-                                       '[^[:alnum:]]+', ' ', 'g')),
-                  COALESCE(:ignored::jsonb ->> l.entity_type, '^$'), ''
-                ), ' '
-              ) AS key
-            ) k
-          )
-          SELECT a.id AS a, b.id AS b, a.entity_type AS type, a.name AS a_name, b.name AS b_name,
-                 MAX(similarity(a.label, b.label)) AS similarity,
-                 bool_or(#{CONTAINED_SQL}) AS contained
-          FROM names a
-          JOIN names b ON b.entity_type = a.entity_type AND a.id < b.id
-          WHERE NOT COALESCE(jsonb_exists(a.metadata->'robot_review'->:team, b.id::text), false)
-            AND (similarity(a.label, b.label) >= :min_similarity OR #{CONTAINED_SQL})
-          GROUP BY a.id, b.id, a.entity_type, a.name, b.name
-          ORDER BY contained DESC, similarity DESC, a.id, b.id
-          LIMIT :limit
-        SQL
-
         # The rule by which a pair's names are obviously the same entity
         #
-        # @param pair [Hash] :a_name, :b_name and :type, as #pending returns
-        # @return [Symbol, nil] see HTM::Robots::EntityNames.obvious_rule
+        # @param pair [Hash] :a_name, :b_name, :type and :same_identifier, as #pending returns
+        # @return [Symbol, nil] :same_identifier, or see HTM::Robots::EntityNames.obvious_rule
         def self.obvious_rule(pair)
+          return :same_identifier if pair[:same_identifier]
+
           EntityNames.obvious_rule(pair[:a_name], pair[:b_name], type: pair[:type])
         end
 
@@ -130,9 +89,9 @@ class HTM
         end
 
         # @return [Array<Hash>] :a and :b (entity ids, a < b), :type, :a_name, :b_name,
-        #   :similarity (the best of their names and aliases), :contained (Boolean)
+        #   :similarity (the best of their names and aliases), :contained and :same_identifier (Boolean)
         def pending(limit)
-          HTM.db.fetch(PAIRS_SQL, team: slug, ignored: EntityNames::IGNORED.to_json,
+          HTM.db.fetch(EntityPairs::SQL, team: slug, ignored: EntityNames::IGNORED.to_json,
                                   min_similarity: setting(:min_similarity).to_f, limit: limit.to_i).all
         end
 
@@ -161,7 +120,10 @@ class HTM
         # @raise [ArgumentError] when the two families' names conflict
         def mergeable!(from_id, into_id)
           target = into_id.to_i
-          pair = { a: from_id.to_i, b: target, type: HTM::Models::Entity.first(id: target)&.entity_type }
+          ids    = [from_id.to_i, target]
+          raise ArgumentError, 'an authority has a different identifier for each; keep them separate' if HTM::Models::EntityIdentifier.conflict?(ids)
+
+          pair = { a: ids.first, b: target, type: HTM::Models::Entity.first(id: target)&.entity_type }
           return unless pair[:type] && self.class.family_conflict?(pair)
 
           raise ArgumentError, 'merging these would join names that are different entities ' \
@@ -192,7 +154,8 @@ class HTM
         # merging it would join names that are obviously different
         def robot_case?(pair)
           curator = self.class
-          curator.obvious_rule(pair).nil? || curator.family_conflict?(pair)
+          rule    = curator.obvious_rule(pair)
+          rule != :same_identifier && (rule.nil? || curator.family_conflict?(pair))
         end
 
         # Merges an obvious pair, the less mentioned entity into the other

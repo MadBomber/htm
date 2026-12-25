@@ -82,7 +82,7 @@ class DomainTest < Minitest::Test
   def test_a_profile_keeps_what_later_steps_need
     genetics = library.profile(:genetics)
 
-    assert_equal ['mesh', %w[hgnc mesh]], [genetics.tag_vocabulary.name, genetics.authorities]
+    assert_equal ['mesh', %w[hgnc mesh]], [genetics.tag_vocabulary.name, genetics.authorities.map(&:name)]
     assert_equal ['biolink:Disease', 'umls:Disease or Syndrome'], genetics.entity_types[1].same_as
     assert genetics.describe_in_prompt
   end
