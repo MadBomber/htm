@@ -9937,8 +9937,9 @@
 </span><span id="__span-9-17"><a id="__codelineno-9-17" name="__codelineno-9-17" href="#__codelineno-9-17"></a><span class="w">  </span><span class="ss">entity_match</span><span class="p">:</span><span class="w"> </span><span class="ss">:any</span><span class="p">,</span>
 </span><span id="__span-9-18"><a id="__codelineno-9-18" name="__codelineno-9-18" href="#__codelineno-9-18"></a><span class="w">  </span><span class="ss">entity_type</span><span class="p">:</span><span class="w"> </span><span class="kp">nil</span><span class="p">,</span>
 </span><span id="__span-9-19"><a id="__codelineno-9-19" name="__codelineno-9-19" href="#__codelineno-9-19"></a><span class="w">  </span><span class="ss">explain</span><span class="p">:</span><span class="w"> </span><span class="kp">false</span><span class="p">,</span>
-</span><span id="__span-9-20"><a id="__codelineno-9-20" name="__codelineno-9-20" href="#__codelineno-9-20"></a><span class="w">  </span><span class="ss">now</span><span class="p">:</span><span class="w"> </span><span class="kp">nil</span>
-</span><span id="__span-9-21"><a id="__codelineno-9-21" name="__codelineno-9-21" href="#__codelineno-9-21"></a><span class="p">)</span>
+</span><span id="__span-9-20"><a id="__codelineno-9-20" name="__codelineno-9-20" href="#__codelineno-9-20"></a><span class="w">  </span><span class="ss">rerank</span><span class="p">:</span><span class="w"> </span><span class="kp">nil</span><span class="p">,</span>
+</span><span id="__span-9-21"><a id="__codelineno-9-21" name="__codelineno-9-21" href="#__codelineno-9-21"></a><span class="w">  </span><span class="ss">now</span><span class="p">:</span><span class="w"> </span><span class="kp">nil</span>
+</span><span id="__span-9-22"><a id="__codelineno-9-22" name="__codelineno-9-22" href="#__codelineno-9-22"></a><span class="p">)</span>
 </span></code></pre></div>
 <h4 id="parameters_2">Parameters<a class="headerlink" href="#parameters_2" title="Permanent link">&para;</a></h4>
 <table>
@@ -10065,6 +10066,12 @@
 <td><code>false</code></td>
 <td>Add an <code>explain</code> hash to each result: its rank and raw score in each search that found it, its RRF score (hybrid) and any later adjustment. Returns full node hashes, as <code>raw: true</code> does. See <a href="../../guides/recalling-memories/#explaining-results">Explaining Results</a></td>
 </tr>
+<tr>
+<td><code>rerank</code></td>
+<td>Boolean</td>
+<td><code>nil</code></td>
+<td><code>:hybrid</code> only: <code>false</code> keeps the fused order, <code>true</code> <a href="../../guides/search-strategies/#reranking">reranks</a> the fused candidates, <code>nil</code> does what <code>rerank.enabled</code> says (on by default). <code>true</code> with another strategy or with <code>with_relevance: true</code> raises <code>HTM::ValidationError</code></td>
+</tr>
 </tbody>
 </table>
 <h4 id="timeframe-formats">Timeframe Formats<a class="headerlink" href="#timeframe-formats" title="Permanent link">&para;</a></h4>
@@ -10081,6 +10088,7 @@
 <li><code>"last 30 days"</code>, <code>"past 24 hours"</code>, <code>"in the last two weeks"</code>, <code>"last few days"</code>, <code>"past week"</code>, <code>"last hour"</code> (a window ending now)</li>
 <li><code>"recently"</code> (the last 3 days to now)</li>
 <li><code>"since March 1, 2026"</code> (from then to now), <code>"March 3, 2025"</code> (that day)</li>
+<li><code>"the last week of August 2023"</code>, <code>"the first Monday of May"</code>, <code>"the second half of last year"</code>, <code>"the last quarter of 2025"</code> (a <a href="../../guides/recalling-memories/#parts-of-a-named-period">part of a named period</a>)</li>
 <li><code>"3 days ago"</code>, <code>"an hour ago"</code>, <code>"2 weeks ago"</code>, <code>"a month ago"</code> (the whole day, clock hour, week from <code>week_start</code>, or calendar month it falls in)</li>
 </ul>
 </li>
@@ -10119,7 +10127,7 @@
 <li>Tags are extracted from the query by the tag LLM and matched against stored tags, and entities the query names are looked up</li>
 <li>Fulltext, tag, vector (nearest neighbour) and entity candidates are gathered independently from all nodes</li>
 <li>The rankings are merged with Reciprocal Rank Fusion: <code>rrf_score = Σ 1/(60 + rank)</code></li>
-<li>Results are sorted by <code>rrf_score</code>; a node found by several searches ranks higher</li>
+<li>A node found by several searches gets a higher <code>rrf_score</code>; <a href="../../guides/search-strategies/#reranking">reranking</a> then settles near-ties, unless <code>rerank: false</code></li>
 </ol>
 <p>See <a href="../long-term-memory/#search_hybrid"><code>LongTermMemory#search_hybrid</code></a>.</p>
 <h4 id="returns_2">Returns<a class="headerlink" href="#returns_2" title="Permanent link">&para;</a></h4>
@@ -10156,7 +10164,7 @@
 </ul>
 <h4 id="raises_1">Raises<a class="headerlink" href="#raises_1" title="Permanent link">&para;</a></h4>
 <ul>
-<li><code>HTM::ValidationError</code> - an invalid option value (strategy, timeframe type, limit, <code>query_tags</code>, metadata, <code>time_axis</code>, <code>as_of</code>, <code>now</code>, <code>status</code>, <code>min_confidence</code>, <code>entity_match</code>, <code>entity_type</code>, <code>explain</code>)</li>
+<li><code>HTM::ValidationError</code> - an invalid option value (strategy, timeframe type, limit, <code>query_tags</code>, metadata, <code>time_axis</code>, <code>as_of</code>, <code>now</code>, <code>status</code>, <code>min_confidence</code>, <code>entity_match</code>, <code>entity_type</code>, <code>explain</code>, <code>rerank</code>)</li>
 <li><code>ArgumentError</code> - an unknown option</li>
 </ul>
 <h4 id="examples_2">Examples<a class="headerlink" href="#examples_2" title="Permanent link">&para;</a></h4>

@@ -6396,6 +6396,17 @@
   
 </li>
         
+          <li class="md-nav__item">
+  <a href="#reranking" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Reranking
+      
+    </span>
+  </a>
+  
+</li>
+        
       </ul>
     </nav>
   
@@ -7442,6 +7453,17 @@
   
 </li>
         
+          <li class="md-nav__item">
+  <a href="#reranking" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Reranking
+      
+    </span>
+  </a>
+  
+</li>
+        
       </ul>
     </nav>
   
@@ -7582,6 +7604,16 @@
 <td><code>--relationships on\|off</code></td>
 <td><code>off</code></td>
 <td>The relationship walk (<code>relationships.recall_enabled</code>)</td>
+</tr>
+<tr>
+<td><code>--rerank on\|off</code></td>
+<td><code>on</code></td>
+<td>The rerank stage (<code>rerank.enabled</code>)</td>
+</tr>
+<tr>
+<td><code>--diversity X</code></td>
+<td><code>0</code></td>
+<td><code>rerank.diversity</code>, 0 to 1</td>
 </tr>
 <tr>
 <td><code>--embedding KIND</code></td>
@@ -7863,8 +7895,8 @@
 </tbody>
 </table>
 <p>By conversation, recall@10 runs from 0.29 (<code>conv-26</code>, <code>conv-41</code>, <code>conv-50</code>) to 0.54 (<code>conv-30</code>). Evidence found by: fulltext 0.39, vector 0.39, entities 0.37 (tags never, without a taxonomy). 5880 turns stored in 149 s in all; latency p50 20 to 34 ms; about 250 tokens per question.</p>
-<p><code>--timeframe auto</code> lowers them: recall@10 falls from 0.3434 to 0.333 and MRR from 0.2334 to 0.2257 (<code>single_fact</code> 0.4253 to 0.4063; <code>conv-30</code>, where no question names a time, is unchanged). HTM finds a time in 85 of the 1981 questions, mostly "recently". LoCoMo's annotators meant those relative to the session the question is about, not to the reference date, which is why the adapter gives no time phrase and the default leaves them alone. A few are the extractor's own misreadings: it takes "the last week of August 2023" for last week.
-These numbers are low, and that is expected of tier 1. LoCoMo's questions are often worded differently from the turns that answer them, and many ask what a set of turns adds up to (multi-hop) or what follows from them (open-domain); a lexical embedding finds only shared words. Its only entities are the two speakers, who are in nearly every turn, so the entity source barely narrows anything, and it has no tags. These numbers are the floor that a semantic embedding (<code>--embedding configured</code>) and model enrichment have to raise; they are not comparable with published LoCoMo results, which grade answers (tier 2) with semantic retrieval.</p>
+<p><code>--timeframe auto</code> lowers them: recall@10 falls from 0.3434 to 0.3327 and MRR from 0.2334 to 0.2256 (<code>single_fact</code> 0.4253 to 0.4063; <code>conv-30</code>, where no question names a time, is unchanged). HTM finds a time in 84 of the 1981 questions, mostly "recently". LoCoMo's annotators meant those relative to the session the question is about, not to the reference date, which is why the adapter gives no time phrase and the default leaves them alone. Five name a part of a month ("the last week of August 2023"). HTM reads those dates correctly, but a turn is dated when it was said, and the evidence is often said before or after the days it is about: "the first weekend of August 2023" is answered by a plan made on Friday, August 4.</p>
+<p>These numbers are low, and that is expected of tier 1. LoCoMo's questions are often worded differently from the turns that answer them, and many ask what a set of turns adds up to (multi-hop) or what follows from them (open-domain); a lexical embedding finds only shared words. Its only entities are the two speakers, who are in nearly every turn, so the entity source barely narrows anything, and it has no tags. These numbers are the floor that a semantic embedding (<code>--embedding configured</code>) and model enrichment have to raise; they are not comparable with published LoCoMo results, which grade answers (tier 2) with semantic retrieval.</p>
 <h3 id="the-configured-embedding-with-and-without-its-task-prefixes">The configured embedding, with and without its task prefixes<a class="headerlink" href="#the-configured-embedding-with-and-without-its-task-prefixes" title="Permanent link">&para;</a></h3>
 <p><code>conv-30</code> alone (81 scored questions), <code>--embedding configured</code> with deterministic enrichment, one run each. "Without" sets <code>embedding.document_prefix</code> and <code>embedding.query_prefix</code> to <code>""</code>, as HTM worked up to 0.3.0.</p>
 <table>
@@ -7993,6 +8025,110 @@ These numbers are low, and that is expected of tier 1. LoCoMo's questions are of
 </table>
 <p>With <code>--entities off</code> and no walk the numbers are those of the first row. Every edge is then a nearest neighbor by embedding, and recall@10 of the 11 multi-session questions rose from 0.1667 to 0.197, the only gain at that cutoff. Leaving the entity edges out of the walk instead (a trial, not a setting) gave recall@10 0.5658 and MRR 0.3375. With entities on, almost every pair of turns shares a speaker, so its edge weighs 1.0 and says nothing.</p>
 <p>With the lexical embedding, all ten conversations and the default settings, recall@10 went from 0.3434 to 0.3432 and MRR from 0.2334 to 0.2297. The difference is small probably because few lexical similarities reach the floor of 0.6; that was not counted.</p>
+<h3 id="reranking">Reranking<a class="headerlink" href="#reranking" title="Permanent link">&para;</a></h3>
+<p><code>conv-30</code>, <code>--embedding configured</code> with deterministic enrichment, one run each:</p>
+<table>
+<thead>
+<tr>
+<th>Rerank</th>
+<th>recall@1</th>
+<th>recall@3</th>
+<th>recall@5</th>
+<th>recall@10</th>
+<th>MRR</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>off</td>
+<td>0.3827</td>
+<td>0.5412</td>
+<td>0.6152</td>
+<td>0.7016</td>
+<td>0.5091</td>
+</tr>
+<tr>
+<td>on, diversity 0 (the default)</td>
+<td>0.3827</td>
+<td>0.5412</td>
+<td>0.6152</td>
+<td>0.7016</td>
+<td>0.5091</td>
+</tr>
+<tr>
+<td>diversity 0.2</td>
+<td>0.3827</td>
+<td>0.5535</td>
+<td>0.6152</td>
+<td>0.7016</td>
+<td>0.5129</td>
+</tr>
+<tr>
+<td>diversity 0.5</td>
+<td>0.3827</td>
+<td>0.5597</td>
+<td>0.6399</td>
+<td>0.7041</td>
+<td>0.5011</td>
+</tr>
+<tr>
+<td>diversity 0.8</td>
+<td>0.3827</td>
+<td>0.5374</td>
+<td>0.6115</td>
+<td>0.6757</td>
+<td>0.4962</td>
+</tr>
+</tbody>
+</table>
+<p>All ten conversations, lexical embedding (1535 scored questions):</p>
+<table>
+<thead>
+<tr>
+<th>Rerank</th>
+<th>recall@1</th>
+<th>recall@3</th>
+<th>recall@5</th>
+<th>recall@10</th>
+<th>MRR</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>off</td>
+<td>0.1565</td>
+<td>0.2431</td>
+<td>0.2826</td>
+<td>0.3434</td>
+<td>0.2334</td>
+</tr>
+<tr>
+<td>on, diversity 0 (the default)</td>
+<td>0.1565</td>
+<td>0.2431</td>
+<td>0.2826</td>
+<td>0.3438</td>
+<td>0.2335</td>
+</tr>
+<tr>
+<td>diversity 0.2</td>
+<td>0.1565</td>
+<td>0.2576</td>
+<td>0.2903</td>
+<td>0.3481</td>
+<td>0.2401</td>
+</tr>
+<tr>
+<td>diversity 0.5</td>
+<td>0.1565</td>
+<td>0.2592</td>
+<td>0.2969</td>
+<td>0.3588</td>
+<td>0.2437</td>
+</tr>
+</tbody>
+</table>
+<p>LoCoMo cannot measure the adjustments: its turns are years old, unrated and nearly all stated once, so every candidate gets nearly the same factor. (The baseline itself has varied between 0.3434 and 0.3438 from run to run.) Diversity helped a little up to 0.5, but not everywhere: at 0.5 the MRR of <code>conv-30</code> fell, and so did recall@10 of the 92 open-domain questions (0.1413 to 0.1304). It is off by default because it also widens the bound within which a more relevant memory can be overtaken, and compares every pair of candidates.</p>
 
 
 

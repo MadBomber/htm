@@ -2719,6 +2719,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#parts-of-a-named-period" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Parts of a Named Period
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#extracting-the-timeframe-from-the-query" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -7681,6 +7692,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#parts-of-a-named-period" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Parts of a Named Period
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#extracting-the-timeframe-from-the-query" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -8412,6 +8434,59 @@
 </span><span id="__span-2-29"><a id="__codelineno-2-29" name="__codelineno-2-29" href="#__codelineno-2-29"></a><span class="n">htm</span><span class="o">.</span><span class="n">recall</span><span class="p">(</span><span class="s2">"..."</span><span class="p">,</span><span class="w"> </span><span class="ss">timeframe</span><span class="p">:</span><span class="w"> </span><span class="s2">"recently"</span><span class="p">)</span>
 </span></code></pre></div>
 <p>A string HTM does not recognize (for example <code>"all time"</code> or <code>"2026-02-30"</code>) raises <code>HTM::ValidationError</code>; to search all time, leave <code>timeframe</code> out. <code>HTM::Timeframe.normalize("...")</code> shows the range a phrasing produces.</p>
+<h3 id="parts-of-a-named-period">Parts of a Named Period<a class="headerlink" href="#parts-of-a-named-period" title="Permanent link">&para;</a></h3>
+<p>A part of a named month, quarter or year is read as that part:</p>
+<table>
+<thead>
+<tr>
+<th>Phrase</th>
+<th>Timeframe</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>"the last week of August 2023"</td>
+<td>August 25 to 31: a week is seven days from the start or end of the period</td>
+</tr>
+<tr>
+<td>"the last two weeks of August 2023", "the first 3 days of May"</td>
+<td>that many days or weeks from the end or start</td>
+</tr>
+<tr>
+<td>"the first weekend of August 2023"</td>
+<td>Saturday August 5 and Sunday August 6</td>
+</tr>
+<tr>
+<td>"last Friday of March 2025", "the second Monday of May"</td>
+<td>that day</td>
+</tr>
+<tr>
+<td>"the first half of September", "the second half of 2025"</td>
+<td>September 1 to 15; July to December. The halves of a 31-day month share the 16<sup>th</sup></td>
+</tr>
+<tr>
+<td>"the last quarter of 2025", "the first month of Q2 2025"</td>
+<td>October to December; April</td>
+</tr>
+<tr>
+<td>"the last week of last month", "the first week of this year"</td>
+<td>counted from the current month, quarter or year</td>
+</tr>
+<tr>
+<td>"since the last week of August 2023"</td>
+<td>August 25, 2023 to now</td>
+</tr>
+</tbody>
+</table>
+<p>Without a year, it is the latest one that has begun: "the last week of August" asked in February is last year's.</p>
+<p>Some phrases have no clear dates. HTM does not guess, because a wrong timeframe hides the memories you asked for. <code>:auto</code> leaves them in the query and sets no timeframe, and as a <code>timeframe:</code> string they raise <code>HTM::ValidationError</code>:</p>
+<ul>
+<li>"the second week of November": days 8 to 14, or the second week on the calendar</li>
+<li>a weekend that runs over the edge it is counted from: "the first weekend of October 2023", whose 1<sup>st</sup> is a Sunday</li>
+<li>"last week in August": last week, which was in August, or the last week of August ("the last week in August" and "last week in August 2023" are clear)</li>
+<li>"the last day of the month", "last week before January 23", "until the last week of May", or two such phrases in one query</li>
+</ul>
+<p>"Last week", "last week of work" and other phrases that name no month, quarter or year keep their usual meaning.</p>
 <h3 id="extracting-the-timeframe-from-the-query">Extracting the Timeframe from the Query<a class="headerlink" href="#extracting-the-timeframe-from-the-query" title="Permanent link">&para;</a></h3>
 <p>With <code>timeframe: :auto</code>, HTM reads the time expression out of the topic and searches for the rest:</p>
 <div class="language-ruby highlight"><pre><span></span><code><span id="__span-3-1"><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="n">htm</span><span class="o">.</span><span class="n">recall</span><span class="p">(</span><span class="s2">"what did we discuss last week about PostgreSQL"</span><span class="p">,</span><span class="w"> </span><span class="ss">timeframe</span><span class="p">:</span><span class="w"> </span><span class="ss">:auto</span><span class="p">)</span>
@@ -8429,7 +8504,7 @@
 <ul>
 <li>Relative phrases, in <code>timeframe:</code> or found in the topic by <code>:auto</code>, are measured from <code>now</code> and read in its zone: "yesterday" at a UTC moment is the UTC day before. ISO8601 dates and Ruby times and ranges say which time they mean and are not affected.</li>
 <li>Without an explicit <code>timeframe:</code> (none, blank or <code>:auto</code>), memories from after <code>now</code> are left out: those whose <code>occurred_at</code> is later, or whose <code>created_at</code> is with <code>time_axis: :recorded</code>. An explicit timeframe decides alone.</li>
-<li>With <code>with_relevance: true</code>, a memory's age is counted back from <code>now</code>. A memory from after it counts as brand-new.</li>
+<li>With <code>with_relevance: true</code>, a memory's age is counted back from <code>now</code>. A memory from after it counts as brand-new, as one from after the current time does without <code>now</code>.</li>
 <li><code>now</code> takes a <code>Time</code>, <code>Date</code> (its first moment) or string, like <code>as_of</code>.</li>
 </ul>
 <p><code>now:</code> and <code>as_of:</code> are independent, and neither sets the other:</p>
@@ -8751,7 +8826,7 @@
 </span><span id="__span-20-8"><a id="__codelineno-20-8" name="__codelineno-20-8" href="#__codelineno-20-8"></a><span class="c1">#     "vector"   =&gt; { "rank" =&gt; 10, "score" =&gt; 0.0398, "score_name" =&gt; "similarity", "rrf_term" =&gt; 0.014286 }</span>
 </span><span id="__span-20-9"><a id="__codelineno-20-9" name="__codelineno-20-9" href="#__codelineno-20-9"></a><span class="c1">#   },</span>
 </span><span id="__span-20-10"><a id="__codelineno-20-10" name="__codelineno-20-10" href="#__codelineno-20-10"></a><span class="c1">#   "rrf_score"   =&gt; 0.030679,</span>
-</span><span id="__span-20-11"><a id="__codelineno-20-11" name="__codelineno-20-11" href="#__codelineno-20-11"></a><span class="c1">#   "adjustments" =&gt; []</span>
+</span><span id="__span-20-11"><a id="__codelineno-20-11" name="__codelineno-20-11" href="#__codelineno-20-11"></a><span class="c1">#   "adjustments" =&gt; [{ "stage" =&gt; "rerank", "score" =&gt; 0.9764 }]</span>
 </span><span id="__span-20-12"><a id="__codelineno-20-12" name="__codelineno-20-12" href="#__codelineno-20-12"></a><span class="c1"># }</span>
 </span></code></pre></div>
 <table>
@@ -8784,11 +8859,11 @@
 </tr>
 <tr>
 <td><code>rrf_score</code></td>
-<td>Hybrid only: the fused score the results are ordered by, the sum of the <code>rrf_term</code>s. <code>nil</code> for <code>:vector</code> and <code>:fulltext</code></td>
+<td>Hybrid only: the fused score, the sum of the <code>rrf_term</code>s. <code>nil</code> for <code>:vector</code> and <code>:fulltext</code></td>
 </tr>
 <tr>
 <td><code>adjustments</code></td>
-<td>Stages that scored the memory again after the search, in the order they ran, each <code>{ "stage" =&gt; name, "score" =&gt; value }</code>. Empty unless such a stage ran</td>
+<td>Stages that scored the memory again after the search, in the order they ran, each <code>{ "stage" =&gt; name, "score" =&gt; value }</code>. Hybrid search lists <code>rerank</code>, which <a href="../search-strategies/#reranking">settles near-ties</a>, unless it is turned off. Empty when no such stage ran</td>
 </tr>
 </tbody>
 </table>
@@ -8809,7 +8884,7 @@
 <div class="language-ruby highlight"><pre><span></span><code><span id="__span-23-1"><a id="__codelineno-23-1" name="__codelineno-23-1" href="#__codelineno-23-1"></a><span class="n">htm</span><span class="o">.</span><span class="n">recall</span><span class="p">(</span><span class="s2">"pgvector index limits"</span><span class="p">,</span><span class="w"> </span><span class="ss">with_relevance</span><span class="p">:</span><span class="w"> </span><span class="kp">true</span><span class="p">,</span><span class="w"> </span><span class="ss">explain</span><span class="p">:</span><span class="w"> </span><span class="kp">true</span><span class="p">)</span><span class="o">.</span><span class="n">first</span><span class="o">[</span><span class="s1">'explain'</span><span class="o">][</span><span class="s1">'adjustments'</span><span class="o">]</span>
 </span><span id="__span-23-2"><a id="__codelineno-23-2" name="__codelineno-23-2" href="#__codelineno-23-2"></a><span class="c1"># =&gt; [{ "stage" =&gt; "relevance", "score" =&gt; 5.11 }]</span>
 </span></code></pre></div>
-<p>Without <code>explain</code> the results are exactly what they were, and no extra work is done: the explanation is built from columns the search already returns, so it costs no query. Earlier states added by <code>include_history: true</code> were not found by the search and have no <code>explain</code>. <code>HTM::NodeView.recall_entries</code> carries the hash through as <code>explain:</code>.</p>
+<p>Without <code>explain</code> the results are exactly what they were, and no extra work is done: the explanation is built from columns the search already returns, so it costs no query. Hybrid results are ordered by the <a href="../search-strategies/#reranking">rerank</a> score; <code>rerank: false</code> orders them by <code>rrf_score</code>. Earlier states added by <code>include_history: true</code> were not found by the search and have no <code>explain</code>. <code>HTM::NodeView.recall_entries</code> carries the hash through as <code>explain:</code>.</p>
 <h2 id="the-recall-log">The Recall Log<a class="headerlink" href="#the-recall-log" title="Permanent link">&para;</a></h2>
 <p>The recall log records which query returned which memories, so that "why did the robot say that?" can be answered afterwards. It is off by default.</p>
 <div class="language-ruby highlight"><pre><span></span><code><span id="__span-24-1"><a id="__codelineno-24-1" name="__codelineno-24-1" href="#__codelineno-24-1"></a><span class="no">HTM</span><span class="o">.</span><span class="n">configure</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="o">|</span><span class="n">config</span><span class="o">|</span><span class="w"> </span><span class="n">config</span><span class="o">.</span><span class="n">recall_log</span><span class="o">.</span><span class="n">enabled</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="kp">true</span><span class="w"> </span><span class="p">}</span><span class="w">   </span><span class="c1"># or HTM_RECALL_LOG__ENABLED=true</span>
