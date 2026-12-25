@@ -71,7 +71,7 @@ asgard test_check
 
 `asgard test` sets `HTM_ENV=test` and `HTM_DATABASE__URL=postgresql://$USER@localhost:5432/htm_test` (warning if it overrides a URL that names another database) and runs the files with `bundle exec ruby -Ilib:test`. Minitest prints its standard summary, `N runs, N assertions, 0 failures, 0 errors, N skips`.
 
-`asgard test_check` runs the suite with `parallel_tests`, one process per worker (`PARALLEL_TEST_PROCESSORS`, else the CPU count capped at 8). Worker 1 uses `htm_test`; worker N uses `htmN_test` (the test helper sets `HTM_SERVICE__NAME=htmN` from `TEST_ENV_NUMBER`). `test_check` creates or migrates the worker databases before it runs; `asgard test_dbs` does that on its own.
+`asgard test_check` runs the suite with `parallel_tests`, one process per worker (`PARALLEL_TEST_PROCESSORS`, else the CPU count capped at 8). Worker 1 uses `htm_test`; worker N uses `htmN_test` (the test helper sets `HTM_SERVICE__NAME=htmN` from `TEST_ENV_NUMBER`). With `HTM_SERVICE__NAME` set, its name takes the place of `htm` (`acme_test`, `acmeN_test`), so two checkouts can run the suite at the same time, each on its own databases. `test_check` creates or migrates the worker databases before it runs; `asgard test_dbs` does that on its own.
 
 ### Test Database
 

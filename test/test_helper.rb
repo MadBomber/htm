@@ -22,11 +22,13 @@ $LOAD_PATH.unshift File.expand_path("../lib", __dir__)
 ENV['HTM_ENV'] = 'test'
 
 # parallel_tests: worker N (TEST_ENV_NUMBER "2", "3", ...; the first is "")
-# gets its own database, htmN_test, through its own service name, so the
-# {service}_{environment} naming rule still holds
+# gets its own database, <service>N_test (htm2_test by default), through its
+# own service name, so the {service}_{environment} naming rule still holds.
+# test.loki's worker_env names the databases the same way when it creates them.
 if (worker = ENV.fetch('TEST_ENV_NUMBER', '')) && !worker.empty?
-  ENV['HTM_SERVICE__NAME'] = "htm#{worker}"
-  ENV['HTM_DATABASE__URL'] = ENV['HTM_DATABASE__URL']&.sub(%r{/htm_test\b}, "/htm#{worker}_test")
+  service = ENV.fetch('HTM_SERVICE__NAME', 'htm')
+  ENV['HTM_SERVICE__NAME'] = "#{service}#{worker}"
+  ENV['HTM_DATABASE__URL'] = ENV['HTM_DATABASE__URL']&.sub(%r{/#{Regexp.escape(service)}_test\b}, "/#{service}#{worker}_test")
 end
 
 # Safety check: Refuse to run tests against non-test databases

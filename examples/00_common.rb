@@ -103,4 +103,30 @@ module ExampleModels
 
     "#{name} (#{chosen.map { |role, choice| "#{role}: #{choice[:provider]}/#{choice[:model]}" }.join(', ')})"
   end
+
+  # The models +provider+ serves, with the roles that use each
+  #
+  # @param roles [Array<Symbol>]
+  # @param provider [String]
+  # @yieldparam role [Symbol]
+  # @yieldreturn [Array(String, String)] the role's provider and model
+  # @return [Hash{String => Array<Symbol>}] model => roles
+  def wanted(roles, provider:)
+    roles.each_with_object({}) do |role, models|
+      role_provider, model = yield(role)
+      (models[model] ||= []) << role if role_provider.to_s == provider && model
+    end
+  end
+
+  # Asks a yes/no question on the terminal
+  #
+  # @param assume_yes [Boolean] true answers yes without asking
+  # @return [Boolean] false when there is no terminal to ask on
+  def confirmed?(question, assume_yes: false, input: $stdin)
+    return true if assume_yes
+    return false unless input.tty?
+
+    print "#{question} (y/N) "
+    %w[y yes].include?(input.gets.to_s.strip.downcase)
+  end
 end

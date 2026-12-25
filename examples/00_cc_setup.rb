@@ -52,10 +52,7 @@ module CcSetup
   # @param config [HTM::Config]
   # @return [Hash{String => Array<Symbol>}] model id => roles
   def wanted_models(config)
-    ROLES.each_with_object(Hash.new { |hash, key| hash[key] = [] }) do |role, models|
-      provider, model = role_model(config, role)
-      models[model] << role if provider.to_s == 'claude_code' && model
-    end
+    ExampleModels.wanted(ROLES, provider: 'claude_code') { |role| role_model(config, role) }
   end
 
   # @return [Array(String, String)] provider and model of +role+; entity
@@ -179,7 +176,7 @@ class CcSetupRun
 
   def ping_models
     puts "\nEach test reply is one short Claude Code session (a few seconds)."
-    return puts('Skipped the test replies; run with --yes, or answer y.') unless confirmed?('Ask each model to reply?')
+    return puts('Skipped the test replies; run with --yes, or answer y.') unless ExampleModels.confirmed?('Ask each model to reply?', assume_yes: @assume_yes)
 
     results = @wanted.keys.to_h { [it, ping(it)] }
     print_summary(results)
@@ -193,14 +190,6 @@ class CcSetupRun
     CcSetup.ok_reply?(reply) ? nil : "unexpected reply: #{reply.strip[0, 60]}"
   rescue StandardError => e
     CcSetup.short_error(e)
-  end
-
-  def confirmed?(question)
-    return true if @assume_yes
-    return false unless $stdin.tty?
-
-    print "#{question} (y/N) "
-    %w[y yes].include?($stdin.gets.to_s.strip.downcase)
   end
 
   def print_summary(results)

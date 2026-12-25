@@ -58,7 +58,7 @@ asgard test test/tag_service_test.rb -n /parent/
 asgard test_dbs
 ```
 
-`test_check` runs one process per worker (`PARALLEL_TEST_PROCESSORS`, else the CPU count capped at 8). Worker 1 uses `htm_test`; worker N uses `htmN_test`, because `test/test_helper.rb` sets its service name to `htmN` so the `{service}_{environment}` naming rule holds. Before each run `test_check` creates a missing worker database and migrates one whose schema is behind `htm_test`'s; `test_dbs` does the same on demand.
+`test_check` runs one process per worker (`PARALLEL_TEST_PROCESSORS`, else the CPU count capped at 8). Worker 1 uses `htm_test`; worker N uses `htmN_test`, because `test/test_helper.rb` sets its service name to `htmN` so the `{service}_{environment}` naming rule holds. Set `HTM_SERVICE__NAME` to run on another set of databases (`acme_test`, `acmeN_test`), for example in a second worktree. Before each run `test_check` creates a missing worker database and migrates one whose schema is behind `htm_test`'s; `test_dbs` does the same on demand.
 
 ## Benchmark (`bench.loki`)
 

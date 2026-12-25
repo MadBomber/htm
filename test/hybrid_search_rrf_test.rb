@@ -1,5 +1,6 @@
 # frozen_string_literal: true
 
+require "securerandom"
 require_relative "test_helper"
 
 class HybridSearchRRFTest < Minitest::Test
@@ -578,16 +579,16 @@ class HybridSearchRRFTest < Minitest::Test
   end
 
   def test_tag_candidates_keep_the_nodes_matching_the_most_tags
-    prefix = "rrftest#{rand(1 << 30)}"
+    prefix = "rrftest#{SecureRandom.hex(6)}"
     both = create_node_with_tag("[RRF_TEST] both tags #{prefix}", "#{prefix}:a")
-    HTM::Models::NodeTag.create(node_id: both.id, tag_id: HTM::Models::Tag.find_or_create(name: "#{prefix}:b").id)
+    HTM::Models::NodeTag.create(node_id: both.id, tag_id: HTM::Models::Tag.find_or_create_by_name("#{prefix}:b").id)
     create_node_with_tag("[RRF_TEST] one tag #{prefix}", "#{prefix}:a")
 
     assert_equal [both.id], tag_candidate_ids(["#{prefix}:a", "#{prefix}:b"], candidate_limit: 1)
   end
 
   def test_tag_candidates_include_the_nodes_under_a_query_tag
-    prefix = "rrftest#{rand(1 << 30)}"
+    prefix = "rrftest#{SecureRandom.hex(6)}"
     deep = create_node_with_tag("[RRF_TEST] deep tag #{prefix}", "#{prefix}:a:b")
     sibling = create_node_with_tag("[RRF_TEST] sibling tag #{prefix}", "#{prefix}:c")
     other = create_node_with_tag("[RRF_TEST] look-alike root #{prefix}", "#{prefix}x:a")
@@ -609,7 +610,7 @@ class HybridSearchRRFTest < Minitest::Test
   end
 
   def test_tag_candidates_ignore_soft_deleted_links_and_tags
-    prefix = "rrftest#{rand(1 << 30)}"
+    prefix = "rrftest#{SecureRandom.hex(6)}"
     live = create_node_with_tag("[RRF_TEST] live link #{prefix}", "#{prefix}:a")
     unlinked = create_node_with_tag("[RRF_TEST] retired link #{prefix}", "#{prefix}:a")
     HTM::Models::NodeTag.first(node_id: unlinked.id).soft_delete!
@@ -654,7 +655,7 @@ class HybridSearchRRFTest < Minitest::Test
     node_id = @htm.remember(content)
 
     # Add tag directly to the node
-    tag = HTM::Models::Tag.find_or_create(name: tag_name)
+    tag = HTM::Models::Tag.find_or_create_by_name(tag_name)
     HTM::Models::NodeTag.find_or_create(node_id: node_id, tag_id: tag.id)
 
     HTM::Models::Node[node_id]
