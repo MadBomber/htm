@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require_relative 'soft_deletion'
+require_relative 'namespaced'
 
 class HTM
   module Models
@@ -19,6 +20,7 @@ class HTM
     # Removal is a soft delete: the default dataset holds the entries that
     # are part of a profile.
     class ProfileEntry < Sequel::Model(:profile_entries)
+      extend Namespaced::ClassMethods
       include SoftDeletion
 
       # profile_entries.id, qualified so it stays unambiguous in joins
@@ -56,6 +58,11 @@ class HTM
       end
 
       # Default scope: entries that are not soft-deleted
+      # An entry is in the namespace of its entity
+      keep_to_namespace do |scope|
+        namespace = scope.condition(:namespace)
+        namespace == true || { Sequel[:profile_entries][:entity_id] => db[:entities].where(namespace).select(:id) }
+      end
       set_dataset(dataset.where(Sequel[:profile_entries][:deleted_at] => nil))
 
       # @param ids [Array<Integer>] node ids

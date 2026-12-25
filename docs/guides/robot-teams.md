@@ -68,6 +68,8 @@ MCP clients have the same controls through the `run_robot_teams` and `robot_team
 
 For one foreground pass, use `HTM::Robots.supervisor.cycle`. Each team writes as its own HTM robot, `htm-robots:<team>`, which is the robot that owns any digests the archivist creates.
 
+A team works in the [namespace](namespaces.md#background-work) it was created in, `default` unless you say otherwise. Run a pass for each namespace you use.
+
 ## Configuration
 
 The teams default to the tag-extraction provider and model. That model has to make tool calls, and a small model may not; `openai/gpt-oss-20b` and `qwen/qwen3.8-27b` in LM Studio both do.

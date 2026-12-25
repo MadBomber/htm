@@ -31,8 +31,10 @@ class HTM
       def_delegator :@passive, :keys, :passive_robot_names
 
       # @param max_tokens [Integer] Working memory size for each new member
-      def initialize(max_tokens:)
+      # @param namespace [String, nil] Namespace of every member (nil: the current one)
+      def initialize(max_tokens:, namespace: nil)
         @max_tokens = max_tokens
+        @namespace  = namespace
         @active     = {} # name => HTM instance
         @passive    = {} # name => HTM instance
       end
@@ -140,7 +142,7 @@ class HTM
       def enroll(roster, robot_name)
         raise ArgumentError, "#{robot_name} is already a member" if member?(robot_name)
 
-        roster[robot_name] = HTM.new(robot_name: robot_name, working_memory_size: @max_tokens)
+        roster[robot_name] = HTM.new(robot_name: robot_name, working_memory_size: @max_tokens, namespace: @namespace)
       end
     end
   end

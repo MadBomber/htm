@@ -1,5 +1,7 @@
 # frozen_string_literal: true
 
+require_relative '../namespace'
+
 class HTM
   class Config
     # Checks on loaded settings (providers, job backend, week start,
@@ -55,6 +57,7 @@ class HTM
         validate_providers
         validate_job_backend
         validate_week_start
+        validate_namespace
         validate_relevance_weights
         validate_entity_resolution
         validate_domain
@@ -97,6 +100,10 @@ class HTM
       def validate_job_backend
         backend = job_backend
         validate_choice('job.backend', backend, SUPPORTED_JOB_BACKENDS) if backend
+      end
+
+      def validate_namespace
+        HTM::Namespace.name!(namespace)
       end
 
       def validate_week_start

@@ -259,7 +259,7 @@ Long-term memory provides unlimited, durable storage for all memories with advan
 CREATE TABLE nodes (
   id BIGSERIAL PRIMARY KEY,
   content TEXT NOT NULL,
-  content_hash VARCHAR(64),             -- unique among active nodes
+  content_hash VARCHAR(64),             -- unique among the active nodes of a namespace
   token_count INTEGER,
   access_count INTEGER NOT NULL DEFAULT 0,
   last_accessed TIMESTAMPTZ,

@@ -644,6 +644,7 @@ See [Robot Teams](robot-teams.md).
 ### General Settings
 
 ```yaml
+namespace: default          # Where memory is read and written when HTM.new is given no namespace:
 week_start: sunday          # First day of "this week" (sunday or monday)
 connection_timeout: 60      # General connection timeout
 telemetry_enabled: false    # Enable OpenTelemetry metrics
@@ -847,6 +848,7 @@ service:
 
 | Variable | Description | Default |
 |----------|-------------|---------|
+| `HTM_NAMESPACE` | [Namespace](namespaces.md) of an `HTM.new` that is given none | `default` |
 | `HTM_WEEK_START` | Week start day | `sunday` |
 | `HTM_CONNECTION_TIMEOUT` | Connection timeout | `60` |
 | `HTM_TELEMETRY_ENABLED` | Enable telemetry | `false` |

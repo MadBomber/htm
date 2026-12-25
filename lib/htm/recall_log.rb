@@ -124,7 +124,8 @@ class HTM
       #
       def prune_due?(id, every = settings.prune_every.to_i) = every.positive? && (id % every).zero?
 
-      # Apply both retention limits now
+      # Apply both retention limits now, to the rows of every namespace: they
+      # bound the size of the table
       #
       # @param max_rows [Integer] newest rows to keep (0: no limit)
       # @param max_age_days [Numeric] days to keep a row (0: no limit)
@@ -140,7 +141,7 @@ class HTM
       #
       def prune_rows(max_rows)
         keep = max_rows.to_i
-        keep.positive? ? HTM::Models::RecallLog.beyond_newest(keep).delete : 0
+        keep.positive? ? HTM::Models::RecallLog.across_namespaces.beyond_newest(keep).delete : 0
       end
 
       # @param max_age_days [Numeric] days to keep a row (0 or less: no limit)
@@ -149,7 +150,7 @@ class HTM
       #
       def prune_age(max_age_days, now = Time.now)
         days = max_age_days.to_f
-        days.positive? ? HTM::Models::RecallLog.older_than(now - (days * SECONDS_PER_DAY)).delete : 0
+        days.positive? ? HTM::Models::RecallLog.across_namespaces.older_than(now - (days * SECONDS_PER_DAY)).delete : 0
       end
 
       # The latest recalls, newest first

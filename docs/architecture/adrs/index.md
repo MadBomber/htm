@@ -198,7 +198,7 @@ Embedding generation moved into PostgreSQL with TimescaleDB's pgai extension, th
 
 ### Later ADRs
 
-ADR-012 through ADR-022 (ontology extraction, the ORM and tagging, client-side embedding workflow, the tag ontology, async embedding and tag jobs, bitemporal event time, memory timelines, epistemic status, named entity recognition, typed entity relations, which is proposed and not built, and domain profiles) are kept in the repository under `.architecture/decisions/adrs/`. ADR-012 is partially superseded (its database-side extraction went with ADR-011), and ADR-014 and ADR-015 are superseded by ADR-016.
+ADR-012 through ADR-023 (ontology extraction, the ORM and tagging, client-side embedding workflow, the tag ontology, async embedding and tag jobs, bitemporal event time, memory timelines, epistemic status, named entity recognition, typed entity relations, which is proposed and not built, domain profiles, and namespaces, which divide ADR-004's shared memory) are kept in the repository under `.architecture/decisions/adrs/`. ADR-012 is partially superseded (its database-side extraction went with ADR-011), and ADR-014 and ADR-015 are superseded by ADR-016.
 
 ---
 

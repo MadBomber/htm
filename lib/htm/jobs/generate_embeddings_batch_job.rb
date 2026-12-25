@@ -3,6 +3,7 @@
 require_relative '../embedding_service'
 require_relative 'generate_embedding_job'
 require_relative 'node_batch'
+require_relative 'node_scope'
 require_relative 'llm_call_timer'
 
 class HTM
@@ -15,6 +16,7 @@ class HTM
     #
     class GenerateEmbeddingsBatchJob
       extend NodeBatch
+      singleton_class.prepend NodeScope
 
       # Most texts in one request; a longer list makes more requests
       BATCH_SIZE = 64

@@ -63,7 +63,8 @@ class HTM
       # @return [Array<Hash>] Matching nodes
       #
       def search_fulltext_uncached(query:, limit:, filters: HTM::SearchFilters.none)
-        additional_sql = filters.and_sql
+        # An argument, not part of the statement: a "?" in a filter's value is not a placeholder
+        additional_sql = Sequel.lit(filters.and_sql)
 
         # Combined tsvector + trigram search
         # tsvector matches get boosted score, trigram provides fuzzy fallback
@@ -77,7 +78,7 @@ class HTM
             FROM nodes
             WHERE deleted_at IS NULL
             AND to_tsvector('english', content) @@ plainto_tsquery('english', ?)
-            #{additional_sql}
+            ?
           ),
           trigram_matches AS (
             -- Fallback: trigram fuzzy matching (typos, partial words)
@@ -88,7 +89,7 @@ class HTM
             WHERE deleted_at IS NULL
             AND similarity(content, ?) >= ?
             AND id NOT IN (SELECT id FROM tsvector_matches)
-            #{additional_sql}
+            ?
           ),
           combined AS (
             SELECT * FROM tsvector_matches
@@ -108,9 +109,11 @@ class HTM
           TSVECTOR_SCORE_BOOST,           # boost for tsvector
           query,                           # query for ts_rank
           query,                           # query for plainto_tsquery
+          additional_sql,
           query,                           # query for similarity (trigram)
           query,                           # query for similarity condition
           TRIGRAM_SIMILARITY_THRESHOLD,    # similarity threshold
+          additional_sql,
           limit                            # limit
         ).all
 

@@ -29,7 +29,7 @@ class HTM
     # Ids of the entities of the types %<types>s lists, with everything merged into them
     TYPE_IDS_SQL = <<~SQL.tr("\n", ' ').strip
       WITH RECURSIVE typed(id) AS (
-      SELECT id FROM entities WHERE entity_type IN (%<types>s) AND merged_into_id IS NULL AND deleted_at IS NULL
+      SELECT id FROM entities WHERE entity_type IN (%<types>s) AND merged_into_id IS NULL AND deleted_at IS NULL AND %<namespace>s
       UNION
       SELECT e.id FROM entities e JOIN typed t ON e.merged_into_id = t.id WHERE e.deleted_at IS NULL
       ) SELECT id FROM typed
@@ -102,7 +102,7 @@ class HTM
     # @return [Array<String>]
     def conditions(node_id)
       id_lists = groups.map { it.join(', ') }
-      id_lists << format(TYPE_IDS_SQL, types: types.map { HTM.db.literal(it) }.join(', ')) if types.any?
+      id_lists << format(TYPE_IDS_SQL, types: types.map { HTM.db.literal(it) }.join(', '), namespace: HTM::Namespace.sql('entities')) if types.any?
       id_lists.map { it.empty? ? 'FALSE' : format(MENTION_SQL, node_id:, ids: it) }
     end
 

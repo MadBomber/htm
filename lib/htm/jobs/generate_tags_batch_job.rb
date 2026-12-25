@@ -4,6 +4,7 @@ require_relative '../tag_service'
 require_relative '../tag_usage'
 require_relative 'generate_tags_job'
 require_relative 'node_batch'
+require_relative 'node_scope'
 require_relative 'llm_call_timer'
 
 class HTM
@@ -16,6 +17,7 @@ class HTM
     #
     class GenerateTagsBatchJob
       extend NodeBatch
+      singleton_class.prepend NodeScope
 
       # Most texts in one call; a longer list makes more calls
       BATCH_SIZE = 20

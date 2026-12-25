@@ -163,7 +163,7 @@ class SearchLayerUnitsTest < Minitest::Test
   def test_name_in_and_empty_parts
     sql, params = TagMatchSql.name_in(%w[x y], 2)
 
-    assert_equal "(SELECT name, 2 as priority FROM tags WHERE name IN (?, ?))", sql
+    assert_equal "(SELECT name, 2 as priority FROM tags WHERE IN_NAMESPACE(tags) AND name IN (?, ?))", sql
     assert_equal %w[x y], params
     assert_nil TagMatchSql.name_in([], 1)
     assert_nil TagMatchSql.component([])

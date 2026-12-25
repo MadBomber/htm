@@ -865,7 +865,7 @@ Primary memory storage:
 
 - `id` - bigint identity primary key
 - `content` - TEXT (the memory content)
-- `content_hash` - VARCHAR(64) (SHA-256 for deduplication; unique among active nodes)
+- `content_hash` - VARCHAR(64) (SHA-256 for deduplication; unique among the active nodes of a namespace)
 - `access_count` - INTEGER (retrieval count)
 - `restated_count` - INTEGER (how often the memory was stated; starts at 1)
 - `token_count` - INTEGER

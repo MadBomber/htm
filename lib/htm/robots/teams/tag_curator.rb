@@ -50,11 +50,11 @@ class HTM
         def mark_reviewed(pair) = @reviewed << self.class.pair_key(pair)
 
         def similar_pairs(limit)
-          HTM.db.fetch(<<~SQL, setting(:min_similarity).to_f, limit).all
+          HTM::Namespace.fetch(<<~SQL, setting(:min_similarity).to_f, limit).all
             SELECT a.name AS a, b.name AS b, similarity(a.name, b.name) AS similarity
             FROM tags a
             JOIN tags b ON a.id < b.id
-            WHERE a.deleted_at IS NULL AND b.deleted_at IS NULL
+            WHERE a.deleted_at IS NULL AND b.deleted_at IS NULL AND IN_NAMESPACE(a) AND IN_NAMESPACE(b)
               AND (a.vocabulary_term_id IS NULL OR b.vocabulary_term_id IS NULL)
               AND similarity(a.name, b.name) >= ?
               AND b.name NOT LIKE a.name || ':%'

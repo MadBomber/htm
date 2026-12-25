@@ -236,7 +236,7 @@ class HTM
     # @return [Array<Hash>] :id and :distance of each; [] when the node is not eligible
     #
     def neighbors(node_id, max_distance:, limit: CANDIDATES)
-      HTM.db.fetch(<<~SQL, limit.to_i, node_id.to_i, max_distance.to_f).all
+      HTM::Namespace.fetch(<<~SQL, limit.to_i, node_id.to_i, max_distance.to_f).all
         SELECT nb.id, nb.distance
         FROM nodes n
         JOIN LATERAL (
@@ -265,7 +265,7 @@ class HTM
     #
     def eligible_sql(table)
       <<~SQL.chomp
-        #{table}.deleted_at IS NULL
+        IN_NAMESPACE(#{table}) AND #{table}.deleted_at IS NULL
         AND #{table}.embedding IS NOT NULL
         AND #{table}.source_id IS NULL
         AND #{table}.valid_until IS NULL

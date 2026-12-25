@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require_relative 'node_lookup'
+require_relative 'node_scope'
 
 class HTM
   module Jobs
@@ -42,6 +43,7 @@ class HTM
     #
     class GenerateRelationshipsJob
       extend NodeLookup
+      singleton_class.prepend NodeScope
 
       # Edge origins, in the order that settles a tie between equal scores
       ORIGINS = %w[embedding_similarity entity_cooccurrence].freeze
@@ -51,7 +53,7 @@ class HTM
       # then the limit
       ENTITY_SQL = <<~SQL
         WITH RECURSIVE roots(id, root_id) AS (
-          SELECT id, id FROM entities WHERE merged_into_id IS NULL AND deleted_at IS NULL
+          SELECT id, id FROM entities WHERE merged_into_id IS NULL AND deleted_at IS NULL AND IN_NAMESPACE(entities)
           UNION ALL
           SELECT e.id, r.root_id FROM entities e JOIN roots r ON e.merged_into_id = r.id WHERE e.deleted_at IS NULL
         ),
@@ -65,7 +67,7 @@ class HTM
           SELECT ne.node_id AS target_id, COUNT(DISTINCT r.root_id) AS shared_count
           FROM node_entities ne
           JOIN roots r ON r.id = ne.entity_id
-          JOIN nodes n ON n.id = ne.node_id AND n.deleted_at IS NULL
+          JOIN nodes n ON n.id = ne.node_id AND n.deleted_at IS NULL AND IN_NAMESPACE(n)
           WHERE r.root_id IN (SELECT root_id FROM mine)
             AND ne.node_id != ?
           GROUP BY ne.node_id
@@ -161,7 +163,7 @@ class HTM
         # Nodes sharing a canonical entity with the node [{target_id:, weight:}]
         #
         def entity_candidates(node_id)
-          HTM.db.fetch(ENTITY_SQL, node_id, node_id, MAX_EDGES_PER_NODE).all
+          HTM::Namespace.fetch(ENTITY_SQL, node_id, node_id, MAX_EDGES_PER_NODE).all
         end
 
         # The node's nearest neighbors by embedding that reach
@@ -170,7 +172,7 @@ class HTM
         #
         def embedding_candidates(node_id, neighbors)
           max_distance = 1.0 - HTM.configuration.relationship_min_similarity
-          HTM.db.fetch(embedding_sql, neighbors, node_id, max_distance).all
+          HTM::Namespace.fetch(embedding_sql, neighbors, node_id, max_distance).all
         end
 
         # SQL for the node's nearest active neighbors by cosine distance,
@@ -186,6 +188,7 @@ class HTM
               SELECT m.id, (n.embedding <=> m.embedding) AS distance
               FROM nodes m
               WHERE m.deleted_at IS NULL
+                AND IN_NAMESPACE(m)
                 AND m.embedding IS NOT NULL
                 AND m.id <> n.id
                 AND #{HTM::Models::NodeLink.unrelated_by_derivation_sql('n.id', 'm.id')}

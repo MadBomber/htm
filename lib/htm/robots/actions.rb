@@ -187,7 +187,7 @@ class HTM
       # @return [Integer] rows updated
       #
       def merge_metadata(node_id, values)
-        HTM.db[:nodes].where(id: node_id)
+        HTM.db[:nodes].where(id: node_id).where(HTM::Namespace.condition(:nodes))
            .update(metadata: Sequel.lit("COALESCE(metadata, '{}'::jsonb) || ?::jsonb", JSON.generate(values)))
       end
 
@@ -286,7 +286,7 @@ class HTM
       end
 
       # Columns a version node copies from the node it records
-      VERSION_COLUMNS = %i[content content_hash token_count embedding embedding_dimension metadata
+      VERSION_COLUMNS = %i[namespace session_id content content_hash token_count embedding embedding_dimension metadata
                            occurred_at occurred_until valid_from time_source epistemic_status confidence
                            created_at updated_at].freeze
 

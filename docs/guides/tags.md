@@ -373,10 +373,12 @@ CREATE TABLE tags (
   id bigint NOT NULL,          -- primary key
   name text NOT NULL,
   created_at timestamp with time zone DEFAULT CURRENT_TIMESTAMP,
-  deleted_at timestamp with time zone
+  deleted_at timestamp with time zone,
+  vocabulary_term_id bigint,   -- the vocabulary term it was made from
+  namespace text NOT NULL DEFAULT 'default'
 );
 
-CREATE UNIQUE INDEX idx_tags_name_unique ON tags USING btree (name);
+CREATE UNIQUE INDEX idx_tags_name_unique ON tags USING btree (namespace, name);
 CREATE INDEX idx_tags_name_pattern ON tags USING btree (name text_pattern_ops);
 CREATE INDEX idx_tags_name_trgm ON tags USING gin (name gin_trgm_ops);
 ```

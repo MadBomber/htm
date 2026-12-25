@@ -1,9 +1,11 @@
 # frozen_string_literal: true
 
+require_relative 'namespace'
+
 class HTM
   # SearchFilters' fields (the class is below)
   SearchFilters = Data.define(:timeframe, :metadata, :time_axis, :as_of, :statuses, :min_confidence, :entity_scope,
-                              :now, :not_after)
+                              :now, :not_after, :session)
 
   # The filters every search applies, beyond its query: a timeframe, a
   # metadata containment, which time axis the timeframe reads, and a point
@@ -32,6 +34,11 @@ class HTM
   # into): a name, an alias, an id or an Entity each stand for the entity and
   # everything merged into it, and a name nobody knows matches no node.
   #
+  # session keeps only nodes remembered in that session, or in one of several.
+  #
+  # Every search is also limited to the namespaces read at the moment the
+  # conditions are made (see HTM::Namespace); that is not an option.
+  #
   # @example
   #   filters = HTM::SearchFilters.build(timeframe: range, as_of: Time.utc(2026, 3, 1))
   #   filters.conditions(table_alias: 'n') # => ["(...)", "(...)"]
@@ -43,7 +50,7 @@ class HTM
     # build's options and their defaults
     DEFAULTS = { timeframe: nil, metadata: {}.freeze, time_axis: :event, as_of: nil, statuses: nil,
                  min_confidence: nil, entity: nil, entities: nil, entity_match: :any, entity_type: nil,
-                 now: nil, not_after: nil }.freeze
+                 now: nil, not_after: nil, session: nil }.freeze
 
     # The options build resolves into entity_scope
     ENTITY_OPTIONS = %i[entity entities entity_match entity_type].freeze
@@ -61,6 +68,7 @@ class HTM
     # @param entity_type [String, Symbol, Array, nil] type(s) of entity the node must mention
     # @param now [Time, nil] moment relevance scoring measures ages from
     # @param not_after [Time, nil] latest time, on the time axis, a node may have
+    # @param session [String, Array<String>, nil] session(s) the node was remembered in
     # @return [SearchFilters]
     # @raise [ArgumentError] for an unknown time axis
     # @raise [HTM::ValidationError] for an unknown entity_match or a malformed entity_type
@@ -83,11 +91,13 @@ class HTM
         as_of_condition(table_alias),
         status_condition(table_alias),
         confidence_condition(table_alias),
-        *entity_scope.conditions(column(table_alias || 'nodes', 'id'))
+        session_condition(table_alias),
+        *entity_scope.conditions(column(table_alias || 'nodes', 'id')),
+        HTM::Namespace.sql(table_alias)
       ].compact
     end
 
-    # @return [String] the conditions as an "AND ..." suffix; "" without any
+    # @return [String] the conditions as an "AND ..." suffix
     def and_sql(table_alias: nil) = conditions(table_alias:).map { "AND #{it}" }.join(' ')
 
     # @return [String] the column results are ordered and aged by
@@ -96,7 +106,8 @@ class HTM
     # @return [Array] values identifying these filters in a cache key; now and
     #   not_after to the microsecond (the cache reads a Time to the second)
     def cache_key
-      [timeframe, metadata, time_axis, as_of, statuses, min_confidence, entity_scope.cache_key, now&.iso8601(6), not_after&.iso8601(6)]
+      [timeframe, metadata, time_axis, as_of, statuses, min_confidence, entity_scope.cache_key, now&.iso8601(6), not_after&.iso8601(6),
+       session]
     end
 
     # A dataset of nodes narrowed by these filters
@@ -139,6 +150,12 @@ class HTM
       from   = "COALESCE(#{column(table_alias, 'valid_from')}, #{column(table_alias, 'occurred_at')})"
       until_ = column(table_alias, 'valid_until')
       "(#{from} <= #{moment} AND (#{until_} IS NULL OR #{until_} > #{moment}))"
+    end
+
+    def session_condition(table_alias)
+      return if session.nil?
+
+      "#{column(table_alias, 'session_id')} IN (#{Array(session).map { HTM.db.literal(it) }.join(', ')})"
     end
 
     def status_condition(table_alias)

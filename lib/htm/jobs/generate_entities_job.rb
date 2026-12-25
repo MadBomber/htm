@@ -10,6 +10,7 @@ require_relative '../enrichment_stamp'
 require_relative '../near_duplicate'
 
 require_relative 'node_lookup'
+require_relative 'node_scope'
 require_relative 'failure_logging'
 require_relative 'llm_call_timer'
 
@@ -39,6 +40,7 @@ class HTM
     #
     class GenerateEntitiesJob
       extend NodeLookup
+      singleton_class.prepend NodeScope
       extend FailureLogging
 
       # What the job stamps a node it has examined with (HTM::EnrichmentStamp)

@@ -34,7 +34,12 @@ class HTM
         @settings      = settings
         @robot_factory = robot_factory
         @decisions     = []
+        @namespace     = htm&.namespace || HTM::Namespace.home
       end
+
+      # The namespace the team works in: its HTM instance's, else the one it was made in
+      # @return [String]
+      attr_reader :namespace
 
       def slug = self.class::SLUG
 
@@ -43,7 +48,7 @@ class HTM
 
       # The HTM instance this team acts as, named after the team
       def htm
-        @htm ||= HTM.new(robot_name: "htm-robots:#{slug}")
+        @htm ||= HTM.new(robot_name: "htm-robots:#{slug}", namespace:)
       end
 
       # Handles up to +limit+ pending cases
@@ -57,6 +62,8 @@ class HTM
       def pending_count(limit: 1000)
         pending(limit).size
       end
+
+      HTM::Namespace::Bound.wrap(self, %i[work_once pending_count])
 
       # Called by the tools: what the robot decided for the current case
       def record(decision, result)

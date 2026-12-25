@@ -7,6 +7,7 @@ require_relative '../tag_propagation'
 require_relative '../heading_tags'
 
 require_relative 'node_lookup'
+require_relative 'node_scope'
 require_relative 'failure_logging'
 require_relative 'llm_call_timer'
 
@@ -19,6 +20,7 @@ class HTM
     #
     class GenerateTagsJob
       extend NodeLookup
+      singleton_class.prepend NodeScope
       extend FailureLogging
 
       # Generate tags for a node

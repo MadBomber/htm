@@ -23,7 +23,7 @@ class HTM
       # Binds: :team, :ignored (JSON), :min_similarity, :limit.
       SQL = <<~SQL.freeze
         WITH RECURSIVE roots(id, root_id) AS (
-          SELECT id, id FROM entities WHERE merged_into_id IS NULL AND deleted_at IS NULL
+          SELECT id, id FROM entities WHERE merged_into_id IS NULL AND deleted_at IS NULL AND IN_NAMESPACE(entities)
           UNION ALL
           SELECT e.id, r.root_id FROM entities e JOIN roots r ON e.merged_into_id = r.id
         ),
@@ -33,12 +33,12 @@ class HTM
         labels AS (
           SELECT e.id, e.entity_type, e.metadata, e.name, e.name AS label
           FROM entities e
-          WHERE e.deleted_at IS NULL AND e.merged_into_id IS NULL
+          WHERE e.deleted_at IS NULL AND e.merged_into_id IS NULL AND IN_NAMESPACE(e)
           UNION ALL
           SELECT e.id, e.entity_type, e.metadata, e.name, al.alias AS label
           FROM entities e
           JOIN entity_aliases al ON al.entity_id = e.id
-          WHERE e.deleted_at IS NULL AND e.merged_into_id IS NULL
+          WHERE e.deleted_at IS NULL AND e.merged_into_id IS NULL AND IN_NAMESPACE(e)
         ),
         names AS (
           SELECT l.*, k.key, k.key || ARRAY(SELECT left(word, 1) FROM unnest(k.key) AS word) AS reach

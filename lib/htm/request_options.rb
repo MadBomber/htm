@@ -5,7 +5,7 @@ class HTM
   RecallQuery = Data.define(
     :topic, :timeframe, :limit, :strategy, :with_relevance, :query_tags, :raw, :metadata, :time_axis, :as_of,
     :include_history, :status, :min_confidence, :entity, :entities, :entity_match, :entity_type, :explain,
-    :rerank, :now
+    :rerank, :now, :namespace, :session
   )
 
   # A caller's confirmation of a destructive operation. Only the Symbol
@@ -23,8 +23,16 @@ class HTM
 
   # The keyword arguments HTM.new was given
   Settings = Data.define(
-    :working_memory_size, :robot_name, :db_config, :db_cache_size, :db_cache_ttl
+    :working_memory_size, :robot_name, :db_config, :db_cache_size, :db_cache_ttl, :namespace, :session
   ) do
+    def initialize(namespace: nil, session: nil, **settings) = super
+
+    # @return [Settings] with a valid namespace, the current one when none was given
+    # @raise [HTM::ValidationError] for an invalid namespace or session
+    def checked
+      with(namespace: HTM::Namespace.name!(namespace || HTM::Namespace.home), session: InputValidator.session!(session))
+    end
+
     # @return [String] The given robot name, or a generated one
     def robot_name_or_generated = robot_name || "robot_#{SecureRandom.uuid[0..7]}"
 
@@ -33,7 +41,7 @@ class HTM
 
     # @return [HTM::LongTermMemory] Long-term memory built from these settings
     def build_long_term_memory
-      HTM::LongTermMemory.new(db_config_or_default, cache_size: db_cache_size, cache_ttl: db_cache_ttl)
+      HTM::LongTermMemory.new(db_config_or_default, cache_size: db_cache_size, cache_ttl: db_cache_ttl, namespace:)
     end
   end
 
@@ -65,7 +73,7 @@ class HTM
       timeframe: nil, limit: 20, strategy: :fulltext, with_relevance: false, query_tags: [].freeze, raw: false,
       metadata: {}.freeze, time_axis: :event, as_of: nil, include_history: false, status: nil, min_confidence: nil,
       entity: nil, entities: nil, entity_match: :any, entity_type: nil, explain: false, rerank: nil,
-      now: nil
+      now: nil, namespace: nil, session: nil
     }.freeze
 
     # @param topic [String] Topic to search for
@@ -96,7 +104,8 @@ class HTM
         min_confidence: HTM::Epistemics.confidence!(given[:min_confidence], 'min_confidence'),
         entity_match: HTM::EntityScope.match!(given[:entity_match]), entity_type: HTM::EntityScope.types!(given[:entity_type]),
         rerank: given[:rerank]&.then { InputValidator.boolean!(it, 'rerank') },
-        now: InputValidator.time!(given[:now], 'now')&.to_time, explain:, raw: explain || given[:raw]
+        now: InputValidator.time!(given[:now], 'now')&.to_time,
+        namespace: HTM::Namespace.reads!(given[:namespace]), session: InputValidator.sessions!(given[:session]), explain:, raw: explain || given[:raw]
       }
     end
 
@@ -151,7 +160,7 @@ class HTM
     def search_kwargs
       normalized_timeframe, query = search_scope
       filters = SearchFilters.build(timeframe: normalized_timeframe, metadata:, time_axis:, as_of:, statuses: status,
-                                    min_confidence:, **clock_filters(normalized_timeframe), **entity_filters)
+                                    min_confidence:, session:, **clock_filters(normalized_timeframe), **entity_filters)
       base = { query:, limit:, filters:, **explain_kwargs }
       return base.merge(query_tags:, embedding_service:) if with_relevance
 
@@ -166,6 +175,11 @@ class HTM
     # @return [Hash] the entity filters: entity:, entities:, entity_match:, entity_type:
     def entity_filters = { entity:, entities:, entity_match:, entity_type: }
 
+    # Runs the block with the namespaces this recall reads
+    #
+    # @return [Object] what the block returns
+    def in_scope(&) = HTM::Namespace.reading(namespace, &)
+
     # Runs the search
     #
     # @param long_term_memory [HTM::LongTermMemory]
@@ -174,8 +188,21 @@ class HTM
 
     # @param nodes [Array<Hash>] Nodes found by {#search}
     # @return [Array<Hash>] the nodes with epistemic_status, confidence,
-    #   evidence and conflicts (raw results only; see HTM::Epistemics.annotate)
-    def annotate(nodes) = raw ? HTM::Epistemics.annotate(nodes) : nodes
+    #   evidence and conflicts (raw results only; see HTM::Epistemics.annotate),
+    #   and with their namespace when another one than the caller's was read
+    def annotate(nodes)
+      return nodes unless raw
+
+      annotated = HTM::Epistemics.annotate(nodes)
+      namespace ? name_namespaces(annotated) : annotated
+    end
+
+    # @param nodes [Array<Hash>]
+    # @return [Array<Hash>] the nodes, each with the 'namespace' it is in
+    def name_namespaces(nodes)
+      names = HTM::Models::Node.with_deleted.with_ids(nodes.map { it['id'].to_i }).select_hash(:id, :namespace)
+      nodes.map { it.merge('namespace' => names[it['id'].to_i]) }
+    end
 
     # @param nodes [Array<Hash>] Nodes found by {#search}
     # @return [Array<Hash>] the nodes, each followed by the states it

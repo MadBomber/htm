@@ -49,6 +49,20 @@ class HTM
       Config.env
     end
 
+    # Run the block in a namespace, for code that uses the models or the
+    # background teams directly. An HTM instance keeps to its own.
+    #
+    # @param name [String]
+    # @return [Object] what the block returns
+    # @raise [HTM::ValidationError] for an invalid name
+    # @example Run the maintenance teams over every namespace
+    #   HTM.namespaces.each_key { |name| HTM.with_namespace(name) { HTM::Robots.supervisor.cycle } }
+    #
+    def with_namespace(name, &) = HTM::Namespace.with(HTM::Namespace.name!(name), &)
+
+    # @return [Hash{String => Integer}] every namespace in use and its number of active nodes
+    def namespaces = HTM::Namespace.counts
+
     # Check if running in test environment
     #
     # @return [Boolean]

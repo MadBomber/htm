@@ -48,6 +48,10 @@ class HTM
     # @return [String]
     attr_reader :name
 
+    # Namespace of the group and its members
+    # @return [String]
+    attr_reader :namespace
+
     # The pub/sub channel used for real-time synchronization
     # @return [HTM::WorkingMemoryChannel]
     attr_reader :channel
@@ -113,6 +117,8 @@ class HTM
     # @param passive [Array<String>] Names of robots to add as passive (standby) members
     # @param max_tokens [Integer] Maximum token budget for shared working memory
     # @param db_config [Hash] PostgreSQL connection config (defaults to HTM::Database.default_config)
+    # @param namespace [String, nil] Namespace of every member (default: the current one). Groups of one
+    #   name in two namespaces are two groups.
     #
     # @example Create a group with one active and one passive robot
     #   group = HTM::RobotGroup.new(
@@ -127,14 +133,18 @@ class HTM
     #   group.add_active('agent-1')
     #   group.add_passive('agent-2')
     #
-    def initialize(name:, active: [], passive: [], max_tokens: 4000, db_config: HTM::Database.default_config)
-      @name    = name
-      @members = Membership.new(max_tokens: max_tokens)
+    def initialize(name:, active: [], passive: [], max_tokens: 4000, db_config: HTM::Database.default_config,
+                   namespace: nil)
+      @name      = name
+      @namespace = HTM::Namespace.name!(namespace || HTM::Namespace.home)
+      @members = Membership.new(max_tokens: max_tokens, namespace: @namespace)
       @sync    = CacheSync.new(@members)
-      @channel = HTM::WorkingMemoryChannel.new(name, db_config)
+      @channel = HTM::WorkingMemoryChannel.new(name, db_config, namespace: @namespace)
 
       # Apply other robots' working memory changes to our members' caches
-      @channel.on_change { |event, node_id, origin_robot_id| @sync.handle(event, node_id, origin_robot_id) }
+      @channel.on_change do |event, node_id, origin_robot_id|
+        HTM::Namespace.with(@namespace) { @sync.handle(event, node_id, origin_robot_id) }
+      end
       @channel.start_listening
 
       active.each  { add_active(it) }
@@ -321,6 +331,9 @@ class HTM
         in_sync: in_sync?
       }
     end
+
+    # Every public method works in the group's namespace
+    HTM::Namespace::Bound.wrap(self, public_instance_methods - Object.public_instance_methods - %i[name namespace channel])
 
     private
 

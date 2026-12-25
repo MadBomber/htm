@@ -20,6 +20,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **The benchmark reads exact nearest neighbours** (#155). PostgreSQL used the approximate HNSW index for some questions and not others, depending on when autovacuum ran, so two runs of the same code could rank questions differently.
 - **`entity.types` is empty by default** (#125): the entity types come from the active domain profiles. A configuration that sets it still replaces the types. Read `HTM.config.entity_types` for the effective list, as before.
 - **Hybrid recall reranks its results** (#140). `recall(strategy: :hybrid)` now settles near-ties by recency, restatement and confidence, and returns a proposition and the memory it came from as one result. `recall(rerank: false)` or `rerank.enabled: false` gives the previous order.
+- **All robots share one memory within a namespace** (#141), no longer always within the database. With nothing configured there is one namespace, `default`, and nothing changes. The unique indexes on content, tags, entity names and file paths include the namespace: SQL of your own with `ON CONFLICT (name)` on `tags`, for example, needs `(namespace, name)`.
 
 ### Fixed
 - **The parallel test suite honours `HTM_SERVICE__NAME`.** `asgard test_check` created worker databases under the configured service name, but the workers connected as `htmN`, so with any other service name database tests were skipped or failed. Two worktrees can now run the quality gate at the same time.
@@ -35,6 +36,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Hybrid search ranks memories at equal distances the same way every time** (#159). When several were equally far from the query at the vector candidate cutoff, which of them were kept depended on the order of the rows in the table, which every recall changes. The newest are now kept.
 - **"The last week of August 2023" is no longer read as last week.** Recall (`timeframe: :auto` and timeframe strings) and the event time read from a memory's text or given as `occurred_at:` now resolve the first or last days, weeks, weekends, months, quarters or halves of a named month, quarter or year, and a numbered day, weekday, weekend, month or quarter of it. Where the dates are not clear ("the second week of November", "last week before January 23") `:auto` sets no timeframe, and a timeframe string or `occurred_at:` raises an error instead of using a wrong range. "Last week" and "last week of work" are read as before.
 - **A memory from the future no longer outranks one from this moment.** Without `now:`, relevance scoring gave a memory with a future `occurred_at` a recency score above 1, which grew the further ahead it was. Its age now counts as zero. This changes the default ranking of memories of planned events.
+- **A `?` in a `metadata:` filter no longer breaks full-text and vector recall.** It was taken for a placeholder of the SQL statement.
 
 ### Added
 - **Example model setups.** `examples/00_common.rb` lets every example run with HTM's configured models (`config`, the default), all-LM Studio models (`lms`) or Claude Code for tags, propositions and entities (`claude_code`), chosen with `--models NAME` or `EXAMPLES_MODELS`. `examples/00_cc_setup.rb` checks that the `claude` CLI is installed and logged in and that each claude_code model answers.
@@ -87,6 +89,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **`biomedical` domain profile** (#130): nine entity types and ten predicates from the Biolink Model, with MeSH tags and the MeSH, HGNC and Gene Ontology authorities once they are imported. See `docs/guides/biomedical.md`.
   - The `pubtator` profile, active only when named, turns on the PubTator lookup and nothing else.
   - `bench/bin/domain` loads files under one configuration and reports tags, entities, possible relations and extractor calls.
+- **Namespaces** (#141, **run `htm db migrate`**, migration `00023`): `HTM.new(namespace: "customer-42")` keeps the memories, tags, entities, profiles, files, robots and recall log of one customer apart from all others in the same database. See `docs/guides/namespaces.md` and ADR-023.
+  - `namespace` (`HTM_NAMESPACE`, `default`) is used when `HTM.new` is given none; existing rows are in `default`.
+  - `recall(namespace:)` reads another namespace, several, or `:all`. No other call does, and ids of another namespace are refused.
+  - `HTM.with_namespace(name) { ... }` sets it for code that uses the models or the robot teams; `HTM.namespaces` counts the memories of each. `HTM::RobotGroup.new` and Sinatra's `init_htm` take `namespace:`.
+- **Sessions** (#141): `HTM.new(session:)` or `remember(session:)` records the conversation a memory comes from, `recall(session:)` searches one or several, and `htm.session_nodes(id)` returns its memories in order.
 
 ## [0.3.0] - 2026-12-15
 

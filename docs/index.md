@@ -49,7 +49,7 @@ HTM uses advanced Retrieval-Augmented Generation techniques:
 
 HTM enables multiple AI robots to share a collective memory:
 
-- All robots share access to global long-term memory
+- All robots share access to global long-term memory, or to that of their [namespace](guides/namespaces.md)
 - Track which robot said what and when
 - Cross-robot context awareness and conversation continuity
 - Query conversation timelines across multiple robots

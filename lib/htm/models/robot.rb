@@ -1,5 +1,7 @@
 # frozen_string_literal: true
 
+require_relative 'namespaced'
+
 class HTM
   module Models
     # Robot model - represents an LLM agent using the HTM system
@@ -19,6 +21,8 @@ class HTM
                    join_table: :robot_nodes, left_key: :robot_id, right_key: :node_id
 
       # Plugins
+      include Namespaced
+
       plugin :validation_helpers
       plugin :timestamps, update_on_create: true
 
@@ -38,6 +42,8 @@ class HTM
           where(name: name)
         end
       end
+
+      keep_to_namespace
 
       # Hooks
       def before_create

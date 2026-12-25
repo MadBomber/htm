@@ -198,6 +198,13 @@ def configure_htm_with_mocks(dimensions: 768)
   mock_service
 end
 
+# The method as its class defines it, below the modules that wrap it (HTM::Namespace, telemetry)
+def defined_method(target, name)
+  method = target.instance_method(name)
+  method = method.super_method until method.owner == target || method.super_method.nil?
+  method
+end
+
 # Runs the block with HTM::PropositionService.extract_attributed (what
 # GeneratePropositionsJob calls) returning the given propositions, so no
 # extractor is called

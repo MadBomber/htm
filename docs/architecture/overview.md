@@ -143,7 +143,7 @@ The main table storing all memory nodes with embeddings, metadata, event time an
 |--------|------|-------------|
 | `id` | BIGSERIAL | Primary key |
 | `content` | TEXT | Content of the memory |
-| `content_hash` | VARCHAR(64) | SHA-256 of the content; unique among active nodes (deduplication) |
+| `content_hash` | VARCHAR(64) | SHA-256 of the content; unique among the active nodes of a namespace (deduplication) |
 | `token_count` | INTEGER | Number of tokens in the content |
 | `embedding` | sparsevec(2000) | Embedding for semantic search (no padding) |
 | `embedding_dimension` | INTEGER | Real dimension of the embedding |

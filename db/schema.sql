@@ -146,6 +146,7 @@ CREATE TABLE public.entities (
     created_at timestamp with time zone DEFAULT CURRENT_TIMESTAMP NOT NULL,
     updated_at timestamp with time zone DEFAULT CURRENT_TIMESTAMP NOT NULL,
     deleted_at timestamp with time zone,
+    namespace text DEFAULT 'default'::text NOT NULL,
     CONSTRAINT chk_entities_not_merged_into_self CHECK ((merged_into_id <> id))
 );
 
@@ -190,6 +191,12 @@ COMMENT ON COLUMN public.entities.merged_into_id IS 'Entity this one was merged 
 --
 
 COMMENT ON COLUMN public.entities.deleted_at IS 'Soft delete timestamp (NULL when active)';
+
+--
+-- Name: COLUMN entities.namespace; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.entities.namespace IS 'The namespace the row belongs to; never read from another one';
 
 --
 -- Name: entities_id_seq; Type: SEQUENCE; Schema: public; Owner: -
@@ -308,7 +315,8 @@ CREATE TABLE public.file_sources (
     last_synced_at timestamp with time zone,
     created_at timestamp with time zone DEFAULT CURRENT_TIMESTAMP,
     updated_at timestamp with time zone DEFAULT CURRENT_TIMESTAMP,
-    annotations jsonb
+    annotations jsonb,
+    namespace text DEFAULT 'default'::text NOT NULL
 );
 ALTER TABLE ONLY public.file_sources ALTER COLUMN frontmatter SET COMPRESSION lz4;
 
@@ -359,6 +367,12 @@ COMMENT ON COLUMN public.file_sources.last_synced_at IS 'When file was last sync
 --
 
 COMMENT ON COLUMN public.file_sources.annotations IS 'Annotations fetched for the file, by annotator: the document id asked about and what came back';
+
+--
+-- Name: COLUMN file_sources.namespace; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.file_sources.namespace IS 'The namespace the row belongs to; never read from another one';
 
 --
 -- Name: file_sources_id_seq; Type: SEQUENCE; Schema: public; Owner: -
@@ -692,6 +706,8 @@ CREATE TABLE public.nodes (
     epistemic_status text DEFAULT 'asserted'::text NOT NULL,
     confidence real,
     restated_count integer DEFAULT 1 NOT NULL,
+    namespace text DEFAULT 'default'::text NOT NULL,
+    session_id text,
     CONSTRAINT check_embedding_dimension CHECK (((embedding_dimension IS NULL) OR ((embedding_dimension > 0) AND (embedding_dimension <= 2000)))),
     CONSTRAINT chk_nodes_confidence CHECK (((confidence IS NULL) OR ((confidence >= (0)::double precision) AND (confidence <= (1)::double precision)))),
     CONSTRAINT chk_nodes_epistemic_status CHECK ((epistemic_status = ANY (ARRAY['asserted'::text, 'extracted'::text, 'inferred'::text, 'hypothesis'::text]))),
@@ -837,6 +853,18 @@ COMMENT ON COLUMN public.nodes.confidence IS 'Optional confidence in the content
 COMMENT ON COLUMN public.nodes.restated_count IS 'Times this memory has been stated: 1, plus exact repeats, plus the counts of near-duplicates merged into it';
 
 --
+-- Name: COLUMN nodes.namespace; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.nodes.namespace IS 'The namespace the row belongs to; never read from another one';
+
+--
+-- Name: COLUMN nodes.session_id; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.nodes.session_id IS 'The conversation or run the node was remembered in';
+
+--
 -- Name: nodes_id_seq; Type: SEQUENCE; Schema: public; Owner: -
 --
 
@@ -933,7 +961,8 @@ CREATE TABLE public.recall_logs (
     results jsonb DEFAULT '[]'::jsonb NOT NULL,
     node_ids bigint[] DEFAULT '{}'::bigint[] NOT NULL,
     result_count integer DEFAULT 0 NOT NULL,
-    created_at timestamp with time zone DEFAULT CURRENT_TIMESTAMP NOT NULL
+    created_at timestamp with time zone DEFAULT CURRENT_TIMESTAMP NOT NULL,
+    namespace text DEFAULT 'default'::text NOT NULL
 );
 
 --
@@ -989,6 +1018,12 @@ COMMENT ON COLUMN public.recall_logs.result_count IS 'How many nodes the recall 
 --
 
 COMMENT ON COLUMN public.recall_logs.created_at IS 'When the recall ran';
+
+--
+-- Name: COLUMN recall_logs.namespace; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.recall_logs.namespace IS 'The namespace the row belongs to; never read from another one';
 
 --
 -- Name: recall_logs_id_seq; Type: SEQUENCE; Schema: public; Owner: -
@@ -1089,7 +1124,8 @@ CREATE TABLE public.robots (
     id bigint NOT NULL,
     name text,
     created_at timestamp with time zone DEFAULT CURRENT_TIMESTAMP,
-    last_active timestamp with time zone DEFAULT CURRENT_TIMESTAMP
+    last_active timestamp with time zone DEFAULT CURRENT_TIMESTAMP,
+    namespace text DEFAULT 'default'::text NOT NULL
 );
 
 --
@@ -1115,6 +1151,12 @@ COMMENT ON COLUMN public.robots.created_at IS 'When the robot was first register
 --
 
 COMMENT ON COLUMN public.robots.last_active IS 'Last time the robot accessed the system';
+
+--
+-- Name: COLUMN robots.namespace; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.robots.namespace IS 'The namespace the row belongs to; never read from another one';
 
 --
 -- Name: robots_id_seq; Type: SEQUENCE; Schema: public; Owner: -
@@ -1146,7 +1188,8 @@ CREATE TABLE public.tags (
     name text NOT NULL,
     created_at timestamp with time zone DEFAULT CURRENT_TIMESTAMP,
     deleted_at timestamp with time zone,
-    vocabulary_term_id bigint
+    vocabulary_term_id bigint,
+    namespace text DEFAULT 'default'::text NOT NULL
 );
 
 --
@@ -1178,6 +1221,12 @@ COMMENT ON COLUMN public.tags.deleted_at IS 'Soft delete timestamp';
 --
 
 COMMENT ON COLUMN public.tags.vocabulary_term_id IS 'Vocabulary term the tag stands for (NULL for a free tag)';
+
+--
+-- Name: COLUMN tags.namespace; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.tags.namespace IS 'The namespace the row belongs to; never read from another one';
 
 --
 -- Name: tags_id_seq; Type: SEQUENCE; Schema: public; Owner: -
@@ -1423,13 +1472,13 @@ CREATE INDEX idx_entities_name_trgm ON public.entities USING gin (name public.gi
 -- Name: idx_entities_type_lower_name; Type: INDEX; Schema: public; Owner: -
 --
 
-CREATE INDEX idx_entities_type_lower_name ON public.entities USING btree (entity_type, lower(name));
+CREATE INDEX idx_entities_type_lower_name ON public.entities USING btree (namespace, entity_type, lower(name));
 
 --
 -- Name: idx_entities_type_name_unique; Type: INDEX; Schema: public; Owner: -
 --
 
-CREATE UNIQUE INDEX idx_entities_type_name_unique ON public.entities USING btree (entity_type, lower(name)) WHERE ((deleted_at IS NULL) AND (merged_into_id IS NULL));
+CREATE UNIQUE INDEX idx_entities_type_name_unique ON public.entities USING btree (namespace, entity_type, lower(name)) WHERE ((deleted_at IS NULL) AND (merged_into_id IS NULL));
 
 --
 -- Name: idx_entity_aliases_alias_trgm; Type: INDEX; Schema: public; Owner: -
@@ -1477,7 +1526,7 @@ CREATE INDEX idx_file_sources_last_synced ON public.file_sources USING btree (la
 -- Name: idx_file_sources_path_unique; Type: INDEX; Schema: public; Owner: -
 --
 
-CREATE UNIQUE INDEX idx_file_sources_path_unique ON public.file_sources USING btree (file_path);
+CREATE UNIQUE INDEX idx_file_sources_path_unique ON public.file_sources USING btree (namespace, file_path);
 
 --
 -- Name: idx_node_entities_entity; Type: INDEX; Schema: public; Owner: -
@@ -1591,7 +1640,7 @@ CREATE INDEX idx_nodes_content_gin ON public.nodes USING gin (to_tsvector('engli
 -- Name: idx_nodes_content_hash_unique; Type: INDEX; Schema: public; Owner: -
 --
 
-CREATE UNIQUE INDEX idx_nodes_content_hash_unique ON public.nodes USING btree (content_hash) WHERE (deleted_at IS NULL);
+CREATE UNIQUE INDEX idx_nodes_content_hash_unique ON public.nodes USING btree (namespace, content_hash) WHERE (deleted_at IS NULL);
 
 --
 -- Name: idx_nodes_content_trgm; Type: INDEX; Schema: public; Owner: -
@@ -1648,6 +1697,12 @@ CREATE INDEX idx_nodes_occurred_at ON public.nodes USING btree (occurred_at);
 CREATE INDEX idx_nodes_restated_count ON public.nodes USING btree (restated_count);
 
 --
+-- Name: idx_nodes_session; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX idx_nodes_session ON public.nodes USING btree (namespace, session_id, created_at, id) WHERE (session_id IS NOT NULL);
+
+--
 -- Name: idx_nodes_source_chunk_position; Type: INDEX; Schema: public; Owner: -
 --
 
@@ -1688,6 +1743,12 @@ CREATE INDEX idx_profile_entries_sources ON public.profile_entries USING gin (so
 --
 
 CREATE INDEX idx_recall_logs_created_at ON public.recall_logs USING btree (created_at);
+
+--
+-- Name: idx_recall_logs_namespace; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX idx_recall_logs_namespace ON public.recall_logs USING btree (namespace, id);
 
 --
 -- Name: idx_recall_logs_node_ids; Type: INDEX; Schema: public; Owner: -
@@ -1738,6 +1799,12 @@ CREATE UNIQUE INDEX idx_robot_nodes_unique ON public.robot_nodes USING btree (ro
 CREATE INDEX idx_robot_nodes_working_memory ON public.robot_nodes USING btree (robot_id, working_memory) WHERE (working_memory = true);
 
 --
+-- Name: idx_robots_namespace_name; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX idx_robots_namespace_name ON public.robots USING btree (namespace, name);
+
+--
 -- Name: idx_tags_deleted_at; Type: INDEX; Schema: public; Owner: -
 --
 
@@ -1759,7 +1826,7 @@ CREATE INDEX idx_tags_name_trgm ON public.tags USING gin (name public.gin_trgm_o
 -- Name: idx_tags_name_unique; Type: INDEX; Schema: public; Owner: -
 --
 
-CREATE UNIQUE INDEX idx_tags_name_unique ON public.tags USING btree (name);
+CREATE UNIQUE INDEX idx_tags_name_unique ON public.tags USING btree (namespace, name);
 
 --
 -- Name: idx_tags_vocabulary_term; Type: INDEX; Schema: public; Owner: -

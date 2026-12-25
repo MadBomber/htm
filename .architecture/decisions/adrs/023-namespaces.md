@@ -1,0 +1,88 @@
+# ADR-023: Namespaces and Sessions
+
+**Status**: Proposed
+
+**Date**: 2026-12-24
+
+**Decision Makers**: Dewayne VanHoozer
+
+**Issue**: [#141](https://github.com/MadBomber/htm/issues/141)
+
+---
+
+## Context
+
+ADR-004 has all robots share one memory. That suits one person with several robots. An application that serves many customers from one database needs the opposite between customers: a recall for one must never return a memory of another. Until now that took a database per customer, or a `metadata` filter that every call had to remember and that deduplication, tags, entities, the relationship walk and the background teams ignored.
+
+A leak is the failure that matters. The library writes some 25 SQL statements as text, besides the models, and more are added with every feature. A design that depends on each of them passing a parameter along will fail in the one that is forgotten, and silently.
+
+## Decision
+
+1. **A namespace is a hard boundary.** Every memory belongs to exactly one, `default` unless told otherwise. Within a namespace ADR-004 still holds: all its robots share it.
+2. **The current namespace is ambient.** `HTM::Namespace` keeps it in fiber storage, which child fibers and threads inherit. `HTM.new(namespace:)` fixes it for an instance, every public method of which runs in it. Outside any instance it is `HTM.config.namespace`.
+3. **The models are limited by default.** Their datasets carry a condition that is evaluated when the SQL is made. `with_deleted` and `unfiltered` keep it. A loaded object stays in the namespace it came from.
+4. **SQL written as text fails closed.** It marks its tables with `IN_NAMESPACE(alias)`, which `HTM::Namespace.fetch` replaces. PostgreSQL has no such function, so a statement sent another way raises an error and returns nothing.
+5. **`nodes`, `tags`, `entities`, `file_sources`, `robots` and `recall_logs` have a `namespace` column.** Join tables have none: a reader joins an end that has.
+6. **The unique indexes gain the namespace** as their first column, so content, tags, entity names and files are unique within a namespace.
+7. **Imported vocabularies and authorities are shared.** They are published reference data and hold nothing a user said. The tags and entities made from them belong to a namespace.
+8. **Only `recall(namespace:)` reads another namespace**, by one name, a list, or `:all`, always explicit. Writes go to one.
+9. **A session is a label**: `nodes.session_id`, `HTM.new(session:)`, `remember(session:)`, `recall(session:)` and `session_nodes(id)`. It limits a read only when that read names it.
+
+## Design choices
+
+- **Robots belong to a namespace.** Working memory is stored per robot in `robot_nodes`. If one robot row served two namespaces, restoring its working memory would carry memories across.
+- **Robot groups are per namespace**, and their notification channel includes a digest of the name outside `default`. Two groups of one name would otherwise clear each other's working memory.
+- **Jobs take the namespace from the memory.** Their arguments do not change, so jobs queued before an upgrade run, and a job cannot be queued with the wrong one.
+- **Names are restricted** to letters, digits and `_ . @ / + -`, because they enter SQL text.
+- **A repeated memory keeps its first session.** A node has one session; the alternative is a join table, for a grouping that is meant to be loose.
+- **Pruning the recall log counts all namespaces.** `recall_log.max_rows` bounds the table.
+- **No index on `nodes(namespace)` alone.** The unique index on `(namespace, content_hash)` serves, and each index on `nodes` costs at every write.
+
+## Consequences
+
+### Positive
+
+- One database can serve many customers.
+- A new query on a model is limited without anyone thinking of it, and a new text query without a marker is found by the test that reads every logged statement.
+
+### Negative
+
+- Ambient state is less visible than a parameter. Reading a method does not show which namespace it runs in.
+- The boundary is in the library. SQL of an application, a console and tools with the credentials see every row.
+- `HTM.instance_method(:recall)` is the wrapper; its `super_method` has the keywords.
+- A shared document has to be stored once and read with `recall(namespace: [own, "shared"])`. Its entities and tags are not joined with those of the reader.
+- Robot teams have to be run for each namespace.
+
+### Neutral
+
+- With nothing configured, everything is in `default` and the public API behaves as before.
+
+## Measurements
+
+On synthetic data (100,000 memories of about 300 characters with 256-dimension embeddings, 3,000 tags, 10,000 entities), PostgreSQL on an M2 Max, no query cache:
+
+| | Before | After |
+|---|---|---|
+| Migration `00023` | | 0.3 s |
+| Hybrid recall, median | 2,281 ms | 2,287 ms |
+| Vector recall, median | 5.3 ms | 5.9 ms |
+| Full-text recall, median | 2,120 ms | 2,125 ms |
+
+Most of the hybrid and full-text time is the trigram comparison of every memory, which was there before.
+
+An HNSW index finds the nearest rows first and filters afterwards, so a small namespace in a large table could get too few results. With namespaces of 50, 500, 2,000 and 10,000 memories spread over the 100,000, every search for 20 or 300 returned all it was asked for, or all there were. Up to 2,000 PostgreSQL chose to sort the namespace's rows, which is exact (5 to 30 ms). From 10,000 it used the vector index: the nearest 20 were all found, and 78% of the nearest 300. Forced to use the vector index for the namespace of 500, it returned 84 to 114 of 300. The planner avoids that at this size; much larger tables were not measured. Raising `hnsw.max_scan_tuples` and `hnsw.scan_mem_multiplier` would cure it (447 ms), and is left alone until it is needed.
+
+## Alternatives considered
+
+- **A parameter through every method.** Visible, but about a hundred signatures change, and a forgotten one leaks.
+- **PostgreSQL row-level security.** The database would enforce it, which is stronger. The owner of a table bypasses it unless forced, HTM normally connects as the owner, and every pooled connection would need a `SET` before each use. It can be added on top of the column later.
+- **A schema or database per namespace.** Works today with `database.name`, and stays the answer when the boundary must hold against faulty application code. It means migrations, pools and vector indexes per customer.
+- **A trigger that refuses a link between namespaces.** No path in the library makes one, and the readers check both ends. It would cost a lookup for each of the many relationship rows.
+- **`metadata` filters.** Do not reach deduplication, tags, entities or the teams.
+
+## References
+
+- [ADR-004: Multi-Robot Shared Memory](../../../docs/architecture/adrs/004-hive-mind.md)
+- [ADR-008: Robot Identification](../../../docs/architecture/adrs/008-robot-identification.md)
+- [ADR-020: Named Entity Recognition and Resolution](020-named-entity-recognition.md)
+- [ADR-022: Domain Profiles](022-domain-profiles.md)

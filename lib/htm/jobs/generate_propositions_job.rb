@@ -9,6 +9,7 @@ require_relative '../tag_propagation'
 require_relative 'proposition_enrichment'
 
 require_relative 'node_lookup'
+require_relative 'node_scope'
 require_relative 'failure_logging'
 
 class HTM
@@ -19,6 +20,7 @@ class HTM
     #
     class GeneratePropositionsJob
       extend NodeLookup
+      singleton_class.prepend NodeScope
       extend FailureLogging
 
       # Generate propositions for a node

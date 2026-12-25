@@ -14,13 +14,13 @@ class HTM
         # @param rows [Array<Hash>] candidates
         # @return [Facts]
         def self.of(rows)
-          new(known: HTM.db.fetch(<<~SQL, ids: rows.map { it['id'] }).as_hash(:id))
+          new(known: HTM::Namespace.fetch(<<~SQL, ids: rows.map { it['id'] }).as_hash(:id))
             SELECT n.id, COALESCE(n.confidence, 1.0) AS confidence,
                    ARRAY(SELECT l.to_node_id FROM node_links l
                          WHERE l.from_node_id = n.id AND l.kind = 'derived_from' AND l.process = 'proposition_job'
                            AND l.to_node_id IN :ids) AS sources
             FROM nodes n
-            WHERE n.id IN :ids
+            WHERE n.id IN :ids AND IN_NAMESPACE(n)
           SQL
         end
 

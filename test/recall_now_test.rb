@@ -143,8 +143,8 @@ class RecallNowTest < Minitest::Test
   def test_not_after_reads_the_time_axis
     skip_without_database
 
-    assert_equal ["(n.occurred_at <= '2026-02-18T15:30:00.000000Z')"], filters(now: NOW).conditions(table_alias: 'n')
-    assert_equal ["(created_at <= '2026-02-18T15:30:00.000000Z')"], filters(now: NOW, time_axis: :recorded).conditions
+    assert_equal "(n.occurred_at <= '2026-02-18T15:30:00.000000Z')", filters(now: NOW).conditions(table_alias: 'n').first
+    assert_equal "(created_at <= '2026-02-18T15:30:00.000000Z')", filters(now: NOW, time_axis: :recorded).conditions.first
   end
 
   # ---- recency ----

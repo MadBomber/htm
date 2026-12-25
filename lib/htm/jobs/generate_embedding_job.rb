@@ -5,6 +5,7 @@ require_relative '../embedding_service'
 require_relative '../near_duplicate'
 
 require_relative 'node_lookup'
+require_relative 'node_scope'
 require_relative 'failure_logging'
 require_relative 'llm_call_timer'
 
@@ -16,6 +17,7 @@ class HTM
     #
     class GenerateEmbeddingJob
       extend NodeLookup
+      singleton_class.prepend NodeScope
       extend FailureLogging
 
       # Generate embedding for a node

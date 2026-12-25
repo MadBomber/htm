@@ -29,11 +29,13 @@ class HTM
       # @param epistemic_status [String] how the content is known (HTM::Epistemics::STATUSES);
       #   ignored when the content is already stored
       # @param confidence [Float, nil] confidence from 0 to 1; ignored when already stored
+      # @param session_id [String, nil] session the content was remembered in; content already
+      #   stored keeps the session it has
       # @return [Hash] { node_id:, is_new:, robot_node: }
       # @raise [ArgumentError] If metadata is not a Hash
       #
       def add(content:, robot_id:, token_count: 0, embedding: nil, metadata: {}, event_time: {},
-              epistemic_status: 'asserted', confidence: nil)
+              epistemic_status: 'asserted', confidence: nil, session_id: nil)
         raise ArgumentError, "metadata must be a Hash, got #{metadata.class}" unless metadata.is_a?(Hash)
 
         content_hash = HTM::Models::Node.generate_content_hash(content)
@@ -41,8 +43,8 @@ class HTM
         # Wrap in transaction to ensure data consistency
         HTM.db.transaction do
           existing_node = reusable_node(content_hash)
-          attributes = { content:, content_hash:, token_count:, metadata:, epistemic_status:, confidence:, **event_time }
-          node = existing_node ? reuse_node(existing_node) : store_new_node(attributes, embedding)
+          attributes = { content:, content_hash:, token_count:, metadata:, epistemic_status:, confidence:, session_id:, **event_time }
+          node = existing_node ? reuse_node(existing_node, session_id) : store_new_node(attributes, embedding)
 
           { node_id: node.id, is_new: existing_node.nil?, robot_node: link_robot_to_node(robot_id:, node:) }
         end
@@ -195,8 +197,9 @@ class HTM
       # @param node [HTM::Models::Node] Node with the same content hash
       # @return [HTM::Models::Node] the node
       #
-      def reuse_node(node)
+      def reuse_node(node, session_id = nil)
         restore_forgotten_node(node) if node.deleted?
+        node.session_id ||= session_id
         node.restate!
       end
 

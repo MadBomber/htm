@@ -29,7 +29,7 @@ The primary storage for memories:
 |--------|------|---------|
 | `id` | bigint | Primary key |
 | `content` | text | The memory |
-| `content_hash` | varchar(64) | SHA-256 of the content; unique among active nodes |
+| `content_hash` | varchar(64) | SHA-256 of the content; unique among the active nodes of a namespace |
 | `token_count` | integer | Tokens in the content |
 | `embedding` | sparsevec(2000) | Embedding; only non-zero values are stored |
 | `embedding_dimension` | integer | The model's real dimension |

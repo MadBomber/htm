@@ -22,7 +22,7 @@ Key features:
 
 ```ruby
 class HTM
-  attr_reader :robot_id, :robot_name, :working_memory, :long_term_memory
+  attr_reader :robot_id, :robot_name, :working_memory, :long_term_memory, :namespace, :session
 end
 ```
 
@@ -38,7 +38,9 @@ HTM.new(
   robot_name: nil,
   db_config: nil,
   db_cache_size: 1000,
-  db_cache_ttl: 300
+  db_cache_ttl: 300,
+  namespace: nil,
+  session: nil
 )
 ```
 
@@ -51,6 +53,8 @@ HTM.new(
 | `db_config` | Hash, nil | `HTM::Database.default_config` | Database configuration handed to `LongTermMemory` (see note) |
 | `db_cache_size` | Integer | `1000` | Query cache size (0 to disable) |
 | `db_cache_ttl` | Integer | `300` | Cache TTL in seconds |
+| `namespace` | String, nil | `HTM.config.namespace` | Where everything this instance remembers goes and everything it reads comes from. See [Namespaces and Sessions](../guides/namespaces.md) |
+| `session` | String, nil | `nil` | The conversation this instance belongs to: the default for `remember(session:)`. It limits nothing that is read |
 
 The database connection is process-wide: the first `HTM.new` opens it from the HTM configuration (`HTM_DATABASE__URL` or the `database.*` settings), and `db_config` does not change which database is used. The connection pool is shared by every HTM instance in the process. Size it and set its timeouts with `database.pool_size`, `database.timeout` and `database.statement_timeout` (see [Configuration](../guides/configuration.md#database-configuration)).
 
@@ -127,6 +131,19 @@ htm.long_term_memory.stats  # => {...}
 
 ---
 
+### `namespace` and `session` {: #namespace }
+
+The [namespace](../guides/namespaces.md) the instance reads and writes, and the session it puts on what it remembers (`nil` when none was given).
+
+```ruby
+htm.namespace  # => "customer-42"
+htm.session    # => "conversation-7"
+```
+
+**Read-only**
+
+---
+
 ## Public Methods
 
 ### `remember(content, tags:, metadata:, occurred_at:, ...)` {: #remember }
@@ -138,7 +155,7 @@ remember(content, tags: [], metadata: {},
          occurred_at: nil, occurred_until: nil, valid_from: nil, valid_until: nil,
          supersedes: nil, reason: nil, transition: nil,
          status: :asserted, confidence: nil, evidence: nil, entities: [],
-         gate: :all)
+         gate: :all, session: @session)
 ```
 
 #### Parameters
@@ -160,6 +177,7 @@ remember(content, tags: [], metadata: {},
 | `evidence` | Integer, Array\<Integer\> | `nil` | Nodes it rests on; each is linked `derived_from` in the same transaction (also when the content was already stored) |
 | `entities` | Array\<Hash\> | `[]` | Entities the content is known to mention, each `{ name:, type: }` (and `surface_text:` when the content writes it another way). They are linked at once, whatever `entity.enabled` says. See [Entities](../guides/entities.md) |
 | `gate` | Symbol | `:all` | What the write gate examines when `write_gate.mode` is `warn` or `strict`: `:all`, `:secrets` or `:none`. In `strict` mode flagged content raises `HTM::RejectedError` and nothing is stored. See [Write Gate and Hygiene](../guides/write-gate.md) |
+| `session` | String, nil | the instance's | The session the memory belongs to (`nil` for none). Content already stored keeps the session it has. See [Sessions](../guides/namespaces.md#sessions) |
 
 #### Returns
 
@@ -259,7 +277,9 @@ recall(
   entity_type: nil,
   explain: false,
   rerank: nil,
-  now: nil
+  now: nil,
+  namespace: nil,
+  session: nil
 )
 ```
 
@@ -287,6 +307,8 @@ recall(
 | `entity_type` | String, Symbol, Array | `nil` | Only memories that mention an entity of the type(s); also the types an entity name is looked up in |
 | `explain` | Boolean | `false` | Add an `explain` hash to each result: its rank and raw score in each search that found it, its RRF score (hybrid) and any later adjustment. Returns full node hashes, as `raw: true` does. See [Explaining Results](../guides/recalling-memories.md#explaining-results) |
 | `rerank` | Boolean | `nil` | `:hybrid` only: `false` keeps the fused order, `true` [reranks](../guides/search-strategies.md#reranking) the fused candidates, `nil` does what `rerank.enabled` says (on by default). `true` with another strategy or with `with_relevance: true` raises `HTM::ValidationError` |
+| `namespace` | String, Array\<String\>, `:all` | `nil` | Read this namespace, these, or every one, instead of the instance's own. Raw rows then have a `namespace`. See [Reading several](../guides/namespaces.md#reading-several) |
+| `session` | String, Array\<String\> | `nil` | Only memories remembered in this session, or these |
 
 #### Timeframe Formats
 
@@ -363,7 +385,7 @@ When `raw: true`, each hash has String keys:
 
 #### Raises
 
-- `HTM::ValidationError` - an invalid option value (strategy, timeframe type, limit, `query_tags`, metadata, `time_axis`, `as_of`, `now`, `status`, `min_confidence`, `entity_match`, `entity_type`, `explain`, `rerank`)
+- `HTM::ValidationError` - an invalid option value (strategy, timeframe type, limit, `query_tags`, metadata, `time_axis`, `as_of`, `now`, `status`, `min_confidence`, `entity_match`, `entity_type`, `explain`, `rerank`, `namespace`, `session`)
 - `ArgumentError` - an unknown option
 
 #### Examples
@@ -524,6 +546,16 @@ confirm(node_id, evidence:, reason: nil, confidence: nil)
 
 - `HTM::ValidationError` - no evidence, the node as its own evidence, an unknown evidence id, or a bad confidence
 - `HTM::NotFoundError` - the node is not active
+
+---
+
+### `session_nodes(id)` {: #session_nodes }
+
+The active memories of one session, in the order they were remembered, as `HTM::Models::Node` records. Propositions extracted from them are left out. Raises `HTM::ValidationError` for a blank id.
+
+```ruby
+htm.session_nodes(conversation.id).map(&:content)
+```
 
 ---
 

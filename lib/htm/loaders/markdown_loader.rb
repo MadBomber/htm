@@ -3,6 +3,7 @@
 require 'yaml'
 require 'digest'
 
+require_relative '../namespace'
 require_relative 'chunk_sync'
 require_relative 'document_frontmatter'
 
@@ -103,6 +104,12 @@ class HTM
           { file_path: file_path, error: e.message, skipped: false }
         end
       end
+
+      # Loading writes sources, nodes and entities: all in the namespace of the HTM instance
+      HTM::Namespace::Bound.wrap(self, %i[load_file load_directory])
+
+      # @return [String]
+      def namespace = @htm.namespace
 
       private
 

@@ -1,5 +1,7 @@
 # frozen_string_literal: true
 
+require_relative 'namespaced'
+
 class HTM
   module Models
     # RecallLog: one recall and the nodes it returned.
@@ -11,6 +13,8 @@ class HTM
     # It never holds memory content.
     class RecallLog < Sequel::Model(:recall_logs)
       many_to_one :robot, class: 'HTM::Models::Robot', key: :robot_id
+
+      include Namespaced
 
       plugin :validation_helpers
 
@@ -35,6 +39,8 @@ class HTM
         # The rows written before +time+
         def older_than(time) = where(Sequel[:created_at] < time)
       end
+
+      keep_to_namespace
     end
   end
 end

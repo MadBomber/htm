@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require 'simple_flow'
+require_relative '../namespace'
 
 class HTM
   module Workflows
@@ -194,6 +195,12 @@ class HTM
         @pipeline.execution_plan
       end
 
+      # Every step runs in the namespace of the HTM instance
+      HTM::Namespace::Bound.wrap(self, %i[call])
+
+      # @return [String]
+      def namespace = @htm.namespace
+
       private
 
       def build_pipeline
@@ -211,7 +218,7 @@ class HTM
       def store(content:, robot_id:, metadata:, status:, **)
         token_count = HTM.count_tokens(content)
         saved = @htm.long_term_memory.add(content:, token_count:, robot_id:, embedding: nil, metadata:,
-                                          epistemic_status: status)
+                                          epistemic_status: status, session_id: @htm.session)
         node_id, is_new, robot_node = saved.values_at(:node_id, :is_new, :robot_node)
         HTM.logger.info "RememberWorkflow: Node #{node_id} saved (new: #{is_new})"
         { node_id:, is_new:, token_count:, robot_node: }

@@ -305,7 +305,7 @@ HTM is thread-safe for concurrent web requests:
 - Each HTM instance is independent
 - Connection pool sized appropriately (`database.pool_size`, shared by every HTM instance in the process)
 - Concurrent node creation is safe
-- Shared memory across robots (by design)
+- Shared memory across robots (by design). To keep users or customers apart, give each a [namespace](guides/namespaces.md): `HTM.new(namespace: "customer-#{customer.id}", session: conversation.id)`, or `init_htm(namespace:, session:)` in Sinatra
 
 **Example: Concurrent Requests**
 ```ruby

@@ -674,8 +674,11 @@ defaults:
 
   # ---------------------------------------------------------------------------
   # General Settings
-  # Access: HTM.config.week_start, HTM.config.connection_timeout, etc.
+  # Access: HTM.config.namespace, HTM.config.week_start, HTM.config.connection_timeout, etc.
   # ---------------------------------------------------------------------------
+  # namespace: where memory is read and written when HTM.new is given no namespace:
+  #   (letters, digits and _ . @ / + -; see docs/guides/namespaces.md)
+  namespace: default
   week_start: :sunday
   connection_timeout: 60
   telemetry_enabled: false

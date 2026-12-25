@@ -44,6 +44,7 @@ component :foundation, in: %w[
   lib/htm/circuit_breaker.rb
   lib/htm/telemetry.rb
   lib/htm/query_cache.rb
+  lib/htm/namespace.rb
   lib/htm/sql_builder.rb
   lib/htm/timeframe.rb
   lib/htm/timeframe_extractor.rb
