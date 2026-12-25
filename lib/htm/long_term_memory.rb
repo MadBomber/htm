@@ -15,6 +15,8 @@ require_relative 'long_term_memory/tag_operations'
 require_relative 'long_term_memory/vector_search'
 require_relative 'long_term_memory/fulltext_search'
 require_relative 'long_term_memory/entity_rarity'
+require_relative 'long_term_memory/relationship_walk'
+require_relative 'long_term_memory/reranker'
 require_relative 'long_term_memory/hybrid_search'
 require_relative 'long_term_memory/search_explanation'
 

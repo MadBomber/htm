@@ -62,6 +62,32 @@ class BenchResultTest < Minitest::Test
     assert_includes B::Report.compare(result('r1'), result('r2')), 'No setting differs.'
   end
 
+  def test_the_report_shows_how_the_tags_are_spread
+    run = result('r1', ingest: { 'nodes' => 4, 'tags' => 3, 'node_tags' => 6, 'most_common_tag_nodes' => 1 })
+    other = result('r2', ingest: { 'nodes' => 4, 'tags' => 5, 'node_tags' => 6, 'most_common_tag_nodes' => 3 })
+
+    assert_includes B::Report.run(run), 'Tag spread: 3 distinct tags, 1.5 links per node, the most common tag on 25.0% of nodes'
+    comparison = B::Report.compare(run, other)
+
+    assert_match(/^ingest\s+distinct tags\s+3\s+5\s+\+2$/, comparison)
+    assert_match(/^ingest\s+most common tag share\s+0\.25\s+0\.75\s+\+0\.5$/, comparison)
+  end
+
+  def test_the_report_shows_what_enrichment_cost
+    run = result('r1', ingest: { 'turns' => 2, 'tag_calls' => 8, 'tag_seconds' => 4.0 })
+    other = result('r2', ingest: { 'turns' => 2, 'tag_calls' => 4, 'tag_seconds' => 3.0 })
+
+    assert_match(/^type\s+calls\s+per turn\s+s per call\s+seconds\ntag\s+8\s+4\s+0\.5\s+4$/, B::Report.run(run))
+    assert_match(/^ingest\s+tag calls: per turn\s+4\s+2\s+-2$/, B::Report.compare(run, other))
+    refute_includes B::Report.run(result('r3')), 'Enrichment calls'
+  end
+
+  def test_a_result_without_tag_counts_shows_no_tag_spread
+    refute_includes B::Report.run(result('r1')), 'Tag spread'
+    refute_includes B::Report.compare(result('r1'), result('r2')), 'distinct tags'
+    assert_empty B::TagSpread.figures({ 'nodes' => 0, 'tags' => 0, 'node_tags' => 0, 'most_common_tag_nodes' => 0 })
+  end
+
   def test_thresholds_are_the_measured_values_less_the_margin
     thresholds = B::Thresholds.record(result('r1'), margin: 0.02)
 
@@ -100,7 +126,7 @@ class BenchResultTest < Minitest::Test
 
   private
 
-  def result(run_id, recall: 0.5, subsets: %w[c1 c2])
+  def result(run_id, recall: 0.5, subsets: %w[c1 c2], ingest: {})
     retrieval = { 'scored' => 2, 'recall@1' => recall, 'recall@3' => 1.0, 'mrr' => 0.75, 'found_by' => { 'vector' => 1.0 } }
     summary = { 'questions' => 2, 'retrieval' => retrieval.merge('by_kind' => { 'single_fact' => retrieval }),
                 'answers' => nil, 'latency_ms' => { 'p50' => 1.0, 'p95' => 2.0 }, 'tokens' => { 'mean' => 10.0 } }
@@ -108,7 +134,7 @@ class BenchResultTest < Minitest::Test
       'corpus' => { 'name' => 'tiny', 'version' => '1', 'sha256' => 'f', 'sessions' => 1, 'turns' => 2, 'questions' => 2,
                     'kinds' => { 'single_fact' => 2 } },
       'settings' => { 'limit' => 10, 'timeframe' => 'window', 'cutoffs' => [1, 3] }, 'models' => { 'embedding' => 'lexical' },
-      'tiers' => [1], 'deterministic' => true, 'caveat' => 'lexical', 'ingest' => { 'nodes' => 2, 'seconds' => 0.1 },
+      'tiers' => [1], 'deterministic' => true, 'caveat' => 'lexical', 'ingest' => { 'nodes' => 2, 'seconds' => 0.1, **ingest },
       'metrics' => { 'all' => summary, 'by_subset' => subsets.to_h { [it, summary] } } }
   end
 end

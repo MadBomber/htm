@@ -98,10 +98,10 @@ robots:
 
 Every setting can also come from the environment, for example `HTM_ROBOTS__MODEL=openai/gpt-oss-20b` or `HTM_ROBOTS__CONSOLIDATOR__MAX_DISTANCE=0.1`.
 
-The distance thresholds depend on the embedding model. With `text-embedding-nomic-embed-text-v1.5`, copies of one sentence that differ only in punctuation sit around 0.06, and different but related items (two S3 gems, say) start near 0.1. The thresholds only decide which pairs reach a robot; the robot still makes the call.
+The distance thresholds depend on the embedding model. With `text-embedding-nomic-embed-text-v1.5`, copies of one sentence that differ only in punctuation sit around 0.06, and different but related items (two S3 gems, say) start near 0.1. Those distances were seen without the model's task prefixes. The `search_document: ` prefix HTM now sends draws all texts closer: over the 369 turns of one LoCoMo conversation the median distance between two turns fell from 0.38 to 0.28, while the number of pairs within 0.08 hardly moved (10 to 11). The contradiction detector's wider `max_distance` (0.25) therefore takes in more pairs than before. The thresholds only decide which pairs reach a robot; the robot still makes the call.
 
 !!! warning "Embeddings must come from one model"
-    Distances between vectors from different embedding models mean nothing. After you change `embedding.model`, rebuild the embeddings before you run the consolidator or the contradiction detector.
+    Distances between vectors from different embedding models mean nothing. After you change `embedding.model` or `embedding.document_prefix`, rebuild the embeddings (`htm db rebuild_embeddings`) before you run the consolidator or the contradiction detector.
 
 ## What is never touched
 

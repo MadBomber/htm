@@ -117,11 +117,21 @@ class HTM
     #   also reported for each subset (a LoCoMo question's is its conversation)
     # @!attribute text [String] The question, as asked of recall
     # @!attribute reference_date [Date] The day it is asked: nothing later is visible
-    # @!attribute time_phrase [String, nil] The relative time the question names ("last week")
+    # @!attribute time_phrase [String, nil] The relative time the question names
+    #   ("last week"), when the dataset means it relative to reference_date; HTM resolves it
     # @!attribute answer [String] The expected answer; for an abstention question, that
     #   memory does not hold it
     # @!attribute evidence [Array<String>] Ids of the turns holding the answer; empty for abstention
     Question = Data.define(:id, :kind, :subset, :text, :reference_date, :time_phrase, :answer, :evidence) do
+      # @return [Time] the last second of its reference date, UTC: recall's now:
+      def asked_at = Time.utc(reference_date.year, reference_date.month, reference_date.day, 23, 59, 59)
+
+      # @param mode [String] one of TIMEFRAMES (see Settings#timeframe)
+      # @return [String, Symbol, nil] recall's timeframe: the time phrase, :auto, or
+      #   nil, which leaves only what recall's now: excludes
+      # @raise [KeyError] for an unknown mode
+      def timeframe(mode) = { "window" => time_phrase, "auto" => :auto, "bound" => nil }.fetch(mode)
+
       # @return [Boolean] true when memory does not hold the answer
       def abstention? = kind == "abstention"
 

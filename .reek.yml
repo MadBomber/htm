@@ -59,6 +59,7 @@ detectors:
       - "/HTM::CLI/"
       # Value object and in-memory store whose methods are their public API
       - "HTM::Profile"
+      - "HTM::RecallQuery"
       - "HTM::WorkingMemory"
 
   # Registries of settings, rules and SQL kept beside the code that uses them.
