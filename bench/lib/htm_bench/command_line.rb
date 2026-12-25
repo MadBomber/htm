@@ -198,6 +198,9 @@ class HTM
             overrides[:disabled_sources] = [*overrides[:disabled_sources], *names].uniq
           end
           opts.on("--propositions on|off", SWITCH_VALUES, "Proposition extraction (default off)") { overrides[:propositions] = it }
+          opts.on("--proposition-tags MODE", PROPOSITION_TAGS, "each (default), batch or inherit: how propositions are tagged") do |mode|
+            overrides[:proposition_tags] = mode
+          end
           opts.on("--entities on|off", SWITCH_VALUES, "Entity extraction (default on)") { overrides[:entities] = it }
           opts.on("--embedding KIND", EMBEDDINGS, "lexical (default, no model) or configured") { overrides[:embedding] = it }
           opts.on("--enrichment KIND", ENRICHMENTS, "deterministic (default, no model) or configured") { overrides[:enrichment] = it }

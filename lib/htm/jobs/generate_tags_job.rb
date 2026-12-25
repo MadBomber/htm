@@ -3,6 +3,7 @@
 require_relative '../errors'
 require_relative '../tag_service'
 require_relative '../tag_usage'
+require_relative '../tag_propagation'
 
 require_relative 'node_lookup'
 require_relative 'failure_logging'
@@ -48,6 +49,7 @@ class HTM
           tag_names = extract_tags_for(node)
           associate_tags(node_id, tag_names)
           timer.success
+          HTM::TagPropagation.to_propositions(node_id) if HTM.config.proposition_tag_mode == :inherit
           HTM.logger.info "GenerateTagsJob: Generated #{tag_names.length} tags for node #{node_id}: #{tag_names.join(', ')}"
         end
 

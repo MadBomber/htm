@@ -2,7 +2,7 @@
 
 require_relative 'test_helper'
 
-# The search layer's helpers that work without a database: sparsevec
+# The search layer's helpers that run no query (a few need the models loaded): sparsevec
 # conversion, relevance scoring, tag matching SQL, and hybrid search's
 # RRF query, rows, tag depth scoring and merging.
 class SearchLayerUnitsTest < Minitest::Test
@@ -199,6 +199,8 @@ class SearchLayerUnitsTest < Minitest::Test
   end
 
   def test_each_source_can_be_disabled_alone
+    skip_without_database # the tag search's SQL comes from the Tag model, which loads on connecting
+
     { fulltext: %w[tr vr er], tags: %w[fr vr er], vector: %w[fr tr er], entities: %w[fr tr vr] }.each do |name, left|
       query = every_source_query(disabled_sources: [name])
 
@@ -208,6 +210,8 @@ class SearchLayerUnitsTest < Minitest::Test
   end
 
   def test_a_disabled_fulltext_source_leaves_its_three_ctes_out
+    skip_without_database # the tag search's SQL comes from the Tag model, which loads on connecting
+
     query = every_source_query(disabled_sources: [:fulltext])
 
     assert_empty query.fulltext_ctes
@@ -220,6 +224,8 @@ class SearchLayerUnitsTest < Minitest::Test
   end
 
   def test_an_unknown_disabled_source_changes_nothing
+    skip_without_database # the tag search's SQL comes from the Tag model, which loads on connecting
+
     assert_equal every_source_query.to_sql, every_source_query(disabled_sources: [:graph]).to_sql
   end
 

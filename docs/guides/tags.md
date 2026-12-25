@@ -128,6 +128,8 @@ end
 
 The result still passes through `HTM::TagService`, which validates and singularizes each tag.
 
+An extractor that also has a `batch(texts, existing_ontology)` method can tag the propositions of a memory with one call; see [Embeddings and Tags of Propositions](propositions.md#embeddings-and-tags-of-propositions).
+
 ## Manual Tag Operations
 
 ### Adding Tags

@@ -1,5 +1,6 @@
 # frozen_string_literal: true
 
+require_relative "call_meter"
 require_relative "tag_spread"
 
 class HTM
@@ -116,7 +117,18 @@ class HTM
         #   long ingest and the questions took
         def stages(result)
           stored = result.fetch('ingest')
-          [ingest(stored), *TagSpread.line(stored), *questions(result['questions'])].join("\n")
+          [ingest(stored), *TagSpread.line(stored), *calls(stored), *questions(result['questions'])].join("\n")
+        end
+
+        # @param ingest [Hash] the result's "ingest"
+        # @return [String, nil] what each type of enrichment call cost; nil
+        #   for a result that did not count them
+        def calls(ingest)
+          costs = CallMeter.costs(ingest)
+          return if costs.empty?
+
+          rows = costs.map { |type, cost| [type, *cost.values] }
+          "Enrichment calls while storing the turns:\n#{table(['type', *costs.values.first.keys], rows)}\n"
         end
 
         # @param questions [Hash, nil] the result's "questions"
@@ -184,8 +196,15 @@ class HTM
 
         # The figures of what ingest stored that both runs have
         def ingest_rows(first, second)
-          a, b = [first, second].map { TagSpread.figures(it.fetch('ingest')) }
+          a, b = [first, second].map { ingest_figures(it.fetch('ingest')) }
           (a.keys & b.keys).map { ['ingest', it, a[it], b[it], change(a[it], b[it])] }
+        end
+
+        def ingest_figures(ingest)
+          costs = CallMeter.costs(ingest).flat_map do |type, cost|
+            cost.slice('per turn', 's per call').map { |name, value| ["#{type} calls: #{name}", value] }
+          end
+          { **TagSpread.figures(ingest), **costs.to_h }
         end
 
         def compared_numbers(first, second)

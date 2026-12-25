@@ -42,6 +42,14 @@ class BenchCorpusTest < Minitest::Test
     assert_raises(ArgumentError) { B::Settings.build(limit: 0) }
   end
 
+  def test_how_propositions_are_tagged_is_a_setting
+    options = B::CommandLine.parse(%w[--propositions on --proposition-tags inherit])
+
+    assert_equal 'inherit', options.settings.to_h['proposition_tags']
+    assert_equal 'each', B::Settings.build.proposition_tags
+    assert_raises(ArgumentError) { B::Settings.build(proposition_tags: 'some') }
+  end
+
   def test_the_command_line_builds_the_settings
     options = B::CommandLine.parse(%w[--without-source vector,tags --without-source vector --propositions on --label x --check])
 

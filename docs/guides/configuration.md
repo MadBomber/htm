@@ -255,6 +255,9 @@ proposition:
   context_limit: 1000       # Characters of preceding context shown to the extractor (0 = none)
   existing_limit: 0         # Nearest stored propositions shown to the extractor (0 = off;
                             # above 0, each extraction costs one vector query)
+  tag_mode: :each           # How propositions are tagged: each (one call per proposition),
+                            # batch (one call for all of a memory's) or inherit (the memory's tags)
+  batch_embeddings: true    # Embed a memory's propositions with one request when the generator can
 
   system_prompt: |
     You are an atomic fact extraction system...
@@ -280,6 +283,8 @@ HTM_PROPOSITION__PROVIDER=openai
 HTM_PROPOSITION__MODEL=gpt-4o-mini
 HTM_PROPOSITION__CONTEXT_LIMIT=2000
 HTM_PROPOSITION__EXISTING_LIMIT=5
+HTM_PROPOSITION__TAG_MODE=batch
+HTM_PROPOSITION__BATCH_EMBEDDINGS=false
 ```
 
 ### Entity Extraction Configuration
@@ -630,6 +635,8 @@ service:
 | `HTM_PROPOSITION__MIN_WORDS` | Fewest words in a kept proposition | `5` |
 | `HTM_PROPOSITION__CONTEXT_LIMIT` | Characters of preceding context shown to the extractor (`0` = none) | `1000` |
 | `HTM_PROPOSITION__EXISTING_LIMIT` | Nearest stored propositions shown to the extractor (`0` = off) | `0` |
+| `HTM_PROPOSITION__TAG_MODE` | How propositions are tagged: `each`, `batch` or `inherit` (see [Propositions](propositions.md#embeddings-and-tags-of-propositions)) | `each` |
+| `HTM_PROPOSITION__BATCH_EMBEDDINGS` | Embed a memory's propositions with one request when the generator can | `true` |
 
 ### Entity Extraction
 

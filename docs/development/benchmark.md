@@ -43,6 +43,7 @@ The tasks always use the `bench` environment and the `<service>_bench` database 
 | `--conversations LIST` | all | The LoCoMo conversations to run, e.g. `conv-26,conv-30` |
 | `--without-source NAMES` | none | Leave hybrid search sources out: `fulltext`, `tags`, `vector`, `entities` |
 | `--propositions on\|off` | `off` | Proposition extraction |
+| `--proposition-tags MODE` | `each` | How propositions are tagged: `each`, `batch` or `inherit` (`proposition.tag_mode`) |
 | `--entities on\|off` | `on` | Entity extraction |
 | `--embedding KIND` | `lexical` | `lexical` (no model) or `configured` |
 | `--enrichment KIND` | `deterministic` | `deterministic` (no model) or `configured` |
@@ -102,7 +103,11 @@ locomo-conv-30 (1 of 1): storing 369 turns, then asking 105 questions
 
 The time left is for the current stage only, at its average pace so far.
 
-The report says what ingest stored (nodes, propositions, nodes without an embedding, tags, entities and their links) and how long ingest and the questions took. A `Tag spread` line shows whether the tags tell memories apart: the number of distinct tags, the tag links per node, and the share of nodes that carry the most common tag. Few distinct tags with a high share mean the tag source matches nearly everything. A report of two runs has the same figures as `ingest` rows. In a run of several conversations the counts are summed, so the share is the average of the conversations', weighted by their nodes. Results recorded before these figures existed do not show them. The job backend is inline, so every enrichment job has finished before the first question is asked.
+The report says what ingest stored (nodes, propositions, nodes without an embedding, tags, entities and their links) and how long ingest and the questions took. A `Tag spread` line shows whether the tags tell memories apart: the number of distinct tags, the tag links per node, and the share of nodes that carry the most common tag. Few distinct tags with a high share mean the tag source matches nearly everything. A report of two runs has the same figures as `ingest` rows. In a run of several conversations the counts are summed, so the share is the average of the conversations', weighted by their nodes. Results recorded before these figures existed do not show them.
+
+A table of enrichment calls gives, for each type (embedding, tag, proposition, entity), the calls made while the turns were stored, the calls per turn, the seconds per call and the total seconds. With configured enrichment a call is one model request, and a batch is one call. The deterministic stand-ins are counted the same way, so the number of calls for two `--proposition-tags` modes can be compared without a model; their seconds mean nothing. A comparison of two runs shows calls per turn and seconds per call as `ingest` rows.
+
+The job backend is inline, so every enrichment job has finished before the first question is asked.
 
 A run is identified by its id, the start of it, or its label. With real models a conversation takes hours, so run them one at a time (`--conversations conv-26`) and pool the results afterwards: `asgard bench pool --label all RUN RUN ...` pools the questions of runs with the same settings, data and models over different conversations, from their logs, into a result of its own. A failure then costs one conversation, not the whole run.
 

@@ -14,6 +14,7 @@ class HTM
       SUPPORTED_JOB_BACKENDS = %i[active_job sidekiq inline thread fiber].freeze
       SUPPORTED_WEEK_STARTS = %i[sunday monday].freeze
       SUPPORTED_ENTITY_RESOLUTIONS = %i[exact fuzzy auto].freeze
+      SUPPORTED_PROPOSITION_TAG_MODES = %i[each batch inherit].freeze
       SUPPORTED_WRITE_GATE_MODES = %i[off warn strict].freeze
 
       # The values pgvector accepts for hnsw.ef_search
@@ -55,6 +56,7 @@ class HTM
         validate_write_gate
         validate_dedup
         validate_tag_sample_share
+        validate_proposition_tag_mode
         validate_hnsw_ef_search
       end
 
@@ -111,6 +113,10 @@ class HTM
         return if (0.0..1.0).cover?(share)
 
         raise_validation_error("tag.max_sample_share must be between 0 and 1 (got #{share})")
+      end
+
+      def validate_proposition_tag_mode
+        validate_choice('proposition.tag_mode', proposition_tag_mode, SUPPORTED_PROPOSITION_TAG_MODES)
       end
 
       def validate_profile_limits
