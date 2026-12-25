@@ -10,7 +10,8 @@ The primary method for adding memories is `remember`:
 node_id = htm.remember(content, tags: [], metadata: {},
                        occurred_at: nil, occurred_until: nil, valid_from: nil, valid_until: nil,
                        supersedes: nil, reason: nil, transition: nil,
-                       status: :asserted, confidence: nil, evidence: nil)
+                       status: :asserted, confidence: nil, evidence: nil,
+                       entities: [], gate: :all)
 ```
 
 **Parameters:**
@@ -30,6 +31,8 @@ node_id = htm.remember(content, tags: [], metadata: {},
 | `evidence` | Integer, Array\<Integer\> | `nil` | Memories it rests on (linked `derived_from`) |
 | `reason` | String | `nil` | Why the superseded memories are wrong now |
 | `transition` | String, Symbol | `nil` | `removed`, `restored` or `changed` |
+| `entities` | Array\<Hash\> | `[]` | Entities the memory is about, each with `name:`, `type:` and optional `surface_text:`; see [Named Entities](entities.md#remembering-with-known-entities) |
+| `gate` | Symbol | `:all` | What the [write gate](write-gate.md) checks when it is on: `:all`, `:secrets` or `:none` |
 
 The method returns the database ID of the node: a new one, or the existing node when the same content is already stored. Times are ISO8601 or natural language; see [Event Time](event-time.md). To update a fact, remember the new statement with `supersedes:`. The old one stays in its [timeline](timeline.md). To record an inference or a guess, pass `status:`, `confidence:` and `evidence:`; see [Epistemic Status](epistemic-status.md).
 
@@ -183,7 +186,7 @@ tags: ["project:alpha", "project:beta"]
 
 ### Automatic Tag Extraction
 
-When a node is created, a background job (GenerateTagsJob) automatically extracts hierarchical tags from the content using the configured tag LLM, with the existing tags as context. This happens asynchronously. A node is linked only to its most specific tags: `database:redis` is not also linked to `database`, which is implied by the name and matched by prefix.
+When a node is created, a background job (GenerateTagsJob) automatically extracts hierarchical tags from the content using the configured tag LLM, with the existing tags as context. A node is linked only to its most specific tags: `database:redis` is not also linked to `database`, which is implied by the name and matched by prefix.
 
 ```ruby
 # Just provide content, tags are auto-extracted
@@ -372,14 +375,14 @@ htm.remember("PostgreSQL has EXPLAIN and also supports JSON and has good perform
 
 ## Async Processing
 
-Embedding generation and tag extraction happen asynchronously:
+Embedding generation and tag extraction are background jobs. With the default `:fiber` backend they run in the background only when `remember` is called inside an `Async` reactor; in a plain script `remember` returns after the jobs have finished. The `:thread`, `:sidekiq` and `:active_job` backends run them in the background anywhere:
 
 ### Workflow
 
 ```ruby
 # 1. Node created immediately (~15ms)
 node_id = htm.remember("Important fact about databases")
-# Returns immediately with node_id
+# Returns node_id (after the jobs below, with :fiber outside an Async reactor)
 
 # 2. Background jobs enqueue (async)
 # - GenerateEmbeddingJob runs (~100ms)
@@ -402,7 +405,7 @@ node_id = htm.remember("Important fact about databases")
 1. **`GenerateEmbeddingJob`** — generates a vector embedding for the node; on success, enqueues `GenerateRelationshipsJob`
 2. **`GenerateTagsJob`** — extracts hierarchical tags using an LLM
 3. **`GenerateRelationshipsJob`** — links the node to its nearest neighbors by embedding (cosine similarity) and upserts both directions (A→B and B→A) into `node_relationships`. Tags are not a source of edges.
-4. **`GeneratePropositionsJob`** — when `proposition.enabled` is true (the bundled default), breaks the content into atomic propositions stored as their own nodes; see [Propositions](propositions.md). Propositions themselves get no proposition job; file chunks do.
+4. **`GeneratePropositionsJob`** — when `proposition.enabled` is true (the bundled default), breaks the content into atomic propositions stored as their own nodes; see [Propositions](propositions.md). Propositions themselves get no proposition job; file chunks do. The propositions of one memory are embedded together by `GenerateEmbeddingsBatchJob`, and tagged as `proposition.tag_mode` says: by default one `GenerateTagsJob` each.
 5. **`GenerateEntitiesJob`** — when `entity.enabled` is true (off by default), finds the named entities the content mentions and links the node to them; see [Named Entities](entities.md). A proposition gets no extraction call: it inherits its source's entities. A node that gained mentions gets `GenerateRelationshipsJob` again, which also scores entity co-occurrence.
 
 The embedding and tag jobs are enqueued together and run independently. A failed job is logged and leaves the node without that enrichment; `htm enrich process_all` retries pending nodes.
@@ -473,7 +476,7 @@ Longer content takes more time to process:
 htm.remember("User name is Alice")
 
 # Long text: Slower (~15ms save, ~500ms embedding)
-htm.remember("..." * 1000)  # 1000 chars
+htm.remember("..." * 1000)  # 3000 chars
 ```
 
 For very long content (>1000 tokens), consider splitting into multiple memories.

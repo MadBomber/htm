@@ -261,7 +261,7 @@ class RecallExplainTest < Minitest::Test
     assert_equal [row['vector_rank'], row['similarity'], 'similarity'], explain['searches']['vector'].values_at('rank', 'score', 'score_name')
     assert_equal row['rrf_score'], explain['rrf_score']
     assert_in_delta row['rrf_score'], explain['searches'].values.sum { it['rrf_term'] }, 1e-9
-    assert_empty explain['adjustments']
+    assert_equal(['rerank'], explain['adjustments'].map { it['stage'] })
   end
 
   def test_hybrid_explains_a_node_found_by_exactly_one_search

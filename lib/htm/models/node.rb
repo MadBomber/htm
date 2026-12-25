@@ -228,6 +228,16 @@ class HTM
         end
       end
 
+      # Whoever stores a new embedding on a node (the embedding job, a
+      # rebuild), the node records what it was made with (HTM::EmbeddingProfile)
+      module EmbeddingRecord
+        def around_update
+          replaced = changed_columns.include?(:embedding) && !values[:embedding].nil?
+          super
+          HTM::EmbeddingProfile.record(id) if replaced
+        end
+      end
+
       # Soft deletion that cascades to the node's robot_nodes and node_tags
       module SoftDeletion
         # Soft delete - mark node as deleted without removing from database
@@ -291,6 +301,7 @@ class HTM
       end
 
       include VectorSimilarity
+      include EmbeddingRecord
       include SoftDeletion
 
       # Associations

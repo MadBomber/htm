@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require_relative 'tag_vocabulary'
+require_relative 'tag_propagation'
 
 class HTM
   # Tags from the subject headings in a file's frontmatter
@@ -57,11 +58,15 @@ class HTM
       # @param headings [Array<Heading>]
       # @return [Array<String>]
       def tag(node, headings)
+        node_id = node.id
         text  = " #{Domain::Slug.fold(node.content)} "
         terms = headings.select { it.about?(text) }.map(&:term).uniq(&:path)
         paths = terms.map(&:path)
-        HTM::Models::NodeTag.link_names(node_id: node.id, names: paths) if terms.any?
+        return paths if paths.empty?
+
+        HTM::Models::NodeTag.link_names(node_id:, names: paths)
         terms.each(&:claim_tag)
+        TagPropagation.to_propositions(node_id) if HTM.config.proposition_tag_mode == :inherit
         paths
       end
     end

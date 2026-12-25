@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require 'date'
+require_relative 'zone'
 
 class HTM
   class TimeframeExtractor
@@ -17,7 +18,7 @@ class HTM
 
       # @param now [Time]
       # @return [Range<Time>] the "this weekend" span
-      def this(now = Time.now) = span(latest_saturday(now.to_date))
+      def this(now = Time.now) = span(latest_saturday(now.to_date), now)
 
       # @param count [Integer] weekends back; 1 is "last weekend"
       # @param now [Time]
@@ -26,15 +27,13 @@ class HTM
         today = now.to_date
         saturday = latest_saturday(today)
         saturday -= 7 if weekend?(today)
-        span(saturday - (7 * (count - 1)))
+        span(saturday - (7 * (count - 1)), now)
       end
 
       # @param saturday [Date]
-      # @return [Range<Time>] Saturday 00:00 .. Sunday 23:59:59 (local time)
-      def span(saturday)
-        sunday = saturday + 1
-        Time.new(saturday.year, saturday.month, saturday.day)..Time.new(sunday.year, sunday.month, sunday.day, 23, 59, 59)
-      end
+      # @param now [Time] whose zone the days are in
+      # @return [Range<Time>] Saturday 00:00 .. Sunday 23:59:59
+      def span(saturday, now = Time.now) = Zone.midnight(now, saturday)..(Zone.midnight(now, saturday + 2) - 1)
 
       # @param date [Date]
       # @return [Date] the Saturday of the latest weekend that has begun by +date+

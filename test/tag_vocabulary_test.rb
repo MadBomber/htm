@@ -65,6 +65,17 @@ class TagVocabularyTest < Minitest::Test
     refute_includes @asked.first, 'database:postgresql'
   end
 
+  def test_texts_with_candidates_of_their_own_do_not_share_a_call
+    batching = ->(_text, _names) { [DOWN] }
+    batching.define_singleton_method(:batch) { |*| raise 'one call for several texts' }
+    HTM.config.tag_extractor = batching
+
+    refute_predicate HTM::TagService, :batches?
+    assert_equal [[DOWN], []], HTM::TagService.extract_batch([TEXT, 'Zzyzx'])
+    HTM.config.tag.mode = :free
+    assert_predicate HTM::TagService, :batches?
+  end
+
   def test_a_label_or_a_last_level_stands_for_its_term
     answer(['- Down Syndrome', 'heart-defects-congenital'])
 

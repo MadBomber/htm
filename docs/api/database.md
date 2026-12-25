@@ -20,7 +20,8 @@ Queries at run time use the process-wide Sequel connection (`HTM.db`, opened by 
 class HTM::Database
   # All methods are class methods
   TABLES = %w[nodes node_tags node_relationships node_links tags robots robot_nodes
-              file_sources schema_migrations]
+              file_sources entities entity_aliases node_entities recall_logs profile_entries
+              schema_migrations]
 end
 ```
 
@@ -74,7 +75,7 @@ HTM::Database.setup(dump_schema: true)
 
 ```
 Running Sequel migrations...
-Found 14 migration files
+Found 20 migration files
   --> Running 00001_enable_extensions...
       Completed
   ...
@@ -296,6 +297,11 @@ For detailed database schema documentation, see:
 | [node_links](../database/node_links.md) | Typed history and provenance links (`supersedes`, `merged_into`, `archived_into`, `derived_from`, ...) |
 | [node_relationships](../database/node_relationships.md) | Weighted edges between nodes with similar embeddings or shared entities |
 | [file_sources](../database/file_sources.md) | Source files loaded into memory |
+| [entities](../database/entities.md) | People, organizations, projects and other entities the nodes mention |
+| [entity_aliases](../database/entity_aliases.md) | Other names of an entity |
+| [node_entities](../database/node_entities.md) | Node-to-entity mentions |
+| `profile_entries` | Entries of the entity profiles |
+| `recall_logs` | The recall log |
 | [schema_migrations](../database/schema_migrations.md) | Applied migration versions |
 
 ### Required Extensions

@@ -1,5 +1,7 @@
 # frozen_string_literal: true
 
+require_relative 'soft_deletion'
+
 class HTM
   module Models
     # ProfileEntry: one durable statement about one entity (see HTM::Profile,
@@ -17,6 +19,8 @@ class HTM
     # Removal is a soft delete: the default dataset holds the entries that
     # are part of a profile.
     class ProfileEntry < Sequel::Model(:profile_entries)
+      include SoftDeletion
+
       # profile_entries.id, qualified so it stays unambiguous in joins
       ID = Sequel[:profile_entries][:id]
 
@@ -60,26 +64,6 @@ class HTM
 
       # @return [Array<Integer>] ids of the nodes the entry came from
       def source_ids = source_node_ids.to_a.map(&:to_i)
-
-      # Soft delete: the entry leaves its profile and stays stored
-      #
-      # @return [Boolean] true
-      def soft_delete!
-        update(deleted_at: Time.now)
-        true
-      end
-
-      # Restore a soft-deleted entry
-      #
-      # @return [Boolean] true
-      def restore!
-        self.class.with_deleted.where(id:).update(deleted_at: nil)
-        self.deleted_at = nil
-        true
-      end
-
-      # @return [Boolean] whether the entry is soft-deleted
-      def deleted? = !deleted_at.nil?
     end
   end
 end

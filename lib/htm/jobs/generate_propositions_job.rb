@@ -5,6 +5,8 @@ require_relative '../proposition_service'
 require_relative '../proposition_context'
 require_relative '../entity_propagation'
 require_relative '../near_duplicate'
+require_relative '../tag_propagation'
+require_relative 'proposition_enrichment'
 
 require_relative 'node_lookup'
 require_relative 'failure_logging'
@@ -122,21 +124,20 @@ class HTM
           HTM::NearDuplicate.after_entities(node)
         end
 
-        # Store each proposition (see .store_proposition) and enqueue the
-        # enrichment of the new ones
+        # Store each proposition (see .store_proposition), then start the
+        # enrichment of the new ones, together so that their model calls can
+        # be shared (HTM::Jobs::PropositionEnrichment). A failure part of the
+        # way does not lose the enrichment of those already stored.
         #
         # @param propositions [Array<HTM::PropositionService::Proposition>]
         # @return [Integer] propositions created or revived
         def create_proposition_nodes(propositions, source:, robot_id:)
-          enrich = method(:enqueue_enrichment)
-          propositions.uniq(&:text).count { store_proposition(it.text, source:, robot_id:, speaker: it.speaker, &enrich) }
-        end
-
-        # Enqueue the embedding and tag jobs of a new proposition node
-        def enqueue_enrichment(proposition)
-          node_id = proposition.id
-          HTM::JobAdapter.enqueue(HTM::Jobs::GenerateEmbeddingJob, node_id:)
-          HTM::JobAdapter.enqueue(HTM::Jobs::GenerateTagsJob, node_id:)
+          fresh = []
+          propositions.uniq(&:text).count do |proposition|
+            store_proposition(proposition.text, source:, robot_id:, speaker: proposition.speaker) { fresh << it.id }
+          end
+        ensure
+          PropositionEnrichment.enqueue(fresh, source_id: source.id)
         end
 
         # The active node holding +text+, else the newest soft-deleted one
