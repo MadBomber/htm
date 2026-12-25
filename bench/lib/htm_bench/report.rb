@@ -1,5 +1,8 @@
 # frozen_string_literal: true
 
+require_relative "call_meter"
+require_relative "tag_spread"
+
 class HTM
   module Bench
     # Text reports of results: one run, or two runs side by side. Accuracy,
@@ -39,7 +42,7 @@ class HTM
 
             #{settings_diff(first, second)}
 
-            #{table(%w[split metric A B change], comparison_rows(first, second))}
+            #{table(%w[split metric A B change], comparison_rows(first, second) + ingest_rows(first, second))}
 
             The questions behind these numbers: asgard bench diff #{first['run_id']} #{second['run_id']}
           REPORT
@@ -112,9 +115,22 @@ class HTM
         end
 
         # @param result [Hash]
-        # @return [String] what ingest stored, and how long ingest and the questions took
+        # @return [String] what ingest stored, how its tags are spread, and how
+        #   long ingest and the questions took
         def stages(result)
-          [ingest(result.fetch('ingest')), *questions(result['questions'])].join("\n")
+          stored = result.fetch('ingest')
+          [ingest(stored), *TagSpread.line(stored), *calls(stored), *questions(result['questions'])].join("\n")
+        end
+
+        # @param ingest [Hash] the result's "ingest"
+        # @return [String, nil] what each type of enrichment call cost; nil
+        #   for a result that did not count them
+        def calls(ingest)
+          costs = CallMeter.costs(ingest)
+          return if costs.empty?
+
+          rows = costs.map { |type, cost| [type, *cost.values] }
+          "Enrichment calls while storing the turns:\n#{table(['type', *costs.values.first.keys], rows)}\n"
         end
 
         # @param questions [Hash, nil] the result's "questions"
@@ -178,6 +194,19 @@ class HTM
           (a_splits.keys & b_splits.keys).flat_map do |split|
             compared_numbers(a_splits[split], b_splits[split]).map { |metric, (x, y)| [split, metric, x, y, change(x, y)] }
           end
+        end
+
+        # The figures of what ingest stored that both runs have
+        def ingest_rows(first, second)
+          a, b = [first, second].map { ingest_figures(it.fetch('ingest')) }
+          (a.keys & b.keys).map { ['ingest', it, a[it], b[it], change(a[it], b[it])] }
+        end
+
+        def ingest_figures(ingest)
+          costs = CallMeter.costs(ingest).flat_map do |type, cost|
+            cost.slice('per turn', 's per call').map { |name, value| ["#{type} calls: #{name}", value] }
+          end
+          { **TagSpread.figures(ingest), **costs.to_h }
         end
 
         def compared_numbers(first, second)

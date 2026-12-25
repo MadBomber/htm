@@ -2,10 +2,12 @@
 
 require "htm"
 require_relative "answering"
+require_relative "call_meter"
 require_relative "corpus"
 require_relative "deterministic"
 require_relative "lexical_embedding"
 require_relative "settings"
+require_relative "tag_spread"
 
 class HTM
   module Bench
@@ -84,13 +86,14 @@ class HTM
         #
         # @return [Hash{String => Integer}] "nodes", "propositions" (nodes
         #   extracted from another), "without_embedding", "tags", "node_tags",
-        #   "entities", "node_entities"
+        #   "most_common_tag_nodes" (see TagSpread), "entities", "node_entities"
         def stored
           db = connection
           { "nodes" => node_count,
             "propositions" => db[:node_links].where(kind: "derived_from").distinct.select(:from_node_id).count,
             "without_embedding" => db[:nodes].where(embedding: nil).count,
             "tags" => db[:tags].count, "node_tags" => db[:node_tags].count,
+            "most_common_tag_nodes" => TagSpread.most_common_nodes(db),
             "entities" => db[:entities].count, "node_entities" => db[:node_entities].count }
         end
 
@@ -121,7 +124,9 @@ class HTM
             config.job.backend = :inline
             config.search.disabled_sources = settings.disabled_sources
             config.proposition.enabled = settings.propositions
+            config.proposition.tag_mode = settings.proposition_tags.to_sym
             config.entity.enabled = settings.entities
+            config.relationships.recall_enabled = settings.relationships
             lexical_embedding(config) if settings.embedding == "lexical"
             deterministic_enrichment(config, corpus) if settings.enrichment == "deterministic"
             enrichment_model(config, settings.enrichment_model) if settings.enrichment == "configured"
@@ -184,9 +189,13 @@ class HTM
 
         # @param settings [Settings]
         # @param config [HTM::Config]
-        # @return [String] the embedding a run uses
+        # @return [String] the embedding a run uses, with the prefixes it sends
         def embedding_model(settings, config)
-          settings.embedding == "lexical" ? LexicalEmbedding::NAME : "#{config.embedding_provider}/#{config.embedding_model}"
+          return LexicalEmbedding::NAME if settings.embedding == "lexical"
+
+          name = "#{config.embedding_provider}/#{config.embedding_model}"
+          prefixes = %i[document query].map { config.embedding_prefix(it) }
+          prefixes.all?(&:empty?) ? name : "#{name} (prefixes #{prefixes.map(&:inspect).join(', ')})"
         end
 
         # @param config [HTM::Config]
@@ -314,7 +323,8 @@ class HTM
       end
 
       # @return [Hash] rows: (one per question, see #ask), models:, ingest:
-      #   ("turns", "seconds" and what was stored, see Database.stored) and
+      #   ("turns", "seconds", what was stored, see Database.stored, and the
+      #   calls it took, see CallMeter) and
       #   questions: ("seconds" in all, "answering_seconds" of them in tier 2)
       # @raise [HTM::Error] when the database is not one a run may empty
       def call
@@ -325,10 +335,12 @@ class HTM
         @log.call(event: "start", database: Database.name, corpus: @corpus.name, turns: @corpus.turns.size,
                   questions: @corpus.questions.size, settings: @settings.to_h, models:)
         htm = HTM.new(robot_name: "htm-bench")
-        ingest = ingest(htm)
+        meter = CallMeter.new(clock: @clock)
+        ingest = meter.measuring { ingest(htm) }
         index = TurnIndex.build(ingest[:node_turns], TurnIndex.derived_links)
         { **questions(htm, index), models:,
-          ingest: { "turns" => ingest[:node_turns].size, "seconds" => ingest[:seconds], **Database.stored } }
+          ingest: { "turns" => ingest[:node_turns].size, "seconds" => ingest[:seconds], **Database.stored,
+                    **meter.to_h } }
       ensure
         Database.clear! if Database.benchable?(Database.name)
       end
