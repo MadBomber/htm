@@ -27,8 +27,8 @@ class HTM
     #   propositions and entities when enrichment is "configured"
     # @!attribute answer_model [String, nil] "provider/model" that answers (tier 2)
     # @!attribute judge_model [String, nil] "provider/model" that judges (tier 2)
-    Settings = Data.define(:disabled_sources, :propositions, :proposition_tags, :entities, :relationships, :embedding, :enrichment, :timeframe,
-                           :limit, :cutoffs, :enrichment_model, :answer_model, :judge_model) do
+    Settings = Data.define(:disabled_sources, :propositions, :proposition_tags, :entities, :relationships,
+                           :embedding, :enrichment, :timeframe, :limit, :cutoffs, :enrichment_model, :answer_model, :judge_model) do
       # @param overrides [Hash] members that differ from DEFAULTS
       # @return [Settings] validated
       # @raise [ArgumentError] for a value that is not allowed
