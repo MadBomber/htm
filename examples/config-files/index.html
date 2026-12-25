@@ -7414,7 +7414,7 @@
 <ul>
 <li>Every file (the XDG user config, the project config or an <code>HTM_CONF</code> file, and a <code>--config</code> file) applies its <code>defaults:</code> section with the current environment's section (<code>development:</code>, <code>test:</code>, ...) merged over it; a file with neither a <code>defaults:</code> nor an environment section is read as flat settings.</li>
 <li><code>HTM_CONF</code> replaces <code>./config/htm.yml</code>; it does not stack on top of it.</li>
-<li><code>./config/htm.local.yml</code> is listed among the sources the script prints, but HTM does not load it at present (anyway_config reads local files only when its <code>use_local_files</code> setting is on), so the example's <code>config/htm.local.yml</code> does not show up in the trace.</li>
+<li><code>./config/htm.local.yml</code> is listed among the sources the script prints, but HTM loads it, on top of <code>./config/htm.yml</code>, only when anyway_config's <code>use_local_files</code> setting is on. That is the case when <code>RAILS_ENV</code>, <code>RACK_ENV</code> or <code>ANYWAY_ENV</code> is <code>development</code>; otherwise the example's <code>config/htm.local.yml</code> does not show up in the trace.</li>
 </ul>
 <h2 id="running-the-example">Running the Example<a class="headerlink" href="#running-the-example" title="Permanent link">&para;</a></h2>
 <p><code>show_config.rb</code> loads HTM directly (not through <code>examples_helper.rb</code>) and never connects to a database.</p>
@@ -7429,7 +7429,7 @@
 </span><span id="__span-0-9"><a id="__codelineno-0-9" name="__codelineno-0-9" href="#__codelineno-0-9"></a><span class="c1"># Override with environment variable</span>
 </span><span id="__span-0-10"><a id="__codelineno-0-10" name="__codelineno-0-10" href="#__codelineno-0-10"></a><span class="nv">HTM_EMBEDDING__MODEL</span><span class="o">=</span>text-embedding-mxbai-embed-large-v1<span class="w"> </span>ruby<span class="w"> </span>show_config.rb
 </span><span id="__span-0-11"><a id="__codelineno-0-11" name="__codelineno-0-11" href="#__codelineno-0-11"></a>
-</span><span id="__span-0-12"><a id="__codelineno-0-12" name="__codelineno-0-12" href="#__codelineno-0-12"></a><span class="c1"># Use custom config file (its values must sit under an environment section)</span>
+</span><span id="__span-0-12"><a id="__codelineno-0-12" name="__codelineno-0-12" href="#__codelineno-0-12"></a><span class="c1"># Use custom config file</span>
 </span><span id="__span-0-13"><a id="__codelineno-0-13" name="__codelineno-0-13" href="#__codelineno-0-13"></a><span class="nv">HTM_CONF</span><span class="o">=</span>./custom_config.yml<span class="w"> </span>ruby<span class="w"> </span>show_config.rb
 </span><span id="__span-0-14"><a id="__codelineno-0-14" name="__codelineno-0-14" href="#__codelineno-0-14"></a>
 </span><span id="__span-0-15"><a id="__codelineno-0-15" name="__codelineno-0-15" href="#__codelineno-0-15"></a><span class="c1"># Combine multiple overrides</span>

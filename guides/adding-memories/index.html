@@ -8011,7 +8011,8 @@
 <div class="language-ruby highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="n">node_id</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">htm</span><span class="o">.</span><span class="n">remember</span><span class="p">(</span><span class="n">content</span><span class="p">,</span><span class="w"> </span><span class="ss">tags</span><span class="p">:</span><span class="w"> </span><span class="o">[]</span><span class="p">,</span><span class="w"> </span><span class="ss">metadata</span><span class="p">:</span><span class="w"> </span><span class="p">{},</span>
 </span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a><span class="w">                       </span><span class="ss">occurred_at</span><span class="p">:</span><span class="w"> </span><span class="kp">nil</span><span class="p">,</span><span class="w"> </span><span class="ss">occurred_until</span><span class="p">:</span><span class="w"> </span><span class="kp">nil</span><span class="p">,</span><span class="w"> </span><span class="ss">valid_from</span><span class="p">:</span><span class="w"> </span><span class="kp">nil</span><span class="p">,</span><span class="w"> </span><span class="ss">valid_until</span><span class="p">:</span><span class="w"> </span><span class="kp">nil</span><span class="p">,</span>
 </span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a><span class="w">                       </span><span class="ss">supersedes</span><span class="p">:</span><span class="w"> </span><span class="kp">nil</span><span class="p">,</span><span class="w"> </span><span class="ss">reason</span><span class="p">:</span><span class="w"> </span><span class="kp">nil</span><span class="p">,</span><span class="w"> </span><span class="ss">transition</span><span class="p">:</span><span class="w"> </span><span class="kp">nil</span><span class="p">,</span>
-</span><span id="__span-0-4"><a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a><span class="w">                       </span><span class="ss">status</span><span class="p">:</span><span class="w"> </span><span class="ss">:asserted</span><span class="p">,</span><span class="w"> </span><span class="ss">confidence</span><span class="p">:</span><span class="w"> </span><span class="kp">nil</span><span class="p">,</span><span class="w"> </span><span class="ss">evidence</span><span class="p">:</span><span class="w"> </span><span class="kp">nil</span><span class="p">)</span>
+</span><span id="__span-0-4"><a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a><span class="w">                       </span><span class="ss">status</span><span class="p">:</span><span class="w"> </span><span class="ss">:asserted</span><span class="p">,</span><span class="w"> </span><span class="ss">confidence</span><span class="p">:</span><span class="w"> </span><span class="kp">nil</span><span class="p">,</span><span class="w"> </span><span class="ss">evidence</span><span class="p">:</span><span class="w"> </span><span class="kp">nil</span><span class="p">,</span>
+</span><span id="__span-0-5"><a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a><span class="w">                       </span><span class="ss">entities</span><span class="p">:</span><span class="w"> </span><span class="o">[]</span><span class="p">,</span><span class="w"> </span><span class="ss">gate</span><span class="p">:</span><span class="w"> </span><span class="ss">:all</span><span class="p">)</span>
 </span></code></pre></div>
 <p><strong>Parameters:</strong></p>
 <table>
@@ -8101,6 +8102,18 @@
 <td>String, Symbol</td>
 <td><code>nil</code></td>
 <td><code>removed</code>, <code>restored</code> or <code>changed</code></td>
+</tr>
+<tr>
+<td><code>entities</code></td>
+<td>Array\&lt;Hash&gt;</td>
+<td><code>[]</code></td>
+<td>Entities the memory is about, each with <code>name:</code>, <code>type:</code> and optional <code>surface_text:</code>; see <a href="../entities/#remembering-with-known-entities">Named Entities</a></td>
+</tr>
+<tr>
+<td><code>gate</code></td>
+<td>Symbol</td>
+<td><code>:all</code></td>
+<td>What the <a href="../write-gate/">write gate</a> checks when it is on: <code>:all</code>, <code>:secrets</code> or <code>:none</code></td>
 </tr>
 </tbody>
 </table>
@@ -8222,7 +8235,7 @@
 </span><span id="__span-8-11"><a id="__codelineno-8-11" name="__codelineno-8-11" href="#__codelineno-8-11"></a><span class="ss">tags</span><span class="p">:</span><span class="w"> </span><span class="o">[</span><span class="s2">"project:alpha"</span><span class="p">,</span><span class="w"> </span><span class="s2">"project:beta"</span><span class="o">]</span>
 </span></code></pre></div>
 <h3 id="automatic-tag-extraction">Automatic Tag Extraction<a class="headerlink" href="#automatic-tag-extraction" title="Permanent link">&para;</a></h3>
-<p>When a node is created, a background job (GenerateTagsJob) automatically extracts hierarchical tags from the content using the configured tag LLM, with the existing tags as context. This happens asynchronously. A node is linked only to its most specific tags: <code>database:redis</code> is not also linked to <code>database</code>, which is implied by the name and matched by prefix.</p>
+<p>When a node is created, a background job (GenerateTagsJob) automatically extracts hierarchical tags from the content using the configured tag LLM, with the existing tags as context. A node is linked only to its most specific tags: <code>database:redis</code> is not also linked to <code>database</code>, which is implied by the name and matched by prefix.</p>
 <div class="language-ruby highlight"><pre><span></span><code><span id="__span-9-1"><a id="__codelineno-9-1" name="__codelineno-9-1" href="#__codelineno-9-1"></a><span class="c1"># Just provide content, tags are auto-extracted</span>
 </span><span id="__span-9-2"><a id="__codelineno-9-2" name="__codelineno-9-2" href="#__codelineno-9-2"></a><span class="n">htm</span><span class="o">.</span><span class="n">remember</span><span class="p">(</span><span class="s2">"We're using Redis for session caching with a 24-hour TTL"</span><span class="p">)</span>
 </span><span id="__span-9-3"><a id="__codelineno-9-3" name="__codelineno-9-3" href="#__codelineno-9-3"></a><span class="c1"># Background job might extract: ["database:redis", "caching:session", "performance"]</span>
@@ -8394,11 +8407,11 @@
 </span><span id="__span-19-6"><a id="__codelineno-19-6" name="__codelineno-19-6" href="#__codelineno-19-6"></a><span class="n">htm</span><span class="o">.</span><span class="n">remember</span><span class="p">(</span><span class="s2">"PostgreSQL has EXPLAIN and also supports JSON and has good performance"</span><span class="p">)</span>
 </span></code></pre></div>
 <h2 id="async-processing">Async Processing<a class="headerlink" href="#async-processing" title="Permanent link">&para;</a></h2>
-<p>Embedding generation and tag extraction happen asynchronously:</p>
+<p>Embedding generation and tag extraction are background jobs. With the default <code>:fiber</code> backend they run in the background only when <code>remember</code> is called inside an <code>Async</code> reactor; in a plain script <code>remember</code> returns after the jobs have finished. The <code>:thread</code>, <code>:sidekiq</code> and <code>:active_job</code> backends run them in the background anywhere:</p>
 <h3 id="workflow">Workflow<a class="headerlink" href="#workflow" title="Permanent link">&para;</a></h3>
 <div class="language-ruby highlight"><pre><span></span><code><span id="__span-20-1"><a id="__codelineno-20-1" name="__codelineno-20-1" href="#__codelineno-20-1"></a><span class="c1"># 1. Node created immediately (~15ms)</span>
 </span><span id="__span-20-2"><a id="__codelineno-20-2" name="__codelineno-20-2" href="#__codelineno-20-2"></a><span class="n">node_id</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">htm</span><span class="o">.</span><span class="n">remember</span><span class="p">(</span><span class="s2">"Important fact about databases"</span><span class="p">)</span>
-</span><span id="__span-20-3"><a id="__codelineno-20-3" name="__codelineno-20-3" href="#__codelineno-20-3"></a><span class="c1"># Returns immediately with node_id</span>
+</span><span id="__span-20-3"><a id="__codelineno-20-3" name="__codelineno-20-3" href="#__codelineno-20-3"></a><span class="c1"># Returns node_id (after the jobs below, with :fiber outside an Async reactor)</span>
 </span><span id="__span-20-4"><a id="__codelineno-20-4" name="__codelineno-20-4" href="#__codelineno-20-4"></a>
 </span><span id="__span-20-5"><a id="__codelineno-20-5" name="__codelineno-20-5" href="#__codelineno-20-5"></a><span class="c1"># 2. Background jobs enqueue (async)</span>
 </span><span id="__span-20-6"><a id="__codelineno-20-6" name="__codelineno-20-6" href="#__codelineno-20-6"></a><span class="c1"># - GenerateEmbeddingJob runs (~100ms)</span>
@@ -8503,7 +8516,7 @@
 </span><span id="__span-24-2"><a id="__codelineno-24-2" name="__codelineno-24-2" href="#__codelineno-24-2"></a><span class="n">htm</span><span class="o">.</span><span class="n">remember</span><span class="p">(</span><span class="s2">"User name is Alice"</span><span class="p">)</span>
 </span><span id="__span-24-3"><a id="__codelineno-24-3" name="__codelineno-24-3" href="#__codelineno-24-3"></a>
 </span><span id="__span-24-4"><a id="__codelineno-24-4" name="__codelineno-24-4" href="#__codelineno-24-4"></a><span class="c1"># Long text: Slower (~15ms save, ~500ms embedding)</span>
-</span><span id="__span-24-5"><a id="__codelineno-24-5" name="__codelineno-24-5" href="#__codelineno-24-5"></a><span class="n">htm</span><span class="o">.</span><span class="n">remember</span><span class="p">(</span><span class="s2">"..."</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="mi">1000</span><span class="p">)</span><span class="w">  </span><span class="c1"># 1000 chars</span>
+</span><span id="__span-24-5"><a id="__codelineno-24-5" name="__codelineno-24-5" href="#__codelineno-24-5"></a><span class="n">htm</span><span class="o">.</span><span class="n">remember</span><span class="p">(</span><span class="s2">"..."</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="mi">1000</span><span class="p">)</span><span class="w">  </span><span class="c1"># 3000 chars</span>
 </span></code></pre></div>
 <p>For very long content (&gt;1000 tokens), consider splitting into multiple memories.</p>
 <h2 id="next-steps">Next Steps<a class="headerlink" href="#next-steps" title="Permanent link">&para;</a></h2>

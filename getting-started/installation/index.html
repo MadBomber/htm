@@ -8077,7 +8077,7 @@
 </span></code></pre></div>
 <h3 id="create-database">Create Database<a class="headerlink" href="#create-database" title="Permanent link">&para;</a></h3>
 <p>The database name must follow HTM's naming convention, <code>{service_name}_{environment}</code> (for example <code>htm_development</code>, <code>htm_test</code>, <code>htm_production</code>); HTM refuses to use a database with any other name. The environment comes from <code>HTM_ENV</code>, then <code>RAILS_ENV</code>, then <code>RACK_ENV</code>, and defaults to <code>development</code>.</p>
-<p><code>htm db create</code> (Step 5) creates the database and enables the extensions for you. To do it by hand:</p>
+<p><code>htm db create</code> (Step 5, from the <code>htm-cli</code> gem) creates the database and enables the extensions for you. To do it by hand:</p>
 <div class="language-bash highlight"><pre><span></span><code><span id="__span-7-1"><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a>createdb<span class="w"> </span>htm_development
 </span><span id="__span-7-2"><a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a>psql<span class="w"> </span>htm_development
 </span><span id="__span-7-3"><a id="__codelineno-7-3" name="__codelineno-7-3" href="#__codelineno-7-3"></a>
@@ -8119,7 +8119,7 @@
 </span><span id="__span-10-3"><a id="__codelineno-10-3" name="__codelineno-10-3" href="#__codelineno-10-3"></a> pg_trgm | 1.6
 </span><span id="__span-10-4"><a id="__codelineno-10-4" name="__codelineno-10-4" href="#__codelineno-10-4"></a> vector  | 0.8.1
 </span></code></pre></div>
-<p>Once the gem is installed, <code>htm db verify</code> also checks the connection and reports the pgvector version.</p>
+<p>Once the <code>htm-cli</code> gem is installed, <code>htm db verify</code> also checks the connection and reports the pgvector version.</p>
 <div class="admonition warning">
 <p class="admonition-title">Missing Extensions</p>
 <p>If extensions are missing, you may need to install them. On Debian/Ubuntu: <code>sudo apt-get install postgresql-17-pgvector</code>. On macOS: <code>brew install pgvector</code>.</p>
@@ -8245,14 +8245,17 @@
 <h2 id="step-5-initialize-htm-database-schema">Step 5: Initialize HTM Database Schema<a class="headerlink" href="#step-5-initialize-htm-database-schema" title="Permanent link">&para;</a></h2>
 <p>Run the database setup to create HTM's tables and schema:</p>
 <h3 id="option-a-using-the-htm-cli-recommended">Option A: Using the htm CLI (Recommended)<a class="headerlink" href="#option-a-using-the-htm-cli-recommended" title="Permanent link">&para;</a></h3>
-<div class="language-bash highlight"><pre><span></span><code><span id="__span-18-1"><a id="__codelineno-18-1" name="__codelineno-18-1" href="#__codelineno-18-1"></a><span class="c1"># Create the database (with pgvector and pg_trgm) if it doesn't exist</span>
-</span><span id="__span-18-2"><a id="__codelineno-18-2" name="__codelineno-18-2" href="#__codelineno-18-2"></a>htm<span class="w"> </span>db<span class="w"> </span>create
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-18-1"><a id="__codelineno-18-1" name="__codelineno-18-1" href="#__codelineno-18-1"></a><span class="c1"># The htm command is in its own gem</span>
+</span><span id="__span-18-2"><a id="__codelineno-18-2" name="__codelineno-18-2" href="#__codelineno-18-2"></a>gem<span class="w"> </span>install<span class="w"> </span>htm-cli
 </span><span id="__span-18-3"><a id="__codelineno-18-3" name="__codelineno-18-3" href="#__codelineno-18-3"></a>
-</span><span id="__span-18-4"><a id="__codelineno-18-4" name="__codelineno-18-4" href="#__codelineno-18-4"></a><span class="c1"># Initialize the database schema</span>
-</span><span id="__span-18-5"><a id="__codelineno-18-5" name="__codelineno-18-5" href="#__codelineno-18-5"></a>htm<span class="w"> </span>db<span class="w"> </span>setup
+</span><span id="__span-18-4"><a id="__codelineno-18-4" name="__codelineno-18-4" href="#__codelineno-18-4"></a><span class="c1"># Create the database (with pgvector and pg_trgm) if it doesn't exist</span>
+</span><span id="__span-18-5"><a id="__codelineno-18-5" name="__codelineno-18-5" href="#__codelineno-18-5"></a>htm<span class="w"> </span>db<span class="w"> </span>create
 </span><span id="__span-18-6"><a id="__codelineno-18-6" name="__codelineno-18-6" href="#__codelineno-18-6"></a>
-</span><span id="__span-18-7"><a id="__codelineno-18-7" name="__codelineno-18-7" href="#__codelineno-18-7"></a><span class="c1"># Verify the setup</span>
-</span><span id="__span-18-8"><a id="__codelineno-18-8" name="__codelineno-18-8" href="#__codelineno-18-8"></a>htm<span class="w"> </span>db<span class="w"> </span>verify
+</span><span id="__span-18-7"><a id="__codelineno-18-7" name="__codelineno-18-7" href="#__codelineno-18-7"></a><span class="c1"># Initialize the database schema</span>
+</span><span id="__span-18-8"><a id="__codelineno-18-8" name="__codelineno-18-8" href="#__codelineno-18-8"></a>htm<span class="w"> </span>db<span class="w"> </span>setup
+</span><span id="__span-18-9"><a id="__codelineno-18-9" name="__codelineno-18-9" href="#__codelineno-18-9"></a>
+</span><span id="__span-18-10"><a id="__codelineno-18-10" name="__codelineno-18-10" href="#__codelineno-18-10"></a><span class="c1"># Verify the setup</span>
+</span><span id="__span-18-11"><a id="__codelineno-18-11" name="__codelineno-18-11" href="#__codelineno-18-11"></a>htm<span class="w"> </span>db<span class="w"> </span>verify
 </span></code></pre></div>
 <h3 id="option-b-using-ruby">Option B: Using Ruby<a class="headerlink" href="#option-b-using-ruby" title="Permanent link">&para;</a></h3>
 <div class="language-ruby highlight"><pre><span></span><code><span id="__span-19-1"><a id="__codelineno-19-1" name="__codelineno-19-1" href="#__codelineno-19-1"></a><span class="nb">require</span><span class="w"> </span><span class="s1">'htm'</span>
@@ -8266,11 +8269,14 @@
 <li><strong><code>tags</code></strong> and <strong><code>node_tags</code></strong>: Hierarchical categorization</li>
 <li><strong><code>robots</code></strong> and <strong><code>robot_nodes</code></strong>: Robot registry and which robot remembered what</li>
 <li><strong><code>node_relationships</code></strong>: Weighted edges between nodes with similar embeddings or shared entities</li>
-<li><strong><code>node_links</code></strong>: History links (<code>supersedes</code>, <code>merged_into</code>, <code>archived_into</code>, <code>derived_from</code>)</li>
+<li><strong><code>node_links</code></strong>: History links (<code>supersedes</code>, <code>merged_into</code>, <code>archived_into</code>, <code>derived_from</code>, <code>refers_to</code>, <code>confirms</code>, <code>contradicts</code>)</li>
 <li><strong><code>file_sources</code></strong>: Source file metadata for loaded documents</li>
+<li><strong><code>entities</code></strong>, <strong><code>entity_aliases</code></strong> and <strong><code>node_entities</code></strong>: Named entities, their other names and which nodes mention them</li>
+<li><strong><code>profile_entries</code></strong>: Entity profiles</li>
+<li><strong><code>recall_logs</code></strong>: The recall log (off by default)</li>
 </ul>
 <h3 id="htm-cli-commands">htm CLI Commands<a class="headerlink" href="#htm-cli-commands" title="Permanent link">&para;</a></h3>
-<p>The gem installs an <code>htm</code> executable that starts the MCP server and manages HTM from the command line:</p>
+<p>The <code>htm-cli</code> gem (<code>gem install htm-cli</code>) installs an <code>htm</code> executable that starts the MCP server and manages HTM from the command line:</p>
 <table>
 <thead>
 <tr>

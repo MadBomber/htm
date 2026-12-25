@@ -8348,7 +8348,7 @@
 <li><strong>Refactor</strong> - Clean up while tests keep you safe</li>
 </ol>
 <h2 id="test-suite-overview">Test Suite Overview<a class="headerlink" href="#test-suite-overview" title="Permanent link">&para;</a></h2>
-<p>HTM uses <strong>Minitest</strong> as its testing framework. Every <code>test/**/*_test.rb</code> file belongs to the suite: the top level of <code>test/</code> plus <code>test/admin/</code>, <code>test/loaders/</code>, <code>test/models/</code>, <code>test/robots/</code> and <code>test/examples/</code>. <code>test/data/</code> holds input files the tests read.</p>
+<p>HTM uses <strong>Minitest</strong> as its testing framework. Every <code>test/**/*_test.rb</code> file belongs to the suite: the top level of <code>test/</code> plus <code>test/bench/</code>, <code>test/loaders/</code>, <code>test/models/</code>, <code>test/robots/</code> and <code>test/examples/</code>. <code>test/data/</code> holds input files the tests read.</p>
 <h3 id="unit-tests">Unit Tests<a class="headerlink" href="#unit-tests" title="Permanent link">&para;</a></h3>
 <p><strong>Purpose</strong>: Test individual methods and classes in isolation</p>
 <p><strong>Characteristics</strong>:</p>
@@ -8384,11 +8384,11 @@
 <p><code>asgard test_check</code> runs the suite with <code>parallel_tests</code>, one process per worker (<code>PARALLEL_TEST_PROCESSORS</code>, else the CPU count capped at 8). Worker 1 uses <code>htm_test</code>; worker N uses <code>htmN_test</code> (the test helper sets <code>HTM_SERVICE__NAME=htmN</code> from <code>TEST_ENV_NUMBER</code>). With <code>HTM_SERVICE__NAME</code> set, its name takes the place of <code>htm</code> (<code>acme_test</code>, <code>acmeN_test</code>), so two checkouts can run the suite at the same time, each on its own databases. <code>test_check</code> creates or migrates the worker databases before it runs; <code>asgard test_dbs</code> does that on its own.</p>
 <h3 id="test-database">Test Database<a class="headerlink" href="#test-database" title="Permanent link">&para;</a></h3>
 <p>Create the test database once:</p>
-<div class="language-bash highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="nv">HTM_ENV</span><span class="o">=</span><span class="nb">test</span><span class="w"> </span>bundle<span class="w"> </span><span class="nb">exec</span><span class="w"> </span>bin/htm<span class="w"> </span>db<span class="w"> </span>create
-</span><span id="__span-1-2"><a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a><span class="nv">HTM_ENV</span><span class="o">=</span><span class="nb">test</span><span class="w"> </span>bundle<span class="w"> </span><span class="nb">exec</span><span class="w"> </span>bin/htm<span class="w"> </span>db<span class="w"> </span>setup
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="nv">HTM_ENV</span><span class="o">=</span><span class="nb">test</span><span class="w"> </span>bundle<span class="w"> </span><span class="nb">exec</span><span class="w"> </span>htm<span class="w"> </span>db<span class="w"> </span>create
+</span><span id="__span-1-2"><a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a><span class="nv">HTM_ENV</span><span class="o">=</span><span class="nb">test</span><span class="w"> </span>bundle<span class="w"> </span><span class="nb">exec</span><span class="w"> </span>htm<span class="w"> </span>db<span class="w"> </span>setup
 </span><span id="__span-1-3"><a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a>
 </span><span id="__span-1-4"><a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a><span class="c1"># Start it over</span>
-</span><span id="__span-1-5"><a id="__codelineno-1-5" name="__codelineno-1-5" href="#__codelineno-1-5"></a><span class="nv">HTM_ENV</span><span class="o">=</span><span class="nb">test</span><span class="w"> </span>bundle<span class="w"> </span><span class="nb">exec</span><span class="w"> </span>bin/htm<span class="w"> </span>db<span class="w"> </span>reset
+</span><span id="__span-1-5"><a id="__codelineno-1-5" name="__codelineno-1-5" href="#__codelineno-1-5"></a><span class="nv">HTM_ENV</span><span class="o">=</span><span class="nb">test</span><span class="w"> </span>bundle<span class="w"> </span><span class="nb">exec</span><span class="w"> </span>htm<span class="w"> </span>db<span class="w"> </span>reset
 </span></code></pre></div>
 <p><code>test/test_helper.rb</code> sets <code>HTM_ENV=test</code> before loading HTM and aborts when <code>HTM_DATABASE__URL</code> names a database without <code>_test</code> in it, so the suite cannot touch a development or production database.</p>
 <h3 id="run-specific-test-file">Run Specific Test File<a class="headerlink" href="#run-specific-test-file" title="Permanent link">&para;</a></h3>
@@ -8679,7 +8679,7 @@
 </span></code></pre></div>
 <h2 id="test-coverage">Test Coverage<a class="headerlink" href="#test-coverage" title="Permanent link">&para;</a></h2>
 <h3 id="coverage">Coverage<a class="headerlink" href="#coverage" title="Permanent link">&para;</a></h3>
-<p><code>test/test_helper.rb</code> starts SimpleCov with branch coverage, filtering out <code>test/</code> and <code>vendor/</code> and grouping the report by area (Core, Long-term, Models, Jobs, Loaders, MCP, Config). Every run writes the report:</p>
+<p><code>test/test_helper.rb</code> starts SimpleCov with branch coverage, filtering out <code>test/</code> and <code>vendor/</code> and grouping the report by area (Core, Long-term, Models, Jobs, Loaders, Config). Every run writes the report:</p>
 <div class="language-bash highlight"><pre><span></span><code><span id="__span-14-1"><a id="__codelineno-14-1" name="__codelineno-14-1" href="#__codelineno-14-1"></a>asgard<span class="w"> </span><span class="nb">test</span>
 </span><span id="__span-14-2"><a id="__codelineno-14-2" name="__codelineno-14-2" href="#__codelineno-14-2"></a>open<span class="w"> </span>coverage/index.html
 </span></code></pre></div>

@@ -1448,6 +1448,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#relationship-edges" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Relationship Edges
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#profiles" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -8052,6 +8063,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#relationship-edges" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Relationship Edges
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#profiles" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -8403,7 +8425,7 @@
 </span><span id="__span-5-11"><a id="__codelineno-5-11" name="__codelineno-5-11" href="#__codelineno-5-11"></a><span class="w">  </span><span class="nt">sslmode</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">prefer</span>
 </span></code></pre></div>
 <p><strong>Environment variables:</strong>
-<div class="language-bash highlight"><pre><span></span><code><span id="__span-6-1"><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a><span class="nv">HTM_DATABASE__URL</span><span class="o">=</span>postgresql://user:pass@localhost:5432/htm_dev
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-6-1"><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a><span class="nv">HTM_DATABASE__URL</span><span class="o">=</span>postgresql://user:pass@localhost:5432/htm_development
 </span><span id="__span-6-2"><a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a><span class="nv">HTM_DATABASE__HOST</span><span class="o">=</span>localhost
 </span><span id="__span-6-3"><a id="__codelineno-6-3" name="__codelineno-6-3" href="#__codelineno-6-3"></a><span class="nv">HTM_DATABASE__PORT</span><span class="o">=</span><span class="m">5432</span>
 </span><span id="__span-6-4"><a id="__codelineno-6-4" name="__codelineno-6-4" href="#__codelineno-6-4"></a><span class="nv">HTM_DATABASE__NAME</span><span class="o">=</span>htm_development
@@ -8505,17 +8527,18 @@
 </span><span id="__span-13-10"><a id="__codelineno-13-10" name="__codelineno-13-10" href="#__codelineno-13-10"></a><span class="w">  </span><span class="nt">fuzzy_threshold</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">0.8</span><span class="w">      </span><span class="c1"># pg_trgm similarity for fuzzy and auto</span>
 </span><span id="__span-13-11"><a id="__codelineno-13-11" name="__codelineno-13-11" href="#__codelineno-13-11"></a><span class="w">  </span><span class="nt">context_limit</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">20</span><span class="w">         </span><span class="c1"># Known entity names per type shown to the extractor</span>
 </span><span id="__span-13-12"><a id="__codelineno-13-12" name="__codelineno-13-12" href="#__codelineno-13-12"></a><span class="w">  </span><span class="nt">max_name_length</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">200</span><span class="w">      </span><span class="c1"># Longer names are dropped</span>
-</span><span id="__span-13-13"><a id="__codelineno-13-13" name="__codelineno-13-13" href="#__codelineno-13-13"></a><span class="w">  </span><span class="nt">rarity_weighting</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">true</span><span class="w">    </span><span class="c1"># Hybrid search weighs a named entity by how rare it is (false: every entity counts the same)</span>
-</span><span id="__span-13-14"><a id="__codelineno-13-14" name="__codelineno-13-14" href="#__codelineno-13-14"></a>
-</span><span id="__span-13-15"><a id="__codelineno-13-15" name="__codelineno-13-15" href="#__codelineno-13-15"></a><span class="w">  </span><span class="nt">system_prompt</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">|</span>
-</span><span id="__span-13-16"><a id="__codelineno-13-16" name="__codelineno-13-16" href="#__codelineno-13-16"></a><span class="w">    </span><span class="no">You are a named entity recognition system...</span>
-</span><span id="__span-13-17"><a id="__codelineno-13-17" name="__codelineno-13-17" href="#__codelineno-13-17"></a>
-</span><span id="__span-13-18"><a id="__codelineno-13-18" name="__codelineno-13-18" href="#__codelineno-13-18"></a><span class="w">  </span><span class="nt">user_prompt_template</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">|</span>
-</span><span id="__span-13-19"><a id="__codelineno-13-19" name="__codelineno-13-19" href="#__codelineno-13-19"></a><span class="w">    </span><span class="no">Find the NAMED ENTITIES in the following text.</span>
-</span><span id="__span-13-20"><a id="__codelineno-13-20" name="__codelineno-13-20" href="#__codelineno-13-20"></a><span class="w">    </span><span class="no">ENTITY TYPES (use only these): %{types}</span>
-</span><span id="__span-13-21"><a id="__codelineno-13-21" name="__codelineno-13-21" href="#__codelineno-13-21"></a><span class="w">    </span><span class="no">%{entity_context}</span>
-</span><span id="__span-13-22"><a id="__codelineno-13-22" name="__codelineno-13-22" href="#__codelineno-13-22"></a><span class="w">    </span><span class="no">TEXT: %{text}</span>
-</span><span id="__span-13-23"><a id="__codelineno-13-23" name="__codelineno-13-23" href="#__codelineno-13-23"></a><span class="w">    </span><span class="no">...</span>
+</span><span id="__span-13-13"><a id="__codelineno-13-13" name="__codelineno-13-13" href="#__codelineno-13-13"></a><span class="w">  </span><span class="nt">frontmatter_people</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">author</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">authors</span><span class="p p-Indicator">]</span><span class="w">  </span><span class="c1"># Frontmatter keys naming people linked to a file's first chunk</span>
+</span><span id="__span-13-14"><a id="__codelineno-13-14" name="__codelineno-13-14" href="#__codelineno-13-14"></a><span class="w">  </span><span class="nt">rarity_weighting</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">true</span><span class="w">    </span><span class="c1"># Hybrid search weighs a named entity by how rare it is (false: every entity counts the same)</span>
+</span><span id="__span-13-15"><a id="__codelineno-13-15" name="__codelineno-13-15" href="#__codelineno-13-15"></a>
+</span><span id="__span-13-16"><a id="__codelineno-13-16" name="__codelineno-13-16" href="#__codelineno-13-16"></a><span class="w">  </span><span class="nt">system_prompt</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">|</span>
+</span><span id="__span-13-17"><a id="__codelineno-13-17" name="__codelineno-13-17" href="#__codelineno-13-17"></a><span class="w">    </span><span class="no">You are a named entity recognition system...</span>
+</span><span id="__span-13-18"><a id="__codelineno-13-18" name="__codelineno-13-18" href="#__codelineno-13-18"></a>
+</span><span id="__span-13-19"><a id="__codelineno-13-19" name="__codelineno-13-19" href="#__codelineno-13-19"></a><span class="w">  </span><span class="nt">user_prompt_template</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">|</span>
+</span><span id="__span-13-20"><a id="__codelineno-13-20" name="__codelineno-13-20" href="#__codelineno-13-20"></a><span class="w">    </span><span class="no">Find the NAMED ENTITIES in the following text.</span>
+</span><span id="__span-13-21"><a id="__codelineno-13-21" name="__codelineno-13-21" href="#__codelineno-13-21"></a><span class="w">    </span><span class="no">ENTITY TYPES (use only these): %{types}</span>
+</span><span id="__span-13-22"><a id="__codelineno-13-22" name="__codelineno-13-22" href="#__codelineno-13-22"></a><span class="w">    </span><span class="no">%{entity_context}</span>
+</span><span id="__span-13-23"><a id="__codelineno-13-23" name="__codelineno-13-23" href="#__codelineno-13-23"></a><span class="w">    </span><span class="no">TEXT: %{text}</span>
+</span><span id="__span-13-24"><a id="__codelineno-13-24" name="__codelineno-13-24" href="#__codelineno-13-24"></a><span class="w">    </span><span class="no">...</span>
 </span></code></pre></div>
 <p>The section also holds <code>context_existing</code> and <code>context_empty</code> (the known-entity part of the prompt), <code>disambiguation_system_prompt</code> and <code>disambiguation_prompt_template</code> (asked with <code>resolution: auto</code> when a name is similar to several entities), and <code>tag_prompt_note</code> (a line added to the tag prompt while extraction is enabled). <code>htm config</code> prints them all.</p>
 <p><strong>Environment variables:</strong>
@@ -8554,7 +8577,7 @@
 <tbody>
 <tr>
 <td><code>fiber</code></td>
-<td>Fiber-based concurrency (async gem)</td>
+<td>Fiber-based concurrency (async gem); in the background only inside an <code>Async</code> reactor, otherwise the caller waits for the job</td>
 <td>Default</td>
 </tr>
 <tr>
@@ -8628,7 +8651,7 @@
 </span><span id="__span-24-4"><a id="__codelineno-24-4" name="__codelineno-24-4" href="#__codelineno-24-4"></a><span class="w">  </span><span class="nt">recency_weight</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">0.1</span><span class="w">       </span><span class="c1"># Temporal freshness weight</span>
 </span><span id="__span-24-5"><a id="__codelineno-24-5" name="__codelineno-24-5" href="#__codelineno-24-5"></a><span class="w">  </span><span class="nt">access_weight</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">0.05</span><span class="w">       </span><span class="c1"># Access frequency weight (how often it was recalled)</span>
 </span><span id="__span-24-6"><a id="__codelineno-24-6" name="__codelineno-24-6" href="#__codelineno-24-6"></a><span class="w">  </span><span class="nt">restated_weight</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">0.05</span><span class="w">     </span><span class="c1"># Restatement weight (how often it was stated, restated_count)</span>
-</span><span id="__span-24-7"><a id="__codelineno-24-7" name="__codelineno-24-7" href="#__codelineno-24-7"></a><span class="w">  </span><span class="nt">recency_half_life_hours</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">168.0</span><span class="w">  </span><span class="c1"># Decay half-life (1 week)</span>
+</span><span id="__span-24-7"><a id="__codelineno-24-7" name="__codelineno-24-7" href="#__codelineno-24-7"></a><span class="w">  </span><span class="nt">recency_half_life_hours</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">168.0</span><span class="w">  </span><span class="c1"># Decay constant (1 week): recency = exp(-age / this), 0.37 at 1 week</span>
 </span></code></pre></div>
 <p>The five weights must sum to 1.0; config files and environment variables that break this fail when the configuration loads. These weights score <code>recall(..., with_relevance: true)</code>.</p>
 <h3 id="hybrid-search-configuration">Hybrid Search Configuration<a class="headerlink" href="#hybrid-search-configuration" title="Permanent link">&para;</a></h3>
@@ -8920,6 +8943,21 @@
 <td><code>180</code></td>
 </tr>
 <tr>
+<td><code>HTM_PROPOSITION__MIN_LENGTH</code></td>
+<td>Shortest proposition kept (characters)</td>
+<td><code>10</code></td>
+</tr>
+<tr>
+<td><code>HTM_PROPOSITION__MAX_LENGTH</code></td>
+<td>Longest proposition kept (characters)</td>
+<td><code>1000</code></td>
+</tr>
+<tr>
+<td><code>HTM_PROPOSITION__MIN_WORDS</code></td>
+<td>Fewest words in a kept proposition</td>
+<td><code>5</code></td>
+</tr>
+<tr>
 <td><code>HTM_PROPOSITION__CONTEXT_LIMIT</code></td>
 <td>Characters of preceding context shown to the extractor (<code>0</code> = none)</td>
 <td><code>1000</code></td>
@@ -8995,6 +9033,16 @@
 <td><code>HTM_ENTITY__MAX_NAME_LENGTH</code></td>
 <td>Longest name kept (characters)</td>
 <td><code>200</code></td>
+</tr>
+<tr>
+<td><code>HTM_ENTITY__FRONTMATTER_PEOPLE</code></td>
+<td>Frontmatter keys naming people (comma-separated; empty turns it off)</td>
+<td><code>author,authors</code></td>
+</tr>
+<tr>
+<td><code>HTM_ENTITY__RARITY_WEIGHTING</code></td>
+<td>Weigh named entities by rarity in hybrid search</td>
+<td><code>true</code></td>
 </tr>
 </tbody>
 </table>
@@ -9108,6 +9156,28 @@
 </tr>
 </tbody>
 </table>
+<h3 id="relationship-edges">Relationship Edges<a class="headerlink" href="#relationship-edges" title="Permanent link">&para;</a></h3>
+<table>
+<thead>
+<tr>
+<th>Variable</th>
+<th>Default</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>HTM_RELATIONSHIPS__MAX_NEIGHBORS</code></td>
+<td><code>10</code></td>
+<td>Nearest neighbors by embedding linked to each node</td>
+</tr>
+<tr>
+<td><code>HTM_RELATIONSHIPS__MIN_SIMILARITY</code></td>
+<td><code>0.7</code></td>
+<td>Cosine similarity a neighbor needs to be linked</td>
+</tr>
+</tbody>
+</table>
 <h3 id="profiles">Profiles<a class="headerlink" href="#profiles" title="Permanent link">&para;</a></h3>
 <table>
 <thead>
@@ -9194,7 +9264,7 @@
 </tr>
 <tr>
 <td><code>HTM_RELEVANCE__RECENCY_HALF_LIFE_HOURS</code></td>
-<td>Decay half-life</td>
+<td>Decay constant in hours: recency is <code>exp(-age / this)</code></td>
 <td><code>168.0</code></td>
 </tr>
 </tbody>
@@ -9272,6 +9342,46 @@
 <td><code>HTM_ROBOTS__TEAMS</code></td>
 <td>Teams to run</td>
 <td><code>tag_curator,consolidator,contradiction_detector,archivist,entity_curator,profile_keeper</code></td>
+</tr>
+<tr>
+<td><code>HTM_ROBOTS__TAG_CURATOR__MIN_SIMILARITY</code></td>
+<td>Name similarity at which two tags are compared</td>
+<td><code>0.6</code></td>
+</tr>
+<tr>
+<td><code>HTM_ROBOTS__CONSOLIDATOR__MAX_DISTANCE</code></td>
+<td>Cosine distance at or below which two memories may be duplicates</td>
+<td><code>0.08</code></td>
+</tr>
+<tr>
+<td><code>HTM_ROBOTS__CONTRADICTION_DETECTOR__MAX_DISTANCE</code></td>
+<td>Largest cosine distance at which two memories may conflict</td>
+<td><code>0.25</code></td>
+</tr>
+<tr>
+<td><code>HTM_ROBOTS__ARCHIVIST__COLD_AFTER_DAYS</code></td>
+<td>Days without access before a memory is cold</td>
+<td><code>90</code></td>
+</tr>
+<tr>
+<td><code>HTM_ROBOTS__ARCHIVIST__MAX_ACCESS_COUNT</code></td>
+<td>Most recalls of a cold memory</td>
+<td><code>1</code></td>
+</tr>
+<tr>
+<td><code>HTM_ROBOTS__ARCHIVIST__MAX_RESTATED_COUNT</code></td>
+<td>Most statements of a cold memory</td>
+<td><code>1</code></td>
+</tr>
+<tr>
+<td><code>HTM_ROBOTS__ARCHIVIST__MIN_GROUP</code></td>
+<td>Memories needed under one tag for a digest</td>
+<td><code>3</code></td>
+</tr>
+<tr>
+<td><code>HTM_ROBOTS__ARCHIVIST__MAX_GROUP</code></td>
+<td>Most memories in one digest</td>
+<td><code>12</code></td>
 </tr>
 <tr>
 <td><code>HTM_ROBOTS__ENTITY_CURATOR__MIN_SIMILARITY</code></td>

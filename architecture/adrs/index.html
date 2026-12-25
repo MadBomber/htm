@@ -7388,7 +7388,7 @@
 </ol>
 <h2 id="complete-adr-list">Complete ADR List<a class="headerlink" href="#complete-adr-list" title="Permanent link">&para;</a></h2>
 <h3 id="adr-001-postgresql-with-timescaledb-for-storage">ADR-001: PostgreSQL with TimescaleDB for Storage<a class="headerlink" href="#adr-001-postgresql-with-timescaledb-for-storage" title="Permanent link">&para;</a></h3>
-<p><strong>Status</strong>: Accepted (amended: TimescaleDB is not used) | <strong>Date</strong>: 2025-10-25</p>
+<p><strong>Status</strong>: Superseded (2025-10-28: TimescaleDB is not used) | <strong>Date</strong>: 2025-10-25</p>
 <p>PostgreSQL with TimescaleDB extension chosen as the primary storage backend, providing time-series optimization, vector embeddings, full-text search, and ACID compliance in a single database system.</p>
 <p><strong>Key Decision</strong>: Use PostgreSQL + TimescaleDB instead of specialized vector databases or multiple storage systems.</p>
 <p><strong>Today</strong>: Plain PostgreSQL 17 with pgvector (<code>sparsevec(2000)</code> embeddings) and pg_trgm, accessed through Sequel; TimescaleDB is not used.</p>
@@ -7461,7 +7461,7 @@
 <p><strong>Read more</strong>: <a href="011-pgai-integration/">ADR-011: pgai Integration (Superseded)</a></p>
 <hr />
 <h3 id="later-adrs">Later ADRs<a class="headerlink" href="#later-adrs" title="Permanent link">&para;</a></h3>
-<p>ADR-012 through ADR-021 (ontology extraction, the ORM and tagging, client-side embedding workflow, the tag ontology, async embedding and tag jobs, bitemporal event time, memory timelines, epistemic status, named entity recognition and typed entity relations, which is proposed and not built) are kept in the repository under <code>.architecture/decisions/adrs/</code>.</p>
+<p>ADR-012 through ADR-021 (ontology extraction, the ORM and tagging, client-side embedding workflow, the tag ontology, async embedding and tag jobs, bitemporal event time, memory timelines, epistemic status, named entity recognition and typed entity relations, which is proposed and not built) are kept in the repository under <code>.architecture/decisions/adrs/</code>. ADR-012 is partially superseded (its database-side extraction went with ADR-011), and ADR-014 and ADR-015 are superseded by ADR-016.</p>
 <hr />
 <h2 id="adr-dependencies">ADR Dependencies<a class="headerlink" href="#adr-dependencies" title="Permanent link">&para;</a></h2>
 <p><img alt="ADR Dependency Tree" src="../../assets/images/adr-dependency-tree.svg" /></p>

@@ -3207,12 +3207,12 @@
   <a href="#timeline" class="md-nav__link">
     <span class="md-ellipsis">
       
-        timeline(subject, strategy:, limit:, max_depth:)
+        timeline(subject, entity:, strategy:, limit:, max_depth:)
       
     </span>
   </a>
   
-    <nav class="md-nav" aria-label="timeline(subject, strategy:, limit:, max_depth:)">
+    <nav class="md-nav" aria-label="timeline(subject, entity:, strategy:, limit:, max_depth:)">
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
@@ -8650,12 +8650,12 @@
   <a href="#timeline" class="md-nav__link">
     <span class="md-ellipsis">
       
-        timeline(subject, strategy:, limit:, max_depth:)
+        timeline(subject, entity:, strategy:, limit:, max_depth:)
       
     </span>
   </a>
   
-    <nav class="md-nav" aria-label="timeline(subject, strategy:, limit:, max_depth:)">
+    <nav class="md-nav" aria-label="timeline(subject, entity:, strategy:, limit:, max_depth:)">
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
@@ -9682,7 +9682,8 @@
 <div class="language-ruby highlight"><pre><span></span><code><span id="__span-7-1"><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a><span class="n">remember</span><span class="p">(</span><span class="n">content</span><span class="p">,</span><span class="w"> </span><span class="ss">tags</span><span class="p">:</span><span class="w"> </span><span class="o">[]</span><span class="p">,</span><span class="w"> </span><span class="ss">metadata</span><span class="p">:</span><span class="w"> </span><span class="p">{},</span>
 </span><span id="__span-7-2"><a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a><span class="w">         </span><span class="ss">occurred_at</span><span class="p">:</span><span class="w"> </span><span class="kp">nil</span><span class="p">,</span><span class="w"> </span><span class="ss">occurred_until</span><span class="p">:</span><span class="w"> </span><span class="kp">nil</span><span class="p">,</span><span class="w"> </span><span class="ss">valid_from</span><span class="p">:</span><span class="w"> </span><span class="kp">nil</span><span class="p">,</span><span class="w"> </span><span class="ss">valid_until</span><span class="p">:</span><span class="w"> </span><span class="kp">nil</span><span class="p">,</span>
 </span><span id="__span-7-3"><a id="__codelineno-7-3" name="__codelineno-7-3" href="#__codelineno-7-3"></a><span class="w">         </span><span class="ss">supersedes</span><span class="p">:</span><span class="w"> </span><span class="kp">nil</span><span class="p">,</span><span class="w"> </span><span class="ss">reason</span><span class="p">:</span><span class="w"> </span><span class="kp">nil</span><span class="p">,</span><span class="w"> </span><span class="ss">transition</span><span class="p">:</span><span class="w"> </span><span class="kp">nil</span><span class="p">,</span>
-</span><span id="__span-7-4"><a id="__codelineno-7-4" name="__codelineno-7-4" href="#__codelineno-7-4"></a><span class="w">         </span><span class="ss">status</span><span class="p">:</span><span class="w"> </span><span class="ss">:asserted</span><span class="p">,</span><span class="w"> </span><span class="ss">confidence</span><span class="p">:</span><span class="w"> </span><span class="kp">nil</span><span class="p">,</span><span class="w"> </span><span class="ss">evidence</span><span class="p">:</span><span class="w"> </span><span class="kp">nil</span><span class="p">)</span>
+</span><span id="__span-7-4"><a id="__codelineno-7-4" name="__codelineno-7-4" href="#__codelineno-7-4"></a><span class="w">         </span><span class="ss">status</span><span class="p">:</span><span class="w"> </span><span class="ss">:asserted</span><span class="p">,</span><span class="w"> </span><span class="ss">confidence</span><span class="p">:</span><span class="w"> </span><span class="kp">nil</span><span class="p">,</span><span class="w"> </span><span class="ss">evidence</span><span class="p">:</span><span class="w"> </span><span class="kp">nil</span><span class="p">,</span><span class="w"> </span><span class="ss">entities</span><span class="p">:</span><span class="w"> </span><span class="o">[]</span><span class="p">,</span>
+</span><span id="__span-7-5"><a id="__codelineno-7-5" name="__codelineno-7-5" href="#__codelineno-7-5"></a><span class="w">         </span><span class="ss">gate</span><span class="p">:</span><span class="w"> </span><span class="ss">:all</span><span class="p">)</span>
 </span></code></pre></div>
 <h4 id="parameters_1">Parameters<a class="headerlink" href="#parameters_1" title="Permanent link">&para;</a></h4>
 <table>
@@ -9774,6 +9775,12 @@
 <td>Nodes it rests on; each is linked <code>derived_from</code> in the same transaction (also when the content was already stored)</td>
 </tr>
 <tr>
+<td><code>entities</code></td>
+<td>Array\&lt;Hash&gt;</td>
+<td><code>[]</code></td>
+<td>Entities the content is known to mention, each <code>{ name:, type: }</code> (and <code>surface_text:</code> when the content writes it another way). They are linked at once, whatever <code>entity.enabled</code> says. See <a href="../../guides/entities/">Entities</a></td>
+</tr>
+<tr>
 <td><code>gate</code></td>
 <td>Symbol</td>
 <td><code>:all</code></td>
@@ -9787,7 +9794,9 @@
 </ul>
 <h4 id="raises">Raises<a class="headerlink" href="#raises" title="Permanent link">&para;</a></h4>
 <ul>
-<li><code>HTM::ValidationError</code> - <code>content</code> is nil, blank or over 1,000,000 bytes; <code>tags</code> is not an Array or holds a malformed tag; <code>metadata</code> is invalid; a time cannot be parsed or a span ends before it starts; a <code>supersedes</code> id is not an active node; <code>transition</code> or <code>status</code> is not a known kind; <code>confidence</code> is outside 0 to 1; or an <code>evidence</code> id is unknown</li>
+<li><code>HTM::ValidationError</code> - <code>content</code> is nil, blank or over 1,000,000 bytes; <code>tags</code> is not an Array or holds a malformed tag; <code>metadata</code> is invalid; a time cannot be parsed or a span ends before it starts; a <code>supersedes</code> id is not an active node; <code>transition</code> or <code>status</code> is not a known kind; <code>confidence</code> is outside 0 to 1; an <code>evidence</code> id is unknown; or <code>entities</code> is not a list of <code>{ name:, type: }</code></li>
+<li><code>HTM::RejectedError</code> - the write gate refused the content (<code>write_gate.mode</code> <code>strict</code>)</li>
+<li><code>HTM::EntityError</code> - a blank entity name or a type that is not configured</li>
 </ul>
 <h4 id="side-effects">Side Effects<a class="headerlink" href="#side-effects" title="Permanent link">&para;</a></h4>
 <ul>
@@ -9863,8 +9872,12 @@
 </span><span id="__span-9-12"><a id="__codelineno-9-12" name="__codelineno-9-12" href="#__codelineno-9-12"></a><span class="w">  </span><span class="ss">include_history</span><span class="p">:</span><span class="w"> </span><span class="kp">false</span><span class="p">,</span>
 </span><span id="__span-9-13"><a id="__codelineno-9-13" name="__codelineno-9-13" href="#__codelineno-9-13"></a><span class="w">  </span><span class="ss">status</span><span class="p">:</span><span class="w"> </span><span class="kp">nil</span><span class="p">,</span>
 </span><span id="__span-9-14"><a id="__codelineno-9-14" name="__codelineno-9-14" href="#__codelineno-9-14"></a><span class="w">  </span><span class="ss">min_confidence</span><span class="p">:</span><span class="w"> </span><span class="kp">nil</span><span class="p">,</span>
-</span><span id="__span-9-15"><a id="__codelineno-9-15" name="__codelineno-9-15" href="#__codelineno-9-15"></a><span class="w">  </span><span class="ss">explain</span><span class="p">:</span><span class="w"> </span><span class="kp">false</span>
-</span><span id="__span-9-16"><a id="__codelineno-9-16" name="__codelineno-9-16" href="#__codelineno-9-16"></a><span class="p">)</span>
+</span><span id="__span-9-15"><a id="__codelineno-9-15" name="__codelineno-9-15" href="#__codelineno-9-15"></a><span class="w">  </span><span class="ss">entity</span><span class="p">:</span><span class="w"> </span><span class="kp">nil</span><span class="p">,</span>
+</span><span id="__span-9-16"><a id="__codelineno-9-16" name="__codelineno-9-16" href="#__codelineno-9-16"></a><span class="w">  </span><span class="ss">entities</span><span class="p">:</span><span class="w"> </span><span class="kp">nil</span><span class="p">,</span>
+</span><span id="__span-9-17"><a id="__codelineno-9-17" name="__codelineno-9-17" href="#__codelineno-9-17"></a><span class="w">  </span><span class="ss">entity_match</span><span class="p">:</span><span class="w"> </span><span class="ss">:any</span><span class="p">,</span>
+</span><span id="__span-9-18"><a id="__codelineno-9-18" name="__codelineno-9-18" href="#__codelineno-9-18"></a><span class="w">  </span><span class="ss">entity_type</span><span class="p">:</span><span class="w"> </span><span class="kp">nil</span><span class="p">,</span>
+</span><span id="__span-9-19"><a id="__codelineno-9-19" name="__codelineno-9-19" href="#__codelineno-9-19"></a><span class="w">  </span><span class="ss">explain</span><span class="p">:</span><span class="w"> </span><span class="kp">false</span>
+</span><span id="__span-9-20"><a id="__codelineno-9-20" name="__codelineno-9-20" href="#__codelineno-9-20"></a><span class="p">)</span>
 </span></code></pre></div>
 <h4 id="parameters_2">Parameters<a class="headerlink" href="#parameters_2" title="Permanent link">&para;</a></h4>
 <table>
@@ -9956,6 +9969,30 @@
 <td>Only memories at least this confident; an unrated memory counts as 1.0</td>
 </tr>
 <tr>
+<td><code>entity</code></td>
+<td>String, Integer, <code>HTM::Models::Entity</code></td>
+<td><code>nil</code></td>
+<td>Only memories that mention this entity (name, alias, id or record). A name memory does not know matches nothing</td>
+</tr>
+<tr>
+<td><code>entities</code></td>
+<td>Array</td>
+<td><code>nil</code></td>
+<td>Only memories that mention these entities</td>
+</tr>
+<tr>
+<td><code>entity_match</code></td>
+<td>Symbol</td>
+<td><code>:any</code></td>
+<td><code>:any</code> of the entities, or <code>:all</code> of them</td>
+</tr>
+<tr>
+<td><code>entity_type</code></td>
+<td>String, Symbol, Array</td>
+<td><code>nil</code></td>
+<td>Only memories that mention an entity of the type(s); also the types an entity name is looked up in</td>
+</tr>
+<tr>
 <td><code>explain</code></td>
 <td>Boolean</td>
 <td><code>false</code></td>
@@ -10004,7 +10041,7 @@
 </tr>
 <tr>
 <td><code>:hybrid</code></td>
-<td>Vector + fulltext + tag matching</td>
+<td>Vector + fulltext + tag + entity matching</td>
 <td>Best accuracy with tag boosting</td>
 </tr>
 </tbody>
@@ -10013,7 +10050,7 @@
 <p>When using the <code>:hybrid</code> strategy:</p>
 <ol>
 <li>Tags are extracted from the query by the tag LLM and matched against stored tags</li>
-<li>Fulltext, tag and vector (nearest neighbour) candidates are gathered independently from all nodes</li>
+<li>Fulltext, tag, vector (nearest neighbour) and entity candidates are gathered independently from all nodes</li>
 <li>The rankings are merged with Reciprocal Rank Fusion: <code>rrf_score = Σ 1/(60 + rank)</code></li>
 <li>Results are sorted by <code>rrf_score</code>; a node found by several searches ranks higher</li>
 </ol>
@@ -10052,7 +10089,7 @@
 </ul>
 <h4 id="raises_1">Raises<a class="headerlink" href="#raises_1" title="Permanent link">&para;</a></h4>
 <ul>
-<li><code>HTM::ValidationError</code> - an invalid option value (strategy, timeframe type, limit, <code>query_tags</code>, metadata, <code>time_axis</code>, <code>as_of</code>, <code>status</code>, <code>min_confidence</code>, <code>explain</code>)</li>
+<li><code>HTM::ValidationError</code> - an invalid option value (strategy, timeframe type, limit, <code>query_tags</code>, metadata, <code>time_axis</code>, <code>as_of</code>, <code>status</code>, <code>min_confidence</code>, <code>entity_match</code>, <code>entity_type</code>, <code>explain</code>)</li>
 <li><code>ArgumentError</code> - an unknown option</li>
 </ul>
 <h4 id="examples_2">Examples<a class="headerlink" href="#examples_2" title="Permanent link">&para;</a></h4>
@@ -10137,9 +10174,9 @@
 </span><span id="__span-12-7"><a id="__codelineno-12-7" name="__codelineno-12-7" href="#__codelineno-12-7"></a><span class="c1"># =&gt; the same entries, each with rank: (the node's position in that recall, 1 being first) and score:</span>
 </span></code></pre></div>
 <p><code>limit</code> defaults to 20 and is capped at 1000. <code>HTM::NodeView.recall_log_entries(entries)</code> gives the entries with ISO8601 times. See <a href="../../guides/recalling-memories/#the-recall-log">The Recall Log</a>.</p>
-<h3 id="timeline"><code>timeline(subject, strategy:, limit:, max_depth:)</code><a class="headerlink" href="#timeline" title="Permanent link">&para;</a></h3>
+<h3 id="timeline"><code>timeline(subject, entity:, strategy:, limit:, max_depth:)</code><a class="headerlink" href="#timeline" title="Permanent link">&para;</a></h3>
 <p>The history of a memory: every state it went through and each change between them, oldest first.</p>
-<div class="language-ruby highlight"><pre><span></span><code><span id="__span-13-1"><a id="__codelineno-13-1" name="__codelineno-13-1" href="#__codelineno-13-1"></a><span class="n">timeline</span><span class="p">(</span><span class="n">subject</span><span class="p">,</span><span class="w"> </span><span class="ss">strategy</span><span class="p">:</span><span class="w"> </span><span class="ss">:fulltext</span><span class="p">,</span><span class="w"> </span><span class="ss">limit</span><span class="p">:</span><span class="w"> </span><span class="mi">5</span><span class="p">,</span><span class="w"> </span><span class="ss">max_depth</span><span class="p">:</span><span class="w"> </span><span class="mi">25</span><span class="p">)</span>
+<div class="language-ruby highlight"><pre><span></span><code><span id="__span-13-1"><a id="__codelineno-13-1" name="__codelineno-13-1" href="#__codelineno-13-1"></a><span class="n">timeline</span><span class="p">(</span><span class="n">subject</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="kp">nil</span><span class="p">,</span><span class="w"> </span><span class="ss">entity</span><span class="p">:</span><span class="w"> </span><span class="kp">nil</span><span class="p">,</span><span class="w"> </span><span class="ss">strategy</span><span class="p">:</span><span class="w"> </span><span class="ss">:fulltext</span><span class="p">,</span><span class="w"> </span><span class="ss">limit</span><span class="p">:</span><span class="w"> </span><span class="mi">5</span><span class="p">,</span><span class="w"> </span><span class="ss">max_depth</span><span class="p">:</span><span class="w"> </span><span class="mi">25</span><span class="p">)</span>
 </span></code></pre></div>
 <h4 id="parameters_3">Parameters<a class="headerlink" href="#parameters_3" title="Permanent link">&para;</a></h4>
 <table>
@@ -10155,8 +10192,14 @@
 <tr>
 <td><code>subject</code></td>
 <td>Integer, String</td>
-<td><em>required</em></td>
+<td><code>nil</code></td>
 <td>A node id (any state in the history, retired or not), or a query whose top matches seed the histories</td>
+</tr>
+<tr>
+<td><code>entity</code></td>
+<td>String, Integer, <code>HTM::Models::Entity</code></td>
+<td><code>nil</code></td>
+<td>An entity whose memories' histories to return; used in place of <code>subject</code></td>
 </tr>
 <tr>
 <td><code>strategy</code></td>
@@ -10181,7 +10224,7 @@
 <h4 id="returns_3">Returns<a class="headerlink" href="#returns_3" title="Permanent link">&para;</a></h4>
 <p><code>Array&lt;Hash&gt;</code>: one <code>{ node_ids:, entries: }</code> per distinct history. Entries are sorted by time:</p>
 <ul>
-<li><code>{ type: 'state', node_id:, content:, status:, at:, valid_from:, valid_until:, occurred_at:, recorded_at:, deleted_at: }</code></li>
+<li><code>{ type: 'state', node_id:, content:, status:, epistemic_status:, confidence:, at:, valid_from:, valid_until:, occurred_at:, recorded_at:, deleted_at: }</code></li>
 <li><code>{ type: 'transition', kind:, transition:, at:, node_id:, replaces:, reason:, robot_id: }</code></li>
 </ul>
 <h4 id="raises_2">Raises<a class="headerlink" href="#raises_2" title="Permanent link">&para;</a></h4>

@@ -7455,7 +7455,7 @@
 <ul>
 <li>When the whole profile fits, the memories get the tokens left.</li>
 <li>When it does not, the profile is cut by whole entries, from the end (attributes go before relationships, instructions and identity), a warning is logged, and no memories are added: a memory never takes room that a profile entry could not get.</li>
-<li>The context is never longer than <code>max_tokens</code>.</li>
+<li>The profile is never longer than <code>max_tokens</code>. The memories after it are fitted by the tokens of their content; their labels and the blank lines are not counted, so the whole context can be longer.</li>
 </ul>
 <p><code>htm.profile_context(entity, max_tokens:)</code> returns the profile block alone, cut the same way.</p>
 <h2 id="provenance-and-prompt-injection">Provenance and prompt injection<a class="headerlink" href="#provenance-and-prompt-injection" title="Permanent link">&para;</a></h2>

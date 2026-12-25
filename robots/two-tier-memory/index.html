@@ -1142,10 +1142,10 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#hybrid-search-vector-full-text-tags" class="md-nav__link">
+  <a href="#hybrid-search-vector-full-text-tags-entities" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Hybrid Search (Vector + Full-Text + Tags)
+        Hybrid Search (Vector + Full-Text + Tags + Entities)
       
     </span>
   </a>
@@ -1432,10 +1432,10 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
-  <a href="#1-leverage-postgresql-partitioning" class="md-nav__link">
+  <a href="#1-partial-indexes-and-vacuum" class="md-nav__link">
     <span class="md-ellipsis">
       
-        1. Leverage PostgreSQL Partitioning
+        1. Partial Indexes and VACUUM
       
     </span>
   </a>
@@ -7970,10 +7970,10 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#hybrid-search-vector-full-text-tags" class="md-nav__link">
+  <a href="#hybrid-search-vector-full-text-tags-entities" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Hybrid Search (Vector + Full-Text + Tags)
+        Hybrid Search (Vector + Full-Text + Tags + Entities)
       
     </span>
   </a>
@@ -8260,10 +8260,10 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
-  <a href="#1-leverage-postgresql-partitioning" class="md-nav__link">
+  <a href="#1-partial-indexes-and-vacuum" class="md-nav__link">
     <span class="md-ellipsis">
       
-        1. Leverage PostgreSQL Partitioning
+        1. Partial Indexes and VACUUM
       
     </span>
   </a>
@@ -8747,11 +8747,11 @@
 </span></code></pre></div>
 <p>It embeds the query, then orders active nodes that have an embedding by cosine distance (<code>embedding &lt;=&gt; query</code>), applying the filters' timeframe (event time by default), metadata, <code>as_of</code> and status conditions. Results are cached, and each returned node's <code>access_count</code> is incremented.</p>
 <p><strong>Time Complexity:</strong> O(log n) with HNSW approximate nearest neighbor</p>
-<h4 id="hybrid-search-vector-full-text-tags">Hybrid Search (Vector + Full-Text + Tags)<a class="headerlink" href="#hybrid-search-vector-full-text-tags" title="Permanent link">&para;</a></h4>
-<p><code>search_hybrid(query:, limit:, embedding_service:, candidate_limit: nil, filters:)</code> runs three independent searches over the whole corpus (vector nearest neighbours, full-text, and tags matching the query) and fuses them with Reciprocal Rank Fusion in one SQL statement:</p>
+<h4 id="hybrid-search-vector-full-text-tags-entities">Hybrid Search (Vector + Full-Text + Tags + Entities)<a class="headerlink" href="#hybrid-search-vector-full-text-tags-entities" title="Permanent link">&para;</a></h4>
+<p><code>search_hybrid(query:, limit:, embedding_service:, candidate_limit: nil, filters:)</code> runs up to four independent searches over the whole corpus (vector nearest neighbours, full-text, tags matching the query, and entities the query names) and fuses them with Reciprocal Rank Fusion in one SQL statement:</p>
 <div class="language-text highlight"><pre><span></span><code><span id="__span-14-1"><a id="__codelineno-14-1" name="__codelineno-14-1" href="#__codelineno-14-1"></a>score(node) = Σ 1 / (60 + rank)   over each search that found the node
 </span></code></pre></div>
-<p>No search filters another, so a node that is semantically close but shares no keyword or tag is still found. Nodes found by more than one search rank higher.</p>
+<p>No search filters another, so a node that is semantically close but shares no keyword, tag or entity is still found. Nodes found by more than one search rank higher.</p>
 <div class="admonition info">
 <p class="admonition-title">Related ADR</p>
 <p>See <a href="../../architecture/adrs/005-rag-retrieval/">ADR-005: RAG-Based Retrieval with Hybrid Search</a> for search strategy details.</p>
@@ -8776,7 +8776,7 @@
 <p>Keyword-based matching using PostgreSQL GIN indexes.</p>
 <p><strong>Best For:</strong></p>
 <ul>
-<li>Exact phrase matching</li>
+<li>Exact word matching (stemmed, in any order; not phrases)</li>
 <li>Keyword search</li>
 <li>Code snippets</li>
 <li>Proper nouns</li>
@@ -8787,7 +8787,7 @@
 </span><span id="__span-16-3"><a id="__codelineno-16-3" name="__codelineno-16-3" href="#__codelineno-16-3"></a><span class="n">memories</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">htm</span><span class="o">.</span><span class="n">recall</span><span class="p">(</span><span class="s2">"TimescaleDB compression"</span><span class="p">,</span><span class="w"> </span><span class="ss">timeframe</span><span class="p">:</span><span class="w"> </span><span class="s2">"last week"</span><span class="p">,</span><span class="w"> </span><span class="ss">strategy</span><span class="p">:</span><span class="w"> </span><span class="ss">:fulltext</span><span class="p">)</span>
 </span></code></pre></div>
 <h5 id="3-hybrid-search-hybrid-recommended">3. Hybrid Search (<code>:hybrid</code>) - <strong>Recommended</strong><a class="headerlink" href="#3-hybrid-search-hybrid-recommended" title="Permanent link">&para;</a></h5>
-<p>Combines vector, full-text and tag rankings with RRF scoring.</p>
+<p>Combines vector, full-text, tag and entity rankings with RRF scoring.</p>
 <p><strong>Best For:</strong></p>
 <ul>
 <li>General-purpose retrieval</li>
@@ -8817,7 +8817,7 @@
 </tr>
 <tr>
 <td>Retrieve by key</td>
-<td>O(1)</td>
+<td>O(log n)</td>
 <td>5-10ms</td>
 <td>Unique index lookup</td>
 </tr>
@@ -8837,7 +8837,7 @@
 <td>Hybrid search</td>
 <td>O(log n)</td>
 <td>80-150ms</td>
-<td>Both + RRF merge</td>
+<td>All searches + RRF merge</td>
 </tr>
 <tr>
 <td>Delete node</td>
@@ -8870,13 +8870,13 @@
 </span><span id="__span-18-10"><a id="__codelineno-18-10" name="__codelineno-18-10" href="#__codelineno-18-10"></a><span class="c1"># 1. Stores the node in long-term memory (PostgreSQL: ~15ms)</span>
 </span><span id="__span-18-11"><a id="__codelineno-18-11" name="__codelineno-18-11" href="#__codelineno-18-11"></a><span class="c1"># 2. Enqueues background jobs for its embedding, tags and propositions</span>
 </span><span id="__span-18-12"><a id="__codelineno-18-12" name="__codelineno-18-12" href="#__codelineno-18-12"></a><span class="c1"># 3. Checks working memory space: 5000 + 127500 &gt; 128000 (no space!)</span>
-</span><span id="__span-18-13"><a id="__codelineno-18-13" name="__codelineno-18-13" href="#__codelineno-18-13"></a><span class="c1"># 4. Evicts the least used, longest untouched nodes until 4500+ tokens are freed</span>
+</span><span id="__span-18-13"><a id="__codelineno-18-13" name="__codelineno-18-13" href="#__codelineno-18-13"></a><span class="c1"># 4. Evicts the least used, longest untouched nodes until 5000+ tokens are freed</span>
 </span><span id="__span-18-14"><a id="__codelineno-18-14" name="__codelineno-18-14" href="#__codelineno-18-14"></a><span class="c1">#    and clears their robot_nodes.working_memory flags</span>
 </span><span id="__span-18-15"><a id="__codelineno-18-15" name="__codelineno-18-15" href="#__codelineno-18-15"></a><span class="c1"># 5. Adds the new memory to working memory</span>
 </span><span id="__span-18-16"><a id="__codelineno-18-16" name="__codelineno-18-16" href="#__codelineno-18-16"></a>
 </span><span id="__span-18-17"><a id="__codelineno-18-17" name="__codelineno-18-17" href="#__codelineno-18-17"></a><span class="c1"># New state</span>
 </span><span id="__span-18-18"><a id="__codelineno-18-18" name="__codelineno-18-18" href="#__codelineno-18-18"></a><span class="o">[</span><span class="n">wm</span><span class="o">.</span><span class="n">token_count</span><span class="p">,</span><span class="w"> </span><span class="n">wm</span><span class="o">.</span><span class="n">node_count</span><span class="o">]</span>
-</span><span id="__span-18-19"><a id="__codelineno-18-19" name="__codelineno-18-19" href="#__codelineno-18-19"></a><span class="c1"># =&gt; [~128_000, 83]  # Lost 3 nodes, gained 1</span>
+</span><span id="__span-18-19"><a id="__codelineno-18-19" name="__codelineno-18-19" href="#__codelineno-18-19"></a><span class="c1"># =&gt; [127_500 or less, 83]  # Lost 3 nodes, gained 1</span>
 </span><span id="__span-18-20"><a id="__codelineno-18-20" name="__codelineno-18-20" href="#__codelineno-18-20"></a>
 </span><span id="__span-18-21"><a id="__codelineno-18-21" name="__codelineno-18-21" href="#__codelineno-18-21"></a><span class="c1"># Evicted nodes still in long-term memory!</span>
 </span><span id="__span-18-22"><a id="__codelineno-18-22" name="__codelineno-18-22" href="#__codelineno-18-22"></a><span class="c1"># Retrieve via recall with the original content</span>
@@ -8921,12 +8921,13 @@
 </span><span id="__span-19-3"><a id="__codelineno-19-3" name="__codelineno-19-3" href="#__codelineno-19-3"></a>
 </span><span id="__span-19-4"><a id="__codelineno-19-4" name="__codelineno-19-4" href="#__codelineno-19-4"></a><span class="c1"># Typical output (recent conversation):</span>
 </span><span id="__span-19-5"><a id="__codelineno-19-5" name="__codelineno-19-5" href="#__codelineno-19-5"></a><span class="c1"># """</span>
-</span><span id="__span-19-6"><a id="__codelineno-19-6" name="__codelineno-19-6" href="#__codelineno-19-6"></a><span class="c1"># User: What's the capital of France?</span>
-</span><span id="__span-19-7"><a id="__codelineno-19-7" name="__codelineno-19-7" href="#__codelineno-19-7"></a><span class="c1"># Assistant: The capital of France is Paris.</span>
-</span><span id="__span-19-8"><a id="__codelineno-19-8" name="__codelineno-19-8" href="#__codelineno-19-8"></a><span class="c1"># User: Tell me about its history.</span>
-</span><span id="__span-19-9"><a id="__codelineno-19-9" name="__codelineno-19-9" href="#__codelineno-19-9"></a><span class="c1"># Assistant: Paris has been inhabited since...</span>
-</span><span id="__span-19-10"><a id="__codelineno-19-10" name="__codelineno-19-10" href="#__codelineno-19-10"></a><span class="c1"># ...</span>
-</span><span id="__span-19-11"><a id="__codelineno-19-11" name="__codelineno-19-11" href="#__codelineno-19-11"></a><span class="c1"># """</span>
+</span><span id="__span-19-6"><a id="__codelineno-19-6" name="__codelineno-19-6" href="#__codelineno-19-6"></a><span class="c1"># [stated 2026-02-01] User: Tell me about its history.</span>
+</span><span id="__span-19-7"><a id="__codelineno-19-7" name="__codelineno-19-7" href="#__codelineno-19-7"></a><span class="c1">#</span>
+</span><span id="__span-19-8"><a id="__codelineno-19-8" name="__codelineno-19-8" href="#__codelineno-19-8"></a><span class="c1"># [stated 2026-02-01] Assistant: The capital of France is Paris.</span>
+</span><span id="__span-19-9"><a id="__codelineno-19-9" name="__codelineno-19-9" href="#__codelineno-19-9"></a><span class="c1">#</span>
+</span><span id="__span-19-10"><a id="__codelineno-19-10" name="__codelineno-19-10" href="#__codelineno-19-10"></a><span class="c1"># [stated 2026-02-01] User: What's the capital of France?</span>
+</span><span id="__span-19-11"><a id="__codelineno-19-11" name="__codelineno-19-11" href="#__codelineno-19-11"></a><span class="c1"># ...</span>
+</span><span id="__span-19-12"><a id="__codelineno-19-12" name="__codelineno-19-12" href="#__codelineno-19-12"></a><span class="c1"># """</span>
 </span></code></pre></div>
 <h4 id="frequent-strategy">Frequent Strategy<a class="headerlink" href="#frequent-strategy" title="Permanent link">&para;</a></h4>
 <div class="language-ruby highlight"><pre><span></span><code><span id="__span-20-1"><a id="__codelineno-20-1" name="__codelineno-20-1" href="#__codelineno-20-1"></a><span class="c1"># Assemble context from most frequently accessed memories</span>
@@ -8934,11 +8935,13 @@
 </span><span id="__span-20-3"><a id="__codelineno-20-3" name="__codelineno-20-3" href="#__codelineno-20-3"></a>
 </span><span id="__span-20-4"><a id="__codelineno-20-4" name="__codelineno-20-4" href="#__codelineno-20-4"></a><span class="c1"># Typical output (critical facts):</span>
 </span><span id="__span-20-5"><a id="__codelineno-20-5" name="__codelineno-20-5" href="#__codelineno-20-5"></a><span class="c1"># """</span>
-</span><span id="__span-20-6"><a id="__codelineno-20-6" name="__codelineno-20-6" href="#__codelineno-20-6"></a><span class="c1"># Decision: Use PostgreSQL for storage (accessed 10 times)</span>
-</span><span id="__span-20-7"><a id="__codelineno-20-7" name="__codelineno-20-7" href="#__codelineno-20-7"></a><span class="c1"># User preference: Always use debug_me over puts (accessed 8 times)</span>
-</span><span id="__span-20-8"><a id="__codelineno-20-8" name="__codelineno-20-8" href="#__codelineno-20-8"></a><span class="c1"># Architecture: Two-tier memory system (accessed 7 times)</span>
-</span><span id="__span-20-9"><a id="__codelineno-20-9" name="__codelineno-20-9" href="#__codelineno-20-9"></a><span class="c1"># ...</span>
-</span><span id="__span-20-10"><a id="__codelineno-20-10" name="__codelineno-20-10" href="#__codelineno-20-10"></a><span class="c1"># """</span>
+</span><span id="__span-20-6"><a id="__codelineno-20-6" name="__codelineno-20-6" href="#__codelineno-20-6"></a><span class="c1"># [stated 2026-01-29] Decision: Use PostgreSQL for storage</span>
+</span><span id="__span-20-7"><a id="__codelineno-20-7" name="__codelineno-20-7" href="#__codelineno-20-7"></a><span class="c1">#</span>
+</span><span id="__span-20-8"><a id="__codelineno-20-8" name="__codelineno-20-8" href="#__codelineno-20-8"></a><span class="c1"># [stated 2026-01-12] User preference: Always use debug_me over puts</span>
+</span><span id="__span-20-9"><a id="__codelineno-20-9" name="__codelineno-20-9" href="#__codelineno-20-9"></a><span class="c1">#</span>
+</span><span id="__span-20-10"><a id="__codelineno-20-10" name="__codelineno-20-10" href="#__codelineno-20-10"></a><span class="c1"># [stated 2026-01-10] Architecture: Two-tier memory system</span>
+</span><span id="__span-20-11"><a id="__codelineno-20-11" name="__codelineno-20-11" href="#__codelineno-20-11"></a><span class="c1"># ...</span>
+</span><span id="__span-20-12"><a id="__codelineno-20-12" name="__codelineno-20-12" href="#__codelineno-20-12"></a><span class="c1"># """</span>
 </span></code></pre></div>
 <h4 id="balanced-strategy">Balanced Strategy<a class="headerlink" href="#balanced-strategy" title="Permanent link">&para;</a></h4>
 <div class="language-ruby highlight"><pre><span></span><code><span id="__span-21-1"><a id="__codelineno-21-1" name="__codelineno-21-1" href="#__codelineno-21-1"></a><span class="c1"># Assemble context with time decay</span>
@@ -8946,11 +8949,13 @@
 </span><span id="__span-21-3"><a id="__codelineno-21-3" name="__codelineno-21-3" href="#__codelineno-21-3"></a>
 </span><span id="__span-21-4"><a id="__codelineno-21-4" name="__codelineno-21-4" href="#__codelineno-21-4"></a><span class="c1"># Typical output (hybrid):</span>
 </span><span id="__span-21-5"><a id="__codelineno-21-5" name="__codelineno-21-5" href="#__codelineno-21-5"></a><span class="c1"># """</span>
-</span><span id="__span-21-6"><a id="__codelineno-21-6" name="__codelineno-21-6" href="#__codelineno-21-6"></a><span class="c1"># Recent debugging: ValueError in embedding service (10 min ago)</span>
-</span><span id="__span-21-7"><a id="__codelineno-21-7" name="__codelineno-21-7" href="#__codelineno-21-7"></a><span class="c1"># Current task: Implementing RAG search (1 hour ago)</span>
-</span><span id="__span-21-8"><a id="__codelineno-21-8" name="__codelineno-21-8" href="#__codelineno-21-8"></a><span class="c1"># Critical decision: PostgreSQL chosen (accessed 10 times, 3 days ago)</span>
-</span><span id="__span-21-9"><a id="__codelineno-21-9" name="__codelineno-21-9" href="#__codelineno-21-9"></a><span class="c1"># ...</span>
-</span><span id="__span-21-10"><a id="__codelineno-21-10" name="__codelineno-21-10" href="#__codelineno-21-10"></a><span class="c1"># """</span>
+</span><span id="__span-21-6"><a id="__codelineno-21-6" name="__codelineno-21-6" href="#__codelineno-21-6"></a><span class="c1"># [stated 2026-02-01] Recent debugging: ValueError in embedding service</span>
+</span><span id="__span-21-7"><a id="__codelineno-21-7" name="__codelineno-21-7" href="#__codelineno-21-7"></a><span class="c1">#</span>
+</span><span id="__span-21-8"><a id="__codelineno-21-8" name="__codelineno-21-8" href="#__codelineno-21-8"></a><span class="c1"># [stated 2026-02-01] Current task: Implementing RAG search</span>
+</span><span id="__span-21-9"><a id="__codelineno-21-9" name="__codelineno-21-9" href="#__codelineno-21-9"></a><span class="c1">#</span>
+</span><span id="__span-21-10"><a id="__codelineno-21-10" name="__codelineno-21-10" href="#__codelineno-21-10"></a><span class="c1"># [stated 2026-01-29] Critical decision: PostgreSQL chosen</span>
+</span><span id="__span-21-11"><a id="__codelineno-21-11" name="__codelineno-21-11" href="#__codelineno-21-11"></a><span class="c1"># ...</span>
+</span><span id="__span-21-12"><a id="__codelineno-21-12" name="__codelineno-21-12" href="#__codelineno-21-12"></a><span class="c1"># """</span>
 </span></code></pre></div>
 <h2 id="performance-optimization">Performance Optimization<a class="headerlink" href="#performance-optimization" title="Permanent link">&para;</a></h2>
 <h3 id="working-memory-optimization">Working Memory Optimization<a class="headerlink" href="#working-memory-optimization" title="Permanent link">&para;</a></h3>
@@ -8977,14 +8982,15 @@
 </span><span id="__span-24-8"><a id="__codelineno-24-8" name="__codelineno-24-8" href="#__codelineno-24-8"></a><span class="n">general_context</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">htm</span><span class="o">.</span><span class="n">working_memory</span><span class="o">.</span><span class="n">assemble_context</span><span class="p">(</span><span class="ss">strategy</span><span class="p">:</span><span class="w"> </span><span class="ss">:balanced</span><span class="p">)</span>
 </span></code></pre></div>
 <h3 id="long-term-memory-optimization">Long-Term Memory Optimization<a class="headerlink" href="#long-term-memory-optimization" title="Permanent link">&para;</a></h3>
-<h4 id="1-leverage-postgresql-partitioning">1. Leverage PostgreSQL Partitioning<a class="headerlink" href="#1-leverage-postgresql-partitioning" title="Permanent link">&para;</a></h4>
-<div class="language-sql highlight"><pre><span></span><code><span id="__span-25-1"><a id="__codelineno-25-1" name="__codelineno-25-1" href="#__codelineno-25-1"></a><span class="c1">-- Create a partial index for active (non-deleted) nodes</span>
-</span><span id="__span-25-2"><a id="__codelineno-25-2" name="__codelineno-25-2" href="#__codelineno-25-2"></a><span class="k">CREATE</span><span class="w"> </span><span class="k">INDEX</span><span class="w"> </span><span class="n">CONCURRENTLY</span><span class="w"> </span><span class="n">idx_nodes_active</span>
-</span><span id="__span-25-3"><a id="__codelineno-25-3" name="__codelineno-25-3" href="#__codelineno-25-3"></a><span class="w">  </span><span class="k">ON</span><span class="w"> </span><span class="n">nodes</span><span class="w"> </span><span class="p">(</span><span class="n">created_at</span><span class="w"> </span><span class="k">DESC</span><span class="p">)</span>
-</span><span id="__span-25-4"><a id="__codelineno-25-4" name="__codelineno-25-4" href="#__codelineno-25-4"></a><span class="w">  </span><span class="k">WHERE</span><span class="w"> </span><span class="n">deleted_at</span><span class="w"> </span><span class="k">IS</span><span class="w"> </span><span class="k">NULL</span><span class="p">;</span>
+<h4 id="1-partial-indexes-and-vacuum">1. Partial Indexes and VACUUM<a class="headerlink" href="#1-partial-indexes-and-vacuum" title="Permanent link">&para;</a></h4>
+<div class="language-sql highlight"><pre><span></span><code><span id="__span-25-1"><a id="__codelineno-25-1" name="__codelineno-25-1" href="#__codelineno-25-1"></a><span class="c1">-- HTM already creates partial indexes for active (non-deleted) nodes,</span>
+</span><span id="__span-25-2"><a id="__codelineno-25-2" name="__codelineno-25-2" href="#__codelineno-25-2"></a><span class="c1">-- such as idx_nodes_not_deleted_created_at</span>
+</span><span id="__span-25-3"><a id="__codelineno-25-3" name="__codelineno-25-3" href="#__codelineno-25-3"></a><span class="k">SELECT</span><span class="w"> </span><span class="n">indexname</span><span class="w"> </span><span class="k">FROM</span><span class="w"> </span><span class="n">pg_indexes</span>
+</span><span id="__span-25-4"><a id="__codelineno-25-4" name="__codelineno-25-4" href="#__codelineno-25-4"></a><span class="w">  </span><span class="k">WHERE</span><span class="w"> </span><span class="n">tablename</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s1">'nodes'</span><span class="w"> </span><span class="k">AND</span><span class="w"> </span><span class="n">indexdef</span><span class="w"> </span><span class="k">LIKE</span><span class="w"> </span><span class="s1">'%deleted_at IS NULL%'</span><span class="p">;</span>
 </span><span id="__span-25-5"><a id="__codelineno-25-5" name="__codelineno-25-5" href="#__codelineno-25-5"></a>
-</span><span id="__span-25-6"><a id="__codelineno-25-6" name="__codelineno-25-6" href="#__codelineno-25-6"></a><span class="c1">-- Periodically VACUUM to reclaim space from soft-deleted rows</span>
-</span><span id="__span-25-7"><a id="__codelineno-25-7" name="__codelineno-25-7" href="#__codelineno-25-7"></a><span class="k">VACUUM</span><span class="w"> </span><span class="k">ANALYZE</span><span class="w"> </span><span class="n">nodes</span><span class="p">;</span>
+</span><span id="__span-25-6"><a id="__codelineno-25-6" name="__codelineno-25-6" href="#__codelineno-25-6"></a><span class="c1">-- Periodically VACUUM to reclaim space from permanently deleted rows</span>
+</span><span id="__span-25-7"><a id="__codelineno-25-7" name="__codelineno-25-7" href="#__codelineno-25-7"></a><span class="c1">-- (soft-deleted rows stay in the table until they are purged)</span>
+</span><span id="__span-25-8"><a id="__codelineno-25-8" name="__codelineno-25-8" href="#__codelineno-25-8"></a><span class="k">VACUUM</span><span class="w"> </span><span class="k">ANALYZE</span><span class="w"> </span><span class="n">nodes</span><span class="p">;</span>
 </span></code></pre></div>
 <h4 id="2-use-appropriate-search-strategy">2. Use Appropriate Search Strategy<a class="headerlink" href="#2-use-appropriate-search-strategy" title="Permanent link">&para;</a></h4>
 <div class="language-ruby highlight"><pre><span></span><code><span id="__span-26-1"><a id="__codelineno-26-1" name="__codelineno-26-1" href="#__codelineno-26-1"></a><span class="c1"># For exact matches: full-text</span>

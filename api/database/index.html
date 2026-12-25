@@ -8461,8 +8461,9 @@
 <div class="language-ruby highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="k">class</span><span class="w"> </span><span class="nc">HTM</span><span class="o">::</span><span class="no">Database</span>
 </span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a><span class="w">  </span><span class="c1"># All methods are class methods</span>
 </span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a><span class="w">  </span><span class="no">TABLES</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="sx">%w[nodes node_tags node_relationships node_links tags robots robot_nodes</span>
-</span><span id="__span-0-4"><a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a><span class="sx">              file_sources schema_migrations]</span>
-</span><span id="__span-0-5"><a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a><span class="k">end</span>
+</span><span id="__span-0-4"><a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a><span class="sx">              file_sources entities entity_aliases node_entities recall_logs profile_entries</span>
+</span><span id="__span-0-5"><a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a><span class="sx">              schema_migrations]</span>
+</span><span id="__span-0-6"><a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a><span class="k">end</span>
 </span></code></pre></div>
 <hr />
 <h2 id="class-methods">Class Methods<a class="headerlink" href="#class-methods" title="Permanent link">&para;</a></h2>
@@ -8521,7 +8522,7 @@
 </span></code></pre></div>
 <h4 id="output">Output<a class="headerlink" href="#output" title="Permanent link">&para;</a></h4>
 <div class="language-text highlight"><pre><span></span><code><span id="__span-3-1"><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a>Running Sequel migrations...
-</span><span id="__span-3-2"><a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a>Found 14 migration files
+</span><span id="__span-3-2"><a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a>Found 19 migration files
 </span><span id="__span-3-3"><a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a>  --&gt; Running 00001_enable_extensions...
 </span><span id="__span-3-4"><a id="__codelineno-3-4" name="__codelineno-3-4" href="#__codelineno-3-4"></a>      Completed
 </span><span id="__span-3-5"><a id="__codelineno-3-5" name="__codelineno-3-5" href="#__codelineno-3-5"></a>  ...
@@ -8765,6 +8766,26 @@
 <tr>
 <td><a href="../../database/file_sources/">file_sources</a></td>
 <td>Source files loaded into memory</td>
+</tr>
+<tr>
+<td><a href="../../database/entities/">entities</a></td>
+<td>People, organizations, projects and other entities the nodes mention</td>
+</tr>
+<tr>
+<td><a href="../../database/entity_aliases/">entity_aliases</a></td>
+<td>Other names of an entity</td>
+</tr>
+<tr>
+<td><a href="../../database/node_entities/">node_entities</a></td>
+<td>Node-to-entity mentions</td>
+</tr>
+<tr>
+<td><code>profile_entries</code></td>
+<td>Entries of the entity profiles</td>
+</tr>
+<tr>
+<td><code>recall_logs</code></td>
+<td>The recall log</td>
 </tr>
 <tr>
 <td><a href="../../database/schema_migrations/">schema_migrations</a></td>

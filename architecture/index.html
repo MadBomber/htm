@@ -7490,7 +7490,7 @@
     HTM-&gt;&gt;LongTermMemory: search / search_fulltext / search_hybrid
     LongTermMemory-&gt;&gt;EmbeddingService: generate(topic) (vector and hybrid only)
     EmbeddingService--&gt;&gt;LongTermMemory: query_embedding
-    LongTermMemory-&gt;&gt;Database: SELECT with vector, full-text and tag ranking
+    LongTermMemory-&gt;&gt;Database: SELECT with vector, full-text, tag and entity ranking
     Database--&gt;&gt;LongTermMemory: matching nodes
     LongTermMemory--&gt;&gt;HTM: recalled_memories
     loop For each recalled memory
@@ -7500,7 +7500,7 @@
     HTM--&gt;&gt;User: recalled_memories</code></pre>
 <h2 id="key-architectural-principles">Key Architectural Principles<a class="headerlink" href="#key-architectural-principles" title="Permanent link">&para;</a></h2>
 <h3 id="1-never-forget-unless-told">1. Never Forget (Unless Told)<a class="headerlink" href="#1-never-forget-unless-told" title="Permanent link">&para;</a></h3>
-<p>HTM implements a "never forget" philosophy. Eviction from working memory moves data to long-term storage, it doesn't delete it. <code>forget(node_id)</code> is a soft delete that <code>restore(node_id)</code> undoes; only <code>forget(node_id, soft: false, confirm: :confirmed)</code> deletes data permanently.</p>
+<p>HTM implements a "never forget" philosophy. Eviction from working memory doesn't delete data: every memory is already in long-term storage and stays there. <code>forget(node_id)</code> is a soft delete that <code>restore(node_id)</code> undoes; only <code>forget(node_id, soft: false, confirm: :confirmed)</code> deletes data permanently.</p>
 <div class="admonition info">
 <p class="admonition-title">Design Principle</p>
 <p>Memory eviction is about managing working memory tokens, not data deletion. All evicted memories remain searchable and recallable from long-term storage.</p>
@@ -7527,7 +7527,7 @@
 <ul>
 <li><strong>Vector</strong>: Pure semantic similarity</li>
 <li><strong>Full-text</strong>: Keyword-based search</li>
-<li><strong>Hybrid</strong>: Fuses vector, full-text and tag rankings with Reciprocal Rank Fusion (RRF)</li>
+<li><strong>Hybrid</strong>: Fuses vector, full-text, tag and entity rankings with Reciprocal Rank Fusion (RRF)</li>
 </ul>
 </div>
 <p><strong>Related ADRs:</strong> <a href="adrs/005-rag-retrieval/">ADR-005</a></p>
@@ -7621,7 +7621,7 @@
 <tr>
 <td><strong>Command line</strong></td>
 <td>Thor</td>
-<td>The <code>htm</code> executable</td>
+<td>The <code>htm</code> executable (the separate <code>htm-cli</code> gem)</td>
 </tr>
 <tr>
 <td><strong>Testing</strong></td>

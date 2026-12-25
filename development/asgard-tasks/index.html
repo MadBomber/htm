@@ -7268,8 +7268,8 @@
 </span></code></pre></div>
 <p>Options go after the task name; positional arguments are plain words (<code>asgard doc yard_server 8809</code>).</p>
 <p>The test database is created and set up with the <code>htm</code> CLI:</p>
-<div class="language-bash highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="nv">HTM_ENV</span><span class="o">=</span><span class="nb">test</span><span class="w"> </span>bundle<span class="w"> </span><span class="nb">exec</span><span class="w"> </span>bin/htm<span class="w"> </span>db<span class="w"> </span>create
-</span><span id="__span-1-2"><a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a><span class="nv">HTM_ENV</span><span class="o">=</span><span class="nb">test</span><span class="w"> </span>bundle<span class="w"> </span><span class="nb">exec</span><span class="w"> </span>bin/htm<span class="w"> </span>db<span class="w"> </span>setup
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="nv">HTM_ENV</span><span class="o">=</span><span class="nb">test</span><span class="w"> </span>bundle<span class="w"> </span><span class="nb">exec</span><span class="w"> </span>htm<span class="w"> </span>db<span class="w"> </span>create
+</span><span id="__span-1-2"><a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a><span class="nv">HTM_ENV</span><span class="o">=</span><span class="nb">test</span><span class="w"> </span>bundle<span class="w"> </span><span class="nb">exec</span><span class="w"> </span>htm<span class="w"> </span>db<span class="w"> </span>setup
 </span></code></pre></div>
 <hr />
 <h2 id="tests-testloki">Tests (<code>test.loki</code>)<a class="headerlink" href="#tests-testloki" title="Permanent link">&para;</a></h2>
@@ -7363,15 +7363,11 @@
 <tbody>
 <tr>
 <td><code>quality</code></td>
-<td>Run every <code>*_check</code> gate in parallel: <code>rubocop_check</code>, <code>reek_check</code> (against <code>.quality/reek_baseline.txt</code>), <code>flay_check</code>, <code>flog_check</code>, <code>scrap_check</code>, <code>typos_check</code>, <code>bundler_audit_check</code>, <code>fasterer_check</code>, <code>erb_lint_check</code>, <code>archspec_check</code>, <code>exhale_check</code>, <code>jscpd_check</code> and <code>test_check</code></td>
+<td>Run every <code>*_check</code> gate in parallel: <code>rubocop_check</code>, <code>reek_check</code> (fails on any smell <code>.reek.yml</code> does not accept), <code>flay_check</code>, <code>flog_check</code>, <code>scrap_check</code>, <code>typos_check</code>, <code>bundler_audit_check</code>, <code>fasterer_check</code>, <code>erb_lint_check</code>, <code>archspec_check</code>, <code>exhale_check</code>, <code>jscpd_check</code> and <code>test_check</code></td>
 </tr>
 <tr>
 <td><code>rubocop_fix</code> / <code>typos_fix</code></td>
 <td>Auto-correct RuboCop offenses / spelling</td>
-</tr>
-<tr>
-<td><code>reek_baseline</code></td>
-<td>Regenerate <code>.quality/reek_baseline.txt</code></td>
 </tr>
 <tr>
 <td><code>build</code></td>

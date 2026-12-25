@@ -9809,7 +9809,7 @@
 <td><code>filters</code></td>
 <td>HTM::SearchFilters</td>
 <td><code>HTM::SearchFilters.none</code></td>
-<td>Timeframe, metadata, time axis, <code>as_of</code>, statuses and minimum confidence (see <a href="#search-filters">Search Filters</a>)</td>
+<td>Timeframe, metadata, time axis, <code>as_of</code>, statuses, minimum confidence and entities (see <a href="#search-filters">Search Filters</a>)</td>
 </tr>
 <tr>
 <td><code>explain</code></td>
@@ -9921,7 +9921,7 @@
 </span></code></pre></div>
 <hr />
 <h3 id="search_hybrid"><code>search_hybrid(**params)</code><a class="headerlink" href="#search_hybrid" title="Permanent link">&para;</a></h3>
-<p>Hybrid search: fulltext, tag and vector searches run independently over all active nodes, and their rankings are merged with Reciprocal Rank Fusion.</p>
+<p>Hybrid search: fulltext, tag, vector and entity searches run independently over all active nodes, and their rankings are merged with Reciprocal Rank Fusion.</p>
 <div class="language-ruby highlight"><pre><span></span><code><span id="__span-16-1"><a id="__codelineno-16-1" name="__codelineno-16-1" href="#__codelineno-16-1"></a><span class="n">search_hybrid</span><span class="p">(</span>
 </span><span id="__span-16-2"><a id="__codelineno-16-2" name="__codelineno-16-2" href="#__codelineno-16-2"></a><span class="w">  </span><span class="ss">query</span><span class="p">:,</span>
 </span><span id="__span-16-3"><a id="__codelineno-16-3" name="__codelineno-16-3" href="#__codelineno-16-3"></a><span class="w">  </span><span class="ss">limit</span><span class="p">:,</span>
@@ -9964,7 +9964,7 @@
 <td><code>candidate_limit</code></td>
 <td>Integer</td>
 <td><code>100</code></td>
-<td>Base candidates per search; fulltext, tag and vector each take <code>candidate_limit × 3</code> from all nodes before RRF fusion</td>
+<td>Base candidates per search; fulltext, tag, vector and entity each take <code>candidate_limit × 3</code> from all nodes before RRF fusion</td>
 </tr>
 <tr>
 <td><code>filters</code></td>
@@ -9997,11 +9997,13 @@
 </span><span id="__span-17-10"><a id="__codelineno-17-10" name="__codelineno-17-10" href="#__codelineno-17-10"></a><span class="w">  </span><span class="s2">"vector_rank"</span><span class="w"> </span><span class="o">=&gt;</span><span class="w"> </span><span class="mi">1</span><span class="p">,</span><span class="w">           </span><span class="c1"># nil when that search did not find it</span>
 </span><span id="__span-17-11"><a id="__codelineno-17-11" name="__codelineno-17-11" href="#__codelineno-17-11"></a><span class="w">  </span><span class="s2">"fulltext_rank"</span><span class="w"> </span><span class="o">=&gt;</span><span class="w"> </span><span class="mi">2</span><span class="p">,</span>
 </span><span id="__span-17-12"><a id="__codelineno-17-12" name="__codelineno-17-12" href="#__codelineno-17-12"></a><span class="w">  </span><span class="s2">"tag_rank"</span><span class="w"> </span><span class="o">=&gt;</span><span class="w"> </span><span class="mi">1</span><span class="p">,</span>
-</span><span id="__span-17-13"><a id="__codelineno-17-13" name="__codelineno-17-13" href="#__codelineno-17-13"></a><span class="w">  </span><span class="s2">"similarity"</span><span class="w"> </span><span class="o">=&gt;</span><span class="w"> </span><span class="mi">0</span><span class="o">.</span><span class="mi">87</span><span class="p">,</span><span class="w">         </span><span class="c1"># vector similarity (0.0 when not found by vector)</span>
-</span><span id="__span-17-14"><a id="__codelineno-17-14" name="__codelineno-17-14" href="#__codelineno-17-14"></a><span class="w">  </span><span class="s2">"text_rank"</span><span class="w"> </span><span class="o">=&gt;</span><span class="w"> </span><span class="mi">1</span><span class="o">.</span><span class="mo">06</span><span class="p">,</span><span class="w">          </span><span class="c1"># fulltext score (0.0 when not found by fulltext)</span>
-</span><span id="__span-17-15"><a id="__codelineno-17-15" name="__codelineno-17-15" href="#__codelineno-17-15"></a><span class="w">  </span><span class="s2">"matched_tags"</span><span class="w"> </span><span class="o">=&gt;</span><span class="w"> </span><span class="o">[</span><span class="s2">"database:postgresql"</span><span class="o">]</span><span class="p">,</span>
-</span><span id="__span-17-16"><a id="__codelineno-17-16" name="__codelineno-17-16" href="#__codelineno-17-16"></a><span class="w">  </span><span class="s2">"tag_depth_score"</span><span class="w"> </span><span class="o">=&gt;</span><span class="w"> </span><span class="mi">1</span><span class="o">.</span><span class="mi">0</span><span class="w">      </span><span class="c1"># how many levels of the query's tags matched (0.0-1.0)</span>
-</span><span id="__span-17-17"><a id="__codelineno-17-17" name="__codelineno-17-17" href="#__codelineno-17-17"></a><span class="p">}</span>
+</span><span id="__span-17-13"><a id="__codelineno-17-13" name="__codelineno-17-13" href="#__codelineno-17-13"></a><span class="w">  </span><span class="s2">"entity_rank"</span><span class="w"> </span><span class="o">=&gt;</span><span class="w"> </span><span class="kp">nil</span><span class="p">,</span>
+</span><span id="__span-17-14"><a id="__codelineno-17-14" name="__codelineno-17-14" href="#__codelineno-17-14"></a><span class="w">  </span><span class="s2">"similarity"</span><span class="w"> </span><span class="o">=&gt;</span><span class="w"> </span><span class="mi">0</span><span class="o">.</span><span class="mi">87</span><span class="p">,</span><span class="w">         </span><span class="c1"># vector similarity (0.0 when not found by vector)</span>
+</span><span id="__span-17-15"><a id="__codelineno-17-15" name="__codelineno-17-15" href="#__codelineno-17-15"></a><span class="w">  </span><span class="s2">"text_rank"</span><span class="w"> </span><span class="o">=&gt;</span><span class="w"> </span><span class="mi">1</span><span class="o">.</span><span class="mo">06</span><span class="p">,</span><span class="w">          </span><span class="c1"># fulltext score (0.0 when not found by fulltext)</span>
+</span><span id="__span-17-16"><a id="__codelineno-17-16" name="__codelineno-17-16" href="#__codelineno-17-16"></a><span class="w">  </span><span class="s2">"matched_tags"</span><span class="w"> </span><span class="o">=&gt;</span><span class="w"> </span><span class="o">[</span><span class="s2">"database:postgresql"</span><span class="o">]</span><span class="p">,</span>
+</span><span id="__span-17-17"><a id="__codelineno-17-17" name="__codelineno-17-17" href="#__codelineno-17-17"></a><span class="w">  </span><span class="s2">"entity_matches"</span><span class="w"> </span><span class="o">=&gt;</span><span class="w"> </span><span class="mi">0</span><span class="p">,</span><span class="w">        </span><span class="c1"># entities of the query the node mentions</span>
+</span><span id="__span-17-18"><a id="__codelineno-17-18" name="__codelineno-17-18" href="#__codelineno-17-18"></a><span class="w">  </span><span class="s2">"tag_depth_score"</span><span class="w"> </span><span class="o">=&gt;</span><span class="w"> </span><span class="mi">1</span><span class="o">.</span><span class="mi">0</span><span class="w">      </span><span class="c1"># how many levels of the query's tags matched (0.0-1.0)</span>
+</span><span id="__span-17-19"><a id="__codelineno-17-19" name="__codelineno-17-19" href="#__codelineno-17-19"></a><span class="p">}</span>
 </span></code></pre></div>
 <h4 id="strategy">Strategy<a class="headerlink" href="#strategy" title="Permanent link">&para;</a></h4>
 <ol>
@@ -10056,10 +10058,14 @@
 </span><span id="__span-20-4"><a id="__codelineno-20-4" name="__codelineno-20-4" href="#__codelineno-20-4"></a><span class="w">  </span><span class="ss">time_axis</span><span class="p">:</span><span class="w"> </span><span class="ss">:event</span><span class="p">,</span><span class="w">    </span><span class="c1"># :event (occurred_at/occurred_until span overlaps the range) or :recorded (created_at)</span>
 </span><span id="__span-20-5"><a id="__codelineno-20-5" name="__codelineno-20-5" href="#__codelineno-20-5"></a><span class="w">  </span><span class="ss">as_of</span><span class="p">:</span><span class="w"> </span><span class="kp">nil</span><span class="p">,</span><span class="w">           </span><span class="c1"># Time: COALESCE(valid_from, occurred_at) &lt;= as_of and valid_until NULL or later</span>
 </span><span id="__span-20-6"><a id="__codelineno-20-6" name="__codelineno-20-6" href="#__codelineno-20-6"></a><span class="w">  </span><span class="ss">statuses</span><span class="p">:</span><span class="w"> </span><span class="kp">nil</span><span class="p">,</span><span class="w">        </span><span class="c1"># epistemic statuses to keep</span>
-</span><span id="__span-20-7"><a id="__codelineno-20-7" name="__codelineno-20-7" href="#__codelineno-20-7"></a><span class="w">  </span><span class="ss">min_confidence</span><span class="p">:</span><span class="w"> </span><span class="kp">nil</span><span class="w">   </span><span class="c1"># an unrated node counts as 1.0</span>
-</span><span id="__span-20-8"><a id="__codelineno-20-8" name="__codelineno-20-8" href="#__codelineno-20-8"></a><span class="p">)</span>
-</span><span id="__span-20-9"><a id="__codelineno-20-9" name="__codelineno-20-9" href="#__codelineno-20-9"></a>
-</span><span id="__span-20-10"><a id="__codelineno-20-10" name="__codelineno-20-10" href="#__codelineno-20-10"></a><span class="no">HTM</span><span class="o">::</span><span class="no">SearchFilters</span><span class="o">.</span><span class="n">none</span><span class="w">  </span><span class="c1"># keeps every active node</span>
+</span><span id="__span-20-7"><a id="__codelineno-20-7" name="__codelineno-20-7" href="#__codelineno-20-7"></a><span class="w">  </span><span class="ss">min_confidence</span><span class="p">:</span><span class="w"> </span><span class="kp">nil</span><span class="p">,</span><span class="w">  </span><span class="c1"># an unrated node counts as 1.0</span>
+</span><span id="__span-20-8"><a id="__codelineno-20-8" name="__codelineno-20-8" href="#__codelineno-20-8"></a><span class="w">  </span><span class="ss">entity</span><span class="p">:</span><span class="w"> </span><span class="kp">nil</span><span class="p">,</span><span class="w">          </span><span class="c1"># name, alias, id or HTM::Models::Entity the node must mention</span>
+</span><span id="__span-20-9"><a id="__codelineno-20-9" name="__codelineno-20-9" href="#__codelineno-20-9"></a><span class="w">  </span><span class="ss">entities</span><span class="p">:</span><span class="w"> </span><span class="kp">nil</span><span class="p">,</span><span class="w">        </span><span class="c1"># several such entities</span>
+</span><span id="__span-20-10"><a id="__codelineno-20-10" name="__codelineno-20-10" href="#__codelineno-20-10"></a><span class="w">  </span><span class="ss">entity_match</span><span class="p">:</span><span class="w"> </span><span class="ss">:any</span><span class="p">,</span><span class="w">   </span><span class="c1"># :any or :all of the entities</span>
+</span><span id="__span-20-11"><a id="__codelineno-20-11" name="__codelineno-20-11" href="#__codelineno-20-11"></a><span class="w">  </span><span class="ss">entity_type</span><span class="p">:</span><span class="w"> </span><span class="kp">nil</span><span class="w">      </span><span class="c1"># entity type(s) the node must mention</span>
+</span><span id="__span-20-12"><a id="__codelineno-20-12" name="__codelineno-20-12" href="#__codelineno-20-12"></a><span class="p">)</span>
+</span><span id="__span-20-13"><a id="__codelineno-20-13" name="__codelineno-20-13" href="#__codelineno-20-13"></a>
+</span><span id="__span-20-14"><a id="__codelineno-20-14" name="__codelineno-20-14" href="#__codelineno-20-14"></a><span class="no">HTM</span><span class="o">::</span><span class="no">SearchFilters</span><span class="o">.</span><span class="n">none</span><span class="w">  </span><span class="c1"># keeps every active node</span>
 </span></code></pre></div>
 <p><code>HTM#recall</code> builds one from its arguments.</p>
 <hr />
@@ -10304,8 +10310,9 @@
 </span><span id="__span-32-3"><a id="__codelineno-32-3" name="__codelineno-32-3" href="#__codelineno-32-3"></a><span class="w">  </span><span class="ss">query_tags</span><span class="p">:</span><span class="w"> </span><span class="o">[]</span><span class="p">,</span>
 </span><span id="__span-32-4"><a id="__codelineno-32-4" name="__codelineno-32-4" href="#__codelineno-32-4"></a><span class="w">  </span><span class="ss">limit</span><span class="p">:</span><span class="w"> </span><span class="mi">20</span><span class="p">,</span>
 </span><span id="__span-32-5"><a id="__codelineno-32-5" name="__codelineno-32-5" href="#__codelineno-32-5"></a><span class="w">  </span><span class="ss">embedding_service</span><span class="p">:</span><span class="w"> </span><span class="kp">nil</span><span class="p">,</span>
-</span><span id="__span-32-6"><a id="__codelineno-32-6" name="__codelineno-32-6" href="#__codelineno-32-6"></a><span class="w">  </span><span class="ss">filters</span><span class="p">:</span><span class="w"> </span><span class="no">HTM</span><span class="o">::</span><span class="no">SearchFilters</span><span class="o">.</span><span class="n">none</span>
-</span><span id="__span-32-7"><a id="__codelineno-32-7" name="__codelineno-32-7" href="#__codelineno-32-7"></a><span class="p">)</span>
+</span><span id="__span-32-6"><a id="__codelineno-32-6" name="__codelineno-32-6" href="#__codelineno-32-6"></a><span class="w">  </span><span class="ss">filters</span><span class="p">:</span><span class="w"> </span><span class="no">HTM</span><span class="o">::</span><span class="no">SearchFilters</span><span class="o">.</span><span class="n">none</span><span class="p">,</span>
+</span><span id="__span-32-7"><a id="__codelineno-32-7" name="__codelineno-32-7" href="#__codelineno-32-7"></a><span class="w">  </span><span class="ss">explain</span><span class="p">:</span><span class="w"> </span><span class="kp">nil</span>
+</span><span id="__span-32-8"><a id="__codelineno-32-8" name="__codelineno-32-8" href="#__codelineno-32-8"></a><span class="p">)</span>
 </span></code></pre></div>
 <p>Candidates (<code>limit × 2</code>) come from vector search when both <code>query</code> and <code>embedding_service</code> are given, from full-text search with only a <code>query</code>, else the newest nodes on the filters' time axis. Each is scored:</p>
 <div class="language-ruby highlight"><pre><span></span><code><span id="__span-33-1"><a id="__codelineno-33-1" name="__codelineno-33-1" href="#__codelineno-33-1"></a><span class="n">relevance</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">(</span><span class="n">semantic</span><span class="w"> </span><span class="err">×</span><span class="w"> </span><span class="n">relevance_semantic_weight</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">tag</span><span class="w"> </span><span class="err">×</span><span class="w"> </span><span class="n">relevance_tag_weight</span><span class="w"> </span><span class="o">+</span>

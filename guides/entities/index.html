@@ -8157,7 +8157,7 @@
 <p><code>GenerateRelationshipsJob</code> scores a pair of memories two ways: by the cosine similarity of their embeddings (for a node's nearest neighbors) and by the canonical entities they mention (Jaccard similarity). The <code>related_to</code> edge between two memories keeps the higher score, and its <code>origin</code> says which one it was: <code>embedding_similarity</code> or <code>entity_cooccurrence</code>.</p>
 <div class="language-ruby highlight"><pre><span></span><code><span id="__span-19-1"><a id="__codelineno-19-1" name="__codelineno-19-1" href="#__codelineno-19-1"></a><span class="no">HTM</span><span class="o">::</span><span class="no">Models</span><span class="o">::</span><span class="no">NodeRelationship</span><span class="o">.</span><span class="n">by_origin</span><span class="p">(</span><span class="s2">"entity_cooccurrence"</span><span class="p">)</span><span class="o">.</span><span class="n">count</span>
 </span></code></pre></div>
-<p>The job runs after tagging, as before, and after a memory gains mentions.</p>
+<p>The job runs after a memory's embedding is stored, and after a memory gains mentions.</p>
 <h2 id="your-own-extractor-and-disambiguator">Your own extractor and disambiguator<a class="headerlink" href="#your-own-extractor-and-disambiguator" title="Permanent link">&para;</a></h2>
 <p>Both LLM steps are callables you can replace, for example with a local NER model behind HTTP:</p>
 <div class="language-ruby highlight"><pre><span></span><code><span id="__span-20-1"><a id="__codelineno-20-1" name="__codelineno-20-1" href="#__codelineno-20-1"></a><span class="no">HTM</span><span class="o">.</span><span class="n">configure</span><span class="w"> </span><span class="k">do</span><span class="w"> </span><span class="o">|</span><span class="n">config</span><span class="o">|</span>
@@ -8350,7 +8350,7 @@
 <li><strong>Fuzzy resolution misses one-letter typos in short names</strong> at the default <code>entity.fuzzy_threshold</code> of 0.8 (such a pair scores about 0.75).</li>
 <li><strong>The other teams do not look again after a merge.</strong> The consolidator and the contradiction detector clear a pair of memories whose entities differ. If those entities ("Alice Chen", "A. Chen") are merged later, the pair is not reviewed again.</li>
 <li><strong>Edges are not withdrawn.</strong> A pair of memories that no longer shares an entity keeps its last relationship edge, as with tags.</li>
-<li><strong><code>remove_entity</code> does not reach propositions.</strong> Remove the mention from each proposition that should lose it.</li>
+<li><strong><code>remove_entity</code> can leave the mention on a proposition.</strong> A proposition with another source that still mentions the entity keeps it. Remove it from that proposition yourself if it should go.</li>
 </ul>
 <p>Not built: entity embeddings (matching is by name, alias and trigram similarity only), typed relations between entities ("works at", "located in"), entity priority in working memory, and LLM-written entity summaries. <code>related_entities</code> reports co-occurrence, not a typed relation.</p>
 <h2 id="migration">Migration<a class="headerlink" href="#migration" title="Permanent link">&para;</a></h2>

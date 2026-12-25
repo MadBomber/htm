@@ -7958,7 +7958,7 @@
 </span><span id="__span-0-17"><a id="__codelineno-0-17" name="__codelineno-0-17" href="#__codelineno-0-17"></a><span class="c1"># Send to LLM...</span>
 </span><span id="__span-0-18"><a id="__codelineno-0-18" name="__codelineno-0-18" href="#__codelineno-0-18"></a><span class="n">response</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">llm</span><span class="o">.</span><span class="n">complete</span><span class="p">(</span><span class="n">prompt</span><span class="p">)</span>
 </span></code></pre></div>
-<p>The nodes are joined with blank lines. Each node is prefixed with how it is known and when, for example <code>[stated 2026-11-21]</code> or <code>[inferred from #88, 2026-11-22, confidence 0.60]</code> (see <a href="../epistemic-status/">Epistemic Status</a>). A node retired since it entered working memory (superseded, merged or archived) also carries a note such as <code>(superseded by #41 on 2026-03-03: moved)</code>. An unknown strategy raises <code>ArgumentError</code>.</p>
+<p>The nodes are joined with blank lines. Each node is prefixed with how it is known and when, for example <code>[stated 2026-11-21]</code> or <code>[inferred from #88, 2026-11-22, confidence 0.60]</code> (see <a href="../epistemic-status/">Epistemic Status</a>). A node retired since it entered working memory (superseded, merged or archived) also carries a note such as <code>(superseded by #41 on 2026-03-03: moved)</code>. Nodes are fitted to <code>max_tokens</code> by the token counts of their content. The prefixes, notes and blank lines are not counted, so the context can be longer than <code>max_tokens</code>, by several times when the memories are short. An unknown strategy raises <code>ArgumentError</code>.</p>
 <p>The same context is available from the shell with <code>htm wm context</code> and from the MCP server with the <code>assemble_context</code> tool.</p>
 <h3 id="a-profile-first">A profile first<a class="headerlink" href="#a-profile-first" title="Permanent link">&para;</a></h3>
 <p>Pass an entity as <code>profile:</code> to put its <a href="../profiles/">profile</a>, the short list of durable statements kept about it, at the head of the context:</p>
@@ -8264,19 +8264,13 @@
 </span><span id="__span-10-20"><a id="__codelineno-10-20" name="__codelineno-10-20" href="#__codelineno-10-20"></a><span class="w">  </span><span class="k">end</span>
 </span><span id="__span-10-21"><a id="__codelineno-10-21" name="__codelineno-10-21" href="#__codelineno-10-21"></a><span class="k">end</span>
 </span><span id="__span-10-22"><a id="__codelineno-10-22" name="__codelineno-10-22" href="#__codelineno-10-22"></a>
-</span><span id="__span-10-23"><a id="__codelineno-10-23" name="__codelineno-10-23" href="#__codelineno-10-23"></a><span class="c1"># Typical results:</span>
-</span><span id="__span-10-24"><a id="__codelineno-10-24" name="__codelineno-10-24" href="#__codelineno-10-24"></a><span class="c1">#                       user     system      total        real</span>
-</span><span id="__span-10-25"><a id="__codelineno-10-25" name="__codelineno-10-25" href="#__codelineno-10-25"></a><span class="c1"># Recent:           0.050000   0.000000   0.050000 (  0.051234)</span>
-</span><span id="__span-10-26"><a id="__codelineno-10-26" name="__codelineno-10-26" href="#__codelineno-10-26"></a><span class="c1"># Frequent:         0.045000   0.000000   0.045000 (  0.047891)</span>
-</span><span id="__span-10-27"><a id="__codelineno-10-27" name="__codelineno-10-27" href="#__codelineno-10-27"></a><span class="c1"># Balanced:         0.080000   0.000000   0.080000 (  0.082456)</span>
+</span><span id="__span-10-23"><a id="__codelineno-10-23" name="__codelineno-10-23" href="#__codelineno-10-23"></a><span class="c1"># Typical results: about 5 seconds for each strategy (~50ms per call with 1000 nodes)</span>
 </span></code></pre></div>
 <p><strong>Notes:</strong></p>
 <ul>
-<li><code>:recent</code> is fastest (no sort; it reads the access order)</li>
-<li><code>:frequent</code> is fast (simple sort)</li>
-<li><code>:balanced</code> is slower (computes a score per node)</li>
+<li><code>:recent</code> needs no sort (it reads the access order), <code>:frequent</code> is a simple sort and <code>:balanced</code> computes a score per node; the difference is small</li>
 <li>All are typically &lt; 100ms for normal working memory sizes</li>
-<li>Each call also reads the epistemic labels and retirement notes of the nodes from the database</li>
+<li>Each call also reads the epistemic labels and retirement notes of the nodes from the database, which takes most of the time</li>
 </ul>
 <h3 id="quality-comparison">Quality Comparison<a class="headerlink" href="#quality-comparison" title="Permanent link">&para;</a></h3>
 <div class="language-ruby highlight"><pre><span></span><code><span id="__span-11-1"><a id="__codelineno-11-1" name="__codelineno-11-1" href="#__codelineno-11-1"></a><span class="c1"># Test scenario: Mix of frequently accessed old data and recent rarely accessed data</span>
@@ -8438,10 +8432,10 @@
 </span><span id="__span-16-18"><a id="__codelineno-16-18" name="__codelineno-16-18" href="#__codelineno-16-18"></a>
 </span><span id="__span-16-19"><a id="__codelineno-16-19" name="__codelineno-16-19" href="#__codelineno-16-19"></a><span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="n">actual_tokens</span><span class="w"> </span><span class="o">&gt;</span><span class="w"> </span><span class="n">available</span>
 </span><span id="__span-16-20"><a id="__codelineno-16-20" name="__codelineno-16-20" href="#__codelineno-16-20"></a><span class="w">      </span><span class="nb">warn</span><span class="w"> </span><span class="s2">"Context exceeded limit! Truncating..."</span>
-</span><span id="__span-16-21"><a id="__codelineno-16-21" name="__codelineno-16-21" href="#__codelineno-16-21"></a><span class="w">      </span><span class="c1"># Retry with smaller limit</span>
+</span><span id="__span-16-21"><a id="__codelineno-16-21" name="__codelineno-16-21" href="#__codelineno-16-21"></a><span class="w">      </span><span class="c1"># Retry with the limit scaled down by the overshoot (labels are not counted)</span>
 </span><span id="__span-16-22"><a id="__codelineno-16-22" name="__codelineno-16-22" href="#__codelineno-16-22"></a><span class="w">      </span><span class="n">context</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="vi">@htm</span><span class="o">.</span><span class="n">working_memory</span><span class="o">.</span><span class="n">assemble_context</span><span class="p">(</span>
 </span><span id="__span-16-23"><a id="__codelineno-16-23" name="__codelineno-16-23" href="#__codelineno-16-23"></a><span class="w">        </span><span class="ss">strategy</span><span class="p">:</span><span class="w"> </span><span class="n">strategy</span><span class="p">,</span>
-</span><span id="__span-16-24"><a id="__codelineno-16-24" name="__codelineno-16-24" href="#__codelineno-16-24"></a><span class="w">        </span><span class="ss">max_tokens</span><span class="p">:</span><span class="w"> </span><span class="p">(</span><span class="n">available</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="mi">0</span><span class="o">.</span><span class="mi">9</span><span class="p">)</span><span class="o">.</span><span class="n">to_i</span><span class="w">  </span><span class="c1"># 90% to be safe</span>
+</span><span id="__span-16-24"><a id="__codelineno-16-24" name="__codelineno-16-24" href="#__codelineno-16-24"></a><span class="w">        </span><span class="ss">max_tokens</span><span class="p">:</span><span class="w"> </span><span class="n">available</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">available</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="n">actual_tokens</span>
 </span><span id="__span-16-25"><a id="__codelineno-16-25" name="__codelineno-16-25" href="#__codelineno-16-25"></a><span class="w">      </span><span class="p">)</span>
 </span><span id="__span-16-26"><a id="__codelineno-16-26" name="__codelineno-16-26" href="#__codelineno-16-26"></a><span class="w">    </span><span class="k">end</span>
 </span><span id="__span-16-27"><a id="__codelineno-16-27" name="__codelineno-16-27" href="#__codelineno-16-27"></a>

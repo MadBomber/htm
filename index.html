@@ -7223,7 +7223,7 @@
 <p>HTM follows a "never forget unless explicitly told" principle:</p>
 <ul>
 <li>All memories persist in long-term storage indefinitely</li>
-<li>Working memory evictions move data to long-term storage, never delete it</li>
+<li>Working memory evictions never delete data: it is already in long-term storage and stays there</li>
 <li><code>forget()</code> is a soft delete by default; <code>restore()</code> brings a memory back</li>
 <li>Permanent deletion requires <code>soft: false, confirm: :confirmed</code></li>
 <li>Superseded, merged and archived memories keep their history in <code>node_links</code> (see <code>timeline</code>)</li>
@@ -7233,7 +7233,7 @@
 <ul>
 <li><strong>Vector Similarity Search</strong>: Semantic search using pgvector with embeddings via RubyLLM (multiple providers supported)</li>
 <li><strong>Full-Text Search</strong>: PostgreSQL full-text search for keyword matching</li>
-<li><strong>Hybrid Search</strong>: Combines both vector and full-text for best results</li>
+<li><strong>Hybrid Search</strong>: Combines vector, full-text, tag and entity matches for best results</li>
 <li><strong>Temporal Filtering</strong>: Natural language time queries like "last week" or "yesterday", matched against when a memory happened (or, with <code>time_axis: :recorded</code>, when it was stored)</li>
 <li><strong>Relevance Scoring</strong>: Optional composite score from semantic similarity, tag overlap, recency and access frequency (<code>with_relevance: true</code>)</li>
 </ul>

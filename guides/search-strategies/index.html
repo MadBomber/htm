@@ -8112,7 +8112,7 @@
   <text x="740" y="100" text-anchor="middle" fill="#E0E0E0" font-size="16" font-weight="bold">Hybrid Search</text>
   <text x="740" y="125" text-anchor="middle" fill="#9C27B0" font-size="13" font-weight="bold">Best of Both Worlds</text></p>
 <p><text x="630" y="155" fill="#B0B0B0" font-size="12" font-weight="bold">How it works:</text>
-  <text x="630" y="175" fill="#B0B0B0" font-size="11">• Run three searches</text>
+  <text x="630" y="175" fill="#B0B0B0" font-size="11">• Run up to four searches</text>
   <text x="630" y="195" fill="#B0B0B0" font-size="11">• Apply RRF scoring</text>
   <text x="630" y="215" fill="#B0B0B0" font-size="11">• Merge &amp; rank results</text></p>
 <p><text x="630" y="245" fill="#FFC107" font-size="12" font-weight="bold">Best for:</text>
@@ -8135,9 +8135,9 @@
 <!-- Full-text Results -->
 <p><rect x="320" y="390" width="260" height="230" fill="rgba(76, 175, 80, 0.1)" stroke="#4CAF50" stroke-width="2" rx="3"/>
   <text x="450" y="415" text-anchor="middle" fill="#4CAF50" font-size="13" font-weight="bold">Full-Text Results</text>
-  <text x="340" y="440" fill="#B0B0B0" font-size="10">1. "Database performance" (0.95)</text>
-  <text x="340" y="460" fill="#B0B0B0" font-size="10">2. "Improve query speed" (0.88)</text>
-  <text x="340" y="480" fill="#B0B0B0" font-size="10">3. "Performance testing" (0.72)</text>
+  <text x="340" y="440" fill="#B0B0B0" font-size="10">1. "Database performance" (0.72)</text>
+  <text x="340" y="460" fill="#B0B0B0" font-size="10">2. "Performance testing" (0.32)</text>
+  <text x="340" y="480" fill="#B0B0B0" font-size="10">3. "Improve query speed" (0.20)</text>
   <text x="340" y="500" fill="#B0B0B0" font-size="10">(May miss related concepts)</text>
   <text x="450" y="530" text-anchor="middle" fill="#2196F3" font-size="11" font-weight="bold">Finds exact keyword</text>
   <text x="450" y="550" text-anchor="middle" fill="#2196F3" font-size="11" font-weight="bold">matches</text>
@@ -8146,10 +8146,10 @@
 <!-- Hybrid Results -->
 <p><rect x="610" y="390" width="260" height="230" fill="rgba(156, 39, 176, 0.1)" stroke="#9C27B0" stroke-width="2" rx="3"/>
   <text x="740" y="415" text-anchor="middle" fill="#9C27B0" font-size="13" font-weight="bold">Hybrid Results</text>
-  <text x="630" y="440" fill="#B0B0B0" font-size="10">1. "Database performance" (0.96)</text>
-  <text x="630" y="460" fill="#B0B0B0" font-size="10">2. "Query optimization" (0.93)</text>
-  <text x="630" y="480" fill="#B0B0B0" font-size="10">3. "Improve query speed" (0.91)</text>
-  <text x="630" y="500" fill="#B0B0B0" font-size="10">4. "Caching strategies" (0.89)</text>
+  <text x="630" y="440" fill="#B0B0B0" font-size="10">1. "Database performance"</text>
+  <text x="630" y="460" fill="#B0B0B0" font-size="10">2. "Query optimization"</text>
+  <text x="630" y="480" fill="#B0B0B0" font-size="10">3. "Improve query speed"</text>
+  <text x="630" y="500" fill="#B0B0B0" font-size="10">4. "Caching strategies"</text>
   <text x="740" y="530" text-anchor="middle" fill="#FFC107" font-size="11" font-weight="bold">Balanced precision</text>
   <text x="740" y="550" text-anchor="middle" fill="#FFC107" font-size="11" font-weight="bold">&amp; recall</text>
   <text x="740" y="570" text-anchor="middle" fill="#4CAF50" font-size="10">(Recommended!)</text>
@@ -8408,7 +8408,7 @@
 </span></code></pre></div>
 <p><strong>3. Stemming</strong></p>
 <div class="language-ruby highlight"><pre><span></span><code><span id="__span-20-1"><a id="__codelineno-20-1" name="__codelineno-20-1" href="#__codelineno-20-1"></a><span class="c1"># PostgreSQL automatically stems words</span>
-</span><span id="__span-20-2"><a id="__codelineno-20-2" name="__codelineno-20-2" href="#__codelineno-20-2"></a><span class="c1"># "running" matches "run", "runs", "runner"</span>
+</span><span id="__span-20-2"><a id="__codelineno-20-2" name="__codelineno-20-2" href="#__codelineno-20-2"></a><span class="c1"># "running" matches "run" and "runs" (but not "runner")</span>
 </span><span id="__span-20-3"><a id="__codelineno-20-3" name="__codelineno-20-3" href="#__codelineno-20-3"></a>
 </span><span id="__span-20-4"><a id="__codelineno-20-4" name="__codelineno-20-4" href="#__codelineno-20-4"></a><span class="n">memories</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">htm</span><span class="o">.</span><span class="n">recall</span><span class="p">(</span>
 </span><span id="__span-20-5"><a id="__codelineno-20-5" name="__codelineno-20-5" href="#__codelineno-20-5"></a><span class="w">  </span><span class="s2">"optimize"</span><span class="p">,</span><span class="w">  </span><span class="c1"># Matches "optimizing", "optimized", etc.</span>
@@ -8493,7 +8493,7 @@
 </span><span id="__span-26-10"><a id="__codelineno-26-10" name="__codelineno-26-10" href="#__codelineno-26-10"></a><span class="n">memories</span><span class="o">.</span><span class="n">each</span><span class="w"> </span><span class="k">do</span><span class="w"> </span><span class="o">|</span><span class="n">m</span><span class="o">|</span>
 </span><span id="__span-26-11"><a id="__codelineno-26-11" name="__codelineno-26-11" href="#__codelineno-26-11"></a><span class="w">  </span><span class="nb">puts</span><span class="w"> </span><span class="s2">"</span><span class="si">#{</span><span class="n">m</span><span class="o">[</span><span class="s1">'content'</span><span class="o">]</span><span class="si">}</span><span class="s2">"</span>
 </span><span id="__span-26-12"><a id="__codelineno-26-12" name="__codelineno-26-12" href="#__codelineno-26-12"></a><span class="w">  </span><span class="nb">puts</span><span class="w"> </span><span class="s2">"RRF score: </span><span class="si">#{</span><span class="n">m</span><span class="o">[</span><span class="s1">'rrf_score'</span><span class="o">]</span><span class="si">}</span><span class="s2">"</span><span class="w">        </span><span class="c1"># Fused score (higher is better)</span>
-</span><span id="__span-26-13"><a id="__codelineno-26-13" name="__codelineno-26-13" href="#__codelineno-26-13"></a><span class="w">  </span><span class="nb">puts</span><span class="w"> </span><span class="s2">"Found by: </span><span class="si">#{</span><span class="n">m</span><span class="o">[</span><span class="s1">'sources'</span><span class="o">].</span><span class="n">join</span><span class="p">(</span><span class="s1">', '</span><span class="p">)</span><span class="si">}</span><span class="s2">"</span><span class="w"> </span><span class="c1"># vector, fulltext, tags</span>
+</span><span id="__span-26-13"><a id="__codelineno-26-13" name="__codelineno-26-13" href="#__codelineno-26-13"></a><span class="w">  </span><span class="nb">puts</span><span class="w"> </span><span class="s2">"Found by: </span><span class="si">#{</span><span class="n">m</span><span class="o">[</span><span class="s1">'sources'</span><span class="o">].</span><span class="n">join</span><span class="p">(</span><span class="s1">', '</span><span class="p">)</span><span class="si">}</span><span class="s2">"</span><span class="w"> </span><span class="c1"># vector, fulltext, tags, entities</span>
 </span><span id="__span-26-14"><a id="__codelineno-26-14" name="__codelineno-26-14" href="#__codelineno-26-14"></a><span class="w">  </span><span class="nb">puts</span><span class="w"> </span><span class="s2">"Similarity: </span><span class="si">#{</span><span class="n">m</span><span class="o">[</span><span class="s1">'similarity'</span><span class="o">]</span><span class="si">}</span><span class="s2">"</span><span class="w">      </span><span class="c1"># Vector similarity (0.0 if not found by vector)</span>
 </span><span id="__span-26-15"><a id="__codelineno-26-15" name="__codelineno-26-15" href="#__codelineno-26-15"></a><span class="w">  </span><span class="nb">puts</span><span class="w"> </span><span class="s2">"Text rank: </span><span class="si">#{</span><span class="n">m</span><span class="o">[</span><span class="s1">'text_rank'</span><span class="o">]</span><span class="si">}</span><span class="s2">"</span><span class="w">        </span><span class="c1"># Full-text score (0.0 if not found by full-text)</span>
 </span><span id="__span-26-16"><a id="__codelineno-26-16" name="__codelineno-26-16" href="#__codelineno-26-16"></a><span class="w">  </span><span class="nb">puts</span><span class="w"> </span><span class="s2">"Matched tags: </span><span class="si">#{</span><span class="n">m</span><span class="o">[</span><span class="s1">'matched_tags'</span><span class="o">].</span><span class="n">join</span><span class="p">(</span><span class="s1">', '</span><span class="p">)</span><span class="si">}</span><span class="s2">"</span>
@@ -8563,7 +8563,7 @@
 </span></code></pre></div>
 <h3 id="hybrid-search-parameters">Hybrid Search Parameters<a class="headerlink" href="#hybrid-search-parameters" title="Permanent link">&para;</a></h3>
 <p><strong>Candidate Limit</strong></p>
-<p>Each search (full-text, tags and vector) runs over all memories and keeps its
+<p>Each search (full-text, tags, vector and entities) runs over all memories and keeps its
 top <code>candidate_limit × 3</code> results before they are fused. No search filters
 another, so a memory that is semantically close to the query but shares no
 keyword or tag with it is still found.</p>
@@ -8649,16 +8649,16 @@ keyword or tag with it is still found.</p>
 </span><span id="__span-36-6"><a id="__codelineno-36-6" name="__codelineno-36-6" href="#__codelineno-36-6"></a><span class="c1"># 3. "Caching strategies" (0.85)</span>
 </span><span id="__span-36-7"><a id="__codelineno-36-7" name="__codelineno-36-7" href="#__codelineno-36-7"></a><span class="c1"># 4. "Database query optimization" (0.82)</span>
 </span><span id="__span-36-8"><a id="__codelineno-36-8" name="__codelineno-36-8" href="#__codelineno-36-8"></a>
-</span><span id="__span-36-9"><a id="__codelineno-36-9" name="__codelineno-36-9" href="#__codelineno-36-9"></a><span class="c1"># Full-text results (keyword matching):</span>
-</span><span id="__span-36-10"><a id="__codelineno-36-10" name="__codelineno-36-10" href="#__codelineno-36-10"></a><span class="c1"># 1. "Application deployment speed" (0.95) - Has "application" &amp; "speed"</span>
-</span><span id="__span-36-11"><a id="__codelineno-36-11" name="__codelineno-36-11" href="#__codelineno-36-11"></a><span class="c1"># 2. "Improving code quality" (0.72) - Has "improving"</span>
+</span><span id="__span-36-9"><a id="__codelineno-36-9" name="__codelineno-36-9" href="#__codelineno-36-9"></a><span class="c1"># Full-text results (no memory has every word, so these are trigram matches):</span>
+</span><span id="__span-36-10"><a id="__codelineno-36-10" name="__codelineno-36-10" href="#__codelineno-36-10"></a><span class="c1"># 1. "Application deployment speed" (0.46) - Has "application" &amp; "speed"</span>
+</span><span id="__span-36-11"><a id="__codelineno-36-11" name="__codelineno-36-11" href="#__codelineno-36-11"></a><span class="c1"># 2. "Improving code quality" (0.24) - Has "improving"</span>
 </span><span id="__span-36-12"><a id="__codelineno-36-12" name="__codelineno-36-12" href="#__codelineno-36-12"></a><span class="c1"># (May miss relevant results without exact keywords)</span>
 </span><span id="__span-36-13"><a id="__codelineno-36-13" name="__codelineno-36-13" href="#__codelineno-36-13"></a>
-</span><span id="__span-36-14"><a id="__codelineno-36-14" name="__codelineno-36-14" href="#__codelineno-36-14"></a><span class="c1"># Hybrid results (best of both):</span>
-</span><span id="__span-36-15"><a id="__codelineno-36-15" name="__codelineno-36-15" href="#__codelineno-36-15"></a><span class="c1"># 1. "Performance optimization techniques" (0.93)</span>
-</span><span id="__span-36-16"><a id="__codelineno-36-16" name="__codelineno-36-16" href="#__codelineno-36-16"></a><span class="c1"># 2. "Application caching strategies" (0.91)</span>
-</span><span id="__span-36-17"><a id="__codelineno-36-17" name="__codelineno-36-17" href="#__codelineno-36-17"></a><span class="c1"># 3. "Code profiling for bottlenecks" (0.89)</span>
-</span><span id="__span-36-18"><a id="__codelineno-36-18" name="__codelineno-36-18" href="#__codelineno-36-18"></a><span class="c1"># 4. "Database query optimization" (0.86)</span>
+</span><span id="__span-36-14"><a id="__codelineno-36-14" name="__codelineno-36-14" href="#__codelineno-36-14"></a><span class="c1"># Hybrid results (best of both, ordered by rrf_score):</span>
+</span><span id="__span-36-15"><a id="__codelineno-36-15" name="__codelineno-36-15" href="#__codelineno-36-15"></a><span class="c1"># 1. "Performance optimization techniques"</span>
+</span><span id="__span-36-16"><a id="__codelineno-36-16" name="__codelineno-36-16" href="#__codelineno-36-16"></a><span class="c1"># 2. "Application caching strategies"</span>
+</span><span id="__span-36-17"><a id="__codelineno-36-17" name="__codelineno-36-17" href="#__codelineno-36-17"></a><span class="c1"># 3. "Code profiling for bottlenecks"</span>
+</span><span id="__span-36-18"><a id="__codelineno-36-18" name="__codelineno-36-18" href="#__codelineno-36-18"></a><span class="c1"># 4. "Database query optimization"</span>
 </span></code></pre></div>
 <h2 id="strategy-selection-guide">Strategy Selection Guide<a class="headerlink" href="#strategy-selection-guide" title="Permanent link">&para;</a></h2>
 <h3 id="decision-tree">Decision Tree<a class="headerlink" href="#decision-tree" title="Permanent link">&para;</a></h3>

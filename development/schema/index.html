@@ -9008,7 +9008,7 @@
 <h3 id="index-maintenance">Index Maintenance<a class="headerlink" href="#index-maintenance" title="Permanent link">&para;</a></h3>
 <p>Monitor and maintain indexes for optimal performance:</p>
 <div class="language-sql highlight"><pre><span></span><code><span id="__span-22-1"><a id="__codelineno-22-1" name="__codelineno-22-1" href="#__codelineno-22-1"></a><span class="c1">-- Check index usage</span>
-</span><span id="__span-22-2"><a id="__codelineno-22-2" name="__codelineno-22-2" href="#__codelineno-22-2"></a><span class="k">SELECT</span><span class="w"> </span><span class="n">schemaname</span><span class="p">,</span><span class="w"> </span><span class="n">tablename</span><span class="p">,</span><span class="w"> </span><span class="n">indexname</span><span class="p">,</span><span class="w"> </span><span class="n">idx_scan</span><span class="p">,</span><span class="w"> </span><span class="n">idx_tup_read</span><span class="p">,</span><span class="w"> </span><span class="n">idx_tup_fetch</span>
+</span><span id="__span-22-2"><a id="__codelineno-22-2" name="__codelineno-22-2" href="#__codelineno-22-2"></a><span class="k">SELECT</span><span class="w"> </span><span class="n">schemaname</span><span class="p">,</span><span class="w"> </span><span class="n">relname</span><span class="p">,</span><span class="w"> </span><span class="n">indexrelname</span><span class="p">,</span><span class="w"> </span><span class="n">idx_scan</span><span class="p">,</span><span class="w"> </span><span class="n">idx_tup_read</span><span class="p">,</span><span class="w"> </span><span class="n">idx_tup_fetch</span>
 </span><span id="__span-22-3"><a id="__codelineno-22-3" name="__codelineno-22-3" href="#__codelineno-22-3"></a><span class="k">FROM</span><span class="w"> </span><span class="n">pg_stat_user_indexes</span>
 </span><span id="__span-22-4"><a id="__codelineno-22-4" name="__codelineno-22-4" href="#__codelineno-22-4"></a><span class="k">WHERE</span><span class="w"> </span><span class="n">schemaname</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s1">'public'</span>
 </span><span id="__span-22-5"><a id="__codelineno-22-5" name="__codelineno-22-5" href="#__codelineno-22-5"></a><span class="k">ORDER</span><span class="w"> </span><span class="k">BY</span><span class="w"> </span><span class="n">idx_scan</span><span class="w"> </span><span class="k">DESC</span><span class="p">;</span>
@@ -9038,8 +9038,10 @@
 <li><code>00015_create_entities.rb</code> - Creates entities, entity_aliases and node_entities</li>
 <li><code>00016_link_most_specific_tags.rb</code> - Keeps only each node's most specific tag links and deletes the tag-based edges</li>
 <li><code>00017_create_recall_logs.rb</code> - Creates recall_logs</li>
+<li><code>00018_add_restated_count_to_nodes.rb</code> - Adds <code>nodes.restated_count</code> and backfills it from <code>robot_nodes.remember_count</code></li>
+<li><code>00019_create_profile_entries.rb</code> - Creates profile_entries and the <code>profile_entries_node_purged</code> trigger</li>
 </ol>
-<p>Each file defines a subclass of <code>HTM::Migration</code> (<code>lib/htm/migration.rb</code>) with <code>up</code> and <code>down</code> methods that use Sequel's schema DSL (<code>create_table</code>, <code>alter_table</code>, <code>add_index</code>) and <code>run</code> for raw SQL. A new migration takes the next number (<code>00018_...rb</code>).</p>
+<p>Each file defines a subclass of <code>HTM::Migration</code> (<code>lib/htm/migration.rb</code>) with <code>up</code> and <code>down</code> methods that use Sequel's schema DSL (<code>create_table</code>, <code>alter_table</code>, <code>add_index</code>) and <code>run</code> for raw SQL. A new migration takes the next number (<code>00020_...rb</code>).</p>
 <p>To check which migrations have run:
 <div class="language-bash highlight"><pre><span></span><code><span id="__span-23-1"><a id="__codelineno-23-1" name="__codelineno-23-1" href="#__codelineno-23-1"></a>htm<span class="w"> </span>db<span class="w"> </span>status
 </span></code></pre></div></p>

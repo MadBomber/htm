@@ -7547,7 +7547,7 @@
 
 <h1 id="sinatra-integration-example">Sinatra Integration Example<a class="headerlink" href="#sinatra-integration-example" title="Permanent link">&para;</a></h1>
 <p>A Sinatra web application demonstrating HTM integration with Sidekiq for background job processing.</p>
-<p><strong>Source:</strong> <a href="https://github.com/madbomber/htm/tree/main/examples/08_sinatra_app"><code>examples/08_sinatra_app/</code></a></p>
+<p><strong>Source:</strong> <a href="https://github.com/madbomber/htm/tree/85ec0fc5/examples/08_sinatra_app"><code>examples/08_sinatra_app/</code></a>. The app is no longer in the current tree; this page describes its last version there, commit <code>85ec0fc5</code>.</p>
 <h2 id="overview">Overview<a class="headerlink" href="#overview" title="Permanent link">&para;</a></h2>
 <p>The Sinatra example demonstrates:</p>
 <ul>
@@ -7572,10 +7572,11 @@
 </span></code></pre></div>
 <h2 id="setup">Setup<a class="headerlink" href="#setup" title="Permanent link">&para;</a></h2>
 <p>The app has its own Gemfile (Sinatra 3, Puma, Sidekiq 7, and HTM from the repository checkout):</p>
-<div class="language-bash highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="nb">cd</span><span class="w"> </span>examples/08_sinatra_app
-</span><span id="__span-1-2"><a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a>
-</span><span id="__span-1-3"><a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a><span class="c1"># Install dependencies</span>
-</span><span id="__span-1-4"><a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a>bundle<span class="w"> </span>install
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>git<span class="w"> </span>checkout<span class="w"> </span>85ec0fc5<span class="w">   </span><span class="c1"># the last commit with the app</span>
+</span><span id="__span-1-2"><a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a><span class="nb">cd</span><span class="w"> </span>examples/08_sinatra_app
+</span><span id="__span-1-3"><a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a>
+</span><span id="__span-1-4"><a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a><span class="c1"># Install dependencies</span>
+</span><span id="__span-1-5"><a id="__codelineno-1-5" name="__codelineno-1-5" href="#__codelineno-1-5"></a>bundle<span class="w"> </span>install
 </span></code></pre></div>
 <h2 id="running">Running<a class="headerlink" href="#running" title="Permanent link">&para;</a></h2>
 <div class="language-bash highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>bundle<span class="w"> </span><span class="nb">exec</span><span class="w"> </span>ruby<span class="w"> </span>app.rb
@@ -7704,7 +7705,7 @@
 </span><span id="__span-7-18"><a id="__codelineno-7-18" name="__codelineno-7-18" href="#__codelineno-7-18"></a><span class="w">  </span><span class="p">]</span>
 </span><span id="__span-7-19"><a id="__codelineno-7-19" name="__codelineno-7-19" href="#__codelineno-7-19"></a><span class="p">}</span>
 </span></code></pre></div></p>
-<p>The three scores appear only for hybrid search results. <code>tag_depth_score</code> is always 0.0, because hybrid results carry no field of that name.</p>
+<p>The three scores appear only for hybrid search results. <code>tag_depth_score</code> is 0.0 when none of the memory's tags match the query.</p>
 <h3 id="get-apistats">GET /api/stats<a class="headerlink" href="#get-apistats" title="Permanent link">&para;</a></h3>
 <p>Get memory statistics.</p>
 <p><strong>Response:</strong>

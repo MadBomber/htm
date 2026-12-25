@@ -7550,7 +7550,7 @@
 <ul>
 <li>macOS with Homebrew installed</li>
 <li>PostgreSQL 17 (17.6 or later recommended)</li>
-<li>Ruby 4.0+ and the <code>htm</code> gem (or a checkout, using <code>bundle exec bin/htm</code>)</li>
+<li>Ruby 4.0+, the <code>htm</code> gem and the <code>htm-cli</code> gem, which provides the <code>htm</code> command (or a checkout, using <code>bundle exec htm</code>)</li>
 <li>LM Studio server running locally at <code>http://localhost:1234/v1</code> (<code>lms server start</code>), with <code>nomic-embed-text-v1.5</code> and <code>google/gemma-3-4b</code> downloaded (<code>lms get ...</code>)</li>
 </ul>
 <h2 id="why-local-database">Why Local Database?<a class="headerlink" href="#why-local-database" title="Permanent link">&para;</a></h2>
@@ -7610,8 +7610,8 @@
 <p>This runs the Sequel migrations in <code>db/migrate/</code> (the first one enables the <code>vector</code> and <code>pg_trgm</code> extensions), creating the tables, indexes and triggers.</p>
 <p>Expected output:</p>
 <div class="language-text highlight"><pre><span></span><code><span id="__span-9-1"><a id="__codelineno-9-1" name="__codelineno-9-1" href="#__codelineno-9-1"></a>Running Sequel migrations...
-</span><span id="__span-9-2"><a id="__codelineno-9-2" name="__codelineno-9-2" href="#__codelineno-9-2"></a>Found 14 migration files
-</span><span id="__span-9-3"><a id="__codelineno-9-3" name="__codelineno-9-3" href="#__codelineno-9-3"></a>  --&gt; Running 00001_enable_extensions.rb...
+</span><span id="__span-9-2"><a id="__codelineno-9-2" name="__codelineno-9-2" href="#__codelineno-9-2"></a>Found 19 migration files
+</span><span id="__span-9-3"><a id="__codelineno-9-3" name="__codelineno-9-3" href="#__codelineno-9-3"></a>  --&gt; Running 00001_enable_extensions...
 </span><span id="__span-9-4"><a id="__codelineno-9-4" name="__codelineno-9-4" href="#__codelineno-9-4"></a>      Completed
 </span><span id="__span-9-5"><a id="__codelineno-9-5" name="__codelineno-9-5" href="#__codelineno-9-5"></a>  ...
 </span><span id="__span-9-6"><a id="__codelineno-9-6" name="__codelineno-9-6" href="#__codelineno-9-6"></a>All migrations completed
@@ -7717,10 +7717,15 @@
 </span><span id="__span-20-25"><a id="__codelineno-20-25" name="__codelineno-20-25" href="#__codelineno-20-25"></a>  robots: X rows
 </span><span id="__span-20-26"><a id="__codelineno-20-26" name="__codelineno-20-26" href="#__codelineno-20-26"></a>  robot_nodes: X rows
 </span><span id="__span-20-27"><a id="__codelineno-20-27" name="__codelineno-20-27" href="#__codelineno-20-27"></a>  file_sources: X rows
-</span><span id="__span-20-28"><a id="__codelineno-20-28" name="__codelineno-20-28" href="#__codelineno-20-28"></a>  schema_migrations: X rows
-</span><span id="__span-20-29"><a id="__codelineno-20-29" name="__codelineno-20-29" href="#__codelineno-20-29"></a>
-</span><span id="__span-20-30"><a id="__codelineno-20-30" name="__codelineno-20-30" href="#__codelineno-20-30"></a>Database Size: XX MB
-</span><span id="__span-20-31"><a id="__codelineno-20-31" name="__codelineno-20-31" href="#__codelineno-20-31"></a>================================================================================
+</span><span id="__span-20-28"><a id="__codelineno-20-28" name="__codelineno-20-28" href="#__codelineno-20-28"></a>  entities: X rows
+</span><span id="__span-20-29"><a id="__codelineno-20-29" name="__codelineno-20-29" href="#__codelineno-20-29"></a>  entity_aliases: X rows
+</span><span id="__span-20-30"><a id="__codelineno-20-30" name="__codelineno-20-30" href="#__codelineno-20-30"></a>  node_entities: X rows
+</span><span id="__span-20-31"><a id="__codelineno-20-31" name="__codelineno-20-31" href="#__codelineno-20-31"></a>  recall_logs: X rows
+</span><span id="__span-20-32"><a id="__codelineno-20-32" name="__codelineno-20-32" href="#__codelineno-20-32"></a>  profile_entries: X rows
+</span><span id="__span-20-33"><a id="__codelineno-20-33" name="__codelineno-20-33" href="#__codelineno-20-33"></a>  schema_migrations: X rows
+</span><span id="__span-20-34"><a id="__codelineno-20-34" name="__codelineno-20-34" href="#__codelineno-20-34"></a>
+</span><span id="__span-20-35"><a id="__codelineno-20-35" name="__codelineno-20-35" href="#__codelineno-20-35"></a>Database Size: XX MB
+</span><span id="__span-20-36"><a id="__codelineno-20-36" name="__codelineno-20-36" href="#__codelineno-20-36"></a>================================================================================
 </span></code></pre></div>
 <h2 id="next-steps">Next Steps<a class="headerlink" href="#next-steps" title="Permanent link">&para;</a></h2>
 <p>Once your local database is set up:</p>
