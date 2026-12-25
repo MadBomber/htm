@@ -6,6 +6,7 @@ require_relative 'entity_test_support'
 # HTM::Jobs::GenerateRelationshipsJob: edges from shared entities, and how
 # they combine with edges from similar embeddings
 class EntityRelationshipsTest < Minitest::Test
+  include ExactNeighbors
   include EntityTestSupport
 
   JOB = HTM::Jobs::GenerateRelationshipsJob
