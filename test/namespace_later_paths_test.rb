@@ -16,12 +16,11 @@ class NamespaceLaterPathsTest < Minitest::Test
     super
     return unless @acme
 
-    HTM.config.circuit_breaker.failure_threshold = 100
     reset_breakers
     @facts = [@acme, @beta].to_h { [it, proposition(it, FACT, it.own)] }
   end
 
-  # The breakers keep the threshold they were made with
+  # Some of these tests make a service fail
   def teardown
     super
     reset_breakers
