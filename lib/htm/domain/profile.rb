@@ -9,7 +9,7 @@ class HTM
     # describe_in_prompt - whether the entity prompt explains its types
     # entity_types       - Array of TypeDef
     # predicates         - Array of PredicateDef
-    # tag_vocabulary     - name of the vocabulary its tags come from, or nil
+    # tag_vocabulary     - TagSource its tags come from, or nil
     # authorities        - names of the authority files its entities are looked up in
     Profile = Data.define(:name, :description, :describe_in_prompt, :entity_types, :predicates, :tag_vocabulary, :authorities) do
       # @param data [Object] the parsed profile file
@@ -23,7 +23,7 @@ class HTM
         types, predicates, authorities = data.values_at('entity_types', 'predicates', 'authorities').map { Array(it) }
         new(name: data['name'], description: data['description'], describe_in_prompt: data.fetch('describe_in_prompt', true),
             entity_types: types.map { TypeDef.from(it) }, predicates: predicates.map { PredicateDef.from(it) },
-            tag_vocabulary: data['tag_vocabulary'], authorities:)
+            tag_vocabulary: TagSource.from(data['tag_vocabulary']), authorities:)
       end
 
       # A profile is found by its file's name, so the two must agree

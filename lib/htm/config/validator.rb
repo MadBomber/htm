@@ -16,6 +16,7 @@ class HTM
       SUPPORTED_ENTITY_RESOLUTIONS = %i[exact fuzzy auto].freeze
       SUPPORTED_PROPOSITION_TAG_MODES = %i[each batch inherit].freeze
       SUPPORTED_WRITE_GATE_MODES = %i[off warn strict].freeze
+      SUPPORTED_TAG_MODES = %i[free controlled mixed].freeze
 
       # The values pgvector accepts for hnsw.ef_search
       HNSW_EF_SEARCH_RANGE = (1..1000)
@@ -57,6 +58,7 @@ class HTM
         validate_relevance_weights
         validate_entity_resolution
         validate_domain
+        validate_tag_mode
         validate_write_gate
         validate_enrichment_settings
         validate_search_settings
@@ -109,6 +111,17 @@ class HTM
       #
       # @raise [HTM::DomainError] for an unknown or invalid profile
       def validate_domain = active_domain
+
+      # A tag mode that needs a vocabulary, with no active profile that names one, would tag nothing
+      def validate_tag_mode
+        mode = tag_mode
+        validate_choice('tag.mode', mode, SUPPORTED_TAG_MODES)
+        return if mode == :free
+
+        raise_validation_error("tag.mode #{mode} needs an active domain profile with a tag_vocabulary") if active_domain.tag_sources.empty?
+        limit = tag_candidate_limit
+        raise_validation_error("tag.candidate_limit must be a positive whole number (got #{limit})") unless limit.positive?
+      end
 
       def validate_write_gate
         validate_choice('write_gate.mode', write_gate_mode, SUPPORTED_WRITE_GATE_MODES)

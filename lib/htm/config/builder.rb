@@ -210,7 +210,9 @@ class HTM
       def build_default_tag_extractor
         config = self
         single = lambda do |text, existing_ontology = []|
-          parse_tag_response(tag_reply(build_tag_system_prompt, build_tag_extraction_prompt(text, existing_ontology)))
+          reply = tag_reply(build_tag_system_prompt, build_tag_extraction_prompt(text, existing_ontology))
+          # HTM::TagService checks vocabulary terms itself: tag.max_depth is not for them
+          existing_ontology.is_a?(HTM::Domain::TermNames) ? reply : parse_tag_response(reply)
         end
         Builder.with_batch(single) do |texts, existing_ontology = []|
           config.tag_reply(config.tag.batch_system_prompt.to_s.strip, config.build_tag_batch_prompt(texts, existing_ontology))
@@ -290,8 +292,24 @@ class HTM
       # Prompt Builders
       # ==========================================================================
 
+      # @param text [String]
+      # @param existing_ontology [Array<String>] existing tags, or the vocabulary
+      #   terms to choose from (HTM::Domain::TermNames)
+      # @return [String]
       def build_tag_extraction_prompt(text, existing_ontology)
+        return build_vocabulary_tag_prompt(text, existing_ontology) if existing_ontology.is_a?(HTM::Domain::TermNames)
+
         tag.user_prompt_template % { text:, **tag_prompt_values(existing_ontology) }
+      end
+
+      # @param text [String]
+      # @param terms [HTM::Domain::TermNames]
+      # @return [String] the controlled prompt, or in mixed mode the free one that also offers the terms
+      def build_vocabulary_tag_prompt(text, terms)
+        candidates = terms.join("\n")
+        return tag.user_prompt_template % { text:, **tag_context_values(tag.mixed_context % { candidates: }) } if tag_mode == :mixed
+
+        tag.controlled_prompt_template % { text:, candidates: }
       end
 
       # The prompt that asks for the tags of several texts at once
@@ -313,6 +331,12 @@ class HTM
                   else
                     tag.taxonomy_context_empty
                   end
+        tag_context_values(context)
+      end
+
+      # @param context [String] what is said about the taxonomy
+      # @return [Hash{Symbol => Object}] max_depth:, taxonomy_context:
+      def tag_context_values(context)
         { max_depth: max_tag_depth, taxonomy_context: with_entity_note(context) }
       end
 

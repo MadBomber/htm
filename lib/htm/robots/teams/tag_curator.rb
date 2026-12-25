@@ -55,6 +55,7 @@ class HTM
             FROM tags a
             JOIN tags b ON a.id < b.id
             WHERE a.deleted_at IS NULL AND b.deleted_at IS NULL
+              AND (a.vocabulary_term_id IS NULL OR b.vocabulary_term_id IS NULL)
               AND similarity(a.name, b.name) >= ?
               AND b.name NOT LIKE a.name || ':%'
               AND a.name NOT LIKE b.name || ':%'

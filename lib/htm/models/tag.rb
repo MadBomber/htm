@@ -34,7 +34,7 @@ class HTM
         end
 
         def with_prefix(prefix)
-          where(Sequel.like(:name, "#{HTM::SqlBuilder.sanitize_like_pattern(prefix)}%"))
+          where(HTM::Models::Tag.prefix_condition(prefix))
         end
 
         def hierarchical
@@ -108,6 +108,34 @@ class HTM
       #
       def self.find_by_topic_prefix(prefix)
         dataset.with_prefix(prefix)
+      end
+
+      # Condition: a tag's name starts with +prefix+, or, with a tag
+      # vocabulary, another position of its term does
+      #
+      # @param prefix [String]
+      # @return [Sequel::SQL::Expression] on the tags table
+      #
+      def self.prefix_condition(prefix)
+        pattern = "#{HTM::SqlBuilder.sanitize_like_pattern(prefix)}%"
+        named   = Sequel.like(Sequel[:tags][:name], pattern)
+        HTM::TagVocabulary.enabled? ? named | Sequel.lit(HTM::TagVocabulary.elsewhere_sql('tags', 'extra.path LIKE ?'), pattern) : named
+      end
+
+      # How the tags in use group the memories. A tag on one memory groups nothing.
+      #
+      # @return [Hash] tags: in use, used_once: on exactly one active node, used_once_share: (0.0-1.0),
+      #   from_vocabulary: made from a vocabulary term
+      #
+      def self.usage
+        row = db[<<~SQL].first
+          SELECT count(*) AS tags, count(*) FILTER (WHERE used = 1) AS used_once, count(vocabulary_term_id) AS from_vocabulary
+          FROM (SELECT tags.id, tags.vocabulary_term_id, count(*) AS used
+                FROM tags JOIN node_tags ON node_tags.tag_id = tags.id JOIN nodes ON nodes.id = node_tags.node_id
+                WHERE tags.deleted_at IS NULL AND node_tags.deleted_at IS NULL AND nodes.deleted_at IS NULL
+                GROUP BY tags.id) counted
+        SQL
+        { **row, used_once_share: row[:used_once].fdiv([row[:tags], 1].max).round(3) }
       end
 
       # Get the most frequently used tags

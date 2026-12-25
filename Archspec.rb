@@ -86,6 +86,7 @@ component :domain, in: %w[
   lib/htm/recall_log.rb
   lib/htm/bulk_upsert.rb
   lib/htm/vocabulary.rb
+  lib/htm/tag_vocabulary.rb
   lib/htm/domain_import.rb
   lib/htm/embedding_profile.rb
 ]

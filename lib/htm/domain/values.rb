@@ -9,6 +9,8 @@ class HTM
       NAME = /\A[a-z0-9][a-z0-9_-]*\z/
       # How entity types and predicates are named
       TERM = /\A[a-z][a-z0-9_]*\z/
+      # The keys of a tag_vocabulary written as a mapping => the check of each
+      TAG_SOURCE_KEYS = { 'name' => :name?, 'max_depth' => :depth?, 'stop' => :list? }.freeze
 
       module_function
 
@@ -17,6 +19,19 @@ class HTM
 
       # @return [Boolean] an optional name
       def optional_name?(value) = value.nil? || name?(value)
+
+      # @return [Boolean] an optional name, or a mapping of a name with a maximum depth and a stop list
+      def tag_source?(value)
+        return optional_name?(value) unless value.is_a?(Hash)
+
+        (value.keys - TAG_SOURCE_KEYS.keys).empty? && TAG_SOURCE_KEYS.all? { |key, check| public_send(check, value[key]) }
+      end
+
+      # @return [Boolean] an optional number of levels
+      def depth?(value) = value.nil? || (value.is_a?(Integer) && value.positive?)
+
+      # @return [Boolean] an optional list of texts
+      def list?(value) = value.nil? || (value.is_a?(Array) && value.all?(String))
 
       # @return [Boolean] an optional list of names
       def names?(value) = value.nil? || (value.is_a?(Array) && value.all? { name?(it) })

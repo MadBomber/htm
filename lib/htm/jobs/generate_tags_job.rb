@@ -60,6 +60,7 @@ class HTM
         # Link the node to the most specific of the tags, not to their ancestors
         def associate_tags(node_id, tag_names)
           HTM::Models::NodeTag.link_names(node_id:, names: tag_names)
+          HTM::TagVocabulary.link(tag_names)
         end
       end
     end

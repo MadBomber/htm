@@ -12,9 +12,10 @@ class HTM
   module Vocabulary
     # What storing a vocabulary did. absent counts the stored terms that the
     # new file does not have; they are kept, because tags may stand for them.
-    Result = Data.define(:vocabulary, :counts, :absent) do
-      # @return [Hash] vocabulary:, read:, inserted:, updated:, unchanged:, absent:
-      def to_h = { vocabulary:, **counts.to_h, unchanged: counts.unchanged, absent: }
+    # renamed counts the tags that follow a term to its new place.
+    Result = Data.define(:vocabulary, :counts, :absent, :renamed) do
+      # @return [Hash] vocabulary:, read:, inserted:, updated:, unchanged:, absent:, renamed:
+      def to_h = { vocabulary:, **counts.to_h, unchanged: counts.unchanged, absent:, renamed: }
     end
 
     COLUMNS = %i[label path extra_paths synonyms names].freeze
@@ -70,7 +71,22 @@ class HTM
       def write(name, rows)
         counts = BulkUpsert.new(:vocabulary_terms, key: %i[vocabulary external_id], columns: COLUMNS).write(rows.each_value)
         absent = Models::VocabularyTerm.of(name).select_map(:external_id).count { !rows.key?(it) }
-        Result.new(vocabulary: name, counts:, absent:)
+        Result.new(vocabulary: name, counts:, absent:, renamed: rename_tags(name))
+      end
+
+      # Give the tags made from a term its present path, so that a term a new
+      # edition moved is still one tag. A name already in use is left alone.
+      #
+      # @return [Integer] tags renamed
+      def rename_tags(name)
+        HTM.db[<<~SQL, name].update
+          UPDATE tags SET name = moved.path
+          FROM (SELECT DISTINCT ON (terms.id) tags.id, terms.path
+                FROM tags JOIN vocabulary_terms terms ON terms.id = tags.vocabulary_term_id
+                WHERE terms.vocabulary = ? AND NOT EXISTS (SELECT 1 FROM tags same WHERE same.name = terms.path)
+                ORDER BY terms.id, tags.id) moved
+          WHERE tags.id = moved.id
+        SQL
       end
 
       # Two terms may differ only in punctuation ("Cytochromes c" and
