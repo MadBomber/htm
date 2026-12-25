@@ -324,6 +324,8 @@ Periodically purge soft-deleted nodes to reclaim storage:
 htm.purge_deleted(older_than: Time.now - (90 * 24 * 60 * 60), confirm: :confirmed)
 ```
 
+The propositions forgotten with a memory are purged with it (see [Forgetting a Memory](propositions.md#forgetting-a-memory)).
+
 From the shell, `htm purge` does the same, and `htm db purge_all` also removes orphaned tags and links. Purged nodes cannot be restored; superseded, merged and archived states are soft-deleted too, so purging them also removes those states from their [timelines](timeline.md).
 
 ## Performance Optimization

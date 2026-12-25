@@ -84,14 +84,16 @@ class HTM
       source = file_source(file_path)
       return 0 unless source
 
-      # Capture chunk node ids before unload! soft-deletes them, so we can
-      # evict them from working memory (mirrors #forget).
-      node_ids = source.nodes_dataset.select_map(:id)
+      # Capture the ids of the chunks and their propositions before unload!
+      # soft-deletes them, so we can evict those that are gone from working
+      # memory (mirrors #forget).
+      chunk_ids = source.nodes_dataset.select_map(:id)
+      node_ids  = chunk_ids + HTM::Forgetting.candidates(chunk_ids).select_map(:id)
 
       count = source.unload!
       @long_term_memory.clear_cache!
 
-      node_ids.each { @working_memory.remove(it) }
+      @working_memory.remove_all(HTM::Models::Node.missing_ids(node_ids))
 
       update_robot_activity
       count

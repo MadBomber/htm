@@ -31,10 +31,23 @@ class HTM
     # Waits for the merge lock and holds it until the surrounding
     # transaction ends. Taking it again in the same transaction is harmless.
     #
+    # Forgetting takes it too (HTM::Forgetting).
+    #
     # @return [void]
     #
     def lock
       HTM.db.get(Sequel.function(:pg_advisory_xact_lock, LOCK_KEY))
+      nil
+    end
+
+    # Takes the merge lock shared, for storing a proposition or restoring a
+    # node: these wait for a merge or a forget, and it for them, but not for
+    # one another. A transaction that holds it shared must not call .lock.
+    #
+    # @return [void]
+    #
+    def lock_shared
+      HTM.db.get(Sequel.function(:pg_advisory_xact_lock_shared, LOCK_KEY))
       nil
     end
 

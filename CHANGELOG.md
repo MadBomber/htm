@@ -45,6 +45,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - A second run repeats no model call whose answer is known. `metadata.enrichment.tags` and `metadata.enrichment.propositions` record that a node was answered, also when there was nothing to store. The propositions of a memory are stored in one transaction, and a retried batch handles only its unfinished nodes.
   - A failed run of a job is one line in HTM's log, naming the job and the nodes, besides what the model service and its circuit breaker log about the call.
 - **A Sidekiq or ActiveJob worker that never created an `HTM` instance can run jobs.** It failed with `uninitialized constant HTM::Models`, because only `HTM.new` or a database call loaded the models.
+- **`forget` also forgets the propositions extracted from the memory** (#183). They used to stay recallable, after a soft or a permanent delete, `forget_content` and `forget_entity`. `restore` brings back exactly those that went with the memory. See `docs/guides/propositions.md#forgetting-a-memory`.
+  - A proposition stays while another active memory yields it, or when it was also remembered directly. Unloading or re-syncing a file now follows this rule too; it used to delete the propositions of a removed chunk whatever else supported them.
+  - A propositions job still running when its memory is forgotten stores nothing more.
+  - Propositions leave working memory with their source, also in `unload_file`.
+  - Propositions of memories forgotten before this version are not touched. `htm.forget(id, soft: false, confirm: :confirmed)` on such a memory removes them.
+- **`forget(id, soft: false)` deletes a memory that is already soft-deleted.** It returned `true` and deleted nothing. Forgetting a soft-deleted memory again no longer raises `Sequel::NoExistingObject`.
 
 ### Added
 - **Example model setups.** `examples/00_common.rb` lets every example run with HTM's configured models (`config`, the default), all-LM Studio models (`lms`) or Claude Code for tags, propositions and entities (`claude_code`), chosen with `--models NAME` or `EXAMPLES_MODELS`. `examples/00_cc_setup.rb` checks that the `claude` CLI is installed and logged in and that each claude_code model answers.

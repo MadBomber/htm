@@ -373,7 +373,7 @@ report[:nodes].first
 
 `nodes` lists the active memories, oldest event first, each with the spellings it uses (`mentioned_as`). `counts[:deleted_nodes]` is the number of soft-deleted memories that still mention the entity. They are still stored until they are purged.
 
-`forget_entity` soft-deletes every active memory that mentions the entity, and every entry of its [profile](profiles.md), in one transaction:
+`forget_entity` soft-deletes every active memory that mentions the entity, the [propositions extracted from them](propositions.md#forgetting-a-memory), and every entry of its [profile](profiles.md), in one transaction. It returns the ids of the memories that mention it; restoring those brings the propositions back too:
 
 ```ruby
 ids = htm.forget_entity("Alice Chen", confirm: :confirmed)

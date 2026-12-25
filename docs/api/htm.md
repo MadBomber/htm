@@ -592,9 +592,10 @@ forget(node_id, soft: true, confirm: nil)
 
 #### Side Effects
 
-- Soft delete: sets `deleted_at` on the node and its `robot_nodes` and `node_tags` rows
-- Permanent delete: removes the node; `robot_nodes`, `node_tags`, `node_links` and `node_relationships` rows go with it (CASCADE)
-- Removes the node from working memory and clears the query cache
+- Soft delete: sets `deleted_at` on the node and its `robot_nodes` and `node_tags` rows. A node that is already soft-deleted is left as it is
+- Permanent delete: removes the node, also when it was soft-deleted before; `robot_nodes`, `node_tags`, `node_links` and `node_relationships` rows go with it (CASCADE)
+- Does the same to the [propositions](../guides/propositions.md#forgetting-a-memory) extracted from the node, except those another active memory yields too and those also remembered directly
+- Removes all of them from this robot's working memory and clears cached searches
 - Updates robot activity timestamp
 
 #### Examples
@@ -623,7 +624,7 @@ forget_content(content_substring, soft: true, confirm: nil)
 
 #### Returns
 
-- `Array<Integer>` - IDs of the nodes forgotten (`[]` when none match)
+- `Array<Integer>` - IDs of the matching nodes, all forgotten (`[]` when none match). Propositions forgotten with a match are listed only when they match too; restoring each listed ID brings everything back
 
 #### Raises
 
@@ -638,7 +639,7 @@ htm.forget_content("test data", soft: false, confirm: :confirmed)
 
 ### `restore(node_id)` {: #restore }
 
-Restore a soft-deleted node: clears `deleted_at` on it, on the propositions soft-deleted with it, and on their `robot_nodes` and `node_tags`.
+Restore a soft-deleted node: clears `deleted_at` on it, on the propositions soft-deleted with it, and on their `robot_nodes` and `node_tags`. A proposition that was forgotten at another time stays deleted, and so does one whose content an active node holds now.
 
 ```ruby
 restore(node_id)
@@ -659,7 +660,7 @@ restore(node_id)
 
 ### `purge_deleted(older_than:, confirm:)` {: #purge_deleted }
 
-Permanently delete nodes soft-deleted before a time.
+Permanently delete nodes soft-deleted before a time. Propositions forgotten with a memory have the same `deleted_at`, so they are purged with it.
 
 ```ruby
 purge_deleted(older_than:, confirm: nil)
@@ -837,6 +838,8 @@ unload_file(file_path)
 #### Side Effects
 
 - Soft-deletes all nodes from the file (sets `deleted_at`), plus their `node_tags` and `robot_nodes`
+- Soft-deletes the propositions extracted from them, by the same rule as [`forget`](#forget)
+- Removes all of them from this robot's working memory
 - Destroys the FileSource record
 
 #### Examples
