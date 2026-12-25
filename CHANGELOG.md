@@ -30,6 +30,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - Deleted and filtered rows were taken out after the index had picked its candidates, so on pgvector before 1.0 a filtered search could return a few rows or none. Every pooled connection now sets `hnsw.iterative_scan = strict_order`.
   - Each recall updated two indexed columns, `access_count` and `last_accessed`, which added a copy of every returned memory to the index. Hundreds of recalls of the same memories between two vacuums hid other memories. Migration `00024` drops those two indexes, which also makes recording a recall much faster.
   - pgvector looks at 40 candidates by default, which missed about one in ten of the nearest memories at 12,000. The new setting `database.hnsw_ef_search` (1 to 1000) defaults to 200.
+- **Hybrid search ranks memories at equal distances the same way every time** (#159). When several were equally far from the query at the vector candidate cutoff, which of them were kept depended on the order of the rows in the table, which every recall changes. The newest are now kept.
 
 ### Added
 - **Example model setups.** `examples/00_common.rb` lets every example run with HTM's configured models (`config`, the default), all-LM Studio models (`lms`) or Claude Code for tags, propositions and entities (`claude_code`), chosen with `--models NAME` or `EXAMPLES_MODELS`. `examples/00_cc_setup.rb` checks that the `claude` CLI is installed and logged in and that each claude_code model answers.
@@ -48,6 +49,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - Off because no benchmark run had better overall numbers with it, and most had clearly worse ones (`docs/development/benchmark.md`). `asgard bench run --relationships on` measures it.
 - **`recall(now:)`** (#155) asks a question as if it were another moment. Relative time phrases (`timeframe: "last week"`, `:auto`) are measured from it, in its zone; without an explicit timeframe, memories from after it are left out; and `with_relevance` counts a memory's age back from it. It is independent of `as_of:`. Without it nothing changes. See `docs/guides/recalling-memories.md`.
   - `HTM::Timeframe.normalize`, `HTM::TimeframeExtractor.extract` and `.parse` take `now:`; `HTM::SearchFilters.build` takes `now:` and `not_after:`; `HTM::NodeView.recall_options` passes `now`.
+- **`asgard bench diff RUN RUN`** (#159) lists the evidence turns that fell out of the first k results, or entered them, from one benchmark run to another, with their ranks and the counts per question kind. It refuses runs over different questions, evidence or data. `--fail-on-worse` exits 1 when any question got worse. See `docs/development/benchmark.md`.
 
 ## [0.3.0] - 2026-12-15
 

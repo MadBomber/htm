@@ -187,6 +187,10 @@ class SearchLayerUnitsTest < Minitest::Test
                       entity_values:, additional_sql: '', additional_sql_n: 'AND n.x = 1', candidate_limit: 30, limit: 10, **)
   end
 
+  def test_equal_distances_are_cut_by_id_not_by_row_order
+    assert_match(%r{ORDER BY embedding <=> '\{1:1\}/3'::sparsevec, id DESC\s+LIMIT 30}, rrf_query(embedding_literal: "'{1:1}/3'").to_sql)
+  end
+
   # search.disabled_sources
 
   def every_source_query(**) = rrf_query(embedding_literal: "'{1:1}/3'", tag_literals: "'a'", entity_values: '(7, 7)', **)
