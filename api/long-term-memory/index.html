@@ -10613,7 +10613,9 @@
 <p>Cached search results are invalidated when:
 - A new node is added or a forgotten node is restored by <code>add</code>
 - A node is deleted
-- <code>clear_cache!</code> is called (by <code>HTM#forget</code>, <code>#restore</code>, <code>#purge_deleted</code>, ...)</p>
+- <code>clear_cache!</code> is called (by <code>HTM#forget</code>, <code>#restore</code>, <code>#purge_deleted</code>, ...)
+- A background job finishes, since it may have stored an embedding, tags or entities a search uses</p>
+<p>An invalidation reaches the caches of every <code>HTM</code> instance in the process, and the result of a search that was already running is not used again. Other processes are not told: a web process sees what a Sidekiq worker or another application stored once its own entries expire (<code>cache_ttl</code>, 5 minutes by default).</p>
 <h3 id="indexing">Indexing<a class="headerlink" href="#indexing" title="Permanent link">&para;</a></h3>
 <p>Automatic indexes:</p>
 <ul>
