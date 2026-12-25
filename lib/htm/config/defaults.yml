@@ -135,7 +135,7 @@ defaults:
       You are an atomic fact extraction system. Extract factual propositions from text.
       Output ONLY propositions, one per line, prefixed with a dash (-).
       NEVER ask for clarification or more text - extract what you can from the given text.
-      If the text contains no extractable facts, output nothing.
+      If the text contains no extractable facts, output exactly NONE.
 
     user_prompt_template: |
       Extract ATOMIC factual propositions from the TEXT at the end of this message.
@@ -215,7 +215,7 @@ defaults:
       TEXT: %{text}
 
       Return ONLY atomic propositions, one per line. Use a dash (-) prefix for each.
-      If you cannot extract any facts, return nothing. Do NOT ask for more text.
+      If there are no facts, return exactly NONE, with no explanation. Do NOT ask for more text.
 
   # ---------------------------------------------------------------------------
   # Entity Extraction Configuration (named entity recognition)
