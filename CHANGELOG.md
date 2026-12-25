@@ -10,6 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 - **Benchmark enrichment model.** `--enrichment configured` extracts tags, propositions and entities with `claude_code/claude-haiku-5-5`, set by the harness so a user config file cannot change it, instead of whatever HTM is configured with. `--enrichment-model PROVIDER/MODEL` names another. The embedding is unchanged.
 - **Embedding task prefixes** (#152). HTM now tells an embedding model whether it reads a stored memory or a query. The default model, `nomic-embed-text`, gets the `search_document: ` and `search_query: ` prefixes it was trained with. **Upgrading: run `htm db rebuild_embeddings` once if your memories were embedded with nomic.** Vectors made without the prefix are not comparable with new ones; until the rebuild, HTM logs a warning. Setting both prefixes to `""` keeps the old behaviour. Other models and custom `embedding_generator`s are sent what they were before.
+- **Hybrid recall reranks its results** (#140). `recall(strategy: :hybrid)` now settles near-ties by recency, restatement and confidence, and returns a proposition and the memory it came from as one result. `recall(rerank: false)` or `rerank.enabled: false` gives the previous order.
 
 ### Fixed
 - **The parallel test suite honours `HTM_SERVICE__NAME`.** `asgard test_check` created worker databases under the configured service name, but the workers connected as `htmN`, so with any other service name database tests were skipped or failed. Two worktrees can now run the quality gate at the same time.
@@ -26,6 +27,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Relationship walk in hybrid search** (#138, `relationships.recall_enabled`, off by default): a fifth search source that starts from the best vector matches and follows the `node_relationships` edges one hop, in both directions, ranking the memories it reaches by the summed weight of the edges. See `docs/guides/search-strategies.md#the-relationship-walk`.
   - Bounded by `relationships.seed_limit` (5), `relationships.seed_min_similarity` (0.6) and `relationships.max_neighbors_per_seed` (5). It obeys the recall's filters, `search.disabled_sources` (`relationships`) and `explain: true`; raw hybrid rows gain `relationship_rank` and `relationship_weight`.
   - Off because no benchmark run had better overall numbers with it, and most had clearly worse ones (`docs/development/benchmark.md`). `asgard bench run --relationships on` measures it.
+- **Reranking of hybrid results** (#140, `recall(rerank:)`, `rerank.*`). See `docs/guides/search-strategies.md#reranking`.
+  - Recency, restatement and confidence adjust the fused relevance within one shared bound, `rerank.max_adjustment` (0.1): a memory more than 10% more relevant than another is never overtaken by them.
+  - `rerank.diversity` (0, off) marks a memory down for being close to one already chosen.
+  - `config.reranker`, unset by default, is a callable that scores the candidates against the query, such as a cross-encoder. If it fails, the fused relevance is used.
+  - Raw rows gain `rerank_relevance`, `rerank_factor` and `rerank_score`, and `explain: true` lists the stage. `asgard bench run --rerank off` and `--diversity X` measure it.
 
 ## [0.3.0] - 2026-12-15
 

@@ -377,7 +377,8 @@ search_hybrid(
   embedding_service:,
   candidate_limit: 100,
   filters: HTM::SearchFilters.none,
-  explain: nil
+  explain: nil,
+  reranker: HTM::LongTermMemory::Reranker::FusedOrder
 )
 ```
 
@@ -391,10 +392,11 @@ search_hybrid(
 | `candidate_limit` | Integer | `100` | Base candidates per search; fulltext, tag and vector each take `candidate_limit × 3` from all nodes before RRF fusion |
 | `filters` | HTM::SearchFilters | `HTM::SearchFilters.none` | See [Search Filters](#search-filters) |
 | `explain` | Boolean | `nil` | `true` adds `"explain"` to each node: its rank and raw score in each search that found it, and its RRF score (see [Explaining a Search](#explaining-a-search)) |
+| `reranker` | Object | `Reranker::FusedOrder` | `HTM::LongTermMemory::Reranker.configured` [reranks](../guides/search-strategies.md#reranking) the fused candidates before the limit; the default keeps their order. `HTM#recall` passes the configured one unless told otherwise |
 
 #### Returns
 
-- `Array<Hash>` - Matching nodes sorted by `rrf_score` (highest first); access is tracked for each
+- `Array<Hash>` - Matching nodes sorted by `rrf_score` (highest first), or by `rerank_score` with a reranker; access is tracked for each
 
 #### Hash Structure
 

@@ -108,6 +108,8 @@ class HTM
             config.proposition.enabled = settings.propositions
             config.entity.enabled = settings.entities
             config.relationships.recall_enabled = settings.relationships
+            config.rerank.enabled = settings.rerank
+            config.rerank.diversity = settings.diversity
             lexical_embedding(config) if settings.embedding == "lexical"
             deterministic_enrichment(config, corpus) if settings.enrichment == "deterministic"
             enrichment_model(config, settings.enrichment_model) if settings.enrichment == "configured"

@@ -249,7 +249,8 @@ recall(
   include_history: false,
   status: nil,
   min_confidence: nil,
-  explain: false
+  explain: false,
+  rerank: nil
 )
 ```
 
@@ -271,6 +272,7 @@ recall(
 | `status` | Symbol, String, Array | `nil` | Only memories with these epistemic statuses (an array or a comma-separated string). Raw rows always carry `epistemic_status`, `confidence`, `evidence` and `conflicts` |
 | `min_confidence` | Float | `nil` | Only memories at least this confident; an unrated memory counts as 1.0 |
 | `explain` | Boolean | `false` | Add an `explain` hash to each result: its rank and raw score in each search that found it, its RRF score (hybrid) and any later adjustment. Returns full node hashes, as `raw: true` does. See [Explaining Results](../guides/recalling-memories.md#explaining-results) |
+| `rerank` | Boolean | `nil` | `:hybrid` only: `false` keeps the fused order, `true` [reranks](../guides/search-strategies.md#reranking) the fused candidates, `nil` does what `rerank.enabled` says (on by default). `true` with another strategy or with `with_relevance: true` raises `HTM::ValidationError` |
 
 #### Timeframe Formats
 
@@ -305,7 +307,7 @@ When using the `:hybrid` strategy:
 1. Tags are extracted from the query by the tag LLM and matched against stored tags
 2. Fulltext, tag and vector (nearest neighbour) candidates are gathered independently from all nodes
 3. The rankings are merged with Reciprocal Rank Fusion: `rrf_score = Σ 1/(60 + rank)`
-4. Results are sorted by `rrf_score`; a node found by several searches ranks higher
+4. A node found by several searches gets a higher `rrf_score`; [reranking](../guides/search-strategies.md#reranking) then settles near-ties, unless `rerank: false`
 
 See [`LongTermMemory#search_hybrid`](long-term-memory.md#search_hybrid).
 
@@ -346,7 +348,7 @@ When `raw: true`, each hash has String keys:
 
 #### Raises
 
-- `HTM::ValidationError` - an invalid option value (strategy, timeframe type, limit, `query_tags`, metadata, `time_axis`, `as_of`, `status`, `min_confidence`, `explain`)
+- `HTM::ValidationError` - an invalid option value (strategy, timeframe type, limit, `query_tags`, metadata, `time_axis`, `as_of`, `status`, `min_confidence`, `explain`, `rerank`)
 - `ArgumentError` - an unknown option
 
 #### Examples

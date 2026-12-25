@@ -429,6 +429,27 @@ defaults:
     disabled_sources: []
 
   # ---------------------------------------------------------------------------
+  # Reranking (what hybrid search does with its fused candidates before the limit)
+  # Access: HTM.config.rerank.enabled, HTM.config.rerank.max_adjustment, etc.
+  # Env: HTM_RERANK__ENABLED, HTM_RERANK__DIVERSITY
+  #
+  # One recall can choose: recall(topic, strategy: :hybrid, rerank: false)
+  # keeps the fused order. HTM.config.reranker = callable scores the
+  # candidates with a model of your own; it is set in Ruby only.
+  # ---------------------------------------------------------------------------
+  rerank:
+    enabled: true
+    candidates: 50          # fused candidates considered (at least the recall's limit)
+    # The one bound on recency, restatement and confidence together: a memory
+    # more than 10% more relevant than another is never overtaken by them.
+    max_adjustment: 0.1
+    recency_weight: 0.5     # the three weights are relative to each other
+    restated_weight: 0.25
+    confidence_weight: 0.25
+    # 0 to 1: how much a memory loses for being close to one already chosen
+    diversity: 0.0
+
+  # ---------------------------------------------------------------------------
   # Relevance Scoring Configuration
   # Access: HTM.config.relevance.semantic_weight, etc.
   # ---------------------------------------------------------------------------

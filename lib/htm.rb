@@ -252,6 +252,8 @@ class HTM
   # @param explain [Boolean] Add 'explain' to each result: its rank and raw score in each search
   #   that found it, its RRF score (hybrid) and any later adjustment. Returns full node hashes,
   #   as raw: true does. See HTM::LongTermMemory::SearchExplanation for the hash.
+  # @param rerank [Boolean, nil] Hybrid only: false returns the fused order as it is, true reranks
+  #   the fused candidates; nil (default) does what rerank.enabled says (see HTM::LongTermMemory::Reranker)
   # @return [Array<String>, Array<Hash>] Content strings (raw: false) or full node hashes (raw: true);
   #   raw hashes include 'epistemic_status', 'confidence', 'evidence' and 'conflicts'
   # @raise [ValidationError] for an invalid option value
@@ -303,11 +305,11 @@ class HTM
   def recall(topic, timeframe: nil, limit: 20, strategy: :fulltext, with_relevance: false,
              query_tags: [], raw: false, metadata: {}, time_axis: :event, as_of: nil, include_history: false,
              status: nil, min_confidence: nil, entity: nil, entities: nil, entity_match: :any, entity_type: nil,
-             explain: false)
+             explain: false, rerank: nil)
     query = HTM::RecallQuery.build(topic, timeframe:, limit:, strategy:, with_relevance:,
                                           query_tags:, raw:, metadata:, time_axis:, as_of:, include_history:,
                                           status:, min_confidence:, entity:, entities:, entity_match:, entity_type:,
-                                          explain:)
+                                          explain:, rerank:)
     nodes = query.search(@long_term_memory)
 
     # Add to working memory (evict if needed); earlier states never go there
