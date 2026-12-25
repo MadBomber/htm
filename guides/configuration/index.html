@@ -8422,7 +8422,8 @@
 </span><span id="__span-5-8"><a id="__codelineno-5-8" name="__codelineno-5-8" href="#__codelineno-5-8"></a><span class="w">  </span><span class="nt">pool_size</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">10</span><span class="w">             </span><span class="c1"># connections in the process-wide pool</span>
 </span><span id="__span-5-9"><a id="__codelineno-5-9" name="__codelineno-5-9" href="#__codelineno-5-9"></a><span class="w">  </span><span class="nt">timeout</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">5000</span><span class="w">             </span><span class="c1"># ms to wait for a free pooled connection</span>
 </span><span id="__span-5-10"><a id="__codelineno-5-10" name="__codelineno-5-10" href="#__codelineno-5-10"></a><span class="w">  </span><span class="nt">statement_timeout</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">30000</span><span class="w">  </span><span class="c1"># ms before PostgreSQL cancels a query</span>
-</span><span id="__span-5-11"><a id="__codelineno-5-11" name="__codelineno-5-11" href="#__codelineno-5-11"></a><span class="w">  </span><span class="nt">sslmode</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">prefer</span>
+</span><span id="__span-5-11"><a id="__codelineno-5-11" name="__codelineno-5-11" href="#__codelineno-5-11"></a><span class="w">  </span><span class="nt">hnsw_ef_search</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">200</span><span class="w">       </span><span class="c1"># 1..1000; higher finds more of the nearest memories, slower</span>
+</span><span id="__span-5-12"><a id="__codelineno-5-12" name="__codelineno-5-12" href="#__codelineno-5-12"></a><span class="w">  </span><span class="nt">sslmode</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">prefer</span>
 </span></code></pre></div>
 <p><strong>Environment variables:</strong>
 <div class="language-bash highlight"><pre><span></span><code><span id="__span-6-1"><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a><span class="nv">HTM_DATABASE__URL</span><span class="o">=</span>postgresql://user:pass@localhost:5432/htm_development
@@ -8433,6 +8434,7 @@
 </span><span id="__span-6-6"><a id="__codelineno-6-6" name="__codelineno-6-6" href="#__codelineno-6-6"></a><span class="nv">HTM_DATABASE__PASSWORD</span><span class="o">=</span>secret
 </span><span id="__span-6-7"><a id="__codelineno-6-7" name="__codelineno-6-7" href="#__codelineno-6-7"></a><span class="nv">HTM_DATABASE__POOL_SIZE</span><span class="o">=</span><span class="m">10</span>
 </span><span id="__span-6-8"><a id="__codelineno-6-8" name="__codelineno-6-8" href="#__codelineno-6-8"></a><span class="nv">HTM_DATABASE__STATEMENT_TIMEOUT</span><span class="o">=</span><span class="m">30000</span>
+</span><span id="__span-6-9"><a id="__codelineno-6-9" name="__codelineno-6-9" href="#__codelineno-6-9"></a><span class="nv">HTM_DATABASE__HNSW_EF_SEARCH</span><span class="o">=</span><span class="m">200</span>
 </span></code></pre></div></p>
 <p>The pool is shared by every <code>HTM</code> instance in the process; <code>HTM.new</code> takes no pool or timeout arguments. Database names must follow the <code>{service}_{environment}</code> <a href="../../database/naming-convention/">naming convention</a>.</p>
 <h3 id="embedding-configuration">Embedding Configuration<a class="headerlink" href="#embedding-configuration" title="Permanent link">&para;</a></h3>
@@ -8835,6 +8837,11 @@
 <td><code>HTM_DATABASE__STATEMENT_TIMEOUT</code></td>
 <td>Query timeout on every pooled connection (ms)</td>
 <td><code>30000</code></td>
+</tr>
+<tr>
+<td><code>HTM_DATABASE__HNSW_EF_SEARCH</code></td>
+<td>Candidates a vector search looks at, 1 to 1000</td>
+<td><code>200</code></td>
 </tr>
 <tr>
 <td><code>HTM_DATABASE__SSLMODE</code></td>
