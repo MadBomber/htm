@@ -1,0 +1,9 @@
+# Looks papers up in PubTator 3 (NCBI) and does nothing else: activate it
+# beside a profile that has gene, disease or chemical entities.
+#
+# This is the one bundled profile that makes HTM send something to the
+# outside: the pmid or pmcid in a loaded file's frontmatter, and no text.
+# See docs/guides/annotations.md.
+name: pubtator
+description: Asks PubTator for the entities of papers with a pmid or pmcid; sends that identifier to NCBI
+annotator: pubtator

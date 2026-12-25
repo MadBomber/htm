@@ -84,6 +84,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - `annotator: pubtator` looks a paper up by the PMID or PMCID in its frontmatter, once per file (**run `htm db migrate`**, migration `00022`). Only that identifier is sent. An unknown paper or a failed request falls back to the extractor.
   - `HTM::Annotators.register` adds another service.
   - The jobs of a new file chunk are queued after the chunk is linked to its file; until now a job could run before that. `remember` yields the node id at that point.
+- **`biomedical` domain profile** (#130): nine entity types and ten predicates from the Biolink Model, with MeSH tags and the MeSH, HGNC and Gene Ontology authorities once they are imported. See `docs/guides/biomedical.md`.
+  - The `pubtator` profile, active only when named, turns on the PubTator lookup and nothing else.
+  - `bench/bin/domain` loads files under one configuration and reports tags, entities, possible relations and extractor calls.
 
 ## [0.3.0] - 2026-12-15
 
