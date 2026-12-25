@@ -2,6 +2,7 @@
 
 require_relative 'test_helper'
 require 'active_job'
+require 'open3'
 
 # HTM::Jobs::Runner and the named classes the :active_job and :sidekiq
 # backends enqueue through
@@ -11,13 +12,14 @@ class JobRunnerTest < Minitest::Test
   # An HTM job (named HTM::Jobs::RecordingTestJob by setup) that records
   # what perform received
   def setup
+    skip_without_database
     calls = @calls = []
     job = Module.new { define_singleton_method(:perform) { |**params| calls << params } }
     HTM::Jobs.const_set(:RecordingTestJob, job)
   end
 
   def teardown
-    HTM::Jobs.send(:remove_const, :RecordingTestJob)
+    HTM::Jobs.send(:remove_const, :RecordingTestJob) if @calls
   end
 
   def test_payload_is_the_class_name_and_string_keyed_params
@@ -29,6 +31,19 @@ class JobRunnerTest < Minitest::Test
     Runner.run('HTM::Jobs::RecordingTestJob', { 'node_id' => 7, 'robot_id' => 2 })
 
     assert_equal [{ node_id: 7, robot_id: 2 }], @calls
+  end
+
+  # A worker process creates no HTM instance, so nothing has loaded the models
+  def test_run_connects_a_process_that_only_runs_jobs
+    script = <<~RUBY
+      require 'htm'
+      HTM.config.logger = Logger.new($stdout)
+      4.times.map { Thread.new { HTM::Jobs::Runner.run('GenerateTagsJob', { 'node_id' => 0 }) } }.each(&:join)
+    RUBY
+    output, status = Open3.capture2e(RbConfig.ruby, '-I', File.expand_path('../lib', __dir__), '-e', script)
+
+    assert_predicate status, :success?, output
+    assert_equal 4, output.scan('GenerateTagsJob: Node 0 not found').size, output
   end
 
   def test_job_class_accepts_only_htm_jobs

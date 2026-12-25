@@ -73,7 +73,7 @@ A node the job has examined is stamped with the time in `metadata.enrichment.ent
 
 Names are compared in Unicode NFC, with runs of whitespace (no-break spaces included) read as one space. A name in a script written without spaces between words (Han, Hiragana, Katakana, Thai, Lao, Khmer, Myanmar) is found inside running text. Lookups by name lower-case both sides in PostgreSQL, so "İstanbul" finds itself.
 
-A failure is logged and leaves the node without mentions and without the stamp. It never fails `remember`. `HTM::EntityService` is guarded by a circuit breaker like the other LLM services.
+A failure is logged and leaves the node without mentions and without the stamp. It never fails `remember`, and the `:sidekiq` and `:active_job` backends [retry it](adding-memories.md#when-a-job-fails) when it is temporary. A second run of the job for a stamped node asks nothing; `htm entities rebuild` does. `HTM::EntityService` is guarded by a circuit breaker like the other LLM services.
 
 To see what the extractor finds without storing anything:
 

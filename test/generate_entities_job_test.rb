@@ -70,31 +70,25 @@ class GenerateEntitiesJobTest < Minitest::Test
     end
   end
 
-  def test_an_extraction_failure_is_logged_not_raised
+  def test_an_extraction_failure_is_raised
     memory = node('Globex signed')
-    logged = []
     HTM.configure { |config| config.entity_extractor = ->(_text, _existing) { 'not json at all' } }
 
-    HTM.logger.stub(:error, ->(message) { logged << message }) do
-      HTM::Jobs::GenerateEntitiesJob.perform(node_id: memory.id)
-    end
-
-    assert_match(/GenerateEntitiesJob: Failed for node #{memory.id}/, logged.last)
+    assert_raises(HTM::EntityError) { HTM::Jobs::GenerateEntitiesJob.perform(node_id: memory.id) }
     assert_empty memory.entities
   end
 
-  def test_an_open_circuit_is_logged_not_raised
+  def test_a_second_run_does_not_ask_the_extractor_again
+    calls = 0
     memory = node('Globex signed')
-    logged = []
-    open_circuit = ->(*, **) { raise HTM::CircuitBreakerOpenError, 'open' }
+    mention = organization('Globex')
+    HTM.configure { |config| config.entity_extractor = ->(_text, _existing) { (calls += 1) && [mention] } }
 
-    HTM::EntityService.stub(:extract, open_circuit) do
-      HTM.logger.stub(:warn, ->(message) { logged << message }) do
-        HTM::Jobs::GenerateEntitiesJob.perform(node_id: memory.id)
-      end
-    end
+    first, second = Array.new(2) { enqueued { HTM::Jobs::GenerateEntitiesJob.perform(node_id: memory.id) } }
 
-    assert_match(/Circuit breaker open for node #{memory.id}/, logged.last)
+    assert_equal 1, calls
+    assert_equal first, second, 'what follows the extraction is done again'
+    assert_equal 1, memory.entities.size
   end
 
   def test_telemetry_records_the_call_under_the_entities_job
@@ -148,8 +142,7 @@ class GenerateEntitiesJobTest < Minitest::Test
       config.logger = Logger.new(IO::NULL)
     end
 
-    HTM::Jobs::GenerateEntitiesJob.perform(node_id: memory.id)
-
+    assert_raises(HTM::EntityError) { HTM::Jobs::GenerateEntitiesJob.perform(node_id: memory.id) }
     assert_nil examined_at(memory)
   end
 
@@ -158,7 +151,7 @@ class GenerateEntitiesJobTest < Minitest::Test
     HTM.configure { |config| config.logger = Logger.new(IO::NULL) }
 
     HTM::EntityService.stub(:extract, ->(*, **) { raise HTM::CircuitBreakerOpenError, 'open' }) do
-      HTM::Jobs::GenerateEntitiesJob.perform(node_id: memory.id)
+      assert_raises(HTM::CircuitBreakerOpenError) { HTM::Jobs::GenerateEntitiesJob.perform(node_id: memory.id) }
       HTM::Jobs::GenerateEntitiesJob.rebuild(node_id: memory.id)
     end
 

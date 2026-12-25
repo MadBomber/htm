@@ -124,15 +124,14 @@ class RobotsActionsTest < Minitest::Test
     keep = make_node
     text = "#{PREFIX} reworded #{SecureRandom.hex(4)}"
     HTM::Models::Node.where(id: keep.id).update(embedding: HTM::SqlBuilder.sanitize_embedding([0.1] * 768), embedding_dimension: 768)
-    HTM::EnrichmentStamp.mark(keep.id, :entities)
-    HTM::EnrichmentStamp.mark(keep.id, :tags)
+    %i[entities tags propositions other].each { HTM::EnrichmentStamp.mark(keep.id, it) }
 
     HTM::Robots::Actions.reword(keep.refresh, text, HTM::Models::Node.generate_content_hash(text), confidence: 0.4)
 
     keep.refresh
     assert_equal [text, 'inferred', nil], [keep.content, keep.epistemic_status, keep.embedding]
     assert_in_delta 0.4, keep.confidence
-    assert_equal ['tags'], keep.metadata['enrichment'].keys
+    assert_equal ['other'], keep.metadata['enrichment'].keys
   end
 
   def test_merge_nodes_needs_something_to_drop

@@ -15,11 +15,15 @@ class HTM
     # The metadata key the stamps live under
     KEY = 'enrichment'
 
+    # The kind of a node whose tags are settled: extracted (perhaps none),
+    # from its file's subject headings, or inherited
+    TAGS = :tags
+
     module_function
 
     # Stamps node +node_id+ as examined for +kind+, replacing an earlier stamp
     #
-    # @param node_id [Integer]
+    # @param node_id [Integer, Array<Integer>] one node or several
     # @param kind [Symbol, String] the enrichment step, e.g. :entities
     # @param now [Time]
     # @param details [Hash, nil] what the step records with the time
@@ -45,6 +49,17 @@ class HTM
     #
     def clear(node_id, kind)
       HTM.db[:nodes].where(id: node_id).update(metadata: Sequel.lit("metadata #- ARRAY[?, ?]", KEY, kind.to_s))
+    end
+
+    # Whether a node, as it was read, carries a stamp for +kind+
+    #
+    # @param node [HTM::Models::Node]
+    # @param kind [Symbol, String]
+    # @return [Boolean]
+    #
+    def on?(node, kind)
+      stamps = node.metadata.to_h[KEY]
+      stamps.is_a?(Hash) && stamps.key?(kind.to_s)
     end
 
     # SQL condition: the node carries a stamp for +kind+

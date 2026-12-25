@@ -1,5 +1,7 @@
 # frozen_string_literal: true
 
+require_relative 'enrichment_stamp'
+
 class HTM
   # How propositions get their source's tags when proposition.tag_mode is
   # inherit: no model is asked about them.
@@ -8,6 +10,9 @@ class HTM
   # call .to_propositions when they finish: whichever runs last finds both
   # the source's tags and the propositions. Repeating it changes nothing, and
   # a soft-deleted link is not put back.
+  #
+  # Once the source is stamped as tagged (HTM::EnrichmentStamp::TAGS), so are
+  # the propositions: they have all the tags they will get, if any.
   #
   # @example
   #   HTM::TagPropagation.to_propositions(source_node.id)  # => 6 (links made)
@@ -25,8 +30,24 @@ class HTM
       pairs = db.from(propositions.as(:propositions)).cross_join(tags.as(:tags))
                 .select(Sequel[:propositions][:id], Sequel[:tags][:tag_id], Sequel::CURRENT_TIMESTAMP)
 
-      db[:node_tags].insert_conflict(target: %i[node_id tag_id]).returning(:id)
-                    .insert(%i[node_id tag_id created_at], pairs).size
+      links = db[:node_tags].insert_conflict(target: %i[node_id tag_id]).returning(:id)
+                            .insert(%i[node_id tag_id created_at], pairs).size
+      stamp(source_id, propositions)
+      links
+    end
+
+    # Stamp the propositions of a tagged source as tagged
+    #
+    # @param source_id [Integer]
+    # @param propositions [Sequel::Dataset] ids of its propositions
+    # @return [Integer] nodes stamped
+    #
+    def self.stamp(source_id, propositions)
+      nodes = HTM.db[:nodes]
+      stamped = EnrichmentStamp.stamped(EnrichmentStamp::TAGS)
+      return 0 if nodes.where(id: source_id).where(stamped).empty?
+
+      EnrichmentStamp.mark(nodes.where(id: propositions).exclude(stamped).select_map(:id), EnrichmentStamp::TAGS)
     end
   end
 end

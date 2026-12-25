@@ -6,38 +6,47 @@ require_relative '../proposition_context'
 require_relative '../entity_propagation'
 require_relative '../near_duplicate'
 require_relative '../tag_propagation'
+require_relative '../enrichment_stamp'
 require_relative 'proposition_enrichment'
 
 require_relative 'node_lookup'
-require_relative 'failure_logging'
+require_relative 'failure'
 
 class HTM
   module Jobs
     # Background job to extract propositions from nodes and create new nodes
     #
+    # The propositions of a node are stored together with a stamp on it
+    # (HTM::EnrichmentStamp, metadata.enrichment.propositions), in one
+    # transaction: a run that is cut short leaves none of them, and a second
+    # run of a finished job does not ask the model again. It only starts the
+    # enrichment of the propositions that still lack theirs.
+    #
     # @see PropositionService
     #
     class GeneratePropositionsJob
       extend NodeLookup
-      extend FailureLogging
+
+      # What the job stamps a node it has extracted from with (HTM::EnrichmentStamp)
+      STAMP = :propositions
+
+      # Times the propositions of a node are stored again after a deadlock
+      STORE_RETRIES = 3
 
       # Generate propositions for a node
       #
       # @param node_id [Integer] ID of the node to process
       # @param robot_id [Integer] ID of the robot that owns this node
+      # @raise [StandardError] whatever fails (see HTM::Jobs::Failure)
       #
       def self.perform(node_id:, robot_id:)
         node = find_node(node_id) or return
         return if made_by_this_job?(node)
 
-        begin
-          propose(node, robot_id)
-        rescue HTM::CircuitBreakerOpenError
-          log_circuit_open(node_id)
-        rescue StandardError => e
-          log_failure(node_id, e, known: { HTM::PropositionError => 'Proposition extraction failed',
-                                           Sequel::ValidationFailed => 'Database validation failed' })
-        end
+        fresh = HTM::EnrichmentStamp.on?(node, STAMP) ? unfinished(node_id) : propose(node, robot_id)
+        PropositionEnrichment.enqueue(fresh, source_id: node_id)
+        HTM::EntityPropagation.to_propositions(node)
+        HTM::NearDuplicate.after_entities(node)
       end
 
       class << self
@@ -109,35 +118,76 @@ class HTM
 
         private
 
-        # Extract the node's propositions, store each as a node, then hand
-        # them the entities the node already mentions; with those in place the
-        # write-time merge of near duplicates can judge them (HTM::NearDuplicate)
+        # Extract the node's propositions and store them
+        #
+        # @return [Array<Integer>] ids of the new proposition nodes
         def propose(node, robot_id)
           propositions = extract_for(node)
-          return if propositions.empty?
-
-          node_id = node.id
-          HTM.logger.info "GeneratePropositionsJob: Extracted #{propositions.length} propositions for node #{node_id}"
-          created = create_proposition_nodes(propositions, source: node, robot_id:)
-          HTM.logger.info "GeneratePropositionsJob: Created #{created} proposition nodes from node #{node_id}"
-          HTM::EntityPropagation.to_propositions(node)
-          HTM::NearDuplicate.after_entities(node)
+          fresh, count = store_all(propositions, node, robot_id)
+          HTM.logger.info "GeneratePropositionsJob: Extracted #{propositions.length} propositions for node #{node.id}, stored #{count}"
+          fresh
         end
 
-        # Store each proposition (see .store_proposition), then start the
-        # enrichment of the new ones, together so that their model calls can
-        # be shared (HTM::Jobs::PropositionEnrichment). A failure part of the
-        # way does not lose the enrichment of those already stored.
+        # Store every proposition and stamp the source, all or nothing. A
+        # proposition that cannot be stored is logged and left out.
         #
         # @param propositions [Array<HTM::PropositionService::Proposition>]
-        # @return [Integer] propositions created or revived
-        def create_proposition_nodes(propositions, source:, robot_id:)
-          fresh = []
-          propositions.uniq(&:text).count do |proposition|
-            store_proposition(proposition.text, source:, robot_id:, speaker: proposition.speaker) { fresh << it.id }
+        # @param node [HTM::Models::Node] the source
+        # @return [Array(Array<Integer>, Integer)] ids of the new nodes, to
+        #   enrich, and how many propositions were created or revived
+        def store_all(propositions, node, robot_id)
+          HTM.db.transaction(**retry_options) do
+            fresh = []
+            count = propositions.uniq(&:text).count { store_one(it, fresh, source: node, robot_id:) }
+            HTM::EnrichmentStamp.mark(node.id, STAMP)
+            [fresh, count]
           end
-        ensure
-          PropositionEnrichment.enqueue(fresh, source_id: source.id)
+        end
+
+        # Two jobs storing the same texts can deadlock; Sequel then repeats
+        # the transaction. It cannot repeat one that is part of another.
+        def retry_options
+          HTM.db.in_transaction? ? {} : { retry_on: Sequel::SerializationFailure, num_retries: STORE_RETRIES }
+        end
+
+        # Store one proposition (see .store_proposition) within the
+        # transaction. When another job stores the same text first, the
+        # second try finds it.
+        #
+        # @param fresh [Array<Integer>] takes the id of a new node
+        # @param origin [Hash] source: and robot_id:
+        # @return [HTM::Models::Node, nil] nil also when it cannot be stored
+        # @raise [StandardError] a temporary failure
+        def store_one(proposition, fresh, **origin)
+          tries ||= 0
+          HTM.db.transaction(savepoint: true) do
+            store_proposition(proposition.text, speaker: proposition.speaker, **origin) { fresh << it.id }
+          end
+        rescue Sequel::UniqueConstraintViolation
+          (tries += 1) < 2 ? retry : raise
+        rescue StandardError => e
+          raise if Failure.temporary?(e)
+
+          Failure.log(self, { node_id: origin[:source].id }, e, note: 'the proposition is left out')
+          nil
+        end
+
+        # The propositions of a node that have no embedding, or neither a tag
+        # nor the stamp of the tags job
+        #
+        # @param source_id [Integer]
+        # @return [Array<Integer>] their ids
+        def unfinished(source_id)
+          nodes = HTM::Models::Node.extracted_propositions.from_sources([source_id]).order(:id).all
+          tagged = HTM.config.proposition_tag_mode == :inherit ? nodes.map(&:id) : tagged_ids(nodes)
+          nodes.reject { it.embedding && tagged.include?(it.id) }.map(&:id)
+        end
+
+        # @param nodes [Array<HTM::Models::Node>]
+        # @return [Array<Integer>] ids of those the tags job is done with
+        def tagged_ids(nodes)
+          stamped = nodes.select { HTM::EnrichmentStamp.on?(it, GenerateTagsJob::STAMP) }.map(&:id)
+          stamped | HTM::Models::NodeTag.where(node_id: nodes.map(&:id)).distinct.select_map(:node_id)
         end
 
         # The active node holding +text+, else the newest soft-deleted one

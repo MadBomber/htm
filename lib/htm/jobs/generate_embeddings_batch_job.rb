@@ -12,6 +12,7 @@ class HTM
     #
     # When a request gives no usable vectors, its nodes are embedded one at a
     # time by GenerateEmbeddingJob, so one bad text costs only itself.
+    # Run again, the job embeds only the nodes that have no embedding yet.
     #
     class GenerateEmbeddingsBatchJob
       extend NodeBatch
@@ -20,11 +21,13 @@ class HTM
       BATCH_SIZE = 64
 
       # @param node_ids [Array<Integer>] IDs of the nodes to embed; nodes
-      #   that have an embedding are left alone
+      #   that have an embedding are not embedded again
+      # @raise [StandardError] the first temporary failure, after all nodes were tried (see NodeBatch)
       #
       def self.perform(node_ids:)
-        nodes = active_nodes(node_ids).reject(&:embedding)
-        in_batches(nodes, size: BATCH_SIZE, single: GenerateEmbeddingJob) { |batch| embed(batch) }
+        embedded, pending = active_nodes(node_ids).partition(&:embedding)
+        GenerateEmbeddingJob.resume(embedded)
+        in_batches(pending, size: BATCH_SIZE, single: GenerateEmbeddingJob) { |batch| embed(batch) }
       end
 
       class << self

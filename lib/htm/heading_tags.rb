@@ -2,12 +2,14 @@
 
 require_relative 'tag_vocabulary'
 require_relative 'tag_propagation'
+require_relative 'enrichment_stamp'
 
 class HTM
   # Tags from the subject headings in a file's frontmatter
   #
   # A domain profile says which frontmatter keys hold headings and of which
-  # imported vocabulary. A chunk that gets a tag this way needs no LLM call.
+  # imported vocabulary. A chunk that gets a tag this way needs no LLM call
+  # and is stamped as tagged (HTM::EnrichmentStamp::TAGS).
   # Without such a profile nothing is read.
   module HeadingTags
     # A heading's term, and whether it tags chunks that do not name it
@@ -64,10 +66,16 @@ class HTM
         paths = terms.map(&:path)
         return paths if paths.empty?
 
-        HTM::Models::NodeTag.link_names(node_id:, names: paths)
-        terms.each(&:claim_tag)
+        store(node_id, terms, paths)
         TagPropagation.to_propositions(node_id) if HTM.config.proposition_tag_mode == :inherit
         paths
+      end
+
+      # Link the node to the terms' tags and stamp it as tagged
+      def store(node_id, terms, names)
+        HTM::Models::NodeTag.link_names(node_id:, names:)
+        terms.each(&:claim_tag)
+        EnrichmentStamp.mark(node_id, EnrichmentStamp::TAGS)
       end
     end
   end

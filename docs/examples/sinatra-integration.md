@@ -254,7 +254,7 @@ Sidekiq.configure_client do |config|
 end
 ```
 
-With the `:sidekiq` backend HTM enqueues each background job (`GenerateEmbeddingJob`, `GenerateTagsJob`, `GeneratePropositionsJob`, `GenerateRelationshipsJob`) as an `HTM::Jobs::SidekiqRunner` job on the `htm` queue, with the HTM job's class name and its arguments; the worker loads the runner by name and runs that job (3 retries).
+With the `:sidekiq` backend HTM enqueues each background job (`GenerateEmbeddingJob`, `GenerateTagsJob`, `GeneratePropositionsJob`, `GenerateRelationshipsJob`) as an `HTM::Jobs::SidekiqRunner` job on the `htm` queue, with the HTM job's class name and its arguments; the worker loads the runner by name and runs that job. A temporary failure is retried up to 5 times, the first time once the circuit breaker lets calls through again; see [When a job fails](../guides/adding-memories.md#when-a-job-fails).
 
 ## Environment Variables
 
