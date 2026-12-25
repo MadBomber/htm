@@ -59,10 +59,7 @@ class HTM
 
       # Default scope: entries that are not soft-deleted
       # An entry is in the namespace of its entity
-      keep_to_namespace do |scope|
-        namespace = scope.condition(:namespace)
-        namespace == true || { Sequel[:profile_entries][:entity_id] => db[:entities].where(namespace).select(:id) }
-      end
+      keep_to_namespace_of :entities, :entity_id
       set_dataset(dataset.where(Sequel[:profile_entries][:deleted_at] => nil))
 
       # @param ids [Array<Integer>] node ids

@@ -9,6 +9,13 @@ require 'tmpdir'
 class NamespaceIsolationTest < Minitest::Test
   include NamespaceTestSupport
 
+  # Models without a namespace column => the table and key that give them one
+  JOIN_MODELS = {
+    NodeTag: %i[nodes node_id], RobotNode: %i[nodes node_id], NodeEntity: %i[nodes node_id], NodeLink: %i[nodes from_node_id],
+    NodeRelationship: %i[nodes source_id], EntityAlias: %i[entities entity_id], EntityIdentifier: %i[entities entity_id],
+    ProfileEntry: %i[entities entity_id]
+  }.freeze
+
   # ---- writing and deduplication ----
 
   def test_the_same_content_is_one_node_in_each_namespace
@@ -504,6 +511,25 @@ class NamespaceIsolationTest < Minitest::Test
     assert_equal([2, 2], HTM.namespaces.values_at(@acme.name, @beta.name))
   end
 
+  # ---- the models of join tables ----
+
+  # Tools clear whole tables with them: htm-cli's `tags rebuild` deletes NodeTag.dataset
+  def test_clearing_a_join_model_clears_one_namespace
+    @beta.htm.alias_entity('Globex', 'GX')
+    HTM.with_namespace(@beta.name) { HTM::Models::EntityIdentifier.record(entity_id: @beta.person.id, authority: 'orcid', external_id: @run) }
+    before = join_rows(@beta)
+
+    refute_includes before.values, 0
+    in_acme do
+      JOIN_MODELS.each_key { |name| HTM::Models.const_get(name).dataset.delete }
+      HTM::Models::NodeTag.with_deleted.delete
+      HTM::Models::RobotNode.deleted.delete
+    end
+
+    assert_equal before, join_rows(@beta)
+    assert_equal [0], join_rows(@acme).values_at(:NodeTag, :NodeEntity, :NodeLink, :NodeRelationship).uniq
+  end
+
   # ---- objects used after the call ----
 
   def test_a_node_in_hand_keeps_to_its_namespace
@@ -572,6 +598,13 @@ class NamespaceIsolationTest < Minitest::Test
   end
 
   private
+
+  # Rows of every join table that belong to a world, read past the models
+  def join_rows(world)
+    JOIN_MODELS.to_h do |name, (table, key)|
+      [name, HTM.db[HTM::Models.const_get(name).table_name].where(key => HTM.db[table].where(namespace: world.name).select(:id)).count]
+    end
+  end
 
   def refute_none(answer) = answer.tap { refute_empty it }
 

@@ -68,7 +68,7 @@ For the complete as-built schema (every table, column, index, foreign key and tr
 
 ### Namespaces and Sessions
 
-`nodes`, `tags`, `entities`, `file_sources`, `robots` and `recall_logs` each have a `namespace` (text, not null, default `default`). A row is read and changed only from its own namespace; see the [Namespaces guide](../guides/namespaces.md) and ADR-023. Tables that join two of these have no column of their own: a query limits an end that has one. `vocabulary_terms` and `authority_records` are shared. The unique indexes on content, tag names, entity names and file paths begin with `namespace`, and serve lookups by it. `idx_robots_namespace_name` and `idx_recall_logs_namespace` do for the other two.
+`nodes`, `tags`, `entities`, `file_sources`, `robots` and `recall_logs` each have a `namespace` (text, not null, default `default`). A row is read and changed only from its own namespace; see the [Namespaces guide](../guides/namespaces.md) and ADR-023. Tables that join two of these have no column of their own: a row belongs to the namespace of its node or entity, and its model is limited through that. `vocabulary_terms` and `authority_records` are shared. The unique indexes on content, tag names, entity names and file paths begin with `namespace`, and serve lookups by it. `idx_robots_namespace_name` and `idx_recall_logs_namespace` do for the other two.
 
 `nodes.session_id` (text, nullable) is the conversation a node was remembered in. `idx_nodes_session` (partial, on `namespace, session_id, created_at, id`) serves `session_nodes` and `recall(session:)`. Migration `00023` added both columns.
 

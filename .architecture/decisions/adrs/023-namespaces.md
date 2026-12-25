@@ -22,7 +22,7 @@ A leak is the failure that matters. The library writes some 25 SQL statements as
 2. **The current namespace is ambient.** `HTM::Namespace` keeps it in fiber storage, which child fibers and threads inherit. `HTM.new(namespace:)` fixes it for an instance, every public method of which runs in it. Outside any instance it is `HTM.config.namespace`.
 3. **The models are limited by default.** Their datasets carry a condition that is evaluated when the SQL is made. `with_deleted` and `unfiltered` keep it. A loaded object stays in the namespace it came from.
 4. **SQL written as text fails closed.** It marks its tables with `IN_NAMESPACE(alias)`, which `HTM::Namespace.fetch` replaces. PostgreSQL has no such function, so a statement sent another way raises an error and returns nothing.
-5. **`nodes`, `tags`, `entities`, `file_sources`, `robots` and `recall_logs` have a `namespace` column.** Join tables have none: a reader joins an end that has.
+5. **`nodes`, `tags`, `entities`, `file_sources`, `robots` and `recall_logs` have a `namespace` column.** Join tables have none: a row belongs to the namespace of its node or entity, and their models are limited through it. SQL written as text joins an end that has the column.
 6. **The unique indexes gain the namespace** as their first column, so content, tags, entity names and files are unique within a namespace.
 7. **Imported vocabularies and authorities are shared.** They are published reference data and hold nothing a user said. The tags and entities made from them belong to a namespace.
 8. **Only `recall(namespace:)` reads another namespace**, by one name, a list, or `:all`, always explicit. Writes go to one.
@@ -69,6 +69,17 @@ On synthetic data (100,000 memories of about 300 characters with 256-dimension e
 | Full-text recall, median | 2,120 ms | 2,125 ms |
 
 Most of the hybrid and full-text time is the trigram comparison of every memory, which was there before.
+
+Whole calls on 4,000 memories with 768-dimension embeddings, median of two runs each:
+
+| | Before | After |
+|---|---|---|
+| `recall`, full-text | 12.8 and 13.7 ms | 14.3 and 12.2 ms |
+| `recall`, vector | 22.7 and 21.0 ms | 21.0 and 39.4 ms |
+| `recall`, hybrid | 145 and 148 ms | 155 and 152 ms |
+| `remember`, without LLM calls | 53 and 48 ms | 51 and 51 ms |
+
+Every access-count update stayed on its page (HOT) before and after, so recalls still add nothing to the vector index.
 
 An HNSW index finds the nearest rows first and filters afterwards, so a small namespace in a large table could get too few results. With namespaces of 50, 500, 2,000 and 10,000 memories spread over the 100,000, every search for 20 or 300 returned all it was asked for, or all there were. Up to 2,000 PostgreSQL chose to sort the namespace's rows, which is exact (5 to 30 ms). From 10,000 it used the vector index: the nearest 20 were all found, and 78% of the nearest 300. Forced to use the vector index for the namespace of 500, it returned 84 to 114 of 300. The planner avoids that at this size; much larger tables were not measured. Raising `hnsw.max_scan_tuples` and `hnsw.scan_mem_multiplier` would cure it (447 ms), and is left alone until it is needed.
 

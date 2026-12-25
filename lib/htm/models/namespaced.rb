@@ -31,6 +31,20 @@ class HTM
           set_dataset(dataset.where(@namespace_condition))
         end
 
+        # Limit a model that has no namespace of its own to the rows that
+        # belong to a row of another table in the current namespace
+        #
+        # @param table [Symbol] a table with a namespace
+        # @param key [Symbol] the column that holds the id of its row
+        # @return [void]
+        def keep_to_namespace_of(table, key)
+          column = Sequel[table_name][key]
+          keep_to_namespace do |scope|
+            namespace = scope.condition(:namespace)
+            namespace == true || { column => db[table].where(namespace).select(:id) }
+          end
+        end
+
         # Run methods of a loaded object in the object's namespace. A dataset
         # they return stays fixed to it.
         #
