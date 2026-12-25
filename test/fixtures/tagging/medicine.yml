@@ -1,0 +1,8 @@
+name: medicine
+description: Diseases, tagged with MeSH headings
+entity_types:
+  - name: disease
+tag_vocabulary:
+  name: mesh_test
+  max_depth: 6
+  stop: [Humans, D005260]

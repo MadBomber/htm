@@ -174,7 +174,9 @@ tag:
   provider: lms
   model: google/gemma-3-4b
   timeout: 180
-  max_depth: 4              # Maximum tag hierarchy depth
+  max_depth: 4              # Maximum tag hierarchy depth (not for vocabulary terms)
+  mode: free                # free, controlled or mixed: whether tags come from a vocabulary
+  candidate_limit: 25       # Most vocabulary terms offered to the model for one memory
 
   # Prompt templates (use %{placeholder} for interpolation)
   system_prompt: |
@@ -187,7 +189,13 @@ tag:
 
   taxonomy_context_existing: "Existing taxonomy paths: %{sample_tags}..."
   taxonomy_context_empty: "This is a new taxonomy..."
+
+  controlled_prompt_template: |   # mode controlled; %{candidates} and %{text}
+    Choose the subject headings that fit this text...
+  mixed_context: "Headings of a controlled vocabulary..."   # mode mixed; %{candidates}
 ```
+
+`controlled` and `mixed` need an active domain profile with a `tag_vocabulary`; see [Tagging from a Published Vocabulary](tags.md#tagging-from-a-published-vocabulary).
 
 **Environment variables:**
 ```bash
@@ -195,6 +203,8 @@ HTM_TAG__PROVIDER=openai
 HTM_TAG__MODEL=gpt-4o-mini
 HTM_TAG__TIMEOUT=180
 HTM_TAG__MAX_DEPTH=4
+HTM_TAG__MODE=controlled
+HTM_TAG__CANDIDATE_LIMIT=25
 ```
 
 ### Proposition Extraction Configuration

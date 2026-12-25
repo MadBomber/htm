@@ -34,25 +34,62 @@ class HTM
     #
     # @param content [String] Text to analyze
     # @param existing_ontology [Array<String>] Sample of existing tags for context
-    # @return [Array<String>] Validated tag names
+    # @return [Array<String>] Validated tag names; with tag.mode controlled only
+    #   vocabulary terms, and [] without a call when none is in sight
     # @raise [CircuitBreakerOpenError] If circuit breaker is open
     #
     def self.extract(content, existing_ontology: [])
-      # Use circuit breaker to protect against cascading failures
-      raw_tags = circuit_breaker.call do
-        HTM.configuration.tag_extractor.call(content, existing_ontology)
-      end
+      return extract_free(content, existing_ontology) unless HTM::TagVocabulary.enabled?
 
-      # Parse response (may be string or array)
-      parsed_tags = parse_tags(raw_tags)
-
-      # Validate and filter tags
-      validate_and_filter_tags(parsed_tags, content: content)
+      extract_terms(content, existing_ontology)
     rescue HTM::CircuitBreakerOpenError, HTM::TagError
       raise
     rescue StandardError => e
       HTM.logger.error "TagService: Failed to extract tags: #{e.message}"
       raise HTM::TagError, "Tag extraction failed: #{e.message}"
+    end
+
+    # The extractor's answers, checked by the block
+    #
+    # @param content [String]
+    # @param names [Array<String>] existing tags, or the terms to choose from
+    # @yieldparam answers [Array<String>]
+    # @return [Object] the block's value
+    #
+    def self.ask(content, names)
+      # Use circuit breaker to protect against cascading failures
+      raw_tags = circuit_breaker.call { HTM.configuration.tag_extractor.call(content, names) }
+
+      # The response may be a string or an array
+      yield parse_tags(raw_tags)
+    end
+
+    # Tags the extractor made up, in the style of the existing ones
+    #
+    # @param content [String]
+    # @param existing_ontology [Array<String>]
+    # @return [Array<String>]
+    #
+    def self.extract_free(content, existing_ontology)
+      ask(content, existing_ontology) { validate_and_filter_tags(it, content:) }
+    end
+
+    # The vocabulary terms the extractor chose, and in mixed mode the tags it
+    # made up as well
+    #
+    # @param content [String]
+    # @param existing_ontology [Array<String>] used in mixed mode when no term is in sight
+    # @return [Array<String>]
+    #
+    def self.extract_terms(content, existing_ontology)
+      shortlist = HTM::TagVocabulary.candidates(content)
+      mixed     = HTM.configuration.tag_mode == :mixed
+      return mixed ? extract_free(content, existing_ontology) : [] if shortlist.empty?
+
+      ask(content, shortlist.names) do |answers|
+        terms = shortlist.accept(answers)
+        terms.values.uniq | (mixed ? validate_and_filter_tags(answers - terms.keys, content:) : [])
+      end
     end
 
     # Parse tag response (handles string or array input)

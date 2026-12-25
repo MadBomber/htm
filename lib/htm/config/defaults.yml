@@ -64,12 +64,22 @@ defaults:
   #   %{text} - the content to extract tags from
   #   %{max_depth} - maximum tag hierarchy depth
   #   %{taxonomy_context} - existing taxonomy info or new taxonomy message
+  #   %{candidates} - vocabulary terms that may fit, one per line (the
+  #                   controlled and mixed prompts only)
+  #
+  # mode says where tags come from:
+  #   free       - the model makes them up, in the style of the existing ones
+  #   controlled - only terms of the tag vocabulary the active domain
+  #                profiles name (tag_vocabulary)
+  #   mixed      - a vocabulary term where one fits, else a tag as in free
   # ---------------------------------------------------------------------------
   tag:
     provider: :lms
     model: google/gemma-3-4b
     timeout: 180
     max_depth: 4
+    mode: free
+    candidate_limit: 25
 
     system_prompt: |
       You are a taxonomy classifier that assigns texts to a hierarchical classification tree.
@@ -102,6 +112,24 @@ defaults:
 
     taxonomy_context_existing: "Existing taxonomy paths: %{sample_tags}\n\nPrefer reusing these paths when the text matches their domain."
     taxonomy_context_empty: "This is a new taxonomy - establish clear root categories."
+
+    controlled_prompt_template: |
+      Choose the subject headings that fit this text from a controlled vocabulary.
+
+      HEADINGS (one per line, from broad to specific):
+      %{candidates}
+
+      RULES:
+      1. Choose only from the list and copy the heading exactly, whole line
+      2. Choose what the text is about, not everything it mentions
+      3. Prefer the most specific heading that fits
+      4. Return 1-5 headings, or NONE when no heading fits
+
+      TEXT: %{text}
+
+      Return ONLY headings, one per line.
+
+    mixed_context: "Headings of a controlled vocabulary that may fit:\n%{candidates}\n\nWhere one of these headings fits, copy it exactly, whole line, whatever its number of levels. Make a tag of your own only for a subject none of them covers."
 
   # ---------------------------------------------------------------------------
   # Proposition Extraction Configuration

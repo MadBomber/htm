@@ -196,7 +196,9 @@ class HTM
           chat.with_instructions(system_prompt)
           response = chat.ask(prompt)
 
-          parse_tag_response(Builder.extract_text(response))
+          reply = Builder.extract_text(response)
+          # HTM::TagService checks vocabulary terms itself: tag.max_depth is not for them
+          existing_ontology.is_a?(HTM::Domain::TermNames) ? reply : parse_tag_response(reply)
         end
       end
 
@@ -259,7 +261,13 @@ class HTM
       # Prompt Builders
       # ==========================================================================
 
+      # @param text [String]
+      # @param existing_ontology [Array<String>] existing tags, or the vocabulary
+      #   terms to choose from (HTM::Domain::TermNames)
+      # @return [String]
       def build_tag_extraction_prompt(text, existing_ontology)
+        return build_vocabulary_tag_prompt(text, existing_ontology) if existing_ontology.is_a?(HTM::Domain::TermNames)
+
         taxonomy_context = if existing_ontology.any?
                              sample_tags = existing_ontology.sample([existing_ontology.size, 20].min)
                              tag.taxonomy_context_existing % { sample_tags: sample_tags.join(', ') }
@@ -267,11 +275,24 @@ class HTM
                              tag.taxonomy_context_empty
                            end
 
-        tag.user_prompt_template % {
-          text: text,
-          max_depth: max_tag_depth,
-          taxonomy_context: with_entity_note(taxonomy_context)
-        }
+        fill_tag_prompt(text, taxonomy_context)
+      end
+
+      # @param text [String]
+      # @param terms [HTM::Domain::TermNames]
+      # @return [String] the controlled prompt, or in mixed mode the free one that also offers the terms
+      def build_vocabulary_tag_prompt(text, terms)
+        candidates = terms.join("\n")
+        return fill_tag_prompt(text, tag.mixed_context % { candidates: }) if tag_mode == :mixed
+
+        tag.controlled_prompt_template % { text:, candidates: }
+      end
+
+      # @param text [String]
+      # @param taxonomy_context [String]
+      # @return [String]
+      def fill_tag_prompt(text, taxonomy_context)
+        tag.user_prompt_template % { text:, max_depth: max_tag_depth, taxonomy_context: with_entity_note(taxonomy_context) }
       end
 
       # The tag prompt's taxonomy context; while entity extraction is enabled

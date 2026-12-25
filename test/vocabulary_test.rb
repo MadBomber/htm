@@ -19,8 +19,8 @@ class VocabularyTest < Minitest::Test
     stored = rows
     second = import
 
-    assert_equal({ vocabulary: @name, read: 22, inserted: 22, updated: 0, unchanged: 0, absent: 0 }, first.to_h)
-    assert_equal({ vocabulary: @name, read: 22, inserted: 0, updated: 0, unchanged: 22, absent: 0 }, second.to_h)
+    assert_equal({ vocabulary: @name, read: 22, inserted: 22, updated: 0, unchanged: 0, absent: 0, renamed: 0 }, first.to_h)
+    assert_equal({ vocabulary: @name, read: 22, inserted: 0, updated: 0, unchanged: 22, absent: 0, renamed: 0 }, second.to_h)
     assert_equal stored, rows
   end
 
@@ -45,7 +45,7 @@ class VocabularyTest < Minitest::Test
     ids    = terms.select_hash(:external_id, :id)
     result = HTM::Vocabulary.store(@name, [term('1', 'One'), term('2', 'Zwei'), term('4', 'Four')])
 
-    assert_equal({ read: 3, inserted: 1, updated: 1, unchanged: 1, absent: 1 }, result.to_h.except(:vocabulary))
+    assert_equal({ read: 3, inserted: 1, updated: 1, unchanged: 1, absent: 1 }, result.to_h.except(:vocabulary, :renamed))
     assert_equal ids['2'], terms.first(external_id: '2', label: 'Zwei').id
     assert_equal 4, HTM::Vocabulary.stored[@name]
   end

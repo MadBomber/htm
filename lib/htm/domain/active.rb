@@ -21,6 +21,9 @@ class HTM
         @predicates   = profiles.flat_map(&:predicates).group_by(&:name).transform_values { it.reduce(:merge) }.freeze
       end
 
+      # @return [Array<TagSource>] the profiles' tag vocabularies, each name once
+      def tag_sources = profiles.filter_map(&:tag_vocabulary).uniq(&:name)
+
       # @return [Array<String>]
       def type_names = entity_types.map(&:name)
 

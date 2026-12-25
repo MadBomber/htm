@@ -307,7 +307,7 @@ class HTM
                      .select(*COLUMNS.map { nodes[it] })
                      .join(:node_tags, node_id: :id)
                      .join(:tags, id: Sequel[:node_tags][:tag_id])
-                     .join(wanted_tags(wanted), Sequel.lit(HTM::Models::Tag.under_sql('tags.name', 'wanted.name')))
+                     .join(wanted_tags(wanted), Sequel.lit(HTM::TagVocabulary.under_sql('tags', 'wanted.name')))
                      .distinct
             filters.conditions(table_alias: 'nodes').reduce(MATCHES.fetch(match).call(tagged, wanted.size)) do |query, condition|
               query.where(Sequel.lit(condition))

@@ -26,9 +26,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - The entity prompt explains the types of a profile that describes them (`entity.described_types`).
   - `general` also holds ADR-021's ten predicates. Relations are not extracted yet.
 - **Importers for published standards** (#128): MeSH, OBO, SKOS (as N-Triples), delimited text, LinkML, schema.org and the UMLS Semantic Network, with the standard library only. See `docs/guides/standards.md`.
-  - `HTM::DomainImport.run(:mesh, "desc2026.gz", as: :vocabulary, name: "mesh")` loads a taxonomy into the new `vocabulary_terms` table (**run `htm db migrate`**, migration `00020`). Importing the same file again changes nothing. Tagging does not use the table yet.
+  - `HTM::DomainImport.run(:mesh, "desc2026.gz", as: :vocabulary, name: "mesh")` loads a taxonomy into the new `vocabulary_terms` table (**run `htm db migrate`**, migration `00020`). Importing the same file again changes nothing.
   - `HTM::Domain.draft_profile(:linkml, "biolink-model.yaml", name: "biomedical")` returns a published schema as a draft domain profile to cut down by hand.
   - `HTM::Domain.read_standard` returns the records of a file without storing them, and `HTM::Domain.register_importer` adds a format.
+- **Tags from a published vocabulary** (#126). `tag.mode` (`HTM_TAG__MODE`) is `free` (the default, unchanged), `controlled` (only terms of the vocabulary the active domain profiles name) or `mixed`. See `docs/guides/tags.md`.
+  - PostgreSQL shortlists at most `tag.candidate_limit` (25) terms that a text may be about, and the tag extractor chooses among them. Without a candidate, `controlled` mode makes no LLM call.
+  - `tag_vocabulary` in a profile is a name, or a mapping of `name`, `max_depth` and `stop`.
+  - One concept is one tag; its memories are also found under the term's other places in the taxonomy.
+  - `HTM::Models::Tag.usage` reports how many of the tags in use are on only one memory.
+  - The tag curator does not merge two vocabulary tags or retire one.
 
 ## [0.3.0] - 2026-12-15
 
