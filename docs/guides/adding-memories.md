@@ -410,9 +410,41 @@ node_id = htm.remember("Important fact about databases")
 4. **`GeneratePropositionsJob`** — when `proposition.enabled` is true (the bundled default), breaks the content into atomic propositions stored as their own nodes; see [Propositions](propositions.md). Propositions themselves get no proposition job; file chunks do. The propositions of one memory are embedded together by `GenerateEmbeddingsBatchJob`, and tagged as `proposition.tag_mode` says: by default one `GenerateTagsJob` each.
 5. **`GenerateEntitiesJob`** — when `entity.enabled` is true (off by default), finds the named entities the content mentions and links the node to them; see [Named Entities](entities.md). A proposition gets no extraction call: it inherits its source's entities. A node that gained mentions gets `GenerateRelationshipsJob` again, which also scores entity co-occurrence.
 
-The embedding and tag jobs are enqueued together and run independently. A failed job is logged and leaves the node without that enrichment; `htm enrich process_all` retries pending nodes.
+The embedding and tag jobs are enqueued together and run independently. A failed job is logged and leaves the node without that enrichment; see [When a job fails](#when-a-job-fails).
 
 A node is linked to at most `relationships.max_neighbors` (10) neighbors whose cosine similarity reaches `relationships.min_similarity` (0.7). A proposition is never linked this way to its source or to another proposition of the same source; `node_links` already records that. Entity edges below `MIN_WEIGHT_THRESHOLD` (0.1) are skipped, and at most `MAX_EDGES_PER_NODE` (50) are stored per node. `htm db rebuild_relationships` deletes these edges and computes them again without calling an LLM.
+
+### When a job fails
+
+`remember` never fails because of a job. Whether the job is run again depends on the backend:
+
+| Backend | A temporary failure | A permanent failure |
+|---------|---------------------|---------------------|
+| `:sidekiq` | Retried 5 times, then moved to Sidekiq's dead set | Logged, not retried |
+| `:active_job` | Retried 5 times, then raised to your queue adapter as a failed job | Logged, not retried |
+| `:inline`, `:thread`, `:fiber` | Logged, not retried | Logged, not retried |
+
+**Temporary** failures may be gone later: a model call that failed (server down, timeout, HTTP 5xx, 429 or 400), an open circuit breaker, a lost, full or contended database, a network error.
+
+**Permanent** failures stay until somebody changes something: a deleted node, a validation error, a refused API key (401, 402, 403), an unknown model, a text too long for the model, a programming error. A reply that HTM cannot use, such as text where JSON was asked for, is permanent too. The provider was up and answered, so waiting does not help, and every new try is another full model call. An extractor of your own should therefore raise an error of any other class than `ArgumentError`, `TypeError`, `NameError` or `JSON::ParserError`, and not one of HTM's, when its service is down.
+
+**The wait.** The first retry comes after `circuit_breaker.reset_timeout` plus 5 seconds, so it finds the breaker ready to try again, and the wait doubles each time: with the default of 60 seconds about 1, 2, 4, 9 and 17 minutes, 34 in all. Up to a tenth is added at random, and Sidekiq adds a few seconds of its own. A worker process must have the same `circuit_breaker` settings as the rest of your application.
+
+**Running a job twice is safe.** Tags, propositions, entities and edges are not stored twice, and the model is not asked again for what is stored. A node records what was answered for it in `metadata.enrichment`, under `embedding`, `tags`, `propositions` and `entities`, also when the answer was that there is nothing to store. The propositions of a memory are stored all together or not at all. A batch job that is retried handles only the nodes that are not done yet.
+
+`GenerateTagsJob.perform(node_id:)`, called directly, tags a node afresh once its tags have been removed. To have a queue tag a node again, clear the record first: `HTM::EnrichmentStamp.clear(node_id, :tags)`.
+
+ActiveJob's `:inline` adapter cannot run a job later, so with it a failed job is logged and not retried.
+
+**After a longer outage**, or on a backend without retries, fill in what is missing with the `htm` command (`htm-cli` gem):
+
+```bash
+htm enrich stats         # how many memories have an embedding, tags and entities
+htm enrich failed        # memories over an hour old without an embedding or tags
+htm enrich process_all   # embeddings, tags, entities (when enabled) and propositions still missing
+```
+
+With Sidekiq you can also retry the jobs in its dead set.
 
 ### Immediate vs Eventual Capabilities
 

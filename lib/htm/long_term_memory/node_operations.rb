@@ -40,13 +40,39 @@ class HTM
 
         # One transaction, so that all of it is stored or nothing, and one
         # caller at a time for the same content
-        HTM::CreationLock.hold(:node, content_hash) do
-          existing_node = reusable_node(content_hash)
+        with_reusable_node(content_hash) do |existing_node|
           attributes = { content:, content_hash:, token_count:, metadata:, epistemic_status:, confidence:, **event_time }
           node = existing_node ? reuse_node(existing_node) : store_new_node(attributes, embedding)
 
           { node_id: node.id, is_new: existing_node.nil?, robot_node: link_robot_to_node(robot_id:, node:) }
         end
+      end
+
+      # Yields the stored node to reuse for a text (see #reusable_node) while
+      # no other caller stores that text.
+      #
+      # Restoring a forgotten node needs the merge lock, which comes before
+      # the lock on the text (HTM::NodeMerge.lock_shared). Only the search
+      # tells whether it is needed, so when it is, the text is let go and
+      # the search made again with both locks.
+      #
+      # @param content_hash [String]
+      # @param before [Proc, nil] takes the merge lock first, on the second try
+      # @yieldparam node [HTM::Models::Node, nil]
+      # @return [Object] the block's value
+      #
+      def with_reusable_node(content_hash, before: nil, &)
+        HTM.db.transaction(savepoint: true) do
+          before&.call
+          HTM::CreationLock.hold(:node, content_hash) do
+            node = reusable_node(content_hash)
+            # rolling back to the savepoint releases the text
+            raise Sequel::Rollback if node&.deleted? && !before
+
+            return yield(node)
+          end
+        end
+        with_reusable_node(content_hash, before: HTM::NodeMerge.method(:lock_shared), &)
       end
 
       # The active node holding this content, else the newest plainly

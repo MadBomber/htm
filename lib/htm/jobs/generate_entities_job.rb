@@ -10,7 +10,7 @@ require_relative '../enrichment_stamp'
 require_relative '../near_duplicate'
 
 require_relative 'node_lookup'
-require_relative 'failure_logging'
+require_relative 'failure'
 require_relative 'llm_call_timer'
 
 class HTM
@@ -32,39 +32,28 @@ class HTM
     #
     # Every extraction that succeeds, whether it finds mentions or none,
     # stamps the node (HTM::EnrichmentStamp, metadata.enrichment.entities),
-    # so `htm enrich process_entities` does not ask about it again. A
-    # failed extraction or an open circuit leaves no stamp.
+    # so neither `htm enrich process_entities` nor a second run of the job
+    # asks about it again: a second run only repeats what follows the
+    # extraction. A failed extraction or an open circuit leaves no stamp.
     #
     # @see ADR-016: Async Embedding and Tag Generation
     #
     class GenerateEntitiesJob
       extend NodeLookup
-      extend FailureLogging
 
       # What the job stamps a node it has examined with (HTM::EnrichmentStamp)
       STAMP = :entities
 
-      # Failures expected from extraction and storage
-      KNOWN_FAILURES = { HTM::EntityError => 'Failed', Sequel::ValidationFailed => 'Failed' }.freeze
-
       # Generate entity mentions for a node
       #
       # @param node_id [Integer] ID of the node to process
+      # @raise [StandardError] whatever fails (see HTM::Jobs::Failure)
       #
       def self.perform(node_id:)
         node = find_node(node_id) or return
         return inherit(node) if node.extracted_proposition?
 
-        timer = LlmCallTimer.start(job: 'entities', latency: :entity_latency, provider: HTM.configuration.entity_provider)
-        begin
-          recognize(node, timer)
-        rescue HTM::CircuitBreakerOpenError
-          timer.circuit_open
-          log_circuit_open(node_id)
-        rescue StandardError => e
-          timer.error
-          log_failure(node_id, e, known: KNOWN_FAILURES)
-        end
+        pass_on(node, HTM::EnrichmentStamp.on?(node, STAMP) ? HTM::Models::NodeEntity.for_node(node_id).all : recognize(node))
       end
 
       # Replace a node's mentions with freshly found ones. A source node or
@@ -85,11 +74,8 @@ class HTM
         node.extracted_proposition? ? reinherit(node) : reextract(node)
         HTM::JobAdapter.enqueue(HTM::Jobs::GenerateRelationshipsJob, node_id:)
         HTM::Models::NodeEntity.for_node(node_id).count
-      rescue HTM::CircuitBreakerOpenError
-        log_circuit_open(node_id)
-        nil
       rescue StandardError => e
-        log_failure(node_id, e, known: KNOWN_FAILURES)
+        Failure.log(self, { node_id: }, e)
         nil
       end
 
@@ -104,20 +90,31 @@ class HTM
 
         private
 
-        # Extract the node's mentions, link them, stamp the node as examined,
-        # record success, then pass them down to the node's propositions. The
-        # write-time merge of near duplicates waited for these entities
-        # (HTM::NearDuplicate.after_entities); a node it folds away is not related.
-        def recognize(node, timer)
+        # Extract the node's mentions, link them and stamp the node as examined.
+        # A file that is annotated already needs no call.
+        #
+        # @return [Array<HTM::Models::NodeEntity>]
+        def recognize(node)
           annotated = HTM::DocumentAnnotations.mentions(node)
-          linked = record(node, annotated || HTM::EntityService.extract(node.content, existing_entities:))
-          timer.success unless annotated
-          node_id = node.id
-          HTM.logger.info "GenerateEntitiesJob: Linked #{linked.size} entity mentions to node #{node_id}"
+          linked = annotated ? record(node, annotated) : extract(node)
+          HTM.logger.info "GenerateEntitiesJob: Linked #{linked.size} entity mentions to node #{node.id}"
+          linked
+        end
 
+        # Ask the extractor for the node's mentions and store them
+        def extract(node)
+          timer = LlmCallTimer.start(job: 'entities', latency: :entity_latency, provider: HTM.configuration.entity_provider)
+          timer.measure { record(node, HTM::EntityService.extract(node.content, existing_entities:)) }
+        end
+
+        # Pass the node's mentions down to its propositions, then queue its
+        # relationships. The write-time merge of near duplicates waited for
+        # these entities (HTM::NearDuplicate.after_entities); a node it folds
+        # away is not related.
+        def pass_on(node, linked)
           HTM::EntityPropagation.to_propositions(node)
           folded = HTM::NearDuplicate.after_entities(node).map { it[:dropped] }
-          relate(node, linked) unless folded.include?(node_id)
+          relate(node, linked) unless folded.include?(node.id)
         end
 
         # Link the extracted +mentions+ (there may be none) to the node and
@@ -131,8 +128,6 @@ class HTM
         # A proposition takes the entities of its sources that it names
         def inherit(proposition)
           relate(proposition, HTM::EntityPropagation.inherit(proposition))
-        rescue StandardError => e
-          log_failure(proposition.id, e, known: KNOWN_FAILURES)
         end
 
         # Queue the node's relationship edges when it gained mentions

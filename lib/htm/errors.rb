@@ -269,12 +269,14 @@ class HTM
   # After a reset timeout (default: 60 seconds), the circuit transitions
   # to half-open and tests if the service has recovered.
   #
+  # HTM#remember does not raise it: its jobs log it, and the :sidekiq and
+  # :active_job backends run them again later.
+  #
   # @example Handling circuit breaker
   #   begin
-  #     htm.remember("new content")
+  #     HTM::EmbeddingService.generate("some text")
   #   rescue HTM::CircuitBreakerOpenError
-  #     # LLM service unavailable, but node is still saved
-  #     # Embeddings/tags will be generated later when service recovers
+  #     # The embedding service failed repeatedly; try again later
   #   end
   #
   # @see HTM::CircuitBreaker

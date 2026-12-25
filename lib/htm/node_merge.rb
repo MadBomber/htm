@@ -44,6 +44,12 @@ class HTM
     # node: these wait for a merge or a forget, and it for them, but not for
     # one another. A transaction that holds it shared must not call .lock.
     #
+    # Lock order: this lock comes before the creation lock of a node's text
+    # (HTM::CreationLock.hold(:node, ...)). Asked for the other way round, a
+    # job that holds this one and wants the text, a caller that holds the
+    # text and queues here, and a forget queued between them wait for each
+    # other, and PostgreSQL may cancel the forget.
+    #
     # @return [void]
     #
     def lock_shared
