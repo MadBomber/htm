@@ -75,11 +75,11 @@ class RecallNowSearchTest < Minitest::Test
 
   private
 
-  def remember(text, occurred_at) = @htm.remember("#{@marker} #{text} the deploy", occurred_at:)
+  def remember(text, occurred_at) = @htm.remember("#{@marker} #{text} the deploy", occurred_at:, metadata: { replay: @marker })
 
-  def recalled(topic = @marker, **) = @htm.recall(topic, raw: true, **).map { it['id'] }.sort
+  def recalled(topic = @marker, **) = @htm.recall(topic, raw: true, metadata: { replay: @marker }, **).map { it['id'] }.sort
 
-  def relevance(**) = @htm.recall(@marker, with_relevance: true, raw: true, **).to_h { [it['id'], it['relevance']] }
+  def relevance(**) = @htm.recall(@marker, with_relevance: true, raw: true, metadata: { replay: @marker }, **).to_h { [it['id'], it['relevance']] }
 
   def cache_hits = @htm.long_term_memory.stats.dig(:cache, :hits)
 end
