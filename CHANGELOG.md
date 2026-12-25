@@ -56,6 +56,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - `HTM::Domain` answers `entity_types`, `predicates`, `predicate(name)` and `allows?(subject_type, predicate, object_type)`, checks a file with `HTM::Domain.validate(file)` and lists what can be activated with `HTM::Domain.library`. An unknown or invalid profile raises `HTM::DomainError` (an `HTM::ConfigurationError`) when the configuration loads.
   - The entity prompt explains the types of a profile that describes them (`entity.described_types`).
   - `general` also holds ADR-021's ten predicates. Relations are not extracted yet.
+- **Importers for published standards** (#128): MeSH, OBO, SKOS (as N-Triples), delimited text, LinkML, schema.org and the UMLS Semantic Network, with the standard library only. See `docs/guides/standards.md`.
+  - `HTM::DomainImport.run(:mesh, "desc2026.gz", as: :vocabulary, name: "mesh")` loads a taxonomy into the new `vocabulary_terms` table (**run `htm db migrate`**, migration `00020`). Importing the same file again changes nothing. Tagging does not use the table yet.
+  - `HTM::Domain.draft_profile(:linkml, "biolink-model.yaml", name: "biomedical")` returns a published schema as a draft domain profile to cut down by hand.
+  - `HTM::Domain.read_standard` returns the records of a file without storing them, and `HTM::Domain.register_importer` adds a format.
 
 ## [0.3.0] - 2026-12-15
 

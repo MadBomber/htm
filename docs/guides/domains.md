@@ -88,6 +88,8 @@ report.warnings  # => []
 
 Every problem is listed at once: unknown keys, missing or repeated names, and predicates naming a type the profile does not define. A profile file is data. It is read without creating Ruby objects, and YAML aliases are not accepted.
 
+To start from a published schema such as Biolink or schema.org, see [Published Standards](standards.md#drafting-a-domain-profile).
+
 ## Asking about the active profiles
 
 ```ruby

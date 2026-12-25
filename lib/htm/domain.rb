@@ -6,6 +6,8 @@ require_relative 'domain/checks'
 require_relative 'domain/profile'
 require_relative 'domain/library'
 require_relative 'domain/active'
+require_relative 'domain/importers'
+require_relative 'domain/draft'
 
 class HTM
   # Domain profiles: what a field of discourse talks about (ADR-022).
@@ -67,6 +69,37 @@ class HTM
       # @raise [HTM::DomainError] for an unknown or invalid profile
       def merged(names, path: nil)
         @merged[[names, path]] ||= Active.new(library(path).then { |library| names.map { library.profile(it) } })
+      end
+
+      # Add a reader for a format HTM does not know, or replace a bundled one
+      #
+      # @param name [Symbol, String]
+      # @param importer [#call] call(file, as:, **options) returning records; see Importer
+      # @return [void]
+      # @raise [HTM::DomainError] when it cannot be called
+      def register_importer(name, importer) = Importers.register(name, importer)
+
+      # Read a published standard; nothing is stored
+      #
+      # @param format [Symbol, String] a name of Importers.all
+      # @param file [String, Pathname]
+      # @param as [Symbol, String] :vocabulary, :authority or :profile
+      # @param options [Hash] the importer's own options
+      # @return [Enumerable<Term, AuthorityRecord, TypeDef, PredicateDef>]
+      # @raise [HTM::DomainError]
+      def read_standard(format, file, as:, **) = Importers.fetch(format).call(file, as:, **)
+
+      # A published schema as the text of a draft profile, for a person to
+      # cut down and save. Nothing is written or activated.
+      #
+      # @param format [Symbol, String]
+      # @param file [String, Pathname]
+      # @param name [String] what the profile will be called
+      # @param options [Hash] the importer's own options
+      # @return [String] YAML
+      # @raise [HTM::DomainError]
+      def draft_profile(format, file, name:, **)
+        Draft.yaml(read_standard(format, file, as: :profile, **), name:, source: File.basename(file))
       end
 
       # Forget the profiles read so far, so that edited files are read again

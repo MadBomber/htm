@@ -60,6 +60,7 @@ require_relative "htm/tag_tree"
 require_relative "htm/tag_usage"
 require_relative "htm/timeline"
 require_relative "htm/recall_log"
+require_relative "htm/domain_import"
 
 require "pg"
 require "securerandom"

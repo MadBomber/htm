@@ -6,7 +6,7 @@
 
 **Decision Makers**: Dewayne VanHoozer
 
-**Issues**: [#124](https://github.com/MadBomber/htm/issues/124) (survey and plan), [#125](https://github.com/MadBomber/htm/issues/125)
+**Issues**: [#124](https://github.com/MadBomber/htm/issues/124) (survey and plan), [#125](https://github.com/MadBomber/htm/issues/125), [#128](https://github.com/MadBomber/htm/issues/128)
 
 ---
 
@@ -25,7 +25,8 @@ The schemas are far too large to use whole. The Biolink Model has 157 entity typ
 3. **The bundled `general` profile is the source of the default entity types** and of ADR-021's ten predicates. `entity.types` is empty by default; when it is set it takes the place of the profiles' types, as it took the place of the default list before. `entity.custom_types` still adds to either.
 4. **`HTM::Domain` answers** `entity_types`, `predicates`, `predicate(name)` and `allows?(subject_type, predicate, object_type)` for the active profiles. The entity prompt and the check of what the extractor returns both read the types from there.
 5. **A profile is a hand-picked subset of a standard**, at most about 20 types and 30 predicates, in HTM's own naming. `same_as` records the standard's term for an entry; HTM never interprets it.
-6. **Nothing extracts relations.** ADR-021 is not built. Predicates are loaded, checked and answered for, so that it has its vocabulary when it is.
+6. **One importer per file format, and none per standard.** Importers return plain records (`Term`, `AuthorityRecord`, `TypeDef`, `PredicateDef`); what stores them does not know the format. Schemas become a draft profile for a person to edit, never an active one. Taxonomies go into `vocabulary_terms`. HTM downloads and ships no standard.
+7. **Nothing extracts relations.** ADR-021 is not built. Predicates are loaded, checked and answered for, so that it has its vocabulary when it is.
 
 ## Design choices
 
@@ -35,6 +36,10 @@ The schemas are far too large to use whole. The Biolink Model has 157 entity typ
 - **Strict files, read as data.** An unknown key, a repeated name or an entry of the wrong kind is an error listing every problem at once. Files are read with `YAML.safe_load`: no Ruby objects, symbols or aliases. A profile's name is letters, digits, `-` and `_`, and is matched against the files that exist, so it cannot reach outside the two directories.
 - **Mistakes are reported when the configuration loads**, as `HTM::DomainError` (an `HTM::ConfigurationError`), and not in a background job.
 - **The general types are not explained in the prompt.** The model knows what a person is, and the prompt stays the one HTM had. A profile's types are explained by default, because the prompt otherwise asks for proper names of people, organizations, places, products and events only; `describe_in_prompt: false` turns that off for a profile.
+- **SKOS as N-Triples only.** One pattern per line reads it. Turtle and RDF/XML would need an RDF gem for the sake of a conversion that common tools do.
+- **MeSH is scanned, not parsed.** The 300 MB file is read record by record for five elements. With no XML parser there is no DTD to fetch and no entity to expand, and memory is bounded by a record while reading.
+- **One tag path per term.** A concept that a taxonomy places in four branches is still one concept, so it is one tag: the shortest position, with the others stored beside it. In an ontology a term gets one position per broader term, because the number of routes to a term grows without bound.
+- **An import never deletes.** Terms missing from a newer edition may have tags; they are counted and kept.
 - **Changing profiles changes no stored data.** Entity types are open strings, so entities stored under a removed profile stay valid and readable. Nothing is extracted again.
 
 ## Consequences
