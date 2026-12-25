@@ -7,7 +7,7 @@ HTM's operational commands (`db`, `enrich`, `files`, `robots`, `tags`) are not a
 | File | Tasks |
 |------|-------|
 | `test.loki` | `test`, `test_verbose`, `test_check`, `test_dbs`, `stats` |
-| `bench.loki` | `bench setup`, `bench fetch`, `bench run`, `bench report`, `bench pool`, `bench check` |
+| `bench.loki` | `bench setup`, `bench fetch`, `bench run`, `bench report`, `bench diff`, `bench pool`, `bench check` |
 | `examples.loki` | `examples ...` |
 | `doc.loki` | HTM's additions to the shared `doc` group |
 | `htm_cli.loki` | No tasks: makes htm-cli loadable by the two above |
@@ -70,6 +70,7 @@ The [recall benchmark](benchmark.md) always runs against `<service>_bench` (`htm
 | `bench fetch` | Download LoCoMo to `bench/data/` and verify it (CC BY-NC 4.0: non-commercial use only) |
 | `bench run [OPTIONS]` | Run the benchmark once (`bench/bin/run`); the options are those of `bench/bin/run --help` |
 | `bench report [RUN] [RUN]` | Print the latest run's report, a given run's, or two runs side by side |
+| `bench diff [--k N] [--fail-on-worse] RUN RUN` | List the questions whose evidence fell out of the first N results (default 5), or entered them, from the first run to the second |
 | `bench pool [--label TEXT] RUN RUN ...` | Pool runs over different conversations, made with the same settings, into one result |
 | `bench check` | Run the baseline and fail when it falls below `bench/thresholds.json` |
 

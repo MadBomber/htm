@@ -34,7 +34,7 @@ class LokiTasksTest < Minitest::Test
     expected = {
       ExamplesCommands => %w[setup reset basic timeframe_demo all status],
       DocCommands => %w[db yard yard_server yard_stats fix_anchors clean all],
-      BenchCommands => %w[setup run_bench report check]
+      BenchCommands => %w[setup run_bench report diff check]
     }
 
     expected.each do |klass, commands|

@@ -40,6 +40,8 @@ class HTM
             #{settings_diff(first, second)}
 
             #{table(%w[split metric A B change], comparison_rows(first, second))}
+
+            The questions behind these numbers: asgard bench diff #{first['run_id']} #{second['run_id']}
           REPORT
         end
 

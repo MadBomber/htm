@@ -28,6 +28,7 @@ asgard bench run --label baseline     # tier 1 on all ten conversations
 asgard bench run --conversations conv-30 --label quick   # one conversation
 asgard bench report                   # the latest run again
 asgard bench report RUN_A RUN_B       # two runs side by side
+asgard bench diff RUN_A RUN_B         # the questions that got worse or better
 asgard bench check                    # the baseline against bench/thresholds.json
 asgard bench pool --label all RUN RUN # runs of different conversations as one result
 ```
@@ -107,6 +108,48 @@ The report says what ingest stored (nodes, propositions, nodes without an embedd
 A run is identified by its id, the start of it, or its label. With real models a conversation takes hours, so run them one at a time (`--conversations conv-26`) and pool the results afterwards: `asgard bench pool --label all RUN RUN ...` pools the questions of runs with the same settings, data and models over different conversations, from their logs, into a result of its own. A failure then costs one conversation, not the whole run.
 
 `bench/results/` is ignored by git. A run is identified by its id: `YYYYMMDD-HHMMSS-label`.
+
+## Comparing two runs question by question
+
+An average can hide a regression: recall@5 stays the same when one question loses its evidence and another finds it. `asgard bench diff RUN_A RUN_B` compares the runs one question and one evidence turn at a time, from their `run.log` files:
+
+```bash
+asgard bench run --conversations conv-30 --label baseline
+asgard bench run --conversations conv-30 --without-source vector --label no-vector
+asgard bench diff baseline no-vector                     # the first 5 results
+asgard bench diff --k 10 --fail-on-worse previous latest # exit 1 when any question got worse
+```
+
+In that comparison recall@5 rises, from 0.4259 to 0.4321, yet three questions got worse:
+
+```
+Fell out of the first 5 (turns: 3):
+question     kind         turn   rank A  rank B
+conv-30/q64  single_fact  D12:1  5       -
+conv-30/q67  single_fact  D13:7  3       7
+conv-30/q70  single_fact  D15:1  2       6
+```
+
+It prints the settings, commits and models that differ, then every evidence turn that fell out of the first k results and every one that entered them, with its rank in each run (`-`: recall did not return it), then the counts for each kind of question.
+
+- A question got **worse** when at least one of its evidence turns fell out, even if another entered. It got **better** when one entered and none fell out. A move within the first k is not reported.
+- Questions without evidence (abstention) are counted, not compared.
+- The runs must have asked the same questions, with the same evidence, of the same data, and each log must be complete; otherwise nothing is compared and the exit status is 2. More than one differing setting only gives a warning.
+- With `--fail-on-worse` the exit status is 1 when any question got worse, and 0 otherwise. This is stricter than `asgard bench check`, which compares averages with a floor. A deliberate change to ranking usually costs a few questions something, so read the list before you call it a failure.
+
+The gate depends on two runs of the same code giving the same rankings. A tier-1 run without configured models does; a run with them does not.
+
+Nothing runs it automatically. This repository's only GitHub workflow publishes the documentation; the benchmark needs PostgreSQL with pgvector and the LoCoMo download.
+
+### Why the method and not the tool
+
+[#159](https://github.com/MadBomber/htm/issues/159) proposed [memora-checks](https://github.com/danielfullsite/memora-checks), a Python and Node.js checker that compares a baseline and a candidate pair by pair. HTM adopted the method and not the tool:
+
+- `run.log` already holds each question's evidence and ranking, so the comparison is a small amount of Ruby with nothing to install. The tool would add a second language runtime and a third-party dependency to a Ruby gem's development.
+- By its author's description in the issue, the SDK compares one actual id with one expected id for each case. A LoCoMo question can have several evidence turns, and here each is followed on its own.
+- The harness knows the corpus checksum, the settings and the number of questions, so it can refuse runs that do not compare.
+
+The decision rests on the issue and its comments. The tool was not installed or run.
 
 ## Thresholds
 
