@@ -54,6 +54,7 @@ require_relative "htm/hygiene_memory"
 require_relative "htm/class_methods"
 require_relative "htm/startup_prompt"
 require_relative "htm/tag_tree"
+require_relative "htm/tag_usage"
 require_relative "htm/timeline"
 require_relative "htm/recall_log"
 

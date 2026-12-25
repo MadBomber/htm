@@ -62,6 +62,7 @@ class HTM
         tag_model: %i[tag model],
         tag_timeout: [:tag, :timeout, TO_I],
         max_tag_depth: [:tag, :max_depth, TO_I],
+        tag_max_sample_share: [:tag, :max_sample_share, TO_F],
         proposition_provider: [:proposition, :provider, TO_SYM],
         proposition_model: %i[proposition model],
         proposition_timeout: [:proposition, :timeout, TO_I],
