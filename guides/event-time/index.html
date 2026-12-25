@@ -899,6 +899,8 @@
       
         
       
+        
+      
     
     
     
@@ -1296,6 +1298,34 @@
     
   
     Named Entities
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../domains/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Domain Profiles
   
 
     
@@ -7391,7 +7421,11 @@
 <p><code>as_of</code> keeps only memories whose state was true at that moment: <code>valid_from</code> (or <code>occurred_at</code>) at or before it, and <code>valid_until</code> unset or after it.</p>
 <div class="language-ruby highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="n">htm</span><span class="o">.</span><span class="n">recall</span><span class="p">(</span><span class="s2">"where does Alice live"</span><span class="p">,</span><span class="w"> </span><span class="ss">as_of</span><span class="p">:</span><span class="w"> </span><span class="s2">"2024-12-31"</span><span class="p">)</span>
 </span></code></pre></div>
-<p>Relevance ranking ages a memory by its event time, and timeframe-only searches order by it.</p>
+<p><code>now</code> says at which moment the question is asked. It moves the clock that relative phrases ("last week") are measured from, which <code>as_of</code> does not:</p>
+<div class="language-ruby highlight"><pre><span></span><code><span id="__span-3-1"><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="n">htm</span><span class="o">.</span><span class="n">recall</span><span class="p">(</span><span class="s2">"what changed last week"</span><span class="p">,</span><span class="w"> </span><span class="ss">timeframe</span><span class="p">:</span><span class="w"> </span><span class="ss">:auto</span><span class="p">,</span><span class="w"> </span><span class="ss">now</span><span class="p">:</span><span class="w"> </span><span class="no">Time</span><span class="o">.</span><span class="n">utc</span><span class="p">(</span><span class="mi">2026</span><span class="p">,</span><span class="w"> </span><span class="mi">2</span><span class="p">,</span><span class="w"> </span><span class="mi">18</span><span class="p">))</span>
+</span></code></pre></div>
+<p>See <a href="../recalling-memories/#asking-as-of-another-moment">Asking as of Another Moment</a>.</p>
+<p>Relevance ranking ages a memory by its event time, counted back from <code>now</code>, and timeframe-only searches order by it.</p>
 <h2 id="derived-memories">Derived memories<a class="headerlink" href="#derived-memories" title="Permanent link">&para;</a></h2>
 <table>
 <thead>
@@ -7424,18 +7458,18 @@
 </tbody>
 </table>
 <h2 id="command-line">Command line<a class="headerlink" href="#command-line" title="Permanent link">&para;</a></h2>
-<div class="language-bash highlight"><pre><span></span><code><span id="__span-3-1"><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a>htm<span class="w"> </span>remember<span class="w"> </span><span class="s2">"Deployed v2 to production"</span><span class="w"> </span>--occurred-at<span class="w"> </span><span class="m">2026</span>-03-03
-</span><span id="__span-3-2"><a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a>htm<span class="w"> </span>remember<span class="w"> </span><span class="s2">"Alice lives in Berlin"</span><span class="w"> </span>--valid-from<span class="w"> </span><span class="m">2025</span>-06-01
-</span><span id="__span-3-3"><a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a>htm<span class="w"> </span>recall<span class="w"> </span>deploys<span class="w"> </span>-t<span class="w"> </span><span class="s2">"last month"</span><span class="w">                       </span><span class="c1"># event time</span>
-</span><span id="__span-3-4"><a id="__codelineno-3-4" name="__codelineno-3-4" href="#__codelineno-3-4"></a>htm<span class="w"> </span>recall<span class="w"> </span>deploys<span class="w"> </span>-t<span class="w"> </span><span class="s2">"last month"</span><span class="w"> </span>--time-axis<span class="w"> </span>recorded<span class="w">  </span><span class="c1"># recorded time</span>
-</span><span id="__span-3-5"><a id="__codelineno-3-5" name="__codelineno-3-5" href="#__codelineno-3-5"></a>htm<span class="w"> </span>recall<span class="w"> </span><span class="s2">"Alice lives"</span><span class="w"> </span>--as-of<span class="w"> </span><span class="m">2024</span>-12-31
-</span><span id="__span-3-6"><a id="__codelineno-3-6" name="__codelineno-3-6" href="#__codelineno-3-6"></a>htm<span class="w"> </span>show<span class="w"> </span><span class="m">42</span><span class="w">                                              </span><span class="c1"># Occurred, Valid and Time source</span>
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-4-1"><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a>htm<span class="w"> </span>remember<span class="w"> </span><span class="s2">"Deployed v2 to production"</span><span class="w"> </span>--occurred-at<span class="w"> </span><span class="m">2026</span>-03-03
+</span><span id="__span-4-2"><a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a>htm<span class="w"> </span>remember<span class="w"> </span><span class="s2">"Alice lives in Berlin"</span><span class="w"> </span>--valid-from<span class="w"> </span><span class="m">2025</span>-06-01
+</span><span id="__span-4-3"><a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a>htm<span class="w"> </span>recall<span class="w"> </span>deploys<span class="w"> </span>-t<span class="w"> </span><span class="s2">"last month"</span><span class="w">                       </span><span class="c1"># event time</span>
+</span><span id="__span-4-4"><a id="__codelineno-4-4" name="__codelineno-4-4" href="#__codelineno-4-4"></a>htm<span class="w"> </span>recall<span class="w"> </span>deploys<span class="w"> </span>-t<span class="w"> </span><span class="s2">"last month"</span><span class="w"> </span>--time-axis<span class="w"> </span>recorded<span class="w">  </span><span class="c1"># recorded time</span>
+</span><span id="__span-4-5"><a id="__codelineno-4-5" name="__codelineno-4-5" href="#__codelineno-4-5"></a>htm<span class="w"> </span>recall<span class="w"> </span><span class="s2">"Alice lives"</span><span class="w"> </span>--as-of<span class="w"> </span><span class="m">2024</span>-12-31
+</span><span id="__span-4-6"><a id="__codelineno-4-6" name="__codelineno-4-6" href="#__codelineno-4-6"></a>htm<span class="w"> </span>show<span class="w"> </span><span class="m">42</span><span class="w">                                              </span><span class="c1"># Occurred, Valid and Time source</span>
 </span></code></pre></div>
 <h2 id="mcp">MCP<a class="headerlink" href="#mcp" title="Permanent link">&para;</a></h2>
 <p><code>remember</code> takes <code>occurred_at</code>, <code>occurred_until</code>, <code>valid_from</code> and <code>valid_until</code> (strings) and returns <code>occurred_at</code> and <code>time_source</code>. <code>recall</code> takes <code>time_axis</code> (<code>"event"</code> or <code>"recorded"</code>) and <code>as_of</code>, and each result includes <code>occurred_at</code> and <code>occurred_until</code>. <code>get_node</code> returns every event-time column.</p>
 <h2 id="configuration">Configuration<a class="headerlink" href="#configuration" title="Permanent link">&para;</a></h2>
-<div class="language-yaml highlight"><pre><span></span><code><span id="__span-4-1"><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="nt">event_time</span><span class="p">:</span>
-</span><span id="__span-4-2"><a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a><span class="w">  </span><span class="nt">infer</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">true</span><span class="w">   </span><span class="c1"># read times the content states; false leaves them as recorded</span>
+<div class="language-yaml highlight"><pre><span></span><code><span id="__span-5-1"><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a><span class="nt">event_time</span><span class="p">:</span>
+</span><span id="__span-5-2"><a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a><span class="w">  </span><span class="nt">infer</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">true</span><span class="w">   </span><span class="c1"># read times the content states; false leaves them as recorded</span>
 </span></code></pre></div>
 <p>Environment variable: <code>HTM_EVENT_TIME__INFER</code>. Access: <code>HTM.config.infer_event_time</code>.</p>
 <p>See <a href="https://github.com/MadBomber/htm/blob/develop/.architecture/decisions/adrs/017-bitemporal-event-time.md">ADR-017</a> for the design.</p>

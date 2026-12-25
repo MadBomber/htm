@@ -892,6 +892,8 @@
       
         
       
+        
+      
     
     
     
@@ -1146,6 +1148,34 @@
     
   
     Named Entities
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/domains/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Domain Profiles
   
 
     
@@ -9876,8 +9906,9 @@
 </span><span id="__span-9-16"><a id="__codelineno-9-16" name="__codelineno-9-16" href="#__codelineno-9-16"></a><span class="w">  </span><span class="ss">entities</span><span class="p">:</span><span class="w"> </span><span class="kp">nil</span><span class="p">,</span>
 </span><span id="__span-9-17"><a id="__codelineno-9-17" name="__codelineno-9-17" href="#__codelineno-9-17"></a><span class="w">  </span><span class="ss">entity_match</span><span class="p">:</span><span class="w"> </span><span class="ss">:any</span><span class="p">,</span>
 </span><span id="__span-9-18"><a id="__codelineno-9-18" name="__codelineno-9-18" href="#__codelineno-9-18"></a><span class="w">  </span><span class="ss">entity_type</span><span class="p">:</span><span class="w"> </span><span class="kp">nil</span><span class="p">,</span>
-</span><span id="__span-9-19"><a id="__codelineno-9-19" name="__codelineno-9-19" href="#__codelineno-9-19"></a><span class="w">  </span><span class="ss">explain</span><span class="p">:</span><span class="w"> </span><span class="kp">false</span>
-</span><span id="__span-9-20"><a id="__codelineno-9-20" name="__codelineno-9-20" href="#__codelineno-9-20"></a><span class="p">)</span>
+</span><span id="__span-9-19"><a id="__codelineno-9-19" name="__codelineno-9-19" href="#__codelineno-9-19"></a><span class="w">  </span><span class="ss">explain</span><span class="p">:</span><span class="w"> </span><span class="kp">false</span><span class="p">,</span>
+</span><span id="__span-9-20"><a id="__codelineno-9-20" name="__codelineno-9-20" href="#__codelineno-9-20"></a><span class="w">  </span><span class="ss">now</span><span class="p">:</span><span class="w"> </span><span class="kp">nil</span>
+</span><span id="__span-9-21"><a id="__codelineno-9-21" name="__codelineno-9-21" href="#__codelineno-9-21"></a><span class="p">)</span>
 </span></code></pre></div>
 <h4 id="parameters_2">Parameters<a class="headerlink" href="#parameters_2" title="Permanent link">&para;</a></h4>
 <table>
@@ -9948,7 +9979,7 @@
 <td><code>as_of</code></td>
 <td>Time, Date, String</td>
 <td><code>nil</code></td>
-<td>Only memories whose state was true at this moment (<code>valid_from</code>/<code>valid_until</code>)</td>
+<td>Only memories whose state was true at this moment (<code>valid_from</code>/<code>valid_until</code>). It does not move the clock; see <code>now</code></td>
 </tr>
 <tr>
 <td><code>include_history</code></td>
@@ -9967,6 +9998,12 @@
 <td>Float</td>
 <td><code>nil</code></td>
 <td>Only memories at least this confident; an unrated memory counts as 1.0</td>
+</tr>
+<tr>
+<td><code>now</code></td>
+<td>Time, Date, String</td>
+<td><code>nil</code></td>
+<td>The moment the question is asked (the current time when nil). Relative time phrases, and a memory's age under <code>with_relevance</code>, are measured from it; without an explicit <code>timeframe</code>, memories from after it are left out. See <a href="../../guides/recalling-memories/#asking-as-of-another-moment">Asking as of Another Moment</a></td>
 </tr>
 <tr>
 <td><code>entity</code></td>
@@ -10049,7 +10086,7 @@
 <h4 id="hybrid-search">Hybrid Search<a class="headerlink" href="#hybrid-search" title="Permanent link">&para;</a></h4>
 <p>When using the <code>:hybrid</code> strategy:</p>
 <ol>
-<li>Tags are extracted from the query by the tag LLM and matched against stored tags</li>
+<li>Tags are extracted from the query by the tag LLM and matched against stored tags, and entities the query names are looked up</li>
 <li>Fulltext, tag, vector (nearest neighbour) and entity candidates are gathered independently from all nodes</li>
 <li>The rankings are merged with Reciprocal Rank Fusion: <code>rrf_score = Σ 1/(60 + rank)</code></li>
 <li>Results are sorted by <code>rrf_score</code>; a node found by several searches ranks higher</li>
@@ -10089,7 +10126,7 @@
 </ul>
 <h4 id="raises_1">Raises<a class="headerlink" href="#raises_1" title="Permanent link">&para;</a></h4>
 <ul>
-<li><code>HTM::ValidationError</code> - an invalid option value (strategy, timeframe type, limit, <code>query_tags</code>, metadata, <code>time_axis</code>, <code>as_of</code>, <code>status</code>, <code>min_confidence</code>, <code>entity_match</code>, <code>entity_type</code>, <code>explain</code>)</li>
+<li><code>HTM::ValidationError</code> - an invalid option value (strategy, timeframe type, limit, <code>query_tags</code>, metadata, <code>time_axis</code>, <code>as_of</code>, <code>now</code>, <code>status</code>, <code>min_confidence</code>, <code>entity_match</code>, <code>entity_type</code>, <code>explain</code>)</li>
 <li><code>ArgumentError</code> - an unknown option</li>
 </ul>
 <h4 id="examples_2">Examples<a class="headerlink" href="#examples_2" title="Permanent link">&para;</a></h4>

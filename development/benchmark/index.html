@@ -892,6 +892,8 @@
       
         
       
+        
+      
     
     
     
@@ -1146,6 +1148,34 @@
     
   
     Named Entities
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/domains/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Domain Profiles
   
 
     
@@ -6214,6 +6244,34 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#comparing-two-runs-question-by-question" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Comparing two runs question by question
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Comparing two runs question by question">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#why-the-method-and-not-the-tool" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Why the method and not the tool
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#thresholds" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -7232,6 +7290,34 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#comparing-two-runs-question-by-question" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Comparing two runs question by question
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Comparing two runs question by question">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#why-the-method-and-not-the-tool" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Why the method and not the tool
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#thresholds" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -7412,8 +7498,9 @@
 </span><span id="__span-0-4"><a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a>asgard<span class="w"> </span>bench<span class="w"> </span>run<span class="w"> </span>--conversations<span class="w"> </span>conv-30<span class="w"> </span>--label<span class="w"> </span>quick<span class="w">   </span><span class="c1"># one conversation</span>
 </span><span id="__span-0-5"><a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a>asgard<span class="w"> </span>bench<span class="w"> </span>report<span class="w">                   </span><span class="c1"># the latest run again</span>
 </span><span id="__span-0-6"><a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a>asgard<span class="w"> </span>bench<span class="w"> </span>report<span class="w"> </span>RUN_A<span class="w"> </span>RUN_B<span class="w">       </span><span class="c1"># two runs side by side</span>
-</span><span id="__span-0-7"><a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a>asgard<span class="w"> </span>bench<span class="w"> </span>check<span class="w">                    </span><span class="c1"># the baseline against bench/thresholds.json</span>
-</span><span id="__span-0-8"><a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a>asgard<span class="w"> </span>bench<span class="w"> </span>pool<span class="w"> </span>--label<span class="w"> </span>all<span class="w"> </span>RUN<span class="w"> </span>RUN<span class="w"> </span><span class="c1"># runs of different conversations as one result</span>
+</span><span id="__span-0-7"><a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a>asgard<span class="w"> </span>bench<span class="w"> </span>diff<span class="w"> </span>RUN_A<span class="w"> </span>RUN_B<span class="w">         </span><span class="c1"># the questions that got worse or better</span>
+</span><span id="__span-0-8"><a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a>asgard<span class="w"> </span>bench<span class="w"> </span>check<span class="w">                    </span><span class="c1"># the baseline against bench/thresholds.json</span>
+</span><span id="__span-0-9"><a id="__codelineno-0-9" name="__codelineno-0-9" href="#__codelineno-0-9"></a>asgard<span class="w"> </span>bench<span class="w"> </span>pool<span class="w"> </span>--label<span class="w"> </span>all<span class="w"> </span>RUN<span class="w"> </span>RUN<span class="w"> </span><span class="c1"># runs of different conversations as one result</span>
 </span></code></pre></div>
 <p>The tasks always use the <code>bench</code> environment and the <code>&lt;service&gt;_bench</code> database (<code>htm_bench</code>, or <code>htmt139_bench</code> with <code>HTM_SERVICE__NAME=htmt139</code>). A run empties every table of its database, so it refuses any database whose name does not end in <code>_bench</code> or <code>_test</code>.</p>
 <p><code>asgard bench run</code> passes its options to <code>bench/bin/run</code>:</p>
@@ -7484,7 +7571,7 @@
 <tr>
 <td><code>--timeframe MODE</code></td>
 <td><code>window</code></td>
-<td><code>window</code>: a question that names a time ("last week") is limited to it; <code>bound</code>: the phrase is ignored</td>
+<td><code>window</code>: a question the dataset gives a time phrase ("last week") is limited to it; <code>auto</code>: recall finds the phrase in the question's text (<code>timeframe: :auto</code>); <code>bound</code>: phrases are ignored</td>
 </tr>
 <tr>
 <td><code>--limit N</code></td>
@@ -7540,8 +7627,8 @@
 <li>Empty the database (TRUNCATE ... RESTART IDENTITY), so every run starts from the same state and gets the same ids.</li>
 <li>Configure HTM from the run's settings. The job backend is inline, so a turn's tags, entities, embedding and propositions are all stored before the next turn is.</li>
 <li>Remember every turn in order, with <code>occurred_at</code> set to the time the turn was said and the speaker in <code>metadata.speaker</code>.</li>
-<li><code>ANALYZE</code>, so the query plans do not depend on whether autovacuum has caught up yet.</li>
-<li>Ask each question with <code>recall(strategy: :hybrid, raw: true)</code> as of its reference date: the timeframe ends at the end of that day, so nothing said later is visible. In <code>window</code> mode a question with a time phrase is limited to the days the phrase names, counted from the reference date, not from today.</li>
+<li><code>ANALYZE</code>, so the query plans do not depend on whether autovacuum has caught up yet. The questions are asked with plain index scans off (<code>enable_indexscan</code>), so vector search reads the exact nearest neighbours: on tables this small PostgreSQL otherwise uses the approximate HNSW index for some questions and not others, from one run to the next. The benchmark does not measure what the HNSW index misses.</li>
+<li>Ask each question with <code>recall(strategy: :hybrid, raw: true)</code> and <code>now:</code> set to the end of its reference date (UTC), so nothing said later is visible. In <code>window</code> mode a time phrase the dataset gives is recall's <code>timeframe</code>; HTM's own extractor resolves it, counted from <code>now</code>.</li>
 <li>Map each result back to the turn it came from (a proposition counts as its source turn), and score the ranking against the question's evidence.</li>
 <li>Empty the database again.</li>
 </ol>
@@ -7572,11 +7659,42 @@
 <p>The job backend is inline, so every enrichment job has finished before the first question is asked.</p>
 <p>A run is identified by its id, the start of it, or its label. With real models a conversation takes hours, so run them one at a time (<code>--conversations conv-26</code>) and pool the results afterwards: <code>asgard bench pool --label all RUN RUN ...</code> pools the questions of runs with the same settings, data and models over different conversations, from their logs, into a result of its own. A failure then costs one conversation, not the whole run.</p>
 <p><code>bench/results/</code> is ignored by git. A run is identified by its id: <code>YYYYMMDD-HHMMSS-label</code>.</p>
+<h2 id="comparing-two-runs-question-by-question">Comparing two runs question by question<a class="headerlink" href="#comparing-two-runs-question-by-question" title="Permanent link">&para;</a></h2>
+<p>An average can hide a regression: recall@5 stays the same when one question loses its evidence and another finds it. <code>asgard bench diff RUN_A RUN_B</code> compares the runs one question and one evidence turn at a time, from their <code>run.log</code> files:</p>
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>asgard<span class="w"> </span>bench<span class="w"> </span>run<span class="w"> </span>--conversations<span class="w"> </span>conv-30<span class="w"> </span>--label<span class="w"> </span>baseline
+</span><span id="__span-2-2"><a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a>asgard<span class="w"> </span>bench<span class="w"> </span>run<span class="w"> </span>--conversations<span class="w"> </span>conv-30<span class="w"> </span>--without-source<span class="w"> </span>vector<span class="w"> </span>--label<span class="w"> </span>no-vector
+</span><span id="__span-2-3"><a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a>asgard<span class="w"> </span>bench<span class="w"> </span>diff<span class="w"> </span>baseline<span class="w"> </span>no-vector<span class="w">                     </span><span class="c1"># the first 5 results</span>
+</span><span id="__span-2-4"><a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a>asgard<span class="w"> </span>bench<span class="w"> </span>diff<span class="w"> </span>--k<span class="w"> </span><span class="m">10</span><span class="w"> </span>--fail-on-worse<span class="w"> </span>previous<span class="w"> </span>latest<span class="w"> </span><span class="c1"># exit 1 when any question got worse</span>
+</span></code></pre></div>
+<p>In that comparison recall@5 rises, from 0.4259 to 0.4321, yet three questions got worse:</p>
+<div class="language-text highlight"><pre><span></span><code><span id="__span-3-1"><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a>Fell out of the first 5 (turns: 3):
+</span><span id="__span-3-2"><a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a>question     kind         turn   rank A  rank B
+</span><span id="__span-3-3"><a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a>conv-30/q64  single_fact  D12:1  5       -
+</span><span id="__span-3-4"><a id="__codelineno-3-4" name="__codelineno-3-4" href="#__codelineno-3-4"></a>conv-30/q67  single_fact  D13:7  3       7
+</span><span id="__span-3-5"><a id="__codelineno-3-5" name="__codelineno-3-5" href="#__codelineno-3-5"></a>conv-30/q70  single_fact  D15:1  2       6
+</span></code></pre></div>
+<p>It prints the settings, commits and models that differ, then every evidence turn that fell out of the first k results and every one that entered them, with its rank in each run (<code>-</code>: recall did not return it), then the counts for each kind of question.</p>
+<ul>
+<li>A question got <strong>worse</strong> when at least one of its evidence turns fell out, even if another entered. It got <strong>better</strong> when one entered and none fell out. A move within the first k is not reported.</li>
+<li>Questions without evidence (abstention) are counted, not compared.</li>
+<li>The runs must have asked the same questions, with the same evidence, of the same data, and each log must be complete; otherwise nothing is compared and the exit status is 2. More than one differing setting only gives a warning.</li>
+<li>With <code>--fail-on-worse</code> the exit status is 1 when any question got worse, and 0 otherwise. This is stricter than <code>asgard bench check</code>, which compares averages with a floor. A deliberate change to ranking usually costs a few questions something, so read the list before you call it a failure.</li>
+</ul>
+<p>The gate depends on two runs of the same code giving the same rankings. A tier-1 run without configured models does; a run with them does not.</p>
+<p>Nothing runs it automatically. This repository's only GitHub workflow publishes the documentation; the benchmark needs PostgreSQL with pgvector and the LoCoMo download.</p>
+<h3 id="why-the-method-and-not-the-tool">Why the method and not the tool<a class="headerlink" href="#why-the-method-and-not-the-tool" title="Permanent link">&para;</a></h3>
+<p><a href="https://github.com/MadBomber/htm/issues/159">#159</a> proposed <a href="https://github.com/danielfullsite/memora-checks">memora-checks</a>, a Python and Node.js checker that compares a baseline and a candidate pair by pair. HTM adopted the method and not the tool:</p>
+<ul>
+<li><code>run.log</code> already holds each question's evidence and ranking, so the comparison is a small amount of Ruby with nothing to install. The tool would add a second language runtime and a third-party dependency to a Ruby gem's development.</li>
+<li>By its author's description in the issue, the SDK compares one actual id with one expected id for each case. A LoCoMo question can have several evidence turns, and here each is followed on its own.</li>
+<li>The harness knows the corpus checksum, the settings and the number of questions, so it can refuse runs that do not compare.</li>
+</ul>
+<p>The decision rests on the issue and its comments. The tool was not installed or run.</p>
 <h2 id="thresholds">Thresholds<a class="headerlink" href="#thresholds" title="Permanent link">&para;</a></h2>
 <p><code>bench/thresholds.json</code> holds the floor for recall@k and MRR, over all questions, for each kind and for each conversation, recorded from a baseline run at the measured value minus a margin (0.02). <code>asgard bench check</code>, or <code>asgard bench run --check</code>, fails when a number falls below its floor. A check also fails, rather than comparing, when the corpus's SHA-256 or any recorded setting differs from the run's: numbers from a different corpus or different settings say nothing about a regression. Latency is reported but not checked, because it depends on the machine. A run of some conversations (<code>--conversations</code>) is checked against those conversations' floors only; the floors for all questions and each kind apply to a run of all ten.</p>
 <p>The Minitest regression test (<code>test/bench/regression_test.rb</code>) runs <code>conv-30</code> against the test database, inside a transaction it rolls back, and checks it against its floor. It is skipped, never downloads anything, when LoCoMo has not been fetched.</p>
 <p>When a change improves recall on purpose, or the pinned dataset changes, record the thresholds again from the new baseline and commit <code>bench/thresholds.json</code> with the change:</p>
-<div class="language-bash highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>asgard<span class="w"> </span>bench<span class="w"> </span>run<span class="w"> </span>--record-thresholds<span class="w"> </span>--label<span class="w"> </span>baseline
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-4-1"><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a>asgard<span class="w"> </span>bench<span class="w"> </span>run<span class="w"> </span>--record-thresholds<span class="w"> </span>--label<span class="w"> </span>baseline
 </span></code></pre></div>
 <h2 id="data">Data<a class="headerlink" href="#data" title="Permanent link">&para;</a></h2>
 <p>The owner's decision for <a class="magiclink magiclink-github magiclink-issue" href="https://github.com/madbomber/htm/issues/139" title="GitHub Issue: madbomber/htm #139">#139</a>: the benchmark uses only datasets that are free to use under non-commercial terms, each one's licence checked at its source, and no benchmark data is ever committed to this repository. It is downloaded when needed.</p>
@@ -7635,7 +7753,7 @@
 </tbody>
 </table>
 <ul>
-<li>The reference date of every question is the day after the last session, and no question has a time phrase. Each conversation is its own subset.</li>
+<li>The reference date of every question is the day after the last session, and the adapter gives no question a time phrase (some name a time in their text; see <a href="#numbers">Numbers</a>). Each conversation is its own subset.</li>
 <li>Evidence ids are read with a pattern, because some annotations are malformed (<code>"D8:6; D9:17"</code>, <code>"D:11:26"</code>). An id that names no turn is dropped, and a question left without evidence (other than an adversarial one) is left out. The report says how many: two in <code>conv-26</code> and three in <code>conv-50</code>.</li>
 <li>A turn whose text repeats an earlier turn of the same conversation word for word is not stored again; evidence that names it counts the earlier turn.</li>
 <li>The corpus SHA-256 is that of the downloaded file, so thresholds recorded from one download do not compare with another.</li>
@@ -7715,7 +7833,8 @@
 </tbody>
 </table>
 <p>By conversation, recall@10 runs from 0.29 (<code>conv-26</code>, <code>conv-41</code>, <code>conv-50</code>) to 0.54 (<code>conv-30</code>). Evidence found by: fulltext 0.39, vector 0.39, entities 0.37 (tags never, without a taxonomy). 5880 turns stored in 149 s in all; latency p50 20 to 34 ms; about 250 tokens per question.</p>
-<p>These numbers are low, and that is expected of tier 1. LoCoMo's questions are often worded differently from the turns that answer them, and many ask what a set of turns adds up to (multi-hop) or what follows from them (open-domain); a lexical embedding finds only shared words. Its only entities are the two speakers, who are in nearly every turn, so the entity source barely narrows anything, and it has no tags. These numbers are the floor that a semantic embedding (<code>--embedding configured</code>) and model enrichment have to raise; they are not comparable with published LoCoMo results, which grade answers (tier 2) with semantic retrieval.</p>
+<p><code>--timeframe auto</code> lowers them: recall@10 falls from 0.3434 to 0.333 and MRR from 0.2334 to 0.2257 (<code>single_fact</code> 0.4253 to 0.4063; <code>conv-30</code>, where no question names a time, is unchanged). HTM finds a time in 85 of the 1981 questions, mostly "recently". LoCoMo's annotators meant those relative to the session the question is about, not to the reference date, which is why the adapter gives no time phrase and the default leaves them alone. A few are the extractor's own misreadings: it takes "the last week of August 2023" for last week.
+These numbers are low, and that is expected of tier 1. LoCoMo's questions are often worded differently from the turns that answer them, and many ask what a set of turns adds up to (multi-hop) or what follows from them (open-domain); a lexical embedding finds only shared words. Its only entities are the two speakers, who are in nearly every turn, so the entity source barely narrows anything, and it has no tags. These numbers are the floor that a semantic embedding (<code>--embedding configured</code>) and model enrichment have to raise; they are not comparable with published LoCoMo results, which grade answers (tier 2) with semantic retrieval.</p>
 <h3 id="the-configured-embedding-with-and-without-its-task-prefixes">The configured embedding, with and without its task prefixes<a class="headerlink" href="#the-configured-embedding-with-and-without-its-task-prefixes" title="Permanent link">&para;</a></h3>
 <p><code>conv-30</code> alone (81 scored questions), <code>--embedding configured</code> with deterministic enrichment, one run each. "Without" sets <code>embedding.document_prefix</code> and <code>embedding.query_prefix</code> to <code>""</code>, as HTM worked up to 0.3.0.</p>
 <table>

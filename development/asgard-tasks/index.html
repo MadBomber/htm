@@ -892,6 +892,8 @@
       
         
       
+        
+      
     
     
     
@@ -1146,6 +1148,34 @@
     
   
     Named Entities
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/domains/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Domain Profiles
   
 
     
@@ -7231,7 +7261,7 @@
 </tr>
 <tr>
 <td><code>bench.loki</code></td>
-<td><code>bench setup</code>, <code>bench fetch</code>, <code>bench run</code>, <code>bench report</code>, <code>bench pool</code>, <code>bench check</code></td>
+<td><code>bench setup</code>, <code>bench fetch</code>, <code>bench run</code>, <code>bench report</code>, <code>bench diff</code>, <code>bench pool</code>, <code>bench check</code></td>
 </tr>
 <tr>
 <td><code>examples.loki</code></td>
@@ -7334,6 +7364,10 @@
 <tr>
 <td><code>bench report [RUN] [RUN]</code></td>
 <td>Print the latest run's report, a given run's, or two runs side by side</td>
+</tr>
+<tr>
+<td><code>bench diff [--k N] [--fail-on-worse] RUN RUN</code></td>
+<td>List the questions whose evidence fell out of the first N results (default 5), or entered them, from the first run to the second</td>
 </tr>
 <tr>
 <td><code>bench pool [--label TEXT] RUN RUN ...</code></td>

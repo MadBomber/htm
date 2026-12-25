@@ -892,6 +892,8 @@
       
         
       
+        
+      
     
     
     
@@ -1146,6 +1148,34 @@
     
   
     Named Entities
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/domains/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Domain Profiles
   
 
     
@@ -10062,12 +10092,14 @@
 </span><span id="__span-20-8"><a id="__codelineno-20-8" name="__codelineno-20-8" href="#__codelineno-20-8"></a><span class="w">  </span><span class="ss">entity</span><span class="p">:</span><span class="w"> </span><span class="kp">nil</span><span class="p">,</span><span class="w">          </span><span class="c1"># name, alias, id or HTM::Models::Entity the node must mention</span>
 </span><span id="__span-20-9"><a id="__codelineno-20-9" name="__codelineno-20-9" href="#__codelineno-20-9"></a><span class="w">  </span><span class="ss">entities</span><span class="p">:</span><span class="w"> </span><span class="kp">nil</span><span class="p">,</span><span class="w">        </span><span class="c1"># several such entities</span>
 </span><span id="__span-20-10"><a id="__codelineno-20-10" name="__codelineno-20-10" href="#__codelineno-20-10"></a><span class="w">  </span><span class="ss">entity_match</span><span class="p">:</span><span class="w"> </span><span class="ss">:any</span><span class="p">,</span><span class="w">   </span><span class="c1"># :any or :all of the entities</span>
-</span><span id="__span-20-11"><a id="__codelineno-20-11" name="__codelineno-20-11" href="#__codelineno-20-11"></a><span class="w">  </span><span class="ss">entity_type</span><span class="p">:</span><span class="w"> </span><span class="kp">nil</span><span class="w">      </span><span class="c1"># entity type(s) the node must mention</span>
-</span><span id="__span-20-12"><a id="__codelineno-20-12" name="__codelineno-20-12" href="#__codelineno-20-12"></a><span class="p">)</span>
-</span><span id="__span-20-13"><a id="__codelineno-20-13" name="__codelineno-20-13" href="#__codelineno-20-13"></a>
-</span><span id="__span-20-14"><a id="__codelineno-20-14" name="__codelineno-20-14" href="#__codelineno-20-14"></a><span class="no">HTM</span><span class="o">::</span><span class="no">SearchFilters</span><span class="o">.</span><span class="n">none</span><span class="w">  </span><span class="c1"># keeps every active node</span>
+</span><span id="__span-20-11"><a id="__codelineno-20-11" name="__codelineno-20-11" href="#__codelineno-20-11"></a><span class="w">  </span><span class="ss">entity_type</span><span class="p">:</span><span class="w"> </span><span class="kp">nil</span><span class="p">,</span><span class="w">     </span><span class="c1"># entity type(s) the node must mention</span>
+</span><span id="__span-20-12"><a id="__codelineno-20-12" name="__codelineno-20-12" href="#__codelineno-20-12"></a><span class="w">  </span><span class="ss">now</span><span class="p">:</span><span class="w"> </span><span class="kp">nil</span><span class="p">,</span><span class="w">             </span><span class="c1"># Time: what search_with_relevance and search_by_tags measure ages from (nil: the current time)</span>
+</span><span id="__span-20-13"><a id="__codelineno-20-13" name="__codelineno-20-13" href="#__codelineno-20-13"></a><span class="w">  </span><span class="ss">not_after</span><span class="p">:</span><span class="w"> </span><span class="kp">nil</span><span class="w">        </span><span class="c1"># Time: latest time, on the time axis, a node may have</span>
+</span><span id="__span-20-14"><a id="__codelineno-20-14" name="__codelineno-20-14" href="#__codelineno-20-14"></a><span class="p">)</span>
+</span><span id="__span-20-15"><a id="__codelineno-20-15" name="__codelineno-20-15" href="#__codelineno-20-15"></a>
+</span><span id="__span-20-16"><a id="__codelineno-20-16" name="__codelineno-20-16" href="#__codelineno-20-16"></a><span class="no">HTM</span><span class="o">::</span><span class="no">SearchFilters</span><span class="o">.</span><span class="n">none</span><span class="w">  </span><span class="c1"># keeps every active node</span>
 </span></code></pre></div>
-<p><code>HTM#recall</code> builds one from its arguments.</p>
+<p><code>HTM#recall</code> builds one from its arguments: <code>recall(now:)</code> sets <code>now</code>, and <code>not_after</code> too unless an explicit timeframe is given. Both are part of the query cache key, to the microsecond.</p>
 <hr />
 <h3 id="find_query_matching_tags"><code>find_query_matching_tags(query)</code><a class="headerlink" href="#find_query_matching_tags" title="Permanent link">&para;</a></h3>
 <p>Find tags that match terms in the query.</p>
@@ -10319,7 +10351,7 @@
 </span><span id="__span-33-2"><a id="__codelineno-33-2" name="__codelineno-33-2" href="#__codelineno-33-2"></a><span class="w">             </span><span class="n">recency</span><span class="w"> </span><span class="err">×</span><span class="w"> </span><span class="n">relevance_recency_weight</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">access</span><span class="w"> </span><span class="err">×</span><span class="w"> </span><span class="n">relevance_access_weight</span><span class="w"> </span><span class="o">+</span>
 </span><span id="__span-33-3"><a id="__codelineno-33-3" name="__codelineno-33-3" href="#__codelineno-33-3"></a><span class="w">             </span><span class="n">restated</span><span class="w"> </span><span class="err">×</span><span class="w"> </span><span class="n">relevance_restated_weight</span><span class="p">)</span><span class="w"> </span><span class="err">×</span><span class="w"> </span><span class="mi">10</span><span class="w">   </span><span class="c1"># clamped to 0..10</span>
 </span></code></pre></div>
-<p>with the weights and the recency half-life from <code>HTM.configuration</code>. The restated score is <code>log(restated_count) / log(32)</code>, capped at 1. Tag score is the hierarchical Jaccard similarity of <code>query_tags</code> and the node's tags. Returns the top <code>limit</code> nodes, each with <code>relevance</code> and <code>tags</code>, highest relevance first.</p>
+<p>with the weights and the recency half-life from <code>HTM.configuration</code>. Recency is measured from <code>filters.now</code>, else from the current time; a node from after a given <code>now</code> counts as brand-new. The restated score is <code>log(restated_count) / log(32)</code>, capped at 1. Tag score is the hierarchical Jaccard similarity of <code>query_tags</code> and the node's tags. Returns the top <code>limit</code> nodes, each with <code>relevance</code> and <code>tags</code>, highest relevance first.</p>
 <hr />
 <h3 id="popular_tags"><code>popular_tags(limit:, timeframe:)</code><a class="headerlink" href="#popular_tags" title="Permanent link">&para;</a></h3>
 <p>Get most frequently used tags.</p>
