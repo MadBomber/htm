@@ -514,6 +514,7 @@ asgard examples pubmed --query-only  # only the questions
 - PMID, DOI, PMC id, journal, authors and link in each article's metadata; the publication date as its event time
 - Articles already stored are skipped, so a later run adds what is new. Ctrl-C deletes the half-finished article, and the next run goes on from there
 - The bundled `biomedical` domain profile: genes, diseases, chemicals and more as entities
+- The MeSH headings of each article's PubMed record as tags, asked for by PMID; an article PubMed has not indexed yet is asked about again in the next run. This needs MeSH in the database: with `HTM_ENV=pubmed` and `HTM_DATABASE__URL` set to `htm_pubmed`, run `htm domains import mesh desc2026.gz --as vocabulary --name mesh` ([download](https://nlmpubs.nlm.nih.gov/projects/mesh/MESH_FILES/xmlmesh/desc2026.gz)), again after `--reset`. Without it the step is skipped
 - Hybrid recall limited to the articles, the most mentioned entities, and what is mentioned with Down syndrome
 
 It uses the `qwen` model setup unless `--models` or `EXAMPLES_MODELS` names another; load its models with `ruby examples/00_lms_setup.rb --models qwen`. An article takes about a minute on an M2 Max, so the whole feed (174 articles in December 2026) takes about three hours. `asgard examples all` leaves this example out.
@@ -586,7 +587,8 @@ examples/
 ├── 13_entities_demo.rb                 # Named entities: extraction, recall, merge, timeline
 ├── 14_pubmed_rss/
 │   ├── pubmed_rss.rb                   # Remembers a PubMed search's RSS feed, in htm_pubmed
-│   └── pubmed_feed.rb                  # Reads the feed
+│   ├── pubmed_feed.rb                  # Reads the feed
+│   └── pubmed_mesh.rb                  # Tags the articles with their MeSH headings
 └── 15_pubmed_graph/
     ├── pubmed_graph.rb                 # Draws htm_pubmed as a graph, in pubmed_graph.html
     ├── pubmed_clusters.rb              # Groups the articles by topic

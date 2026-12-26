@@ -8,6 +8,10 @@
 # date, and then asks memory about them. Articles already stored are skipped,
 # so run it again to add what is new, or to go on after stopping it (Ctrl-C).
 #
+# It also tags the articles with the MeSH headings of their PubMed records,
+# which it asks NCBI for by PMID. PubMed adds them some time after it lists an
+# article, so each run asks again about the articles that have no MeSH tag.
+#
 # It has a database of its own, htm_pubmed, created on the first run. To look
 # around in it with the htm command, set both of these for it:
 #   HTM_ENV=pubmed
@@ -19,6 +23,11 @@
 # --limit 3 first.
 #
 # Prerequisites:
+#   MeSH, for the MeSH tags; without it that step is skipped. Download
+#   https://nlmpubs.nlm.nih.gov/projects/mesh/MESH_FILES/xmlmesh/desc2026.gz and,
+#   with the two variables above set (again after --reset, which removes it):
+#     htm domains import mesh desc2026.gz --as vocabulary --name mesh
+#
 #   LM Studio serving the models of the qwen setup (see ../00_common.rb):
 #     ruby examples/00_lms_setup.rb --models qwen
 #
@@ -37,6 +46,7 @@ ENV['EXAMPLES_MODELS'] ||= 'qwen'
 
 require_relative '../examples_helper'
 require_relative 'pubmed_feed'
+require_relative 'pubmed_mesh'
 require 'optparse'
 require 'ruby-progressbar'
 
@@ -117,6 +127,22 @@ module PubmedDemo
       ticker.kill
       ticker.join
     end
+  end
+
+  # Tags the articles that have no MeSH tag yet
+  #
+  # @return [String] what was done, or why nothing was
+  def tag_with_mesh
+    return "Skipped: MeSH is not in this database. The top of #{File.basename(__FILE__)} says how to import it." unless PubmedMesh.imported?
+
+    nodes = PubmedMesh.untagged(MARK)
+    return 'Every article has its MeSH tags.' if nodes.empty?
+
+    counts = PubmedMesh.tag_all(nodes)
+    "#{nodes.size} articles had no MeSH tag: #{counts.size} got #{counts.sum} tags, " \
+      "#{nodes.size - counts.size} have no usable headings in PubMed yet."
+  rescue *PubmedMesh::ERRORS => e
+    "Could not read the headings, the next run tries again: #{e.class}: #{e.message.lines.first}"
   end
 
   # @param node [HTM::Models::Node] an article
@@ -208,9 +234,12 @@ unless options[:query_only]
       exit 130
     end
   end
+
+  ExamplesHelper.section('3. Tag them with their MeSH headings')
+  puts PubmedDemo.tag_with_mesh
 end
 
-ExamplesHelper.section('3. Ask about them')
+ExamplesHelper.section('4. Ask about them')
 
 PubmedDemo::QUESTIONS.each do |question|
   rows = htm.recall(question, strategy: :hybrid, limit: 3, raw: true, metadata: PubmedDemo::MARK)
@@ -219,7 +248,7 @@ PubmedDemo::QUESTIONS.each do |question|
   puts
 end
 
-ExamplesHelper.section('4. What the articles mention')
+ExamplesHelper.section('5. What the articles mention')
 
 %i[disease gene chemical].each do |type|
   names = htm.entities(type:, limit: 8).map { "#{it[:name]} (#{it[:mention_count]})" }
