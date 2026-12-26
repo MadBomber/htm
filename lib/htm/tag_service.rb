@@ -246,9 +246,16 @@ class HTM
     NEVER_PLURAL_SUFFIXES = %w[cms js aas].freeze
 
     # Endings of words that are usually singular already:
-    # -ics (analytics, robotics), -ous (adjectives: victorious, precious),
-    # -ss (class, access), -sis (diagnosis, necropsis, dyserythropoiesis)
-    SINGULAR_SUFFIXES = %w[ics ous ss sis].freeze
+    # -ics (analytics, robotics), -ss (class, access), -us (lupus, fetus,
+    # precious), -is (arthritis, pelvis, diagnosis)
+    SINGULAR_SUFFIXES = %w[ics ss us is].freeze
+
+    # Plurals that end in -us or -is all the same. One that is missing here
+    # stays plural, which does less harm than "arthriti" for arthritis.
+    PLURALS_IN_US_OR_IS = %w[
+      cpus emus gnus gpus gurus menus npus skus tpus
+      alibis apis bikinis clis emojis guis kiwis kpis rabbis safaris skis taxis uis wikis
+    ].freeze
 
     # Words in +content+ that end in "s" and are spelled as names:
     # an inner capital (AlchemyCMS, ActiveAgents, DNS) or an underscore
@@ -275,7 +282,8 @@ class HTM
     # Skips:
     # - Proper nouns and technical terms (Rails, MkDocs, etc.)
     # - Words ending in -ics (analytics, robotics, etc.)
-    # - Words ending in -sis (diagnosis, necropsis, etc.)
+    # - Words ending in -us or -is (lupus, arthritis, diagnosis, etc.), except
+    #   plurals such as menus and apis
     # - Words that don't end in common plural patterns
     #
     # @param tag [String] Tag with potentially plural levels
@@ -322,10 +330,12 @@ class HTM
       lowered = level.downcase
       # Names the source text spells as names (AlchemyCMS, active_jobs)
       return false if keep.include?(lowered.delete('-_'))
-      # The level, or the last word of a hyphenated level, is in the skip list
-      return false if SINGULARIZE_SKIP_LIST.include?(lowered.split('-').last)
+      # The level, or the last word of a hyphenated level, decides
+      word = lowered.split('-').last
+      return false if SINGULARIZE_SKIP_LIST.include?(word)
+      return true if PLURALS_IN_US_OR_IS.include?(word)
       # Endings no plural has, or that are usually singular
-      return false if level.end_with?(*NEVER_PLURAL_SUFFIXES, *SINGULAR_SUFFIXES)
+      return false if lowered.end_with?(*NEVER_PLURAL_SUFFIXES, *SINGULAR_SUFFIXES)
 
       # Very short words are never singularized
       level.length > 2 && level.end_with?('s')

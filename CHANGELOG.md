@@ -28,6 +28,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - Memories longer than 2,000 characters do not fit in the index and are still compared one by one. A query that shares no three-letter sequence with most memories takes as long as before.
 
 ### Fixed
+- **Tags keep the "s" of singular words in -us and -is.** `arthritis`, `strabismus`, `lupus` and `pelvis` were taken for plurals and stored as `arthriti`, `strabismu`, `lupu` and `pelvi`. Tags already stored are not changed.
 - **`asgard` works in a clone of this repository alone** (#172). Every command stopped with `undefined local variable or method 'gem_version'` unless the shared `dev` tasks were there too. The tasks they provide, such as `quality`, still need them.
 - **The parallel test suite honours `HTM_SERVICE__NAME`.** `asgard test_check` created worker databases under the configured service name, but the workers connected as `htmN`, so with any other service name database tests were skipped or failed. Two worktrees can now run the quality gate at the same time.
 - **A test seed can be run twice on one database** (#157). The hybrid search tests create tags the way the library does, so a soft-deleted tag from an earlier run is restored rather than inserted again.

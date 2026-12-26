@@ -403,6 +403,19 @@ class TagServiceTest < Minitest::Test
     assert_equal "Duplicate segment in hierarchy", HTM::TagService.hierarchy_problem(%w[ai llm llm])
   end
 
+  def test_singular_words_in_us_and_is_are_not_cut
+    %w[strabismus chronic-prostatitis gingivitis lupus fetus hippocampus pelvis cannabis brain-gut-microbiome-axis
+       antibiotic-prophylaxis diagnosis virus].each do |word|
+      assert_equal "health:#{word}", HTM::TagService.singularize_tag_levels("health:#{word}")
+    end
+  end
+
+  def test_plurals_in_us_and_is_are_made_singular
+    { "menus" => "menu", "gpus" => "gpu", "rest-apis" => "rest-api", "taxis" => "taxi", "wikis" => "wiki" }.each do |plural, singular|
+      assert_equal singular, HTM::TagService.singularize_level(plural)
+    end
+  end
+
   def test_plural_candidate_skips_names_and_singular_endings
     assert HTM::TagService.plural_candidate?("users")
     refute HTM::TagService.plural_candidate?("analytics")
