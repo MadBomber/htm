@@ -8043,7 +8043,7 @@
 <h3 id="naming-conventions">Naming Conventions<a class="headerlink" href="#naming-conventions" title="Permanent link">&para;</a></h3>
 <ul>
 <li><strong>Lowercase</strong>: Only <code>a-z</code>, <code>0-9</code> and hyphens in each level (<code>HTM::TagService::TAG_FORMAT</code>)</li>
-<li><strong>Singular nouns</strong>: <code>database</code> not <code>databases</code>; extracted tags are singularized, except names the content spells as names (AlchemyCMS) and known exceptions</li>
+<li><strong>Singular nouns</strong>: <code>database</code> not <code>databases</code>. The prompt asks the model for singular forms; HTM stores what it answers. The <a href="../robot-teams/">tag curator</a> merges the plurals that slip through</li>
 <li><strong>Hierarchical</strong>: Most general → most specific</li>
 <li><strong>Depth</strong>: At most <code>tag.max_depth</code> levels (default 4, <code>HTM_TAG__MAX_DEPTH</code>)</li>
 <li><strong>No repeats</strong>: A level may not appear twice, and the root may not equal the leaf</li>
@@ -8096,7 +8096,7 @@
 </span><span id="__span-5-6"><a id="__codelineno-5-6" name="__codelineno-5-6" href="#__codelineno-5-6"></a><span class="w">  </span><span class="k">end</span>
 </span><span id="__span-5-7"><a id="__codelineno-5-7" name="__codelineno-5-7" href="#__codelineno-5-7"></a><span class="k">end</span>
 </span></code></pre></div>
-<p>The result still passes through <code>HTM::TagService</code>, which validates and singularizes each tag.</p>
+<p>The result still passes through <code>HTM::TagService</code>, which validates each tag.</p>
 <p>An extractor that also has a <code>batch(texts, existing_ontology)</code> method can tag the propositions of a memory with one call; see <a href="../propositions/#embeddings-and-tags-of-propositions">Embeddings and Tags of Propositions</a>.</p>
 <h2 id="tagging-from-a-published-vocabulary">Tagging from a Published Vocabulary<a class="headerlink" href="#tagging-from-a-published-vocabulary" title="Permanent link">&para;</a></h2>
 <p>By default the model makes up each tag, one memory at a time, and in a specialist collection many tags end up on a single memory. Where a field has a curated subject taxonomy, such as MeSH in medicine, HTM can choose tags from it instead.</p>
@@ -8145,7 +8145,7 @@
 <ul>
 <li>With no candidate, <code>controlled</code> mode gives no tags and makes no LLM call; <code>mixed</code> mode does what <code>free</code> does.</li>
 <li>In <code>controlled</code> mode an answer outside the candidates is dropped, so no extracted tag is outside the vocabulary.</li>
-<li>A vocabulary tag is used as published: it is not singularized, and <code>tag.max_depth</code> does not apply to it.</li>
+<li>A vocabulary tag is used as published: <code>tag.max_depth</code> does not apply to it.</li>
 <li>Tags you add yourself are always your choice, in every mode.</li>
 <li>A custom <code>config.tag_extractor</code> is called as before; its second argument is then the candidates' tag names.</li>
 </ul>
@@ -8273,7 +8273,6 @@
 </span><span id="__span-16-30"><a id="__codelineno-16-30" name="__codelineno-16-30" href="#__codelineno-16-30"></a><span class="c1"># Maintenance</span>
 </span><span id="__span-16-31"><a id="__codelineno-16-31" name="__codelineno-16-31" href="#__codelineno-16-31"></a>htm<span class="w"> </span>tags<span class="w"> </span>rebuild<span class="w">                </span><span class="c1"># regenerate all tags via the LLM (asks first)</span>
 </span><span id="__span-16-32"><a id="__codelineno-16-32" name="__codelineno-16-32" href="#__codelineno-16-32"></a>htm<span class="w"> </span>tags<span class="w"> </span>cleanup<span class="w">                </span><span class="c1"># soft delete orphaned tags (asks first)</span>
-</span><span id="__span-16-33"><a id="__codelineno-16-33" name="__codelineno-16-33" href="#__codelineno-16-33"></a>htm<span class="w"> </span>tags<span class="w"> </span>restore_plurals<span class="w">        </span><span class="c1"># list plural names the old normalizer trimmed; --apply renames</span>
 </span></code></pre></div>
 <p>See the <a href="https://madbomber.github.io/htm-cli/">CLI guide</a> for every option.</p>
 <h2 id="filtering-by-tags">Filtering by Tags<a class="headerlink" href="#filtering-by-tags" title="Permanent link">&para;</a></h2>
