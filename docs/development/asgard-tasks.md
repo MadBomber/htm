@@ -105,6 +105,7 @@ Every examples task uses the `htm_examples` database.
 | `examples` / `examples basic` | Run `examples/01_basic_usage.rb` |
 | `examples timeframe_demo` | Run `examples/05_timeframe_demo.rb` |
 | `examples entities_demo` | Run `examples/13_entities_demo.rb` |
+| `examples pubmed [OPTIONS]` | Run `examples/14_pubmed_rss/pubmed_rss.rb` against `htm_pubmed` (`--limit N`, `--query-only`, `--reset`) |
 | `examples all` | Run every standalone example |
 | `examples status` | Connection and table counts of `htm_examples` |
 

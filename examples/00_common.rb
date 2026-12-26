@@ -15,6 +15,7 @@
 #
 #   config       HTM's own configuration (config files and HTM_* variables), unchanged
 #   lms          everything in LM Studio, HTM's shipped models
+#   qwen         as lms, with tags, propositions and entities by Qwen 4 35B
 #   claude_code  tags, propositions and entities through the Claude Code CLI;
 #                embeddings and the robot teams stay in LM Studio
 #
@@ -37,6 +38,7 @@ module ExampleModels
 
   LMS_EMBEDDING = { provider: :lms, model: 'text-embedding-nomic-embed-text-v1.5' }.freeze
   LMS_CHAT = { provider: :lms, model: 'google/gemma-3-4b' }.freeze
+  LMS_QWEN = { provider: :lms, model: 'qwen4-35b-a3b-mlx' }.freeze
   # The robot teams need a model that makes tool calls
   LMS_TOOLS = { provider: :lms, model: 'openai/gpt-oss-20b' }.freeze
   CLAUDE_HAIKU = { provider: :claude_code, model: 'claude-haiku-5-5' }.freeze
@@ -47,6 +49,9 @@ module ExampleModels
     'config' => {}.freeze,
     'lms' => {
       embedding: LMS_EMBEDDING, tag: LMS_CHAT, proposition: LMS_CHAT, entity: LMS_CHAT, robots: LMS_TOOLS
+    }.freeze,
+    'qwen' => {
+      embedding: LMS_EMBEDDING, tag: LMS_QWEN, proposition: LMS_QWEN, entity: LMS_QWEN, robots: LMS_TOOLS
     }.freeze,
     'claude_code' => {
       embedding: LMS_EMBEDDING, tag: CLAUDE_HAIKU, proposition: CLAUDE_HAIKU, entity: CLAUDE_HAIKU, robots: LMS_TOOLS

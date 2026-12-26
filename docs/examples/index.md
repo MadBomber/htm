@@ -17,6 +17,7 @@ ruby examples/01_basic_usage.rb     # or ./examples/01_basic_usage.rb
 asgard examples basic               # same as `asgard examples`
 asgard examples timeframe_demo      # examples/05_timeframe_demo.rb
 asgard examples entities_demo       # examples/13_entities_demo.rb
+asgard examples pubmed --limit 3    # examples/14_pubmed_rss, in htm_pubmed
 asgard examples all                 # 01, 03, 04, 05 and 13 in turn
 asgard examples status              # connection and table counts
 asgard examples reset               # drop the tables and set the schema up again
@@ -42,6 +43,7 @@ The Sinatra app (`08_sinatra_app`) and the Rails app (`12_rails_app`) are no lon
 |---------|-------------|
 | [Timeframes](timeframes.md) | Timeframe inputs, event time, `time_axis` and `as_of` |
 | [Named Entities](entities.md) | Entity extraction, recall by entity, merging names and entity timelines |
+| [PubMed RSS](https://github.com/madbomber/htm/blob/main/examples/README.md#14_pubmed_rss) | Remember the articles of an RSS feed, with biomedical entities, in a database of its own |
 | [Robot Groups](robot-groups.md) | Multi-robot coordination with shared memory |
 | [MCP Client](https://madbomber.github.io/htm-cli/mcp/client-example/) | Interactive AI chat with memory tools |
 | [Telemetry](telemetry.md) | Prometheus metrics and Grafana visualization |

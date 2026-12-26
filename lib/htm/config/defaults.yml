@@ -768,3 +768,13 @@ bench:
     backend: :inline
   log_level: :warn
   telemetry_enabled: false
+
+# =============================================================================
+# PubMed Environment Overrides
+# For examples/14_pubmed_rss/, which keeps its articles in htm_pubmed
+# =============================================================================
+pubmed:
+  job:
+    backend: :inline
+  log_level: :warn
+  telemetry_enabled: false

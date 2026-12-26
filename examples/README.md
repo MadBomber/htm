@@ -58,6 +58,7 @@ asgard examples status
    |---|---|---|---|
    | `config` (default) | HTM's configuration | HTM's configuration | HTM's configuration |
    | `lms` | LM Studio, nomic | LM Studio, `google/gemma-3-4b` | LM Studio, `openai/gpt-oss-20b` |
+   | `qwen` | LM Studio, nomic | LM Studio, `qwen4-35b-a3b-mlx` | LM Studio, `openai/gpt-oss-20b` |
    | `claude_code` | LM Studio, nomic | Claude Code CLI, `claude-haiku-5-5` | LM Studio, `openai/gpt-oss-20b` |
 
    The Claude Code provider cannot make embeddings or take RubyLLM tools,
@@ -84,6 +85,7 @@ asgard examples all      # Run all standalone examples
 asgard examples status   # Show examples database status
 asgard examples timeframe_demo  # Run the timeframe demo
 asgard examples entities_demo   # Run the entities demo
+asgard examples pubmed --limit 3  # Remember 3 articles of a PubMed RSS feed, in htm_pubmed
 asgard examples          # Same as asgard examples basic
 ```
 
@@ -129,7 +131,7 @@ ruby examples/00_cc_setup.rb --models claude_code --yes    # tests without askin
 
 ### 00_common.rb
 
-**Model setups shared by every example.** `examples_helper.rb` loads it and applies the setup chosen with `--models NAME`, `EXAMPLES_MODELS=NAME` or `ExampleModels::DEFAULT` (`config`, `lms` or `claude_code`; see Prerequisites).
+**Model setups shared by every example.** `examples_helper.rb` loads it and applies the setup chosen with `--models NAME`, `EXAMPLES_MODELS=NAME` or `ExampleModels::DEFAULT` (`config`, `lms`, `qwen` or `claude_code`; see Prerequisites).
 
 ---
 
@@ -495,6 +497,27 @@ Its memories carry `metadata: { demo: "13_entities_demo" }`; each run deletes th
 
 The same features from the command line (`htm entities`, `htm recall --entity`, `htm timeline --entity`, merges, the entity curator) are a set of shell scripts in the [htm-cli](https://github.com/MadBomber/htm-cli) repository's `examples/` directory. They were `examples/ner_cli_script_examples` here until the `htm` command moved to that gem.
 
+### 14_pubmed_rss/
+
+**An RSS feed as memory: what a PubMed search finds.**
+
+Reads the RSS feed of a saved PubMed search ("down syndrome"), remembers each article's title and abstract, and asks memory about them.
+
+```bash
+asgard examples pubmed --limit 3     # store 3 new articles
+asgard examples pubmed               # up to 200, all the feed has
+asgard examples pubmed --query-only  # only the questions
+```
+
+**Features:**
+- A database of its own, `htm_pubmed`, created on the first run; `--reset` empties it
+- PMID, DOI, PMC id, journal, authors and link in each article's metadata; the publication date as its event time
+- Articles already stored are skipped, so a later run adds what is new. Ctrl-C deletes the half-finished article, and the next run goes on from there
+- The bundled `biomedical` domain profile: genes, diseases, chemicals and more as entities
+- Hybrid recall limited to the articles, the most mentioned entities, and what is mentioned with Down syndrome
+
+It uses the `qwen` model setup unless `--models` or `EXAMPLES_MODELS` names another; load its models with `ruby examples/00_lms_setup.rb --models qwen`. An article takes about a minute on an M2 Max, so the whole feed (174 articles in December 2026) takes about three hours. `asgard examples all` leaves this example out.
+
 ---
 
 ## Directory Structure
@@ -536,7 +559,10 @@ examples/
 │   ├── multi_process.rb                # Multi-process coordination
 │   └── lib/
 │       └── robot_worker.rb             # Worker process for multi_process.rb
-└── 13_entities_demo.rb                 # Named entities: extraction, recall, merge, timeline
+├── 13_entities_demo.rb                 # Named entities: extraction, recall, merge, timeline
+└── 14_pubmed_rss/
+    ├── pubmed_rss.rb                   # Remembers a PubMed search's RSS feed, in htm_pubmed
+    └── pubmed_feed.rb                  # Reads the feed
 ```
 
 ---
@@ -558,4 +584,5 @@ examples/
 | Production observability | `10_telemetry/` |
 | Multi-robot coordination | `11_robot_groups/` |
 | People, organizations and other named entities | `13_entities_demo.rb` |
+| Ingesting an RSS feed | `14_pubmed_rss/` |
 | Named entities from the `htm` command line | `examples/` in the [htm-cli](https://github.com/MadBomber/htm-cli) repository |

@@ -14,6 +14,10 @@
 #   - HTM_ENV=examples
 #   - HTM_DATABASE__URL to point to htm_examples database
 #
+# An example with a database of its own defines EXAMPLES_ENV before requiring
+# this file: 'pubmed' gives HTM_ENV=pubmed and htm_pubmed. The name must be an
+# environment of the bundled defaults.yml.
+#
 # Before running examples:
 #   1. Create the examples database: createdb htm_examples
 #   2. Set up schema: HTM_ENV=examples bundle exec htm db setup
@@ -32,22 +36,23 @@ $LOAD_PATH.unshift File.expand_path("../lib", __dir__)
 # Set examples environment BEFORE loading HTM
 # This is critical because HTM::Config reads environment at load time
 # ('examples' has its own section in the bundled defaults.yml)
-ENV['HTM_ENV'] = 'examples'
+examples_env = defined?(EXAMPLES_ENV) ? EXAMPLES_ENV : 'examples'
+ENV['HTM_ENV'] = examples_env
 
 # Build examples database name from service name + environment
 # Uses HTM_SERVICE__NAME env var if set, otherwise defaults to 'htm'
 service_name = ENV['HTM_SERVICE__NAME'] || 'htm'
-examples_db_name = "#{service_name}_examples"
+examples_db_name = "#{service_name}_#{examples_env}"
 
 # Safety check: Refuse to run examples against non-examples databases
 # Database name must end with _examples (e.g., htm_examples, myapp_examples)
-if ENV['HTM_DATABASE__URL'] && !ENV['HTM_DATABASE__URL'].include?('_examples')
+if ENV['HTM_DATABASE__URL'] && !ENV['HTM_DATABASE__URL'].include?("_#{examples_env}")
   abort <<~ERROR
     SAFETY CHECK FAILED: Examples must run against an examples database!
 
     HTM_DATABASE__URL is set to: #{ENV['HTM_DATABASE__URL']}
 
-    This does not appear to be an examples database (must contain '_examples').
+    This does not appear to be an examples database (must contain '_#{examples_env}').
     Running examples against development or production databases can corrupt data.
 
     To fix, either:
@@ -93,14 +98,14 @@ end
 module ExamplesHelper
   # Reset examples database if --reset flag is present in ARGV
   #
-  # Drops and recreates htm_examples, then runs all migrations.
+  # Drops and recreates the examples database, then runs all migrations.
   # Removes --reset from ARGV so downstream option parsers are unaffected.
   #
   # @return [void]
   def self.reset_if_requested!
     return unless ARGV.delete('--reset')
 
-    db_name = "#{ENV['HTM_SERVICE__NAME'] || 'htm'}_examples"
+    db_name = HTM.config.expected_database_name
     puts "Resetting examples database '#{db_name}'..."
 
     HTM::SequelConfig.disconnect! if HTM::SequelConfig.db
@@ -109,12 +114,39 @@ module ExamplesHelper
     abort "ERROR: Failed to drop '#{db_name}'" unless system('dropdb', *conn_args, '--if-exists', db_name)
     abort "ERROR: Failed to create '#{db_name}'" unless system('createdb', *conn_args, db_name)
 
-    HTM::SequelConfig.establish_connection!(load_models: false)
-    HTM::Database.setup
-    HTM::SequelConfig.ensure_models_loaded!
+    set_up_schema
 
     puts "Database reset complete."
     puts
+  end
+
+  # Creates the examples database and its schema when the server does not
+  # have it. An existing database is left as it is.
+  #
+  # @return [void] exits with an error when it cannot be created
+  def self.create_database_if_missing!
+    db_name   = HTM.config.expected_database_name
+    conn_args = pg_connection_args(ENV.fetch('HTM_DATABASE__URL'))
+    return if database_names(conn_args).include?(db_name)
+
+    puts "Creating database '#{db_name}'..."
+    abort "ERROR: Failed to create '#{db_name}'" unless system('createdb', *conn_args, db_name)
+    set_up_schema
+  end
+
+  # @param conn_args [Array<String>] see .pg_connection_args
+  # @return [Array<String>] the server's databases; none when psql cannot list them
+  def self.database_names(conn_args)
+    IO.popen(['psql', *conn_args, '-lqtA', '-F', '|'], err: File::NULL, &:read).lines.map { it.split('|').first.to_s.strip }
+  rescue Errno::ENOENT
+    []
+  end
+
+  # Runs the migrations and loads the models
+  def self.set_up_schema
+    HTM::SequelConfig.establish_connection!(load_models: false)
+    HTM::Database.setup
+    HTM::SequelConfig.ensure_models_loaded!
   end
 
   # Host, port and user flags for psql/createdb/dropdb, taken from the

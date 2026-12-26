@@ -11,7 +11,7 @@ class ExamplesHelperDatabaseTest < Minitest::Test
   ROOT = File.expand_path('../..', __dir__)
 
   def test_a_missing_database_is_named
-    output, status = run_helper('ExamplesHelper.require_database!', 'HTM_SERVICE__NAME' => 'htm_nosuch')
+    output, status = run_helper('ExamplesHelper.require_database!', { 'HTM_SERVICE__NAME' => 'htm_nosuch' })
 
     refute_predicate status, :success?
     assert_match(/^Sequel::DatabaseConnectionError: .*database "htm_nosuch_examples" does not exist/, output)
@@ -45,10 +45,29 @@ class ExamplesHelperDatabaseTest < Minitest::Test
     assert_includes output, '[nil, true]'
   end
 
+  def test_an_example_can_have_an_environment_of_its_own
+    output, status = run_helper(<<~CODE, {}, before: "EXAMPLES_ENV = 'pubmed'")
+      puts [ENV.fetch('HTM_ENV'), HTM.config.actual_database_name, HTM.config.expected_database_name].join(' ')
+    CODE
+
+    assert_predicate status, :success?, output
+    assert_includes output, 'pubmed htm_pubmed htm_pubmed'
+  end
+
+  def test_an_existing_database_is_not_created_again
+    output, status = run_helper(<<~CODE)
+      ExamplesHelper.define_singleton_method(:database_names) { |_| ['htm_examples'] }
+      ExamplesHelper.define_singleton_method(:system) { |*command| abort "ran \#{command}" }
+      ExamplesHelper.create_database_if_missing!
+    CODE
+
+    assert_predicate status, :success?, output
+  end
+
   private
 
-  def run_helper(code, env = {})
+  def run_helper(code, env = {}, before: '')
     clean = { 'HTM_DATABASE__URL' => nil, 'HTM_SERVICE__NAME' => nil, 'EXAMPLES_MODELS' => nil }
-    Open3.capture2e(clean.merge(env), RbConfig.ruby, '-e', "require './examples/examples_helper'\n#{code}", chdir: ROOT)
+    Open3.capture2e(clean.merge(env), RbConfig.ruby, '-e', "#{before}\nrequire './examples/examples_helper'\n#{code}", chdir: ROOT)
   end
 end

@@ -47,6 +47,9 @@ class ExamplesCommands < Tasks
   desc "entities_demo", "Run examples/13_entities_demo.rb"
   def entities_demo = run_example("examples/13_entities_demo.rb")
 
+  desc "pubmed [OPTIONS]", "Run examples/14_pubmed_rss, in htm_pubmed (--limit N, --query-only, --reset)"
+  def pubmed(*) = run_example("examples/14_pubmed_rss/pubmed_rss.rb", *, env: "pubmed")
+
   desc "all", "Run every standalone example"
   def all
     STANDALONE_EXAMPLES.select { File.exist?(it) }.each do |example|
@@ -65,7 +68,9 @@ class ExamplesCommands < Tasks
 
   def use_examples_database! = ENV.update(htm_env_for("examples"))
 
-  def run_example(path) = sh("#{env_prefix(htm_env_for('examples'))}bundle exec ruby #{path}")
+  def run_example(path, *args, env: "examples")
+    sh("#{env_prefix(htm_env_for(env))}bundle exec ruby #{[path, *args].shelljoin}")
+  end
 
   # The status report: environment, database and table counts
   def examples_status(config = HTM.config, tables: %i[nodes robots tags file_sources])
