@@ -201,6 +201,121 @@ class TagServiceTest < Minitest::Test
     assert_equal tags, HTM::TagService.validate_and_filter_tags(tags)
   end
 
+  # Tests for parse_hierarchy
+  def test_parse_hierarchy_single_level
+    result = HTM::TagService.parse_hierarchy("database")
+
+    assert_equal "database", result[:full]
+    assert_equal "database", result[:root]
+    assert_nil result[:parent]
+    assert_equal ["database"], result[:levels]
+    assert_equal 1, result[:depth]
+  end
+
+  def test_parse_hierarchy_two_levels
+    result = HTM::TagService.parse_hierarchy("database:postgresql")
+
+    assert_equal "database:postgresql", result[:full]
+    assert_equal "database", result[:root]
+    assert_equal "database", result[:parent]
+    assert_equal %w[database postgresql], result[:levels]
+    assert_equal 2, result[:depth]
+  end
+
+  def test_parse_hierarchy_three_levels
+    result = HTM::TagService.parse_hierarchy("ai:llm:embeddings")
+
+    assert_equal "ai:llm:embeddings", result[:full]
+    assert_equal "ai", result[:root]
+    assert_equal "ai:llm", result[:parent]
+    assert_equal %w[ai llm embeddings], result[:levels]
+    assert_equal 3, result[:depth]
+  end
+
+  # Test max_depth (now configurable via HTM.configuration.max_tag_depth)
+  def test_max_depth_default
+    assert_equal 4, HTM::TagService.max_depth
+  end
+
+  def test_tag_format_constant
+    assert HTM::TagService::TAG_FORMAT.is_a?(Regexp)
+    assert "valid-tag".match?(HTM::TagService::TAG_FORMAT)
+    assert "a:b:c".match?(HTM::TagService::TAG_FORMAT)
+    refute "Invalid".match?(HTM::TagService::TAG_FORMAT)
+  end
+
+  # Circuit breaker tests
+
+  def test_circuit_breaker_exists
+    breaker = HTM::TagService.circuit_breaker
+
+    assert_kind_of HTM::CircuitBreaker, breaker
+    assert_equal 'tag_service', breaker.name
+  end
+
+  def test_circuit_breaker_opens_after_failures
+    HTM.configure do |config|
+      config.job.backend = :inline
+      config.tag_extractor = lambda { |_text, _ontology|
+        raise StandardError, "API unavailable"
+      }
+    end
+
+    # Trigger failures up to threshold (errors wrapped in TagError)
+    5.times do
+      assert_raises(HTM::TagError) do
+        HTM::TagService.extract("test content")
+      end
+    end
+
+    # Next call should fail fast with CircuitBreakerOpenError
+    assert_raises(HTM::CircuitBreakerOpenError) do
+      HTM::TagService.extract("test content")
+    end
+  end
+
+  def test_circuit_breaker_can_be_reset
+    HTM.configure do |config|
+      config.job.backend = :inline
+      config.tag_extractor = lambda { |_text, _ontology|
+        raise StandardError, "API unavailable"
+      }
+    end
+
+    # Open the circuit (errors wrapped in TagError)
+    5.times do
+      assert_raises(HTM::TagError) do
+        HTM::TagService.extract("test")
+      end
+    end
+
+    # Reset circuit breaker
+    HTM::TagService.reset_circuit_breaker!
+
+    # Should allow calls again (will fail but not with circuit breaker error)
+    assert_raises(HTM::TagError) do
+      HTM::TagService.extract("test")
+    end
+  end
+
+  def test_extract_raises_tag_error_for_invalid_response_type
+    HTM.configure do |config|
+      config.job.backend = :inline
+      config.tag_extractor = ->(_text, _ontology) { 12_345 }
+    end
+
+    error = assert_raises(HTM::TagError) do
+      HTM::TagService.extract("test content")
+    end
+    assert_match(/Array or String/, error.message)
+  end
+
+  def test_tag_problem_names_each_rejection
+    assert_nil HTM::TagService.tag_problem("database:postgresql")
+    assert_equal "Invalid tag format", HTM::TagService.tag_problem("Bad Tag!")
+    assert_match(/exceeds max/, HTM::TagService.tag_problem("a:b:c:d:e:f:g:h:i:j:k"))
+  end
+
   def test_hierarchy_problem_detects_self_containment_and_duplicates
     assert_nil HTM::TagService.hierarchy_problem(%w[ai llm])
     assert_equal "Self-containment detected (root == leaf)", HTM::TagService.hierarchy_problem(%w[ai llm ai])
