@@ -38,6 +38,7 @@ ENV['EXAMPLES_MODELS'] ||= 'qwen'
 require_relative '../examples_helper'
 require_relative 'pubmed_feed'
 require 'optparse'
+require 'ruby-progressbar'
 
 # Stores the feed's articles and reports on them. HTM is passed in.
 module PubmedDemo
@@ -89,15 +90,33 @@ module PubmedDemo
     raise
   end
 
-  # @param done [Integer] articles stored so far
-  # @param total [Integer]
-  # @param elapsed [Float] seconds they took
-  # @return [String] such as "[3/174] 48s each, about 2h 17m left"
-  def progress(done, total, elapsed)
-    each = elapsed / done
-    minutes = (each * (total - done) / 60).ceil
-    left = minutes >= 60 ? "#{minutes / 60}h #{minutes % 60}m" : "#{minutes}m"
-    "[#{done}/#{total}] #{each.round}s each, about #{left} left"
+  # @param total [Integer] articles to store
+  # @param output [IO]
+  # @return [ProgressBar::Base] articles done, time spent and time left
+  def progress_bar(total, output: $stdout)
+    ProgressBar.create(title: 'Articles', total:, output:, format: '%t |%B| %c/%C %p%% %a %e')
+  end
+
+  # Runs the block while redrawing +bar+ every +interval+ seconds, so that
+  # its clock moves during an article. Only a terminal is redrawn.
+  #
+  # @param bar [ProgressBar::Base]
+  # @return [Object] the block's value
+  def ticking(bar, interval: 1, terminal: $stdout.tty?)
+    return yield unless terminal
+
+    ticker = Thread.new do
+      loop do
+        sleep interval
+        bar.refresh
+      end
+    end
+    begin
+      yield
+    ensure
+      ticker.kill
+      ticker.join
+    end
   end
 
   # @param node [HTM::Models::Node] an article
@@ -173,18 +192,22 @@ unless options[:query_only]
 
   ExamplesHelper.section('2. Remember the articles')
 
-  started = Process.clock_gettime(Process::CLOCK_MONOTONIC)
-  begin
-    pending.each.with_index(1) do |article, done|
-      puts "PMID #{article.pmid} (#{article.date}) #{article.title}"
-      PubmedDemo.store(htm, article)
-      puts "  #{PubmedDemo.progress(done, pending.size, Process.clock_gettime(Process::CLOCK_MONOTONIC) - started)}"
+  if pending.empty?
+    puts 'Nothing new.'
+  else
+    bar = PubmedDemo.progress_bar(pending.size)
+    begin
+      pending.each do |article|
+        bar.log "PMID #{article.pmid} (#{article.date}) #{article.title}"
+        PubmedDemo.ticking(bar) { PubmedDemo.store(htm, article) }
+        bar.increment
+      end
+    rescue Interrupt
+      bar.stop
+      puts "\nStopped after #{bar.progress} of #{pending.size}. Run it again to go on from here."
+      exit 130
     end
-  rescue Interrupt
-    puts "\nStopped. Run it again to go on from here."
-    exit 130
   end
-  puts 'Nothing new.' if pending.empty?
 end
 
 ExamplesHelper.section('3. Ask about them')
