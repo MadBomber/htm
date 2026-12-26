@@ -46,8 +46,8 @@ class HTM
       # @return [Array<Heading>]
       def headings(frontmatter)
         rules.flat_map do |rule|
-          rule.values(frontmatter).filter_map { TagVocabulary.heading(it, rule.tags) }
-              .map { Heading.new(term: it, every_chunk: rule.every_chunk) }
+          terms = rule.values(frontmatter).filter_map { TagVocabulary.heading(it, rule.tags) }
+          terms.map { Heading.new(term: it, every_chunk: rule.every_chunk) }
         end
       end
 

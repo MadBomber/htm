@@ -49,7 +49,8 @@ class TrigramSearchTest < Minitest::Test
   end
 
   def test_equal_similarities_at_the_limit_keep_the_newest
-    ids = store(*Array.new(8) { 'lantern harbor' })
+    contents = ['lantern harbor'] * 8
+    ids      = store(*contents)
 
     assert_equal ids.last(3).reverse, trigram_rows('lanterm', 3, only).map(&:first)
     assert_equal all_rows('lanterm', 3, only), trigram_rows('lanterm', 3, only)

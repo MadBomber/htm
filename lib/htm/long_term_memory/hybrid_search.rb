@@ -570,7 +570,7 @@ class HTM
               'text_rank'      => row['text_rank'].to_f,
               'entity_matches' => row['entity_matches'].to_i,
               'relationship_weight' => row['relationship_weight'].to_f,
-              'rrf_score'      => row['rrf_score'].to_f
+              'rrf_score' => row['rrf_score'].to_f
             }
           end
 
