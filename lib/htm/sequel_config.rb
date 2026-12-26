@@ -37,12 +37,18 @@ class HTM
     # Wait (ms) for a free pooled connection when database.timeout is not set
     DEFAULT_POOL_TIMEOUT = 5_000
 
+    # Held while connecting. Two threads or fibers that found no connection at
+    # the same moment would each open one, and the models could then use another
+    # one than HTM.db: what they write would be outside of its transactions.
+    CONNECTING = Mutex.new
+
     class << self
       # Database connection instance
       # @return [Sequel::Database, nil]
       attr_reader :db
 
-      # Establish database connection from HTM::Config
+      # Establish database connection from HTM::Config. Safe to call from
+      # several threads or fibers at once: one connects, the others wait.
       #
       # @param load_models [Boolean, nil] false to skip loading the models
       #   after connecting (when running migrations on a fresh database);
@@ -50,11 +56,7 @@ class HTM
       # @return [Sequel::Database] The database connection
       #
       def establish_connection!(load_models: nil)
-        return @db if @db
-
-        @db = connect(load_database_config)
-        send(MODEL_LOADING.fetch(load_models, :load_models_if_ready))
-        @db
+        @db || CONNECTING.synchronize { @db || open_connection(load_models) }
       end
 
       # Check if models can be loaded (tables exist)
@@ -191,6 +193,14 @@ class HTM
       end
 
       private
+
+      # @param load_models [Boolean, nil] as for .establish_connection!
+      # @return [Sequel::Database]
+      def open_connection(load_models)
+        @db = connect(load_database_config)
+        send(MODEL_LOADING.fetch(load_models, :load_models_if_ready))
+        @db
+      end
 
       # Open a connection pool with HTM's extensions and session settings
       #
