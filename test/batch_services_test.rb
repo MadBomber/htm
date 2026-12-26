@@ -67,7 +67,7 @@ class BatchServicesTest < Minitest::Test
   def test_a_batch_of_tags_is_validated_text_by_text
     HTM.configuration.tag_extractor = Batching.new { "[1] travel:camping, Not A Tag\n[2] NONE\n[3] database:users" }
 
-    assert_equal [%w[travel:camping], [], %w[database:user]], HTM::TagService.extract_batch(['Camping.', 'Hi!', 'Many users.'])
+    assert_equal [%w[travel:camping], [], %w[database:users]], HTM::TagService.extract_batch(['Camping.', 'Hi!', 'Many users.'])
   end
 
   def test_a_malformed_tag_reply_is_an_error_but_not_a_failed_call

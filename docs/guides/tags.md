@@ -54,7 +54,7 @@ category:subcategory:topic
 ### Naming Conventions
 
 - **Lowercase**: Only `a-z`, `0-9` and hyphens in each level (`HTM::TagService::TAG_FORMAT`)
-- **Singular nouns**: `database` not `databases`; extracted tags are singularized, except names the content spells as names (AlchemyCMS) and known exceptions
+- **Singular nouns**: `database` not `databases`. The prompt asks the model for singular forms; HTM stores what it answers. The [tag curator](robot-teams.md) merges the plurals that slip through
 - **Hierarchical**: Most general → most specific
 - **Depth**: At most `tag.max_depth` levels (default 4, `HTM_TAG__MAX_DEPTH`)
 - **No repeats**: A level may not appear twice, and the root may not equal the leaf
@@ -126,7 +126,7 @@ HTM.configure do |config|
 end
 ```
 
-The result still passes through `HTM::TagService`, which validates and singularizes each tag.
+The result still passes through `HTM::TagService`, which validates each tag.
 
 An extractor that also has a `batch(texts, existing_ontology)` method can tag the propositions of a memory with one call; see [Embeddings and Tags of Propositions](propositions.md#embeddings-and-tags-of-propositions).
 
@@ -167,7 +167,7 @@ end
 
 - With no candidate, `controlled` mode gives no tags and makes no LLM call; `mixed` mode does what `free` does.
 - In `controlled` mode an answer outside the candidates is dropped, so no extracted tag is outside the vocabulary.
-- A vocabulary tag is used as published: it is not singularized, and `tag.max_depth` does not apply to it.
+- A vocabulary tag is used as published: `tag.max_depth` does not apply to it.
 - Tags you add yourself are always your choice, in every mode.
 - A custom `config.tag_extractor` is called as before; its second argument is then the candidates' tag names.
 
@@ -327,7 +327,6 @@ htm tags pairs --min-shared 2   # tags used together
 # Maintenance
 htm tags rebuild                # regenerate all tags via the LLM (asks first)
 htm tags cleanup                # soft delete orphaned tags (asks first)
-htm tags restore_plurals        # list plural names the old normalizer trimmed; --apply renames
 ```
 
 See the [CLI guide](https://madbomber.github.io/htm-cli/) for every option.

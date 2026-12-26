@@ -72,7 +72,6 @@ Gem::Specification.new do |spec|
   spec.add_dependency "myway_config", ">= 0.1.2"
   spec.add_dependency "simple_flow"
   spec.add_dependency "async", "~> 2.0"
-  spec.add_dependency "activesupport"  # For inflections (singularize/pluralize)
   spec.add_dependency "logger"  # No longer a default gem as of Ruby 4.0
 
   # Optional runtime dependencies for different job backends

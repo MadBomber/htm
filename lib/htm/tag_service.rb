@@ -2,7 +2,6 @@
 
 require_relative 'errors'
 require_relative 'tag_batch'
-require 'active_support/core_ext/string/inflections'
 
 class HTM
   # Tag Service - Processes and validates hierarchical tags
@@ -75,7 +74,7 @@ class HTM
       failing_as(HTM::TagError, 'Batch tag extraction failed') do
         reply = circuit_breaker.call { HTM.configuration.tag_extractor.batch(texts, existing_ontology) }
         lists = HTM::TagBatch.lists(reply, texts.size)
-        texts.zip(lists).map { |content, list| validate_and_filter_tags(parse_tags(list), content:) }
+        lists.map { validate_and_filter_tags(parse_tags(it)) }
       end
     end
 
@@ -101,7 +100,7 @@ class HTM
     # @return [Array<String>]
     #
     def self.extract_free(content, existing_ontology)
-      ask(content, existing_ontology) { validate_and_filter_tags(it, content:) }
+      ask(content, existing_ontology) { validate_and_filter_tags(it) }
     end
 
     # The vocabulary terms the extractor chose, and in mixed mode the tags it
@@ -118,7 +117,7 @@ class HTM
 
       ask(content, shortlist.names) do |answers|
         terms = shortlist.accept(answers)
-        terms.values.uniq | (mixed ? validate_and_filter_tags(answers - terms.keys, content:) : [])
+        terms.values.uniq | (mixed ? validate_and_filter_tags(answers - terms.keys) : [])
       end
     end
 
@@ -146,14 +145,9 @@ class HTM
     # Validate and filter tags
     #
     # @param tags [Array<String>] Parsed tags
-    # @param content [String, nil] The text the tags came from; names it
-    #   spells like AlchemyCMS stay plural (see proper_plurals)
     # @return [Array<String>] Valid tags only
     #
-    def self.validate_and_filter_tags(tags, content: nil)
-      keep = proper_plurals(content)
-      tags.filter_map { accepted_tag(singularize_tag_levels(it, keep:)) }.uniq
-    end
+    def self.validate_and_filter_tags(tags) = tags.filter_map { accepted_tag(it) }.uniq
 
     # Return a tag if it is valid; otherwise log why and return nil
     #
@@ -227,116 +221,6 @@ class HTM
         levels:,
         depth:
       }
-    end
-
-    # Words that should NOT be singularized (proper nouns, technical terms, etc.)
-    SINGULARIZE_SKIP_LIST = %w[
-      rails kubernetes aws gcp azure s3 ios macos redis postgres
-      postgresql mysql jenkins travis github gitlab mkdocs devops
-      analytics statistics mathematics physics ethics dynamics
-      graphics linguistics economics robotics
-      pages windows
-      dns gps sms aws https rss news rights
-      ios ipados watchos tvos visionos chromeos webos
-      mlops gitops finops secops devsecops llmops aiops
-    ].freeze
-
-    # Endings of levels that are not plurals to trim:
-    # - names: -cms, -js, -aas (alchemycms, nextjs, saas)
-    # - words that are usually singular already: -ics (analytics, robotics),
-    #   -ss (class, access), -us (lupus, fetus, precious), -is (arthritis,
-    #   pelvis, diagnosis)
-    SINGULAR_SUFFIXES = %w[cms js aas ics ss us is].freeze
-
-    # Plurals that end in -us or -is all the same. One that is missing here
-    # stays plural, which does less harm than "arthriti" for arthritis.
-    PLURALS_IN_US_OR_IS = %w[
-      cpus emus gnus gpus gurus menus npus skus tpus
-      alibis apis bikinis clis emojis guis kiwis kpis rabbis safaris skis taxis uis wikis
-    ].freeze
-
-    # Words in +content+ that end in "s" and are spelled as names:
-    # an inner capital (AlchemyCMS, ActiveAgents, DNS) or an underscore
-    # (active_jobs). Returned lowercased without "_" or "-", the way a tag
-    # level is compared with them.
-    #
-    # @param content [String, nil]
-    # @return [Array<String>]
-    #
-    def self.proper_plurals(content)
-      return [] if content.nil? || content.empty?
-
-      content.scan(/[A-Za-z][A-Za-z0-9_]*[sS]\b/)
-             .select { |word| word[1..].match?(/[A-Z_]/) }
-             .map { it.downcase.delete('_') }
-             .uniq
-    end
-
-    # Normalize tag levels to singular form
-    #
-    # Converts plural levels to singular using ActiveSupport's singularize.
-    # This ensures taxonomy consistency (e.g., "users" -> "user").
-    #
-    # Skips:
-    # - Proper nouns and technical terms (Rails, MkDocs, etc.)
-    # - Words ending in -ics (analytics, robotics, etc.)
-    # - Words ending in -us or -is (lupus, arthritis, diagnosis, etc.), except
-    #   plurals such as menus and apis
-    # - Words that don't end in common plural patterns
-    #
-    # @param tag [String] Tag with potentially plural levels
-    # @param keep [Array<String>] names to leave plural (see proper_plurals)
-    # @return [String] Tag with all levels singularized
-    #
-    def self.singularize_tag_levels(tag, keep: [])
-      levels = tag.split(':')
-      singularized = levels.map do |level|
-        singularize_level(level, keep: keep)
-      end
-      singularized.join(':')
-    rescue NoMethodError
-      # singularize not available (ActiveSupport not loaded)
-      tag
-    end
-
-    # Singularize a single tag level with safety checks
-    #
-    # @param level [String] Single tag level
-    # @param keep [Array<String>] names to leave plural (see proper_plurals)
-    # @return [String] Singularized level or original if skipped
-    #
-    def self.singularize_level(level, keep: [])
-      return level unless plural_candidate?(level, keep:)
-
-      singular = level.singularize
-
-      # Sanity check: if singularize made it weird, keep original
-      # (e.g., "pages" -> "page" is fine, but "bus" -> "bu" is not)
-      return level if singular.length < level.length - 2
-
-      HTM.logger.debug "TagService: Normalized '#{level}' to '#{singular}'" if singular != level
-      singular
-    end
-
-    # Does a tag level look like a regular plural worth singularizing?
-    #
-    # @param level [String] Single tag level
-    # @param keep [Array<String>] names to leave plural (see proper_plurals)
-    # @return [Boolean]
-    #
-    def self.plural_candidate?(level, keep: [])
-      lowered = level.downcase
-      # Names the source text spells as names (AlchemyCMS, active_jobs)
-      return false if keep.include?(lowered.delete('-_'))
-      # The level, or the last word of a hyphenated level, decides
-      word = lowered.split('-').last
-      return false if SINGULARIZE_SKIP_LIST.include?(word)
-      return true if PLURALS_IN_US_OR_IS.include?(word)
-      # Endings no plural has, or that are usually singular
-      return false if lowered.end_with?(*SINGULAR_SUFFIXES)
-
-      # Very short words are never singularized
-      level.length > 2 && level.end_with?('s')
     end
   end
 end

@@ -95,7 +95,7 @@ class TagVocabularyTest < Minitest::Test
     HTM.config.tag.mode = :mixed
     answer([DOWN, 'tvtest:cardiologists', 'Not A Tag'])
 
-    assert_equal [DOWN, 'tvtest:cardiologist'], HTM::TagService.extract(TEXT)
+    assert_equal [DOWN, 'tvtest:cardiologists'], HTM::TagService.extract(TEXT)
   end
 
   def test_mixed_mode_without_a_term_in_sight_is_free_mode
