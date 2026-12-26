@@ -241,14 +241,12 @@ class HTM
       mlops gitops finops secops devsecops llmops aiops
     ].freeze
 
-    # Endings no English plural has, so a level ending in one is a name
-    # (alchemycms, nextjs, saas), never a plural to trim
-    NEVER_PLURAL_SUFFIXES = %w[cms js aas].freeze
-
-    # Endings of words that are usually singular already:
-    # -ics (analytics, robotics), -ss (class, access), -us (lupus, fetus,
-    # precious), -is (arthritis, pelvis, diagnosis)
-    SINGULAR_SUFFIXES = %w[ics ss us is].freeze
+    # Endings of levels that are not plurals to trim:
+    # - names: -cms, -js, -aas (alchemycms, nextjs, saas)
+    # - words that are usually singular already: -ics (analytics, robotics),
+    #   -ss (class, access), -us (lupus, fetus, precious), -is (arthritis,
+    #   pelvis, diagnosis)
+    SINGULAR_SUFFIXES = %w[cms js aas ics ss us is].freeze
 
     # Plurals that end in -us or -is all the same. One that is missing here
     # stays plural, which does less harm than "arthriti" for arthritis.
@@ -335,7 +333,7 @@ class HTM
       return false if SINGULARIZE_SKIP_LIST.include?(word)
       return true if PLURALS_IN_US_OR_IS.include?(word)
       # Endings no plural has, or that are usually singular
-      return false if lowered.end_with?(*NEVER_PLURAL_SUFFIXES, *SINGULAR_SUFFIXES)
+      return false if lowered.end_with?(*SINGULAR_SUFFIXES)
 
       # Very short words are never singularized
       level.length > 2 && level.end_with?('s')
