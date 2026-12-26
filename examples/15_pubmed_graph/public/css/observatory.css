@@ -1,0 +1,107 @@
+/* Charts. Sections one below the other, an index beside them, filters that stay on top. */
+.view-observatory { container: observatory / inline-size; }
+.view-observatory .page { padding-top: var(--s5); }
+.view-observatory .page > header { margin-bottom: var(--s3); }
+
+/* ── filters ── */
+.view-observatory .filters { position: sticky; top: 0; z-index: 10; display: flex; align-items: center; gap: var(--s2) var(--s4); padding: var(--s3) 0;
+                             margin-bottom: var(--s5); background: var(--field); border-bottom: 1px solid var(--line); }
+.view-observatory .filters label { display: flex; align-items: center; gap: var(--s2); color: var(--ink-2); white-space: nowrap; }
+.view-observatory .filters label:nth-of-type(2) { margin-left: calc(var(--s2) * -1); }
+.view-observatory .filters select { color: var(--ink); background: var(--panel); max-width: 250px; text-overflow: ellipsis; }
+.view-observatory .filters .count { margin-left: auto; color: var(--ink-2); white-space: nowrap; }
+.view-observatory .filters .jump { display: none; }
+
+/* ── index ── */
+.view-observatory .columns { display: grid; grid-template-columns: 158px minmax(0, 1fr); gap: var(--s7); align-items: start; }
+.view-observatory .page { padding-bottom: 0; }
+.view-observatory .index { position: sticky; top: 84px; display: grid; }
+.view-observatory .index a { padding: 6px 0 6px var(--s3); color: var(--ink-2); text-decoration: none; border-left: 2px solid var(--line); }
+.view-observatory .index a:hover { color: var(--ink); }
+.view-observatory .index a[aria-current] { color: var(--ink); border-color: var(--article); }
+
+/* ── a chart ── */
+.view-observatory .charts { min-width: 0; }
+.view-observatory section { scroll-margin-top: 76px; min-width: 0; padding-bottom: var(--s8); transition: opacity .2s; }
+.view-observatory section.waiting .plot > * { opacity: .45; }
+.view-observatory section.waiting .plot:empty { min-height: 300px; background: radial-gradient(circle at center, color-mix(in oklab, var(--article) 34%, transparent), transparent 90px); animation: glow-in 1.4s ease-in-out infinite alternate; }
+@keyframes glow-in { from { opacity: .25; } to { opacity: .8; } }
+.view-observatory section > header { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--s2) var(--s4); margin-bottom: var(--s4); }
+.view-observatory section h2 { font-size: 22px; line-height: 1.2; }
+.view-observatory .says { grid-row: 2; max-width: 74ch; font-size: 15px; line-height: 1.55; min-height: 1.5em; }
+.view-observatory .tools { display: flex; align-items: start; gap: var(--s1); }
+.view-observatory .tools .btn { color: var(--ink-2); padding: 0 10px; } .view-observatory .tools .btn:hover { color: var(--ink); }
+.view-observatory .tools .btn[aria-pressed=true] { color: var(--ink); background: var(--hover); }
+.view-observatory .about { max-width: 84ch; margin-top: var(--s4); color: var(--ink-2); font-size: 13px; }
+.view-observatory .without .plot, .view-observatory .without .tools, .view-observatory .without .about { display: none; }
+.view-observatory .without .says { color: var(--ink-2); }
+.view-observatory .as-table .plot, .view-observatory .as-table aside, .view-observatory .as-table .menu { display: none; }
+.view-observatory .plot { min-width: 0; overflow: hidden; }
+.view-observatory .plot .vega-embed, .view-observatory .plot svg { display: block; }
+.view-observatory .extra:not(:empty) { margin-bottom: var(--s4); }
+/* two charts side by side: titles, words, plots and notes each on one line */
+.view-observatory .pair-of { display: grid; grid-template: repeat(3, auto) / repeat(2, minmax(0, 1fr)); gap: 0 var(--s7); }
+.view-observatory .pair-of > section { display: grid; grid-template-rows: subgrid; grid-row: span 3; }
+.view-observatory .pair-of > section > header { align-content: start; }
+.view-observatory .pair-of .extra { display: none; }
+.view-observatory .pair-of:last-child { min-height: calc(100dvh - var(--bar) - 76px); align-content: start; }
+
+.view-observatory .body:has(aside:not(:empty)) { display: grid; grid-template-columns: minmax(0, 1fr) 270px; gap: var(--s6); }
+.view-observatory .as-table .body { display: none; }
+.view-observatory aside h3 { margin-bottom: var(--s2); }
+.view-observatory .pairs li { padding: var(--s3) 0; border-top: 1px solid var(--line); }
+.view-observatory .pairs .pair { display: grid; justify-items: start; }
+.view-observatory .pairs p, .view-observatory .pairs li > .link { margin-top: var(--s1); color: var(--ink-2); font-size: 13px; }
+
+.view-observatory .link { padding: 0; background: none; border: 0; color: var(--link); text-align: left; text-decoration: underline; text-underline-offset: 2px; text-decoration-color: color-mix(in oklab, var(--link) 40%, transparent); }
+.view-observatory .link:hover { text-decoration-color: currentColor; }
+.view-observatory .crumbs { display: flex; flex-wrap: wrap; gap: 2px var(--s2); color: var(--ink-3); min-height: 21px; }
+.view-observatory .crumbs strong { color: var(--ink); font-weight: 600; }
+.view-observatory .crumbs .lit { margin-left: auto; }
+
+/* ── table, menu, specification ── */
+.view-observatory .table { max-height: 560px; overflow: auto; border-top: 1px solid var(--line); }
+.view-observatory .table thead th { position: sticky; top: 0; background: var(--field); z-index: 1; }
+.view-observatory .table .num { text-align: right; padding-right: var(--s5); white-space: nowrap; }
+.view-observatory .table td:has(.thing) { padding-left: 6px; } .view-observatory .table th:first-child { padding-left: 6px; }
+.view-observatory .table p { padding: var(--s3) 6px; }
+.view-observatory .menu { position: relative; }
+.view-observatory .menu summary { list-style: none; cursor: pointer; } .view-observatory .menu summary::-webkit-details-marker { display: none; }
+.view-observatory .menu > div { position: absolute; right: 0; top: 36px; z-index: 5; display: grid; min-width: 180px; padding: 4px; background: var(--raised); border: 1px solid var(--line-strong); border-radius: var(--radius); box-shadow: 0 8px 24px #0008; }
+.view-observatory .menu > div button { padding: 7px 10px; background: none; border: 0; border-radius: 4px; text-align: left; white-space: nowrap; }
+.view-observatory .menu > div button:hover { background: var(--hover); }
+.view-observatory dialog.spec { width: min(860px, 94vw); height: 80dvh; padding: 0; color: var(--ink); background: var(--panel); border: 1px solid var(--line-strong); border-radius: 10px; }
+.view-observatory dialog.spec[open] { display: grid; grid-template-rows: auto minmax(0, 1fr); }
+.view-observatory dialog.spec header { display: flex; align-items: center; gap: var(--s2); padding: var(--s3) var(--s4); border-bottom: 1px solid var(--line); }
+.view-observatory dialog.spec h2 { flex: 1; }
+.view-observatory dialog.spec pre { margin: 0; padding: var(--s4); overflow: auto; line-height: 1.6; }
+
+@container observatory (max-width: 1080px) {
+  .view-observatory .columns { grid-template-columns: minmax(0, 1fr); }
+  .view-observatory .index { display: none; }
+  .view-observatory .filters .jump { display: block; }
+  .view-observatory .filters { flex-wrap: wrap; }
+  .view-observatory .filters label span { display: none; }
+  .view-observatory .filters select { max-width: 190px; }
+}
+@container observatory (max-width: 1000px) {
+  .view-observatory .body:has(aside:not(:empty)) { grid-template-columns: minmax(0, 1fr); }
+  .view-observatory .pairs { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 0 var(--s5); }
+}
+@container observatory (max-width: 860px) {
+  .view-observatory .pair-of { display: block; }
+}
+@container observatory (max-width: 600px) {
+  .view-observatory .filters { gap: var(--s2); }
+  .view-observatory .filters .jump { flex: 1 1 0; min-width: 100px; }
+  .view-observatory .filters label:nth-of-type(2) { margin-left: 0; }
+  .view-observatory .filters label:nth-of-type(n + 3) { flex: 1 1 0; min-width: 110px; }
+  .view-observatory .filters label:nth-of-type(n + 3) select { width: 100%; }
+  .view-observatory .filters .count { flex: 1 1 100%; margin-left: 0; font-size: 13px; }
+  .view-observatory section { scroll-margin-top: 140px; }
+  .view-observatory .link { padding: 5px 0; }
+  .view-observatory section > header { grid-template-columns: minmax(0, 1fr); }
+  .view-observatory .says { grid-row: auto; }
+  .view-observatory .tools { margin-left: -10px; }
+  .view-observatory .menu > div { right: auto; left: 0; }
+}

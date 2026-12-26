@@ -15,3 +15,9 @@ unparseable = "unparseable"
 rebuil = "rebuil"
 # Ordinal suffix ("2nd") in the date patterns of lib/htm/event_time.rb
 nd = "nd"
+# Word stems in the patterns of examples/15_pubmed_graph, and the "hsa" of human microRNA names
+exclud = "exclud"
+stimulat = "stimulat"
+memor = "memor"
+regist = "regist"
+hsa = "hsa"

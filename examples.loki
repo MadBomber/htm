@@ -53,6 +53,9 @@ class ExamplesCommands < Tasks
   desc "pubmed_graph", "Draw htm_pubmed as a graph, in examples/15_pubmed_graph/pubmed_graph.html"
   def pubmed_graph = run_example("examples/15_pubmed_graph/pubmed_graph.rb", env: "pubmed")
 
+  desc "pubmed_atlas [OPTIONS]", "Explore htm_pubmed in the browser: examples/15_pubmed_graph/app.rb (--port N)"
+  def pubmed_atlas(*) = run_example("examples/15_pubmed_graph/app.rb", *, env: "pubmed")
+
   desc "all", "Run every standalone example"
   def all
     STANDALONE_EXAMPLES.select { File.exist?(it) }.each do |example|

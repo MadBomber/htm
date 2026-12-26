@@ -106,6 +106,7 @@ Every examples task uses the `htm_examples` database.
 | `examples timeframe_demo` | Run `examples/05_timeframe_demo.rb` |
 | `examples entities_demo` | Run `examples/13_entities_demo.rb` |
 | `examples pubmed [OPTIONS]` | Run `examples/14_pubmed_rss/pubmed_rss.rb` against `htm_pubmed` (`--limit N`, `--query-only`, `--reset`) |
+| `examples pubmed_atlas` | Explore `htm_pubmed` in the browser: `examples/15_pubmed_graph/app.rb` (`--port N`) |
 | `examples pubmed_graph` | Draw `htm_pubmed` as a force-directed graph, in `examples/15_pubmed_graph/pubmed_graph.html` |
 | `examples all` | Run every standalone example |
 | `examples status` | Connection and table counts of `htm_examples` |

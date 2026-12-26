@@ -535,6 +535,13 @@ open examples/15_pubmed_graph/pubmed_graph.html
 - Search, switch each kind of point or line on and off, and set the line thickness and the least similarity to draw. Click a point to read it and go through its connections; drag to move it
 - One HTML file with the data in it: no server, no network and no model. It needs a browser with WebGL 2. It is a snapshot, so run it again after storing more articles; git ignores it
 
+**The Atlas**, in the same directory, is a web application over the same database: the graph, a knowledge graph, charts, search, robots that answer questions with citations, and the state of the memory. It has its own `Gemfile` and [README](15_pubmed_graph/README.md).
+
+```bash
+(cd examples/15_pubmed_graph && bundle install)   # once
+asgard examples pubmed_atlas                      # http://127.0.0.1:4715
+```
+
 ---
 
 ## Directory Structure
@@ -583,7 +590,8 @@ examples/
 └── 15_pubmed_graph/
     ├── pubmed_graph.rb                 # Draws htm_pubmed as a graph, in pubmed_graph.html
     ├── pubmed_clusters.rb              # Groups the articles by topic
-    └── pubmed_graph_template.html      # The page it fills in
+    ├── pubmed_graph_template.html      # The page it fills in
+    └── app.rb                          # The Atlas: the same database as a web application
 ```
 
 ---
@@ -607,4 +615,5 @@ examples/
 | People, organizations and other named entities | `13_entities_demo.rb` |
 | Ingesting an RSS feed | `14_pubmed_rss/` |
 | Seeing a database as a graph | `15_pubmed_graph/` |
+| A web application over a memory, with robots | `15_pubmed_graph/app.rb` |
 | Named entities from the `htm` command line | `examples/` in the [htm-cli](https://github.com/MadBomber/htm-cli) repository |

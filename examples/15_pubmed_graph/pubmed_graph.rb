@@ -52,15 +52,17 @@ module PubmedGraph
   module_function
 
   # @param db [Sequel::Database]
+  # @param namespace [String] the Atlas keeps its own notes in another one
   # @return [Hash{Symbol => Array<Hash>}] the rows a graph is built from
-  def rows(db)
-    kept = { deleted_at: nil }
+  def rows(db, namespace: HTM::Namespace.home)
+    kept  = { deleted_at: nil }
+    named = { deleted_at: nil, namespace: }
     {
-      memories: db[:nodes].where(kept).order(:id).select(:id, :content, :metadata, :occurred_at).all,
-      entities: db[:entities].where(kept).order(:id).select(:id, :name, :entity_type, :merged_into_id).all,
+      memories: db[:nodes].where(named).order(:id).select(:id, :content, :metadata, :occurred_at).all,
+      entities: db[:entities].where(named).order(:id).select(:id, :name, :entity_type, :merged_into_id).all,
       aliases: db[:entity_aliases].order(:id).select(:entity_id, :alias).all,
-      tags: db[:tags].where(kept).order(:id).select(:id, :name).all,
-      robots: db[:robots].order(:id).select(:id, :name).all,
+      tags: db[:tags].where(named).order(:id).select(:id, :name, :vocabulary_term_id).all,
+      robots: db[:robots].exclude(Sequel.like(:name, 'Atlas%', 'htm-robots:%')).order(:id).select(:id, :name).all,
       links: db[:node_links].order(:id).select(:from_node_id, :to_node_id).all,
       mentions: db[:node_entities].distinct.select(:node_id, :entity_id).order(:node_id, :entity_id).all,
       taggings: db[:node_tags].where(kept).order(:id).select(:node_id, :tag_id).all,
@@ -81,7 +83,7 @@ module PubmedGraph
     similar = strongest(related[:similar], index)
 
     {
-      points: points.map { it.except(:key) },
+      points: points.map { { id: it[:key].last, **it.except(:key) } },
       layers: {
         derived: lines(rows[:links].map { [[:memory, it[:from_node_id]], [:memory, it[:to_node_id]]] }, index),
         mentions: lines(rows[:mentions].map { [[:memory, it[:node_id]], [:entity, survivor(it[:entity_id], merged)]] }, index),
@@ -103,7 +105,7 @@ module PubmedGraph
 
     [
       *propositions.map { { key: [:memory, it[:id]], kind: 'proposition', label: it[:content] } },
-      *rows[:tags].map { { key: [:tag, it[:id]], kind: 'tag', label: it[:name] } },
+      *rows[:tags].map { { key: [:tag, it[:id]], kind: 'tag', label: it[:name], mesh: !it[:vocabulary_term_id].nil? } },
       *rows[:entities].reject { it[:merged_into_id] }.map { entity_point(it, aliases.fetch(it[:id], [])) },
       *articles.map { article_point(it) },
       *rows[:robots].map { { key: [:robot, it[:id]], kind: 'robot', label: it[:name].to_s } }

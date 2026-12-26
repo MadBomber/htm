@@ -32,7 +32,7 @@ class LokiTasksTest < Minitest::Test
 
   def test_each_group_has_the_converted_tasks
     expected = {
-      ExamplesCommands => %w[setup reset basic timeframe_demo pubmed pubmed_graph all status],
+      ExamplesCommands => %w[setup reset basic timeframe_demo pubmed pubmed_graph pubmed_atlas all status],
       DocCommands => %w[db yard yard_server yard_stats fix_anchors clean all],
       BenchCommands => %w[setup run_bench report diff check]
     }

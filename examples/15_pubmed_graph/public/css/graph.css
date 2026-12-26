@@ -1,0 +1,101 @@
+/* The graph fills the stage; everything else floats on it. */
+.view-graph { position: absolute; inset: 0; overflow: hidden; }
+.view-graph canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.view-graph canvas.points { opacity: 0; transition: opacity .6s var(--ease); }
+.view-graph.ready canvas.points { opacity: 1; }
+.view-graph canvas.names { cursor: grab; touch-action: none; }
+.view-graph canvas.names:focus-visible { outline-offset: -3px; }
+.view-graph canvas.names.over { cursor: pointer; }
+.view-graph canvas.names.drag { cursor: grabbing; }
+.view-graph canvas.names[data-tool=lasso], .view-graph canvas.names[data-tool=path] { cursor: crosshair; }
+
+/* ── tools ── */
+.view-graph .tools { position: absolute; left: var(--s3); right: var(--s3); top: var(--s3); display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2) var(--s3); pointer-events: none; }
+.view-graph .tools > * { pointer-events: auto; }
+.view-graph .toggle { min-width: 92px; justify-content: center; }
+.view-graph .toggle[aria-expanded=true] { background: var(--hover); }
+.view-graph .around { display: flex; align-items: center; gap: var(--s2); }
+.view-graph .around span, .view-graph .hint { color: var(--ink-2); text-shadow: 0 0 6px var(--field), 0 0 6px var(--field); }
+.view-graph .hint { pointer-events: none; }
+
+/* ── panel ── */
+.view-graph .controls { position: absolute; left: var(--s3); top: 56px; width: 276px; max-height: calc(100% - 56px - 92px); overflow-y: auto; overscroll-behavior: contain;
+                        padding: var(--s3); background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); font-size: 13px; }
+.view-graph .find .field { width: 100%; }
+.view-graph .results button, .view-graph .topics button { display: flex; align-items: baseline; gap: var(--s2); width: 100%; padding: 5px 6px; background: none; border: 0; border-radius: 4px; text-align: left; }
+.view-graph .results { margin: var(--s1) -6px 0; }
+.view-graph .results span { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; min-width: 0; overflow-wrap: anywhere; line-height: 1.35; }
+.view-graph .results button:hover, .view-graph .topics button:hover, .view-graph .row:hover { background: var(--raised); }
+.view-graph .note { padding: 2px 0 0; }
+.view-graph .buttons { display: flex; gap: 6px; margin-top: var(--s2); }
+.view-graph .buttons .btn { flex: 1 1 auto; justify-content: center; padding: 0 8px; min-height: 30px; }
+.view-graph .part { margin-top: var(--s3); padding-top: 10px; border-top: 1px solid var(--line); }
+.view-graph .part summary { display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px; font-weight: 620; cursor: pointer; list-style: none; }
+.view-graph .part summary::-webkit-details-marker { display: none; }
+.view-graph .part summary::after { content: ""; width: 7px; height: 7px; margin-right: 3px; border: solid var(--ink-3); border-width: 0 1.5px 1.5px 0; transform: rotate(-45deg); transition: transform .15s var(--ease); }
+.view-graph .part[open] summary::after { transform: rotate(45deg); }
+.view-graph .part:not([open]) summary { margin-bottom: 0; }
+.view-graph .row { display: flex; align-items: center; gap: var(--s2); min-height: 26px; margin: 0 -6px; padding: 0 6px; border-radius: 4px; cursor: pointer; }
+.view-graph .row span { flex: 1; }
+.view-graph .controls input[type=checkbox] { width: 14px; height: 14px; margin: 0; accent-color: var(--line-strong); }
+.view-graph .controls b { font-weight: 400; color: var(--ink-2); }
+.view-graph .topics { max-height: 172px; margin: 2px -6px 0; overflow-y: auto; }
+.view-graph .topics button { padding: 4px 6px; }
+.view-graph .topics span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.view-graph .topics button[aria-pressed=true] { background: var(--hover); }
+.view-graph .controls .segmented { display: flex; } .view-graph .controls .segmented button { flex: 1; padding: 0 6px; }
+.view-graph .slide { display: block; margin-top: var(--s2); }
+.view-graph .slide span { display: flex; justify-content: space-between; } .view-graph .slide output { color: var(--ink-2); font-variant-numeric: tabular-nums; }
+.view-graph input[type=range] { width: 100%; margin: 4px 0; accent-color: var(--link); }
+.view-graph .legend:not(:empty) { margin-top: 10px; }
+.view-graph .ramp { height: 8px; border-radius: 4px; }
+.view-graph .ends { display: flex; justify-content: space-between; margin-top: 3px; color: var(--ink-2); font-size: 12px; }
+.view-graph .save { display: inline-block; margin-top: var(--s3); }
+
+/* ── before there is anything to see ── */
+.view-graph .wait { position: absolute; left: 0; right: 0; top: 45%; padding-left: 288px; color: var(--ink-2); text-align: center; pointer-events: none; animation: appear .3s .4s both; }
+@keyframes appear { from { opacity: 0; } }
+@media (max-width: 700px) { .view-graph .wait { padding-left: 0; } }
+
+/* ── tooltip ── */
+.view-graph .tip { position: absolute; z-index: 3; pointer-events: none; max-width: min(340px, 80vw); padding: 7px 10px; background: var(--raised); border: 1px solid var(--line-strong); border-radius: var(--radius); font-size: 13px; line-height: 1.4; box-shadow: 0 8px 24px #0008; }
+.view-graph .tip .quiet { display: flex; align-items: center; gap: 6px; margin-top: 3px; font-size: 12px; }
+
+/* ── a chain from one point to another ── */
+.view-graph .chain-place { position: absolute; right: var(--s3); top: 56px; width: 326px; max-height: calc(100% - 56px - 96px); display: flex; }
+.view-graph .chain-place:empty { display: none; }
+.view-graph .chain { width: 100%; overflow-y: auto; padding: var(--s3) var(--s4) var(--s4); background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); font-size: 13px; }
+.view-graph .chain header { display: flex; align-items: center; justify-content: space-between; margin: -2px -8px 6px 0; }
+.view-graph .chain h2 { font-size: 16px; }
+.view-graph .chain > p { margin: var(--s2) 0; }
+.view-graph .chain small { display: flex; align-items: center; gap: 6px; margin: 5px 0 3px 1px; font-size: 12px; }
+.view-graph .chain small svg { width: 10px; height: 14px; transform: rotate(90deg); }
+.view-graph .chain small span { color: var(--ink-2); }
+.view-graph .chain .thing > span { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 4; }
+
+/* ── zoom, time ── */
+.view-graph .zoom { position: absolute; right: var(--s3); bottom: 88px; display: grid; gap: var(--s1); }
+.view-graph .zoom .btn { background: var(--panel); border-color: var(--line); font-size: 17px; }
+.view-graph .timeline { position: absolute; left: var(--s3); right: var(--s3); bottom: var(--s3); display: flex; align-items: center; gap: var(--s3); height: 66px; padding: 0 var(--s3);
+                        background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); }
+.view-graph .track { position: relative; flex: 1; min-width: 0; height: 52px; }
+.view-graph .track svg { position: absolute; left: 0; top: 4px; width: 100%; height: 30px; }
+.view-graph .track rect { fill: #2b3a54; transition: fill .3s; } .view-graph .track rect.out { fill: var(--article); }
+.view-graph .track input { position: absolute; left: 0; top: 0; width: 100%; height: 36px; margin: 0; appearance: none; background: none; cursor: ew-resize; }
+.view-graph .track input::-webkit-slider-runnable-track { height: 36px; background: none; }
+.view-graph .track input::-webkit-slider-thumb { appearance: none; width: 3px; height: 36px; border-radius: 2px; background: var(--ink); box-shadow: 0 0 0 3px var(--panel); }
+.view-graph .track input::-moz-range-track { background: none; }
+.view-graph .track input::-moz-range-thumb { width: 3px; height: 36px; border: 0; border-radius: 2px; background: var(--ink); }
+.view-graph .years { position: absolute; left: 0; right: 0; bottom: 0; height: 14px; font-size: 11px; line-height: 14px; color: var(--ink-3); font-variant-numeric: tabular-nums; }
+.view-graph .years span { position: absolute; }
+.view-graph .when { display: grid; min-width: 128px; line-height: 1.3; font-size: 13px; } .view-graph .when b { font-weight: 560; } .view-graph .when span { color: var(--ink-2); font-size: 12px; }
+
+@media (max-width: 700px) {
+  .view-graph .controls { right: var(--s3); width: auto; z-index: 2; }
+  .view-graph .segmented button { padding: 0 10px; }
+  .view-graph .chain-place { left: var(--s3); width: auto; top: auto; bottom: 88px; max-height: 46%; }
+  .view-graph .timeline { gap: var(--s2); padding: 0 var(--s2); } .view-graph .when { min-width: 92px; font-size: 12px; }
+  .view-graph .years span:nth-child(even), .view-graph .timeline.on .years { display: none; }
+  .view-graph .timeline.on .btn { padding: 0 8px; } .view-graph .timeline.on .btn.icon { padding: 0; }
+  .view-graph .zoom { display: none; } /* two fingers do that */
+}

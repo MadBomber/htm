@@ -1,0 +1,46 @@
+/* The Atlas looks through a fluorescence microscope: a dark field, and probes
+   that glow in it. Colour means the kind of thing and nothing else does. */
+@font-face { font-family: Archivo; src: url(/fonts/Archivo.woff2) format("woff2"); font-weight: 100 900; font-stretch: 62% 125%; font-display: swap; }
+@font-face { font-family: "Martian Mono"; src: url(/fonts/MartianMono.woff2) format("woff2"); font-weight: 100 800; font-stretch: 75% 112.5%; font-display: swap; }
+
+:root {
+  color-scheme: dark;
+
+  /* the field, from the deepest up */
+  --field: #070b13;
+  --panel: #0e1522;
+  --raised: #162032;
+  --hover: #1d2a40;
+  --line: #24324a;
+  --line-strong: #3a4d6d;
+
+  /* ink */
+  --ink: #e9eef6;
+  --ink-2: #a3b1c6;
+  --ink-3: #7e8da5; /* 5:1 on --panel: the faintest that text may have */
+
+  /* what a thing is: the same everywhere, in every view */
+  --article: #338ced;
+  --entity: #e76624;
+  --tag: #00a888;
+  --proposition: #8a97ab;
+  --robot: #e9eef6;
+
+  /* entity types, and any other series, in this order (checked for colour-blind readers) */
+  --c1: #338ced; --c2: #e76624; --c3: #00a888; --c4: #d28e05;
+  --c5: #e24d8b; --c6: #0aac23; --c7: #9887ef; --c8: #eb6263;
+
+  --good: #0aac23; --warn: #d28e05; --bad: #eb6263;
+  --link: #84b9f3;
+
+  --sans: Archivo, system-ui, sans-serif;
+  --mono: "Martian Mono", ui-monospace, monospace;
+
+  /* 4px steps */
+  --s1: 4px; --s2: 8px; --s3: 12px; --s4: 16px; --s5: 24px; --s6: 32px; --s7: 48px; --s8: 64px;
+  --radius: 6px;
+  --rail: 76px;
+  --bar: 56px;
+  --drawer: 420px;
+  --ease: cubic-bezier(.2, .7, .2, 1);
+}
