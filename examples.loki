@@ -50,6 +50,9 @@ class ExamplesCommands < Tasks
   desc "pubmed [OPTIONS]", "Run examples/14_pubmed_rss, in htm_pubmed (--limit N, --query-only, --reset)"
   def pubmed(*) = run_example("examples/14_pubmed_rss/pubmed_rss.rb", *, env: "pubmed")
 
+  desc "pubmed_graph", "Draw htm_pubmed as a graph, in examples/15_pubmed_graph/pubmed_graph.html"
+  def pubmed_graph = run_example("examples/15_pubmed_graph/pubmed_graph.rb", env: "pubmed")
+
   desc "all", "Run every standalone example"
   def all
     STANDALONE_EXAMPLES.select { File.exist?(it) }.each do |example|

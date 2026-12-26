@@ -518,6 +518,23 @@ asgard examples pubmed --query-only  # only the questions
 
 It uses the `qwen` model setup unless `--models` or `EXAMPLES_MODELS` names another; load its models with `ruby examples/00_lms_setup.rb --models qwen`. An article takes about a minute on an M2 Max, so the whole feed (174 articles in December 2026) takes about three hours. `asgard examples all` leaves this example out.
 
+### 15_pubmed_graph/
+
+**A memory database as a picture.**
+
+Draws everything in `htm_pubmed`, the database that `14_pubmed_rss` fills, as a force-directed graph. Run that one first.
+
+```bash
+asgard examples pubmed_graph
+open examples/15_pubmed_graph/pubmed_graph.html
+```
+
+**Features:**
+- Points: articles, their propositions, entities, tags and the robot. Lines: derived from, mentions, tagged, same entities, similar text and remembered by
+- Topics: articles that name the same entities, have the same tags or similar text are grouped, outlined and named, without a model. Click a topic to see only its points and read what is in it; turn off "Group by topic" for the plain layout
+- Search, switch each kind of point or line on and off, and set the line thickness and the least similarity to draw. Click a point to read it and go through its connections; drag to move it
+- One HTML file with the data in it: no server, no network and no model. It needs a browser with WebGL 2. It is a snapshot, so run it again after storing more articles; git ignores it
+
 ---
 
 ## Directory Structure
@@ -560,9 +577,13 @@ examples/
 │   └── lib/
 │       └── robot_worker.rb             # Worker process for multi_process.rb
 ├── 13_entities_demo.rb                 # Named entities: extraction, recall, merge, timeline
-└── 14_pubmed_rss/
-    ├── pubmed_rss.rb                   # Remembers a PubMed search's RSS feed, in htm_pubmed
-    └── pubmed_feed.rb                  # Reads the feed
+├── 14_pubmed_rss/
+│   ├── pubmed_rss.rb                   # Remembers a PubMed search's RSS feed, in htm_pubmed
+│   └── pubmed_feed.rb                  # Reads the feed
+└── 15_pubmed_graph/
+    ├── pubmed_graph.rb                 # Draws htm_pubmed as a graph, in pubmed_graph.html
+    ├── pubmed_clusters.rb              # Groups the articles by topic
+    └── pubmed_graph_template.html      # The page it fills in
 ```
 
 ---
@@ -585,4 +606,5 @@ examples/
 | Multi-robot coordination | `11_robot_groups/` |
 | People, organizations and other named entities | `13_entities_demo.rb` |
 | Ingesting an RSS feed | `14_pubmed_rss/` |
+| Seeing a database as a graph | `15_pubmed_graph/` |
 | Named entities from the `htm` command line | `examples/` in the [htm-cli](https://github.com/MadBomber/htm-cli) repository |
