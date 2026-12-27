@@ -29,6 +29,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - Memories longer than 2,000 characters do not fit in the index and are still compared one by one. A query that shares no three-letter sequence with most memories takes as long as before.
 
 ### Fixed
+- **A migration that fails leaves nothing behind** (#191). It and its record in `schema_migrations` are now one transaction. A migration that failed halfway used to leave its tables, and the next run stopped with "already exists".
+- **`HTM::Database.drop` drops HTM's trigger functions too.** It left them behind, so `htm db reset` stopped with `function "nodes_event_time" already exists`.
 - **HTM opens its database only once when threads come together.** Two threads or fibers that needed it at the same moment, such as the first two requests to a web app, could each open a connection pool. The models could then use another one than `HTM.db`, and what they wrote was outside of its transactions.
 - **`asgard` works in a clone of this repository alone** (#172). Every command stopped with `undefined local variable or method 'gem_version'` unless the shared `dev` tasks were there too. The tasks they provide, such as `quality`, still need them.
 - **The parallel test suite honours `HTM_SERVICE__NAME`.** `asgard test_check` created worker databases under the configured service name, but the workers connected as `htmN`, so with any other service name database tests were skipped or failed. Two worktrees can now run the quality gate at the same time.
@@ -62,6 +64,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Full-text and vector search accept a metadata filter whose value contains a question mark.** They raised `Sequel::Error` (mismatched number of placeholders).
 
 ### Added
+- **Extensions: tables of your own in HTM's database** (#191). `HTM::Database.register_extension :xyzzy, migrations: DIR` lets a gem or an application keep tables named `xyzzy_*` beside HTM's, with foreign keys to `nodes`. `setup` and `migrate` run its migrations after HTM's and record them in `xyzzy_schema_migrations`; `drop`, `info`, `migration_status` and `dump_schema` know its tables. See `docs/guides/extensions.md`.
+  - An extension's migration that creates, changes or drops anything outside its prefix is rolled back, and the `HTM::MigrationError` names what it changed.
+  - `assert("message") { ... }` in any `HTM::Migration` states what must be true before it runs.
+  - `HTM::Database.drift` lists how the live schema differs from `db/schema.sql`.
 - **PubMed RSS example.** `asgard examples pubmed` (`examples/14_pubmed_rss/`) remembers the articles of a PubMed search's RSS feed in a database of its own, `htm_pubmed`, and asks memory about them. With MeSH imported, it tags them with the MeSH headings of their PubMed records. It comes with a `pubmed` environment in the bundled defaults and a `qwen` model setup for the examples.
 - **PubMed graph example.** `asgard examples pubmed_graph` (`examples/15_pubmed_graph/pubmed_graph.rb`) writes one HTML page that draws everything in `htm_pubmed` as a force-directed graph, with the articles grouped by topic, search, filters and the text of each memory.
 - **PubMed Atlas example.** `asgard examples pubmed_atlas` (`examples/15_pubmed_graph/app.rb`) starts a local Sinatra application over `htm_pubmed`: the graph, a knowledge graph of its entities, linked Vega charts, search with HTM's three strategies side by side, robots (robot_lab) that answer questions with citations, and the robot teams' waiting cases as proposals. It has its own `Gemfile`; HTM's dependencies do not change.

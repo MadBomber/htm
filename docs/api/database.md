@@ -89,15 +89,34 @@ On a database that is already set up, each migration prints `[x] <name> (already
 
 ### `migrate()` {: #migrate }
 
-Run pending migrations and load the models (`htm db migrate`). Returns `void`.
+Run pending migrations, HTM's first and then those of each registered extension, and load the models (`htm db migrate`). Returns `void`. `setup` runs them in the same order.
+
+#### Raises
+
+- `HTM::MigrationError` - An extension's migration changed something that is not its own, one of a migration's assertions was not true, or a file does not define exactly one `HTM::Migration`. The migration is rolled back and not recorded.
+- Any error the migration raises. It is rolled back and not recorded.
+
+### `register_extension(name, migrations:)` {: #register_extension }
+
+Let a gem or an application keep tables of its own in HTM's database, made by the `HTM::Migration` files in the directory `migrations:`. They are named `<name>_*`, and `<name>_schema_migrations` records which migrations have run. See [Extensions](../guides/extensions.md).
+
+```ruby
+HTM::Database.register_extension :xyzzy, migrations: File.expand_path("db/migrate", __dir__)
+```
+
+Returns the `HTM::Database::Extension`. Raises `HTM::ValidationError` for a name that cannot be used or a directory that does not exist. `HTM::Database.extensions` lists the registered ones.
+
+### `drift()` {: #drift }
+
+Compare the live schema with `db/schema.sql`. Returns an array of changes, empty when there are none; `to_s` of each says what differs (`table nodes: column mood added (text)`). Tables of registered extensions are left out. See [Extensions](../guides/extensions.md#drift).
 
 ### `migration_status()` {: #migration_status }
 
-Print every migration in `db/migrate/`, marked `[x]` when applied, and a count of applied and pending ones (`htm db status`). Returns `void`.
+Print every migration of HTM and of each registered extension, marked `[x]` when applied, and a count of applied and pending ones (`htm db status`). Returns `void`.
 
 ### `drop(db_url = nil)` {: #drop }
 
-Drop every table in `TABLES` (CASCADE) (`htm db drop`). A step that fails is reported and skipped. Raises `RuntimeError` ("Database configuration not found") without a configuration.
+Drop every table of the registered extensions, then every table in `TABLES` and HTM's trigger functions (CASCADE) (`htm db drop`). A step that fails is reported and skipped. Raises `RuntimeError` ("Database configuration not found") without a configuration.
 
 ### `seed()` {: #seed }
 
@@ -105,7 +124,7 @@ Load `db/seeds.rb` (`htm db seed`). Prints an error and exits with status 1 if t
 
 ### `dump_schema(db_url = nil)` {: #dump_schema }
 
-Write the schema to `db/schema.sql` with `pg_dump --schema-only` (`htm db schema_dump`). Exits with status 1 if `pg_dump` fails.
+Write the schema to `db/schema.sql` with `pg_dump --schema-only` (`htm db schema_dump`), without the tables of registered extensions. Exits with status 1 if `pg_dump` fails.
 
 ### `load_schema(db_url = nil)` {: #load_schema }
 
@@ -113,7 +132,7 @@ Load `db/schema.sql` with `psql` (`htm db schema_load`). Exits with status 1 if 
 
 ### `info(db_url = nil)` {: #info }
 
-Print the connection settings, PostgreSQL version, installed extensions, row counts of each HTM table and the database size (`htm db info`).
+Print the connection settings, PostgreSQL version, installed extensions, row counts of each table of HTM and of each registered extension, and the database size (`htm db info`).
 
 For `drop`, `dump_schema`, `load_schema` and `info`, `db_url` names the database to use; without it they use `default_config`.
 
@@ -321,7 +340,7 @@ For detailed database schema documentation, see:
 
 ### 2. Run Migrations
 
-Each file in `db/migrate/` (`00001_enable_extensions.rb`, `00002_create_robots.rb`, ...) defines an `HTM::Migration` subclass. A migration whose version (the number before the first `_`) is not in `schema_migrations` is run with `#up`, then recorded. The migrations create the extensions, tables, indexes, triggers and views.
+Each file in `db/migrate/` (`00001_enable_extensions.rb`, `00002_create_robots.rb`, ...) defines an `HTM::Migration` subclass. A migration whose version (the number before the first `_`) is not in `schema_migrations` is run with `#up` and recorded, in one transaction. The migrations create the extensions, tables, indexes, triggers and views.
 
 ### 3. Load Models
 
