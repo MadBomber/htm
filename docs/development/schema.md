@@ -37,6 +37,7 @@ For detailed table definitions, columns, indexes, and constraints, see the auto-
 | [robots](../database/robots.md) | Registry of all LLM robots using the HTM system | Stores robot metadata and activity tracking |
 | [nodes](../database/nodes.md) | Core memory storage for conversation messages and context | Vector embeddings, full-text search, deduplication |
 | [tags](../database/tags.md) | Unique hierarchical tag names for categorization | Colon-separated namespaces (e.g., `ai:llm:embeddings`) |
+| `step_failures` | Enrichment steps that failed for good | One row per node and step with the error and the number of tries; removed by a later success; see [Failed steps](../guides/adding-memories.md#failed-steps) |
 | [file_sources](../database/file_sources.md) | Source file metadata for loaded documents | Path, mtime, frontmatter, sync tracking |
 | [entities](../database/entities.md) | Named entities: one row per real-world person, organization, place, product or event | Canonical name and type; `merged_into_id` for reversible merges; see [Named Entities](#named-entities) |
 | profile_entries | Entity profiles: short, capped lists of durable statements about one entity | Kind, one-line content, source node ids (`bigint[]`), writing robot; soft delete; see [Profile Entries](#profile-entries) |

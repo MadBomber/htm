@@ -131,6 +131,7 @@ class HTM
         relationship_seed_min_similarity: [:relationships, :seed_min_similarity, TO_F],
         relationship_max_neighbors_per_seed: [:relationships, :max_neighbors_per_seed, TO_I],
         job_backend: [:job, :backend, TO_SYM],
+        job_permanent_failures: [:job, :permanent_failures, TO_SYM],
         service_name: %i[service name]
       }.freeze
 

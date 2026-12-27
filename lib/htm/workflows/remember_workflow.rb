@@ -91,11 +91,13 @@ class HTM
           htm.long_term_memory.mark_evicted(robot_id:, node_ids: evicted_keys) if evicted_keys.any?
         end
 
-        # Run a job now, logging (not raising) its failure
+        # Run a job now, logging and recording (HTM::StepFailures), not
+        # raising, its failure
         def perform(job_class, **params)
           job_class.perform(**params)
         rescue StandardError => e
           HTM::Jobs::Failure.log(job_class, params, e)
+          HTM::StepFailures.record_job(job_class, params, e)
         ensure
           HTM::QueryCache.expire_searches
         end

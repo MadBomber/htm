@@ -643,6 +643,9 @@ defaults:
   # ---------------------------------------------------------------------------
   job:
     backend: :fiber
+    # What the sidekiq and active_job queues see of a permanent failure:
+    # :log (the job ends normally) or :fail (not retried, recorded as failed)
+    permanent_failures: :log
 
   # ---------------------------------------------------------------------------
   # Robot Teams (robot_lab) - background memory maintenance

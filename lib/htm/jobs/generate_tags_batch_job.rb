@@ -24,6 +24,9 @@ class HTM
       # Most texts in one call; a longer list makes more calls
       BATCH_SIZE = 20
 
+      # The step a failure is recorded under (HTM::StepFailures)
+      STEP = :tags
+
       # @param node_ids [Array<Integer>] IDs of the nodes to tag
       # @raise [StandardError] the first temporary failure, after all nodes were tried (see NodeBatch)
       #

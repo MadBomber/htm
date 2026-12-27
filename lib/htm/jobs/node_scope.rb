@@ -35,6 +35,16 @@ class HTM
       # @return [Object] what the block returns
       def self.enter(name, &) = HTM::Namespace.with(name) { HTM::Domain::Assignments.hold(&) }
 
+      # @param kept [StandardError, nil] the failure to be raised so far
+      # @param found [StandardError] a later one
+      # @return [StandardError] the one to raise: the first, but any before a
+      #   PermanentFailure, which the queue would not retry. It takes over the
+      #   other's HTM::Jobs::NodeFailures.
+      def self.graver(kept, found)
+        chosen, other = kept.nil? || kept.is_a?(PermanentFailure) ? [found, kept] : [kept, found]
+        other.is_a?(NodeFailures) ? NodeFailures.attach(chosen, other.node_failures) : chosen
+      end
+
       private
 
       # Runs the block in the namespace of a node, or in the current one when
@@ -51,13 +61,13 @@ class HTM
       # @param node_ids [Array<Integer>]
       # @yieldparam own_ids [Array<Integer>] those of one namespace
       # @return [void]
-      # @raise [StandardError] the first failure
+      # @raise [StandardError] the first failure, a temporary one before a PermanentFailure
       def in_scopes_of(node_ids)
         failure = nil
         NodeScope.of(node_ids).each do |name, own_ids|
           NodeScope.enter(name) { yield own_ids }
         rescue StandardError => e
-          failure ||= e
+          failure = NodeScope.graver(failure, e)
         end
         raise failure if failure
       end

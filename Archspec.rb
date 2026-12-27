@@ -120,7 +120,13 @@ component :working_memory, in: %w[
   lib/htm/working_memory_channel.rb
 ]
 
-component :jobs, in: %w[lib/htm/jobs/**/*.rb lib/htm/job_adapter.rb lib/htm/node_enrichment.rb lib/htm/near_duplicate.rb]
+component :jobs, in: %w[
+  lib/htm/jobs/**/*.rb
+  lib/htm/job_adapter.rb
+  lib/htm/node_enrichment.rb
+  lib/htm/near_duplicate.rb
+  lib/htm/step_failures.rb
+]
 
 component :enrichment_jobs, in: "lib/htm/jobs/generate_*_job.rb"
 
