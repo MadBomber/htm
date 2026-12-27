@@ -27,7 +27,7 @@ class DatabaseTablesTest < Minitest::Test
 
     capture_io { HTM::Database::Report.print_table_counts(conn) }
 
-    counted = queries.map { |sql| sql[/FROM (\w+)/, 1] }
+    counted = queries.map { |sql| sql[/FROM "(\w+)"/, 1] }
     assert_equal HTM::Database::TABLES.sort, counted.sort
   end
 end
