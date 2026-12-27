@@ -122,8 +122,10 @@ class HTM
       #
       def extract(content, existing_entities: {})
         failing_as(HTM::EntityError, 'Entity extraction failed') do
-          raw = circuit_breaker.call { HTM.configuration.entity_extractor.call(content, existing_entities) }
-          validate_and_filter(parse_entities(raw), content:)
+          HTM::Domain::Assignments.keep do
+            raw = circuit_breaker.call { HTM.configuration.entity_extractor.call(content, existing_entities) }
+            validate_and_filter(parse_entities(raw), content:)
+          end
         end
       end
 
@@ -165,9 +167,8 @@ class HTM
       # @return [Array<Hash>] see .extract
       #
       def validate_and_filter(mentions, content: nil)
-        mentions.filter_map { accepted(normalize(it)) }
-                .uniq { it.values_at(:type, :canonical_name, :text).map(&:downcase) }
-                .filter_map { located(it, content) }
+        valid = HTM::Domain::Assignments.keep { mentions.filter_map { accepted(normalize(it)) } }
+        valid.uniq { it.values_at(:type, :canonical_name, :text).map(&:downcase) }.filter_map { located(it, content) }
       end
 
       # A mention with the offsets of its surface text in the content

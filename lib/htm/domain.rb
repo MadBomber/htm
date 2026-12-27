@@ -2,6 +2,7 @@
 
 require_relative 'errors'
 require_relative 'namespace'
+require_relative 'query_cache'
 require_relative 'domain/definitions'
 require_relative 'domain/tag_source'
 require_relative 'domain/authority_source'
@@ -75,7 +76,7 @@ class HTM
 
         merged(names, path: HTM.config.domain_path)
         Assignments.store(name, names)
-        drift(name)
+        changed(name)
       end
 
       # Take back what {assign} stored: the configured domain applies again
@@ -85,7 +86,7 @@ class HTM
       def unassign(namespace)
         name = HTM::Namespace.name!(namespace)
         Assignments.remove(name)
-        drift(name)
+        changed(name)
       end
 
       # @return [Hash{String => Array<String>}] the namespaces with a domain of
@@ -176,7 +177,21 @@ class HTM
       # Forget the profiles read so far, so that edited files are read again
       #
       # @return [void]
-      def reload! = @merged.clear
+      def reload!
+        Assignments.reset!
+        @merged.clear
+      end
+
+      private
+
+      # Hybrid search matches tags by the domain, so earlier results are stale
+      #
+      # @param namespace [String]
+      # @return [HTM::Domain::Drift]
+      def changed(namespace)
+        HTM::QueryCache.expire_searches
+        drift(namespace)
+      end
     end
   end
 end

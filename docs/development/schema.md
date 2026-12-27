@@ -60,7 +60,7 @@ For detailed table definitions, columns, indexes, and constraints, see the auto-
 | Table | Description | Details |
 |-------|-------------|---------|
 | [schema_migrations](../database/schema_migrations.md) | Migration tracking for `HTM::Database` | One `version` row per applied `db/migrate/` file |
-| `namespace_domains` | The [domain profiles](#namespaces-and-sessions) assigned to a namespace | One row per namespace that was given its own; empty until `HTM::Domain.assign` is used |
+| [namespace_domains](../database/namespace_domains.md) | The [domain profiles](#namespaces-and-sessions) assigned to a namespace | One row per namespace that was given its own; empty until `HTM::Domain.assign` is used |
 | `recall_logs` | The optional [recall log](#recall-log): one row per recall | Query, filters, robot and the returned node ids with their scores; written only while `recall_log.enabled` is set |
 
 For the complete as-built schema (every table, column, index, foreign key and trigger, plus a data element index of every column), see the [Database Tables Overview](../database/INDEX.md).

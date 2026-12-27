@@ -267,7 +267,7 @@ class HTM
     # @raise [EntityError] for a blank name or a type that is not configured
     def known_entities(entities)
       InputValidator.array!(entities, "entities")
-      entities.map { Facts.resolver(it) }
+      HTM::Domain::Assignments.keep { entities.map { Facts.resolver(it) } }
     end
 
     # Enriches remember's node (the host's #enrich, given +enrichment+) with
@@ -287,7 +287,7 @@ class HTM
       return yield if known.empty?
 
       node = HTM::EntityResolver.node_for(node_id)
-      known.each { it.link_to(node) }
+      HTM::Domain::Assignments.keep { known.each { it.link_to(node) } }
       yield
       HTM::EntityPropagation.to_propositions(node)
       @long_term_memory.clear_cache!

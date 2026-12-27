@@ -126,7 +126,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - Entity types, tag vocabulary, authorities, front matter rules and annotators follow the namespace, in background jobs too. `HTM::Domain.for(name)`, `.assigned`, `.unassign(name)` and `domain.namespaces` in the configuration go with it. A namespace without its own domain uses `domain.profiles`, as before.
   - `HTM::Domain.assign` returns what the namespace holds from under another domain (`HTM::Domain.drift(name)` at any time). Nothing stored is changed.
   - The stamps `metadata.enrichment.tags` and `.entities` are now `{ "at": time, "domain": [profiles] }` instead of a time alone. `HTM::EnrichmentStamp.under_other_domain(kind)` finds memories read under other profiles.
-  - `HTM.config.active_domain` is removed; use `HTM::Domain.active`. With `tag.mode` `controlled` or `mixed`, a namespace whose domain has no vocabulary is tagged as in `free`.
+  - **Deprecated:** `HTM.config.active_domain`. It still works, and like its replacement `HTM::Domain.active` it answers for the current namespace.
+  - With `tag.mode` `controlled` or `mixed`, a namespace whose domain has no vocabulary is tagged as in `free`.
 
 ## [0.3.0] - 2026-12-15
 

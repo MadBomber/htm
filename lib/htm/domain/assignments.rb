@@ -31,13 +31,28 @@ class HTM
           Fiber[STORAGE] = previous
         end
 
+        # {hold} for work that may be part of a job, which then keeps the
+        # job's answer. Use it around work on many entities or texts, so that
+        # the database is asked once and not for each.
+        #
+        # @return [Object] what the block returns
+        def keep(&) = Fiber[STORAGE] ? yield : hold(&)
+
+        # Look again whether the table is there
+        #
+        # @return [void]
+        def reset! = @migrated = nil
+
         # @param config [HTM::Config]
         # @return [Hash{String => Array<String>}] namespace => profile names,
         #   for every namespace that has its own, sorted by name
         def all(config = HTM.config) = config.domain_namespaces.merge(stored).sort.to_h
 
-        # @return [Hash{String => Array<String>}] those in the database
-        def stored = HTM.db[TABLE].select_hash(:namespace, :profiles).transform_values(&:to_a)
+        # @return [Hash{String => Array<String>}] those in the database; {} before the migration
+        def stored
+          db = HTM.db
+          migrated?(db) ? db[TABLE].select_hash(:namespace, :profiles).transform_values(&:to_a) : {}
+        end
 
         # @param namespace [String]
         # @param profiles [Array<String>]
@@ -58,8 +73,6 @@ class HTM
         # @yieldreturn [Object] raises HTM::DomainError for profiles that cannot be used
         # @return [Hash{String => String}] namespace => problem; {} before the migration
         def problems
-          return {} unless HTM.db.table_exists?(TABLE)
-
           stored.filter_map do |namespace, profiles|
             yield profiles
             nil
@@ -76,9 +89,23 @@ class HTM
 
         # @return [Array<String>, nil]
         def stored_for(namespace)
-          db = database or return
+          db = database
+          return unless db && migrated?(db)
 
           db[TABLE].where(namespace:).get(:profiles)&.to_a
+        end
+
+        # Whether the database has the table: not after an upgrade, until
+        # `htm db migrate` has run. Once it has, it is not asked again.
+        #
+        # @param db [Sequel::Database]
+        # @return [Boolean]
+        def migrated?(db)
+          return true if @migrated.equal?(db)
+
+          found = db.get(Sequel.function(:to_regclass, TABLE.to_s).cast(String).as(:found))
+          @migrated = db if found
+          !found.nil?
         end
 
         # Texts can be read without a database (HTM.extract_entities), so

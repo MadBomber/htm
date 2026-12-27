@@ -178,6 +178,11 @@ class HTM
       # @return [String] entity.model, else the tag model
       def entity_model = entity.model || tag_model
 
+      # @deprecated Use HTM::Domain.active
+      # @return [HTM::Domain::Active] the profiles of the current namespace, merged
+      # @raise [HTM::DomainError] for an unknown or invalid profile
+      def active_domain = HTM::Domain.active(self)
+
       # The entity types to extract in the current namespace: those of its domain
       # (entity.types, when it is set, takes their place), then entity.custom_types
       #

@@ -54,6 +54,18 @@ class HTM
     #
     def domain_details(kind) = ({ 'domain' => HTM::Domain.active.names } if BY_DOMAIN.include?(kind.to_sym))
 
+    # The profiles in a node's stamp for +kind+, as the details of another
+    # stamp: for a result that is taken over from that node
+    #
+    # @param node [HTM::Models::Node, Hash] with its metadata
+    # @param kind [Symbol, String]
+    # @return [Hash, nil] nil for a stamp without profiles, or none
+    #
+    def recorded_domain(node, kind)
+      stamp = node[:metadata].to_h.dig(KEY, kind.to_s)
+      stamp.slice('domain') if stamp.is_a?(Hash)
+    end
+
     # Removes node +node_id+'s stamp for +kind+, so the step examines it again
     #
     # @param node_id [Integer]

@@ -63,7 +63,7 @@ domain:
 
 A namespace uses what was assigned to it, else its entry in `domain.namespaces`, else `domain.profiles`. The list takes the place of `domain.profiles`; it does not add to it. The namespace need not hold anything yet.
 
-- **Every process sees an assignment at once**, and it survives a restart. The profile files must be in `domain.path` of each of them.
+- **Every process sees an assignment at once**, and it survives a restart. (A search cached in another process may be returned until it expires, after 5 minutes by default.) Until `htm db migrate` has created the table, the configured domains apply. The profile files must be in `domain.path` of each of them.
 - **Everything reads the domain of the namespace it works in**: entity types and their descriptions in the prompt, the tag vocabulary, authorities, front matter rules and annotators. `HTM.config.entity_types` and the methods of `HTM::Domain` answer for the current namespace (`HTM.with_namespace(name) { ... }`). A background job works in the namespace of its memory, on every backend, and keeps to the domain it began with.
 - **`tag.mode` applies where there is a vocabulary.** With `controlled` or `mixed`, a namespace whose domain has no `tag_vocabulary` is tagged as in `free`.
 - **`entity.types` and `entity.custom_types` stay process-wide.** They replace, or are added to, the types of every namespace.
@@ -91,12 +91,26 @@ HTM.with_namespace("notes") do
   outdated = ->(kind) { HTM::Models::Node.where(HTM::EnrichmentStamp.under_other_domain(kind)).select_map(:id) }
 
   outdated.(:entities).each { |id| HTM::Jobs::GenerateEntitiesJob.rebuild(node_id: id) }
-  outdated.(:tags).each do |id|
+
+  ids       = outdated.(:tags)
+  inherit   = HTM.config.proposition_tag_mode == :inherit
+  inherited = inherit ? HTM::Models::Node.extracted_propositions.where(id: ids).select_map(:id) : []
+  (ids - inherited).each do |id|
     HTM::Models::NodeTag.for_node(id).delete
     HTM::Jobs::GenerateTagsJob.perform(node_id: id)
   end
+
+  # With proposition.tag_mode inherit, propositions take the new tags of their sources
+  HTM.db.transaction do
+    HTM::Models::NodeTag.where(node_id: inherited).delete
+    inherited.each { |id| HTM::EnrichmentStamp.clear(id, :tags) }
+    sources = HTM::Models::NodeLink.proposition_ids.where(from_node_id: inherited)
+    sources.distinct.select_map(:to_node_id).each { |id| HTM::TagPropagation.to_propositions(id) }
+  end
 end
 ```
+
+The model is not asked about inherited tags. If the run is interrupted, start it again: it goes on with what is left.
 
 This also removes tags and entities that were linked to those memories by hand. Entities that nothing mentions afterwards stay; `htm.entities(unmentioned: true)` lists them.
 
