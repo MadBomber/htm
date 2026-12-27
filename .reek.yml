@@ -29,6 +29,8 @@ detectors:
       - "HTM::ProfileMemory"
       # A robot tool's keywords are its schema; profile tools name the entity and the entry
       - "HTM::Robots::Actions"
+      # A failure record is keyed by node and step: its queries and commands name both
+      - "HTM::StepFailures"
 
   # Public API flags with a documented default (recall raw:/with_relevance:,
   # forget soft:, load_file force:, ...). Internal code splits methods instead.
@@ -49,6 +51,11 @@ detectors:
       - "HTM::ProfileMemory#profile"
       # facets ids:, a list the caller asks for beside the counts
       - "HTM::FacetMemory#facets"
+      # A failed rebuild is a kind of failure record, redone and cleared as one: rebuild: says which
+      - "HTM::StepFailures#record"
+      - "HTM::StepFailures#enqueue"
+      - "HTM::StepFailures#succeeded"
+      - "HTM::Jobs::GenerateEntitiesJob#self.perform"
       # A Data member's default (entity.rarity_weighting off unless given), not a flag
       - "HTM::LongTermMemory::HybridSearch::RrfSql::Query#initialize"
       # An MCP tool's call keywords are its JSON input schema (force:, permanent:, ...)
@@ -87,6 +94,8 @@ detectors:
       - "HTM::Hygiene#nodes"
       - "HTM::ProfileMemory#profile"
       - "HTM::WriteGate#assess"
+      # A queue payload is a job and its arguments, so a rebuild is an argument of perform
+      - "HTM::Jobs::GenerateEntitiesJob#self.perform"
 
   # Short methods, but not five-statement methods.
   TooManyStatements:

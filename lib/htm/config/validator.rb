@@ -14,6 +14,7 @@ class HTM
       ].freeze
 
       SUPPORTED_JOB_BACKENDS = %i[active_job sidekiq inline thread fiber].freeze
+      SUPPORTED_PERMANENT_FAILURES = %i[log fail].freeze
       SUPPORTED_WEEK_STARTS = %i[sunday monday].freeze
       SUPPORTED_ENTITY_RESOLUTIONS = %i[exact fuzzy auto].freeze
       SUPPORTED_PROPOSITION_TAG_MODES = %i[each batch inherit].freeze
@@ -55,7 +56,7 @@ class HTM
 
       def validate_config
         validate_providers
-        validate_job_backend
+        validate_job_settings
         validate_general_settings
         validate_relevance_weights
         validate_entity_resolution
@@ -101,9 +102,18 @@ class HTM
         validate_choice(name, value, SUPPORTED_PROVIDERS) unless value.nil?
       end
 
+      def validate_job_settings
+        validate_job_backend
+        validate_permanent_failures
+      end
+
       def validate_job_backend
         backend = job_backend
         validate_choice('job.backend', backend, SUPPORTED_JOB_BACKENDS) if backend
+      end
+
+      def validate_permanent_failures
+        validate_choice('job.permanent_failures', job_permanent_failures, SUPPORTED_PERMANENT_FAILURES)
       end
 
       def validate_namespace

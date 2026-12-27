@@ -22,6 +22,9 @@ class HTM
       # Most texts in one request; a longer list makes more requests
       BATCH_SIZE = 64
 
+      # The step a failure is recorded under (HTM::StepFailures)
+      STEP = :embedding
+
       # @param node_ids [Array<Integer>] IDs of the nodes to embed; nodes
       #   that have an embedding are not embedded again
       # @raise [StandardError] the first temporary failure, after all nodes were tried (see NodeBatch)
