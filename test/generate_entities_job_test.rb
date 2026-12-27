@@ -456,7 +456,7 @@ class GenerateEntitiesJobTest < Minitest::Test
   end
 
   # When entity extraction examined +node+, nil when it never did
-  def examined_at(node) = node.refresh.metadata.to_h.dig('enrichment', 'entities')
+  def examined_at(node) = node.refresh.metadata.to_h.dig('enrichment', 'entities', 'at')
 
   def person(text, name) = { text:, type: 'person', canonical_name: named(name) }
 

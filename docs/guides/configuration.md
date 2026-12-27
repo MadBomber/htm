@@ -299,11 +299,12 @@ HTM_PROPOSITION__BATCH_EMBEDDINGS=false
 
 ### Domain Profiles
 
-Access: `HTM.config.domain_profiles`, `HTM.config.domain_path`
+Access: `HTM.config.domain_profiles`, `HTM.config.domain_namespaces`, `HTM.config.domain_path`
 
 ```yaml
 domain:
   profiles: [general]       # Active domain profiles, merged; the entity types come from them
+  namespaces: {}            # Profiles for one namespace: { down-syndrome: [biomedical] }
   path: ~                   # A directory with profiles of your own (NAME.yml)
 ```
 
