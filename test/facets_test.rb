@@ -220,14 +220,37 @@ class FacetsTest < Minitest::Test
     assert_equal 1000, HTM::LongTermMemory::Facets::Reader.facets(tags: { limit: 5000 }).first.limit
   end
 
-  def test_a_tag_is_counted_under_the_other_positions_of_its_term
-    HTM.stub(:config, Struct.new(:tag_mode).new(:mixed)) do
-      assert_includes HTM::TagVocabulary.positions_sql('t'), 'extra_paths'
+  def test_a_tag_is_counted_and_found_under_the_other_positions_of_its_term
+    file_dementia_under('mesh:mental:dementia')
+    by = { tags: { under: 'mesh', depth: 1 } }
+
+    HTM::TagVocabulary.stub(:enabled?, true) do
+      assert_equal 1, @htm.facets(by:).dig(:tags, 'mesh:mental')
+      assert_equal %i[dementia], matched(tags: ['mesh:mental'])
     end
-    assert_equal 'ARRAY[t.name]', HTM::TagVocabulary.positions_sql('t')
+  end
+
+  def test_without_a_vocabulary_a_tag_has_one_position
+    file_dementia_under('mesh:mental:dementia')
+
+    refute_includes @htm.facets(by: { tags: { under: 'mesh', depth: 1 } })[:tags], 'mesh:mental'
+    assert_equal 0, @htm.count(tags: ['mesh:mental'])
+  end
+
+  def teardown
+    HTM::Models::VocabularyTerm.where(vocabulary: @namespace).delete if @namespace
+    super
   end
 
   private
+
+  # Makes the tag mesh:diseases:dementia a term that is also filed at +path+
+  def file_dementia_under(path)
+    HTM::Models::VocabularyTerm.dataset.insert(vocabulary: @namespace, external_id: 'D1', label: 'Dementia', path: 'mesh:diseases:dementia',
+                                               extra_paths: Sequel.pg_array([path], :text))
+    term = HTM::Models::VocabularyTerm.first(vocabulary: @namespace)
+    HTM.with_namespace(@namespace) { HTM::Models::Tag.where(name: 'mesh:diseases:dementia').update(vocabulary_term_id: term.id) }
+  end
 
   def assert_counts(counts, filter)
     refute_empty counts
