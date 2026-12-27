@@ -8,6 +8,7 @@ require_relative '../entity_resolver'
 require_relative '../entity_propagation'
 require_relative '../enrichment_stamp'
 require_relative '../near_duplicate'
+require_relative '../step_failures'
 
 require_relative 'node_lookup'
 require_relative 'node_scope'
@@ -46,17 +47,22 @@ class HTM
       # What the job stamps a node it has examined with (HTM::EnrichmentStamp)
       STAMP = :entities
 
+      # The step a failure is recorded under (HTM::StepFailures)
+      STEP = :entities
+
       # Generate entity mentions for a node
       #
       # @param node_id [Integer] ID of the node to process
+      # @param rebuild [Boolean] replace the node's mentions (see .rebuild),
+      #   raising what fails, as a queue that runs a failed rebuild again needs
       # @raise [StandardError] whatever fails (see HTM::Jobs::Failure)
       #
-      def self.perform(node_id:)
+      def self.perform(node_id:, rebuild: false)
         in_scope_of(node_id) do
-          node = find_node(node_id) or return
-          return inherit(node) if node.extracted_proposition?
+          next rebuilt(node_id) if rebuild
 
-          pass_on(node, HTM::EnrichmentStamp.on?(node, STAMP) ? HTM::Models::NodeEntity.for_node(node_id).all : recognize(node))
+          # A failed rebuild is not undone by a run that extracts nothing
+          examine(node_id).tap { HTM::StepFailures.succeeded(node_id, STEP, rebuild: false) }
         end
       end
 
@@ -73,15 +79,10 @@ class HTM
       #   node is gone or extraction failed (its mentions are then unchanged)
       #
       def self.rebuild(node_id:)
-        in_scope_of(node_id) do
-          node = find_node(node_id) or return
-
-          node.extracted_proposition? ? reinherit(node) : reextract(node)
-          HTM::JobAdapter.enqueue(HTM::Jobs::GenerateRelationshipsJob, node_id:)
-          HTM::Models::NodeEntity.for_node(node_id).count
-        end
+        perform(node_id:, rebuild: true)
       rescue StandardError => e
         Failure.log(self, { node_id: }, e)
+        in_scope_of(node_id) { HTM::StepFailures.record([node_id], STEP, e, rebuild: true) }
         nil
       end
 
@@ -95,6 +96,26 @@ class HTM
         end
 
         private
+
+        # Replace the mentions of an active node (see .rebuild)
+        #
+        # @return [Integer, nil] mentions the node has; nil when it is gone
+        def rebuilt(node_id)
+          node = find_node(node_id) or return
+
+          node.extracted_proposition? ? reinherit(node) : reextract(node)
+          HTM::JobAdapter.enqueue(HTM::Jobs::GenerateRelationshipsJob, node_id:)
+          HTM::StepFailures.succeeded(node_id, STEP)
+          HTM::Models::NodeEntity.for_node(node_id).count
+        end
+
+        # Find the node's mentions, or those found before, and pass them on
+        def examine(node_id)
+          node = find_node(node_id) or return
+          return inherit(node) if node.extracted_proposition?
+
+          pass_on(node, HTM::EnrichmentStamp.on?(node, STAMP) ? HTM::Models::NodeEntity.for_node(node_id).all : recognize(node))
+        end
 
         # Extract the node's mentions, link them and stamp the node as examined.
         # A file that is annotated already needs no call.

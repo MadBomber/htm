@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require_relative 'failure'
+require_relative '../step_failures'
 
 class HTM
   # HTM's background jobs (embeddings, tags, propositions, relationships)
@@ -18,7 +19,9 @@ class HTM
     # Runner decides what the queue sees: a temporary failure
     # (HTM::Jobs::Failure) is raised, so the queue runs the job again after
     # Runner.retry_wait, at most RETRIES times. A permanent one is logged and
-    # the job ends.
+    # the job ends, or raised as PermanentFailure, which is not retried, when
+    # job.permanent_failures is :fail. A failure that will not be retried is
+    # recorded (HTM::StepFailures).
     module Runner
       # Queue for HTM's jobs in ActiveJob and Sidekiq
       QUEUE = :htm
@@ -49,11 +52,14 @@ class HTM
       #
       # @param job_name [String] e.g. "HTM::Jobs::GenerateEmbeddingJob"
       # @param params [Hash] its arguments, String or Symbol keys
+      # @param attempt [Integer, nil] this run's number, from 1; nil when the
+      #   caller does not count, and then records a last temporary failure itself
       # @return [Object, nil] the job's result; nil after a permanent failure
       # @raise [HTM::Error] when +job_name+ is not an HTM job
-      # @raise [StandardError] a temporary failure of the job
-      def run(job_name, params)
-        attempt(job_class(job_name), params.transform_keys(&:to_sym))
+      # @raise [StandardError] a temporary failure of the job, or
+      #   PermanentFailure when job.permanent_failures is :fail
+      def run(job_name, params, attempt: nil)
+        attempt(job_class(job_name), params.transform_keys(&:to_sym), number: attempt)
       ensure
         HTM::QueryCache.expire_searches
       end
@@ -62,15 +68,31 @@ class HTM
       #
       # @param job [Class] an HTM::Jobs class
       # @param params [Hash] keyword arguments for its perform
+      # @param number [Integer, nil] see .run
       # @return [Object, nil]
-      def attempt(job, params)
+      def attempt(job, params, number: nil)
         connect!
         job.public_send(ENTRY_POINTS[job.name], **params)
       rescue StandardError => e
-        temporary = Failure.temporary?(e)
-        Failure.log(job, params, e, note: temporary ? 'temporary, left to the queue to retry' : 'not retried')
-        raise if temporary
+        failed(job, params, e, number:)
       end
+
+      # Logs a failed run, records it when the job will not run again, and
+      # decides what the queue sees of it
+      #
+      # @raise [StandardError] +error+ when temporary; see Failure.give_up
+      def failed(job, params, error, number: nil)
+        temporary = Failure.temporary?(error)
+        Failure.log(job, params, error, note: temporary ? 'temporary, left to the queue to retry' : 'not retried')
+        HTM::StepFailures.record_job(job, params, error, attempts: number || 1) if !temporary || last_try?(number)
+        raise error if temporary
+
+        Failure.give_up(error)
+      end
+
+      # @param number [Integer, nil] a run's number, from 1
+      # @return [Boolean] whether the queue will not run the job again
+      def last_try?(number) = !number.nil? && number > RETRIES
 
       # Connect to the database and load the models. A worker process may
       # have done neither: it creates no HTM instance.

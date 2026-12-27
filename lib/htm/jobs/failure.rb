@@ -9,6 +9,27 @@ require_relative '../errors'
 
 class HTM
   module Jobs
+    # What a queue sees of a permanent failure when job.permanent_failures is
+    # :fail: it is not retried, and its cause is the job's own error
+    class PermanentFailure < HTM::Error; end
+
+    # What the error a batch job raises knows of the nodes it failed on, so
+    # that each is recorded with its own failure, and a node the batch did not
+    # reach with none. The error keeps its class.
+    module NodeFailures
+      # @param error [StandardError]
+      # @param failures [Hash{Integer => StandardError}] node id => its error
+      # @return [StandardError] +error+
+      def self.attach(error, failures)
+        error.extend(self)
+        error.node_failures.merge!(failures)
+        error
+      end
+
+      # @return [Hash{Integer => StandardError}]
+      def node_failures = @node_failures ||= {}
+    end
+
     # What a failed background job means: whether waiting can cure it, and how
     # it is logged.
     #
@@ -97,6 +118,20 @@ class HTM
 
       # @return [Array<Class>] RUBY_LLM_PERMANENT, once RubyLLM is loaded
       def ruby_llm_permanent = defined?(::RubyLLM) ? RUBY_LLM_PERMANENT.map { ::RubyLLM.const_get(it) } : []
+
+      # Lets a permanent failure reach the queue when job.permanent_failures
+      # is :fail
+      #
+      # @param error [StandardError]
+      # @return [nil]
+      # @raise [PermanentFailure]
+      #
+      def give_up(error)
+        return unless HTM.configuration.job_permanent_failures == :fail
+        raise error if error.is_a?(PermanentFailure)
+
+        raise PermanentFailure, "#{error.class.name}: #{error.message}", cause: error
+      end
 
       # Log one failed run of a job, on one line: a refusal by an open
       # circuit breaker as a warning, anything else as an error

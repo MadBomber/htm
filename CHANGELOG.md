@@ -7,7 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- **A step that failed for good leaves a record** (#192). `HTM::StepFailures` lists them (`list`, `node_ids`), runs them again (`run_again`, `enqueue`) and lists the nodes a step has neither stamped nor failed on (`missing`), on every job backend and in `RememberWorkflow`. A step that is done on a node is not recorded as failed on it; a failed rebuild of entities is, and runs again as a rebuild.
+- **`job.permanent_failures: :fail`** (#192) raises a permanent failure to the ActiveJob or Sidekiq queue, without a retry, so the queue shows a failed job. The default, `:log`, ends the job normally, as before.
+- **A proposition that cannot be stored is noted** on its source's stamp (`metadata.enrichment.propositions.left_out`), not only in the log.
+
 ### Upgrading from 0.3.0
+- **Run `htm db migrate` before using the new code.** Migration `00027` adds the `step_failures` table, which storing a stamp now writes to.
 - **Run `htm db migrate`, then `VACUUM nodes`** (in `psql`, as the table's owner). Migration `00024` drops two indexes and sets a fillfactor; the vacuum removes the copies that earlier recalls left in the vector index. `REINDEX INDEX CONCURRENTLY idx_nodes_embedding` is optional: it makes the index smaller, but the vacuum alone restores the search results. The migration does neither.
 
 ### Changed
