@@ -62,7 +62,7 @@ class DomainConfigTest < Minitest::Test
   def test_the_environment_names_the_profiles
     config = with_env('HTM_DOMAIN__PROFILES' => 'genetics,general', 'HTM_DOMAIN__PATH' => FIXTURES) { HTM::Config.new }
 
-    assert_equal %w[genetics general], config.active_domain.profiles.map(&:name)
+    assert_equal %w[genetics general], HTM::Domain.active(config).profiles.map(&:name)
   end
 
   def test_an_unknown_profile_is_reported_when_the_configuration_loads_and_when_it_is_set

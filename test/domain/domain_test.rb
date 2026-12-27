@@ -87,6 +87,28 @@ class DomainTest < Minitest::Test
     assert genetics.describe_in_prompt
   end
 
+  def test_a_profile_is_built_from_every_key_of_its_file
+    data = { 'name' => 'full', 'description' => 'All keys', 'describe_in_prompt' => false,
+             'entity_types' => [{ 'name' => 'gene', 'description' => 'A gene' }],
+             'predicates' => [{ 'name' => 'part_of', 'subject' => ['gene'], 'object' => ['gene'] }],
+             'tag_vocabulary' => { 'name' => 'mesh', 'max_depth' => 3 }, 'authorities' => ['hgnc'],
+             'frontmatter' => { 'genes' => { 'entities' => 'gene' } }, 'annotator' => 'pubtator' }
+    full = HTM::Domain::Profile.from(data)
+
+    assert_equal ['full', 'All keys', false], [full.name, full.description, full.describe_in_prompt]
+    assert_equal [%w[gene], %w[part_of], %w[hgnc]], [full.entity_types.map(&:name), full.predicates.map(&:name), full.authorities.map(&:name)]
+    assert_equal ['mesh', 3, 'gene', 'pubtator'],
+                 [full.tag_vocabulary.name, full.tag_vocabulary.max_depth, full.frontmatter.first.entities, full.annotator.name]
+  end
+
+  def test_a_profile_may_leave_out_everything_but_its_name_and_types
+    least = HTM::Domain::Profile.from({ 'name' => 'least', 'entity_types' => [{ 'name' => 'gene' }] })
+
+    assert least.describe_in_prompt
+    assert_equal [nil, nil, nil], [least.description, least.tag_vocabulary, least.annotator]
+    assert_equal [[], [], []], [least.predicates, least.authorities, least.frontmatter]
+  end
+
   # finding files
 
   def test_a_user_profile_takes_the_place_of_a_bundled_one

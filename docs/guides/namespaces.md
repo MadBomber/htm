@@ -28,14 +28,26 @@ A name starts with a letter or digit, holds only letters, digits and `_ . @ / + 
 |--------------------------|---------------|
 | Memories, with their embeddings, links, relationships and timelines | Imported vocabularies (`vocabulary_terms`) |
 | Tags, including the tags made from a vocabulary | Entity authorities (`authority_records`) |
-| Entities, aliases, identifiers and profiles | Configuration and domain profiles |
+| Entities, aliases, identifiers and profiles | Configuration and the files of the domain profiles |
 | Loaded files and their chunks | The connection pool |
 | Robots, and with them their working memory | |
 | The recall log | |
+| Its [domain](#a-domain-of-its-own), if it is given one | |
 
 So the same sentence remembered in two namespaces is two memories with their own counts, "Alice Chen" is one entity in each, and a file can be loaded into both. A robot name used in two namespaces is two robots.
 
 A call that takes an id refuses the id of another namespace as if it did not exist: `HTM::NotFoundError`, or `HTM::ValidationError` for `supersedes:` and `evidence:`.
+
+### A domain of its own
+
+Namespaces can be about different things. `HTM::Domain.assign` gives one its own [domain profiles](domains.md#a-domain-for-each-namespace); all others keep those of the configuration:
+
+```ruby
+HTM::Domain.assign("down-syndrome", %w[biomedical])
+
+HTM.new(namespace: "down-syndrome").remember(abstract)   # MeSH tags, genes and diseases
+HTM.new(namespace: "diary").remember(entry)              # people and places
+```
 
 ### Reading several
 
@@ -83,7 +95,7 @@ HTM.namespaces.each_key do |name|
 end
 ```
 
-Tags, entities, profiles, file records and the recall log are not removed by either.
+Tags, entities, profiles, file records and the recall log are not removed by either. `HTM::Domain.unassign("customer-42")` removes the domain it was given.
 
 ### What it does not protect against
 

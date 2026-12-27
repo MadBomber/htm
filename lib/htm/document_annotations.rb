@@ -42,7 +42,7 @@ class HTM
       private
 
       # @return [Array<HTM::Domain::AnnotatorSource>]
-      def annotators = HTM.config.active_domain.annotators
+      def annotators = HTM::Domain.active.annotators
 
       # @param source [HTM::Models::FileSource]
       # @param name [String] an annotator

@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require_relative '../namespace'
+require_relative '../domain'
 
 class HTM
   module Jobs
@@ -28,6 +29,12 @@ class HTM
         (ids & names.keys).group_by { names[it] }
       end
 
+      # Runs the block in a namespace, with one domain from start to end
+      #
+      # @param name [String, nil] nil keeps to the current one
+      # @return [Object] what the block returns
+      def self.enter(name, &) = HTM::Namespace.with(name) { HTM::Domain::Assignments.hold(&) }
+
       # @param kept [StandardError, nil] the failure to be raised so far
       # @param found [StandardError] a later one
       # @return [StandardError] the one to raise: the first, but any before a
@@ -45,7 +52,7 @@ class HTM
       #
       # @param node_id [Integer]
       # @return [Object] what the block returns
-      def in_scope_of(node_id, &) = HTM::Namespace.with(NodeScope.of([node_id]).keys.first, &)
+      def in_scope_of(node_id, &) = NodeScope.enter(NodeScope.of([node_id]).keys.first, &)
 
       # Runs the block once for each namespace the nodes are in. Every
       # namespace has its turn before a failure is raised, as every node has
@@ -58,7 +65,7 @@ class HTM
       def in_scopes_of(node_ids)
         failure = nil
         NodeScope.of(node_ids).each do |name, own_ids|
-          HTM::Namespace.with(name) { yield own_ids }
+          NodeScope.enter(name) { yield own_ids }
         rescue StandardError => e
           failure = NodeScope.graver(failure, e)
         end

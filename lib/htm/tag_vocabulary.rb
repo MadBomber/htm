@@ -48,8 +48,9 @@ class HTM
     end
 
     class << self
-      # @return [Boolean] whether tags come from a vocabulary at all
-      def enabled? = HTM.config.tag_mode != :free
+      # @return [Boolean] whether tags of the current namespace come from a
+      #   vocabulary at all: tag.mode asks for it and the namespace's domain has one
+      def enabled? = HTM.config.tag_mode != :free && sources.any?
 
       # @return [Array<String>] names of the active profiles' vocabularies
       def names = sources.map(&:name)
@@ -167,7 +168,7 @@ class HTM
 
       private
 
-      def sources = HTM.config.active_domain.tag_sources
+      def sources = HTM::Domain.active.tag_sources
 
       # Terms of every active vocabulary that its profile allows
       #

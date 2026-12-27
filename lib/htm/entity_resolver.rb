@@ -79,11 +79,12 @@ class HTM
       #
       def link_mentions(node, mentions)
         node = node_for(node)
-        mentions.map do |mention|
+        linking = lambda do |mention|
           canonical_name, type, text, identifiers = mention.values_at(:canonical_name, :type, :text, :identifiers)
           new(name: canonical_name, type:, surface_text: text, identifiers:)
             .link_to(node, **mention.slice(*HTM::Models::NodeEntity::DETAILS))
         end
+        HTM::Domain::Assignments.keep { mentions.map(&linking) }
       end
 
       # The entity a name stands for, created when there is none (see #entity)

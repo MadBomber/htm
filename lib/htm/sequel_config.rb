@@ -238,7 +238,10 @@ class HTM
       end
 
       def load_models_if_ready
-        require_models if models_loadable?
+        return unless models_loadable?
+
+        require_models
+        HTM::Domain.report_problems
       end
 
       def leave_models_unloaded = nil

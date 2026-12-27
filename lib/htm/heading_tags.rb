@@ -54,7 +54,7 @@ class HTM
       private
 
       # @return [Array<HTM::Domain::FrontmatterRule>]
-      def rules = HTM.config.active_domain.frontmatter.select(&:tags)
+      def rules = HTM::Domain.active.frontmatter.select(&:tags)
 
       # @param node [HTM::Models::Node]
       # @param headings [Array<Heading>]

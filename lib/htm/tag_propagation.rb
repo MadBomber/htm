@@ -37,7 +37,8 @@ class HTM
       links
     end
 
-    # Stamp the propositions of a tagged source as tagged
+    # Stamp the propositions of a tagged source as tagged, under the domain
+    # the source was tagged under
     #
     # @param source_id [Integer]
     # @param propositions [Sequel::Dataset] ids of its propositions
@@ -46,9 +47,10 @@ class HTM
     def self.stamp(source_id, propositions)
       nodes = HTM.db[:nodes].where(HTM::Namespace.condition(:nodes))
       stamped = EnrichmentStamp.stamped(EnrichmentStamp::TAGS)
-      return 0 if nodes.where(id: source_id).where(stamped).empty?
+      source = nodes.where(id: source_id).first(stamped) or return 0
 
-      EnrichmentStamp.mark(nodes.where(id: propositions).exclude(stamped).select_map(:id), EnrichmentStamp::TAGS)
+      EnrichmentStamp.mark(nodes.where(id: propositions).exclude(stamped).select_map(:id), EnrichmentStamp::TAGS,
+                           details: EnrichmentStamp.recorded_domain(source, EnrichmentStamp::TAGS))
     end
   end
 end

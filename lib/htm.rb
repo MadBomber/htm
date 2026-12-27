@@ -144,6 +144,7 @@ class HTM
   # @param session [String, nil] The conversation or run this instance belongs to: the
   #   default for remember(session:). It limits nothing that is read.
   # @raise [ValidationError] for a namespace or session that is not a valid name
+  # @raise [DomainError] when the domain of the namespace cannot be used
   #
   # The connection pool and its session settings are shared by every HTM
   # instance in the process; set them with database.pool_size,
@@ -158,6 +159,7 @@ class HTM
 
     # Establish Sequel connection if not already connected
     HTM::SequelConfig.establish_connection! unless HTM::SequelConfig.db
+    HTM::Domain.for(@settings.namespace) # a domain that cannot be used is reported here, not in a job
 
     @working_memory   = HTM::WorkingMemory.new(max_tokens: working_memory_size, namespace: self.namespace)
     @long_term_memory = @settings.build_long_term_memory

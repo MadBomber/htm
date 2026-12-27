@@ -367,6 +367,7 @@ nav:
               - Node Entities: database/node_entities.md
               - Entity Aliases: database/entity_aliases.md
           - System:
+              - Namespace Domains: database/namespace_domains.md
               - Schema Migrations: database/schema_migrations.md
       - Multi-Framework Support: multi_framework_support.md
       - Setup Local Database: setup_local_database.md
