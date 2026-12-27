@@ -399,6 +399,13 @@ HTM_JOB__BACKEND=sidekiq
 
 `sidekiq` and `active_job` retry a job that failed for a temporary reason. See [When a job fails](adding-memories.md#when-a-job-fails).
 
+```yaml
+job:
+  permanent_failures: :log  # :log (the job ends normally) or :fail (the queue records a failed job)
+```
+
+Either way the failure is [recorded on the node](adding-memories.md#failed-steps).
+
 ### Event Time Configuration
 
 Access: `HTM.config.infer_event_time`
