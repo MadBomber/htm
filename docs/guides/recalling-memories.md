@@ -543,12 +543,35 @@ It works with every strategy. `query_tags:` is something else: it raises the rel
 
 ## Recalling Without a Topic
 
-With `nil` as the topic, `recall` lists what the filters keep, latest first. Nothing is embedded and no model is asked. At least one filter is needed.
+With `nil` or a blank String as the topic, `recall` lists what the filters keep, latest first. Nothing is embedded and no model is asked. Without a filter a blank String, such as an empty search box, finds nothing, and `nil` raises `HTM::ValidationError`.
 
 ```ruby
 htm.recall(nil, tags: ["mesh:diseases"], timeframe: "2024-01-01..2024-12-31")
 htm.recall(nil, metadata: { journal: "Pediatrics" }, limit: 50)
 ```
+
+## Paging
+
+`offset:` skips results, so a list can be shown a page at a time:
+
+```ruby
+page  = 3
+found = htm.recall("amyloid", tags: ["mesh:diseases"], limit: 20, offset: (page - 1) * 20, raw: true, observe: false)
+total = htm.count("amyloid", tags: ["mesh:diseases"])
+```
+
+The order is the same on every page, and equal results are ordered by id, so no memory is on two pages or left out while nothing is stored or changed in between. `limit` is at most 1,000. What the pages add up to depends on the strategy:
+
+| Strategy | Pages |
+|----------|-------|
+| no topic | Exactly what `count` counts, latest first |
+| `:fulltext` | First what `count` counts, best first, then fuzzy matches (`match_type` `"trigram"`). Stop at the total to leave those out |
+| `:vector` | All memories with an embedding, nearest first. There is no natural end: `count` counts those at least `min_similarity` close, and the pages go on below that. Very deep pages can come up short, as the index scan gives up after `hnsw.max_scan_tuples` rows |
+| `:hybrid` | The candidates of the fused searches, at most 300 from each. After them pages are empty, even when `count` is higher |
+
+For hybrid search keep `limit` the same on every page: the best `rerank.candidates` (or `limit`, if that is more) are reranked together, and the rest follow in fused order. A page can hold fewer than `limit` rows, because a proposition is folded into the memory it came from; the end is an empty page. Leave `:tags` out of `sources:`, since the tag model may read the topic differently for each page.
+
+`offset:` cannot be combined with `with_relevance: true`, whose scores depend on the candidates compared.
 
 ## Filtering by Entity
 
@@ -581,14 +604,14 @@ htm.count("amyloid")   # => 159
 
 htm.facets("amyloid",
            by: { tags: { under: "mesh", depth: 1 }, metadata: %w[journal kind], entities: { type: :gene }, time: :year })
-# => { total: 159, total_is: :exact,
+# => { total: 159, total_is: :exact, capped: [],
 #      tags: { "mesh:diseases" => 120, "mesh:chemicals" => 88 },
 #      metadata: { "journal" => { "Cell Rep" => 12 }, "kind" => { "review" => 30, "trial" => 9 } },
 #      entities: { "APP" => 70 },
 #      time: { 2024 => 31, 2025 => 44 } }
 ```
 
-Each count is the total of the same search narrowed to that value: after choosing `metadata: { kind: "review" }` the total is 30. Without a topic both count what the filters keep, and without filters the whole namespace.
+Each count is the total of the same search narrowed to that value: after choosing `metadata: { kind: "review" }` the total is 30. Another entity type or period takes the place of the one filtered by, so with an `entity_type:` or `timeframe:` filter only the values within it are counted. An entity named in a filter is looked up among the types filtered by, so with `entity: "Alice Chen"` the `entity_type` facet lists only the types that have an Alice Chen; give her id to count every type mentioned beside her. Without a topic both count what the filters keep, and without filters the whole namespace.
 
 Once a value is chosen, the others in its list would drop to zero or near it. `except:` counts a facet as if its own filter were off, so its other values can still be offered:
 
@@ -597,13 +620,17 @@ htm.facets("amyloid", metadata: { kind: "review" }, by: { metadata: %w[journal k
 # "kind" still counts trials; "journal" counts reviews only
 ```
 
-What matches depends on the strategy:
+What matches depends on the strategy. **`count` can be lower than the number of rows `recall` can show**, because `recall` also lists memories that are merely similar:
 
 | Strategy | Counted |
 |----------|---------|
-| `:fulltext` (default) | Memories holding all the words of the topic. `recall` may list fuzzy matches (`match_type` `"trigram"`) after them, which are not counted |
-| `:vector` | Memories at least `min_similarity` close to the topic (0.7 by default), up to 1,000. Beyond that `total_is` is `:capped` |
-| `:hybrid` | Either of those, or a mention of an entity the topic names. Tags and relationships only rank, so they add nothing here |
+| `:fulltext` (default) | Memories holding all the words of the topic. `recall` may list fuzzy matches (`match_type` `"trigram"`) after them, which are **not counted** |
+| `:vector` | Memories at least `min_similarity` close to the topic (0.7 by default), up to 1,000. `recall` also lists memories below that similarity, which are **not counted** |
+| `:hybrid` | Either of those, or a mention of an entity the topic names. Tags and relationships only rank, so what `recall` finds by those alone is **not counted**, nor are its fuzzy matches and more distant memories |
+
+`total_is: :capped` says that the vector search left close memories out, so the total is a minimum; `capped:` names the facets whose counts are minimums. They can differ, as a facet in `except:` is counted over more memories.
+
+`time:` counts on the clock Ruby runs in, which is also how `timeframe: "2024-01-01..2024-12-31"` is read. With another `zone:` a memory near midnight can count in another year than that timeframe finds it in.
 
 `ids: true` adds the ids of the matches, latest first, up to 1,000. `count` and `facets` never write anything, and the tag model never reads the topic.
 

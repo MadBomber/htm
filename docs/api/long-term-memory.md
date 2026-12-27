@@ -287,7 +287,8 @@ search(
   limit:,
   embedding_service:,
   filters: HTM::SearchFilters.none,
-  explain: nil
+  explain: nil,
+  offset: 0
 )
 ```
 
@@ -349,7 +350,8 @@ search_fulltext(
   query:,
   limit:,
   filters: HTM::SearchFilters.none,
-  explain: nil
+  explain: nil,
+  offset: 0
 )
 ```
 
@@ -406,7 +408,8 @@ search_hybrid(
   filters: HTM::SearchFilters.none,
   explain: nil,
   reranker: HTM::LongTermMemory::Reranker::FusedOrder,
-  sources: nil
+  sources: nil,
+  offset: 0
 )
 ```
 
@@ -535,9 +538,11 @@ HTM::SearchFilters.none  # keeps every active node
 
 ---
 
-### `browse(filters:, limit: 20, explain: nil)` {: #browse }
+### `browse(filters:, limit: 20, offset: 0, explain: nil)` {: #browse }
 
 The nodes that pass the filters, latest first on their time axis, without a query. `limit` is at most 1,000. [`HTM#recall`](htm.md#recall) uses it when it has no topic.
+
+`offset`, here and in `search`, `search_fulltext` and `search_hybrid`, is the number of results to skip. See [Paging](../guides/recalling-memories.md#paging).
 
 ---
 
