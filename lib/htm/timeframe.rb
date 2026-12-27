@@ -231,10 +231,11 @@ class HTM
 
       # A Range input, checked and made inclusive: searches include a
       # range's end, so an exclusive range (a...b) ends a microsecond
-      # (PostgreSQL's resolution) before b
+      # (PostgreSQL's resolution) before b. A Date at its end means that
+      # whole day.
       #
       # @param range [Range]
-      # @return [Range] +range+ itself unless it excludes its end
+      # @return [Range] +range+ itself unless it excludes its end or ends with a Date
       # @raise [ArgumentError] unless both ends convert to a Time
       def checked_range(range)
         first = range.begin
@@ -242,9 +243,10 @@ class HTM
         unless time_compatible?(first) && time_compatible?(last)
           raise ArgumentError, "Range must have Time-compatible begin and end values"
         end
-        return range unless range.exclude_end?
+        exclusive = range.exclude_end?
+        return range unless exclusive || last.instance_of?(Date)
 
-        first..(last.to_time - 0.000001)
+        first.to_time..(exclusive ? last.to_time - 0.000001 : normalize_date(last).end)
       end
 
       # @param value [Object]
