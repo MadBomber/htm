@@ -91,7 +91,7 @@ class HTM
         end
 
         # .run, then drop the record of an earlier failure
-        def succeed(node_id, &) = run(node_id, &).tap { HTM::StepFailures.clear(node_id, STEP) }
+        def succeed(node_id, &) = run(node_id, &).tap { HTM::StepFailures.succeeded(node_id, STEP) }
 
         # Extract the node's tags and store them. A text with no subject
         # ("Hi! How are you?") has no tags, which is a success too.

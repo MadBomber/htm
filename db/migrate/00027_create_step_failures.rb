@@ -27,6 +27,7 @@ class CreateStepFailures < HTM::Migration
       String :message, text: true, null: false, default: ''
       Integer :attempts, null: false, default: 1
       column :failed_at, :timestamptz, null: false, default: Sequel::CURRENT_TIMESTAMP
+      TrueClass :rebuild, null: false, default: false
     end
 
     add_index :step_failures, %i[node_id step], unique: true, name: :idx_step_failures_node_step
@@ -40,7 +41,8 @@ class CreateStepFailures < HTM::Migration
       step: 'embedding, tags, propositions, entities or relationships',
       error_class: 'Class of the error the last run raised',
       message: "First line of the error's message",
-      attempts: 'Runs of the job, when the queue counts them'
+      attempts: 'Runs of the job, when the queue counts them',
+      rebuild: 'The failure was of a rebuild of the step, so running it again rebuilds'
     }.each { |column, text| run "COMMENT ON COLUMN step_failures.#{column} IS #{db.literal(text)}" }
   end
 end

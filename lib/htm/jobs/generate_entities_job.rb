@@ -53,10 +53,17 @@ class HTM
       # Generate entity mentions for a node
       #
       # @param node_id [Integer] ID of the node to process
+      # @param rebuild [Boolean] replace the node's mentions (see .rebuild),
+      #   raising what fails, as a queue that runs a failed rebuild again needs
       # @raise [StandardError] whatever fails (see HTM::Jobs::Failure)
       #
-      def self.perform(node_id:)
-        in_scope_of(node_id) { examine(node_id).tap { HTM::StepFailures.clear(node_id, STEP) } }
+      def self.perform(node_id:, rebuild: false)
+        in_scope_of(node_id) do
+          next rebuilt(node_id) if rebuild
+
+          # A failed rebuild is not undone by a run that extracts nothing
+          examine(node_id).tap { HTM::StepFailures.succeeded(node_id, STEP, rebuild: false) }
+        end
       end
 
       # Replace a node's mentions with freshly found ones. A source node or
@@ -72,15 +79,10 @@ class HTM
       #   node is gone or extraction failed (its mentions are then unchanged)
       #
       def self.rebuild(node_id:)
-        in_scope_of(node_id) do
-          node = find_node(node_id) or return
-
-          node.extracted_proposition? ? reinherit(node) : reextract(node)
-          rebuilt(node_id)
-        end
+        perform(node_id:, rebuild: true)
       rescue StandardError => e
         Failure.log(self, { node_id: }, e)
-        HTM::StepFailures.record([node_id], STEP, e)
+        in_scope_of(node_id) { HTM::StepFailures.record([node_id], STEP, e, rebuild: true) }
         nil
       end
 
@@ -95,12 +97,15 @@ class HTM
 
         private
 
-        # What follows a rebuild that succeeded
+        # Replace the mentions of an active node (see .rebuild)
         #
-        # @return [Integer] mentions the node has
+        # @return [Integer, nil] mentions the node has; nil when it is gone
         def rebuilt(node_id)
+          node = find_node(node_id) or return
+
+          node.extracted_proposition? ? reinherit(node) : reextract(node)
           HTM::JobAdapter.enqueue(HTM::Jobs::GenerateRelationshipsJob, node_id:)
-          HTM::StepFailures.clear(node_id, STEP)
+          HTM::StepFailures.succeeded(node_id, STEP)
           HTM::Models::NodeEntity.for_node(node_id).count
         end
 

@@ -125,10 +125,9 @@ class StepFailuresTest < Minitest::Test
   end
 
   def test_a_success_that_writes_no_stamp_removes_the_record
-    HTM::EnrichmentStamp.mark(@source.id, :tags)
-    Failures.record([@source.id], :tags, HTM::TagError.new('x'))
+    Failures.record([@source.id], :relationships, Errno::ECONNREFUSED.new)
 
-    HTM::Jobs::GenerateTagsJob.perform_once(node_id: @source.id)
+    HTM::Jobs::GenerateRelationshipsJob.perform(node_id: @source.id)
 
     assert_empty records
   end
@@ -373,7 +372,198 @@ class StepFailuresTest < Minitest::Test
     assert_raises(ArgumentError) { Failures.job_for(:nothing) }
   end
 
+  # Review findings
+
+  def test_missing_refuses_an_unknown_step
+    %i[embeddings tag nothing].each { |step| assert_raises(ArgumentError) { Failures.missing(step) } }
+  end
+
+  def test_a_failed_rebuild_is_recorded_on_a_stamped_node_and_run_again_redoes_it
+    HTM::EnrichmentStamp.mark(@source.id, :entities)
+    HTM.config.entity_extractor = ->(*) { raise HTM::EntityError, 'unusable reply' }
+
+    assert_nil HTM::Jobs::GenerateEntitiesJob.rebuild(node_id: @source.id)
+    assert_equal [true], Failures.list(node_id: @source.id).map(&:rebuild)
+
+    HTM::Jobs::GenerateEntitiesJob.perform(node_id: @source.id)
+
+    assert_equal [:entities], records.map(&:first), 'a run that extracts nothing keeps the record'
+
+    HTM.config.entity_extractor = ->(*) { (@calls << :extracted) && [] }
+
+    assert_equal 1, Failures.run_again(node_id: @source.id)
+    assert_equal [:extracted], @calls
+    assert_empty records
+  end
+
+  def test_run_again_of_a_rebuild_that_still_fails_keeps_it_a_rebuild
+    HTM::EnrichmentStamp.mark(@source.id, :entities)
+    HTM.config.entity_extractor = ->(*) { raise HTM::EntityError, 'unusable reply' }
+    HTM::Jobs::GenerateEntitiesJob.rebuild(node_id: @source.id)
+
+    Failures.run_again(node_id: @source.id)
+
+    assert_equal [true], Failures.list(node_id: @source.id).map(&:rebuild)
+  end
+
+  def test_a_temporary_error_in_a_batch_does_not_replace_another_nodes_permanent_record
+    other = create_node('second')
+    tag_batch_that_fails(@source => HTM::TagError.new('unusable reply'), other => Errno::ECONNREFUSED.new)
+
+    HTM::JobAdapter.enqueue(HTM::Jobs::GenerateTagsBatchJob, node_ids: [@source.id, other.id])
+
+    assert_equal ['unusable reply'], Failures.list(node_id: @source.id).map(&:message)
+    assert_equal ['Tag extraction failed: Connection refused'], Failures.list(node_id: other.id).map(&:message)
+  end
+
+  def test_a_node_a_batch_did_not_reach_gets_no_record
+    other = create_node('second')
+    error = HTM::Jobs::NodeFailures.attach(Errno::ECONNREFUSED.new, { @source.id => Errno::ECONNREFUSED.new })
+
+    Failures.record_job(HTM::Jobs::GenerateTagsBatchJob, { node_ids: [@source.id, other.id] }, error)
+
+    assert_equal [@source.id], Failures.node_ids(:tags) & [@source.id, other.id]
+  end
+
+  def test_the_failures_of_every_namespace_of_a_batch_go_with_the_raised_error
+    first = HTM::Jobs::NodeFailures.attach(RuntimeError.new('a'), { 1 => RuntimeError.new('a') })
+    second = HTM::Jobs::NodeFailures.attach(RuntimeError.new('b'), { 2 => RuntimeError.new('b') })
+
+    assert_equal [1, 2], HTM::Jobs::NodeScope.graver(first, second).node_failures.keys.sort
+  end
+
+  def test_no_record_is_written_for_a_step_that_is_done
+    HTM::EnrichmentStamp.mark(@source.id, :tags)
+
+    assert_equal 0, Failures.record([@source.id], :tags, HTM::TagError.new('late'))
+    assert_empty records
+  end
+
+  def test_an_embedded_node_does_not_fail_the_embedding_step
+    @source.update(embedding: HTM::SqlBuilder.sanitize_embedding(Array.new(8) { 0.5 }), embedding_dimension: 8)
+
+    assert_equal 0, Failures.record([@source.id], :embedding, HTM::EmbeddingError.new('late'))
+  end
+
+  def test_a_job_for_a_forgotten_node_keeps_its_record
+    HTM::Models::RobotNode.create(robot_id: @robot.id, node_id: @source.id)
+    steps = Failures::STEPS.keys
+    steps.each { Failures.record([@source.id], it, HTM::TagError.new('x')) }
+    @source.soft_delete!
+
+    steps.each { Failures.job_for(it).perform(**(it == :propositions ? { node_id: @source.id, robot_id: @robot.id } : { node_id: @source.id })) }
+    HTM::Jobs::GenerateEntitiesJob.rebuild(node_id: @source.id)
+    @source.restore!
+
+    assert_equal steps.sort, records.map(&:first).sort
+  end
+
+  def test_the_remember_workflow_records_a_failed_step
+    tag_with { raise HTM::TagError, 'unusable reply' }
+    htm = HTM.new(robot_name: @prefix)
+
+    node_id = HTM::Workflows::RememberWorkflow.new(htm, concurrency: :threads).call(content: "#{@prefix} in a workflow")
+
+    assert_equal [:tags], Failures.list(node_id:).map(&:step)
+  end
+
+  def test_fail_on_active_jobs_inline_adapter_does_not_stop_the_enqueuer
+    HTM.config.job.permanent_failures = :fail
+    HTM.config.job.backend = :active_job
+    ActiveJob::Base.queue_adapter = :inline
+    ActiveJob::Base.logger = Logger.new(IO::NULL)
+    tag_with { raise HTM::TagError, 'unusable reply' }
+    nodes = [@source, create_node('second')]
+
+    nodes.each { HTM::JobAdapter.enqueue(HTM::Jobs::GenerateTagsJob, node_id: it.id) }
+
+    assert_equal 2, @calls.size
+    assert_equal nodes.map(&:id).sort, (Failures.node_ids(:tags) & nodes.map(&:id)).sort
+  end
+
+  # Direct
+
+  def test_give_up_raises_only_when_the_setting_is_fail
+    error = HTM::TagError.new('x')
+
+    assert_nil HTM::Jobs::Failure.give_up(error)
+    HTM.config.job.permanent_failures = :fail
+    raised = assert_raises(HTM::Jobs::PermanentFailure) { HTM::Jobs::Failure.give_up(error) }
+
+    assert_same error, raised.cause
+    assert_same raised, assert_raises(HTM::Jobs::PermanentFailure) { HTM::Jobs::Failure.give_up(raised) }
+  end
+
+  def test_failed_records_a_temporary_failure_on_the_last_try_only
+    params = { node_id: @source.id }
+    job = HTM::Jobs::GenerateTagsJob
+    error = Errno::ECONNREFUSED.new
+
+    assert_raises(Errno::ECONNREFUSED) { Runner.failed(job, params, error, number: 1) }
+    assert_empty records
+    assert_raises(Errno::ECONNREFUSED) { Runner.failed(job, params, error, number: Runner::RETRIES + 1) }
+    assert_equal [Runner::RETRIES + 1], records.map(&:last)
+  end
+
+  def test_failed_records_a_permanent_failure_at_once
+    assert_nil Runner.failed(HTM::Jobs::GenerateTagsJob, { node_id: @source.id }, HTM::TagError.new('x'), number: 2)
+    assert_equal [2], records.map(&:last)
+  end
+
+  def test_not_done_tells_the_nodes_a_step_is_still_to_be_done_on
+    stamped = create_node('stamped')
+    HTM::EnrichmentStamp.mark(stamped.id, :tags)
+    ids = [@source.id, stamped.id]
+
+    assert_equal [@source.id], HTM.db[:nodes].where(id: ids).where(Failures.not_done(:tags)).select_map(:id)
+    assert_equal ids, HTM.db[:nodes].where(id: ids).where(Failures.not_done(:embedding)).order(:id).select_map(:id)
+  end
+
+  def test_without_leaves_out_the_failed
+    failed = create_node('failed')
+    Failures.record([failed.id], :tags, HTM::TagError.new('x'))
+    nodes = HTM::Models::Node.where(id: [@source.id, failed.id])
+
+    assert_equal [@source.id], Failures.without(nodes, :tags).select_map(HTM::Models::Node::ID)
+  end
+
+  def test_the_propositions_job_is_run_for_the_first_robot_of_the_node
+    assert_nil Failures.proposition_params(@source.id)
+
+    HTM::Models::RobotNode.create(robot_id: @robot.id, node_id: @source.id)
+
+    assert_equal({ node_id: @source.id, robot_id: @robot.id }, Failures.proposition_params(@source.id))
+  end
+
+  def test_upsert_replaces_and_visible_reads_back
+    row = { node_id: @source.id, step: 'tags', error_class: 'A', message: 'm', attempts: 1, failed_at: Time.now, rebuild: false }
+    Failures.upsert([row])
+
+    assert_equal 1, Failures.upsert([row.merge(error_class: 'B')])
+    found = Failures.visible.where(node_id: @source.id).all
+
+    assert_equal(['B'], found.map { it[:error_class] })
+    assert_equal :tags, Failures.to_record(found.first).step
+  end
+
+  def test_succeeded_removes_the_record_of_an_active_node_only
+    Failures.record([@source.id], :tags, HTM::TagError.new('x'))
+    @source.soft_delete!
+
+    assert_equal 0, Failures.succeeded(@source.id, :tags)
+    @source.restore!
+
+    assert_equal 1, Failures.succeeded(@source.id, :tags)
+  end
+
   private
+
+  # Fails the tag call of a batch as a whole, then each node's own with its error
+  def tag_batch_that_fails(errors)
+    replies = errors.to_h { |node, error| [node.content, error] }
+    HTM.config.tag_extractor = JobRerunSupport::Batching.new([], ->(text) { raise replies.fetch(text) },
+                                                             ->(_texts) { raise HTM::TagError, 'unusable reply' })
+  end
 
   def records = Failures.list(node_id: @source.id).map { [it.step, it.error_class, it.message, it.attempts] }
 

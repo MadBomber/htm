@@ -37,14 +37,16 @@ class HTM
       stamp = details ? { 'at' => time, **details } : time
       name = kind.to_s
       nodes = own_nodes(node_id)
-      HTM.db[:step_failures].where(node_id: nodes.select(:id), step: name).delete
-      nodes.update(
+      rows = nodes.update(
         metadata: Sequel.lit(
           "jsonb_set(COALESCE(metadata, '{}'::jsonb), ARRAY[?], " \
           "COALESCE(metadata->?, '{}'::jsonb) || jsonb_build_object(?::text, ?::jsonb))",
           KEY, KEY, name, stamp.to_json
         )
       )
+      # After the stamp, so that a failure recorded meanwhile goes too
+      HTM.db[:step_failures].where(node_id: nodes.select(:id), step: name).delete
+      rows
     end
 
     # Removes node +node_id+'s stamp for +kind+, so the step examines it again

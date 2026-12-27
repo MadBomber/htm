@@ -110,6 +110,11 @@ class HTM
           raise HTM::Error, "Unknown job backend: #{backend}. Supported backends: :active_job, :sidekiq, :inline, :thread, :fiber"
         end
         send(method_name, job)
+      rescue HTM::Jobs::PermanentFailure => e
+        # An adapter that runs the job as it is enqueued (ActiveJob's :inline)
+        # hands its failure, logged and recorded by now, to the enqueuer,
+        # which has other jobs to enqueue
+        HTM.logger.warn "#{job.name}: failed for good as it was enqueued: #{e.message}"
       end
 
       # Enqueue job using ActiveJob (Rails)

@@ -13,6 +13,23 @@ class HTM
     # :fail: it is not retried, and its cause is the job's own error
     class PermanentFailure < HTM::Error; end
 
+    # What the error a batch job raises knows of the nodes it failed on, so
+    # that each is recorded with its own failure, and a node the batch did not
+    # reach with none. The error keeps its class.
+    module NodeFailures
+      # @param error [StandardError]
+      # @param failures [Hash{Integer => StandardError}] node id => its error
+      # @return [StandardError] +error+
+      def self.attach(error, failures)
+        error.extend(self)
+        error.node_failures.merge!(failures)
+        error
+      end
+
+      # @return [Hash{Integer => StandardError}]
+      def node_failures = @node_failures ||= {}
+    end
+
     # What a failed background job means: whether waiting can cure it, and how
     # it is logged.
     #

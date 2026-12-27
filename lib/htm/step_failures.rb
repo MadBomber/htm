@@ -7,7 +7,9 @@ class HTM
   # The enrichment steps that failed for good: one record per node and step
   # in the step_failures table, written when a job ends on a permanent
   # failure, or on a temporary one after its last try. A later success of
-  # the step on the node removes it.
+  # the step on the node removes it. A step that is done on a node (stamped,
+  # or embedded) has not failed on it, whatever a late run of its job does;
+  # a rebuild of a done step can.
   #
   # Every query and .clear keep to the current namespace (HTM::Namespace),
   # and the queries leave out forgotten nodes.
@@ -23,7 +25,7 @@ class HTM
   #
   module StepFailures
     # One record
-    Record = Data.define(:node_id, :step, :error_class, :message, :attempts, :failed_at)
+    Record = Data.define(:node_id, :step, :error_class, :message, :attempts, :failed_at, :rebuild)
 
     # Step => the HTM::Jobs class that runs it for one node
     STEPS = {
@@ -46,25 +48,32 @@ class HTM
     # It never raises, so that a database that is down does not hide the
     # failure being recorded.
     #
-    # @param node_ids [Array<Integer>] ids that name no node are skipped
+    # @param node_ids [Array<Integer>] ids that name no node, or one the step
+    #   is done on, are skipped
     # @param step [Symbol, String]
     # @param error [StandardError]
     # @param attempts [Integer] how often the step was run
+    # @param rebuild [Boolean] a rebuild failed, which counts on a done step too
     # @return [Integer] records written
-    def record(node_ids, step, error, attempts: 1)
+    def record(node_ids, step, error, attempts: 1, rebuild: false)
       values = { step: step.to_s, error_class: error.class.name.to_s, message: first_line(error.message),
-                 attempts:, failed_at: Time.now }
-      rows = HTM.db[:nodes].where(id: node_ids).select_map(:id).map { { node_id: it, **values } }
-      upsert(rows)
+                 attempts:, failed_at: Time.now, rebuild: }
+      db = HTM.db
+      nodes = db[:nodes].where(id: node_ids)
+      nodes = nodes.where(not_done(step.to_sym)) unless rebuild
+      # The lock holds off a stamp until the record is written, which the
+      # stamp then removes (HTM::EnrichmentStamp.mark)
+      db.transaction { upsert(nodes.for_share.select_map(:id).map { { node_id: it, **values } }) }
     rescue StandardError => e
       HTM.logger.error "StepFailures: could not record the #{step} step of nodes #{node_ids.join(', ')}: #{e.message}"
       0
     end
 
-    # Records the failure of a job run, on each node it was run for. Of the
-    # nodes of a batch, those the step is done on are left out. A job
-    # without a STEP is ignored, and so is HTM::Jobs::PermanentFailure,
-    # which stands for failures recorded already.
+    # Records the failure of a job run, on each node it was run for. An
+    # error of a batch that says which nodes it failed on
+    # (HTM::Jobs::NodeFailures) is recorded on those, each with its own.
+    # A job without a STEP is ignored, and so is
+    # HTM::Jobs::PermanentFailure, which stands for failures recorded already.
     #
     # @param job [Module] the HTM job
     # @param params [Hash] its arguments: node_id: or node_ids:
@@ -72,14 +81,23 @@ class HTM
     def record_job(job, params, error, attempts: 1)
       return 0 if error.is_a?(HTM::Jobs::PermanentFailure) || !job.const_defined?(:STEP, false)
 
-      step = job::STEP
-      case params
-      in { node_id: } then record([node_id], step, error, attempts:)
-      in { node_ids: } then record(unfinished(node_ids, step), step, error, attempts:)
-      end
+      each_failure(params, error).sum { |ids, own| record(ids, job::STEP, own, attempts:, rebuild: params.fetch(:rebuild, false)) }
     rescue StandardError => e
       HTM.logger.error "StepFailures: could not record the failure of #{job}: #{e.message}"
       0
+    end
+
+    # Removes the record of a step that ran and succeeded. A forgotten node's
+    # stays: its job found nothing to run on.
+    #
+    # @param node_id [Integer, Array<Integer>]
+    # @param step [Symbol, String]
+    # @param rebuild [Boolean] false to keep the record of a failed rebuild,
+    #   which a run that did not redo the work says nothing about
+    # @return [Integer] records removed
+    def succeeded(node_id, step, rebuild: true)
+      active = HTM::EnrichmentStamp.own_nodes(node_id).where(deleted_at: nil).select(:id)
+      HTM.db[:step_failures].where(node_id: active, step: step.to_s, rebuild: [false, rebuild]).delete
     end
 
     # Removes the records of a node
@@ -116,9 +134,10 @@ class HTM
     # @param created_before [Time, nil] leave out newer nodes, whose jobs may be waiting
     # @param limit [Integer, nil]
     # @return [Array<Integer>] by id
-    # @raise [ArgumentError] for a step without an answer
+    # @raise [ArgumentError] for an unknown step, and for :relationships
     def missing(step, created_before: nil, limit: nil)
       step = step.to_sym
+      job_for(step)
       raise ArgumentError, "Steps with a stamp: #{(STEPS.keys - [:relationships]).join(', ')}" if step == :relationships
 
       nodes = without(HTM::Models::Node.dataset, step)
@@ -131,10 +150,11 @@ class HTM
     #
     # @param node_id [Integer]
     # @param step [Symbol, String]
+    # @param rebuild [Boolean] redo a step that is done (entities only)
     # @return [Symbol, nil] the step; nil when the node is gone, or the
     #   propositions step has no robot to store them for
     # @raise [ArgumentError] for an unknown step
-    def enqueue(node_id, step)
+    def enqueue(node_id, step, rebuild: false)
       step = step.to_sym
       job = job_for(step)
       return unless HTM::Models::Node.first(id: node_id)
@@ -142,18 +162,18 @@ class HTM
       params = step == :propositions ? proposition_params(node_id) : { node_id: }
       return unless params
 
-      HTM::JobAdapter.enqueue(job, **params)
+      HTM::JobAdapter.enqueue(job, **params, **(rebuild ? { rebuild: } : {}))
       step
     end
 
-    # Enqueues the failed steps again. A record stays until its step
-    # succeeds; failing again replaces it.
+    # Enqueues the failed steps again, a failed rebuild as a rebuild. A record
+    # stays until its step succeeds; failing again replaces it.
     #
     # @param node_id [Integer, nil] of one node only
     # @param step [Symbol, String, nil] of one step only
     # @return [Integer] steps enqueued
     def run_again(node_id: nil, step: nil)
-      list(node_id:, step:).count { enqueue(it.node_id, it.step) }
+      list(node_id:, step:).count { enqueue(it.node_id, it.step, rebuild: it.rebuild) }
     end
 
     # What the stamp of a step says of the parts it had to leave out, as
@@ -203,13 +223,23 @@ class HTM
       step == :embedding ? { Sequel[:nodes][:embedding] => nil } : Sequel.~(HTM::EnrichmentStamp.stamped(step))
     end
 
-    # @return [Array<Integer>] those of +node_ids+ the step is not done on
-    def unfinished(node_ids, step) = HTM.db[:nodes].where(id: node_ids).where(not_done(step)).select_map(:id)
+    # @param params [Hash] a job's arguments
+    # @param error [StandardError] what it raised
+    # @return [Array<Array(Array<Integer>, StandardError)>] node ids and the
+    #   error each set of them failed with
+    def each_failure(params, error)
+      case params
+      in { node_id: } then [[[node_id], error]]
+      in { node_ids: } if error.is_a?(HTM::Jobs::NodeFailures)
+        error.node_failures.slice(*node_ids).map { |node_id, own| [[node_id], own] }
+      in { node_ids: } then [[node_ids, error]]
+      end
+    end
 
     # @return [Integer] rows written
     def upsert(rows)
       excluded = Sequel[:excluded]
-      update = %i[error_class message attempts failed_at].to_h { [it, excluded[it]] }
+      update = %i[error_class message attempts failed_at rebuild].to_h { [it, excluded[it]] }
       HTM.db[:step_failures].insert_conflict(target: %i[node_id step], update:).multi_insert(rows)
       rows.size
     end

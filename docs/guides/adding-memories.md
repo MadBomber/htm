@@ -424,7 +424,7 @@ A node is linked to at most `relationships.max_neighbors` (10) neighbors whose c
 | `:active_job` | Retried 5 times, then raised to your queue adapter as a failed job | Logged, not retried; with `job.permanent_failures: :fail`, raised to your queue adapter at once |
 | `:inline`, `:thread`, `:fiber` | Logged, not retried | Logged, not retried |
 
-Every failure that is not going to be retried is also [recorded on the node](#failed-steps).
+A failure that is not going to be retried is also [recorded on the node](#failed-steps), when the step is not done on it.
 
 **Temporary** failures may be gone later: a model call that failed (server down, timeout, HTTP 5xx, 429 or 400), an open circuit breaker, a lost, full or contended database, a network error.
 
@@ -450,7 +450,11 @@ With Sidekiq you can also retry the jobs in its dead set.
 
 ### Failed steps
 
-A step that failed for good leaves a record: the node, the step (`embedding`, `tags`, `propositions`, `entities` or `relationships`), the time, the error's class, the first line of its message and the number of tries. That is after a permanent failure on any backend, and after a temporary one once no retry is left (at once on `:inline`, `:thread` and `:fiber`). A node has at most one record per step. A later success of the step removes it, and so do merging the node into a duplicate and deleting it permanently. A forgotten node's records are not listed; they are back when it is restored. A job of a batch records the failure on each node it could not do.
+A step that failed for good leaves a record: the node, the step (`embedding`, `tags`, `propositions`, `entities` or `relationships`), the time, the error's class, the first line of its message and the number of tries. That is after a permanent failure on any backend, and after a temporary one once no retry is left (at once on `:inline`, `:thread` and `:fiber`). A node has at most one record per step. A later success of the step removes it, and so do merging the node into a duplicate and deleting it permanently. A forgotten node's records are not listed; they are back when it is restored, also when a job ran for it meanwhile. A batch job records each node it could not do with that node's own error; the nodes an outage kept it from trying get no record and are listed by `missing`.
+
+A record says that the step is not done. A node that has the step's stamp (or, for `embedding`, a vector) gets none, so a job that fails after another job did the step leaves nothing behind. So does a failure in what follows a step that is done, such as queueing the relationships of a new vector: it is logged, and the queue still retries it or records a failed job. The exception is a rebuild (`htm entities rebuild`, `GenerateEntitiesJob.rebuild`), which works on a done step: its failure is recorded, `run_again` rebuilds, and only a rebuild or a new extraction removes the record.
+
+`HTM::Workflows::RememberWorkflow` records its failed steps too.
 
 ```ruby
 HTM::StepFailures.list(node_id: 42)      # => [#<data node_id=42, step=:tags, error_class="HTM::TagError", ...>]
@@ -472,7 +476,7 @@ end
 
 Choose the steps your settings run: with `entity.enabled` off, every node is missing `entities`. `missing` has no answer for `relationships`, which leaves no stamp; `htm db rebuild_relationships` rebuilds the edges.
 
-**Letting the queue see it.** To a job dashboard, a job that ends on a permanent failure has finished. Set `job.permanent_failures` to `:fail` (`HTM_JOB__PERMANENT_FAILURES=fail`) and the `:active_job` and `:sidekiq` backends raise `HTM::Jobs::PermanentFailure`, with the job's error as its cause, without retrying it. The queue then records a failed job that you can inspect and retry. The default is `:log`.
+**Letting the queue see it.** To a job dashboard, a job that ends on a permanent failure has finished. Set `job.permanent_failures` to `:fail` (`HTM_JOB__PERMANENT_FAILURES=fail`) and the `:active_job` and `:sidekiq` backends raise `HTM::Jobs::PermanentFailure`, with the job's error as its cause, without retrying it. The queue then records a failed job that you can inspect and retry. The default is `:log`. ActiveJob's `:inline` adapter runs a job as it is enqueued, so there the error would reach the code that enqueued it: `HTM::JobAdapter` logs it and goes on, and no failed job is kept. Use an asynchronous adapter, such as Solid Queue, for `:fail` to show anything.
 
 **Limits.** A proposition that cannot be stored does not fail the step: the others are stored, and the source's stamp says what was left out, under `metadata.enrichment.propositions.left_out`. The number of tries is exact with ActiveJob; with Sidekiq, a permanent failure that follows temporary ones counts as one.
 

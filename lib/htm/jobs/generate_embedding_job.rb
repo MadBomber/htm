@@ -29,7 +29,7 @@ class HTM
       # @raise [StandardError] whatever fails (see HTM::Jobs::Failure)
       #
       def self.perform(node_id:)
-        in_scope_of(node_id) { embed(node_id).tap { HTM::StepFailures.clear(node_id, STEP) } }
+        in_scope_of(node_id) { embed(node_id).tap { HTM::StepFailures.succeeded(node_id, STEP) } }
       end
 
       class << self
@@ -53,7 +53,7 @@ class HTM
         #
         def resume(nodes)
           ids = nodes.map(&:id)
-          HTM::StepFailures.clear(ids, STEP)
+          HTM::StepFailures.succeeded(ids, STEP)
           (ids - HTM::Models::NodeRelationship.where(source_id: ids).distinct.select_map(:source_id)).each { follow_up(it) }
         end
 

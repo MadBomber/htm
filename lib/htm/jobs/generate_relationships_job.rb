@@ -99,7 +99,7 @@ class HTM
       # @raise [StandardError] whatever fails (see HTM::Jobs::Failure)
       #
       def self.perform(node_id:)
-        in_scope_of(node_id) { relate_node(node_id).tap { HTM::StepFailures.clear(node_id, STEP) } }
+        in_scope_of(node_id) { relate_node(node_id).tap { HTM::StepFailures.succeeded(node_id, STEP) } }
       end
 
       # Compute and upsert the edges of a node

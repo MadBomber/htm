@@ -31,8 +31,12 @@ class HTM
       # @param kept [StandardError, nil] the failure to be raised so far
       # @param found [StandardError] a later one
       # @return [StandardError] the one to raise: the first, but any before a
-      #   PermanentFailure, which the queue would not retry
-      def self.graver(kept, found) = kept.nil? || kept.is_a?(PermanentFailure) ? found : kept
+      #   PermanentFailure, which the queue would not retry. It takes over the
+      #   other's HTM::Jobs::NodeFailures.
+      def self.graver(kept, found)
+        chosen, other = kept.nil? || kept.is_a?(PermanentFailure) ? [found, kept] : [kept, found]
+        other.is_a?(NodeFailures) ? NodeFailures.attach(chosen, other.node_failures) : chosen
+      end
 
       private
 

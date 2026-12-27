@@ -1190,7 +1190,8 @@ CREATE TABLE public.step_failures (
     error_class text NOT NULL,
     message text DEFAULT ''::text NOT NULL,
     attempts integer DEFAULT 1 NOT NULL,
-    failed_at timestamp with time zone DEFAULT CURRENT_TIMESTAMP NOT NULL
+    failed_at timestamp with time zone DEFAULT CURRENT_TIMESTAMP NOT NULL,
+    rebuild boolean DEFAULT false NOT NULL
 );
 
 --
@@ -1222,6 +1223,12 @@ COMMENT ON COLUMN public.step_failures.message IS 'First line of the error''s me
 --
 
 COMMENT ON COLUMN public.step_failures.attempts IS 'Runs of the job, when the queue counts them';
+
+--
+-- Name: COLUMN step_failures.rebuild; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.step_failures.rebuild IS 'The failure was of a rebuild of the step, so running it again rebuilds';
 
 --
 -- Name: step_failures_id_seq; Type: SEQUENCE; Schema: public; Owner: -
