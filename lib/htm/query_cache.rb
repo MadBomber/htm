@@ -235,6 +235,7 @@ class HTM
     #
     # Uses type-safe serialization to prevent cache poisoning via malicious to_s.
     # Only known safe types are serialized; unknown types include class name.
+    # Text is quoted and escaped: none can read like the values around it.
     module KeyNormalizer
       class << self
         # Normalize an argument for cache key generation
@@ -246,7 +247,7 @@ class HTM
           case arg
           when Range
             # Use normalized form for range endpoints
-            "Range:#{normalize(arg.begin)}-#{normalize(arg.end)}"
+            "Range:#{normalize(arg.begin)}#{'-' if arg.exclude_end?}-#{normalize(arg.end)}"
           when Array
             # Recursively normalize array elements
             "Array:[#{arg.map { normalize(it) }.join(',')}]"
@@ -275,8 +276,7 @@ class HTM
           case arg
           when nil then "nil"
           when Integer, Float then "#{type}:#{arg}"
-          when String then "String:#{arg}" # the prefix tells "a" from :a
-          when Symbol then "Symbol:#{arg}"
+          when String, Symbol then "#{type}:#{arg.inspect}"
           when TrueClass, FalseClass then "Bool:#{arg}"
           when Time, DateTime then "Time:#{arg.to_i}"
           when Date then "Date:#{arg.iso8601}"

@@ -75,8 +75,8 @@ class QueryCacheTest < Minitest::Test
     assert_equal 'nil', normalize(nil)
     assert_equal 'Integer:1', normalize(1)
     assert_equal 'Float:1.5', normalize(1.5)
-    assert_equal 'String:a', normalize('a')
-    assert_equal 'Symbol:a', normalize(:a)
+    assert_equal 'String:"a"', normalize('a')
+    assert_equal 'Symbol::a', normalize(:a)
     assert_equal 'Bool:true', normalize(true)
     assert_equal 'Date:2026-01-02', normalize(Date.new(2026, 1, 2))
     assert_equal "Time:#{Time.at(5).to_i}", normalize(Time.at(5))
@@ -84,8 +84,15 @@ class QueryCacheTest < Minitest::Test
 
   def test_normalizes_containers_recursively
     assert_equal 'Range:Integer:1-Integer:3', normalize(1..3)
-    assert_equal 'Array:[String:a,nil]', normalize(['a', nil])
-    assert_equal 'Hash:{Symbol:a=>Integer:1,String:b=>Integer:2}', normalize({ 'b' => 2, a: 1 })
+    assert_equal 'Array:[String:"a",nil]', normalize(['a', nil])
+    assert_equal 'Hash:{Symbol::a=>Integer:1,String:"b"=>Integer:2}', normalize({ 'b' => 2, a: 1 })
+  end
+
+  def test_text_cannot_pass_for_the_structure_around_it
+    [[['A,String:B'], %w[A B]], [['A","B'], %w[A B]], [['A\\'], ['A\\\\']], [{ 'a=>1' => 2 }, { 'a' => '1=>2' }],
+     [{ a: '1,Symbol::b=>2' }, { a: '1', b: '2' }], [['nil'], [nil]], [:'a,b', %i[a b]], [1..2, 1...2]].each do |one, other|
+      refute_equal normalize(one), normalize(other), one.inspect
+    end
   end
 
   def test_unknown_objects_use_their_identity_not_to_s
