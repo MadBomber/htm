@@ -9,6 +9,7 @@ require_relative '../bin/console_helpers'
 # instead of surprising whoever opens the console next.
 class ConsoleHelpersTest < Minitest::Test
   include ConsoleHelpers
+  include ExactNeighbors
 
   def setup
     skip_without_database

@@ -7,6 +7,7 @@ require_relative 'entity_test_support'
 # whatever the query has. The setting, and its effect on HTM#recall.
 class DisabledSourcesTest < Minitest::Test
   include EntityTestSupport
+  include ExactNeighbors
 
   # An embedding service that must not be asked
   module ForbiddenEmbedding

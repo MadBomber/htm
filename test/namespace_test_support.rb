@@ -6,7 +6,12 @@ require 'securerandom'
 # Two namespaces that hold the same text, tags, entities, links and file,
 # and each one memory of its own. Whatever is asked in one must answer with
 # its own rows and never with the other's.
+#
+# The vectors are near-identical and every test deletes its rows, so searches
+# compare every row: the index can miss new ones until the next vacuum.
 module NamespaceTestSupport
+  include ExactNeighbors
+
   SHARED = 'Alice Chen runs PostgreSQL at Globex'
   TOPIC  = 'PostgreSQL'
 

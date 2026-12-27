@@ -7,6 +7,7 @@ require_relative 'entity_test_support'
 # from the best vector matches (HTM::LongTermMemory::RelationshipWalk)
 class RelationshipWalkTest < Minitest::Test
   include EntityTestSupport
+  include ExactNeighbors
 
   Walk = HTM::LongTermMemory::RelationshipWalk
 

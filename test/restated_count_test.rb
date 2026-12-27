@@ -7,6 +7,7 @@ require_relative 'entity_test_support'
 # searches keep (how often it was recalled)
 class RestatedCountTest < Minitest::Test
   include EntityTestSupport
+  include ExactNeighbors
 
   module NoEmbedding
     def self.embed(_text) = []

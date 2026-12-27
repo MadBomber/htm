@@ -124,6 +124,7 @@ end
 # The rerank stage of recall(strategy: :hybrid)
 class RerankTest < Minitest::Test
   include EntityTestSupport
+  include ExactNeighbors
 
   FUSED = HTM::LongTermMemory::Reranker::FusedOrder
 
