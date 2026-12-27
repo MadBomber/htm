@@ -19,6 +19,9 @@ class HTM
       vocabulary_terms authority_records entity_identifiers schema_migrations
     ].freeze
 
+    # Every trigger function created by db/migrate; dropping a table does not drop them
+    FUNCTIONS = %w[nodes_event_time profile_entries_node_purged].freeze
+
     # What setup does once the schema is up, by its dump_schema: value
     AFTER_SETUP = {
       true => lambda { |db_url|
@@ -486,6 +489,7 @@ class HTM
       # reported and skipped
       def drop_all(conn)
         TABLES.each { drop_step(conn, ["DROP TABLE IF EXISTS #{it} CASCADE"], "Dropped #{it}", "dropping #{it}") }
+        FUNCTIONS.each { drop_step(conn, ["DROP FUNCTION IF EXISTS #{it}() CASCADE"], "Dropped #{it}()", "dropping #{it}()") }
       end
 
       # Run +statements+, then report +done+; on a PG error report "Error +what+"

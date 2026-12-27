@@ -13,6 +13,10 @@ class DatabaseTablesTest < Minitest::Test
     assert_equal schema_tables.sort, HTM::Database::TABLES.sort
   end
 
+  def test_functions_match_schema
+    assert_equal File.read(SCHEMA_PATH).scan(/^CREATE FUNCTION public\.(\w+)/).flatten.sort, HTM::Database::FUNCTIONS.sort
+  end
+
   def test_info_counts_every_table
     conn = Object.new
     queries = []

@@ -73,7 +73,7 @@ class DatabaseTeardownTest < Minitest::Test
 
     out, = capture_io { HTM::Database::Teardown.drop_all(conn) }
 
-    assert_equal HTM::Database::TABLES.size, statements.size
+    assert_equal HTM::Database::TABLES.size + HTM::Database::FUNCTIONS.size, statements.size
     assert_includes out, "  Error dropping #{HTM::Database::TABLES.first}: boom"
     assert_includes out, "  Dropped #{HTM::Database::TABLES.last}"
   end
