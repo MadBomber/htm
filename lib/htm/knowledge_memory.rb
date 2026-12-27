@@ -195,6 +195,27 @@ class HTM
       filters.apply(entity.nodes).order(:occurred_at, HTM::Models::Node::ID).limit(limit).all
     end
 
+    # Runs a recall. Unless it only looks (observe: false), what it finds joins
+    # working memory and, while the recall log is on, is logged.
+    #
+    # @param query [RecallQuery]
+    # @return [Array<Hash>] the nodes found (before RecallQuery#present)
+    def recalled(query)
+      nodes = query.search(@long_term_memory)
+      hold(nodes) if query.observe
+      query.complete(nodes).tap { query.log(it, robot_id: @robot_id) }
+    end
+
+    # Puts recalled nodes in working memory and marks the robot active
+    #
+    # @param nodes [Array<Hash>] search rows, without earlier states: those never go there
+    def hold(nodes)
+      # Evict if needed. A row added later may evict one added earlier, so mark them at the end.
+      nodes.each { add_to_working_memory(it) }
+      @long_term_memory.mark_recalled(robot_id: @robot_id, node_ids: @working_memory.held(nodes.map { it['id'] }))
+      update_robot_activity
+    end
+
     # Ids of the nodes a raw recall of +text+ finds
     def search_ids(text, **search)
       HTM::RecallQuery.build(text, raw: true, **search).search(@long_term_memory).map { it['id'].to_i }

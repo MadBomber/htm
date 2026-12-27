@@ -21,6 +21,10 @@ require_relative 'long_term_memory/relationship_walk'
 require_relative 'long_term_memory/reranker'
 require_relative 'long_term_memory/hybrid_search'
 require_relative 'long_term_memory/search_explanation'
+require_relative 'long_term_memory/browse'
+require_relative 'long_term_memory/facets'
+require_relative 'long_term_memory/match_sql'
+require_relative 'long_term_memory/facet_search'
 
 class HTM
   # Long-term Memory - PostgreSQL-backed permanent storage
@@ -48,6 +52,8 @@ class HTM
   # - VectorSearch: Vector similarity search
   # - FulltextSearch: Full-text search
   # - HybridSearch: Combined search strategies
+  # - Browse: The filters alone, without a query
+  # - FacetSearch: Totals and counts per value over every match
   #
   # SearchExplanation (not included) builds the 'explain' hash the searches
   # add to each row on request.
@@ -61,7 +67,9 @@ class HTM
     #   VectorSearch        → HTM::SqlBuilder, @cache, NodeOperations
     #   FulltextSearch      → HTM::SqlBuilder, @cache, NodeOperations
     #   HybridSearch        → HTM::SqlBuilder, @cache, TagOperations, NodeOperations
+    #   FacetSearch         → @cache
     #   RelevanceScorer     → HTM::SqlBuilder, TagOperations, VectorSearch, FulltextSearch
+    #   Browse              → @cache, NodeOperations, RelevanceScorer
     #
     include TagOperations
     include RobotOperations
@@ -70,6 +78,8 @@ class HTM
     include FulltextSearch
     include HybridSearch
     include RelevanceScorer
+    include Browse
+    include FacetSearch
 
     MAX_VECTOR_DIMENSION = HTM::SqlBuilder::MAX_EMBEDDING_DIMENSION  # Declared dimension of nodes.embedding (sparsevec)
     DEFAULT_CACHE_SIZE = 1000  # Number of queries to cache

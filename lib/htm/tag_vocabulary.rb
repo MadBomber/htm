@@ -132,6 +132,19 @@ class HTM
         enabled? ? "(#{own} OR #{elsewhere_sql(tags_sql, Models::Tag.under_sql('extra.path', wanted_sql))})" : own
       end
 
+      # SQL for every name a tag is found under_sql by: its own and, with a
+      # vocabulary, the other positions of its term
+      #
+      # @param tags_sql [String] the name or alias of the tags table
+      # @return [String] SQL expression, a text[]
+      def positions_sql(tags_sql)
+        own = "ARRAY[#{tags_sql}.name]"
+        return own unless enabled?
+
+        "(#{own} || COALESCE((SELECT terms.extra_paths FROM vocabulary_terms terms " \
+          "WHERE terms.id = #{tags_sql}.vocabulary_term_id), '{}'))"
+      end
+
       # SQL condition: another position of a tag's term meets +condition+
       #
       # @param tags_sql [String] the name or alias of the tags table

@@ -57,13 +57,14 @@ class HTM
       end
 
       # @param value [Symbol, String, nil] :any or :all (nil is :any)
+      # @param name [String] argument name for the error message
       # @return [Symbol]
       # @raise [HTM::ValidationError] for anything else
-      def match!(value)
+      def match!(value, name = 'entity_match')
         match = (value || :any).to_s.strip.downcase.to_sym
         return match if MATCHES.include?(match)
 
-        raise HTM::ValidationError, "entity_match must be one of: #{MATCHES.join(', ')} (got #{value.inspect})"
+        raise HTM::ValidationError, "#{name} must be one of: #{MATCHES.join(', ')} (got #{value.inspect})"
       end
 
       # @param value [String, Symbol, Array, nil] entity type(s); a String may list several, comma-separated

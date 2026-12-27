@@ -7,6 +7,7 @@ require_relative "htm/config"
 require_relative "htm/namespace"
 require_relative "htm/event_time"
 require_relative "htm/epistemics"
+require_relative "htm/tag_scope"
 require_relative "htm/search_filters"
 require_relative "htm/circuit_breaker"
 require_relative "htm/sequel_config"
@@ -56,6 +57,7 @@ require_relative "htm/file_memory"
 require_relative "htm/knowledge_memory"
 require_relative "htm/entity_memory"
 require_relative "htm/profile_memory"
+require_relative "htm/facet_memory"
 require_relative "htm/hygiene"
 require_relative "htm/hygiene_memory"
 require_relative "htm/class_methods"
@@ -106,6 +108,7 @@ class HTM
   include KnowledgeMemory
   include EntityMemory
   include ProfileMemory
+  include FacetMemory
   include HygieneMemory
 
   attr_reader :robot_id, :working_memory, :long_term_memory
@@ -251,7 +254,9 @@ class HTM
 
   # Recall memories from a timeframe and topic
   #
-  # @param topic [String] Topic to search for (required)
+  # @param topic [String, nil] Topic to search for. Without one (nil or blank) the filters
+  #   alone decide: the memories that pass them, newest first on the time_axis, whatever the
+  #   strategy, with no embedding and no model call. At least one filter is then required.
   # @param timeframe [nil, Range, Array<Range>, Date, DateTime, Time, String, Symbol] Time filter
   #   - nil: No time filter (search all memories)
   #   - Range: Time range (e.g., 7.days.ago..Time.now)
@@ -265,7 +270,8 @@ class HTM
   # @param with_relevance [Boolean] Include dynamic relevance scores (default: false)
   # @param query_tags [Array<String>] Tags to boost relevance (default: [])
   # @param raw [Boolean] Return full node hashes (true) or just content strings (false) (default: false)
-  # @param metadata [Hash] Filter by metadata fields using JSONB containment (default: {})
+  # @param metadata [Hash] Only memories with these metadata values (default: {}). Every key
+  #   must match; an Array means one of its values, and a stored list matches when it holds the value.
   # @param time_axis [Symbol] Which time the timeframe reads: :event (default; when the
   #   memory happened, matching any overlap with its span) or :recorded (when HTM stored it)
   # @param as_of [Time, Date, String, nil] Only memories whose state was true at that moment
@@ -296,6 +302,13 @@ class HTM
   #   What is found joins working memory; nothing is written to another namespace but the count of
   #   the access.
   # @param session [String, Array<String>, nil] Only memories remembered in this session (or these)
+  # @param tags [Array<String>] Only memories under these tags: that carry the tag or one below it
+  # @param tag_match [Symbol] :any (default) of the tags, or :all of them
+  # @param sources [Array<Symbol>, nil] Hybrid only: the searches fused for this call, of :fulltext, :tags,
+  #   :vector, :entities and :relationships (nil: all but search.disabled_sources). Without :tags no
+  #   model is asked about the topic; without :vector it is not embedded either.
+  # @param observe [Boolean] false only looks: working memory, access counts, this robot's activity and
+  #   the recall log stay as they are
   # @return [Array<String>, Array<Hash>] Content strings (raw: false) or full node hashes (raw: true);
   #   raw hashes include 'epistemic_status', 'confidence', 'evidence' and 'conflicts'
   # @raise [ValidationError] for an invalid option value
@@ -348,6 +361,13 @@ class HTM
   # @example Only this conversation
   #   htm.recall("the address", session: conversation.id)
   #
+  # @example Narrowed by tags and metadata, with and without words
+  #   htm.recall("amyloid", tags: ["mesh:diseases"], metadata: { journal: ["Cell Rep", "Pediatrics"], kind: "review" })
+  #   htm.recall(nil, tags: ["mesh:chemicals"], timeframe: "2024-01-01..2024-12-31", limit: 25)
+  #
+  # @example Hybrid without the model that reads the question
+  #   htm.recall("amyloid", strategy: :hybrid, sources: %i[fulltext vector entities], observe: false)
+  #
   # @example Why each memory was returned
   #   htm.recall("pgvector index limits", strategy: :hybrid, explain: true).first['explain']
   #   # => { 'strategy' => 'hybrid', 'rrf_score' => 0.0325, 'adjustments' => [],
@@ -357,22 +377,13 @@ class HTM
   def recall(topic, timeframe: nil, limit: 20, strategy: :fulltext, with_relevance: false,
              query_tags: [], raw: false, metadata: {}, time_axis: :event, as_of: nil, include_history: false,
              status: nil, min_confidence: nil, entity: nil, entities: nil, entity_match: :any, entity_type: nil,
-             explain: false, rerank: nil, now: nil, namespace: nil, session: nil)
+             explain: false, rerank: nil, now: nil, namespace: nil, session: nil, tags: [], tag_match: :any,
+             sources: nil, observe: true)
     query = HTM::RecallQuery.build(topic, timeframe:, limit:, strategy:, with_relevance:,
                                           query_tags:, raw:, metadata:, time_axis:, as_of:, include_history:,
                                           status:, min_confidence:, entity:, entities:, entity_match:, entity_type:,
-                                          explain:, rerank:, now:, namespace:, session:)
-    nodes = query.search(@long_term_memory)
-
-    # Add to working memory (evict if needed); earlier states never go there.
-    # A row added later may evict one added earlier, so mark them at the end.
-    nodes.each { add_to_working_memory(it) }
-    @long_term_memory.mark_recalled(robot_id: @robot_id, node_ids: @working_memory.held(nodes.map { it['id'] }))
-
-    update_robot_activity
-    found = query.complete(nodes)
-    query.log(found, robot_id: @robot_id)
-    query.present(found)
+                                          explain:, rerank:, now:, namespace:, session:, tags:, tag_match:, sources:, observe:)
+    query.present(recalled(query))
   end
 
   # Forget a memory node (soft delete by default, permanent delete requires confirmation)

@@ -11,6 +11,9 @@ class HTM
     # - Bulk access tracking, and the restated count of repeated content
     #
     module NodeOperations
+      # Fiber storage key: set while searches leave no trace (see #unobserved)
+      UNOBSERVED = :htm_unobserved
+
       # Add a node to long-term memory (with deduplication)
       #
       # If an active node holds the same content (by content_hash), links the
@@ -242,10 +245,26 @@ class HTM
       # rows returned are counted. The rows carry the counts read before
       # this access.
       #
+      # Inside #unobserved nothing is recorded.
+      #
       # @param rows [Array<Hash>] search result rows with an 'id' key
       # @return [Array<Hash>] the rows
       #
-      def accessed(rows) = rows.tap { track_access(rows.map { it['id'] }) }
+      def accessed(rows) = rows.tap { track_access(rows.map { it['id'] }) unless Fiber[UNOBSERVED] }
+
+      # Run searches that leave no trace: the rows they return are not
+      # counted as accessed (HTM#recall(observe: false))
+      #
+      # @yield the searches
+      # @return [Object] what the block returns
+      #
+      def unobserved
+        previous = Fiber[UNOBSERVED]
+        Fiber[UNOBSERVED] = true
+        yield
+      ensure
+        Fiber[UNOBSERVED] = previous
+      end
 
       private
 
@@ -299,7 +318,7 @@ class HTM
       # @return [void]
       #
       def invalidate_search_cache
-        @cache&.invalidate_methods!(:search, :fulltext, :hybrid)
+        @cache&.invalidate_methods!(*HTM::QueryCache::SEARCHES)
       end
     end
   end

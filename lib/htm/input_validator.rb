@@ -178,6 +178,26 @@ class HTM
       value.map { session!(it) or raise ValidationError, "session cannot be nil" }.uniq
     end
 
+    # @param sources [Object] the searches a hybrid recall fuses
+    # @return [Array<Symbol>] them, each once
+    # @raise [ValidationError] for an empty list or an unknown search
+    def self.search_sources!(sources)
+      known = HTM::LongTermMemory::HybridSearch::RrfSql::SOURCES.keys
+      names = Array(sources).map { it.to_s.to_sym }.uniq
+      return names if names.any? && (names - known).empty?
+
+      raise ValidationError, "sources must be one or more of: #{known.join(', ')} (got #{sources.inspect})"
+    end
+
+    # @param metadata [Object] metadata values a search is limited to
+    # @raise [ValidationError] as metadata! does, and for a key with an empty Array: no value would do
+    def self.metadata_filter!(metadata)
+      metadata!(metadata)
+      empty = metadata.find { |_key, value| value == [] } or return
+
+      raise ValidationError, "metadata #{empty.first} needs at least one value"
+    end
+
     # @param metadata [Object] Metadata that must be a Hash with String or Symbol keys
     # @raise [ValidationError] if metadata is not a Hash or has another key type
     def self.metadata!(metadata)

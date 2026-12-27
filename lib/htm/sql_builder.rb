@@ -254,7 +254,15 @@ class HTM
         SQL
       end
 
-      # Build SQL condition for metadata filtering (JSONB containment)
+      # Build SQL condition for metadata filtering
+      #
+      # Every key must match. A value matches a node whose own value equals it
+      # or is a list holding it; an Array matches any one of its values. An
+      # Array inside that Array is itself a value: a stored list holding all of
+      # its items. A Hash matches by JSONB containment.
+      #
+      # @example journal is A or B, and Smith is among the authors
+      #   metadata_condition({ journal: %w[A B], author: 'Smith' })
       #
       # @param metadata [Hash] Metadata to filter by
       # @param table_alias [String, nil] Table alias (default: none)
@@ -264,8 +272,32 @@ class HTM
       def metadata_condition(metadata, table_alias: nil, column: "metadata")
         return nil if metadata.nil? || metadata.empty?
 
-        quoted_metadata = HTM.db.literal(metadata.to_json)
-        "(#{[table_alias, column].compact.join('.')} @> #{quoted_metadata}::jsonb)"
+        full_column = [table_alias, column].compact.join('.')
+        "(#{metadata.map { |key, wanted| one_of_condition(full_column, key, wanted) }.join(' AND ')})"
+      end
+
+      # @param column [String] Metadata column
+      # @param key [String, Symbol] Metadata key
+      # @param wanted [Object] The value, or an Array of values any of which will do
+      # @return [String] SQL condition; FALSE for an empty Array
+      #
+      def one_of_condition(column, key, wanted)
+        documents = (wanted.is_a?(Array) ? wanted : [wanted]).flat_map { metadata_documents(key, it) }
+        return 'FALSE' if documents.empty?
+
+        "(#{documents.map { "#{column} @> #{HTM.db.literal(it.to_json)}::jsonb" }.join(' OR ')})"
+      end
+
+      # @param key [String, Symbol] Metadata key
+      # @param value [Object] One value
+      # @return [Array<Hash>] what a node's metadata may contain to match it:
+      #   the value and, for one that is not a list or Hash itself, a list holding it
+      #
+      def metadata_documents(key, value)
+        case value
+        when Array, Hash then [{ key => value }]
+        else [{ key => value }, { key => [value] }]
+        end
       end
 
       # Apply metadata filter to Sequel dataset

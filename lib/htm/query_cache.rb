@@ -31,7 +31,7 @@ class HTM
     attr_reader :enabled
 
     # The cached searches: what a change to memories, tags or entities makes stale
-    SEARCHES = %i[search fulltext hybrid].freeze
+    SEARCHES = %i[search fulltext hybrid browse facets].freeze
 
     # How often each method's results were invalidated in this process. A
     # result is good only for the count it was computed under, so an

@@ -1,0 +1,341 @@
+# frozen_string_literal: true
+
+require 'json'
+
+class HTM
+  class LongTermMemory
+    # What the matches of a search can be counted by
+    #
+    # Each kind of facet is a value object that knows its name, the SQL that
+    # counts it over a table of matches (see MatchSql) and how to read a
+    # value of that SQL. A value's count is the number of matches that remain
+    # when the search is narrowed to it, so a node may count under several.
+    #
+    # The SQL selects value (text) and count, at most limit rows.
+    #
+    module Facets
+      # Most values counted per facet
+      MAX_LIMIT = 1000
+
+      # Order of a facet whose values are ranked by their counts
+      MOST_FIRST = 'ORDER BY count DESC, value'
+
+      # The order of the values in the answer
+      module Ranked
+        # @param counts [Hash{Object => Integer}]
+        # @return [Hash{Object => Integer}] the highest count first, equal ones by value
+        def arrange(counts) = counts.sort_by { |value, count| [-count, value.to_s] }.to_h
+      end
+
+      # Matches under each tag
+      #
+      # A node counts under a tag when it carries that tag or one below it, as
+      # the tags: filter reads it. Without depth the values are the stored
+      # tags under +under+; with it, the paths exactly that many levels below,
+      # which no node may carry itself.
+      Tags = Data.define(:under, :depth, :limit) do
+        include Ranked
+
+        def name = :tags
+
+        # @param filters [HTM::SearchFilters]
+        # @return [HTM::SearchFilters] them, without the one on what is counted here
+        def relax(filters) = filters.without(:tags)
+
+        # @param matches [String] name of the table of matches
+        # @return [String]
+        def sql(matches)
+          <<~SQL
+            WITH named AS (
+              SELECT DISTINCT t.id AS tag_id, array_to_string(levels[1:depth], ':') AS path
+              FROM tags t
+              CROSS JOIN LATERAL unnest(#{HTM::TagVocabulary.positions_sql('t')}) AS position(name)
+              CROSS JOIN LATERAL string_to_array(position.name, ':') AS levels
+              CROSS JOIN LATERAL generate_series(#{depths}) AS depth
+              WHERE t.deleted_at IS NULL AND #{HTM::Namespace.sql('t')} AND starts_with(position.name, #{HTM.db.literal(prefix)})
+            ),
+            paths AS MATERIALIZED (
+              SELECT tag_id, path, dense_rank() OVER (ORDER BY path COLLATE "C") AS path_id FROM named #{stored_only}
+            ),
+            counted AS (
+              SELECT p.path_id, count(DISTINCT nt.node_id) AS count
+              FROM #{matches} m
+              JOIN node_tags nt ON nt.node_id = m.id AND nt.deleted_at IS NULL
+              JOIN paths p ON p.tag_id = nt.tag_id
+              GROUP BY p.path_id ORDER BY count DESC, p.path_id LIMIT #{limit}
+            )
+            SELECT p.path AS value, c.count FROM counted c JOIN (SELECT DISTINCT path_id, path FROM paths) p USING (path_id)
+          SQL
+        end
+
+        # @param value [String]
+        # @return [String]
+        def read(value) = value
+
+        # @return [String] what a counted tag's name starts with
+        def prefix = under ? "#{under}:" : ''
+
+        # @return [String] bounds of the number of levels a counted path has
+        def depths
+          first = prefix.count(':') + (depth || 1)
+          last  = 'cardinality(levels)'
+          "#{first}, #{depth ? "LEAST(#{first}, #{last})" : last}"
+        end
+
+        # @return [String] the condition that leaves only stored tags; none with depth
+        def stored_only
+          return '' if depth
+
+          "WHERE path IN (SELECT t.name FROM tags t WHERE t.deleted_at IS NULL AND #{HTM::Namespace.sql('t')})"
+        end
+      end
+
+      # The JSON types that are a value of a metadata facet
+      COUNTED_TYPES = "'string', 'number', 'boolean'"
+
+      # Matches with each value of one metadata key. A list counts under each
+      # of its values, as the metadata: filter reads it; a Hash and null are
+      # no values.
+      Metadata = Data.define(:key, :limit) do
+        include Ranked
+
+        def name = :metadata
+
+        # (see Tags#relax)
+        def relax(filters) = filters.without_metadata(key)
+
+        # Equal values are counted before a list is taken apart: the memories
+        # of one document share their metadata, and comparing whole lists once
+        # is much cheaper than sorting every item of every memory.
+        #
+        # (see Tags#sql)
+        def sql(matches)
+          name = HTM.db.literal(key)
+          <<~SQL
+            WITH kept AS MATERIALIZED (
+              SELECT n.metadata -> #{name} AS held, count(*) AS nodes
+              FROM #{matches} m JOIN nodes n ON n.id = m.id
+              WHERE n.metadata ? #{name} GROUP BY held
+            )
+            SELECT item::text AS value, sum(nodes)::bigint AS count
+            FROM (
+              SELECT held AS item, nodes FROM kept WHERE jsonb_typeof(held) IN (#{COUNTED_TYPES})
+              UNION ALL
+              SELECT listed.item, nodes FROM kept
+              CROSS JOIN LATERAL (
+                SELECT DISTINCT item FROM jsonb_array_elements(CASE jsonb_typeof(held) WHEN 'array' THEN held ELSE '[]' END) AS item
+                WHERE jsonb_typeof(item) IN (#{COUNTED_TYPES})
+              ) listed
+            ) items
+            GROUP BY item #{MOST_FIRST} LIMIT #{limit}
+          SQL
+        end
+
+        # @param value [String] JSON
+        # @return [String, Numeric, Boolean] the value as it is stored, so it can be given back to metadata:
+        def read(value) = JSON.parse(value)
+      end
+
+      # The entities a mention stands for: every active entity as a member of
+      # the one it was merged into
+      MEMBERS_SQL = <<~SQL
+        WITH RECURSIVE members(id, name, type) AS (
+          SELECT e.id, e.name, e.entity_type FROM entities e
+          WHERE e.merged_into_id IS NULL AND e.deleted_at IS NULL AND %<conditions>s
+          UNION
+          SELECT e.id, m.name, m.type FROM entities e JOIN members m ON e.merged_into_id = m.id WHERE e.deleted_at IS NULL
+        )
+      SQL
+
+      # Matches mentioning an entity of each type
+      EntityType = Data.define(:limit) do
+        include Ranked
+
+        def name = :entity_type
+
+        # (see Tags#relax)
+        def relax(filters) = filters.without(:entity_type)
+
+        # (see Tags#sql)
+        def sql(matches)
+          <<~SQL
+            #{format(MEMBERS_SQL, conditions: HTM::Namespace.sql('e'))}
+            SELECT e.type AS value, count(DISTINCT ne.node_id) AS count
+            FROM #{matches} m JOIN node_entities ne ON ne.node_id = m.id JOIN members e ON e.id = ne.entity_id
+            GROUP BY e.type #{MOST_FIRST} LIMIT #{limit}
+          SQL
+        end
+
+        # (see Tags#read)
+        def read(value) = value
+      end
+
+      # Matches mentioning each entity, by its name. Entities that share a
+      # name (of different types) count together, as the entity: filter finds
+      # them together; types tells them apart.
+      Entities = Data.define(:types, :limit) do
+        include Ranked
+
+        def name = :entities
+
+        # (see Tags#relax)
+        def relax(filters) = filters.without(:entities)
+
+        # (see Tags#sql)
+        def sql(matches)
+          <<~SQL
+            #{format(MEMBERS_SQL, conditions:)}
+            SELECT min(e.name) AS value, count(DISTINCT ne.node_id) AS count
+            FROM #{matches} m JOIN node_entities ne ON ne.node_id = m.id JOIN members e ON e.id = ne.entity_id
+            GROUP BY lower(e.name) #{MOST_FIRST} LIMIT #{limit}
+          SQL
+        end
+
+        # (see Tags#read)
+        def read(value) = value
+
+        # @return [String] SQL condition on the entities counted
+        def conditions
+          typed = "e.entity_type IN (#{types.map { HTM.db.literal(it) }.join(', ')})" if types.any?
+          [HTM::Namespace.sql('e'), typed].compact.join(' AND ')
+        end
+      end
+
+      # Matches in each year, month or day, the earliest first. A memory of a
+      # span counts in every period it touches, as the timeframe: filter
+      # reads it.
+      Period = Data.define(:unit, :zone, :limit) do
+        def name = :time
+
+        # (see Tags#relax)
+        def relax(filters) = filters.without(:time)
+
+        # Newest periods are kept when there are more than limit
+        #
+        # (see Tags#sql)
+        def sql(matches)
+          <<~SQL
+            SELECT to_char(period, '#{PERIODS.fetch(unit)}') AS value, count(*) AS count
+            FROM #{matches} m
+            CROSS JOIN LATERAL generate_series(date_trunc('#{unit}', #{local('m.starts_at')}), #{local('m.ends_at')}, '1 #{unit}') AS period
+            GROUP BY period ORDER BY period DESC LIMIT #{limit}
+          SQL
+        end
+
+        # @param value [String]
+        # @return [Integer, String] a year as an Integer; "2026-03" and "2026-03-01" as they are
+        def read(value) = unit == :year ? value.to_i : value
+
+        # @param counts [Hash{Object => Integer}]
+        # @return [Hash{Object => Integer}] the earliest first
+        def arrange(counts) = counts.sort.to_h
+
+        # @param column [String]
+        # @return [String] its time on the clock of the zone, or of the database session without one
+        def local(column) = zone ? "(#{column} AT TIME ZONE #{HTM.db.literal(zone)})" : "#{column}::timestamp"
+      end
+
+      # Units of time counted by, and how a period is written
+      PERIODS = { year: 'YYYY', month: 'YYYY-MM', day: 'YYYY-MM-DD' }.freeze
+
+      # Reads the by: option of HTM#facets
+      module Reader
+        # Values counted per facet when the caller sets no limit
+        DEFAULT_LIMIT = 20
+
+        # The options each facet takes
+        OPTIONS = { tags: %i[under depth limit], entity_type: %i[limit], entities: %i[type limit], time: %i[by zone limit] }.freeze
+
+        # Every facet name
+        NAMES = [*OPTIONS.keys, :metadata].freeze
+
+        module_function
+
+        # @param by [Hash] { tags:, metadata:, entity_type:, entities:, time: }, see HTM#facets
+        # @return [Array<Tags, Metadata, EntityType, Entities, Period>]
+        # @raise [HTM::ValidationError] for a facet or an option that does not exist, or a bad value
+        def facets(by)
+          raise HTM::ValidationError, 'by must be a Hash' unless by.is_a?(Hash)
+
+          names!(by.keys, 'by')
+          by.select { |_name, options| options }.flat_map { |name, options| facet(name.to_sym, options) }
+        end
+
+        # @param names [Object] facet name(s)
+        # @param argument [String] for the error message
+        # @return [Array<Symbol>]
+        # @raise [HTM::ValidationError]
+        def names!(names, argument)
+          given = Array(names).map { it.to_s.to_sym }
+          unknown = given - NAMES
+          return given if unknown.empty?
+
+          raise HTM::ValidationError, "#{argument} knows #{NAMES.join(', ')} (got #{unknown.join(', ')})"
+        end
+
+        # @param name [Symbol]
+        # @param options [Hash, true, Object]
+        # @return [Object, Array<Metadata>] the facet; for metadata one per key
+        def facet(name, options)
+          case name
+          when :metadata then return metadata(options)
+          when :time then options = { limit: MAX_LIMIT, **(options.is_a?(Hash) ? options : { by: options }) }
+          end
+          send(name, **checked(name, options, OPTIONS.fetch(name)))
+        end
+
+        # @param name [Symbol, String] for the error message
+        # @param options [Hash, true]
+        # @param allowed [Array<Symbol>]
+        # @return [Hash] the options, with a limit
+        def checked(name, options, allowed)
+          options = {} if options == true
+          unless options.is_a?(Hash) && (options.keys - allowed).empty?
+            raise HTM::ValidationError, "#{name} takes true or a Hash of #{allowed.join(', ')} (got #{options.inspect})"
+          end
+
+          limit = positive!(options.fetch(:limit, DEFAULT_LIMIT), "#{name} limit")
+          options.merge(limit: [limit, MAX_LIMIT].min)
+        end
+
+        # @param value [Object]
+        # @param name [String]
+        # @return [Integer]
+        # @raise [HTM::ValidationError] unless value is a positive Integer
+        def positive!(value, name)
+          return value if value.is_a?(Integer) && value.positive?
+
+          raise HTM::ValidationError, "#{name} must be a positive Integer (got #{value.inspect})"
+        end
+
+        # @return [Tags]
+        def tags(limit:, under: nil, depth: nil)
+          positive!(depth, 'tags depth') if depth
+          path = under.to_s.delete_suffix(':')
+          Tags.new(under: (path unless path.empty?), depth:, limit:)
+        end
+
+        # @param keys [String, Symbol, Array, Hash{String => Hash, true}]
+        # @return [Array<Metadata>]
+        def metadata(keys)
+          options = keys.is_a?(Hash) ? keys : Array(keys).to_h { [it, true] }
+          options.map { |key, given| Metadata.new(key: key.to_s, **checked("metadata #{key}", given, %i[limit])) }
+        end
+
+        # @return [EntityType]
+        def entity_type(limit:) = EntityType.new(limit:)
+
+        # @return [Entities]
+        def entities(limit:, type: nil) = Entities.new(types: HTM::EntityScope.types!(type), limit:)
+
+        # @return [Period]
+        def time(limit:, by: :year, zone: nil)
+          unit = by == true ? :year : by.to_s.to_sym
+          return Period.new(unit:, zone: zone&.to_s, limit:) if PERIODS.key?(unit)
+
+          raise HTM::ValidationError, "time counts by #{PERIODS.keys.join(', ')} (got #{by.inspect})"
+        end
+      end
+    end
+  end
+end

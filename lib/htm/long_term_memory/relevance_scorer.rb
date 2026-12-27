@@ -119,7 +119,7 @@ class HTM
           SELECT id, content, access_count, restated_count, created_at, occurred_at, token_count
           FROM nodes
           WHERE deleted_at IS NULL ?
-          ORDER BY #{filters.time_column} DESC
+          ORDER BY #{filters.time_column} DESC, id DESC
           LIMIT ?
         SQL
 
