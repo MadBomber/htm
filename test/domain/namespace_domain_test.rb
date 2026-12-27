@@ -88,9 +88,9 @@ class NamespaceDomainTest < Minitest::Test
 
   def test_another_process_sees_the_assignment
     HTM::Domain.assign(@field, %w[biomedical])
-    script = 'require "htm"; HTM.with_namespace(ARGV.first) { print HTM.config.entity_types.first(2).join(",") }'
+    script = 'require "htm"; HTM.with_namespace(ARGV.first) { puts HTM.config.entity_types.first(2).join(",") }'
 
-    assert_equal 'gene,disease', IO.popen([RbConfig.ruby, '-Ilib', '-e', script, @field], &:read)
+    assert_equal 'gene,disease', IO.popen([RbConfig.ruby, '-Ilib', '-e', script, @field], &:readlines).last.chomp # a log line may come first
   end
 
   # checks
