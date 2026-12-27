@@ -1447,6 +1447,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#a-domain-of-its-own" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        A domain of its own
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#reading-several" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -7100,6 +7111,8 @@
       
         
       
+        
+      
     
     
     
@@ -7142,6 +7155,34 @@
 
           </label>
           <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../database/namespace_domains/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Namespace Domains
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
             
               
                 
@@ -7306,6 +7347,17 @@
     <span class="md-ellipsis">
       
         What belongs to a namespace
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#a-domain-of-its-own" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        A domain of its own
       
     </span>
   </a>
@@ -7501,7 +7553,7 @@
 </tr>
 <tr>
 <td>Entities, aliases, identifiers and profiles</td>
-<td>Configuration and domain profiles</td>
+<td>Configuration and the files of the domain profiles</td>
 </tr>
 <tr>
 <td>Loaded files and their chunks</td>
@@ -7515,15 +7567,26 @@
 <td>The recall log</td>
 <td></td>
 </tr>
+<tr>
+<td>Its <a href="#a-domain-of-its-own">domain</a>, if it is given one</td>
+<td></td>
+</tr>
 </tbody>
 </table>
 <p>So the same sentence remembered in two namespaces is two memories with their own counts, "Alice Chen" is one entity in each, and a file can be loaded into both. A robot name used in two namespaces is two robots.</p>
 <p>A call that takes an id refuses the id of another namespace as if it did not exist: <code>HTM::NotFoundError</code>, or <code>HTM::ValidationError</code> for <code>supersedes:</code> and <code>evidence:</code>.</p>
+<h3 id="a-domain-of-its-own">A domain of its own<a class="headerlink" href="#a-domain-of-its-own" title="Permanent link">&para;</a></h3>
+<p>Namespaces can be about different things. <code>HTM::Domain.assign</code> gives one its own <a href="../domains/#a-domain-for-each-namespace">domain profiles</a>; all others keep those of the configuration:</p>
+<div class="language-ruby highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="no">HTM</span><span class="o">::</span><span class="no">Domain</span><span class="o">.</span><span class="n">assign</span><span class="p">(</span><span class="s2">"down-syndrome"</span><span class="p">,</span><span class="w"> </span><span class="sx">%w[biomedical]</span><span class="p">)</span>
+</span><span id="__span-1-2"><a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a>
+</span><span id="__span-1-3"><a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a><span class="no">HTM</span><span class="o">.</span><span class="n">new</span><span class="p">(</span><span class="ss">namespace</span><span class="p">:</span><span class="w"> </span><span class="s2">"down-syndrome"</span><span class="p">)</span><span class="o">.</span><span class="n">remember</span><span class="p">(</span><span class="n">abstract</span><span class="p">)</span><span class="w">   </span><span class="c1"># MeSH tags, genes and diseases</span>
+</span><span id="__span-1-4"><a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a><span class="no">HTM</span><span class="o">.</span><span class="n">new</span><span class="p">(</span><span class="ss">namespace</span><span class="p">:</span><span class="w"> </span><span class="s2">"diary"</span><span class="p">)</span><span class="o">.</span><span class="n">remember</span><span class="p">(</span><span class="n">entry</span><span class="p">)</span><span class="w">              </span><span class="c1"># people and places</span>
+</span></code></pre></div>
 <h3 id="reading-several">Reading several<a class="headerlink" href="#reading-several" title="Permanent link">&para;</a></h3>
 <p><code>recall(namespace:)</code> is the only call that reads another namespace, and only when asked:</p>
-<div class="language-ruby highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="n">htm</span><span class="o">.</span><span class="n">recall</span><span class="p">(</span><span class="s2">"refund policy"</span><span class="p">,</span><span class="w"> </span><span class="ss">namespace</span><span class="p">:</span><span class="w"> </span><span class="o">[</span><span class="s2">"customer-42"</span><span class="p">,</span><span class="w"> </span><span class="s2">"shared"</span><span class="o">]</span><span class="p">)</span>
-</span><span id="__span-1-2"><a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a><span class="n">htm</span><span class="o">.</span><span class="n">recall</span><span class="p">(</span><span class="s2">"refund policy"</span><span class="p">,</span><span class="w"> </span><span class="ss">namespace</span><span class="p">:</span><span class="w"> </span><span class="s2">"shared"</span><span class="p">)</span>
-</span><span id="__span-1-3"><a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a><span class="n">htm</span><span class="o">.</span><span class="n">recall</span><span class="p">(</span><span class="s2">"refund policy"</span><span class="p">,</span><span class="w"> </span><span class="ss">namespace</span><span class="p">:</span><span class="w"> </span><span class="ss">:all</span><span class="p">,</span><span class="w"> </span><span class="ss">raw</span><span class="p">:</span><span class="w"> </span><span class="kp">true</span><span class="p">)</span><span class="o">.</span><span class="n">map</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">it</span><span class="o">.</span><span class="n">values_at</span><span class="p">(</span><span class="s2">"namespace"</span><span class="p">,</span><span class="w"> </span><span class="s2">"content"</span><span class="p">)</span><span class="w"> </span><span class="p">}</span>
+<div class="language-ruby highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="n">htm</span><span class="o">.</span><span class="n">recall</span><span class="p">(</span><span class="s2">"refund policy"</span><span class="p">,</span><span class="w"> </span><span class="ss">namespace</span><span class="p">:</span><span class="w"> </span><span class="o">[</span><span class="s2">"customer-42"</span><span class="p">,</span><span class="w"> </span><span class="s2">"shared"</span><span class="o">]</span><span class="p">)</span>
+</span><span id="__span-2-2"><a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a><span class="n">htm</span><span class="o">.</span><span class="n">recall</span><span class="p">(</span><span class="s2">"refund policy"</span><span class="p">,</span><span class="w"> </span><span class="ss">namespace</span><span class="p">:</span><span class="w"> </span><span class="s2">"shared"</span><span class="p">)</span>
+</span><span id="__span-2-3"><a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a><span class="n">htm</span><span class="o">.</span><span class="n">recall</span><span class="p">(</span><span class="s2">"refund policy"</span><span class="p">,</span><span class="w"> </span><span class="ss">namespace</span><span class="p">:</span><span class="w"> </span><span class="ss">:all</span><span class="p">,</span><span class="w"> </span><span class="ss">raw</span><span class="p">:</span><span class="w"> </span><span class="kp">true</span><span class="p">)</span><span class="o">.</span><span class="n">map</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">it</span><span class="o">.</span><span class="n">values_at</span><span class="p">(</span><span class="s2">"namespace"</span><span class="p">,</span><span class="w"> </span><span class="s2">"content"</span><span class="p">)</span><span class="w"> </span><span class="p">}</span>
 </span></code></pre></div>
 <p>The list replaces the instance's own namespace, so name that one too if it should be read. With <code>raw: true</code> each result carries its <code>namespace</code>. What is found joins the instance's working memory. Nothing is written elsewhere except the access count of the memories found.</p>
 <div class="admonition warning">
@@ -7533,29 +7596,29 @@
 <h3 id="background-work">Background work<a class="headerlink" href="#background-work" title="Permanent link">&para;</a></h3>
 <p>Jobs read the namespace from the memory they work on, so queued jobs need nothing new. Jobs queued before an upgrade still run, and a job that is retried works in the same namespace.</p>
 <p>A robot team works in the namespace it is created in. The supervisor run by one process covers one namespace; to cover all of them:</p>
-<div class="language-ruby highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="no">HTM</span><span class="o">.</span><span class="n">namespaces</span><span class="o">.</span><span class="n">each_key</span><span class="w"> </span><span class="k">do</span><span class="w"> </span><span class="o">|</span><span class="nb">name</span><span class="o">|</span>
-</span><span id="__span-2-2"><a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a><span class="w">  </span><span class="no">HTM</span><span class="o">.</span><span class="n">with_namespace</span><span class="p">(</span><span class="nb">name</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="no">HTM</span><span class="o">::</span><span class="no">Robots</span><span class="o">.</span><span class="n">supervisor</span><span class="o">.</span><span class="n">cycle</span><span class="w"> </span><span class="p">}</span>
-</span><span id="__span-2-3"><a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a><span class="k">end</span>
+<div class="language-ruby highlight"><pre><span></span><code><span id="__span-3-1"><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="no">HTM</span><span class="o">.</span><span class="n">namespaces</span><span class="o">.</span><span class="n">each_key</span><span class="w"> </span><span class="k">do</span><span class="w"> </span><span class="o">|</span><span class="nb">name</span><span class="o">|</span>
+</span><span id="__span-3-2"><a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a><span class="w">  </span><span class="no">HTM</span><span class="o">.</span><span class="n">with_namespace</span><span class="p">(</span><span class="nb">name</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="no">HTM</span><span class="o">::</span><span class="no">Robots</span><span class="o">.</span><span class="n">supervisor</span><span class="o">.</span><span class="n">cycle</span><span class="w"> </span><span class="p">}</span>
+</span><span id="__span-3-3"><a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a><span class="k">end</span>
 </span></code></pre></div>
 <p><code>HTM::RobotGroup.new(namespace:)</code> places every member in one namespace. Two groups with one name in two namespaces do not hear each other.</p>
 <h3 id="deleting-one">Deleting one<a class="headerlink" href="#deleting-one" title="Permanent link">&para;</a></h3>
 <p>There is no single call. To forget everything a customer said, soft-delete the memories and purge them:</p>
-<div class="language-ruby highlight"><pre><span></span><code><span id="__span-3-1"><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="no">HTM</span><span class="o">.</span><span class="n">with_namespace</span><span class="p">(</span><span class="s2">"customer-42"</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="no">HTM</span><span class="o">::</span><span class="no">Models</span><span class="o">::</span><span class="no">Node</span><span class="o">.</span><span class="n">dataset</span><span class="o">.</span><span class="n">each</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="o">|</span><span class="n">node</span><span class="o">|</span><span class="w"> </span><span class="n">node</span><span class="o">.</span><span class="n">soft_delete!</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="p">}</span>
-</span><span id="__span-3-2"><a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a><span class="no">HTM</span><span class="o">.</span><span class="n">new</span><span class="p">(</span><span class="ss">namespace</span><span class="p">:</span><span class="w"> </span><span class="s2">"customer-42"</span><span class="p">)</span><span class="o">.</span><span class="n">purge_deleted</span><span class="p">(</span><span class="ss">older_than</span><span class="p">:</span><span class="w"> </span><span class="no">Time</span><span class="o">.</span><span class="n">now</span><span class="p">,</span><span class="w"> </span><span class="ss">confirm</span><span class="p">:</span><span class="w"> </span><span class="ss">:confirmed</span><span class="p">)</span>
+<div class="language-ruby highlight"><pre><span></span><code><span id="__span-4-1"><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="no">HTM</span><span class="o">.</span><span class="n">with_namespace</span><span class="p">(</span><span class="s2">"customer-42"</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="no">HTM</span><span class="o">::</span><span class="no">Models</span><span class="o">::</span><span class="no">Node</span><span class="o">.</span><span class="n">dataset</span><span class="o">.</span><span class="n">each</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="o">|</span><span class="n">node</span><span class="o">|</span><span class="w"> </span><span class="n">node</span><span class="o">.</span><span class="n">soft_delete!</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="p">}</span>
+</span><span id="__span-4-2"><a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a><span class="no">HTM</span><span class="o">.</span><span class="n">new</span><span class="p">(</span><span class="ss">namespace</span><span class="p">:</span><span class="w"> </span><span class="s2">"customer-42"</span><span class="p">)</span><span class="o">.</span><span class="n">purge_deleted</span><span class="p">(</span><span class="ss">older_than</span><span class="p">:</span><span class="w"> </span><span class="no">Time</span><span class="o">.</span><span class="n">now</span><span class="p">,</span><span class="w"> </span><span class="ss">confirm</span><span class="p">:</span><span class="w"> </span><span class="ss">:confirmed</span><span class="p">)</span>
 </span></code></pre></div>
 <p><code>purge_deleted</code>, and <code>HTM::Models::Node.purge_deleted</code> with it, covers one namespace, so a scheduled purge has to run for each:</p>
-<div class="language-ruby highlight"><pre><span></span><code><span id="__span-4-1"><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="no">HTM</span><span class="o">.</span><span class="n">namespaces</span><span class="o">.</span><span class="n">each_key</span><span class="w"> </span><span class="k">do</span><span class="w"> </span><span class="o">|</span><span class="nb">name</span><span class="o">|</span>
-</span><span id="__span-4-2"><a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a><span class="w">  </span><span class="no">HTM</span><span class="o">.</span><span class="n">with_namespace</span><span class="p">(</span><span class="nb">name</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="no">HTM</span><span class="o">::</span><span class="no">Models</span><span class="o">::</span><span class="no">Node</span><span class="o">.</span><span class="n">purge_deleted</span><span class="p">(</span><span class="ss">older_than</span><span class="p">:</span><span class="w"> </span><span class="no">Time</span><span class="o">.</span><span class="n">now</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="p">(</span><span class="mi">90</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="mi">86_400</span><span class="p">))</span><span class="w"> </span><span class="p">}</span>
-</span><span id="__span-4-3"><a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a><span class="k">end</span>
+<div class="language-ruby highlight"><pre><span></span><code><span id="__span-5-1"><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a><span class="no">HTM</span><span class="o">.</span><span class="n">namespaces</span><span class="o">.</span><span class="n">each_key</span><span class="w"> </span><span class="k">do</span><span class="w"> </span><span class="o">|</span><span class="nb">name</span><span class="o">|</span>
+</span><span id="__span-5-2"><a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a><span class="w">  </span><span class="no">HTM</span><span class="o">.</span><span class="n">with_namespace</span><span class="p">(</span><span class="nb">name</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="no">HTM</span><span class="o">::</span><span class="no">Models</span><span class="o">::</span><span class="no">Node</span><span class="o">.</span><span class="n">purge_deleted</span><span class="p">(</span><span class="ss">older_than</span><span class="p">:</span><span class="w"> </span><span class="no">Time</span><span class="o">.</span><span class="n">now</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="p">(</span><span class="mi">90</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="mi">86_400</span><span class="p">))</span><span class="w"> </span><span class="p">}</span>
+</span><span id="__span-5-3"><a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a><span class="k">end</span>
 </span></code></pre></div>
-<p>Tags, entities, profiles, file records and the recall log are not removed by either.</p>
+<p>Tags, entities, profiles, file records and the recall log are not removed by either. <code>HTM::Domain.unassign("customer-42")</code> removes the domain it was given.</p>
 <h3 id="what-it-does-not-protect-against">What it does not protect against<a class="headerlink" href="#what-it-does-not-protect-against" title="Permanent link">&para;</a></h3>
 <p>The boundary is in the library, not in PostgreSQL. Code with the database credentials can read every row, and SQL you write yourself has to name the column. <code>HTM.db[:nodes]</code> is not limited; every model in <code>HTM::Models</code> is. Give tenants separate databases if a bug in the application must not be able to cross the boundary.</p>
 <h2 id="sessions">Sessions<a class="headerlink" href="#sessions" title="Permanent link">&para;</a></h2>
 <p>A session is a label, not a boundary. <code>HTM.new(session:)</code> puts it on everything the instance remembers, and <code>remember(session:)</code> overrides it for one call (<code>nil</code> for none).</p>
-<div class="language-ruby highlight"><pre><span></span><code><span id="__span-5-1"><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a><span class="n">htm</span><span class="o">.</span><span class="n">session_nodes</span><span class="p">(</span><span class="n">conversation</span><span class="o">.</span><span class="n">id</span><span class="p">)</span><span class="w">          </span><span class="c1"># its memories, in the order they were remembered</span>
-</span><span id="__span-5-2"><a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a><span class="n">htm</span><span class="o">.</span><span class="n">recall</span><span class="p">(</span><span class="s2">"the address"</span><span class="p">,</span><span class="w"> </span><span class="ss">session</span><span class="p">:</span><span class="w"> </span><span class="s2">"c-17"</span><span class="p">)</span><span class="w">  </span><span class="c1"># search one session</span>
-</span><span id="__span-5-3"><a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a><span class="n">htm</span><span class="o">.</span><span class="n">recall</span><span class="p">(</span><span class="s2">"the address"</span><span class="p">,</span><span class="w"> </span><span class="ss">session</span><span class="p">:</span><span class="w"> </span><span class="sx">%w[c-17 c-18]</span><span class="p">)</span>
+<div class="language-ruby highlight"><pre><span></span><code><span id="__span-6-1"><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a><span class="n">htm</span><span class="o">.</span><span class="n">session_nodes</span><span class="p">(</span><span class="n">conversation</span><span class="o">.</span><span class="n">id</span><span class="p">)</span><span class="w">          </span><span class="c1"># its memories, in the order they were remembered</span>
+</span><span id="__span-6-2"><a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a><span class="n">htm</span><span class="o">.</span><span class="n">recall</span><span class="p">(</span><span class="s2">"the address"</span><span class="p">,</span><span class="w"> </span><span class="ss">session</span><span class="p">:</span><span class="w"> </span><span class="s2">"c-17"</span><span class="p">)</span><span class="w">  </span><span class="c1"># search one session</span>
+</span><span id="__span-6-3"><a id="__codelineno-6-3" name="__codelineno-6-3" href="#__codelineno-6-3"></a><span class="n">htm</span><span class="o">.</span><span class="n">recall</span><span class="p">(</span><span class="s2">"the address"</span><span class="p">,</span><span class="w"> </span><span class="ss">session</span><span class="p">:</span><span class="w"> </span><span class="sx">%w[c-17 c-18]</span><span class="p">)</span>
 </span></code></pre></div>
 <ul>
 <li><code>recall</code> searches every session of the namespace unless <code>session:</code> is given, also when the instance has one.</li>

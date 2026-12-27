@@ -7367,6 +7367,8 @@
       
         
       
+        
+      
     
     
     
@@ -7409,6 +7411,34 @@
 
           </label>
           <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../database/namespace_domains/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Namespace Domains
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
             
               
                 
@@ -8140,7 +8170,7 @@
 </tr>
 </tbody>
 </table>
-<p><code>tag_vocabulary: mesh</code> is enough when no limits are needed. <code>controlled</code> and <code>mixed</code> without a profile that names a vocabulary are a configuration error.</p>
+<p><code>tag_vocabulary: mesh</code> is enough when no limits are needed. <code>controlled</code> and <code>mixed</code> without a profile that names a vocabulary are a configuration error. When <a href="../domains/#a-domain-for-each-namespace">namespaces have different domains</a>, one configured domain with a vocabulary is enough, and a namespace whose domain has none is tagged as in <code>free</code>. Vocabularies assigned only at run time are not known when the configuration loads: set <code>tag.mode</code> in <code>HTM.configure</code> then, not in a file.</p>
 <p><strong>How a tag is chosen.</strong> A vocabulary is far too large for a prompt, so PostgreSQL first finds the terms the text may be about: those with a label or synonym in the text, the longest first, then those whose label's words are all in it in any form and order. The model then chooses among at most <code>tag.candidate_limit</code> (25) of them. "Trisomy 21" in a text therefore leads to the Down Syndrome tag.</p>
 <ul>
 <li>With no candidate, <code>controlled</code> mode gives no tags and makes no LLM call; <code>mixed</code> mode does what <code>free</code> does.</li>

@@ -7585,6 +7585,8 @@
       
         
       
+        
+      
     
     
     
@@ -7627,6 +7629,34 @@
 
           </label>
           <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../database/namespace_domains/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Namespace Domains
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
             
               
                 
@@ -8534,6 +8564,11 @@
 <td>One <code>version</code> row per applied <code>db/migrate/</code> file</td>
 </tr>
 <tr>
+<td><a href="../../database/namespace_domains/">namespace_domains</a></td>
+<td>The <a href="#namespaces-and-sessions">domain profiles</a> assigned to a namespace</td>
+<td>One row per namespace that was given its own; empty until <code>HTM::Domain.assign</code> is used</td>
+</tr>
+<tr>
 <td><code>recall_logs</code></td>
 <td>The optional <a href="#recall-log">recall log</a>: one row per recall</td>
 <td>Query, filters, robot and the returned node ids with their scores; written only while <code>recall_log.enabled</code> is set</td>
@@ -8543,7 +8578,7 @@
 <p>For the complete as-built schema (every table, column, index, foreign key and trigger, plus a data element index of every column), see the <a href="../../database/INDEX/">Database Tables Overview</a>.</p>
 <h2 id="key-concepts">Key Concepts<a class="headerlink" href="#key-concepts" title="Permanent link">&para;</a></h2>
 <h3 id="namespaces-and-sessions">Namespaces and Sessions<a class="headerlink" href="#namespaces-and-sessions" title="Permanent link">&para;</a></h3>
-<p><code>nodes</code>, <code>tags</code>, <code>entities</code>, <code>file_sources</code>, <code>robots</code> and <code>recall_logs</code> each have a <code>namespace</code> (text, not null, default <code>default</code>). A row is read and changed only from its own namespace; see the <a href="../../guides/namespaces/">Namespaces guide</a> and ADR-023. Tables that join two of these have no column of their own: a row belongs to the namespace of its node or entity, and its model is limited through that. <code>vocabulary_terms</code> and <code>authority_records</code> are shared. The unique indexes on content, tag names, entity names and file paths begin with <code>namespace</code>, and serve lookups by it. <code>idx_robots_namespace_name</code> and <code>idx_recall_logs_namespace</code> do for the other two.</p>
+<p><code>nodes</code>, <code>tags</code>, <code>entities</code>, <code>file_sources</code>, <code>robots</code> and <code>recall_logs</code> each have a <code>namespace</code> (text, not null, default <code>default</code>). A row is read and changed only from its own namespace; see the <a href="../../guides/namespaces/">Namespaces guide</a> and ADR-023. Tables that join two of these have no column of their own: a row belongs to the namespace of its node or entity, and its model is limited through that. <code>vocabulary_terms</code> and <code>authority_records</code> are shared. <code>namespace_domains</code> (migration <code>00028</code>) says which domain profiles a namespace uses, one row per namespace: <code>namespace</code> (text, primary key), <code>profiles</code> (text[], not null, in order of precedence), <code>created_at</code> and <code>updated_at</code>. It is written by <code>HTM::Domain.assign</code>, and a namespace without a row uses the configured profiles; see the <a href="../../guides/domains/#a-domain-for-each-namespace">Domain Profiles guide</a>. The unique indexes on content, tag names, entity names and file paths begin with <code>namespace</code>, and serve lookups by it. <code>idx_robots_namespace_name</code> and <code>idx_recall_logs_namespace</code> do for the other two.</p>
 <p><code>nodes.session_id</code> (text, nullable) is the conversation a node was remembered in. <code>idx_nodes_session</code> (partial, on <code>namespace, session_id, created_at, id</code>) serves <code>session_nodes</code> and <code>recall(session:)</code>. Migration <code>00023</code> added both columns.</p>
 <p>Statements in the library go through <code>HTM::Namespace.fetch</code> with <code>IN_NAMESPACE(alias)</code> where a table is read; the models are limited by <code>HTM::Models::Namespaced</code>. <code>HTM.db[:nodes]</code> is not limited, so use it only for ids that came from a limited query.</p>
 <h3 id="event-time">Event Time<a class="headerlink" href="#event-time" title="Permanent link">&para;</a></h3>
@@ -9455,8 +9490,9 @@
 <li><code>00022_add_annotations_to_file_sources.rb</code> - Adds <code>file_sources.annotations</code></li>
 <li><code>00024_make_access_tracking_cheap.rb</code> - Drops the indexes on <code>nodes.access_count</code> and <code>nodes.last_accessed</code> and sets a fillfactor of 85</li>
 <li><code>00025_add_trigram_search_index.rb</code> - Adds the GiST trigram index and the index of long memories for fuzzy matching, and statistics on the content's length</li>
+<li><code>00028_create_namespace_domains.rb</code> - Creates namespace_domains</li>
 </ol>
-<p>Each file defines a subclass of <code>HTM::Migration</code> (<code>lib/htm/migration.rb</code>) with <code>up</code> and <code>down</code> methods that use Sequel's schema DSL (<code>create_table</code>, <code>alter_table</code>, <code>add_index</code>) and <code>run</code> for raw SQL. A new migration takes the next number (<code>00026_...rb</code>).</p>
+<p>Each file defines a subclass of <code>HTM::Migration</code> (<code>lib/htm/migration.rb</code>) with <code>up</code> and <code>down</code> methods that use Sequel's schema DSL (<code>create_table</code>, <code>alter_table</code>, <code>add_index</code>) and <code>run</code> for raw SQL. A new migration takes the next number (<code>00029_...rb</code>).</p>
 <p>To check which migrations have run:
 <div class="language-bash highlight"><pre><span></span><code><span id="__span-22-1"><a id="__codelineno-22-1" name="__codelineno-22-1" href="#__codelineno-22-1"></a>htm<span class="w"> </span>db<span class="w"> </span>status
 </span></code></pre></div></p>
