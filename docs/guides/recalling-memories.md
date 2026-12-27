@@ -496,7 +496,7 @@ memories = htm.recall(
   "user settings",
   metadata: { category: "preference" }
 )
-# => Returns only nodes with metadata containing { category: "preference" }
+# => Returns only nodes whose metadata has category "preference"
 
 # Filter by multiple metadata fields
 memories = htm.recall(
@@ -515,10 +515,40 @@ memories = htm.recall(
 )
 ```
 
-Metadata filtering uses PostgreSQL's JSONB containment operator (`@>`), which means:
-- The node's metadata must contain ALL the key-value pairs you specify
+An Array means one of its values:
+
+```ruby
+htm.recall("amyloid", metadata: { journal: ["Cell Rep", "Pediatrics"], kind: "review" })
+# => reviews from either journal
+```
+
+- The node's metadata must match every key you specify
 - The node's metadata can have additional fields (they're ignored)
+- Types count: `year: 2024` does not match a stored `"2024"`
+- A stored list matches when it holds the value: `authors: "Chen"` finds `authors: ["Chen", "Okafor"]`. For a list holding several values, nest them: `authors: [["Chen", "Okafor"]]`
+- An empty Array is an error, as nothing could match it
 - Nested objects work: `metadata: { user: { role: "admin" } }` matches `{ user: { role: "admin", name: "..." } }`
+
+## Filtering by Tag
+
+`tags:` keeps the memories that have a tag, or any tag under it:
+
+```ruby
+htm.recall("amyloid", tags: ["mesh:diseases"])                       # mesh:diseases:dementia counts
+htm.recall("amyloid", tags: ["mesh:diseases", "topic:brain"])        # under either
+htm.recall("amyloid", tags: ["mesh:diseases", "topic:brain"], tag_match: :all)
+```
+
+It works with every strategy. `query_tags:` is something else: it raises the relevance score of memories and leaves none out. When a [vocabulary](tags.md) puts a term in several places, a memory with that term is found under each of them.
+
+## Recalling Without a Topic
+
+With `nil` as the topic, `recall` lists what the filters keep, latest first. Nothing is embedded and no model is asked. At least one filter is needed.
+
+```ruby
+htm.recall(nil, tags: ["mesh:diseases"], timeframe: "2024-01-01..2024-12-31")
+htm.recall(nil, metadata: { journal: "Pediatrics" }, limit: 50)
+```
 
 ## Filtering by Entity
 
@@ -540,6 +570,48 @@ An entity is given by name, alias, id or `HTM::Models::Entity`. An unknown entit
 ```ruby
 htm.recall("the address", session: conversation.id)
 htm.recall("refund policy", namespace: ["customer-42", "shared"])
+```
+
+## Counting and Narrowing
+
+`recall` returns at most `limit` memories. `count` says how many match in all, and `facets` how they spread over tags, metadata values, entities and time. Together they let someone narrow a search step by step:
+
+```ruby
+htm.count("amyloid")   # => 159
+
+htm.facets("amyloid",
+           by: { tags: { under: "mesh", depth: 1 }, metadata: %w[journal kind], entities: { type: :gene }, time: :year })
+# => { total: 159, total_is: :exact,
+#      tags: { "mesh:diseases" => 120, "mesh:chemicals" => 88 },
+#      metadata: { "journal" => { "Cell Rep" => 12 }, "kind" => { "review" => 30, "trial" => 9 } },
+#      entities: { "APP" => 70 },
+#      time: { 2024 => 31, 2025 => 44 } }
+```
+
+Each count is the total of the same search narrowed to that value: after choosing `metadata: { kind: "review" }` the total is 30. Without a topic both count what the filters keep, and without filters the whole namespace.
+
+Once a value is chosen, the others in its list would drop to zero or near it. `except:` counts a facet as if its own filter were off, so its other values can still be offered:
+
+```ruby
+htm.facets("amyloid", metadata: { kind: "review" }, by: { metadata: %w[journal kind] }, except: :metadata)
+# "kind" still counts trials; "journal" counts reviews only
+```
+
+What matches depends on the strategy:
+
+| Strategy | Counted |
+|----------|---------|
+| `:fulltext` (default) | Memories holding all the words of the topic. `recall` may list fuzzy matches (`match_type` `"trigram"`) after them, which are not counted |
+| `:vector` | Memories at least `min_similarity` close to the topic (0.7 by default), up to 1,000. Beyond that `total_is` is `:capped` |
+| `:hybrid` | Either of those, or a mention of an entity the topic names. Tags and relationships only rank, so they add nothing here |
+
+`ids: true` adds the ids of the matches, latest first, up to 1,000. `count` and `facets` never write anything, and the tag model never reads the topic.
+
+To show results without recording that they were recalled, pass `observe: false` to `recall`. To keep a hybrid recall from asking a model about the topic, choose its searches:
+
+```ruby
+htm.recall("amyloid", strategy: :hybrid, sources: [:fulltext, :vector, :entities], observe: false)   # one embedding, no tag extraction
+htm.recall("amyloid", strategy: :hybrid, sources: [:fulltext, :entities], observe: false)            # no model at all
 ```
 
 ## Combining Search with Filters
@@ -602,7 +674,7 @@ memories.first['explain']
 
 | Key | Meaning |
 |-----|---------|
-| `strategy` | The search that ran: `hybrid`, `vector` or `fulltext` |
+| `strategy` | The search that ran: `hybrid`, `vector` or `fulltext`; `recent` for a recall without a topic, which has no `searches` |
 | `searches` | One entry for each search that found the memory. A search that did not find it has no entry |
 | `searches[name]['rank']` | The memory's rank in that search, 1 being the best |
 | `searches[name]['score']`, `['score_name']` | The raw score that search ranked it on, and what the score is: `text_rank` (full-text), `similarity` (vector), `tag_match_count` (tags, with the tags under `matched_tags`), `entity_matches` (entities: how many of the entities the query names the memory mentions. With `entity.rarity_weighting` on, the default, `rank` follows the summed [rarity weight](entities.md) of those entities, which the search does not return, so a memory with fewer matches can outrank one with more) |

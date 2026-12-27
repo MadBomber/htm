@@ -279,7 +279,11 @@ recall(
   rerank: nil,
   now: nil,
   namespace: nil,
-  session: nil
+  session: nil,
+  tags: [],
+  tag_match: :any,
+  sources: nil,
+  observe: true
 )
 ```
 
@@ -287,13 +291,13 @@ recall(
 
 | Parameter | Type | Default | Description |
 |-----------|------|---------|-------------|
-| `topic` | String | *required* | Topic to search for |
+| `topic` | String, nil | *required* | Topic to search for. `nil` or blank with at least one filter lists what the filters keep, latest first, and asks no model |
 | `timeframe` | nil, Range, Array\<Range\>, Date, DateTime, Time, String, `:auto` | `nil` | Time filter on event time (no filter when nil); see below |
 | `limit` | Integer | `20` | Maximum number of nodes to retrieve |
 | `strategy` | Symbol | `:fulltext` | Search strategy (`:vector`, `:fulltext`, `:hybrid`) |
 | `with_relevance` | Boolean | `false` | Score results with `LongTermMemory#search_with_relevance` (adds `relevance` and `tags`); uses vector candidates for `:vector`/`:hybrid`, full-text candidates for `:fulltext` |
 | `query_tags` | Array\<String\> | `[]` | Tags that raise the tag score (only with `with_relevance: true`) |
-| `metadata` | Hash | `{}` | Filter results by metadata (uses JSONB `@>` containment) |
+| `metadata` | Hash | `{}` | Only memories whose metadata has every key with the value given. An Array means one of its values. A stored list matches by any value it holds. See [Filtering by Metadata](../guides/recalling-memories.md#filtering-by-metadata) |
 | `raw` | Boolean | `false` | Return full node hashes instead of content strings |
 | `time_axis` | Symbol | `:event` | What `timeframe` reads: `:event` (when it happened; spans overlapping the range match) or `:recorded` (`created_at`) |
 | `as_of` | Time, Date, String | `nil` | Only memories whose state was true at this moment (`valid_from`/`valid_until`). It does not move the clock; see `now` |
@@ -309,11 +313,15 @@ recall(
 | `rerank` | Boolean | `nil` | `:hybrid` only: `false` keeps the fused order, `true` [reranks](../guides/search-strategies.md#reranking) the fused candidates, `nil` does what `rerank.enabled` says (on by default). `true` with another strategy or with `with_relevance: true` raises `HTM::ValidationError` |
 | `namespace` | String, Array\<String\>, `:all` | `nil` | Read this namespace, these, or every one, instead of the instance's own. Raw rows then have a `namespace`. See [Reading several](../guides/namespaces.md#reading-several) |
 | `session` | String, Array\<String\> | `nil` | Only memories remembered in this session, or these |
+| `tags` | Array\<String\> | `[]` | Only memories with these tags, or with a tag under one of them. `query_tags` only raises a score; this is a filter |
+| `tag_match` | Symbol | `:any` | `:any` of the tags, or `:all` of them |
+| `sources` | Array\<Symbol\> | `nil` | `:hybrid` only: the searches to fuse, from `:fulltext`, `:tags`, `:vector`, `:entities`, `:relationships`, in place of what `search.disabled_sources` leaves. Without `:tags` no model reads the topic; without `:vector` it is not embedded |
+| `observe` | Boolean | `true` | `false` only looks: working memory, access counts, the robot's activity and the recall log stay as they are |
 
 #### Timeframe Formats
 
 - `nil` - no time filter (default)
-- `Range` of Times - `(Time.now - 7*24*3600)..Time.now`
+- `Range` of Times - `(Time.now - 7*24*3600)..Time.now`; a `Date` at its end covers that whole day
 - `Array<Range>` - several windows, OR'd together
 - `Date`, `DateTime`, `Time` - the whole day containing it
 - `:auto` - extract the time expression from `topic` and search for the rest ("what did we discuss last week about PostgreSQL")
@@ -377,6 +385,8 @@ When `raw: true`, each hash has String keys:
 
 #### Side Effects
 
+None with `observe: false`. Otherwise:
+
 - Adds recalled nodes to working memory (earlier states from `include_history` are not added)
 - Evicts existing nodes if working memory is full
 - Increments `access_count` and sets `last_accessed` on the returned nodes
@@ -385,7 +395,7 @@ When `raw: true`, each hash has String keys:
 
 #### Raises
 
-- `HTM::ValidationError` - an invalid option value (strategy, timeframe type, limit, `query_tags`, metadata, `time_axis`, `as_of`, `now`, `status`, `min_confidence`, `entity_match`, `entity_type`, `explain`, `rerank`, `namespace`, `session`)
+- `HTM::ValidationError` - an invalid option value (strategy, timeframe type, limit, `query_tags`, metadata, `time_axis`, `as_of`, `now`, `status`, `min_confidence`, `entity_match`, `entity_type`, `explain`, `rerank`, `namespace`, `session`, `tags`, `tag_match`, `sources`, `observe`), or neither a topic nor a filter
 - `ArgumentError` - an unknown option
 
 #### Examples
@@ -442,7 +452,7 @@ memories = htm.recall(
   "user preferences",
   metadata: { category: "preference" }
 )
-# => Returns only nodes with metadata containing { category: "preference" }
+# => Returns only nodes whose metadata has category "preference"
 
 # Combine metadata with other filters
 memories = htm.recall(
@@ -478,6 +488,74 @@ HTM::RecallLog.for_node(1905, limit: 20)         # the recalls that returned nod
 ```
 
 `limit` defaults to 20 and is capped at 1000. `HTM::NodeView.recall_log_entries(entries)` gives the entries with ISO8601 times. See [The Recall Log](../guides/recalling-memories.md#the-recall-log).
+
+### `count(topic = nil, **matching)` {: #count }
+
+How many memories a search matches in all, as an Integer: the `total` of [`facets`](#facets), with the same options.
+
+```ruby
+htm.count("amyloid", tags: ["mesh:diseases"])   # => 159
+htm.count                                       # => 32784, everything in the namespace
+```
+
+---
+
+### `facets(topic = nil, by:, except:, ids:, **matching)` {: #facets }
+
+Counts the memories a search matches, in all and by value. The counts are over every match, not over the rows a recall returns. See [Counting and Narrowing](../guides/recalling-memories.md#counting-and-narrowing).
+
+```ruby
+facets(topic = nil, by: {}, except: [], ids: false, **matching)
+```
+
+#### Parameters
+
+| Parameter | Type | Default | Description |
+|-----------|------|---------|-------------|
+| `topic` | String, nil | `nil` | What to search for; nil or blank counts what the filters keep, and without filters everything |
+| `by` | Hash | `{}` | What to count by; see below |
+| `except` | Symbol, Array\<Symbol\> | `[]` | Facets counted as if the filter on the same thing were off, so the values not chosen keep their counts |
+| `ids` | Boolean | `false` | List the ids of the matches, latest first, at most 1,000 |
+| `min_similarity` | Float | `0.7` | How close a vector match has to be |
+| other options | | | Those of [`recall`](#recall) that decide what matches: `strategy`, `sources`, `timeframe`, `time_axis`, `as_of`, `now`, `metadata`, `tags`, `tag_match`, `entity`, `entities`, `entity_match`, `entity_type`, `status`, `min_confidence`, `namespace`, `session` |
+
+| Key of `by` | Value | Counts |
+|-------------|-------|--------|
+| `tags` | `true` or `{ under:, depth:, limit: }` | The stored tags, or those below `under`. With `depth`, the paths exactly that many levels below it. A memory counts for its tag and all above it |
+| `metadata` | a key, a list of keys, or `{ key => { limit: } }` | The values of each key, with their JSON type. A stored list counts for each of its values |
+| `entity_type` | `true` | The types of the entities mentioned |
+| `entities` | `true` or `{ type:, limit: }` | The entities mentioned |
+| `time` | `:year`, `:month`, `:day` or `{ by:, zone:, limit: }` | The periods, on `time_axis`. A span counts in each period it touches |
+
+`limit` is the number of values, the most frequent ones: 20 by default and at most 1,000. `time` lists every period up to that maximum.
+
+#### Returns
+
+```ruby
+{
+  total: 159,
+  total_is: :exact,        # or :capped: more than 1,000 memories were close enough in the vector search
+  ids: [812, 790],         # only with ids: true
+  tags: { "mesh:diseases:dementia" => 41 },
+  metadata: { "journal" => { "Cell Rep" => 12 }, "year" => { 2024 => 31 } },
+  entity_type: { "gene" => 88 },
+  entities: { "APP" => 70 },
+  time: { 2024 => 31, 2025 => 44 }   # "2024-03" by month, "2024-03-05" by day
+}
+```
+
+Only the facets asked for are present.
+
+#### Side Effects
+
+None. It writes nothing, and the tag model never reads the topic. `strategy: :vector` and `:hybrid` embed the topic, unless `sources` leaves out `:vector`.
+
+#### Raises
+
+- `HTM::ValidationError` - an invalid option value
+- `ArgumentError` - an option that does not decide what matches, such as `limit`
+
+---
 
 ### `timeline(subject, entity:, strategy:, limit:, max_depth:)` {: #timeline }
 
