@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require_relative 'namespace'
+require_relative 'domain'
 
 class HTM
   # How an enrichment step remembers which nodes it has examined: a
@@ -8,6 +9,7 @@ class HTM
   # updated_at (the way the robot teams stamp metadata.robot_review). It
   # tells a node the step found nothing in from one it has not seen yet. A
   # step may record details with it: the stamp is then { at: time, **details }.
+  # The steps that read the domain record its profiles that way.
   #
   # @example
   #   HTM::EnrichmentStamp.mark(node.id, :entities)
@@ -21,6 +23,9 @@ class HTM
     # from its file's subject headings, or inherited
     TAGS = :tags
 
+    # The kinds whose result depends on the domain profiles, which they record
+    BY_DOMAIN = [TAGS, :entities].freeze
+
     module_function
 
     # Stamps node +node_id+ as examined for +kind+, replacing an earlier stamp
@@ -29,9 +34,10 @@ class HTM
     # @param kind [Symbol, String] the enrichment step, e.g. :entities
     # @param now [Time]
     # @param details [Hash, nil] what the step records with the time
+    #   (default: the domain's profiles for a kind of BY_DOMAIN)
     # @return [Integer] rows updated
     #
-    def mark(node_id, kind, now: Time.now, details: nil)
+    def mark(node_id, kind, now: Time.now, details: domain_details(kind))
       time = now.utc.iso8601(6)
       stamp = details ? { 'at' => time, **details } : time
       own_nodes(node_id).update(
@@ -42,6 +48,11 @@ class HTM
         )
       )
     end
+
+    # @param kind [Symbol, String]
+    # @return [Hash, nil] the profiles of the current namespace's domain
+    #
+    def domain_details(kind) = ({ 'domain' => HTM::Domain.active.names } if BY_DOMAIN.include?(kind.to_sym))
 
     # Removes node +node_id+'s stamp for +kind+, so the step examines it again
     #
@@ -78,6 +89,21 @@ class HTM
     #
     def stamped(kind)
       Sequel.lit("COALESCE(jsonb_exists(nodes.metadata->?, ?), false)", KEY, kind.to_s)
+    end
+
+    # SQL condition: the node carries a stamp for +kind+ that was made under
+    # other domain profiles than those the current namespace has now. A stamp
+    # without profiles is from before a namespace could have its own, and
+    # counts as made under domain.profiles.
+    #
+    # @param kind [Symbol, String] one of BY_DOMAIN
+    # @return [Sequel::SQL::BooleanExpression]
+    #
+    def under_other_domain(kind)
+      stamped(kind) & Sequel.lit(
+        "COALESCE(nodes.metadata #> ARRAY[?, ?, 'domain'], ?::jsonb) <> ?::jsonb",
+        KEY, kind.to_s, HTM.config.domain_profiles.to_json, HTM::Domain.active.names.to_json
+      )
     end
   end
 end

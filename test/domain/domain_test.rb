@@ -96,7 +96,7 @@ class DomainTest < Minitest::Test
     full = HTM::Domain::Profile.from(data)
 
     assert_equal ['full', 'All keys', false], [full.name, full.description, full.describe_in_prompt]
-    assert_equal [%w[gene], %w[part_of], %w[hgnc]], [full.entity_types, full.predicates, full.authorities].map { |list| list.map(&:name) }
+    assert_equal [%w[gene], %w[part_of], %w[hgnc]], [full.entity_types.map(&:name), full.predicates.map(&:name), full.authorities.map(&:name)]
     assert_equal ['mesh', 3, 'gene', 'pubtator'],
                  [full.tag_vocabulary.name, full.tag_vocabulary.max_depth, full.frontmatter.first.entities, full.annotator.name]
   end

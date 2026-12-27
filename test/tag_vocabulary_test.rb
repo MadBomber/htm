@@ -210,7 +210,7 @@ class TagVocabularyTest < Minitest::Test
 
   def labels(text) = HTM::TagVocabulary.candidates(text).terms.map { it[:label] }
 
-  def deeper_than(depth) = HTM::Models::VocabularyTerm.offered(**HTM.config.active_domain.tag_sources.first.to_h).select_map(:path).select { it.count(':') >= depth }
+  def deeper_than(depth) = HTM::Models::VocabularyTerm.offered(**HTM::Domain.active.tag_sources.first.to_h).select_map(:path).select { it.count(':') >= depth }
 
   # An extractor that notes what it is given and answers with +tags+
   def answer(tags)

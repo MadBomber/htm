@@ -49,6 +49,8 @@ The schemas are far too large to use whole. The Biolink Model has 157 entity typ
 - **An authority answers only when it has one answer.** A name on several records gives a new entity, never a guess. In HGNC 2,129 of 103,801 names are on more than one record. Such names are not learned as aliases either, since an alias is matched before the authority is asked.
 - **Two entities may carry one identifier for a while.** This happens when both existed before the authority was loaded. A unique index would hide it; without one the curator sees the pair and merges it.
 - **Changing profiles changes no stored data.** Entity types are open strings, so entities stored under a removed profile stay valid and readable. Nothing is extracted again.
+- **A namespace may have its own profiles** (added with [#194](https://github.com/MadBomber/htm/issues/194)). `HTM::Domain.assign` stores them in `namespace_domains`, so every process and queued job sees them; `domain.namespaces` and then `domain.profiles` apply otherwise. All readers go through `HTM::Domain.active`, which asks for the current namespace of ADR-023. The assignment is read from the database each time and not cached in the process: a cache would let a worker read a new collection with the wrong domain. A job reads it once and keeps to it. Tag and entity stamps record the profiles, so what was read under another domain can be found.
+- **A vocabulary is not required of every namespace.** `tag.mode` is process-wide, so where a domain has no vocabulary it means `free`. Otherwise a biomedical and a general collection could not share a process.
 
 ## Consequences
 

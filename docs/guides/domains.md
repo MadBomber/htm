@@ -39,6 +39,67 @@ Several active profiles are read as one:
 
 Changing the active profiles changes what is extracted from then on. Stored entities keep their types and nothing is extracted again; `HTM::Jobs::GenerateEntitiesJob.rebuild(node_id:)` does that for one memory.
 
+## A domain for each namespace
+
+`domain.profiles` holds for every [namespace](namespaces.md) that has no domain of its own. Give one its own, and two collections in one database are read differently: MeSH tags, genes and diseases in one, people and places in the other.
+
+```ruby
+HTM::Domain.assign("down-syndrome", %w[biomedical])   # stored in the database
+HTM::Domain.for("down-syndrome").names                # => ["biomedical"]
+HTM::Domain.for("diary").names                        # => ["general"], the default
+HTM::Domain.assigned                                  # => { "down-syndrome" => ["biomedical"] }
+HTM::Domain.unassign("down-syndrome")                 # back to the configured domain
+```
+
+or, for namespaces known beforehand, in the configuration:
+
+```yaml
+domain:
+  profiles: [general]
+  namespaces:
+    down-syndrome: [biomedical]
+    case-law: [general, legal]
+```
+
+A namespace uses what was assigned to it, else its entry in `domain.namespaces`, else `domain.profiles`. The list takes the place of `domain.profiles`; it does not add to it. The namespace need not hold anything yet.
+
+- **Every process sees an assignment at once**, and it survives a restart. The profile files must be in `domain.path` of each of them.
+- **Everything reads the domain of the namespace it works in**: entity types and their descriptions in the prompt, the tag vocabulary, authorities, front matter rules and annotators. `HTM.config.entity_types` and the methods of `HTM::Domain` answer for the current namespace (`HTM.with_namespace(name) { ... }`). A background job works in the namespace of its memory, on every backend, and keeps to the domain it began with.
+- **`tag.mode` applies where there is a vocabulary.** With `controlled` or `mixed`, a namespace whose domain has no `tag_vocabulary` is tagged as in `free`.
+- **`entity.types` and `entity.custom_types` stay process-wide.** They replace, or are added to, the types of every namespace.
+- **Imported vocabularies and authorities are shared**, so two namespaces using MeSH need one copy.
+- **A recall that reads several namespaces** uses the domain of the instance's own, where it matters at all: when tags are matched to a query.
+
+An unknown or invalid profile raises `HTM::DomainError` in `assign`, and nothing is stored. If a stored profile's file is gone later, HTM logs an error when it connects to the database, and `HTM.new` raises in that namespace only.
+
+### Changing the domain of a namespace
+
+Nothing already stored is changed. `assign` and `unassign` return what no longer fits, and `HTM::Domain.drift(name)` asks for it at any time:
+
+```ruby
+drift = HTM::Domain.assign("notes", %w[biomedical])
+drift.tags      # => 120, memories tagged under other profiles
+drift.entities  # => 118, memories whose entities were extracted under other profiles
+drift.types     # => { "product" => 9 }, entities of types the domain does not have
+drift.any?      # => true
+```
+
+The profiles are recorded with each memory's enrichment stamp (`metadata.enrichment.tags` and `.entities`). Memories stamped by an earlier version count as read with `domain.profiles`. To read the listed memories again, with one LLM call for each step:
+
+```ruby
+HTM.with_namespace("notes") do
+  outdated = ->(kind) { HTM::Models::Node.where(HTM::EnrichmentStamp.under_other_domain(kind)).select_map(:id) }
+
+  outdated.(:entities).each { |id| HTM::Jobs::GenerateEntitiesJob.rebuild(node_id: id) }
+  outdated.(:tags).each do |id|
+    HTM::Models::NodeTag.for_node(id).delete
+    HTM::Jobs::GenerateTagsJob.perform(node_id: id)
+  end
+end
+```
+
+This also removes tags and entities that were linked to those memories by hand. Entities that nothing mentions afterwards stay; `htm.entities(unmentioned: true)` lists them.
+
 ## Writing a profile
 
 ```yaml
@@ -96,6 +157,8 @@ Every problem is listed at once: unknown keys, missing or repeated names, and pr
 To start from a published schema such as Biolink or schema.org, see [Published Standards](standards.md#drafting-a-domain-profile).
 
 ## Asking about the active profiles
+
+The answers are for the current namespace.
 
 ```ruby
 HTM::Domain.entity_types.map(&:name)      # the profiles' types (HTM.config.entity_types adds custom_types)

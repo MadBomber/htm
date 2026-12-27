@@ -161,7 +161,7 @@ end
 | `controlled` | Only terms of the active profiles' vocabularies |
 | `mixed` | A vocabulary term where one fits, else a tag as in `free` |
 
-`tag_vocabulary: mesh` is enough when no limits are needed. `controlled` and `mixed` without a profile that names a vocabulary are a configuration error.
+`tag_vocabulary: mesh` is enough when no limits are needed. `controlled` and `mixed` without a profile that names a vocabulary are a configuration error. When [namespaces have different domains](domains.md#a-domain-for-each-namespace), one configured domain with a vocabulary is enough, and a namespace whose domain has none is tagged as in `free`. Vocabularies assigned only at run time are not known when the configuration loads: set `tag.mode` in `HTM.configure` then, not in a file.
 
 **How a tag is chosen.** A vocabulary is far too large for a prompt, so PostgreSQL first finds the terms the text may be about: those with a label or synonym in the text, the longest first, then those whose label's words are all in it in any form and order. The model then chooses among at most `tag.candidate_limit` (25) of them. "Trisomy 21" in a text therefore leads to the Down Syndrome tag.
 

@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require_relative 'errors'
+require_relative 'namespace'
 require_relative 'domain/definitions'
 require_relative 'domain/tag_source'
 require_relative 'domain/authority_source'
@@ -10,6 +11,8 @@ require_relative 'domain/checks'
 require_relative 'domain/profile'
 require_relative 'domain/library'
 require_relative 'domain/active'
+require_relative 'domain/assignments'
+require_relative 'domain/drift'
 require_relative 'domain/importers'
 require_relative 'domain/draft'
 
@@ -20,25 +23,89 @@ class HTM
   # predicates that may relate them, and optionally the tag vocabulary and the
   # entity authorities the field uses. The profiles named in domain.profiles
   # (default: the bundled "general") are active and merged into one; the
-  # entity types HTM extracts come from them.
+  # entity types HTM extracts come from them. A namespace can have profiles of
+  # its own ({assign}), which are then the active ones for all that is done in
+  # it, background jobs included.
   #
   # Predicates are loaded, checked and answered for, but nothing extracts
   # relations yet: ADR-021 is not built.
   #
-  # The methods here answer for the active profiles of HTM.config; a Library
+  # The methods here answer for the current namespace; a Library
   # answers for any directory.
   #
   # @example
   #   HTM::Domain.entity_types.map(&:name)          # => ["person", "organization", ...]
   #   HTM::Domain.allows?(:person, :works_for, :organization)  # => true
   #   HTM::Domain.validate("domains/law.yml").errors           # => []
+  #   HTM::Domain.assign("down-syndrome", %w[biomedical])      # this namespace only
   #
   module Domain
     @merged = {}
 
     class << self
-      # @return [HTM::Domain::Active] the profiles HTM.config names, merged
-      def active = HTM.config.active_domain
+      # @param config [HTM::Config]
+      # @return [HTM::Domain::Active] the profiles of the current namespace, merged
+      # @raise [HTM::DomainError] for an unknown or invalid profile
+      def active(config = HTM.config) = self.for(HTM::Namespace.home, config)
+
+      # @param namespace [String]
+      # @param config [HTM::Config] what a namespace that was assigned nothing uses
+      # @return [HTM::Domain::Active] the profiles of the namespace, merged
+      # @raise [HTM::DomainError] for an unknown or invalid profile
+      # @raise [HTM::ValidationError] for an invalid name
+      def for(namespace, config = HTM.config)
+        merged(Assignments.profiles(HTM::Namespace.name!(namespace), config), path: config.domain_path)
+      end
+
+      # Give a namespace its own domain, for every process that uses the
+      # database, from now on. It takes the place of an earlier one, and need
+      # not hold anything yet. What the namespace already holds is not
+      # changed; the answer says what no longer fits.
+      #
+      # @param namespace [String]
+      # @param profiles [Array<String>, String] profile names, in order: the
+      #   first description of a name wins
+      # @return [HTM::Domain::Drift]
+      # @raise [HTM::DomainError] for an unknown or invalid profile, or none; nothing is stored
+      # @raise [HTM::ValidationError] for an invalid name
+      def assign(namespace, profiles)
+        name  = HTM::Namespace.name!(namespace)
+        names = Array(profiles).map(&:to_s).uniq
+        raise HTM::DomainError, "No domain profile given for namespace #{name.inspect}" if names.empty?
+
+        merged(names, path: HTM.config.domain_path)
+        Assignments.store(name, names)
+        drift(name)
+      end
+
+      # Take back what {assign} stored: the configured domain applies again
+      #
+      # @param namespace [String]
+      # @return [HTM::Domain::Drift]
+      def unassign(namespace)
+        name = HTM::Namespace.name!(namespace)
+        Assignments.remove(name)
+        drift(name)
+      end
+
+      # @return [Hash{String => Array<String>}] the namespaces with a domain of
+      #   their own, assigned or in domain.namespaces => profile names
+      def assigned = Assignments.all
+
+      # @param namespace [String]
+      # @return [HTM::Domain::Drift] what it holds from under another domain
+      def drift(namespace) = Drift.of(namespace)
+
+      # Log every stored assignment that cannot be used. One of them does not
+      # keep the other namespaces from working, so nothing is raised.
+      #
+      # @return [Hash{String => String}] namespace => problem
+      def report_problems
+        path = HTM.config.domain_path
+        Assignments.problems { merged(it, path:) }.each do |namespace, problem|
+          HTM.logger.error "Domain of namespace #{namespace.inspect} cannot be used: #{problem}"
+        end
+      end
 
       # @return [Array<TypeDef>] the entity types of the active profiles
       def entity_types = active.entity_types

@@ -60,6 +60,7 @@ For detailed table definitions, columns, indexes, and constraints, see the auto-
 | Table | Description | Details |
 |-------|-------------|---------|
 | [schema_migrations](../database/schema_migrations.md) | Migration tracking for `HTM::Database` | One `version` row per applied `db/migrate/` file |
+| `namespace_domains` | The [domain profiles](#namespaces-and-sessions) assigned to a namespace | One row per namespace that was given its own; empty until `HTM::Domain.assign` is used |
 | `recall_logs` | The optional [recall log](#recall-log): one row per recall | Query, filters, robot and the returned node ids with their scores; written only while `recall_log.enabled` is set |
 
 For the complete as-built schema (every table, column, index, foreign key and trigger, plus a data element index of every column), see the [Database Tables Overview](../database/INDEX.md).
@@ -68,7 +69,7 @@ For the complete as-built schema (every table, column, index, foreign key and tr
 
 ### Namespaces and Sessions
 
-`nodes`, `tags`, `entities`, `file_sources`, `robots` and `recall_logs` each have a `namespace` (text, not null, default `default`). A row is read and changed only from its own namespace; see the [Namespaces guide](../guides/namespaces.md) and ADR-023. Tables that join two of these have no column of their own: a row belongs to the namespace of its node or entity, and its model is limited through that. `vocabulary_terms` and `authority_records` are shared. The unique indexes on content, tag names, entity names and file paths begin with `namespace`, and serve lookups by it. `idx_robots_namespace_name` and `idx_recall_logs_namespace` do for the other two.
+`nodes`, `tags`, `entities`, `file_sources`, `robots` and `recall_logs` each have a `namespace` (text, not null, default `default`). A row is read and changed only from its own namespace; see the [Namespaces guide](../guides/namespaces.md) and ADR-023. Tables that join two of these have no column of their own: a row belongs to the namespace of its node or entity, and its model is limited through that. `vocabulary_terms` and `authority_records` are shared. `namespace_domains` (migration `00028`) says which domain profiles a namespace uses, one row per namespace: `namespace` (text, primary key), `profiles` (text[], not null, in order of precedence), `created_at` and `updated_at`. It is written by `HTM::Domain.assign`, and a namespace without a row uses the configured profiles; see the [Domain Profiles guide](../guides/domains.md#a-domain-for-each-namespace). The unique indexes on content, tag names, entity names and file paths begin with `namespace`, and serve lookups by it. `idx_robots_namespace_name` and `idx_recall_logs_namespace` do for the other two.
 
 `nodes.session_id` (text, nullable) is the conversation a node was remembered in. `idx_nodes_session` (partial, on `namespace, session_id, created_at, id`) serves `session_nodes` and `recall(session:)`. Migration `00023` added both columns.
 
@@ -679,8 +680,9 @@ The schema is managed through Sequel migrations in `db/migrate/`, run in order b
 22. `00022_add_annotations_to_file_sources.rb` - Adds `file_sources.annotations`
 23. `00024_make_access_tracking_cheap.rb` - Drops the indexes on `nodes.access_count` and `nodes.last_accessed` and sets a fillfactor of 85
 24. `00025_add_trigram_search_index.rb` - Adds the GiST trigram index and the index of long memories for fuzzy matching, and statistics on the content's length
+25. `00028_create_namespace_domains.rb` - Creates namespace_domains
 
-Each file defines a subclass of `HTM::Migration` (`lib/htm/migration.rb`) with `up` and `down` methods that use Sequel's schema DSL (`create_table`, `alter_table`, `add_index`) and `run` for raw SQL. A new migration takes the next number (`00026_...rb`).
+Each file defines a subclass of `HTM::Migration` (`lib/htm/migration.rb`) with `up` and `down` methods that use Sequel's schema DSL (`create_table`, `alter_table`, `add_index`) and `run` for raw SQL. A new migration takes the next number (`00029_...rb`).
 
 To check which migrations have run:
 ```bash
