@@ -14,6 +14,7 @@ detectors:
       - "HTM#remember"
       - "HTM#recall"
       - "HTM::LongTermMemory::HybridSearch#search_hybrid"
+      - "HTM::LongTermMemory::VectorSearch#search"
       - "HTM::LongTermMemory::RelevanceScorer#search_with_relevance"
       - "HTM::LongTermMemory::NodeOperations#add"
       # htm remember: HTM#remember's keywords, one per command-line option
@@ -31,6 +32,8 @@ detectors:
       - "HTM::Robots::Actions"
       # A failure record is keyed by node and step: its queries and commands name both
       - "HTM::StepFailures"
+      # Every facet's sql reads a table of matches and the filters it is counted with
+      - "HTM::LongTermMemory::Facets"
 
   # Public API flags with a documented default (recall raw:/with_relevance:,
   # forget soft:, load_file force:, ...). Internal code splits methods instead.

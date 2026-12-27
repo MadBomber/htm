@@ -44,17 +44,19 @@ class HTM
     #   - metadata: a key, a list of keys, or { "journal" => { limit: 50 } }. The values keep their
     #     JSON type; a list counts for each of its values.
     #   - entity_type: true
-    #   - entities: true, or { type: :gene, limit: 20 }
-    #   - time: :year, :month or :day, or { by: :year, zone: "UTC" } (default zone: the database
-    #     session's), on the time_axis
+    #   - entities: true, or { type: :gene, limit: 20 } for the names a gene has
+    #   - time: :year, :month or :day, or { by: :year, zone: "UTC" } (default zone: Ruby's, in which
+    #     timeframe: is read too), on the time_axis
     #   limit: is the number of values, the most frequent ones (default 20, at most 1000; for time all)
     # @param except [Symbol, Array<Symbol>] facets counted as if the filter on the same thing were off, so
     #   the values not chosen keep their counts (for metadata, each key without its own filter)
     # @param ids [Boolean] list the ids of the matches, latest first, at most 1,000
     # @param matching [Hash] options of #recall that decide what matches (MATCH_OPTIONS), and
     #   min_similarity: (0.0 to 1.0, default 0.7), what a vector match needs
-    # @return [Hash] total:, total_is: (:exact, or :capped when the vector search had more than 1,000
-    #   close memories), ids: when asked for, and a Hash of value => count for each facet in by:
+    # @return [Hash] total:, total_is: (:exact, or :capped when the vector search left close memories out:
+    #   it takes at most 1,000, and an index scan can give up earlier; the total is then a minimum),
+    #   capped: (the names of the facets whose counts are minimums for that reason), ids: when asked
+    #   for, and a Hash of value => count for each facet in by:
     # @raise [ValidationError] for an invalid option value
     # @raise [ArgumentError] for an option that does not decide what matches
     #
@@ -62,7 +64,7 @@ class HTM
     #   htm.facets("amyloid", tags: ["mesh:diseases"],
     #              by: { tags: { under: "mesh", limit: 20 }, metadata: %w[journal kind], entity_type: true,
     #                    entities: { type: :gene, limit: 20 }, time: :year })
-    #   # => { total: 159, total_is: :exact,
+    #   # => { total: 159, total_is: :exact, capped: [],
     #   #      tags: { "mesh:diseases:dementia" => 41 },
     #   #      metadata: { "journal" => { "Cell Rep" => 12 }, "kind" => { "review" => 30 } },
     #   #      entity_type: { "gene" => 88 }, entities: { "APP" => 70 }, time: { 2024 => 31, 2025 => 44 } }

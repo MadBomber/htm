@@ -30,16 +30,16 @@ class HTM
       #   score in this search (see SearchExplanation)
       # @return [Array<Hash>] Matching nodes; each is recorded as accessed, cached result or not
       #
-      def search_fulltext(query:, limit:, filters: HTM::SearchFilters.none, explain: nil)
+      def search_fulltext(query:, limit:, filters: HTM::SearchFilters.none, explain: nil, offset: 0)
         # Enforce limit to prevent DoS
         safe_limit = limit.to_i.clamp(1, MAX_FULLTEXT_LIMIT)
 
         rows = HTM::Telemetry.measure(HTM::Telemetry.search_latency, 'strategy' => 'fulltext') do
-          @cache.fetch(:fulltext, query, safe_limit, *filters.cache_key) do
-            search_fulltext_uncached(query:, limit: safe_limit, filters:)
+          @cache.fetch(:fulltext, query, safe_limit, offset, *filters.cache_key) do
+            search_fulltext_uncached(query:, limit: safe_limit, filters:, offset:)
           end
         end
-        accessed(SearchExplanation.for(explain).single(rows, :fulltext))
+        accessed(SearchExplanation.for(explain).single(rows, :fulltext, offset))
       end
 
       private
@@ -56,12 +56,13 @@ class HTM
       # @param query [String] Search query
       # @param limit [Integer] Maximum results
       # @param filters [HTM::SearchFilters] Search filters
+      # @param offset [Integer] Results to skip
       # @return [Array<Hash>] Matching nodes
       #
-      def search_fulltext_uncached(query:, limit:, filters: HTM::SearchFilters.none)
+      def search_fulltext_uncached(query:, limit:, filters: HTM::SearchFilters.none, offset: 0)
         db  = HTM.db
-        sql = fulltext_sql(query_literal: db.literal(query), limit:, additional_sql: filters.and_sql)
-        db.fetch(sql).map { it.transform_keys(&:to_s) }
+        sql = fulltext_sql(query_literal: db.literal(query), limit: limit + offset, additional_sql: filters.and_sql)
+        db.fetch("#{sql} OFFSET #{offset.to_i}").map { it.transform_keys(&:to_s) }
       end
 
       # tsvector matches get a boosted score, trigram matches are the fuzzy

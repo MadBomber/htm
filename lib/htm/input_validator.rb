@@ -178,6 +178,18 @@ class HTM
       value.map { session!(it) or raise ValidationError, "session cannot be nil" }.uniq
     end
 
+    # Most results a recall skips: more than a memory holds, and what PostgreSQL can count
+    MAX_OFFSET = 1_000_000_000
+
+    # @param value [Object] results to skip
+    # @return [Integer]
+    # @raise [ValidationError] unless it is an Integer from 0 to MAX_OFFSET
+    def self.offset!(value)
+      return value if value.is_a?(Integer) && value.between?(0, MAX_OFFSET)
+
+      raise ValidationError, "offset must be an Integer from 0 to #{MAX_OFFSET} (got #{value.inspect})"
+    end
+
     # @param sources [Object] the searches a hybrid recall fuses
     # @return [Array<Symbol>] them, each once
     # @raise [ValidationError] for an empty list or an unknown search

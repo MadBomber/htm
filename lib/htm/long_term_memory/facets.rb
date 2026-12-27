@@ -20,6 +20,13 @@ class HTM
       # Order of a facet whose values are ranked by their counts
       MOST_FIRST = 'ORDER BY count DESC, value'
 
+      # What every facet can be asked
+      module Countable
+        # @param filters [HTM::SearchFilters] what the facet is counted with
+        # @return [HTM::SearchFilters] what the table of matches it reads has to be narrowed by
+        def counted_over(filters) = filters
+      end
+
       # The order of the values in the answer
       module Ranked
         # @param counts [Hash{Object => Integer}]
@@ -34,6 +41,7 @@ class HTM
       # tags under +under+; with it, the paths exactly that many levels below,
       # which no node may carry itself.
       Tags = Data.define(:under, :depth, :limit) do
+        include Countable
         include Ranked
 
         def name = :tags
@@ -43,8 +51,9 @@ class HTM
         def relax(filters) = filters.without(:tags)
 
         # @param matches [String] name of the table of matches
+        # @param _filters [HTM::SearchFilters] what the facet is counted with
         # @return [String]
-        def sql(matches)
+        def sql(matches, _filters)
           <<~SQL
             WITH named AS (
               SELECT DISTINCT t.id AS tag_id, array_to_string(levels[1:depth], ':') AS path
@@ -97,6 +106,7 @@ class HTM
       # of its values, as the metadata: filter reads it; a Hash and null are
       # no values.
       Metadata = Data.define(:key, :limit) do
+        include Countable
         include Ranked
 
         def name = :metadata
@@ -109,7 +119,7 @@ class HTM
         # is much cheaper than sorting every item of every memory.
         #
         # (see Tags#sql)
-        def sql(matches)
+        def sql(matches, _filters)
           name = HTM.db.literal(key)
           <<~SQL
             WITH kept AS MATERIALIZED (
@@ -137,7 +147,7 @@ class HTM
       end
 
       # The entities a mention stands for: every active entity as a member of
-      # the one it was merged into
+      # the one it was merged into. Merged entities have the same type.
       MEMBERS_SQL = <<~SQL
         WITH RECURSIVE members(id, name, type) AS (
           SELECT e.id, e.name, e.entity_type FROM entities e
@@ -147,8 +157,27 @@ class HTM
         )
       SQL
 
-      # Matches mentioning an entity of each type
+      # SQL shared by the facets that count entities
+      module Members
+        # @param types [Array<String>] the only types counted; empty for all
+        # @return [String] the members CTE
+        def members_sql(types)
+          typed = "e.entity_type IN (#{literals(types)})" if types.any?
+          format(MEMBERS_SQL, conditions: [HTM::Namespace.sql('e'), typed].compact.join(' AND '))
+        end
+
+        # @param values [Array<String>]
+        # @return [String]
+        def literals(values) = values.map { HTM.db.literal(it) }.join(', ')
+      end
+
+      # Matches mentioning an entity of each type.
+      #
+      # Another type takes the place of the one filtered by, so with a filter
+      # only its own types are counted. An entity filtered by name is another
+      # one for each type, and is looked up again for each of them.
       EntityType = Data.define(:limit) do
+        include Members
         include Ranked
 
         def name = :entity_type
@@ -156,14 +185,36 @@ class HTM
         # (see Tags#relax)
         def relax(filters) = filters.without(:entity_type)
 
+        # (see Countable#counted_over)
+        def counted_over(filters) = filters.entity_scope.named? ? filters.without(:entities) : filters
+
         # (see Tags#sql)
-        def sql(matches)
+        def sql(matches, filters)
+          scope = filters.entity_scope
           <<~SQL
-            #{format(MEMBERS_SQL, conditions: HTM::Namespace.sql('e'))}
+            #{members_sql(scope.types)}
             SELECT e.type AS value, count(DISTINCT ne.node_id) AS count
             FROM #{matches} m JOIN node_entities ne ON ne.node_id = m.id JOIN members e ON e.id = ne.entity_id
+            #{"WHERE #{found_as(scope)}" if scope.named?}
             GROUP BY e.type #{MOST_FIRST} LIMIT #{limit}
           SQL
+        end
+
+        # @param scope [HTM::EntityScope] with entities asked for by name
+        # @return [String] SQL condition: the node mentions what the names stand for among the entities of type e.type
+        def found_as(scope)
+          types    = scope.types
+          types    = HTM::Models::Entity.canonical.distinct.select_map(:entity_type) if types.empty?
+          families = types.group_by { scope.of_types([it]).groups }.reject { |groups, _| groups.any?(&:empty?) }
+          return 'FALSE' if families.empty?
+
+          families.map { |groups, found| "(e.type IN (#{literals(found)}) AND #{mentions(groups)})" }.join(' OR ')
+        end
+
+        # @param groups [Array<Array<Integer>>] entity ids, of each of which one must be mentioned
+        # @return [String] SQL condition on m.id
+        def mentions(groups)
+          groups.map { "m.id IN (SELECT node_id FROM node_entities WHERE entity_id IN (#{it.join(', ')}))" }.join(' AND ')
         end
 
         # (see Tags#read)
@@ -172,8 +223,13 @@ class HTM
 
       # Matches mentioning each entity, by its name. Entities that share a
       # name (of different types) count together, as the entity: filter finds
-      # them together; types tells them apart.
+      # them together, unless an entity_type: filter tells them apart. types
+      # chooses the names listed: those that an entity of these types has. The
+      # names are numbered first, as sorting every mention by a number is
+      # several times faster than by a text.
       Entities = Data.define(:types, :limit) do
+        include Countable
+        include Members
         include Ranked
 
         def name = :entities
@@ -182,29 +238,26 @@ class HTM
         def relax(filters) = filters.without(:entities)
 
         # (see Tags#sql)
-        def sql(matches)
+        def sql(matches, filters)
           <<~SQL
-            #{format(MEMBERS_SQL, conditions:)}
+            #{members_sql(filters.entity_scope.types)}
             SELECT min(e.name) AS value, count(DISTINCT ne.node_id) AS count
-            FROM #{matches} m JOIN node_entities ne ON ne.node_id = m.id JOIN members e ON e.id = ne.entity_id
-            GROUP BY lower(e.name) #{MOST_FIRST} LIMIT #{limit}
+            FROM #{matches} m JOIN node_entities ne ON ne.node_id = m.id
+            JOIN (SELECT *, dense_rank() OVER (ORDER BY lower(name)) AS name_id FROM members) e ON e.id = ne.entity_id
+            GROUP BY e.name_id #{"HAVING bool_or(e.type IN (#{literals(types)}))" if types.any?} #{MOST_FIRST} LIMIT #{limit}
           SQL
         end
 
         # (see Tags#read)
         def read(value) = value
-
-        # @return [String] SQL condition on the entities counted
-        def conditions
-          typed = "e.entity_type IN (#{types.map { HTM.db.literal(it) }.join(', ')})" if types.any?
-          [HTM::Namespace.sql('e'), typed].compact.join(' AND ')
-        end
       end
 
       # Matches in each year, month or day, the earliest first. A memory of a
       # span counts in every period it touches, as the timeframe: filter
-      # reads it.
+      # reads it. With such a filter only the periods it reaches are counted.
       Period = Data.define(:unit, :zone, :limit) do
+        include Countable
+
         def name = :time
 
         # (see Tags#relax)
@@ -213,11 +266,12 @@ class HTM
         # Newest periods are kept when there are more than limit
         #
         # (see Tags#sql)
-        def sql(matches)
+        def sql(matches, filters)
           <<~SQL
             SELECT to_char(period, '#{PERIODS.fetch(unit)}') AS value, count(*) AS count
             FROM #{matches} m
             CROSS JOIN LATERAL generate_series(date_trunc('#{unit}', #{local('m.starts_at')}), #{local('m.ends_at')}, '1 #{unit}') AS period
+            WHERE #{reached(filters.timeframe)}
             GROUP BY period ORDER BY period DESC LIMIT #{limit}
           SQL
         end
@@ -231,8 +285,21 @@ class HTM
         def arrange(counts) = counts.sort.to_h
 
         # @param column [String]
-        # @return [String] its time on the clock of the zone, or of the database session without one
-        def local(column) = zone ? "(#{column} AT TIME ZONE #{HTM.db.literal(zone)})" : "#{column}::timestamp"
+        # @return [String] its time on the clock of the zone
+        def local(column) = "(#{column} AT TIME ZONE #{HTM.db.literal(zone)})"
+
+        # @param timeframe [Range<Time>, Array<Range<Time>>, nil]
+        # @return [String] SQL condition: part of the period is in the timeframe
+        def reached(timeframe)
+          return 'TRUE' unless timeframe
+
+          first = local('period')
+          past  = local("(period + interval '1 #{unit}')")
+          [timeframe].flatten.map do |range|
+            from, to = [range.begin, range.end].map { HTM.db.literal(it.iso8601) }
+            "(#{first} <= #{to} AND #{past} > #{from})"
+          end.join(' OR ')
+        end
       end
 
       # Units of time counted by, and how a period is written
@@ -331,7 +398,7 @@ class HTM
         # @return [Period]
         def time(limit:, by: :year, zone: nil)
           unit = by == true ? :year : by.to_s.to_sym
-          return Period.new(unit:, zone: zone&.to_s, limit:) if PERIODS.key?(unit)
+          return Period.new(unit:, zone: zone.nil? ? HTM::ClockZone.local : HTM::ClockZone.name!(zone), limit:) if PERIODS.key?(unit)
 
           raise HTM::ValidationError, "time counts by #{PERIODS.keys.join(', ')} (got #{by.inspect})"
         end

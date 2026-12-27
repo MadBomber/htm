@@ -65,8 +65,8 @@ class HTM
     RELAXED = {
       tags: ->(_filters) { { tag_scope: HTM::TagScope::NONE } },
       time: ->(_filters) { { timeframe: nil } },
-      entities: ->(filters) { { entity_scope: filters.entity_scope.with(groups: []) } },
-      entity_type: ->(filters) { { entity_scope: filters.entity_scope.with(types: []) } }
+      entities: ->(filters) { { entity_scope: filters.entity_scope.without_entities } },
+      entity_type: ->(filters) { { entity_scope: filters.entity_scope.of_types([]) } }
     }.freeze
 
     # @param options [Hash] any of:

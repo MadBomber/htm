@@ -45,7 +45,7 @@ class HTM
       # @return [Array] values identifying it in a cache key
       def cache_key
         embedded = searches.include?(:vector) ? [min_similarity.to_f, *HTM::EmbeddingProfile.query_key] : []
-        [query, searches, *embedded, *filters.cache_key]
+        [query, searches, *embedded, *filters.cache_key, filters.entity_scope.asked]
       end
 
       # @param embedding_service [Object, nil] embeds the query, for a vector match
@@ -109,11 +109,12 @@ class HTM
         end
 
         # The tables of matches: one for the search itself, first, and one for
-        # each different set of filters a facet in except is counted with
+        # each different set of filters a facet is counted over
         #
         # @return [Hash{HTM::SearchFilters => String}] filters => table name
         def tables
-          [filters, *facets.map { filters_of(it) }].uniq.each_with_index.to_h { |scope, index| [scope, "matches_#{index}"] }
+          scopes = [filters, *facets.map { it.counted_over(filters_of(it)) }].uniq
+          scopes.each_with_index.to_h { |scope, index| [scope, "matches_#{index}"] }
         end
 
         # @param facet [Object] one of facets
@@ -123,13 +124,19 @@ class HTM
         # @return [Array<String>]
         def selects
           names  = tables
-          counts = facets.map.with_index { |facet, index| part(index, facet.sql(names.fetch(filters_of(facet)))) }
-          [part('total', 'SELECT NULL AS value, count(*) AS count FROM matches_0'), *nearest_part, *ids_part, *counts]
+          counts = facets.each_with_index.flat_map do |facet, index|
+            scope = filters_of(facet)
+            table = names.fetch(facet.counted_over(scope))
+            [part(index, facet.sql(table, scope)), *capped_part(index, table)]
+          end
+          [part('total', 'SELECT NULL AS value, count(*) AS count FROM matches_0'), *capped_part('total', 'matches_0'), *ids_part, *counts]
         end
 
-        # @return [String, nil] how many of the matches the vector search gave
-        def nearest_part
-          part('nearest', 'SELECT NULL AS value, count(*) AS count FROM matches_0_nearest') if match.vector
+        # @param name [String, Integer] of the part counted over the table
+        # @param table [String]
+        # @return [String, nil] a count of 1 when the vector search left matches out of the table
+        def capped_part(name, table)
+          part("capped_#{name}", "SELECT NULL AS value, capped::integer AS count FROM #{table}_capped") if match.vector
         end
 
         # @return [String, nil] the ids, latest first, as one JSON list
@@ -148,17 +155,19 @@ class HTM
 
       # Turns the rows of a Statement into what the caller reads
       Answer = Data.define(:facets, :rows) do
-        # @return [Hash] total:, total_is:, ids: (when asked for) and each facet
+        # @return [Hash] total:, total_is:, capped:, ids: (when asked for) and each facet
         def to_h
-          { total: count_of('total'), total_is: capped? ? :capped : :exact, **ids, **counts }
+          capped = facets.each_with_index.select { |_facet, index| capped?(index) }.map { |facet, _index| facet.name }.uniq
+          { total: count_of('total'), total_is: capped?('total') ? :capped : :exact, capped:, **ids, **counts }
         end
 
         # @param part [String]
         # @return [Integer]
         def count_of(part) = rows_of(part).sum { it[:count] }
 
-        # @return [Boolean] true when the vector search stopped at its cap
-        def capped? = count_of('nearest') >= MatchSql::CAP
+        # @param part [String, Integer]
+        # @return [Boolean] true when the vector search left out matches of what the part counts
+        def capped?(part) = count_of("capped_#{part}").positive?
 
         # @return [Hash] ids:, when they were asked for
         def ids = rows_of('ids').to_h { [:ids, JSON.parse(it[:value] || '[]')] }

@@ -249,7 +249,7 @@ class HTM
                  1 - (embedding <=> ?::sparsevec) as similarity
           FROM nodes
           WHERE #{conditions.join(' AND ')}
-          ORDER BY embedding <=> ?::sparsevec
+          ORDER BY embedding <=> ?::sparsevec, id DESC
           LIMIT ?
         SQL
       end

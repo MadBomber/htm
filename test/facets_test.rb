@@ -14,7 +14,7 @@ class FacetsTest < Minitest::Test
     assert_equal 3, @htm.count('amyloid')
     assert_equal 2, @htm.count('amyloid', tags: ['mesh:diseases'])
     assert_equal 0, @htm.count('zebra')
-    assert_equal({ total: 3, total_is: :exact }, @htm.facets('amyloid'))
+    assert_equal({ total: 3, total_is: :exact, capped: [] }, @htm.facets('amyloid'))
   end
 
   def test_fuzzy_matches_are_not_counted
@@ -111,6 +111,73 @@ class FacetsTest < Minitest::Test
     answer[:metadata].each { |key, counts| assert_counts(counts, ->(value) { { metadata: { key => value } } }) }
   end
 
+  # The same, started from every kind of filter. A value is chosen beside the
+  # filters already on; of entity_type and time, which cannot be combined, it
+  # takes the place of the one before.
+  def test_a_count_is_the_total_after_choosing_it_whatever_is_on_already
+    STARTS.each do |on|
+      [[], %i[tags metadata entity_type entities time]].each do |except|
+        answer = @htm.facets(nil, by: EVERYTHING, except:, **on)
+        chosen(on, except).each do |facet, filter|
+          answer[facet].each do |value, count|
+            assert_equal count, @htm.count(nil, **filter.call(value)), "#{facet} #{value.inspect} after #{on} except #{except}"
+          end
+        end
+      end
+    end
+  end
+
+  def test_an_entity_type_filter_offers_only_the_names_it_finds
+    assert_equal({ 'Globex' => 2 }, @htm.facets(entity_type: :organization, by: { entities: true })[:entities])
+    assert_equal({ 'person' => 2 }, @htm.facets(entity: 'Alice Chen', by: { entity_type: true })[:entity_type])
+  end
+
+  def test_a_relaxed_type_looks_the_names_up_again
+    options = { entity: 'Alice Chen', entity_type: :organization, by: { entity_type: true } }
+
+    assert_equal [0, {}], @htm.facets(**options).values_at(:total, :entity_type)
+    assert_equal [0, { 'person' => 2 }], @htm.facets(except: :entity_type, **options).values_at(:total, :entity_type)
+  end
+
+  def test_an_entity_named_by_its_id_is_of_any_type
+    id = HTM.with_namespace(@namespace) { HTM::Models::Entity.named('Alice Chen').get(:id) }
+
+    assert_equal({ 'person' => 2, 'organization' => 1 }, @htm.facets(entity: id, by: { entity_type: true })[:entity_type])
+    assert_equal 1, @htm.count(entity: id, entity_type: :organization)
+    assert_equal({ 'person' => 2 }, @htm.facets(entity: 'Alice Chen', by: { entity_type: true })[:entity_type], 'not the cached one')
+  end
+
+  def test_a_name_shared_by_two_types_counts_what_the_name_finds
+    remembered('Mercury is a planet', entities: [{ name: 'Mercury', type: :location }])
+    remembered('Mercury is an element', entities: [{ name: 'Mercury', type: :product }])
+
+    assert_equal 2, @htm.facets(by: { entities: { type: :product } }).dig(:entities, 'Mercury')
+    assert_equal 2, @htm.count(entity: 'Mercury')
+    assert_equal 1, @htm.facets(entity_type: :product, by: { entities: true }).dig(:entities, 'Mercury')
+    assert_equal({ 'location' => 1, 'product' => 1 }, @htm.facets(entity: 'Mercury', by: { entity_type: true })[:entity_type])
+  end
+
+  # zones
+
+  def test_time_is_counted_on_the_clock_a_timeframe_is_read_on
+    in_zone('Europe/Berlin') do
+      remembered('Fireworks', occurred_at: Time.new(2021, 1, 1))
+
+      assert_equal({ 2021 => 1 }, @htm.facets('fireworks', by: { time: :year })[:time])
+      assert_equal({ '2021-01-01' => 1 }, @htm.facets('fireworks', by: { time: :day })[:time])
+      assert_equal 1, @htm.count('fireworks', timeframe: '2021-01-01..2021-12-31')
+    end
+    in_zone('America/New_York') { assert_equal({ 2020 => 1 }, @htm.facets('fireworks', by: { time: :year })[:time]) }
+  end
+
+  def test_an_unknown_zone_is_refused
+    ['Mars/Phobos', 'Foo5', "UTC'", '', 5].each do |zone|
+      assert_raises(HTM::ValidationError, zone.inspect) { @htm.facets(by: { time: { by: :year, zone: } }) }
+    end
+    assert_equal 1, @htm.facets(by: { time: { by: :year, zone: 'europe/berlin' } }).dig(:time, 2022)
+  end
+
+  # except
   # except
 
   def test_a_facet_may_ignore_its_own_filter
@@ -129,8 +196,14 @@ class FacetsTest < Minitest::Test
   def test_entities_types_and_time_can_be_ignored_too
     options = { by: { entities: true, entity_type: true, time: :year }, entity: 'Globex', entity_type: :organization, timeframe: '2024-01-01..2024-12-31' }
 
-    assert_equal [2, { 'Alice Chen' => 1, 'Globex' => 2 }, { 'organization' => 2, 'person' => 1 }, { 2023 => 1, 2024 => 2 }],
+    assert_equal [2, { 'Globex' => 2 }, { 'organization' => 2 }, { 2023 => 1, 2024 => 2 }],
                  @htm.facets(except: %i[time entities entity_type], **options).values_at(:total, :entities, :entity_type, :time)
+  end
+
+  def test_a_relaxed_facet_offers_what_the_other_filters_leave
+    assert_equal({ 'Alice Chen' => 2, 'Globex' => 2 }, @htm.facets(entity: 'Globex', except: :entities, by: { entities: true })[:entities])
+    assert_equal({ 'person' => 2, 'organization' => 2 },
+                 @htm.facets(entity_type: :organization, except: :entity_type, by: { entity_type: true })[:entity_type])
   end
 
   # strategies
@@ -148,6 +221,33 @@ class FacetsTest < Minitest::Test
     with_cap(2) do
       assert_equal [2, :capped], @htm.facets('amyloid', strategy: :vector).values_at(:total, :total_is)
       assert_equal [1, :exact], @htm.facets('amyloid', strategy: :vector, tags: ['topic']).values_at(:total, :total_is)
+    end
+  end
+
+  def test_a_cap_that_keeps_every_match_is_not_one
+    embed_queries
+
+    with_cap(3) { assert_equal [3, :exact], @htm.facets('amyloid', strategy: :vector).values_at(:total, :total_is) }
+  end
+
+  def test_a_facet_says_when_its_own_matches_were_capped
+    embed_queries
+    options = { strategy: :vector, tags: ['topic'], by: { tags: true, metadata: 'kind' } }
+
+    with_cap(2) do
+      assert_equal [1, :exact, [:tags]], @htm.facets('amyloid', except: :tags, **options).values_at(:total, :total_is, :capped)
+      assert_equal [1, :exact, []], @htm.facets('amyloid', **options).values_at(:total, :total_is, :capped)
+      assert_equal [2, :capped, %i[tags metadata]], @htm.facets('amyloid', **options, tags: []).values_at(:total, :total_is, :capped)
+    end
+  end
+
+  def test_an_index_scan_that_gives_up_early_is_reported
+    embed_queries
+    cut_short do
+      answer = @htm.facets('amyloid', strategy: :vector, by: { metadata: 'kind' })
+
+      assert_operator answer[:total], :<, 3
+      assert_equal [:capped, [:metadata]], answer.values_at(:total_is, :capped)
     end
   end
 
@@ -177,7 +277,7 @@ class FacetsTest < Minitest::Test
     other = HTM.new(robot_name: 'narrower', namespace: "#{@namespace}-other")
     by = { tags: true, metadata: 'journal', entities: true, entity_type: true, time: :year }
 
-    assert_equal({ total: 0, total_is: :exact, tags: {}, metadata: { 'journal' => {} }, entities: {}, entity_type: {}, time: {} }, other.facets(by:))
+    assert_equal({ total: 0, total_is: :exact, capped: [], tags: {}, metadata: { 'journal' => {} }, entities: {}, entity_type: {}, time: {} }, other.facets(by:))
     assert_equal @htm.facets(by:), other.facets(by:, namespace: @namespace)
     assert_equal 5, other.count(namespace: [@namespace, other.namespace])
   end
@@ -213,7 +313,7 @@ class FacetsTest < Minitest::Test
   end
 
   def test_a_facet_set_to_false_is_left_out
-    assert_equal %i[total total_is], @htm.facets(by: { tags: false }).keys
+    assert_equal %i[total total_is capped], @htm.facets(by: { tags: false }).keys
   end
 
   def test_limits_are_capped
@@ -242,6 +342,15 @@ class FacetsTest < Minitest::Test
     super
   end
 
+  EVERYTHING = { tags: true, metadata: %w[kind authors year journal], entity_type: true, entities: true, time: :year }.freeze
+
+  STARTS = [
+    {}, { tags: ['mesh:diseases'] }, { tags: %w[topic mesh:diseases:dementia], tag_match: :all }, { metadata: { kind: 'review' } }, { metadata: { authors: 'Chen' } },
+    { entity: 'Alice Chen' }, { entity: 'Globex' }, { entity_type: :organization }, { entity_type: %i[person organization] },
+    { entity: 'Alice Chen', entity_type: :organization }, { entity: 'Globex', entity_type: :organization },
+    { entities: ['Alice Chen', 'Globex'], entity_match: :all }, { timeframe: '2024-01-01..2024-12-31' }, { timeframe: '2024-01-05..2025-06-30' }
+  ].freeze
+
   private
 
   # Makes the tag mesh:diseases:dementia a term that is also filed at +path+
@@ -250,6 +359,57 @@ class FacetsTest < Minitest::Test
                                                extra_paths: Sequel.pg_array([path], :text))
     term = HTM::Models::VocabularyTerm.first(vocabulary: @namespace)
     HTM.with_namespace(@namespace) { HTM::Models::Tag.where(name: 'mesh:diseases:dementia').update(vocabulary_term_id: term.id) }
+  end
+
+  # What a search asks for once a value of each facet is chosen beside the filters +on+
+  def chosen(on, except)
+    base = ->(facet, *names) { except.include?(facet) ? on.except(*names) : on }
+    {
+      tags: ->(value) { both(base.call(:tags, :tags), tags: [value]) },
+      entities: ->(value) { both(base.call(:entities, :entity, :entities, :entity_match), entities: [value]) },
+      entity_type: ->(value) { on.merge(entity_type: value) },
+      time: ->(value) { base.call(:time, :timeframe).merge(timeframe: within(on, except, value)) }
+    }
+  end
+
+  # The filters +on+ and one more tag or entity, all of them required
+  def both(on, tags: nil, entities: nil)
+    return on.merge(tags: [*on[:tags], *tags], tag_match: :all) if tags
+
+    on.merge(entities: [*on[:entities], *entities], entity_match: :all)
+  end
+
+  # The part of a year that the timeframe of the filters +on+ leaves
+  def within(on, except, year)
+    first, last = (on[:timeframe] unless except.include?(:time)).to_s.split('..')
+    "#{[first, "#{year}-01-01"].compact.max}..#{[last, "#{year}-12-31"].compact.min}"
+  end
+
+  def remembered(text, **)
+    embed_queries
+    HTM.config.tag_extractor = ->(*) { [] }
+    @htm.remember(text, **)
+  end
+
+  def in_zone(name)
+    before = ENV.fetch('TZ', nil)
+    ENV['TZ'] = name
+    yield
+  ensure
+    ENV['TZ'] = before
+  end
+
+  # The vector index answers, and looks at one row only
+  def cut_short
+    settings = { enable_indexscan: 'on', enable_seqscan: 'off', enable_sort: 'off', 'hnsw.ef_search': 1, 'hnsw.iterative_scan': 'off' }
+    HTM.db.synchronize do |conn|
+      skip 'no iterative scans' if conn.exec("SELECT 1 FROM pg_settings WHERE name = 'hnsw.iterative_scan'").ntuples.zero?
+      before = settings.to_h { |name, _| [name, conn.exec("SHOW #{name}").getvalue(0, 0)] }
+      settings.each { |name, value| conn.exec("SET #{name} = #{value}") }
+      yield
+    ensure
+      before&.each { |name, value| conn.exec("SET #{name} = #{value}") }
+    end
   end
 
   def assert_counts(counts, filter)

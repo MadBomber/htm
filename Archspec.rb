@@ -73,6 +73,7 @@ component :models, in: "lib/htm/models/**/*.rb"
 
 component :domain, in: %w[
   lib/htm/event_time.rb
+  lib/htm/clock_zone.rb
   lib/htm/epistemics.rb
   lib/htm/search_filters.rb
   lib/htm/entity_scope.rb

@@ -100,8 +100,15 @@ class NarrowingRecallTest < Minitest::Test
   end
 
   def test_neither_words_nor_filters_is_an_error
-    [nil, '', '  '].each { |topic| assert_raises(HTM::ValidationError) { @htm.recall(topic) } }
+    assert_raises(HTM::ValidationError) { @htm.recall(nil) }
     assert_raises(HTM::ValidationError) { @htm.recall(nil, timeframe: :auto) }
+  end
+
+  def test_an_empty_search_box_without_filters_finds_nothing
+    [{}, { strategy: :vector }, { strategy: :hybrid }, { with_relevance: true }, { timeframe: :auto }].each do |options|
+      ['', '  '].each { |topic| assert_empty @htm.recall(topic, **options), options.inspect }
+    end
+    assert_equal %i[dementia], recalled('', timeframe: :auto, tags: ['topic'])
   end
 
   def test_a_topic_that_is_only_a_time_phrase_leaves_the_filter
@@ -155,6 +162,72 @@ class NarrowingRecallTest < Minitest::Test
     end
   end
 
+  # paging
+
+  def test_the_pages_of_the_filters_alone_join_into_the_whole_list
+    whole = recalled(nil, tags: %w[mesh topic], limit: 10)
+
+    assert_equal %i[diseases diabetes dementia insulin], whole
+    assert_equal whole, pages(nil, size: 1, tags: %w[mesh topic])
+    assert_equal whole.size, @htm.count(tags: %w[mesh topic])
+    assert_equal whole, @ids.invert.values_at(*@htm.facets(tags: %w[mesh topic], ids: true)[:ids])
+  end
+
+  def test_the_pages_of_words_join_and_begin_with_what_is_counted
+    whole = recalled('amyloid', limit: 10)
+
+    assert_equal whole, pages('amyloid', size: 2)
+    assert_equal matched('amyloid'), whole.first(@htm.count('amyloid')).sort
+  end
+
+  def test_equal_ranks_are_paged_without_repeats
+    allow_models
+    ids = Array.new(7) { |i| @htm.remember("Zebra number#{i} seen", occurred_at: '2020-02-02') }
+
+    assert_equal ids.reverse, four_pages(nil, timeframe: '2020-02-02')
+    %i[fulltext vector hybrid].each do |strategy|
+      sources = %i[fulltext vector] if strategy == :hybrid
+      found = four_pages('zebra', strategy:, sources:)
+
+      assert_equal found.uniq, found, strategy
+      assert_empty ids - found if strategy == :fulltext
+    end
+  end
+
+  def test_vector_and_hybrid_pages_join_into_the_whole_list
+    embed_queries
+    [{ strategy: :vector }, { strategy: :hybrid, sources: %i[fulltext vector], rerank: false },
+     { strategy: :hybrid, sources: %i[fulltext vector], rerank: true }].each do |options|
+      assert_equal recalled('amyloid', limit: 10, **options), pages('amyloid', size: 2, **options), options.inspect
+    end
+  end
+
+  def test_hybrid_pages_go_on_below_the_reranked_ones
+    embed_queries
+    HTM.config.rerank.candidates = 2
+    options = { strategy: :hybrid, sources: %i[fulltext vector], rerank: true }
+
+    assert_equal @ids.keys.sort, pages('amyloid', size: 1, **options).sort
+    assert_equal({ 'fulltext' => 3 }, explained('amyloid', offset: 2, limit: 1, **options)['searches'].slice('fulltext').transform_values { it['rank'] })
+    assert_empty explained('amyloid', offset: 2, limit: 1, **options)['adjustments']
+  end
+
+  def test_an_explained_page_goes_on_counting_the_ranks
+    assert_equal 2, explained('amyloid', offset: 1).dig('searches', 'fulltext', 'rank')
+  end
+
+  def test_past_the_end_there_is_nothing
+    assert_empty recalled('amyloid', offset: 50)
+    assert_empty recalled(nil, tags: ['topic'], offset: 1)
+  end
+
+  def test_bad_offsets_are_refused
+    [-1, 1.5, '2', nil, 10**20].each { |offset| assert_raises(HTM::ValidationError, offset.inspect) { @htm.recall('amyloid', offset:) } }
+    assert_raises(HTM::ValidationError) { @htm.recall('amyloid', offset: 1, with_relevance: true) }
+    assert_raises(ArgumentError) { @htm.count('amyloid', offset: 1) }
+  end
+
+  # observe
   # observe
 
   def test_a_look_leaves_no_trace
@@ -164,6 +237,7 @@ class NarrowingRecallTest < Minitest::Test
     embed_queries
 
     @htm.recall('amyloid', observe: false)
+    @htm.recall('amyloid', observe: false, offset: 1)
     @htm.recall('amyloid', strategy: :vector, observe: false)
     @htm.recall('amyloid', strategy: :hybrid, sources: %i[fulltext vector], observe: false)
     @htm.recall('amyloid', with_relevance: true, observe: false)
@@ -213,6 +287,23 @@ class NarrowingRecallTest < Minitest::Test
   end
 
   private
+
+  # Every page of +size+ rows up to an empty one, joined
+  def pages(topic, size:, **)
+    (0..).lazy.map { |page| recalled(topic, limit: size, offset: page * size, **) }.take_while(&:any?).to_a.flatten
+  end
+
+  # Ids on four pages of two rows
+  def four_pages(topic, **)
+    (0..3).flat_map { |page| @htm.recall(topic, limit: 2, offset: page * 2, raw: true, **).map { it['id'] } }
+  end
+
+  def explained(topic, **) = @htm.recall(topic, explain: true, observe: false, **).first['explain']
+
+  def allow_models
+    HTM.config.tag_extractor = ->(*) { [] }
+    embed_queries
+  end
 
   def filters(**) = HTM.with_namespace(@namespace) { HTM::SearchFilters.build(**) }
 

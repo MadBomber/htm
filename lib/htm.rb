@@ -30,6 +30,7 @@ require_relative "htm/node_merge"
 require_relative "htm/forgetting"
 require_relative "htm/write_gate"
 require_relative "htm/entity_lookup"
+require_relative "htm/clock_zone"
 require_relative "htm/entity_scope"
 require_relative "htm/profile"
 require_relative "htm/timeframe_extractor"
@@ -309,11 +310,13 @@ class HTM
   # @param sources [Array<Symbol>, nil] Hybrid only: the searches fused for this call, of :fulltext, :tags,
   #   :vector, :entities and :relationships (nil: all but search.disabled_sources). Without :tags no
   #   model is asked about the topic; without :vector it is not embedded either.
+  # @param offset [Integer] Results to skip, for the next page of a list: offset: 40, limit: 20 is the third.
+  #   Not with with_relevance, whose scores depend on the candidates compared.
   # @param observe [Boolean] false only looks: working memory, access counts, this robot's activity and
   #   the recall log stay as they are
   # @return [Array<String>, Array<Hash>] Content strings (raw: false) or full node hashes (raw: true);
   #   raw hashes include 'epistemic_status', 'confidence', 'evidence' and 'conflicts'
-  # @raise [ValidationError] for an invalid option value
+  # @raise [ValidationError] for an invalid option value, or a nil topic without a filter
   #
   # While recall_log.enabled is set (it is off by default), each recall is also written to the
   # recall log: the query, its options, this robot and the returned node ids with their scores,
@@ -380,11 +383,11 @@ class HTM
              query_tags: [], raw: false, metadata: {}, time_axis: :event, as_of: nil, include_history: false,
              status: nil, min_confidence: nil, entity: nil, entities: nil, entity_match: :any, entity_type: nil,
              explain: false, rerank: nil, now: nil, namespace: nil, session: nil, tags: [], tag_match: :any,
-             sources: nil, observe: true)
+             sources: nil, observe: true, offset: 0)
     query = HTM::RecallQuery.build(topic, timeframe:, limit:, strategy:, with_relevance:,
                                           query_tags:, raw:, metadata:, time_axis:, as_of:, include_history:,
                                           status:, min_confidence:, entity:, entities:, entity_match:, entity_type:,
-                                          explain:, rerank:, now:, namespace:, session:, tags:, tag_match:, sources:, observe:)
+                                          explain:, rerank:, now:, namespace:, session:, tags:, tag_match:, sources:, observe:, offset:)
     query.present(recalled(query))
   end
 

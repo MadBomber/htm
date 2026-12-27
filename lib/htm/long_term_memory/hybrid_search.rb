@@ -372,7 +372,7 @@ class HTM
       # @return [Array<Hash>] Matching nodes; each is recorded as accessed, cached result or not
       #
       def search_hybrid(query:, limit:, embedding_service:, candidate_limit: 100, filters: HTM::SearchFilters.none, explain: nil,
-                        reranker: Reranker::FusedOrder, sources: nil)
+                        reranker: Reranker::FusedOrder, sources: nil, offset: 0)
         # Enforce limits to prevent DoS
         safe_limit = limit.to_i.clamp(1, MAX_HYBRID_LIMIT)
         safe_candidates = [candidate_limit.to_i, 1].max
@@ -380,15 +380,17 @@ class HTM
         config = HTM.config
         disabled_sources = disabled_search_sources(sources, config)
         rows = HTM::Telemetry.measure(HTM::Telemetry.search_latency, 'strategy' => 'hybrid') do
-          @cache.fetch(:hybrid, query, safe_limit, safe_candidates, config.entity_rarity_weighting,
+          @cache.fetch(:hybrid, query, safe_limit, offset, safe_candidates, config.entity_rarity_weighting,
                        disabled_sources, *HTM::EmbeddingProfile.query_key(config),
                        *RelationshipWalk.configured(config).to_h.values,
                        *reranker.cache_key, *filters.cache_key) do
             fused = search_hybrid_rrf(query, embedding_service,
                                       filter_sql: build_rrf_filter_sql(filters),
-                                      limits: { candidate_limit: safe_candidates * CANDIDATE_MULTIPLIER, limit: reranker.pool(safe_limit) },
+                                      limits: { candidate_limit: safe_candidates * CANDIDATE_MULTIPLIER,
+                                                limit: [reranker.pool(safe_limit), offset + safe_limit].max },
                                       disabled_sources:)
-            reranker.call(query, fused, limit: safe_limit, now: filters.now || filters.as_of || Time.now)
+            RerankedPage.new(reranker:, limit: safe_limit, offset:)
+                        .rows(query, fused, now: filters.now || filters.as_of || Time.now)
           end
         end
         accessed(reranker.explain(SearchExplanation.for(explain), rows))

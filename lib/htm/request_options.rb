@@ -5,7 +5,7 @@ class HTM
   RecallQuery = Data.define(
     :topic, :timeframe, :limit, :strategy, :with_relevance, :query_tags, :raw, :metadata, :time_axis, :as_of,
     :include_history, :status, :min_confidence, :entity, :entities, :entity_match, :entity_type, :explain,
-    :rerank, :now, :namespace, :session, :tags, :tag_match, :sources, :observe
+    :rerank, :now, :namespace, :session, :tags, :tag_match, :sources, :observe, :offset
   )
 
   # A caller's confirmation of a destructive operation. Only the Symbol
@@ -73,7 +73,7 @@ class HTM
       timeframe: nil, limit: 20, strategy: :fulltext, with_relevance: false, query_tags: [].freeze, raw: false,
       metadata: {}.freeze, time_axis: :event, as_of: nil, include_history: false, status: nil, min_confidence: nil,
       entity: nil, entities: nil, entity_match: :any, entity_type: nil, explain: false, rerank: nil,
-      now: nil, namespace: nil, session: nil, tags: [].freeze, tag_match: :any, sources: nil, observe: true
+      now: nil, namespace: nil, session: nil, tags: [].freeze, tag_match: :any, sources: nil, observe: true, offset: 0
     }.freeze
 
     # The options that leave memories out, whatever the topic
@@ -96,7 +96,7 @@ class HTM
     #
     # @param given [Hash] every recall option (see DEFAULTS)
     # @return [Hash] time_axis:, as_of:, include_history:, status:, min_confidence:, entity_match:,
-    #   entity_type:, rerank: (nil when not given), now: (a Time), tags:, tag_match:, sources:, explain:,
+    #   entity_type:, rerank: (nil when not given), now: (a Time), tags:, tag_match:, sources:, offset:, explain:,
     #   and raw: (true with explain: only a node hash can carry the explanation)
     # @raise [ValidationError] for an invalid value
     def self.checked(given)
@@ -111,7 +111,7 @@ class HTM
         namespace: HTM::Namespace.reads!(given[:namespace]), session: InputValidator.sessions!(given[:session]),
         tags: given[:tags] || [], tag_match: HTM::EntityScope.match!(given[:tag_match], 'tag_match'),
         sources: given[:sources]&.then { InputValidator.search_sources!(it) },
-        explain:, raw: explain || given[:raw]
+        offset: InputValidator.offset!(given[:offset]), explain:, raw: explain || given[:raw]
       }
     end
 
@@ -126,7 +126,13 @@ class HTM
       InputValidator.boolean!(observe, 'observe')
       InputValidator.array!(Array(entities), "entities")
       validate_fusion!
-      raise ValidationError, 'timeframe: :auto reads the topic, so it needs one' if timeframe == :auto && self.class.blank?(topic)
+      validate_topic_and_page!
+    end
+
+    # @raise [ValidationError] for timeframe: :auto without a topic, or a page of results scored with_relevance
+    def validate_topic_and_page!
+      raise ValidationError, 'timeframe: :auto reads the topic, so it needs one' if timeframe == :auto && topic.nil?
+      raise ValidationError, 'offset does not work with with_relevance' if with_relevance && offset.positive?
     end
 
     # @param text [String, nil]
@@ -141,10 +147,19 @@ class HTM
       raise ValidationError, "#{option} needs strategy: :hybrid, without with_relevance" if option
     end
 
+    # Whether there is anything to look for. An empty search box (a blank
+    # topic) without a filter finds nothing; without any topic it is a mistake.
+    #
+    # @return [Boolean]
     # @raise [ValidationError] for a recall that names neither a topic nor a filter
-    def validate_narrowed!
-      return unless wordless?
-      return unless FILTERS.all? { |name| self.class.unset?(name, public_send(name)) }
+    def narrowed?
+      return true unless wordless?
+
+      kind  = self.class
+      given = to_h.slice(*FILTERS)
+      given = given.except(:timeframe) if kind.blank?(topic) && timeframe == :auto
+      return true unless given.all? { |name, value| kind.unset?(name, value) }
+      return false if topic
 
       raise ValidationError, "recall needs a topic or a filter (#{FILTERS.join(', ')})"
     end
@@ -179,6 +194,8 @@ class HTM
       moment = now || Time.now
       return [HTM::Timeframe.normalize(timeframe, now: moment), topic] unless timeframe == :auto
 
+      return [nil, topic] if self.class.blank?(topic)
+
       extracted = HTM::Timeframe.normalize(:auto, query: topic, now: moment)
       [extracted.timeframe, extracted.query]
     end
@@ -193,7 +210,7 @@ class HTM
     # @return [Hash] Keyword arguments for {#search_method}
     def search_kwargs
       query, filters = scoped_filters
-      base = { query:, limit:, filters:, **explain_kwargs }
+      base = { query:, limit:, filters:, **paging_kwargs, **explain_kwargs }
       return base.merge(query_tags:, embedding_service:) if with_relevance
       return base.except(:query) unless query
 
@@ -213,6 +230,9 @@ class HTM
     # @return [Hash] sources: when the caller chose the searches hybrid search fuses, else nothing
     def sources_kwargs = sources ? { sources: } : {}
 
+    # @return [Hash] offset: when there are results to skip, else nothing
+    def paging_kwargs = offset.positive? ? { offset: } : {}
+
     # @return [Hash] explain: true when the results are to be explained, else
     #   nothing: a search that is not explained is called as it always was
     def explain_kwargs = explain ? { explain: true } : {}
@@ -231,7 +251,8 @@ class HTM
     # @return [Array<Hash>] Matching nodes
     # @raise [ValidationError] for neither a topic nor a filter
     def search(long_term_memory)
-      validate_narrowed!
+      return [] unless narrowed?
+
       in_scope { observing(long_term_memory) { long_term_memory.public_send(search_method, **search_kwargs) } }
     end
 

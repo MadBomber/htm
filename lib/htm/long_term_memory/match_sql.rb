@@ -46,7 +46,8 @@ class HTM
 
       # CTEs giving one table of matches: id, starts_at and ends_at (its time on the filters' axis)
       #
-      # @param name [String] name of the table; "<name>_nearest" holds the vector matches
+      # @param name [String] name of the table; "<name>_nearest" holds the vector
+      #   matches, and "<name>_capped" whether there may be more of them
       # @param filters [HTM::SearchFilters]
       # @return [Array<String>]
       def ctes(name, filters)
@@ -58,7 +59,7 @@ class HTM
         ].compact
         selects = [found(filters, *('FALSE' if unfound))] if selects.empty?
 
-        [*("#{nearest} AS MATERIALIZED (#{nearest_select(filters)})" if vector),
+        [*(nearest_ctes(name, filters) if vector),
          "#{name} AS MATERIALIZED (#{selects.join(' UNION ')})"]
       end
 
@@ -83,16 +84,25 @@ class HTM
       # @return [Array<String>]
       def mentions = HTM::EntityScope.new(groups: [entity_ids], types: []).conditions('n.id')
 
-      # The floor is applied to the nearest CAP nodes, so the vector index can
-      # find them (see VectorSearch)
+      # The floor is applied to the nearest nodes, one more than CAP, so the vector index can
+      # find them (see VectorSearch). Matches may be missing when all nodes
+      # looked at are close enough and there are others: there are more than CAP,
+      # or the index scan gave up before it.
       #
+      # @param name [String]
       # @param filters [HTM::SearchFilters]
-      # @return [String]
-      def nearest_select(filters)
+      # @return [Array<String>]
+      def nearest_ctes(name, filters)
         distance = "n.embedding <=> #{vector}::sparsevec"
-        rows = found(filters, 'n.embedding IS NOT NULL').sub(' FROM nodes', ", #{distance} AS distance FROM nodes")
-        "SELECT id, starts_at, ends_at FROM (#{rows} ORDER BY #{distance} LIMIT #{CAP}) near " \
-          "WHERE distance <= #{1 - min_similarity.to_f}"
+        embedded = found(filters, 'n.embedding IS NOT NULL')
+        rows     = embedded.sub(' FROM nodes', ", #{distance} AS distance FROM nodes")
+        seen     = "#{name}_seen"
+        more     = CAP + 1
+        within   = "distance <= #{1 - min_similarity.to_f}"
+        ["#{seen} AS MATERIALIZED (#{rows} ORDER BY #{distance} LIMIT #{more})",
+         "#{name}_nearest AS MATERIALIZED (SELECT id, starts_at, ends_at FROM #{seen} WHERE #{within} ORDER BY distance LIMIT #{CAP})",
+         "#{name}_capped AS MATERIALIZED (SELECT NOT EXISTS (SELECT 1 FROM #{seen} WHERE NOT (#{within})) " \
+         "AND (SELECT least(count(*), #{CAP}) FROM #{seen}) < (SELECT count(*) FROM (#{embedded} LIMIT #{more}) others) AS capped)"]
       end
     end
   end
