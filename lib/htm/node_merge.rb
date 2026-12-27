@@ -75,7 +75,8 @@ class HTM
       drops.map(&:id)
     end
 
-    # Moves +drop+ into +keep+, then soft-deletes it, linked merged_into +keep+
+    # Moves +drop+ into +keep+, then soft-deletes it, linked merged_into +keep+.
+    # What failed on +drop+ (HTM::StepFailures) is dropped: +keep+ stands for it.
     #
     # @param keep [HTM::Models::Node]
     # @param drop [HTM::Models::Node]
@@ -84,7 +85,9 @@ class HTM
     #
     def fold_node(keep, drop, **link)
       absorb_node(keep, drop)
-      HTM::Models::NodeLink.link(from: drop.id, to: keep.id, kind: 'merged_into', **link)
+      drop_id = drop.id
+      HTM::Models::NodeLink.link(from: drop_id, to: keep.id, kind: 'merged_into', **link)
+      HTM.db[:step_failures].where(node_id: drop_id).delete
       drop.soft_delete!
     end
 

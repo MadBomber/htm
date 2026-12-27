@@ -28,6 +28,12 @@ class HTM
         (ids & names.keys).group_by { names[it] }
       end
 
+      # @param kept [StandardError, nil] the failure to be raised so far
+      # @param found [StandardError] a later one
+      # @return [StandardError] the one to raise: the first, but any before a
+      #   PermanentFailure, which the queue would not retry
+      def self.graver(kept, found) = kept.nil? || kept.is_a?(PermanentFailure) ? found : kept
+
       private
 
       # Runs the block in the namespace of a node, or in the current one when
@@ -44,13 +50,13 @@ class HTM
       # @param node_ids [Array<Integer>]
       # @yieldparam own_ids [Array<Integer>] those of one namespace
       # @return [void]
-      # @raise [StandardError] the first failure
+      # @raise [StandardError] the first failure, a temporary one before a PermanentFailure
       def in_scopes_of(node_ids)
         failure = nil
         NodeScope.of(node_ids).each do |name, own_ids|
           HTM::Namespace.with(name) { yield own_ids }
         rescue StandardError => e
-          failure ||= e
+          failure = NodeScope.graver(failure, e)
         end
         raise failure if failure
       end

@@ -23,7 +23,8 @@ class HTM
 
     module_function
 
-    # Stamps node +node_id+ as examined for +kind+, replacing an earlier stamp
+    # Stamps node +node_id+ as examined for +kind+, replacing an earlier stamp,
+    # and removes the record of the step having failed (HTM::StepFailures)
     #
     # @param node_id [Integer, Array<Integer>] one node or several
     # @param kind [Symbol, String] the enrichment step, e.g. :entities
@@ -34,11 +35,14 @@ class HTM
     def mark(node_id, kind, now: Time.now, details: nil)
       time = now.utc.iso8601(6)
       stamp = details ? { 'at' => time, **details } : time
-      own_nodes(node_id).update(
+      name = kind.to_s
+      nodes = own_nodes(node_id)
+      HTM.db[:step_failures].where(node_id: nodes.select(:id), step: name).delete
+      nodes.update(
         metadata: Sequel.lit(
           "jsonb_set(COALESCE(metadata, '{}'::jsonb), ARRAY[?], " \
           "COALESCE(metadata->?, '{}'::jsonb) || jsonb_build_object(?::text, ?::jsonb))",
-          KEY, KEY, kind.to_s, stamp.to_json
+          KEY, KEY, name, stamp.to_json
         )
       )
     end

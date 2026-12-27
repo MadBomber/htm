@@ -29,6 +29,8 @@ detectors:
       - "HTM::ProfileMemory"
       # A robot tool's keywords are its schema; profile tools name the entity and the entry
       - "HTM::Robots::Actions"
+      # A failure record is keyed by node and step: its queries and commands name both
+      - "HTM::StepFailures"
 
   # Public API flags with a documented default (recall raw:/with_relevance:,
   # forget soft:, load_file force:, ...). Internal code splits methods instead.

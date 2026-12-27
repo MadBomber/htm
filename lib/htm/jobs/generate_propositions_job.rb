@@ -8,6 +8,7 @@ require_relative '../forgetting'
 require_relative '../near_duplicate'
 require_relative '../tag_propagation'
 require_relative '../enrichment_stamp'
+require_relative '../step_failures'
 require_relative 'proposition_enrichment'
 
 require_relative 'node_lookup'
@@ -33,6 +34,9 @@ class HTM
       # What the job stamps a node it has extracted from with (HTM::EnrichmentStamp)
       STAMP = :propositions
 
+      # The step a failure is recorded under (HTM::StepFailures)
+      STEP = :propositions
+
       # Times the propositions of a node are stored again after a deadlock
       STORE_RETRIES = 3
 
@@ -43,17 +47,7 @@ class HTM
       # @raise [StandardError] whatever fails (see HTM::Jobs::Failure)
       #
       def self.perform(node_id:, robot_id:)
-        in_scope_of(node_id) do
-          node = find_node(node_id) or return
-          return if made_by_this_job?(node)
-
-          fresh = HTM::EnrichmentStamp.on?(node, STAMP) ? unfinished(node_id) : propose(node, robot_id)
-          return unless fresh # forgotten meanwhile
-
-          PropositionEnrichment.enqueue(fresh, source_id: node_id)
-          HTM::EntityPropagation.to_propositions(node)
-          HTM::NearDuplicate.after_entities(node)
-        end
+        in_scope_of(node_id) { yield_from(node_id, robot_id).tap { HTM::StepFailures.clear(node_id, STEP) } }
       end
 
       class << self
@@ -138,6 +132,20 @@ class HTM
 
         private
 
+        # Extract and store the node's propositions, or take up what an earlier
+        # run left undone, and start their enrichment
+        def yield_from(node_id, robot_id)
+          node = find_node(node_id) or return
+          return if made_by_this_job?(node)
+
+          fresh = HTM::EnrichmentStamp.on?(node, STAMP) ? unfinished(node_id) : propose(node, robot_id)
+          return unless fresh # forgotten meanwhile
+
+          PropositionEnrichment.enqueue(fresh, source_id: node_id)
+          HTM::EntityPropagation.to_propositions(node)
+          HTM::NearDuplicate.after_entities(node)
+        end
+
         # Extract the node's propositions and store them
         #
         # @return [Array<Integer>, nil] ids of the new proposition nodes; nil
@@ -151,7 +159,8 @@ class HTM
         end
 
         # Store every proposition and stamp the source, all or nothing. A
-        # proposition that cannot be stored is logged and left out. A source
+        # proposition that cannot be stored is logged, left out and noted on
+        # the stamp (left_out: the error of each). A source
         # that has been forgotten gets neither, so that the job can extract
         # from it again once it is restored; it cannot be forgotten before
         # this is committed.
@@ -166,8 +175,9 @@ class HTM
           HTM.db.transaction(**retry_options) do
             HTM::Forgetting.while_live(source_id) do
               fresh = []
-              count = propositions.uniq(&:text).count { store_one(it, fresh, source: node, robot_id:) }
-              HTM::EnrichmentStamp.mark(source_id, STAMP)
+              left_out = []
+              count = propositions.uniq(&:text).count { store_one(it, fresh, left_out, source: node, robot_id:) }
+              HTM::EnrichmentStamp.mark(source_id, STAMP, details: HTM::StepFailures.left_out_note(left_out))
               [fresh, count]
             end
           end
@@ -184,10 +194,11 @@ class HTM
         # second try finds it.
         #
         # @param fresh [Array<Integer>] takes the id of a new node
+        # @param left_out [Array<StandardError>] takes the error when it cannot be stored
         # @param origin [Hash] source: and robot_id:
         # @return [HTM::Models::Node, nil] nil also when it cannot be stored
         # @raise [StandardError] a temporary failure
-        def store_one(proposition, fresh, **origin)
+        def store_one(proposition, fresh, left_out, **origin)
           tries ||= 0
           HTM.db.transaction(savepoint: true) do
             store_proposition(proposition.text, speaker: proposition.speaker, **origin) { fresh << it.id }
@@ -197,7 +208,15 @@ class HTM
         rescue StandardError => e
           raise if Failure.temporary?(e)
 
-          Failure.log(self, { node_id: origin[:source].id }, e, note: 'the proposition is left out')
+          leave_out(e, left_out, origin[:source])
+        end
+
+        # Log a proposition that cannot be stored and keep its error for the stamp
+        #
+        # @return [nil]
+        def leave_out(error, left_out, source)
+          Failure.log(self, { node_id: source.id }, error, note: 'the proposition is left out')
+          left_out << error
           nil
         end
 

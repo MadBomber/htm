@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require_relative 'failure'
+require_relative '../step_failures'
 
 class HTM
   module Jobs
@@ -20,25 +21,30 @@ class HTM
       # repeats harmlessly what the group had already stored. In an outage
       # (HTM::Jobs::Failure.outage?) nothing more is tried.
       #
-      # A node that fails for good is logged. A temporary failure is raised,
-      # but only after every other node had its turn, so a queue that runs the
-      # job again finds just the unfinished nodes left to do.
+      # A node that fails for good is logged and recorded (HTM::StepFailures).
+      # A temporary failure is raised, but only after every other node had its
+      # turn, so a queue that runs the job again finds just the unfinished
+      # nodes left to do. Without one, a permanent failure reaches the queue
+      # when job.permanent_failures is :fail.
       #
       # @param nodes [Array<HTM::Models::Node>] those not done yet
       # @param size [Integer]
       # @param single [Class] a job with perform(node_id:)
       # @yieldparam group [Array<HTM::Models::Node>]
       # @return [void]
-      # @raise [StandardError] the first temporary failure
+      # @raise [StandardError] the first temporary failure; see Failure.give_up
       #
       def in_batches(nodes, size:, single:, &)
-        failure = failures_until_outage(nodes.each_slice(size)) { |group| group_failures(group, single, &) }.first
-        raise failure if failure
+        failures = failures_until_outage(nodes.each_slice(size)) { |group| group_failures(group, single, &) }
+        temporary = failures.find { Failure.temporary?(it) }
+        raise temporary if temporary
+
+        Failure.give_up(failures.first) if failures.any?
       end
 
       # Handles one group, node by node when it fails as a whole or has one node only
       #
-      # @return [Array<StandardError>] the temporary failures left
+      # @return [Array<StandardError>] the failures left
       #
       def group_failures(group, single)
         if group.size > 1
@@ -51,7 +57,7 @@ class HTM
         failures_until_outage(group) { |node| [single_failure(node, single)].compact }
       end
 
-      # Collects the temporary failures the block returns for each item, up to
+      # Collects the failures the block returns for each item, up to
       # and including an outage
       #
       # @param items [Enumerable]
@@ -66,9 +72,9 @@ class HTM
         end
       end
 
-      # Runs +single+ for one node. A permanent failure is logged.
+      # Runs +single+ for one node. A permanent failure is logged and recorded.
       #
-      # @return [StandardError, nil] a temporary failure
+      # @return [StandardError, nil] the failure
       #
       def single_failure(node, single)
         params = { node_id: node.id }
@@ -76,7 +82,8 @@ class HTM
         return error if Failure.temporary?(error)
 
         Failure.log(single, params, error, note: 'not retried')
-        nil
+        HTM::StepFailures.record_job(single, params, error)
+        error
       end
 
       # The error the block raises. It is returned, not handled in a rescue,
