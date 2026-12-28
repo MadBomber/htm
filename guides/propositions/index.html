@@ -1230,6 +1230,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#propositions-and-metadata" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Propositions and Metadata
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#custom-prompts-and-extractors" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -7757,6 +7768,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#propositions-and-metadata" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Propositions and Metadata
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#custom-prompts-and-extractors" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -8252,6 +8274,9 @@
 </span><span id="__span-4-5"><a id="__codelineno-4-5" name="__codelineno-4-5" href="#__codelineno-4-5"></a><span class="n">htm</span><span class="o">.</span><span class="n">recall</span><span class="p">(</span><span class="s2">"billing"</span><span class="p">,</span><span class="w"> </span><span class="ss">metadata</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="ss">speaker</span><span class="p">:</span><span class="w"> </span><span class="s2">"user"</span><span class="w"> </span><span class="p">})</span>
 </span></code></pre></div>
 <p>The metadata filter matches the source nodes and their propositions alike, since both carry <code>speaker</code>.</p>
+<h3 id="propositions-and-metadata">Propositions and Metadata<a class="headerlink" href="#propositions-and-metadata" title="Permanent link">&para;</a></h3>
+<p><code>speaker</code> is the only metadata a proposition takes from its source. Another <code>metadata:</code> filter, such as <code>{ journal: "Cell Rep" }</code>, finds the sources and not their propositions, because one proposition can be extracted from several memories whose metadata differ. A proposition does have tags, entities and an event time of its own, so a filter on those alone can find both.</p>
+<p>To search documents, name the key that tells them apart: <code>distinct: "document_id"</code> leaves propositions out of <code>recall</code>, <code>count</code> and <code>facets</code> alike, whatever the other filters are. See <a href="../recalling-memories/#documents-stored-in-pieces">Documents Stored in Pieces</a>.</p>
 <h3 id="custom-prompts-and-extractors">Custom Prompts and Extractors<a class="headerlink" href="#custom-prompts-and-extractors" title="Permanent link">&para;</a></h3>
 <p>A prompt of your own may use any of the placeholders or none of them. A prompt written with only <code>%{text}</code> keeps working; the other values are then not shown to the model.</p>
 <p>A custom <code>config.proposition_extractor</code> is called with the content, and with the context as a second argument when it takes one:</p>

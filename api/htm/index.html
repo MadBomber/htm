@@ -10310,8 +10310,9 @@
 </span><span id="__span-10-25"><a id="__codelineno-10-25" name="__codelineno-10-25" href="#__codelineno-10-25"></a><span class="w">  </span><span class="ss">tag_match</span><span class="p">:</span><span class="w"> </span><span class="ss">:any</span><span class="p">,</span>
 </span><span id="__span-10-26"><a id="__codelineno-10-26" name="__codelineno-10-26" href="#__codelineno-10-26"></a><span class="w">  </span><span class="ss">sources</span><span class="p">:</span><span class="w"> </span><span class="kp">nil</span><span class="p">,</span>
 </span><span id="__span-10-27"><a id="__codelineno-10-27" name="__codelineno-10-27" href="#__codelineno-10-27"></a><span class="w">  </span><span class="ss">observe</span><span class="p">:</span><span class="w"> </span><span class="kp">true</span><span class="p">,</span>
-</span><span id="__span-10-28"><a id="__codelineno-10-28" name="__codelineno-10-28" href="#__codelineno-10-28"></a><span class="w">  </span><span class="ss">offset</span><span class="p">:</span><span class="w"> </span><span class="mi">0</span>
-</span><span id="__span-10-29"><a id="__codelineno-10-29" name="__codelineno-10-29" href="#__codelineno-10-29"></a><span class="p">)</span>
+</span><span id="__span-10-28"><a id="__codelineno-10-28" name="__codelineno-10-28" href="#__codelineno-10-28"></a><span class="w">  </span><span class="ss">offset</span><span class="p">:</span><span class="w"> </span><span class="mi">0</span><span class="p">,</span>
+</span><span id="__span-10-29"><a id="__codelineno-10-29" name="__codelineno-10-29" href="#__codelineno-10-29"></a><span class="w">  </span><span class="ss">distinct</span><span class="p">:</span><span class="w"> </span><span class="kp">nil</span>
+</span><span id="__span-10-30"><a id="__codelineno-10-30" name="__codelineno-10-30" href="#__codelineno-10-30"></a><span class="p">)</span>
 </span></code></pre></div>
 <h4 id="parameters_2">Parameters<a class="headerlink" href="#parameters_2" title="Permanent link">&para;</a></h4>
 <table>
@@ -10486,6 +10487,12 @@
 <td><code>0</code></td>
 <td>Results to skip, for the next page: <code>offset: 40, limit: 20</code> is the third. Not with <code>with_relevance</code>. See <a href="../../guides/recalling-memories/#paging">Paging</a></td>
 </tr>
+<tr>
+<td><code>distinct</code></td>
+<td>String, Symbol</td>
+<td><code>nil</code></td>
+<td>A top-level metadata key that tells documents apart which are stored as several memories, such as <code>"document_id"</code>. Each result is the best memory of another document, so <code>limit</code> and <code>offset</code> count documents. Memories without the key are left out. Across several namespaces the key must be unique. Not with <code>include_history</code>. See <a href="../../guides/recalling-memories/#documents-stored-in-pieces">Documents Stored in Pieces</a></td>
+</tr>
 </tbody>
 </table>
 <h4 id="timeframe-formats">Timeframe Formats<a class="headerlink" href="#timeframe-formats" title="Permanent link">&para;</a></h4>
@@ -10579,7 +10586,7 @@
 </ul>
 <h4 id="raises_1">Raises<a class="headerlink" href="#raises_1" title="Permanent link">&para;</a></h4>
 <ul>
-<li><code>HTM::ValidationError</code> - an invalid option value (strategy, timeframe type, limit, <code>query_tags</code>, metadata, <code>time_axis</code>, <code>as_of</code>, <code>now</code>, <code>status</code>, <code>min_confidence</code>, <code>entity_match</code>, <code>entity_type</code>, <code>explain</code>, <code>rerank</code>, <code>namespace</code>, <code>session</code>, <code>tags</code>, <code>tag_match</code>, <code>sources</code>, <code>observe</code>, <code>offset</code>), or a <code>nil</code> topic without a filter</li>
+<li><code>HTM::ValidationError</code> - an invalid option value (strategy, timeframe type, limit, <code>query_tags</code>, metadata, <code>time_axis</code>, <code>as_of</code>, <code>now</code>, <code>status</code>, <code>min_confidence</code>, <code>entity_match</code>, <code>entity_type</code>, <code>explain</code>, <code>rerank</code>, <code>namespace</code>, <code>session</code>, <code>tags</code>, <code>tag_match</code>, <code>sources</code>, <code>observe</code>, <code>offset</code>, <code>distinct</code>), <code>distinct</code> together with <code>include_history</code>, or a <code>nil</code> topic without a filter</li>
 <li><code>ArgumentError</code> - an unknown option</li>
 </ul>
 <h4 id="examples_2">Examples<a class="headerlink" href="#examples_2" title="Permanent link">&para;</a></h4>
@@ -10668,6 +10675,7 @@
 <p>How many memories a search matches in all, as an Integer: the <code>total</code> of <a href="#facets"><code>facets</code></a>, with the same options.</p>
 <div class="language-ruby highlight"><pre><span></span><code><span id="__span-14-1"><a id="__codelineno-14-1" name="__codelineno-14-1" href="#__codelineno-14-1"></a><span class="n">htm</span><span class="o">.</span><span class="n">count</span><span class="p">(</span><span class="s2">"amyloid"</span><span class="p">,</span><span class="w"> </span><span class="ss">tags</span><span class="p">:</span><span class="w"> </span><span class="o">[</span><span class="s2">"mesh:diseases"</span><span class="o">]</span><span class="p">)</span><span class="w">   </span><span class="c1"># =&gt; 159</span>
 </span><span id="__span-14-2"><a id="__codelineno-14-2" name="__codelineno-14-2" href="#__codelineno-14-2"></a><span class="n">htm</span><span class="o">.</span><span class="n">count</span><span class="w">                                       </span><span class="c1"># =&gt; 32784, everything in the namespace</span>
+</span><span id="__span-14-3"><a id="__codelineno-14-3" name="__codelineno-14-3" href="#__codelineno-14-3"></a><span class="n">htm</span><span class="o">.</span><span class="n">count</span><span class="p">(</span><span class="s2">"amyloid"</span><span class="p">,</span><span class="w"> </span><span class="ss">distinct</span><span class="p">:</span><span class="w"> </span><span class="s2">"document_id"</span><span class="p">)</span><span class="w">    </span><span class="c1"># =&gt; 57 documents, however many memories each is stored in</span>
 </span></code></pre></div>
 <hr />
 <h3 id="facets"><code>facets(topic = nil, by:, except:, ids:, **matching)</code><a class="headerlink" href="#facets" title="Permanent link">&para;</a></h3>
@@ -10707,7 +10715,13 @@
 <td><code>ids</code></td>
 <td>Boolean</td>
 <td><code>false</code></td>
-<td>List the ids of the matches, latest first, at most 1,000</td>
+<td>List the ids of the matches, latest first, at most 1,000; with <code>distinct</code> the values of that key, best match first</td>
+</tr>
+<tr>
+<td><code>distinct</code></td>
+<td>String, Symbol</td>
+<td><code>nil</code></td>
+<td>Count documents: the total and every facet count are numbers of different values of this top-level metadata key. Memories without it are left out. Across several namespaces the key must be unique. See <a href="../../guides/recalling-memories/#documents-stored-in-pieces">Documents Stored in Pieces</a></td>
 </tr>
 <tr>
 <td><code>min_similarity</code></td>
@@ -10765,7 +10779,7 @@
 </span><span id="__span-16-2"><a id="__codelineno-16-2" name="__codelineno-16-2" href="#__codelineno-16-2"></a><span class="w">  </span><span class="ss">total</span><span class="p">:</span><span class="w"> </span><span class="mi">159</span><span class="p">,</span>
 </span><span id="__span-16-3"><a id="__codelineno-16-3" name="__codelineno-16-3" href="#__codelineno-16-3"></a><span class="w">  </span><span class="ss">total_is</span><span class="p">:</span><span class="w"> </span><span class="ss">:exact</span><span class="p">,</span><span class="w">        </span><span class="c1"># or :capped: the vector search left close memories out, so the total is a minimum</span>
 </span><span id="__span-16-4"><a id="__codelineno-16-4" name="__codelineno-16-4" href="#__codelineno-16-4"></a><span class="w">  </span><span class="ss">capped</span><span class="p">:</span><span class="w"> </span><span class="o">[]</span><span class="p">,</span><span class="w">              </span><span class="c1"># facets whose counts are minimums for that reason, e.g. [:tags, :time]</span>
-</span><span id="__span-16-5"><a id="__codelineno-16-5" name="__codelineno-16-5" href="#__codelineno-16-5"></a><span class="w">  </span><span class="ss">ids</span><span class="p">:</span><span class="w"> </span><span class="o">[</span><span class="mi">812</span><span class="p">,</span><span class="w"> </span><span class="mi">790</span><span class="o">]</span><span class="p">,</span><span class="w">         </span><span class="c1"># only with ids: true</span>
+</span><span id="__span-16-5"><a id="__codelineno-16-5" name="__codelineno-16-5" href="#__codelineno-16-5"></a><span class="w">  </span><span class="ss">ids</span><span class="p">:</span><span class="w"> </span><span class="o">[</span><span class="mi">812</span><span class="p">,</span><span class="w"> </span><span class="mi">790</span><span class="o">]</span><span class="p">,</span><span class="w">         </span><span class="c1"># only with ids: true; with distinct: ["doc-12", "doc-7"]</span>
 </span><span id="__span-16-6"><a id="__codelineno-16-6" name="__codelineno-16-6" href="#__codelineno-16-6"></a><span class="w">  </span><span class="ss">tags</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="s2">"mesh:diseases:dementia"</span><span class="w"> </span><span class="o">=&gt;</span><span class="w"> </span><span class="mi">41</span><span class="w"> </span><span class="p">},</span>
 </span><span id="__span-16-7"><a id="__codelineno-16-7" name="__codelineno-16-7" href="#__codelineno-16-7"></a><span class="w">  </span><span class="ss">metadata</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="s2">"journal"</span><span class="w"> </span><span class="o">=&gt;</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="s2">"Cell Rep"</span><span class="w"> </span><span class="o">=&gt;</span><span class="w"> </span><span class="mi">12</span><span class="w"> </span><span class="p">},</span><span class="w"> </span><span class="s2">"year"</span><span class="w"> </span><span class="o">=&gt;</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="mi">2024</span><span class="w"> </span><span class="o">=&gt;</span><span class="w"> </span><span class="mi">31</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="p">},</span>
 </span><span id="__span-16-8"><a id="__codelineno-16-8" name="__codelineno-16-8" href="#__codelineno-16-8"></a><span class="w">  </span><span class="ss">entity_type</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="s2">"gene"</span><span class="w"> </span><span class="o">=&gt;</span><span class="w"> </span><span class="mi">88</span><span class="w"> </span><span class="p">},</span>
