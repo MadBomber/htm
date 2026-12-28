@@ -23,16 +23,18 @@ class HTM
       # @param extensions [ExtensionRegistry] whose tables are left out
       # @return [Array<Catalog::Change>] from what +sql+ creates to what +db+ has; empty without drift
       def changes(db, sql, extensions)
-        Catalog.changes_since(expected(db, sql), db).reject { extensions.owns?(it.kind, it.name) }
+        # Of another schema only its presence is reported, not each thing in it
+        live = Catalog.read_schema(db, Catalog::SCHEMA).merge(Catalog.outside_schemas(db))
+        Catalog.diff(expected(db, sql), live).reject { extensions.owns?(it.kind, it.name) }
       end
 
-      # @return [Hash] the Catalog snapshot of what +sql+ creates
+      # @return [Hash] what +sql+ creates, as in Catalog.snapshot
       def expected(db, sql)
         snapshot = nil
         db.transaction(savepoint: true, rollback: :always) do
           db.run("SET LOCAL client_min_messages = warning; CREATE SCHEMA #{SCRATCH}")
           db.run(rehome(sql))
-          snapshot = Catalog.snapshot(db, SCRATCH)
+          snapshot = Catalog.read_schema(db, SCRATCH, label: '').merge(Catalog.postgres_extensions(db))
         end
         snapshot
       end

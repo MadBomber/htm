@@ -43,10 +43,15 @@ class HTM
       #
       # @param message [String] what is wrong when it is not
       # @yieldreturn [Boolean] evaluated in the migration, so it can use db
-      def assert(message, &check) = assertions[message] = check
+      def assert(message, &check) = own_assertions[message] = check
 
-      # @return [Hash{String => Proc}] the checks by message, in the order stated
-      def assertions = @assertions ||= {}
+      # @return [Hash{String => Proc}] the checks by message, those of the
+      #   migration it subclasses first, in the order stated
+      def assertions = self == Migration ? own_assertions : superclass.assertions.merge(own_assertions)
+
+      private
+
+      def own_assertions = @own_assertions ||= {}
     end
 
     attr_reader :db

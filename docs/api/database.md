@@ -89,11 +89,11 @@ On a database that is already set up, each migration prints `[x] <name> (already
 
 ### `migrate()` {: #migrate }
 
-Run pending migrations, HTM's first and then those of each registered extension, and load the models (`htm db migrate`). Returns `void`. `setup` runs them in the same order.
+Run pending migrations, HTM's first and then those of each registered extension, and load the models (`htm db migrate`). Returns `void`. `setup` runs them in the same order. One process migrates a database at a time; another waits.
 
 #### Raises
 
-- `HTM::MigrationError` - An extension's migration changed something that is not its own, one of a migration's assertions was not true, or a file does not define exactly one `HTM::Migration`. The migration is rolled back and not recorded.
+- `HTM::MigrationError` - An extension's migration changed something that is not its own, one of a migration's assertions was not true, a file does not define exactly one `HTM::Migration`, or two files have the same number. The migration is rolled back and not recorded.
 - Any error the migration raises. It is rolled back and not recorded.
 
 ### `register_extension(name, migrations:)` {: #register_extension }
@@ -114,17 +114,17 @@ Compare the live schema with `db/schema.sql`. Returns an array of changes, empty
 
 Print every migration of HTM and of each registered extension, marked `[x]` when applied, and a count of applied and pending ones (`htm db status`). Returns `void`.
 
-### `drop(db_url = nil)` {: #drop }
+### `drop(db_url = nil, unregistered: :refuse)` {: #drop }
 
-Drop every table of the registered extensions, then every table in `TABLES` and HTM's trigger functions (CASCADE) (`htm db drop`). A step that fails is reported and skipped. Raises `RuntimeError` ("Database configuration not found") without a configuration.
+Drop every table of the registered extensions, then every table in `TABLES` and HTM's trigger functions (CASCADE) (`htm db drop`). A step that fails is reported and skipped. Raises `HTM::DatabaseError`, dropping nothing, when the database has tables of an extension that is not registered; `unregistered: :drop` [drops them too](../guides/extensions.md#when-a-process-has-not-registered-it). Raises `RuntimeError` ("Database configuration not found") without a configuration.
 
 ### `seed()` {: #seed }
 
 Load `db/seeds.rb` (`htm db seed`). Prints an error and exits with status 1 if the file is missing.
 
-### `dump_schema(db_url = nil)` {: #dump_schema }
+### `dump_schema(db_url = nil, unregistered: :refuse)` {: #dump_schema }
 
-Write the schema to `db/schema.sql` with `pg_dump --schema-only` (`htm db schema_dump`), without the tables of registered extensions. Exits with status 1 if `pg_dump` fails.
+Write the schema to `db/schema.sql` with `pg_dump --schema-only` (`htm db schema_dump`), without the tables of registered extensions. Raises `HTM::DatabaseError`, writing nothing, when the database has tables of an extension that is not registered; `unregistered: :leave_out` leaves them out too. Exits with status 1 if `pg_dump` fails.
 
 ### `load_schema(db_url = nil)` {: #load_schema }
 

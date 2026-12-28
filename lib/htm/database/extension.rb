@@ -14,12 +14,16 @@ class HTM
       def prefix = "#{name}_"
 
       # @return [Symbol] the table recording its applied migrations
-      def versions_table = :"#{prefix}schema_migrations"
+      def versions_table = :"#{name}#{Catalog::VERSION_TABLE_SUFFIX}"
 
       # @param kind [String] 'table', 'view', 'function', ...
       # @param relation [String] the object's name
-      # @return [Boolean] whether the object is one of this extension's
-      def owns?(kind, relation) = Catalog::RELATION_KINDS.include?(kind) && relation.start_with?(prefix)
+      # @return [Boolean] whether the object is one of this extension's; nothing in another schema is
+      def owns?(kind, relation) = Catalog::RELATION_KINDS.include?(kind) && relation.match?(/\A#{prefix}[^.]*\z/)
+
+      # @param conn [PG::Connection]
+      # @return [Array<String>] the names of its tables, views and sequences in the database
+      def tables(conn) = Catalog.relations(conn, prefix).map(&:last)
 
       # Of two prefixes where one begins with the other, both would own the longer one's tables
       #
@@ -62,6 +66,12 @@ class HTM
       # PostgreSQL cuts identifiers at 63 characters; this leaves room for table names
       MAX_NAME_LENGTH = 30
 
+      # Why their tables cannot be passed over, by what can be done with them
+      UNREGISTERED = {
+        drop: "Without HTM's tables their rows would point at the wrong memories.",
+        leave_out: "They would be written to HTM's db/schema.sql."
+      }.freeze
+
       # @param reserved [Array<String>] table names no prefix may be the start of
       def initialize(reserved)
         @reserved   = reserved
@@ -86,6 +96,33 @@ class HTM
 
       # @return [Boolean] whether the object belongs to a registered extension
       def owns?(kind, relation) = any? { it.owns?(kind, relation) }
+
+      # Extensions that have a versions table in the database but are not registered here
+      #
+      # @param conn [PG::Connection]
+      # @return [Array<Extension>] without a directory
+      def unregistered(conn)
+        names = Catalog.extension_names(conn).map { Extension.new(it, nil) }
+        names.reject { owns?('table', it.versions_table.to_s) }
+      end
+
+      # What to do about them, when the caller has said so; else refuse
+      #
+      # @param conn [PG::Connection]
+      # @param remedy [Symbol] a key of UNREGISTERED: what the caller can do with their tables
+      # @param chosen [Symbol] what it was told to do
+      # @return [Array<Extension>] the unregistered extensions
+      # @raise [HTM::DatabaseError] naming their tables, if there are any and +chosen+ is not +remedy+
+      def unregistered!(conn, remedy, chosen)
+        found = unregistered(conn)
+        refused = { remedy => [] }.fetch(chosen, found)
+        return found if refused.empty?
+
+        raise DatabaseError, <<~MESSAGE.chomp
+          The database has tables of extensions this process has not registered: #{refused.flat_map { it.tables(conn) }.uniq.join(', ')}.
+          #{UNREGISTERED.fetch(remedy)} Register them first (HTM::Database.register_extension), or pass unregistered: :#{remedy}.
+        MESSAGE
+      end
 
       # @raise [HTM::ValidationError] saying why +extension+ cannot be registered
       def validate!(extension)

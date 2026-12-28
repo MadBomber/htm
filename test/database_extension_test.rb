@@ -63,6 +63,7 @@ class DatabaseExtensionRegistryTest < Minitest::Test
     assert @registry.owns?("table", "xyzzy_authors")
     refute @registry.owns?("table", "xyzzyauthors")
     refute @registry.owns?("function", "xyzzy_touch()")
+    refute @registry.owns?("table", "xyzzy_schema.authors")
   end
 
   private
@@ -106,6 +107,26 @@ class DatabaseMigrationClassTest < Minitest::Test
     assert_empty HTM::Migration.new(:db).failed_assertions
   end
 
+  def test_assertions_of_a_base_class_are_checked_before_its_own
+    base  = Class.new(HTM::Migration) { assert("base") { false } }
+    child = Class.new(base) { assert("child") { false } }
+
+    assert_equal %w[base child], child.new(:db).failed_assertions
+    assert_equal %w[base], base.new(:db).failed_assertions
+    assert_equal %w[base], Class.new(base).new(:db).failed_assertions
+  end
+
+  def test_two_files_with_one_number_are_refused
+    Dir.mktmpdir do |dir|
+      %w[00001_a 00002_b 2_c].each { File.write(File.join(dir, "#{it}.rb"), "") }
+      set = Migrations::Core.new("xyzzy", dir, :xyzzy_schema_migrations)
+
+      assert_equal "xyzzy has several migrations with one number: 00002_b.rb and 2_c.rb",
+                   assert_raises(HTM::MigrationError) { Migrations.files(set) }.message
+      assert_raises(HTM::MigrationError) { Migrations.available(set) }
+    end
+  end
+
   def test_migration_class_ignores_other_constants_and_defines_none_globally
     with_file("LIMIT = 3\nclass Oddly_NAMED < HTM::Migration\nend") do |file|
       assert_operator Migrations.migration_class(file), :<, HTM::Migration
@@ -138,7 +159,8 @@ end
 # each drops the extensions it made.
 class DatabaseExtensionTest < Minitest::Test
   Database = HTM::Database
-  NAME = "#{HTM.config.service.name}_extensions_test".freeze
+  # From the test database's name, so parallel workers and worktrees have one each
+  NAME = "#{HTM.config.database_config[:database]}_extensions".freeze
 
   CREATE_AUTHORS = <<~RUBY
     class CreateAuthors < HTM::Migration
@@ -180,7 +202,7 @@ class DatabaseExtensionTest < Minitest::Test
   def teardown
     return unless @db
 
-    with_conn { |conn| @registry.each { |extension| quietly { Database::Teardown.drop_extension(conn, extension) } } }
+    with_conn { |conn| [*@registry, *@forgotten].each { |extension| quietly { Database::Teardown.drop_extension(conn, extension) } } }
     @dirs.each { FileUtils.rm_rf(it) }
   end
 
@@ -235,16 +257,105 @@ class DatabaseExtensionTest < Minitest::Test
       "run 'ALTER TABLE nodes DISABLE TRIGGER nodes_event_time'" => "table nodes: trigger nodes_event_time changed",
       "run 'ALTER TABLE nodes ADD CONSTRAINT c CHECK (id > 0)'" => "table nodes: constraint c added",
       "run 'DROP TABLE plugh_authors'" => "table plugh_authors: missing",
+      "run 'CREATE SCHEMA xyzzy_own; CREATE TABLE xyzzy_own.authors (id int)'" => "schema xyzzy_own: added\n  - table xyzzy_own.authors: added",
+      "run 'CREATE RULE xyzzy_r AS ON DELETE TO nodes DO INSTEAD NOTHING'" => "table nodes: rule xyzzy_r added",
+      "run 'CREATE POLICY xyzzy_p ON nodes USING (id > 0)'" => "table nodes: policy xyzzy_p added",
+      "run 'CREATE TABLE xyzzy_x () INHERITS (nodes)'" => "table nodes: child xyzzy_x added",
+      "run 'ALTER SEQUENCE nodes_id_seq INCREMENT BY 5'" => "table nodes: sequence nodes_id_seq changed",
+      "run 'ALTER TABLE recall_logs SET UNLOGGED'" => "table recall_logs: changed",
+      "run 'ALTER FUNCTION nodes_event_time() SECURITY DEFINER'" => "function nodes_event_time(): changed",
+      "run 'CREATE TYPE xyzzy_pair AS (a int, b text)'" => "type xyzzy_pair: added",
+      "run 'CREATE DOMAIN xyzzy_age AS int CHECK (VALUE > 0)'" => "type xyzzy_age: added",
+      "run 'CREATE TEXT SEARCH CONFIGURATION xyzzy_ts (COPY = english)'" => "text search configuration xyzzy_ts: added",
       "run \"CREATE TYPE xyzzy_mood AS ENUM ('ok')\"" => "type xyzzy_mood: added",
       "run 'CREATE FUNCTION xyzzy_one() RETURNS int LANGUAGE sql AS $$ SELECT 1 $$'" => "function xyzzy_one(): added"
     }.each_with_index do |(change, message), i|
       @registry.instance_variable_get(:@extensions).reject! { it.name == "xyzzy" }
-      register(:xyzzy, "0000#{i}_harm" => migration(change))
+      register(:xyzzy, "#{i}_harm" => migration(change))
       assert_includes refusal, message
     end
 
     assert @db[:nodes].columns.include?(:metadata)
     assert_empty versions(:xyzzy)
+  end
+
+  def test_changes_in_another_schema_are_seen
+    migrate
+    @db.run("CREATE SCHEMA others; CREATE TABLE others.notes (id int)")
+    register(:xyzzy, "00001_harm" => migration("run 'ALTER TABLE others.notes ADD COLUMN x int'"))
+
+    assert_includes refusal, "table others.notes: column x added (integer)"
+    assert_equal ["schema others: added"], drift
+  ensure
+    @db&.run("DROP SCHEMA IF EXISTS others CASCADE")
+  end
+
+  def test_an_extension_may_have_views_partitions_and_sequences_of_its_own
+    register(:xyzzy, "00001_all" => migration(<<~BODY))
+      run 'CREATE TABLE xyzzy_logs (id bigserial, at date) PARTITION BY RANGE (at)'
+      run "CREATE TABLE xyzzy_logs_1 PARTITION OF xyzzy_logs FOR VALUES FROM ('2026-01-01') TO ('2027-01-01')"
+      run 'CREATE SEQUENCE xyzzy_numbers'
+      run 'CREATE MATERIALIZED VIEW xyzzy_count AS SELECT count(*) FROM nodes'
+      run 'CREATE POLICY p ON xyzzy_logs USING (true)'
+    BODY
+    migrate
+
+    assert_equal %w[00001], versions(:xyzzy)
+    assert_empty drift
+  end
+
+  def test_the_second_of_two_processes_waits_and_finds_nothing_pending
+    register(:xyzzy, "00001_slow" => migration("run 'SELECT pg_sleep(0.3)'; create_table(:xyzzy_slow) { Integer :id }"))
+    out = quietly { on_scratch { Array.new(2) { Thread.new { Database.migrate } }.each(&:join) } }
+
+    assert_equal 1, out.scan("--> Running 00001_slow").size
+    assert_includes out, "Another process is migrating"
+    assert_equal 0, @db[:pg_locks].where(locktype: "advisory", database: @db[:pg_database].where(datname: NAME).select(:oid)).count
+  end
+
+  def test_the_lock_is_released_when_a_migration_fails
+    register(:xyzzy, "00001_boom" => migration("raise 'boom'"))
+    assert_raises(RuntimeError) { migrate }
+
+    @db.synchronize do
+      assert_equal "free", Thread.new { Database::Migrations.locked(@db) { "free" } }.value
+    end
+  end
+
+  def test_drop_and_dump_refuse_tables_of_an_unregistered_extension
+    register(:xyzzy, "00001_create_authors" => CREATE_AUTHORS)
+    migrate
+    forget_registration
+
+    [proc { Database.drop }, proc { Database.dump_schema }].each do |action|
+      message = assert_raises(HTM::DatabaseError) { quietly { on_scratch(&action) } }.message
+
+      assert_includes message, "xyzzy_authors, xyzzy_schema_migrations"
+      assert_includes message, "register_extension"
+    end
+    assert_equal 1, @db[:pg_constraint].where(conname: "xyzzy_authors_node_id_fkey").count
+  end
+
+  def test_dump_can_leave_an_unregistered_extension_out
+    register(:xyzzy, "00001_create_authors" => CREATE_AUTHORS)
+    migrate
+    forget_registration
+    left_out = nil
+    Database::SchemaFile.stub(:dump, ->(_config, extensions) { left_out = extensions.map(&:name) }) do
+      on_scratch { Database.dump_schema(unregistered: :leave_out) }
+    end
+
+    assert_equal %w[xyzzy], left_out
+  end
+
+  def test_drop_can_take_an_unregistered_extension_along
+    register(:xyzzy, "00001_create_authors" => CREATE_AUTHORS)
+    migrate
+    forget_registration
+    quietly { on_scratch { Database.drop(unregistered: :drop) } }
+
+    refute @db.table_exists?(:xyzzy_authors)
+    refute @db.table_exists?(:nodes)
   end
 
   def test_an_assertion_that_fails_stops_the_migration
@@ -332,10 +443,18 @@ class DatabaseExtensionTest < Minitest::Test
     @registry.register(name, dir)
   end
 
+  # As in a process that did not register the extensions; teardown still drops their tables
+  def forget_registration
+    @forgotten = @registry
+    @registry = Database::ExtensionRegistry.new(Database::TABLES)
+  end
+
   # Runs the block with HTM's connection and registry replaced by the test's
   def on_scratch(&)
     HTM.stub(:db, -> { @db }) do
-      Database.stub(:connect_for_migrations, nil) { Database.stub(:extensions, @registry, &) }
+      Database.stub(:connect_for_migrations, nil) do
+        Database.stub(:default_config, scratch_config) { Database.stub(:extensions, @registry, &) }
+      end
     end
   end
 
@@ -345,10 +464,9 @@ class DatabaseExtensionTest < Minitest::Test
 
   def drift = on_scratch { Database.drift }.map(&:to_s)
 
-  def dump
-    config = Database::Connection.from_htm_config(HTM.config.database_config).merge(dbname: NAME)
-    on_scratch { Database::SchemaFile.read(config) }
-  end
+  def scratch_config = Database::Connection.from_htm_config(HTM.config.database_config).merge(dbname: NAME)
+
+  def dump = on_scratch { Database::SchemaFile.read(scratch_config) }
 
   # pg_dump refuses a server of a later major version
   def pg_dump_version = `pg_dump --version`[/\d+/].to_i

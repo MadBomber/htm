@@ -1,13 +1,15 @@
 # frozen_string_literal: true
 
+require_relative 'catalog_queries'
+
 class HTM
   class Database
-    # What a database schema holds, read from PostgreSQL's catalogs, and the
-    # difference between two readings. The migrator compares the schema before
+    # What a database holds, read from PostgreSQL's catalogs, and the
+    # difference between two readings. The migrator compares the database before
     # and after an extension's migration; Drift compares it with db/schema.sql.
     #
-    # Objects that belong to a PostgreSQL extension, and sequences that belong
-    # to a column, are left out. Rows, comments and privileges are not read.
+    # Objects that belong to a PostgreSQL extension are left out. Rows, the
+    # value a sequence has reached, comments, owners and privileges are not read.
     module Catalog
       SCHEMA = 'public'
 
@@ -15,71 +17,11 @@ class HTM
       # or types, which pg_dump cannot leave out of db/schema.sql
       RELATION_KINDS = ['table', 'view', 'materialized view', 'sequence', 'foreign table'].freeze
 
-      # Tables, views and free-standing sequences of a schema
-      RELATIONS_SQL = <<~SQL
-        SELECT c.oid, c.relname, c.relkind, c.reloptions, c.relrowsecurity,
-               CASE c.relkind WHEN 'v' THEN 'view' WHEN 'm' THEN 'materialized view'
-                              WHEN 'S' THEN 'sequence' WHEN 'f' THEN 'foreign table' ELSE 'table' END AS kind
-        FROM pg_class c
-        WHERE c.relnamespace = '%<schema>s'::regnamespace AND c.relkind IN ('r', 'p', 'v', 'm', 'S', 'f')
-          AND NOT EXISTS (
-            SELECT 1 FROM pg_depend d
-            WHERE d.classid = 'pg_class'::regclass AND d.objid = c.oid
-              AND (d.deptype = 'e' OR (c.relkind = 'S' AND d.deptype IN ('a', 'i')))
-          )
-      SQL
-
-      # One row per thing found: the object it belongs to (kind, name), what it
-      # is (item, empty for the object itself) and its definition
-      SNAPSHOT_SQL = <<~SQL.freeze
-        WITH rel AS (#{RELATIONS_SQL})
-        SELECT kind, relname::text AS name, '' AS item,
-               concat_ws(' ', array_to_string(reloptions, ', '),
-                         CASE WHEN relrowsecurity THEN 'row security' END,
-                         CASE WHEN relkind IN ('v', 'm') THEN pg_get_viewdef(oid) END) AS definition
-        FROM rel
-        UNION ALL
-        SELECT kind, relname, 'column ' || a.attname,
-               concat_ws(' ', format_type(a.atttypid, a.atttypmod), CASE WHEN a.attnotnull THEN 'NOT NULL' END,
-                         CASE WHEN a.attgenerated <> '' THEN 'GENERATED' END,
-                         CASE WHEN a.attidentity <> '' THEN 'IDENTITY' END,
-                         'DEFAULT ' || pg_get_expr(ad.adbin, ad.adrelid))
-        FROM rel JOIN pg_attribute a ON a.attrelid = rel.oid
-        LEFT JOIN pg_attrdef ad ON ad.adrelid = a.attrelid AND ad.adnum = a.attnum
-        WHERE a.attnum > 0 AND NOT a.attisdropped AND relkind IN ('r', 'p', 'f')
-        UNION ALL
-        SELECT kind, rel.relname, 'index ' || ic.relname, pg_get_indexdef(i.indexrelid)
-        FROM rel JOIN pg_index i ON i.indrelid = rel.oid JOIN pg_class ic ON ic.oid = i.indexrelid
-        UNION ALL
-        SELECT kind, relname, 'constraint ' || conname, pg_get_constraintdef(co.oid)
-        FROM rel JOIN pg_constraint co ON co.conrelid = rel.oid AND co.contype <> 'n'
-        UNION ALL
-        SELECT kind, relname, 'trigger ' || tgname,
-               pg_get_triggerdef(t.oid) || CASE t.tgenabled WHEN 'D' THEN ' (disabled)' ELSE '' END
-        FROM rel JOIN pg_trigger t ON t.tgrelid = rel.oid AND NOT t.tgisinternal
-        UNION ALL
-        SELECT kind, relname, 'statistics ' || stxname, pg_get_statisticsobjdef(s.oid)
-        FROM rel JOIN pg_statistic_ext s ON s.stxrelid = rel.oid
-        UNION ALL
-        SELECT 'function', p.proname || '(' || pg_get_function_identity_arguments(p.oid) || ')', '',
-               concat_ws(' ', pg_get_function_result(p.oid), p.prosrc)
-        FROM pg_proc p
-        WHERE p.pronamespace = '%<schema>s'::regnamespace
-          AND NOT EXISTS (SELECT 1 FROM pg_depend d
-                          WHERE d.classid = 'pg_proc'::regclass AND d.objid = p.oid AND d.deptype = 'e')
-        UNION ALL
-        SELECT 'type', t.typname, '',
-               (SELECT string_agg(e.enumlabel, ', ' ORDER BY e.enumsortorder) FROM pg_enum e WHERE e.enumtypid = t.oid)
-        FROM pg_type t
-        WHERE t.typnamespace = '%<schema>s'::regnamespace AND t.typtype IN ('e', 'd', 'r')
-          AND NOT EXISTS (SELECT 1 FROM pg_depend d
-                          WHERE d.classid = 'pg_type'::regclass AND d.objid = t.oid AND d.deptype = 'e')
-        UNION ALL
-        SELECT 'PostgreSQL extension', extname, '', '' FROM pg_extension
-      SQL
+      # A table recording which migrations of an extension have run
+      VERSION_TABLE_SUFFIX = '_schema_migrations'
 
       # One difference between two snapshots: an object (item nil), or a
-      # column, index, constraint, trigger or statistics of it. before is nil
+      # column, index, constraint, trigger, ... of it. before is nil
       # for one that was added, after for one that is missing.
       Change = Data.define(:kind, :name, :item, :before, :after) do
         # @return [String] e.g. "table nodes: column mood added (text)"
@@ -88,7 +30,7 @@ class HTM
         # @return [String] what happened, with the definitions of a column or index
         def outcome
           return "missing" unless after
-          return item ? "added (#{after})" : "added" unless before
+          return after.empty? ? "added" : "added (#{after})" unless before
 
           "changed from (#{before}) to (#{after})"
         end
@@ -97,15 +39,36 @@ class HTM
       module_function
 
       # @param db [Sequel::Database]
-      # @param schema [String] the PostgreSQL schema to read
       # @return [Hash{Array(String, String) => Hash{String => String}}]
-      #   definitions by item, by [kind, name] of the object. The names of the
-      #   schema itself are taken out, so two schemas can be compared.
-      def snapshot(db, schema = SCHEMA)
-        qualifier = /\b(?:#{schema}|#{SCHEMA})\./
-        db.fetch(format(SNAPSHOT_SQL, schema:)).each_with_object({}) do |row, objects|
-          definitions = objects[row.values_at(:kind, :name)] ||= {}
-          definitions[row[:item]] = row[:definition].to_s.gsub(qualifier, '')
+      #   definitions by item, by [kind, name], of everything in every schema.
+      #   Names outside SCHEMA begin with their schema's.
+      def snapshot(db)
+        schemas(db).reduce(outside_schemas(db)) { |objects, schema| objects.merge(read_schema(db, schema)) }
+      end
+
+      # @return [Array<String>] the schemas that are not PostgreSQL's own
+      def schemas(db) = db.fetch(Queries::SCHEMAS).select_map(:name)
+
+      # @return [Hash] the PostgreSQL extensions, and the schemas other than SCHEMA, as in snapshot
+      def outside_schemas(db)
+        others = (schemas(db) - [SCHEMA]).to_h { [['schema', it], { '' => '' }] }
+        postgres_extensions(db).merge(others)
+      end
+
+      # @return [Hash] the installed PostgreSQL extensions, as in snapshot
+      def postgres_extensions(db)
+        db[:pg_extension].select_map(:extname).to_h { [['PostgreSQL extension', it], { '' => '' }] }
+      end
+
+      # @param schema [String] the schema to read
+      # @param label [String] put before each name
+      # @return [Hash] what the schema holds, as in snapshot. Its own name is
+      #   taken out of the definitions, so two schemas can be compared.
+      def read_schema(db, schema, label: schema == SCHEMA ? '' : "#{schema}.")
+        own = /(?<![\w.])(?:#{Regexp.union(schema, SCHEMA)})\./
+        db.fetch(format(Queries::OBJECTS, schema: db.literal(schema))).each_with_object({}) do |row, objects|
+          item, name, definition = row.values_at(:item, :name, :definition).map { it.to_s.gsub(own, '') }
+          (objects[[row[:kind], "#{label}#{name}"]] ||= {})[item] = definition
         end
       end
 
@@ -139,9 +102,17 @@ class HTM
       # @param prefix [String]
       # @return [Array<Array(String, String)>] [kind, name], tables first
       def relations(conn, prefix)
-        sql = "SELECT kind, relname FROM (#{format(RELATIONS_SQL, schema: SCHEMA)}) rel " \
+        sql = "SELECT kind, relname FROM (#{format(Queries::RELATIONS, schema: "'#{SCHEMA}'")}) rel " \
               "WHERE starts_with(relname, $1) ORDER BY kind <> 'table', relname"
         conn.exec_params(sql, [prefix]).values
+      end
+
+      # @param conn [PG::Connection]
+      # @return [Array<String>] the prefixes, without the underscore, that have a versions table
+      def extension_names(conn)
+        relations(conn, '').filter_map do |kind, name|
+          name.delete_suffix(VERSION_TABLE_SUFFIX) if kind == 'table' && name.end_with?(VERSION_TABLE_SUFFIX)
+        end
       end
     end
   end

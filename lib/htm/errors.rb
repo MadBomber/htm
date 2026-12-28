@@ -241,6 +241,7 @@ class HTM
   #   or changed one of HTM's tables
   # - One of the migration's assertions was not true
   # - The file does not define exactly one HTM::Migration
+  # - Two migration files have the same number
   #
   # @see HTM::Database.register_extension
   #
