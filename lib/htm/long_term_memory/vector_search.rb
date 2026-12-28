@@ -70,10 +70,12 @@ class HTM
 
         # Validates that every value is numeric before it reaches SQL
         embedding_str = HTM::SqlBuilder.sanitize_embedding(query_embedding)
-        sql = "#{HTM::SqlBuilder.vector_search_sql(['?'])} OFFSET #{offset.to_i}"
+        sql = "#{HTM::SqlBuilder.vector_search_sql(['?'])} OFFSET ?"
 
         conditions = Sequel.lit(filters.conditions.join(' AND '))
-        HTM.db.fetch(sql, embedding_str, conditions, embedding_str, limit).all.map { it.transform_keys(&:to_s) }
+        RankedPage.for(filters:, order: %w[similarity id], scores: %w[similarity], limit:, offset:).rows do |count, skipped|
+          HTM.db.fetch(sql, embedding_str, conditions, embedding_str, count, skipped)
+        end
       end
 
       # @param embedding [Object] What the embedding service returned

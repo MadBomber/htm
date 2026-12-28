@@ -52,6 +52,10 @@ class HTM
       # We fetch more candidates than requested to ensure good fusion
       CANDIDATE_MULTIPLIER = 3
 
+      # How many times more candidates each search gives when several of them
+      # can be of one document (filters.distinct)
+      DISTINCT_MULTIPLIER = 4
+
       # The single-CTE SQL for hybrid search
       module RrfSql
         # One ranked search in the RRF query
@@ -144,14 +148,17 @@ class HTM
         # @!attribute disabled_sources [Array<Symbol>] Names (keys of SOURCES) of the sources
         #   left out whatever the query has (search.disabled_sources); none when not given
         # @!attribute walk [RelationshipWalk, nil] The relationship walk (nil to skip it); none when not given
+        # @!attribute document [String, nil] SQL expression (with 'n.' alias) for what the nodes of one
+        #   document have in common: only its best node is a result (nil: every node is); nil when not given
         Query = Data.define(:query_literal, :embedding_literal, :tag_literals, :entity_values,
                             :additional_sql, :additional_sql_n, :candidate_limit, :limit, :rarity_weighting,
-                            :disabled_sources, :walk) do
+                            :disabled_sources, :walk, :document) do
           # @param rarity_weighting [Boolean]
           # @param disabled_sources [Array<Symbol>]
           # @param walk [RelationshipWalk, nil]
+          # @param document [String, nil]
           # @param parts [Hash] the other members
-          def initialize(rarity_weighting: false, disabled_sources: [], walk: nil, **parts) = super
+          def initialize(rarity_weighting: false, disabled_sources: [], walk: nil, document: nil, **parts) = super
 
           # @param name [Symbol] a key of SOURCES
           # @return [Boolean] false for a source in disabled_sources
@@ -192,7 +199,7 @@ class HTM
             <<~SQL
               WITH #{ctes.join(",\n")}
               SELECT #{select_fields.join(",\n         ")}
-              FROM rrf_scores rrf
+              FROM #{document ? 'rrf_best' : 'rrf_scores'} rrf
               JOIN nodes n ON n.id = rrf.id
               ORDER BY rrf.rrf_score DESC, rrf.id DESC
               LIMIT #{limit}
@@ -202,7 +209,7 @@ class HTM
           # @return [Array<String>] the CTEs, in the order the query needs them
           def ctes
             [*fulltext_ctes, tag_candidates_cte, vector_candidates_cte, entity_candidates_cte, relationship_candidates_cte,
-             *sources.map(&:ranked_cte), rrf_scores_cte].compact
+             *sources.map(&:ranked_cte), rrf_scores_cte, rrf_best_cte].compact
           end
 
           # @return [Array<String>] tsvector_matches, trigram_matches and fulltext_candidates;
@@ -330,6 +337,23 @@ class HTM
             SQL
           end
 
+          # The best node of each document. The searches are fused by node
+          # before, so a document is as good as its best node, not as many.
+          #
+          # @return [String, nil] the rrf_best CTE; nil when every node is a result
+          def rrf_best_cte
+            return unless document
+
+            <<~SQL.chomp
+              rrf_best AS (
+                SELECT DISTINCT ON (#{document}) scored.*
+                FROM rrf_scores scored
+                JOIN nodes n ON n.id = scored.id
+                ORDER BY #{document}, scored.rrf_score DESC, scored.id DESC
+              )
+            SQL
+          end
+
           # @return [Array<String>] the id column of each source, in join order
           def source_ids = sources.map(&:id)
 
@@ -386,7 +410,7 @@ class HTM
                        *reranker.cache_key, *filters.cache_key) do
             fused = search_hybrid_rrf(query, embedding_service,
                                       filter_sql: build_rrf_filter_sql(filters),
-                                      limits: { candidate_limit: safe_candidates * CANDIDATE_MULTIPLIER,
+                                      limits: { candidate_limit: safe_candidates * candidate_multiplier(filters),
                                                 limit: [reranker.pool(safe_limit), offset + safe_limit].max },
                                       disabled_sources:)
             RerankedPage.new(reranker:, limit: safe_limit, offset:)
@@ -397,6 +421,11 @@ class HTM
       end
 
       private
+
+      # @param filters [HTM::SearchFilters]
+      # @return [Integer] nodes each search gives for one of candidate_limit
+      #
+      def candidate_multiplier(filters) = CANDIDATE_MULTIPLIER * (filters.distinct ? DISTINCT_MULTIPLIER : 1)
 
       # @param sources [Array<Symbol>, nil] the searches a caller chose
       # @param config [HTM::Config]
@@ -418,7 +447,7 @@ class HTM
       #
       # @param query [String] Search query
       # @param embedding_service [Object] Service to generate query embedding
-      # @param filter_sql [Hash] additional_sql:, additional_sql_n: (see #build_rrf_filter_sql)
+      # @param filter_sql [Hash] additional_sql:, additional_sql_n:, document: (see #build_rrf_filter_sql)
       # @param limits [Hash] candidate_limit: (per search), limit: (results)
       # @param disabled_sources [Array<Symbol>] the searches left out (see #disabled_search_sources)
       # @return [Array<Hash>] Merged results with RRF scores
@@ -474,12 +503,13 @@ class HTM
 
       # @param filters [HTM::SearchFilters] Search filters
       # @return [Hash] additional_sql: and additional_sql_n: ("AND ..." suffixes
-      #   without and with the 'n.' alias)
+      #   without and with the 'n.' alias), and document: (what tells documents apart, or nil)
       #
       def build_rrf_filter_sql(filters)
         {
           additional_sql:   filters.and_sql,
-          additional_sql_n: filters.and_sql(table_alias: 'n')
+          additional_sql_n: filters.and_sql(table_alias: 'n'),
+          document:         filters.distinct&.text_sql('n')
         }
       end
 

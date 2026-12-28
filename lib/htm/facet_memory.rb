@@ -22,6 +22,7 @@ class HTM
     # @example
     #   htm.count("amyloid", tags: ["mesh:diseases"])   # => 159
     #   htm.count                                       # => 32784, everything in the namespace
+    #   htm.count("amyloid", distinct: "document_id")    # => 57, documents stored as several memories
     #
     def count(topic = nil, **matching) = facets(topic, **matching)[:total]
 
@@ -37,6 +38,10 @@ class HTM
     # - :hybrid: either of those, or a mention of an entity the topic names
     # - no topic: every memory the filters keep
     #
+    # With distinct: "document_id", a top-level metadata key, documents stored as several memories are
+    # counted instead: the total and every count are numbers of different values of that key among the
+    # matches. Memories without it are left out, as #recall(distinct:) leaves them out.
+    #
     # @param topic [String, nil] what to search for; nil or blank for the filters alone, which may be none
     # @param by [Hash] what to count by, any of:
     #   - tags: true, or { under: "mesh", depth: 1, limit: 20 }: the stored tags below under:, or with
@@ -50,7 +55,8 @@ class HTM
     #   limit: is the number of values, the most frequent ones (default 20, at most 1000; for time all)
     # @param except [Symbol, Array<Symbol>] facets counted as if the filter on the same thing were off, so
     #   the values not chosen keep their counts (for metadata, each key without its own filter)
-    # @param ids [Boolean] list the ids of the matches, latest first, at most 1,000
+    # @param ids [Boolean] list the ids of the matches, latest first, at most 1,000; with distinct: the
+    #   values that tell the documents apart, best match first
     # @param matching [Hash] options of #recall that decide what matches (MATCH_OPTIONS), and
     #   min_similarity: (0.0 to 1.0, default 0.7), what a vector match needs
     # @return [Hash] total:, total_is: (:exact, or :capped when the vector search left close memories out:

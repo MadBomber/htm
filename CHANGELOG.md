@@ -81,6 +81,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - `drop` (so also `htm db reset`) and `dump_schema` refuse when the database has tables of an extension the process has not registered. `drop(unregistered: :drop)` and `dump_schema(unregistered: :leave_out)` go on.
   - `assert("message") { ... }` in any `HTM::Migration` states what must be true before it runs.
   - `HTM::Database.drift` lists how the live schema differs from `db/schema.sql`.
+- **Documents stored as several memories are found and counted as one** (#199). `recall`, `count` and `facets` take `distinct: "document_id"`, or any other top-level metadata key. See "Documents Stored in Pieces" in `docs/guides/recalling-memories.md`.
+  - `recall` returns the best memory of each document, so `limit` and `offset` page through documents.
+  - The total and every facet count are numbers of documents, and `facets(ids: true)` lists the values of the key, best match first.
+  - Memories without the key are left out. So are propositions, which do not take over the metadata of their source; the guide to propositions now says so.
 - **Recall that can narrow** (#193), for a search page with filters and counts. See `docs/guides/recalling-memories.md`.
   - `recall(tags:, tag_match:)` keeps the memories with a tag or one under it, with every strategy.
   - `recall(nil, tags: ...)`: without a topic, recall lists what the filters keep, latest first, and asks no model.

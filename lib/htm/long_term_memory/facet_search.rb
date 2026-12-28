@@ -86,7 +86,8 @@ class HTM
       # @param matching [Matching]
       # @param facets [Array<Facets::Tags, Facets::Metadata, Facets::EntityType, Facets::Entities, Facets::Period>]
       # @param except [Array<Symbol>] names of the facets counted as if the filter on the same thing were off
-      # @param ids [Boolean, nil] list the ids of the matches too
+      # @param ids [Boolean, nil] list the ids of the matches too, or with
+      #   filters.distinct the documents
       # @param embedding_service [Object, nil] embeds the query, for a vector match
       # @return [Hash] see HTM#facets
       def count_facets(matching, facets: [], except: [], ids: nil, embedding_service: HTM)
@@ -129,7 +130,12 @@ class HTM
             table = names.fetch(facet.counted_over(scope))
             [part(index, facet.sql(table, scope)), *capped_part(index, table)]
           end
-          [part('total', 'SELECT NULL AS value, count(*) AS count FROM matches_0'), *capped_part('total', 'matches_0'), *ids_part, *counts]
+          [total_part, *capped_part('total', 'matches_0'), *ids_part, *counts]
+        end
+
+        # @return [String] how many nodes match, or with filters.distinct documents
+        def total_part
+          part('total', "SELECT NULL AS value, #{filters.distinct ? 'count(DISTINCT unit)' : 'count(*)'} AS count FROM matches_0")
         end
 
         # @param name [String, Integer] of the part counted over the table
@@ -139,9 +145,10 @@ class HTM
           part("capped_#{name}", "SELECT NULL AS value, capped::integer AS count FROM #{table}_capped") if match.vector
         end
 
-        # @return [String, nil] the ids, latest first, as one JSON list
+        # @return [String, nil] the ids, latest first, or the documents, best first, as one JSON list
         def ids_part
           return unless ids
+          return part('ids', MatchedDocuments.new(match:, filters:, table: 'matches_0').to_sql(limit: MAX_IDS)) if filters.distinct
 
           latest = "SELECT id, starts_at FROM matches_0 ORDER BY starts_at DESC, id DESC LIMIT #{MAX_IDS}"
           part('ids', "SELECT json_agg(id ORDER BY starts_at DESC, id DESC)::text AS value, count(*) AS count FROM (#{latest}) latest")

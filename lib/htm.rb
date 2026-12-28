@@ -312,6 +312,11 @@ class HTM
   #   model is asked about the topic; without :vector it is not embedded either.
   # @param offset [Integer] Results to skip, for the next page of a list: offset: 40, limit: 20 is the third.
   #   Not with with_relevance, whose scores depend on the candidates compared.
+  # @param distinct [String, Symbol, nil] A top-level metadata key that tells documents apart which are
+  #   stored as several memories (e.g. "document_id"). Each result is then the best matching memory of
+  #   another document, so limit and offset count documents, as #count(distinct:) does. Memories without
+  #   the key are left out, and so are propositions, which do not take over their source's metadata.
+  #   When several namespaces are read, the key has to be unique across them. Not with include_history.
   # @param observe [Boolean] false only looks: working memory, access counts, this robot's activity and
   #   the recall log stay as they are
   # @return [Array<String>, Array<Hash>] Content strings (raw: false) or full node hashes (raw: true);
@@ -370,6 +375,9 @@ class HTM
   #   htm.recall("amyloid", tags: ["mesh:diseases"], metadata: { journal: ["Cell Rep", "Pediatrics"], kind: "review" })
   #   htm.recall(nil, tags: ["mesh:chemicals"], timeframe: "2024-01-01..2024-12-31", limit: 25)
   #
+  # @example Documents stored in pieces, each shown with its best passage
+  #   htm.recall("amyloid", distinct: "document_id", limit: 25, offset: 25, raw: true)
+  #
   # @example Hybrid without the model that reads the question
   #   htm.recall("amyloid", strategy: :hybrid, sources: %i[fulltext vector entities], observe: false)
   #
@@ -383,11 +391,12 @@ class HTM
              query_tags: [], raw: false, metadata: {}, time_axis: :event, as_of: nil, include_history: false,
              status: nil, min_confidence: nil, entity: nil, entities: nil, entity_match: :any, entity_type: nil,
              explain: false, rerank: nil, now: nil, namespace: nil, session: nil, tags: [], tag_match: :any,
-             sources: nil, observe: true, offset: 0)
+             sources: nil, observe: true, offset: 0, distinct: nil)
     query = HTM::RecallQuery.build(topic, timeframe:, limit:, strategy:, with_relevance:,
                                           query_tags:, raw:, metadata:, time_axis:, as_of:, include_history:,
                                           status:, min_confidence:, entity:, entities:, entity_match:, entity_type:,
-                                          explain:, rerank:, now:, namespace:, session:, tags:, tag_match:, sources:, observe:, offset:)
+                                          explain:, rerank:, now:, namespace:, session:, tags:, tag_match:, sources:, observe:, offset:,
+                                          distinct:)
     query.present(recalled(query))
   end
 

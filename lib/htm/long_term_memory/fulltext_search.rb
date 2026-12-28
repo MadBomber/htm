@@ -42,6 +42,16 @@ class HTM
         accessed(SearchExplanation.for(explain).single(rows, :fulltext, offset))
       end
 
+      # The score of a word match. Hits rank above fuzzy matches, whose score is at most 1.
+      #
+      # @param query_literal [String] SQL-escaped query string
+      # @param content [String] the content column
+      # @return [String] SQL expression
+      #
+      def self.text_rank_sql(query_literal, content = 'content')
+        "(#{TSVECTOR_SCORE_BOOST} + ts_rank(to_tsvector('english', #{content}), plainto_tsquery('english', #{query_literal})))"
+      end
+
       private
 
       # Uncached full-text search combining tsvector and trigram matching
@@ -60,38 +70,49 @@ class HTM
       # @return [Array<Hash>] Matching nodes
       #
       def search_fulltext_uncached(query:, limit:, filters: HTM::SearchFilters.none, offset: 0)
-        db  = HTM.db
-        sql = fulltext_sql(query_literal: db.literal(query), limit: limit + offset, additional_sql: filters.and_sql)
-        db.fetch("#{sql} OFFSET #{offset.to_i}").map { it.transform_keys(&:to_s) }
+        page = RankedPage.for(filters:, order: %w[rank id], scores: %w[rank match_type], limit:, offset:)
+        page.rows do |count, skipped|
+          HTM.db.fetch("#{fulltext_sql(query_literal: sql_text(query), limit: count + skipped, page:)} OFFSET #{skipped.to_i}")
+        end
       end
+
+      # @param text [String]
+      # @return [String] it as a quoted SQL literal
+      #
+      def sql_text(text) = HTM.db.literal(text)
 
       # tsvector matches get a boosted score, trigram matches are the fuzzy
       # fallback below them. Values are escaped literals, not ? placeholders:
       # a ? in a filter's own value would be taken for one.
       #
       # @param query_literal [String] SQL-escaped query string
-      # @param limit [Integer] Maximum results
-      # @param additional_sql [String] Extra WHERE conditions ("AND ...")
+      # @param limit [Integer] Maximum results, and most fuzzy matches among them. A larger one only
+      #   adds fuzzy matches below those of a smaller one, on which DocumentPage relies
+      # @param page [RankedPage] Whose filters apply. A page of documents is given every word match
+      #   (DocumentPage#kept), and fuzzy ones when those are of too few documents (DocumentPage#short_sql)
       # @return [String] Complete SQL query
       #
-      def fulltext_sql(query_literal:, limit:, additional_sql:)
+      def fulltext_sql(query_literal:, limit:, page:)
+        additional_sql = page.filters.and_sql
         <<~SQL
           WITH tsvector_matches AS (
             -- Primary: tsvector full-text search (stemmed word matching)
-            SELECT id, (#{TSVECTOR_SCORE_BOOST} + ts_rank(to_tsvector('english', content), plainto_tsquery('english', #{query_literal}))) as text_rank
+            SELECT id, #{FulltextSearch.text_rank_sql(query_literal)} as text_rank#{page.document_column}
             FROM nodes
             WHERE deleted_at IS NULL
             AND to_tsvector('english', content) @@ plainto_tsquery('english', #{query_literal})
             #{additional_sql}
           ),
           -- Fallback: trigram fuzzy matching (typos, partial words)
-          #{TrigramSql.cte(query_literal:, limit:, additional_sql:)},
+          #{TrigramSql.cte(query_literal:, limit:, additional_sql:, short: page.short_sql('tsvector_matches', limit))},
           combined AS (
             SELECT id, text_rank, 'tsvector' as match_type FROM tsvector_matches
             UNION ALL
-            SELECT id, text_rank, 'trigram' as match_type FROM trigram_matches
+            (SELECT id, text_rank, 'trigram' as match_type FROM trigram_matches
             ORDER BY text_rank DESC, id DESC
-            LIMIT #{limit}
+            LIMIT #{limit}) -- the CTE can hold more: every long memory that is similar enough
+            ORDER BY text_rank DESC, id DESC
+            LIMIT #{page.kept(limit)}
           )
           SELECT n.id, n.content, n.access_count, n.restated_count, n.created_at, n.occurred_at, n.token_count,
                  combined.text_rank as rank, combined.match_type

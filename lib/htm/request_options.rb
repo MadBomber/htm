@@ -5,7 +5,7 @@ class HTM
   RecallQuery = Data.define(
     :topic, :timeframe, :limit, :strategy, :with_relevance, :query_tags, :raw, :metadata, :time_axis, :as_of,
     :include_history, :status, :min_confidence, :entity, :entities, :entity_match, :entity_type, :explain,
-    :rerank, :now, :namespace, :session, :tags, :tag_match, :sources, :observe, :offset
+    :rerank, :now, :namespace, :session, :tags, :tag_match, :sources, :observe, :offset, :distinct
   )
 
   # A caller's confirmation of a destructive operation. Only the Symbol
@@ -73,11 +73,12 @@ class HTM
       timeframe: nil, limit: 20, strategy: :fulltext, with_relevance: false, query_tags: [].freeze, raw: false,
       metadata: {}.freeze, time_axis: :event, as_of: nil, include_history: false, status: nil, min_confidence: nil,
       entity: nil, entities: nil, entity_match: :any, entity_type: nil, explain: false, rerank: nil,
-      now: nil, namespace: nil, session: nil, tags: [].freeze, tag_match: :any, sources: nil, observe: true, offset: 0
+      now: nil, namespace: nil, session: nil, tags: [].freeze, tag_match: :any, sources: nil, observe: true, offset: 0,
+      distinct: nil
     }.freeze
 
     # The options that leave memories out, whatever the topic
-    FILTERS = %i[timeframe metadata as_of status min_confidence entity entities entity_type session tags].freeze
+    FILTERS = %i[timeframe metadata as_of status min_confidence entity entities entity_type session tags distinct].freeze
 
     # @param topic [String, nil] Topic to search for; nil or blank to let the filters alone decide
     # @param options [Hash] Keyword options given to HTM#recall (see DEFAULTS)
@@ -96,7 +97,7 @@ class HTM
     #
     # @param given [Hash] every recall option (see DEFAULTS)
     # @return [Hash] time_axis:, as_of:, include_history:, status:, min_confidence:, entity_match:,
-    #   entity_type:, rerank: (nil when not given), now: (a Time), tags:, tag_match:, sources:, offset:, explain:,
+    #   entity_type:, rerank: (nil when not given), now: (a Time), tags:, tag_match:, sources:, offset:, distinct:, explain:,
     #   and raw: (true with explain: only a node hash can carry the explanation)
     # @raise [ValidationError] for an invalid value
     def self.checked(given)
@@ -111,7 +112,8 @@ class HTM
         namespace: HTM::Namespace.reads!(given[:namespace]), session: InputValidator.sessions!(given[:session]),
         tags: given[:tags] || [], tag_match: HTM::EntityScope.match!(given[:tag_match], 'tag_match'),
         sources: given[:sources]&.then { InputValidator.search_sources!(it) },
-        offset: InputValidator.offset!(given[:offset]), explain:, raw: explain || given[:raw]
+        offset: InputValidator.offset!(given[:offset]), distinct: InputValidator.distinct!(given[:distinct]),
+        explain:, raw: explain || given[:raw]
       }
     end
 
@@ -129,10 +131,12 @@ class HTM
       validate_topic_and_page!
     end
 
-    # @raise [ValidationError] for timeframe: :auto without a topic, or a page of results scored with_relevance
+    # @raise [ValidationError] for timeframe: :auto without a topic, a page of results scored with_relevance, or
+    #   earlier states beside documents: they would be more results than the limit, of documents already listed
     def validate_topic_and_page!
       raise ValidationError, 'timeframe: :auto reads the topic, so it needs one' if timeframe == :auto && topic.nil?
       raise ValidationError, 'offset does not work with with_relevance' if with_relevance && offset.positive?
+      raise ValidationError, 'include_history does not work with distinct' if include_history && distinct
     end
 
     # @param text [String, nil]
@@ -222,7 +226,7 @@ class HTM
     def scoped_filters
       normalized_timeframe, query = search_scope
       filters = SearchFilters.build(timeframe: normalized_timeframe, metadata:, time_axis:, as_of:, statuses: status,
-                                    min_confidence:, session:, tags:, tag_match:,
+                                    min_confidence:, session:, tags:, tag_match:, distinct:,
                                     **clock_filters(normalized_timeframe), **entity_filters)
       [(query unless self.class.blank?(query)), filters]
     end

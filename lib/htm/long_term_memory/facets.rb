@@ -10,6 +10,8 @@ class HTM
     # counts it over a table of matches (see MatchSql) and how to read a
     # value of that SQL. A value's count is the number of matches that remain
     # when the search is narrowed to it, so a node may count under several.
+    # With filters.distinct documents are counted, by the column unit that the
+    # table of matches then has (see MatchSql#ctes).
     #
     # The SQL selects value (text) and count, at most limit rows.
     #
@@ -25,6 +27,11 @@ class HTM
         # @param filters [HTM::SearchFilters] what the facet is counted with
         # @return [HTM::SearchFilters] what the table of matches it reads has to be narrowed by
         def counted_over(filters) = filters
+
+        # @param filters [HTM::SearchFilters] what the facet is counted with
+        # @param nodes [String] SQL aggregate counting the nodes of a value
+        # @return [String] SQL aggregate counting what the total counts: those nodes, or their documents
+        def count_sql(filters, nodes) = filters.distinct ? 'count(DISTINCT m.unit)' : nodes
       end
 
       # The order of the values in the answer
@@ -51,9 +58,9 @@ class HTM
         def relax(filters) = filters.without(:tags)
 
         # @param matches [String] name of the table of matches
-        # @param _filters [HTM::SearchFilters] what the facet is counted with
+        # @param filters [HTM::SearchFilters] what the facet is counted with
         # @return [String]
-        def sql(matches, _filters)
+        def sql(matches, filters)
           <<~SQL
             WITH named AS (
               SELECT DISTINCT t.id AS tag_id, array_to_string(levels[1:depth], ':') AS path
@@ -67,7 +74,7 @@ class HTM
               SELECT tag_id, path, dense_rank() OVER (ORDER BY path COLLATE "C") AS path_id FROM named #{stored_only}
             ),
             counted AS (
-              SELECT p.path_id, count(DISTINCT nt.node_id) AS count
+              SELECT p.path_id, #{count_sql(filters, 'count(DISTINCT nt.node_id)')} AS count
               FROM #{matches} m
               JOIN node_tags nt ON nt.node_id = m.id AND nt.deleted_at IS NULL
               JOIN paths p ON p.tag_id = nt.tag_id
@@ -116,22 +123,24 @@ class HTM
 
         # Equal values are counted before a list is taken apart: the memories
         # of one document share their metadata, and comparing whole lists once
-        # is much cheaper than sorting every item of every memory.
+        # is much cheaper than sorting every item of every memory. Documents
+        # are told apart as well, since one can hold a value in several lists.
         #
         # (see Tags#sql)
-        def sql(matches, _filters)
+        def sql(matches, filters)
           name = HTM.db.literal(key)
+          unit = 'unit, ' if filters.distinct
           <<~SQL
             WITH kept AS MATERIALIZED (
-              SELECT n.metadata -> #{name} AS held, count(*) AS nodes
+              SELECT #{unit}n.metadata -> #{name} AS held, count(*) AS nodes
               FROM #{matches} m JOIN nodes n ON n.id = m.id
-              WHERE n.metadata ? #{name} GROUP BY held
+              WHERE n.metadata ? #{name} GROUP BY #{unit}held
             )
-            SELECT item::text AS value, sum(nodes)::bigint AS count
+            SELECT item::text AS value, #{unit ? 'count(DISTINCT unit)' : 'sum(nodes)::bigint'} AS count
             FROM (
-              SELECT held AS item, nodes FROM kept WHERE jsonb_typeof(held) IN (#{COUNTED_TYPES})
+              SELECT #{unit}held AS item, nodes FROM kept WHERE jsonb_typeof(held) IN (#{COUNTED_TYPES})
               UNION ALL
-              SELECT listed.item, nodes FROM kept
+              SELECT #{unit}listed.item, nodes FROM kept
               CROSS JOIN LATERAL (
                 SELECT DISTINCT item FROM jsonb_array_elements(CASE jsonb_typeof(held) WHEN 'array' THEN held ELSE '[]' END) AS item
                 WHERE jsonb_typeof(item) IN (#{COUNTED_TYPES})
@@ -177,6 +186,7 @@ class HTM
       # only its own types are counted. An entity filtered by name is another
       # one for each type, and is looked up again for each of them.
       EntityType = Data.define(:limit) do
+        include Countable
         include Members
         include Ranked
 
@@ -193,7 +203,7 @@ class HTM
           scope = filters.entity_scope
           <<~SQL
             #{members_sql(scope.types)}
-            SELECT e.type AS value, count(DISTINCT ne.node_id) AS count
+            SELECT e.type AS value, #{count_sql(filters, 'count(DISTINCT ne.node_id)')} AS count
             FROM #{matches} m JOIN node_entities ne ON ne.node_id = m.id JOIN members e ON e.id = ne.entity_id
             #{"WHERE #{found_as(scope)}" if scope.named?}
             GROUP BY e.type #{MOST_FIRST} LIMIT #{limit}
@@ -241,7 +251,7 @@ class HTM
         def sql(matches, filters)
           <<~SQL
             #{members_sql(filters.entity_scope.types)}
-            SELECT min(e.name) AS value, count(DISTINCT ne.node_id) AS count
+            SELECT min(e.name) AS value, #{count_sql(filters, 'count(DISTINCT ne.node_id)')} AS count
             FROM #{matches} m JOIN node_entities ne ON ne.node_id = m.id
             JOIN (SELECT *, dense_rank() OVER (ORDER BY lower(name)) AS name_id FROM members) e ON e.id = ne.entity_id
             GROUP BY e.name_id #{"HAVING bool_or(e.type IN (#{literals(types)}))" if types.any?} #{MOST_FIRST} LIMIT #{limit}
@@ -268,7 +278,7 @@ class HTM
         # (see Tags#sql)
         def sql(matches, filters)
           <<~SQL
-            SELECT to_char(period, '#{PERIODS.fetch(unit)}') AS value, count(*) AS count
+            SELECT to_char(period, '#{PERIODS.fetch(unit)}') AS value, #{count_sql(filters, 'count(*)')} AS count
             FROM #{matches} m
             CROSS JOIN LATERAL generate_series(date_trunc('#{unit}', #{local('m.starts_at')}), #{local('m.ends_at')}, '1 #{unit}') AS period
             WHERE #{reached(filters.timeframe)}

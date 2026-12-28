@@ -201,6 +201,18 @@ class HTM
       raise ValidationError, "sources must be one or more of: #{known.join(', ')} (got #{sources.inspect})"
     end
 
+    # @param key [Object] the metadata key whose values a search counts and lists once each
+    # @return [String, nil] it as a String; nil for nil
+    # @raise [ValidationError] unless it is a String or Symbol that is not blank
+    def self.distinct!(key)
+      return if key.nil?
+
+      name = key.to_s
+      return name if (key.is_a?(String) || key.is_a?(Symbol)) && !name.strip.empty?
+
+      raise ValidationError, "distinct must name a metadata key (got #{key.inspect})"
+    end
+
     # @param metadata [Object] metadata values a search is limited to
     # @raise [ValidationError] as metadata! does, and for a key with an empty Array: no value would do
     def self.metadata_filter!(metadata)

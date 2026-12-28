@@ -9,6 +9,7 @@ require_relative 'sql_builder'
 require_relative 'query_cache'
 
 # Load modules
+require_relative 'long_term_memory/ranked_page'
 require_relative 'long_term_memory/relevance_scorer'
 require_relative 'long_term_memory/node_operations'
 require_relative 'long_term_memory/robot_operations'
@@ -24,6 +25,7 @@ require_relative 'long_term_memory/search_explanation'
 require_relative 'long_term_memory/browse'
 require_relative 'long_term_memory/facets'
 require_relative 'long_term_memory/match_sql'
+require_relative 'long_term_memory/matched_documents'
 require_relative 'long_term_memory/facet_search'
 
 class HTM

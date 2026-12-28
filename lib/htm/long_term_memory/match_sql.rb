@@ -40,11 +40,11 @@ class HTM
       def shared_ctes
         return [] unless words
 
-        held = "to_tsvector('english', n.content) @@ plainto_tsquery('english', #{words})"
-        ["worded AS MATERIALIZED (SELECT n.id FROM nodes n WHERE n.deleted_at IS NULL AND #{HTM::Namespace.sql('n')} AND #{held})"]
+        ["worded AS MATERIALIZED (SELECT n.id FROM nodes n WHERE n.deleted_at IS NULL AND #{HTM::Namespace.sql('n')} AND #{words_held})"]
       end
 
-      # CTEs giving one table of matches: id, starts_at and ends_at (its time on the filters' axis)
+      # CTEs giving one table of matches: id, starts_at and ends_at (its time on the filters' axis),
+      # and with filters.distinct unit, a number each document has for itself
       #
       # @param name [String] name of the table; "<name>_nearest" holds the vector
       #   matches, and "<name>_capped" whether there may be more of them
@@ -60,10 +60,36 @@ class HTM
         selects = [found(filters, *('FALSE' if unfound))] if selects.empty?
 
         [*(nearest_ctes(name, filters) if vector),
-         "#{name} AS MATERIALIZED (#{selects.join(' UNION ')})"]
+         "#{name} AS MATERIALIZED (#{numbered(selects.join(' UNION '), filters.distinct)})"]
+      end
+
+      # @return [String] SQL condition: the node holds all the words
+      def words_held = "to_tsvector('english', n.content) @@ plainto_tsquery('english', #{words})"
+
+      # @param node_id [String] the id column
+      # @return [Array<String>] SQL conditions: the node mentions an entity the query names
+      def mentions(node_id = 'n.id') = HTM::EntityScope.new(groups: [entity_ids], types: []).conditions(node_id)
+
+      # @param filters [HTM::SearchFilters]
+      # @param conditions [Array<String>]
+      # @param extra [String] more columns (", expression AS name")
+      # @return [String] SELECT of the active nodes that pass the filters and the conditions
+      def found(filters, *conditions, extra: '')
+        where = ['n.deleted_at IS NULL', *filters.conditions(table_alias: 'n'), *conditions]
+        "SELECT #{columns(filters)}#{extra} FROM nodes n WHERE #{where.join(' AND ')}"
       end
 
       private
+
+      # @param matches [String] SELECT of a table of matches
+      # @param distinct [HTM::DocumentKey, nil]
+      # @return [String] it, with the documents numbered when they are what is counted
+      def numbered(matches, distinct)
+        return matches unless distinct
+
+        "SELECT found.*, dense_rank() OVER (ORDER BY #{distinct.text_sql('n')}) AS unit " \
+          "FROM (#{matches}) found JOIN nodes n ON n.id = found.id"
+      end
 
       # @param filters [HTM::SearchFilters]
       # @return [String] the columns of a table of matches
@@ -72,17 +98,6 @@ class HTM
 
         'n.id, n.occurred_at AS starts_at, COALESCE(n.occurred_until, n.occurred_at) AS ends_at'
       end
-
-      # @param filters [HTM::SearchFilters]
-      # @param conditions [Array<String>]
-      # @return [String] SELECT of the active nodes that pass the filters and the conditions
-      def found(filters, *conditions)
-        where = ['n.deleted_at IS NULL', *filters.conditions(table_alias: 'n'), *conditions]
-        "SELECT #{columns(filters)} FROM nodes n WHERE #{where.join(' AND ')}"
-      end
-
-      # @return [Array<String>]
-      def mentions = HTM::EntityScope.new(groups: [entity_ids], types: []).conditions('n.id')
 
       # The floor is applied to the nearest nodes, one more than CAP, so the
       # vector index can find them (see VectorSearch)
@@ -99,15 +114,16 @@ class HTM
       end
 
       # @param filters [HTM::SearchFilters]
+      # @param extra [Hash] extra: (see #found)
       # @return [String] SELECT of the nodes a vector search can find
-      def embedded(filters) = found(filters, 'n.embedding IS NOT NULL')
+      def embedded(filters, **extra) = found(filters, 'n.embedding IS NOT NULL', **extra)
 
       # @param filters [HTM::SearchFilters]
       # @return [String] SELECT of the nodes nearest to the query, with their distance. An index
       #   scan can give up before the limit.
       def scan(filters)
         distance = "n.embedding <=> #{vector}::sparsevec"
-        rows     = embedded(filters).sub(' FROM nodes', ", #{distance} AS distance FROM nodes")
+        rows     = embedded(filters, extra: ", #{distance} AS distance")
         "#{rows} ORDER BY #{distance} LIMIT #{CAP + 1}"
       end
 
