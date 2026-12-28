@@ -84,25 +84,44 @@ class HTM
       # @return [Array<String>]
       def mentions = HTM::EntityScope.new(groups: [entity_ids], types: []).conditions('n.id')
 
-      # The floor is applied to the nearest nodes, one more than CAP, so the vector index can
-      # find them (see VectorSearch). Matches may be missing when all nodes
-      # looked at are close enough and there are others: there are more than CAP,
-      # or the index scan gave up before it.
+      # The floor is applied to the nearest nodes, one more than CAP, so the
+      # vector index can find them (see VectorSearch)
       #
       # @param name [String]
       # @param filters [HTM::SearchFilters]
       # @return [Array<String>]
       def nearest_ctes(name, filters)
-        distance = "n.embedding <=> #{vector}::sparsevec"
-        embedded = found(filters, 'n.embedding IS NOT NULL')
-        rows     = embedded.sub(' FROM nodes', ", #{distance} AS distance FROM nodes")
-        seen     = "#{name}_seen"
-        more     = CAP + 1
-        within   = "distance <= #{1 - min_similarity.to_f}"
-        ["#{seen} AS MATERIALIZED (#{rows} ORDER BY #{distance} LIMIT #{more})",
+        seen   = "#{name}_seen"
+        within = "distance <= #{1 - min_similarity.to_f}"
+        ["#{seen} AS MATERIALIZED (#{scan(filters)})",
          "#{name}_nearest AS MATERIALIZED (SELECT id, starts_at, ends_at FROM #{seen} WHERE #{within} ORDER BY distance LIMIT #{CAP})",
-         "#{name}_capped AS MATERIALIZED (SELECT NOT EXISTS (SELECT 1 FROM #{seen} WHERE NOT (#{within})) " \
-         "AND (SELECT least(count(*), #{CAP}) FROM #{seen}) < (SELECT count(*) FROM (#{embedded} LIMIT #{more}) others) AS capped)"]
+         "#{name}_capped AS MATERIALIZED (#{capped_select(seen, within, embedded(filters))})"]
+      end
+
+      # @param filters [HTM::SearchFilters]
+      # @return [String] SELECT of the nodes a vector search can find
+      def embedded(filters) = found(filters, 'n.embedding IS NOT NULL')
+
+      # @param filters [HTM::SearchFilters]
+      # @return [String] SELECT of the nodes nearest to the query, with their distance. An index
+      #   scan can give up before the limit.
+      def scan(filters)
+        distance = "n.embedding <=> #{vector}::sparsevec"
+        rows     = embedded(filters).sub(' FROM nodes', ", #{distance} AS distance FROM nodes")
+        "#{rows} ORDER BY #{distance} LIMIT #{CAP + 1}"
+      end
+
+      # Whether matches may be missing: every node seen is close enough, and
+      # there are others. Either more than CAP are close enough, or the scan
+      # gave up before it came to one that is not.
+      #
+      # @param seen [String] name of the table of nodes scanned, with their distance
+      # @param within [String] SQL condition: a node is close enough
+      # @param all [String] SELECT of the nodes that could have been scanned
+      # @return [String] SELECT of one Boolean, capped
+      def capped_select(seen, within, all)
+        "SELECT NOT EXISTS (SELECT 1 FROM #{seen} WHERE NOT (#{within})) " \
+          "AND (SELECT least(count(*), #{CAP}) FROM #{seen}) < (SELECT count(*) FROM (#{all} LIMIT #{CAP + 1}) others) AS capped"
       end
     end
   end

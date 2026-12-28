@@ -241,13 +241,25 @@ class FacetsTest < Minitest::Test
     end
   end
 
-  def test_an_index_scan_that_gives_up_early_is_reported
+  # When the index gives up is up to PostgreSQL, so here the scan is one that always does
+  def test_a_scan_that_gives_up_early_is_reported
     embed_queries
-    cut_short do
+    scan_stops_after(1) do
       answer = @htm.facets('amyloid', strategy: :vector, by: { metadata: 'kind' })
 
-      assert_operator answer[:total], :<, 3
-      assert_equal [:capped, [:metadata]], answer.values_at(:total_is, :capped)
+      assert_equal [1, :capped, [:metadata]], answer.values_at(:total, :total_is, :capped)
+    end
+  end
+
+  def test_matches_may_be_missing_only_when_all_seen_are_close_and_there_are_others
+    with_cap(3) do
+      { [[], 0] => false, [[], 2] => true, # nothing to see; nothing seen of two
+        [[0.1, 0.2], 2] => false, [[0.1, 0.2], 5] => true, # all seen; the scan gave up
+        [[0.1, 0.9], 5] => false, [[0.9], 5] => false, # it came to one too far away
+        [[0.1, 0.1, 0.2], 3] => false, [[0.1, 0.1, 0.2, 0.9], 9] => false, # as many as the cap, and no more
+        [[0.1, 0.1, 0.2, 0.3], 4] => true, [[0.1, 0.1, 0.2, 0.3], 9] => true }.each do |(distances, all), capped| # more than the cap
+        assert_equal capped, capped?(distances, all), "#{distances} of #{all}"
+      end
     end
   end
 
@@ -399,17 +411,23 @@ class FacetsTest < Minitest::Test
     ENV['TZ'] = before
   end
 
-  # The vector index answers, and looks at one row only
-  def cut_short
-    settings = { enable_indexscan: 'on', enable_seqscan: 'off', enable_sort: 'off', 'hnsw.ef_search': 1, 'hnsw.iterative_scan': 'off' }
-    HTM.db.synchronize do |conn|
-      skip 'no iterative scans' if conn.exec("SELECT 1 FROM pg_settings WHERE name = 'hnsw.iterative_scan'").ntuples.zero?
-      before = settings.to_h { |name, _| [name, conn.exec("SHOW #{name}").getvalue(0, 0)] }
-      settings.each { |name, value| conn.exec("SET #{name} = #{value}") }
-      yield
-    ensure
-      before&.each { |name, value| conn.exec("SET #{name} = #{value}") }
-    end
+  # Whether matches are reported missing after a scan that saw these distances, of +all+ nodes there are
+  def capped?(distances, all)
+    seen   = "SELECT unnest(ARRAY[#{distances.join(', ')}]::float8[]) AS distance"
+    select = HTM::LongTermMemory::MatchSql.new(min_similarity: 0.7, unfound: true)
+                                          .send(:capped_select, 'seen', 'distance <= 0.3', "SELECT generate_series(1, #{all})")
+    HTM.db.fetch("WITH seen AS (#{seen}) #{select}").get(:capped)
+  end
+
+  # Runs the block with a vector scan that sees the nearest +rows+ nodes only
+  def scan_stops_after(rows)
+    sql  = HTM::LongTermMemory::MatchSql
+    scan = sql.instance_method(:scan)
+    sql.send(:define_method, :scan) { |filters| "SELECT * FROM (#{scan.bind_call(self, filters)}) nearest ORDER BY distance LIMIT #{rows}" }
+    yield
+  ensure
+    sql.send(:define_method, :scan, scan)
+    sql.send(:private, :scan)
   end
 
   def assert_counts(counts, filter)
