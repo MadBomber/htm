@@ -3616,6 +3616,39 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#browse" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        browse(filters:, limit: 20, offset: 0, explain: nil)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#count_facets" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        count_facets(matching, facets: [], except: [], ids: nil, embedding_service: HTM)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#unobserved" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        unobserved { }
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#find_query_matching_tags" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -9041,6 +9074,39 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#browse" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        browse(filters:, limit: 20, offset: 0, explain: nil)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#count_facets" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        count_facets(matching, facets: [], except: [], ids: nil, embedding_service: HTM)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#unobserved" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        unobserved { }
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#find_query_matching_tags" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -10086,8 +10152,9 @@
 </span><span id="__span-11-3"><a id="__codelineno-11-3" name="__codelineno-11-3" href="#__codelineno-11-3"></a><span class="w">  </span><span class="ss">limit</span><span class="p">:,</span>
 </span><span id="__span-11-4"><a id="__codelineno-11-4" name="__codelineno-11-4" href="#__codelineno-11-4"></a><span class="w">  </span><span class="ss">embedding_service</span><span class="p">:,</span>
 </span><span id="__span-11-5"><a id="__codelineno-11-5" name="__codelineno-11-5" href="#__codelineno-11-5"></a><span class="w">  </span><span class="ss">filters</span><span class="p">:</span><span class="w"> </span><span class="no">HTM</span><span class="o">::</span><span class="no">SearchFilters</span><span class="o">.</span><span class="n">none</span><span class="p">,</span>
-</span><span id="__span-11-6"><a id="__codelineno-11-6" name="__codelineno-11-6" href="#__codelineno-11-6"></a><span class="w">  </span><span class="ss">explain</span><span class="p">:</span><span class="w"> </span><span class="kp">nil</span>
-</span><span id="__span-11-7"><a id="__codelineno-11-7" name="__codelineno-11-7" href="#__codelineno-11-7"></a><span class="p">)</span>
+</span><span id="__span-11-6"><a id="__codelineno-11-6" name="__codelineno-11-6" href="#__codelineno-11-6"></a><span class="w">  </span><span class="ss">explain</span><span class="p">:</span><span class="w"> </span><span class="kp">nil</span><span class="p">,</span>
+</span><span id="__span-11-7"><a id="__codelineno-11-7" name="__codelineno-11-7" href="#__codelineno-11-7"></a><span class="w">  </span><span class="ss">offset</span><span class="p">:</span><span class="w"> </span><span class="mi">0</span>
+</span><span id="__span-11-8"><a id="__codelineno-11-8" name="__codelineno-11-8" href="#__codelineno-11-8"></a><span class="p">)</span>
 </span></code></pre></div>
 <h4 id="parameters_6">Parameters<a class="headerlink" href="#parameters_6" title="Permanent link">&para;</a></h4>
 <table>
@@ -10169,8 +10236,9 @@
 </span><span id="__span-14-2"><a id="__codelineno-14-2" name="__codelineno-14-2" href="#__codelineno-14-2"></a><span class="w">  </span><span class="ss">query</span><span class="p">:,</span>
 </span><span id="__span-14-3"><a id="__codelineno-14-3" name="__codelineno-14-3" href="#__codelineno-14-3"></a><span class="w">  </span><span class="ss">limit</span><span class="p">:,</span>
 </span><span id="__span-14-4"><a id="__codelineno-14-4" name="__codelineno-14-4" href="#__codelineno-14-4"></a><span class="w">  </span><span class="ss">filters</span><span class="p">:</span><span class="w"> </span><span class="no">HTM</span><span class="o">::</span><span class="no">SearchFilters</span><span class="o">.</span><span class="n">none</span><span class="p">,</span>
-</span><span id="__span-14-5"><a id="__codelineno-14-5" name="__codelineno-14-5" href="#__codelineno-14-5"></a><span class="w">  </span><span class="ss">explain</span><span class="p">:</span><span class="w"> </span><span class="kp">nil</span>
-</span><span id="__span-14-6"><a id="__codelineno-14-6" name="__codelineno-14-6" href="#__codelineno-14-6"></a><span class="p">)</span>
+</span><span id="__span-14-5"><a id="__codelineno-14-5" name="__codelineno-14-5" href="#__codelineno-14-5"></a><span class="w">  </span><span class="ss">explain</span><span class="p">:</span><span class="w"> </span><span class="kp">nil</span><span class="p">,</span>
+</span><span id="__span-14-6"><a id="__codelineno-14-6" name="__codelineno-14-6" href="#__codelineno-14-6"></a><span class="w">  </span><span class="ss">offset</span><span class="p">:</span><span class="w"> </span><span class="mi">0</span>
+</span><span id="__span-14-7"><a id="__codelineno-14-7" name="__codelineno-14-7" href="#__codelineno-14-7"></a><span class="p">)</span>
 </span></code></pre></div>
 <h4 id="parameters_7">Parameters<a class="headerlink" href="#parameters_7" title="Permanent link">&para;</a></h4>
 <table>
@@ -10242,8 +10310,10 @@
 </span><span id="__span-17-5"><a id="__codelineno-17-5" name="__codelineno-17-5" href="#__codelineno-17-5"></a><span class="w">  </span><span class="ss">candidate_limit</span><span class="p">:</span><span class="w"> </span><span class="mi">100</span><span class="p">,</span>
 </span><span id="__span-17-6"><a id="__codelineno-17-6" name="__codelineno-17-6" href="#__codelineno-17-6"></a><span class="w">  </span><span class="ss">filters</span><span class="p">:</span><span class="w"> </span><span class="no">HTM</span><span class="o">::</span><span class="no">SearchFilters</span><span class="o">.</span><span class="n">none</span><span class="p">,</span>
 </span><span id="__span-17-7"><a id="__codelineno-17-7" name="__codelineno-17-7" href="#__codelineno-17-7"></a><span class="w">  </span><span class="ss">explain</span><span class="p">:</span><span class="w"> </span><span class="kp">nil</span><span class="p">,</span>
-</span><span id="__span-17-8"><a id="__codelineno-17-8" name="__codelineno-17-8" href="#__codelineno-17-8"></a><span class="w">  </span><span class="ss">reranker</span><span class="p">:</span><span class="w"> </span><span class="no">HTM</span><span class="o">::</span><span class="no">LongTermMemory</span><span class="o">::</span><span class="no">Reranker</span><span class="o">::</span><span class="no">FusedOrder</span>
-</span><span id="__span-17-9"><a id="__codelineno-17-9" name="__codelineno-17-9" href="#__codelineno-17-9"></a><span class="p">)</span>
+</span><span id="__span-17-8"><a id="__codelineno-17-8" name="__codelineno-17-8" href="#__codelineno-17-8"></a><span class="w">  </span><span class="ss">reranker</span><span class="p">:</span><span class="w"> </span><span class="no">HTM</span><span class="o">::</span><span class="no">LongTermMemory</span><span class="o">::</span><span class="no">Reranker</span><span class="o">::</span><span class="no">FusedOrder</span><span class="p">,</span>
+</span><span id="__span-17-9"><a id="__codelineno-17-9" name="__codelineno-17-9" href="#__codelineno-17-9"></a><span class="w">  </span><span class="ss">sources</span><span class="p">:</span><span class="w"> </span><span class="kp">nil</span><span class="p">,</span>
+</span><span id="__span-17-10"><a id="__codelineno-17-10" name="__codelineno-17-10" href="#__codelineno-17-10"></a><span class="w">  </span><span class="ss">offset</span><span class="p">:</span><span class="w"> </span><span class="mi">0</span>
+</span><span id="__span-17-11"><a id="__codelineno-17-11" name="__codelineno-17-11" href="#__codelineno-17-11"></a><span class="p">)</span>
 </span></code></pre></div>
 <h4 id="parameters_8">Parameters<a class="headerlink" href="#parameters_8" title="Permanent link">&para;</a></h4>
 <table>
@@ -10297,6 +10367,12 @@
 <td>Object</td>
 <td><code>Reranker::FusedOrder</code></td>
 <td><code>HTM::LongTermMemory::Reranker.configured</code> <a href="../../guides/search-strategies/#reranking">reranks</a> the fused candidates before the limit; the default keeps their order. <code>HTM#recall</code> passes the configured one unless told otherwise</td>
+</tr>
+<tr>
+<td><code>sources</code></td>
+<td>Array\&lt;Symbol&gt;</td>
+<td><code>nil</code></td>
+<td>The searches to fuse, in place of what <code>search.disabled_sources</code> leaves</td>
 </tr>
 </tbody>
 </table>
@@ -10374,7 +10450,7 @@
 <p>Every search takes an <code>HTM::SearchFilters</code>, built with keyword options (all optional):</p>
 <div class="language-ruby highlight"><pre><span></span><code><span id="__span-21-1"><a id="__codelineno-21-1" name="__codelineno-21-1" href="#__codelineno-21-1"></a><span class="no">HTM</span><span class="o">::</span><span class="no">SearchFilters</span><span class="o">.</span><span class="n">build</span><span class="p">(</span>
 </span><span id="__span-21-2"><a id="__codelineno-21-2" name="__codelineno-21-2" href="#__codelineno-21-2"></a><span class="w">  </span><span class="ss">timeframe</span><span class="p">:</span><span class="w"> </span><span class="kp">nil</span><span class="p">,</span><span class="w">       </span><span class="c1"># nil, Range or Array&lt;Range&gt; of Times (already normalized; see HTM::Timeframe.normalize)</span>
-</span><span id="__span-21-3"><a id="__codelineno-21-3" name="__codelineno-21-3" href="#__codelineno-21-3"></a><span class="w">  </span><span class="ss">metadata</span><span class="p">:</span><span class="w"> </span><span class="p">{},</span><span class="w">         </span><span class="c1"># JSONB containment (@&gt;)</span>
+</span><span id="__span-21-3"><a id="__codelineno-21-3" name="__codelineno-21-3" href="#__codelineno-21-3"></a><span class="w">  </span><span class="ss">metadata</span><span class="p">:</span><span class="w"> </span><span class="p">{},</span><span class="w">         </span><span class="c1"># every key must match; an Array means one of its values</span>
 </span><span id="__span-21-4"><a id="__codelineno-21-4" name="__codelineno-21-4" href="#__codelineno-21-4"></a><span class="w">  </span><span class="ss">time_axis</span><span class="p">:</span><span class="w"> </span><span class="ss">:event</span><span class="p">,</span><span class="w">    </span><span class="c1"># :event (occurred_at/occurred_until span overlaps the range) or :recorded (created_at)</span>
 </span><span id="__span-21-5"><a id="__codelineno-21-5" name="__codelineno-21-5" href="#__codelineno-21-5"></a><span class="w">  </span><span class="ss">as_of</span><span class="p">:</span><span class="w"> </span><span class="kp">nil</span><span class="p">,</span><span class="w">           </span><span class="c1"># Time: COALESCE(valid_from, occurred_at) &lt;= as_of and valid_until NULL or later</span>
 </span><span id="__span-21-6"><a id="__codelineno-21-6" name="__codelineno-21-6" href="#__codelineno-21-6"></a><span class="w">  </span><span class="ss">statuses</span><span class="p">:</span><span class="w"> </span><span class="kp">nil</span><span class="p">,</span><span class="w">        </span><span class="c1"># epistemic statuses to keep</span>
@@ -10383,13 +10459,26 @@
 </span><span id="__span-21-9"><a id="__codelineno-21-9" name="__codelineno-21-9" href="#__codelineno-21-9"></a><span class="w">  </span><span class="ss">entities</span><span class="p">:</span><span class="w"> </span><span class="kp">nil</span><span class="p">,</span><span class="w">        </span><span class="c1"># several such entities</span>
 </span><span id="__span-21-10"><a id="__codelineno-21-10" name="__codelineno-21-10" href="#__codelineno-21-10"></a><span class="w">  </span><span class="ss">entity_match</span><span class="p">:</span><span class="w"> </span><span class="ss">:any</span><span class="p">,</span><span class="w">   </span><span class="c1"># :any or :all of the entities</span>
 </span><span id="__span-21-11"><a id="__codelineno-21-11" name="__codelineno-21-11" href="#__codelineno-21-11"></a><span class="w">  </span><span class="ss">entity_type</span><span class="p">:</span><span class="w"> </span><span class="kp">nil</span><span class="p">,</span><span class="w">     </span><span class="c1"># entity type(s) the node must mention</span>
-</span><span id="__span-21-12"><a id="__codelineno-21-12" name="__codelineno-21-12" href="#__codelineno-21-12"></a><span class="w">  </span><span class="ss">now</span><span class="p">:</span><span class="w"> </span><span class="kp">nil</span><span class="p">,</span><span class="w">             </span><span class="c1"># Time: what search_with_relevance and search_by_tags measure ages from (nil: the current time)</span>
-</span><span id="__span-21-13"><a id="__codelineno-21-13" name="__codelineno-21-13" href="#__codelineno-21-13"></a><span class="w">  </span><span class="ss">not_after</span><span class="p">:</span><span class="w"> </span><span class="kp">nil</span><span class="w">        </span><span class="c1"># Time: latest time, on the time axis, a node may have</span>
-</span><span id="__span-21-14"><a id="__codelineno-21-14" name="__codelineno-21-14" href="#__codelineno-21-14"></a><span class="p">)</span>
-</span><span id="__span-21-15"><a id="__codelineno-21-15" name="__codelineno-21-15" href="#__codelineno-21-15"></a>
-</span><span id="__span-21-16"><a id="__codelineno-21-16" name="__codelineno-21-16" href="#__codelineno-21-16"></a><span class="no">HTM</span><span class="o">::</span><span class="no">SearchFilters</span><span class="o">.</span><span class="n">none</span><span class="w">  </span><span class="c1"># keeps every active node</span>
+</span><span id="__span-21-12"><a id="__codelineno-21-12" name="__codelineno-21-12" href="#__codelineno-21-12"></a><span class="w">  </span><span class="ss">tags</span><span class="p">:</span><span class="w"> </span><span class="o">[]</span><span class="p">,</span><span class="w">             </span><span class="c1"># tags the node must have, or have one under</span>
+</span><span id="__span-21-13"><a id="__codelineno-21-13" name="__codelineno-21-13" href="#__codelineno-21-13"></a><span class="w">  </span><span class="ss">tag_match</span><span class="p">:</span><span class="w"> </span><span class="ss">:any</span><span class="p">,</span><span class="w">      </span><span class="c1"># :any or :all of the tags</span>
+</span><span id="__span-21-14"><a id="__codelineno-21-14" name="__codelineno-21-14" href="#__codelineno-21-14"></a><span class="w">  </span><span class="ss">now</span><span class="p">:</span><span class="w"> </span><span class="kp">nil</span><span class="p">,</span><span class="w">             </span><span class="c1"># Time: what search_with_relevance and search_by_tags measure ages from (nil: the current time)</span>
+</span><span id="__span-21-15"><a id="__codelineno-21-15" name="__codelineno-21-15" href="#__codelineno-21-15"></a><span class="w">  </span><span class="ss">not_after</span><span class="p">:</span><span class="w"> </span><span class="kp">nil</span><span class="w">        </span><span class="c1"># Time: latest time, on the time axis, a node may have</span>
+</span><span id="__span-21-16"><a id="__codelineno-21-16" name="__codelineno-21-16" href="#__codelineno-21-16"></a><span class="p">)</span>
+</span><span id="__span-21-17"><a id="__codelineno-21-17" name="__codelineno-21-17" href="#__codelineno-21-17"></a>
+</span><span id="__span-21-18"><a id="__codelineno-21-18" name="__codelineno-21-18" href="#__codelineno-21-18"></a><span class="no">HTM</span><span class="o">::</span><span class="no">SearchFilters</span><span class="o">.</span><span class="n">none</span><span class="w">  </span><span class="c1"># keeps every active node</span>
 </span></code></pre></div>
+<p><code>filters.without(:tags)</code> (or <code>:entities</code>, <code>:entity_type</code>, <code>:time</code>) and <code>filters.without_metadata(key)</code> give a copy with one filter off.</p>
 <p><code>HTM#recall</code> builds one from its arguments: <code>recall(now:)</code> sets <code>now</code>, and <code>not_after</code> too unless an explicit timeframe is given. Both are part of the query cache key, to the microsecond.</p>
+<hr />
+<h3 id="browse"><code>browse(filters:, limit: 20, offset: 0, explain: nil)</code><a class="headerlink" href="#browse" title="Permanent link">&para;</a></h3>
+<p>The nodes that pass the filters, latest first on their time axis, without a query. <code>limit</code> is at most 1,000. <a href="../htm/#recall"><code>HTM#recall</code></a> uses it when it has no topic.</p>
+<p><code>offset</code>, here and in <code>search</code>, <code>search_fulltext</code> and <code>search_hybrid</code>, is the number of results to skip. See <a href="../../guides/recalling-memories/#paging">Paging</a>.</p>
+<hr />
+<h3 id="count_facets"><code>count_facets(matching, facets: [], except: [], ids: nil, embedding_service: HTM)</code><a class="headerlink" href="#count_facets" title="Permanent link">&para;</a></h3>
+<p>Counts the nodes a search matches, in all and by value, with one SQL statement. <code>matching</code> is an <code>HTM::LongTermMemory::Matching</code> (<code>query:</code>, <code>strategy:</code>, <code>sources:</code>, <code>min_similarity:</code>, <code>filters:</code>), and <code>facets</code> a list from <code>HTM::LongTermMemory::Facets</code>. <a href="../htm/#facets"><code>HTM#facets</code></a> builds both from its options and describes the answer.</p>
+<hr />
+<h3 id="unobserved"><code>unobserved { }</code><a class="headerlink" href="#unobserved" title="Permanent link">&para;</a></h3>
+<p>Runs the block's searches without recording access to the nodes they return. <code>recall(observe: false)</code> runs in it.</p>
 <hr />
 <h3 id="find_query_matching_tags"><code>find_query_matching_tags(query)</code><a class="headerlink" href="#find_query_matching_tags" title="Permanent link">&para;</a></h3>
 <p>Find tags that match terms in the query.</p>
