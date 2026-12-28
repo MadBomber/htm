@@ -44,7 +44,8 @@ class HTM
         ["worded AS MATERIALIZED (SELECT n.id FROM nodes n WHERE n.deleted_at IS NULL AND #{HTM::Namespace.sql('n')} AND #{held})"]
       end
 
-      # CTEs giving one table of matches: id, starts_at and ends_at (its time on the filters' axis)
+      # CTEs giving one table of matches: id, starts_at and ends_at (its time on the filters' axis),
+      # and with filters.distinct unit, a number each document has for itself
       #
       # @param name [String] name of the table; "<name>_nearest" holds the vector
       #   matches, and "<name>_capped" whether there may be more of them
@@ -60,10 +61,63 @@ class HTM
         selects = [found(filters, *('FALSE' if unfound))] if selects.empty?
 
         [*(nearest_ctes(name, filters) if vector),
-         "#{name} AS MATERIALIZED (#{selects.join(' UNION ')})"]
+         "#{name} AS MATERIALIZED (#{numbered(selects.join(' UNION '), filters)})"]
+      end
+
+      # The documents among the matches, best first: by the best node of each,
+      # in the order recall gives them. Several searches are fused as hybrid
+      # search does it (see HybridSearch), here over every match.
+      #
+      # @param name [String] name of a table of matches
+      # @param filters [HTM::SearchFilters] its filters, with distinct
+      # @param limit [Integer] most documents listed
+      # @return [String] SELECT of value (a JSON list of the values that tell them apart) and count
+      def documents_select(name, filters, limit:)
+        best_first = 'score DESC, id DESC'
+        <<~SQL
+          SELECT json_agg(#{filters.document_value('n')} ORDER BY score DESC, best.id DESC)::text AS value, count(*) AS count
+          FROM (
+            SELECT * FROM (
+              SELECT DISTINCT ON (unit) id, score
+              FROM #{name} JOIN (
+                SELECT id, sum(1.0 / (#{HybridSearch::RRF_K} + rank)) AS score FROM (#{ranks(name).join(' UNION ALL ')}) ranks GROUP BY id
+              ) scores USING (id)
+              ORDER BY unit, #{best_first}
+            ) documents
+            ORDER BY #{best_first} LIMIT #{limit}
+          ) best JOIN nodes n ON n.id = best.id
+        SQL
       end
 
       private
+
+      # @param matches [String] SELECT of a table of matches
+      # @param filters [HTM::SearchFilters]
+      # @return [String] it, with the documents numbered when they are what is counted
+      def numbered(matches, filters)
+        return matches unless filters.distinct
+
+        "SELECT found.*, dense_rank() OVER (ORDER BY #{filters.document_sql(table_alias: 'n')}) AS unit " \
+          "FROM (#{matches}) found JOIN nodes n ON n.id = found.id"
+      end
+
+      # @param name [String] name of a table of matches
+      # @return [Array<String>] SELECTs of id and rank, one for each search that
+      #   ranks the matches; the latest first when none does. All that mention
+      #   an entity rank the same.
+      def ranks(name)
+        found = [
+          (ranked("#{FulltextSearch.text_rank_sql(words, 'n.content')} DESC", "#{name} m JOIN worded USING (id) JOIN nodes n USING (id)") if words),
+          (ranked('1 - s.distance DESC', "#{name} m JOIN #{name}_seen s USING (id)") if vector),
+          ("SELECT m.id, 1 AS rank FROM #{name} m WHERE #{mentions('m.id').join(' AND ')}" if entity_ids&.any?)
+        ].compact
+        found.empty? ? [ranked('m.starts_at DESC', "#{name} m")] : found
+      end
+
+      # @param order [String] SQL, best first
+      # @param from [String] SQL FROM clause, the table of matches as m
+      # @return [String] SELECT of id and its rank in that order
+      def ranked(order, from) = "SELECT m.id, row_number() OVER (ORDER BY #{order}, m.id DESC) AS rank FROM #{from}"
 
       # @param filters [HTM::SearchFilters]
       # @return [String] the columns of a table of matches
@@ -81,8 +135,9 @@ class HTM
         "SELECT #{columns(filters)} FROM nodes n WHERE #{where.join(' AND ')}"
       end
 
-      # @return [Array<String>]
-      def mentions = HTM::EntityScope.new(groups: [entity_ids], types: []).conditions('n.id')
+      # @param node_id [String] the id column
+      # @return [Array<String>] SQL conditions: the node mentions an entity the query names
+      def mentions(node_id = 'n.id') = HTM::EntityScope.new(groups: [entity_ids], types: []).conditions(node_id)
 
       # The floor is applied to the nearest nodes, one more than CAP, so the
       # vector index can find them (see VectorSearch)

@@ -9,6 +9,7 @@ require_relative 'sql_builder'
 require_relative 'query_cache'
 
 # Load modules
+require_relative 'long_term_memory/ranked_page'
 require_relative 'long_term_memory/relevance_scorer'
 require_relative 'long_term_memory/node_operations'
 require_relative 'long_term_memory/robot_operations'

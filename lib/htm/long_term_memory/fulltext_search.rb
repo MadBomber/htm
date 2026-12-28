@@ -42,6 +42,16 @@ class HTM
         accessed(SearchExplanation.for(explain).single(rows, :fulltext, offset))
       end
 
+      # The score of a word match. Hits rank above fuzzy matches, whose score is at most 1.
+      #
+      # @param query_literal [String] SQL-escaped query string
+      # @param content [String] the content column
+      # @return [String] SQL expression
+      #
+      def self.text_rank_sql(query_literal, content = 'content')
+        "(#{TSVECTOR_SCORE_BOOST} + ts_rank(to_tsvector('english', #{content}), plainto_tsquery('english', #{query_literal})))"
+      end
+
       private
 
       # Uncached full-text search combining tsvector and trigram matching
@@ -60,9 +70,11 @@ class HTM
       # @return [Array<Hash>] Matching nodes
       #
       def search_fulltext_uncached(query:, limit:, filters: HTM::SearchFilters.none, offset: 0)
-        db  = HTM.db
-        sql = fulltext_sql(query_literal: db.literal(query), limit: limit + offset, additional_sql: filters.and_sql)
-        db.fetch("#{sql} OFFSET #{offset.to_i}").map { it.transform_keys(&:to_s) }
+        db = HTM.db
+        RankedPage.new(filters:, order: %w[rank id], limit:, offset:).rows do |count, skipped|
+          sql = fulltext_sql(query_literal: db.literal(query), limit: count + skipped, additional_sql: filters.and_sql)
+          db.fetch("#{sql} OFFSET #{skipped.to_i}")
+        end
       end
 
       # tsvector matches get a boosted score, trigram matches are the fuzzy
@@ -78,7 +90,7 @@ class HTM
         <<~SQL
           WITH tsvector_matches AS (
             -- Primary: tsvector full-text search (stemmed word matching)
-            SELECT id, (#{TSVECTOR_SCORE_BOOST} + ts_rank(to_tsvector('english', content), plainto_tsquery('english', #{query_literal}))) as text_rank
+            SELECT id, #{FulltextSearch.text_rank_sql(query_literal)} as text_rank
             FROM nodes
             WHERE deleted_at IS NULL
             AND to_tsvector('english', content) @@ plainto_tsquery('english', #{query_literal})

@@ -110,21 +110,22 @@ class HTM
 
       # Fetch candidates by timeframe using raw SQL (avoids ORM overhead)
       #
-      # @param options [Hash] filters: (HTM::SearchFilters), limit: (Integer)
+      # @param options [Hash] filters: (HTM::SearchFilters), limit: (Integer), offset: (Integer, default 0)
       # @return [Array<Hash>] Candidate nodes as hashes, latest first on the filters' time axis
       #
       def fetch_candidates_by_timeframe(options)
-        filters = options.fetch(:filters)
+        filters     = options.fetch(:filters)
+        time_column = filters.time_column
         sql = <<~SQL
           SELECT id, content, access_count, restated_count, created_at, occurred_at, token_count
           FROM nodes
           WHERE deleted_at IS NULL ?
-          ORDER BY #{filters.time_column} DESC, id DESC
+          ORDER BY #{time_column} DESC, id DESC
           LIMIT ? OFFSET ?
         SQL
 
-        rows = HTM.db.fetch(sql, Sequel.lit(filters.and_sql), options.fetch(:limit), options.fetch(:offset, 0))
-        rows.all.map { |row| row.transform_keys(&:to_s) }
+        page = RankedPage.new(filters:, order: [time_column, 'id'], limit: options.fetch(:limit), offset: options.fetch(:offset, 0))
+        page.rows { |count, skipped| HTM.db.fetch(sql, Sequel.lit(filters.and_sql), count, skipped) }
       end
 
       # Search nodes by tags
