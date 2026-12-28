@@ -48,7 +48,7 @@ class HTM
           def hybrid(rows, **) = rows
 
           # @return [Array<Hash>] the rows given
-          def single(rows, _strategy) = rows
+          def single(rows, _strategy, _offset = 0) = rows
 
           # @return [Array<Hash>] the rows given
           def candidates(rows) = rows
@@ -95,9 +95,9 @@ class HTM
         #   is no search (rows chosen by time), explained with no searches
         # @return [Array<Hash>] copies of the rows, each with 'explain'
         #
-        def single(rows, strategy)
+        def single(rows, strategy, offset = 0)
           name = strategy.to_s
-          rows.each.with_index(1).map { |row, rank| row.merge('explain' => build(name, single_search(row, name, rank))) }
+          rows.each.with_index(offset + 1).map { |row, rank| row.merge('explain' => build(name, single_search(row, name, rank))) }
         end
 
         # Record a stage that scored the rows again after the search
@@ -110,7 +110,8 @@ class HTM
         #
         def adjusted(rows, stage, score_key)
           rows.map do |row|
-            explain = row['explain'] or next row
+            explain = row['explain'] if row.key?(score_key)
+            next row unless explain
 
             adjustment = { 'stage' => stage, 'score' => row[score_key] }
             row.merge('explain' => explain.merge('adjustments' => [*explain['adjustments'], adjustment]))

@@ -687,6 +687,16 @@ results = htm.long_term_memory.search_hybrid(
 )
 ```
 
+**Sources**
+
+`recall(sources:)` chooses the searches to fuse for one call, in place of what
+`search.disabled_sources` leaves. Leaving out `:tags` saves the tag model's
+reading of the query, and leaving out `:vector` saves its embedding.
+
+```ruby
+htm.recall("database optimization", strategy: :hybrid, sources: [:fulltext, :vector, :entities])
+```
+
 ### Optimizing Hybrid Search
 
 **1. Balance Keywords and Concepts**

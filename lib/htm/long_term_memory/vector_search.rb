@@ -27,16 +27,16 @@ class HTM
       #   similarity in this search (see SearchExplanation)
       # @return [Array<Hash>] Matching nodes; each is recorded as accessed, cached result or not
       #
-      def search(query:, limit:, embedding_service:, filters: HTM::SearchFilters.none, explain: nil)
+      def search(query:, limit:, embedding_service:, filters: HTM::SearchFilters.none, explain: nil, offset: 0)
         # Enforce limit to prevent DoS
         safe_limit = limit.to_i.clamp(1, MAX_VECTOR_LIMIT)
 
         rows = HTM::Telemetry.measure(HTM::Telemetry.search_latency, 'strategy' => 'vector') do
-          @cache.fetch(:search, query, safe_limit, *HTM::EmbeddingProfile.query_key, *filters.cache_key) do
-            search_uncached(query:, limit: safe_limit, embedding_service:, filters:)
+          @cache.fetch(:search, query, safe_limit, offset, *HTM::EmbeddingProfile.query_key, *filters.cache_key) do
+            search_uncached(query:, limit: safe_limit, embedding_service:, filters:, offset:)
           end
         end
-        accessed(SearchExplanation.for(explain).single(rows, :vector))
+        accessed(SearchExplanation.for(explain).single(rows, :vector, offset))
       end
 
       private
@@ -61,7 +61,7 @@ class HTM
       # @return [Array<Hash>] rows with string keys, including 'similarity';
       #   [] when the embedding service returns no embedding
       #
-      def fetch_vector_rows(query:, embedding_service:, filters:, limit:)
+      def fetch_vector_rows(query:, embedding_service:, filters:, limit:, offset: 0)
         query_embedding = HTM::EmbeddingProfile.embed_query(embedding_service, query)
         unless usable_embedding?(query_embedding)
           HTM.logger.error("Invalid embedding returned from embedding service")
@@ -70,7 +70,7 @@ class HTM
 
         # Validates that every value is numeric before it reaches SQL
         embedding_str = HTM::SqlBuilder.sanitize_embedding(query_embedding)
-        sql = HTM::SqlBuilder.vector_search_sql(['?'])
+        sql = "#{HTM::SqlBuilder.vector_search_sql(['?'])} OFFSET #{offset.to_i}"
 
         conditions = Sequel.lit(filters.conditions.join(' AND '))
         HTM.db.fetch(sql, embedding_str, conditions, embedding_str, limit).all.map { it.transform_keys(&:to_s) }

@@ -119,11 +119,12 @@ class HTM
           SELECT id, content, access_count, restated_count, created_at, occurred_at, token_count
           FROM nodes
           WHERE deleted_at IS NULL ?
-          ORDER BY #{filters.time_column} DESC
-          LIMIT ?
+          ORDER BY #{filters.time_column} DESC, id DESC
+          LIMIT ? OFFSET ?
         SQL
 
-        HTM.db.fetch(sql, Sequel.lit(filters.and_sql), options.fetch(:limit)).all.map { |row| row.transform_keys(&:to_s) }
+        rows = HTM.db.fetch(sql, Sequel.lit(filters.and_sql), options.fetch(:limit), options.fetch(:offset, 0))
+        rows.all.map { |row| row.transform_keys(&:to_s) }
       end
 
       # Search nodes by tags

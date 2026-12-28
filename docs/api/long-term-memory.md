@@ -287,7 +287,8 @@ search(
   limit:,
   embedding_service:,
   filters: HTM::SearchFilters.none,
-  explain: nil
+  explain: nil,
+  offset: 0
 )
 ```
 
@@ -349,7 +350,8 @@ search_fulltext(
   query:,
   limit:,
   filters: HTM::SearchFilters.none,
-  explain: nil
+  explain: nil,
+  offset: 0
 )
 ```
 
@@ -405,7 +407,9 @@ search_hybrid(
   candidate_limit: 100,
   filters: HTM::SearchFilters.none,
   explain: nil,
-  reranker: HTM::LongTermMemory::Reranker::FusedOrder
+  reranker: HTM::LongTermMemory::Reranker::FusedOrder,
+  sources: nil,
+  offset: 0
 )
 ```
 
@@ -420,6 +424,7 @@ search_hybrid(
 | `filters` | HTM::SearchFilters | `HTM::SearchFilters.none` | See [Search Filters](#search-filters) |
 | `explain` | Boolean | `nil` | `true` adds `"explain"` to each node: its rank and raw score in each search that found it, and its RRF score (see [Explaining a Search](#explaining-a-search)) |
 | `reranker` | Object | `Reranker::FusedOrder` | `HTM::LongTermMemory::Reranker.configured` [reranks](../guides/search-strategies.md#reranking) the fused candidates before the limit; the default keeps their order. `HTM#recall` passes the configured one unless told otherwise |
+| `sources` | Array\<Symbol\> | `nil` | The searches to fuse, in place of what `search.disabled_sources` leaves |
 
 #### Returns
 
@@ -509,7 +514,7 @@ Every search takes an `HTM::SearchFilters`, built with keyword options (all opti
 ```ruby
 HTM::SearchFilters.build(
   timeframe: nil,       # nil, Range or Array<Range> of Times (already normalized; see HTM::Timeframe.normalize)
-  metadata: {},         # JSONB containment (@>)
+  metadata: {},         # every key must match; an Array means one of its values
   time_axis: :event,    # :event (occurred_at/occurred_until span overlaps the range) or :recorded (created_at)
   as_of: nil,           # Time: COALESCE(valid_from, occurred_at) <= as_of and valid_until NULL or later
   statuses: nil,        # epistemic statuses to keep
@@ -518,6 +523,8 @@ HTM::SearchFilters.build(
   entities: nil,        # several such entities
   entity_match: :any,   # :any or :all of the entities
   entity_type: nil,     # entity type(s) the node must mention
+  tags: [],             # tags the node must have, or have one under
+  tag_match: :any,      # :any or :all of the tags
   now: nil,             # Time: what search_with_relevance and search_by_tags measure ages from (nil: the current time)
   not_after: nil        # Time: latest time, on the time axis, a node may have
 )
@@ -525,7 +532,29 @@ HTM::SearchFilters.build(
 HTM::SearchFilters.none  # keeps every active node
 ```
 
+`filters.without(:tags)` (or `:entities`, `:entity_type`, `:time`) and `filters.without_metadata(key)` give a copy with one filter off.
+
 `HTM#recall` builds one from its arguments: `recall(now:)` sets `now`, and `not_after` too unless an explicit timeframe is given. Both are part of the query cache key, to the microsecond.
+
+---
+
+### `browse(filters:, limit: 20, offset: 0, explain: nil)` {: #browse }
+
+The nodes that pass the filters, latest first on their time axis, without a query. `limit` is at most 1,000. [`HTM#recall`](htm.md#recall) uses it when it has no topic.
+
+`offset`, here and in `search`, `search_fulltext` and `search_hybrid`, is the number of results to skip. See [Paging](../guides/recalling-memories.md#paging).
+
+---
+
+### `count_facets(matching, facets: [], except: [], ids: nil, embedding_service: HTM)` {: #count_facets }
+
+Counts the nodes a search matches, in all and by value, with one SQL statement. `matching` is an `HTM::LongTermMemory::Matching` (`query:`, `strategy:`, `sources:`, `min_similarity:`, `filters:`), and `facets` a list from `HTM::LongTermMemory::Facets`. [`HTM#facets`](htm.md#facets) builds both from its options and describes the answer.
+
+---
+
+### `unobserved { }` {: #unobserved }
+
+Runs the block's searches without recording access to the nodes they return. `recall(observe: false)` runs in it.
 
 ---
 
