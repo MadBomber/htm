@@ -21,10 +21,11 @@ end
 group :development do
   gem "activerecord" # only for pgdd's schema inspection (asgard doc db)
   gem "aigcm"
-  gem "archspec"      # quality gate: the architecture in Archspec.rb
+  gem "archspec", ">= 1.2.1" # quality gate: the architecture in Archspec.rb; 1.1 reports false violations
   gem "bundler-audit" # quality gate: known vulnerabilities in the bundle
   gem "exhale"        # quality gate: code that repeats what is already there
   gem "flog"
+  gem "herb", ">= 0.11.3", require: false # through archspec and exhale; older ones have GHSA-6jg4-2m63-p9xr
   gem "irb"          # bin/console (a bundled gem, not a default one, as of Ruby 4.0)
   gem "pgdd"         # as-built database docs in docs/database/
   gem "pry"
