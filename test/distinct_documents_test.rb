@@ -201,7 +201,7 @@ class DistinctDocumentsTest < Minitest::Test
   def test_a_fuzzy_match_does_not_repeat_a_document
     found = @htm.recall('amyloid', distinct: KEY, limit: 20, raw: true, observe: false)
 
-    assert_equal 3, found.count { it['match_type'] == 'tsvector' }
+    assert_equal(3, found.count { it['match_type'] == 'tsvector' })
     assert_equal documents(found).uniq, documents(found)
   end
 
@@ -261,11 +261,65 @@ class DistinctDocumentsTest < Minitest::Test
     end
   end
 
+  # the parts
+
+  def test_a_document_key_writes_the_sql_of_its_value
+    key = HTM::DocumentKey.build(:document_id)
+
+    assert_nil HTM::DocumentKey.build(nil)
+    assert_equal "(n.metadata -> 'document_id')", key.value_sql('n')
+    assert_equal "(metadata -> 'document_id')::text COLLATE \"C\"", key.text_sql
+    assert_equal "(metadata -> 'it''s') <> 'null'::jsonb", HTM::DocumentKey.build("it's").held_sql
+  end
+
+  def test_a_window_grows_until_the_page_is_full
+    HTM.with_namespace(@namespace) do
+      asked = []
+      page  = ranked_page(limit: 3, offset: 1)
+      rows  = with_spread(1) { page.rows { |count, skipped| ranked_nodes(count, skipped).tap { asked << [count, skipped] } } }
+
+      assert_equal [[4, 0], [16, 0]], asked
+      assert_equal @ids.values_at(:seven_b, :insulin_b, :plaques_c), ids_of(rows)
+      assert_equal %w[id occurred_at], rows.first.keys
+    end
+  end
+
+  def test_a_page_past_the_end_is_empty
+    HTM.with_namespace(@namespace) { assert_empty(ranked_page(limit: 2, offset: 4).rows { |count, skipped| ranked_nodes(count, skipped) }) }
+  end
+
+  def test_without_distinct_a_page_is_what_the_search_gives
+    page = HTM::LongTermMemory::RankedPage.new(filters: HTM::SearchFilters.none, order: %w[id], limit: 2, offset: 1)
+
+    HTM.with_namespace(@namespace) do
+      assert_equal @ids.values_at(:seven_b, :seven_a), ids_of(page.rows { |count, skipped| ranked_nodes(count, skipped) })
+    end
+  end
+
   private
+
+  def ids_of(rows) = rows.map { it['id'] }
+
+  # Newest stored first
+  def ranked_page(**)
+    HTM::LongTermMemory::RankedPage.new(filters: HTM::SearchFilters.build(distinct: KEY), order: %w[id], **)
+  end
+
+  def ranked_nodes(count, skipped)
+    HTM::Models::Node.where(id: @ids.values_at(*PIECES.keys)).naked.select(:id, :occurred_at).order(Sequel.desc(:id)).limit(count, skipped)
+  end
+
+  def with_spread(spread, &) = stub_const(HTM::LongTermMemory::RankedPage, :SPREAD, spread, &)
 
   # The options of a document with those of one piece on top
   def piece_options(document, own)
-    document.merge(own) { |_name, ours, theirs| ours.is_a?(Array) ? ours + theirs : (ours.is_a?(Hash) ? ours.merge(theirs) : theirs) }
+    document.merge(own) do |_name, shared, extra|
+      case shared
+      when Array then shared + extra
+      when Hash then shared.merge(extra)
+      else extra
+      end
+    end
   end
 
   # The document of each row

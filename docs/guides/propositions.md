@@ -178,6 +178,12 @@ htm.recall("billing", metadata: { speaker: "user" })
 
 The metadata filter matches the source nodes and their propositions alike, since both carry `speaker`.
 
+### Propositions and Metadata
+
+`speaker` is the only metadata a proposition takes from its source. Another `metadata:` filter, such as `{ journal: "Cell Rep" }`, finds the sources and not their propositions, because one proposition can be extracted from several memories whose metadata differ. A proposition does have tags, entities and an event time of its own, so a filter on those alone can find both.
+
+To search documents, name the key that tells them apart: `distinct: "document_id"` leaves propositions out of `recall`, `count` and `facets` alike, whatever the other filters are. See [Documents Stored in Pieces](recalling-memories.md#documents-stored-in-pieces).
+
 ### Custom Prompts and Extractors
 
 A prompt of your own may use any of the placeholders or none of them. A prompt written with only `%{text}` keeps working; the other values are then not shown to the model.

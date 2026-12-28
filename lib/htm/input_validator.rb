@@ -206,7 +206,9 @@ class HTM
     # @raise [ValidationError] unless it is a String or Symbol that is not blank
     def self.distinct!(key)
       return if key.nil?
-      return key.to_s if (key.is_a?(String) || key.is_a?(Symbol)) && !key.to_s.strip.empty?
+
+      name = key.to_s
+      return name if (key.is_a?(String) || key.is_a?(Symbol)) && !name.strip.empty?
 
       raise ValidationError, "distinct must name a metadata key (got #{key.inspect})"
     end

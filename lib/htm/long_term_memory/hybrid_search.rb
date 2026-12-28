@@ -410,7 +410,7 @@ class HTM
                        *reranker.cache_key, *filters.cache_key) do
             fused = search_hybrid_rrf(query, embedding_service,
                                       filter_sql: build_rrf_filter_sql(filters),
-                                      limits: { candidate_limit: safe_candidates * CANDIDATE_MULTIPLIER * (filters.distinct ? DISTINCT_MULTIPLIER : 1),
+                                      limits: { candidate_limit: safe_candidates * candidate_multiplier(filters),
                                                 limit: [reranker.pool(safe_limit), offset + safe_limit].max },
                                       disabled_sources:)
             RerankedPage.new(reranker:, limit: safe_limit, offset:)
@@ -421,6 +421,11 @@ class HTM
       end
 
       private
+
+      # @param filters [HTM::SearchFilters]
+      # @return [Integer] nodes each search gives for one of candidate_limit
+      #
+      def candidate_multiplier(filters) = CANDIDATE_MULTIPLIER * (filters.distinct ? DISTINCT_MULTIPLIER : 1)
 
       # @param sources [Array<Symbol>, nil] the searches a caller chose
       # @param config [HTM::Config]
@@ -504,7 +509,7 @@ class HTM
         {
           additional_sql:   filters.and_sql,
           additional_sql_n: filters.and_sql(table_alias: 'n'),
-          document:         filters.document_sql(table_alias: 'n')
+          document:         filters.distinct&.text_sql('n')
         }
       end
 

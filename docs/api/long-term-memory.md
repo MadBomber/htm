@@ -525,6 +525,7 @@ HTM::SearchFilters.build(
   entity_type: nil,     # entity type(s) the node must mention
   tags: [],             # tags the node must have, or have one under
   tag_match: :any,      # :any or :all of the tags
+  distinct: nil,        # metadata key that tells documents apart: one node per document, documents counted
   now: nil,             # Time: what search_with_relevance and search_by_tags measure ages from (nil: the current time)
   not_after: nil        # Time: latest time, on the time axis, a node may have
 )
@@ -548,7 +549,7 @@ The nodes that pass the filters, latest first on their time axis, without a quer
 
 ### `count_facets(matching, facets: [], except: [], ids: nil, embedding_service: HTM)` {: #count_facets }
 
-Counts the nodes a search matches, in all and by value, with one SQL statement. `matching` is an `HTM::LongTermMemory::Matching` (`query:`, `strategy:`, `sources:`, `min_similarity:`, `filters:`), and `facets` a list from `HTM::LongTermMemory::Facets`. [`HTM#facets`](htm.md#facets) builds both from its options and describes the answer.
+Counts the nodes a search matches, in all and by value, with one SQL statement. `matching` is an `HTM::LongTermMemory::Matching` (`query:`, `strategy:`, `sources:`, `min_similarity:`, `filters:`), and `facets` a list from `HTM::LongTermMemory::Facets`. [`HTM#facets`](htm.md#facets) builds both from its options and describes the answer. With `distinct` in the filters it counts documents.
 
 ---
 

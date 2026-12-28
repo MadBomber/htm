@@ -70,23 +70,30 @@ class HTM
       # @return [Array<Hash>] Matching nodes
       #
       def search_fulltext_uncached(query:, limit:, filters: HTM::SearchFilters.none, offset: 0)
-        db = HTM.db
-        RankedPage.new(filters:, order: %w[rank id], limit:, offset:).rows do |count, skipped|
-          sql = fulltext_sql(query_literal: db.literal(query), limit: count + skipped, additional_sql: filters.and_sql)
-          db.fetch("#{sql} OFFSET #{skipped.to_i}")
+        page = RankedPage.new(filters:, order: %w[rank id], limit:, offset:)
+        page.rows do |count, skipped|
+          found = count + skipped
+          sql   = fulltext_sql(query_literal: sql_text(query), limit: found, additional_sql: filters.and_sql, kept: page.kept(found))
+          HTM.db.fetch("#{sql} OFFSET #{skipped.to_i}")
         end
       end
+
+      # @param text [String]
+      # @return [String] it as a quoted SQL literal
+      #
+      def sql_text(text) = HTM.db.literal(text)
 
       # tsvector matches get a boosted score, trigram matches are the fuzzy
       # fallback below them. Values are escaped literals, not ? placeholders:
       # a ? in a filter's own value would be taken for one.
       #
       # @param query_literal [String] SQL-escaped query string
-      # @param limit [Integer] Maximum results
+      # @param limit [Integer] Maximum results, and fuzzy matches looked at
       # @param additional_sql [String] Extra WHERE conditions ("AND ...")
+      # @param kept [Integer, String] SQL LIMIT of the results, 'ALL' for every one. See RankedPage#kept
       # @return [String] Complete SQL query
       #
-      def fulltext_sql(query_literal:, limit:, additional_sql:)
+      def fulltext_sql(query_literal:, limit:, additional_sql:, kept: limit)
         <<~SQL
           WITH tsvector_matches AS (
             -- Primary: tsvector full-text search (stemmed word matching)
@@ -103,7 +110,7 @@ class HTM
             UNION ALL
             SELECT id, text_rank, 'trigram' as match_type FROM trigram_matches
             ORDER BY text_rank DESC, id DESC
-            LIMIT #{limit}
+            LIMIT #{kept}
           )
           SELECT n.id, n.content, n.access_count, n.restated_count, n.created_at, n.occurred_at, n.token_count,
                  combined.text_rank as rank, combined.match_type

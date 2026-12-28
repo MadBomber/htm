@@ -21,23 +21,29 @@ class HTM
       # @yieldparam skipped [Integer] nodes to skip before them
       # @yieldreturn [Sequel::Dataset] the search for them, best first
       # @return [Array<Hash>] the rows, with string keys
-      def rows(&search)
-        found = filters.distinct ? documents(&search) : yield(limit, offset).all
+      def rows(&)
+        found = filters.distinct ? documents(&) : yield(limit, offset).all
         found.map { it.transform_keys(&:to_s) }
       end
+
+      # For a search that scores every match whatever its limit: documents are
+      # picked from all of them, as a second search would score them again.
+      #
+      # @param count [Integer] nodes to find
+      # @return [Integer, String] SQL LIMIT of its rows
+      def kept(count) = filters.distinct ? 'ALL' : count
 
       # @yield see #rows
       # @return [Array<Hash>] the best node of each document on the page
       def documents
         wanted = limit + offset
-        window = wanted
+        window = wanted * RankedPage::SPREAD
         loop do
-          window *= RankedPage::SPREAD
           found = HTM.db.fetch(documents_sql(yield(window, 0).sql)).all
           nodes, documents = found.first.values_at(:seen_nodes, :seen_documents)
-          next if documents < wanted && nodes >= window
+          return found.select { it[:id] }.map { it.except(:seen_nodes, :seen_documents) } if documents >= wanted || nodes < window
 
-          return found.select { it[:id] }.map { it.except(:seen_nodes, :seen_documents) }
+          window *= RankedPage::GROWTH
         end
       end
 
@@ -47,7 +53,7 @@ class HTM
       # @param search [String] SQL of the search for nodes
       # @return [String]
       def documents_sql(search)
-        document = filters.document_sql(table_alias: 'n')
+        document = filters.distinct.text_sql('n')
         <<~SQL
           WITH ranked AS MATERIALIZED (#{search}),
           best AS MATERIALIZED (
@@ -68,8 +74,10 @@ class HTM
       def order_sql(table) = order.map { "#{table}.#{it} DESC" }.join(', ')
     end
 
-    # Nodes looked at for each document to find, at first; a window that was
-    # too small grows by the same factor
-    RankedPage::SPREAD = 4
+    # Nodes looked at for each document to find, at first
+    RankedPage::SPREAD = 10
+
+    # How many times larger the next window is when one was too small
+    RankedPage::GROWTH = 4
   end
 end

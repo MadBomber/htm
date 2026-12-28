@@ -148,7 +148,7 @@ class HTM
         # @return [String, nil] the ids, latest first, or the documents, best first, as one JSON list
         def ids_part
           return unless ids
-          return part('ids', match.documents_select('matches_0', filters, limit: MAX_IDS)) if filters.distinct
+          return part('ids', MatchedDocuments.new(match:, filters:, table: 'matches_0').to_sql(limit: MAX_IDS)) if filters.distinct
 
           latest = "SELECT id, starts_at FROM matches_0 ORDER BY starts_at DESC, id DESC LIMIT #{MAX_IDS}"
           part('ids', "SELECT json_agg(id ORDER BY starts_at DESC, id DESC)::text AS value, count(*) AS count FROM (#{latest}) latest")

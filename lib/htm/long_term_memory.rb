@@ -25,6 +25,7 @@ require_relative 'long_term_memory/search_explanation'
 require_relative 'long_term_memory/browse'
 require_relative 'long_term_memory/facets'
 require_relative 'long_term_memory/match_sql'
+require_relative 'long_term_memory/matched_documents'
 require_relative 'long_term_memory/facet_search'
 
 class HTM

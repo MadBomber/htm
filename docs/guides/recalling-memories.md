@@ -641,6 +641,29 @@ htm.recall("amyloid", strategy: :hybrid, sources: [:fulltext, :vector, :entities
 htm.recall("amyloid", strategy: :hybrid, sources: [:fulltext, :entities], observe: false)            # no model at all
 ```
 
+## Documents Stored in Pieces
+
+An application may store one document as several memories, each with the same `document_id` (or any other top-level key) in its metadata. `distinct:` makes `recall`, `count` and `facets` speak of documents instead of memories:
+
+```ruby
+matching = { tags: ["mesh:diseases"], distinct: "document_id" }
+
+htm.count("amyloid", **matching)                                            # => 41 documents
+htm.recall("amyloid", limit: 25, offset: 25, raw: true, **matching)         # the second 25, each as its best passage
+htm.facets("amyloid", by: { metadata: "journal" }, ids: true, **matching)
+# => { total: 41, total_is: :exact, capped: [], ids: ["doc-12", "doc-7", ...], metadata: { "journal" => { "Cell Rep" => 6 } } }
+```
+
+- **A document matches when one of its memories does**, by itself: that memory passes every filter and holds all the words. A tag on one piece and a word in another do not add up to a match.
+- **`recall` returns one memory per document**, the best matching one (without a topic, the latest), so `limit` and `offset` count documents. No document is on two pages. What the pages add up to is in the table under [Paging](#paging), read with documents for memories. Hybrid search looks at up to 1,200 memories from each search instead of 300, and its pages end with the documents those belong to.
+- **`count` and every facet count are numbers of documents.** Each is still the total after choosing that value. One document can count for several values, when its memories differ.
+- **`ids: true` gives the values of the key** instead of memory ids, best match first, up to 1,000. The order is that of `recall`. With `:hybrid` it can differ, because all matches are ranked, not only the candidates, and nothing is reranked; and with `:vector` where the index is approximate.
+- **Memories without the key are left out**, as are those with `null` for it. `distinct:` is therefore a filter, and a `recall` without a topic needs no other.
+- A value is compared as a whole and with its type: `7` and `"7"` are two documents, and so are two different lists.
+- `include_history: true` still adds earlier states after a match, and these are not counted.
+
+[Propositions](propositions.md#propositions-and-metadata) do not take over their source's metadata, so they belong to no document and are left out too.
+
 ## Combining Search with Filters
 
 While `recall` handles timeframes, topics, metadata, epistemic status and confidence in the database, you can filter the raw rows further. Raw rows carry `id`, `content`, `access_count`, `restated_count`, `created_at`, `occurred_at`, `token_count`, the strategy's scores, and `epistemic_status`, `confidence`, `evidence` and `conflicts`; they do not include `metadata` (filter on it with `metadata:`). All robots share one memory, so rows have no robot field.

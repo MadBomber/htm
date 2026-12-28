@@ -112,7 +112,8 @@ class HTM
         namespace: HTM::Namespace.reads!(given[:namespace]), session: InputValidator.sessions!(given[:session]),
         tags: given[:tags] || [], tag_match: HTM::EntityScope.match!(given[:tag_match], 'tag_match'),
         sources: given[:sources]&.then { InputValidator.search_sources!(it) },
-        offset: InputValidator.offset!(given[:offset]), distinct: InputValidator.distinct!(given[:distinct]), explain:, raw: explain || given[:raw]
+        offset: InputValidator.offset!(given[:offset]), distinct: InputValidator.distinct!(given[:distinct]),
+        explain:, raw: explain || given[:raw]
       }
     end
 

@@ -77,6 +77,7 @@ component :domain, in: %w[
   lib/htm/clock_zone.rb
   lib/htm/epistemics.rb
   lib/htm/search_filters.rb
+  lib/htm/document_key.rb
   lib/htm/entity_scope.rb
   lib/htm/tag_scope.rb
   lib/htm/entity_lookup.rb

@@ -1,5 +1,6 @@
 # frozen_string_literal: true
 
+require_relative 'document_key'
 require_relative 'namespace'
 
 class HTM
@@ -39,11 +40,10 @@ class HTM
   #
   # session keeps only nodes remembered in that session, or in one of several.
   #
-  # distinct names a top-level metadata key whose value tells documents apart
-  # that are stored as several nodes. It keeps only the nodes that have the
-  # key (null is no value), and every search then gives one node per value,
-  # the best one, and counts values instead of nodes. A value is compared as
-  # a whole and with its JSON type: 5 and "5" are two documents.
+  # distinct names the metadata key that tells documents apart (see
+  # HTM::DocumentKey). It keeps only the nodes that belong to one, and the
+  # searches of HTM#recall, #count and #facets then give one node per
+  # document, the best one, and count documents instead of nodes.
   #
   # Every search is also limited to the namespaces read at the moment the
   # conditions are made (see HTM::Namespace); that is not an option.
@@ -91,7 +91,7 @@ class HTM
     # @param session [String, Array<String>, nil] session(s) the node was remembered in
     # @param tags [Array<String>, nil] tags the node must be under
     # @param tag_match [Symbol] :any (default) or :all of the tags
-    # @param distinct [String, nil] metadata key whose values are the documents
+    # @param distinct [String, Symbol, nil] metadata key that tells documents apart
     # @return [SearchFilters]
     # @raise [ArgumentError] for an unknown time axis
     # @raise [HTM::ValidationError] for an unknown entity_match or tag_match, or a malformed entity_type
@@ -99,6 +99,7 @@ class HTM
       given = DEFAULTS.merge(options)
       new(**given.except(*ENTITY_OPTIONS, *TAG_OPTIONS),
           metadata: given[:metadata] || {}, time_axis: HTM::EventTime.axis!(given[:time_axis]), statuses: given[:statuses]&.map(&:to_s),
+          distinct: HTM::DocumentKey.build(given[:distinct]),
           entity_scope: HTM::EntityScope.build(**given.slice(*ENTITY_OPTIONS)),
           tag_scope: HTM::TagScope.build(**given.slice(*TAG_OPTIONS)))
     end
@@ -116,7 +117,7 @@ class HTM
         status_condition(table_alias),
         confidence_condition(table_alias),
         session_condition(table_alias),
-        distinct_condition(table_alias),
+        distinct&.held_sql(table_alias),
         *[entity_scope, tag_scope].flat_map { it.conditions(column(table_alias || 'nodes', 'id')) },
         HTM::Namespace.sql(table_alias)
       ].compact
@@ -132,21 +133,8 @@ class HTM
     #   not_after to the microsecond (the cache reads a Time to the second)
     def cache_key
       [timeframe, metadata, time_axis, as_of, statuses, min_confidence, entity_scope.cache_key, now&.iso8601(6), not_after&.iso8601(6),
-       session, tag_scope.cache_key, distinct]
+       session, tag_scope.cache_key, distinct&.name]
     end
-
-    # What the nodes of one document have in common. As text in byte order it
-    # sorts several times faster than as jsonb.
-    #
-    # @param table_alias [String, nil] alias of the nodes table
-    # @return [String, nil] SQL expression; nil without distinct
-    def document_sql(table_alias: nil)
-      "(#{document_value(table_alias)})::text COLLATE \"C\"" if distinct
-    end
-
-    # @param table_alias [String, nil] alias of the nodes table
-    # @return [String] SQL expression for the value of the metadata key distinct names, as jsonb
-    def document_value(table_alias = nil) = "#{column(table_alias, 'metadata')} -> #{HTM.db.literal(distinct)}"
 
     # These filters with one of them off
     #
@@ -207,10 +195,6 @@ class HTM
       return if session.nil?
 
       "#{column(table_alias, 'session_id')} IN (#{Array(session).map { HTM.db.literal(it) }.join(', ')})"
-    end
-
-    def distinct_condition(table_alias)
-      "(#{document_value(table_alias)}) <> 'null'::jsonb" if distinct
     end
 
     def status_condition(table_alias)
