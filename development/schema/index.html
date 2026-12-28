@@ -902,6 +902,8 @@
       
         
       
+        
+      
     
     
     
@@ -1352,6 +1354,34 @@
     
   
     Namespaces and Sessions
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/extensions/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Extensions
   
 
     
@@ -9492,6 +9522,8 @@
 <li><code>00025_add_trigram_search_index.rb</code> - Adds the GiST trigram index and the index of long memories for fuzzy matching, and statistics on the content's length</li>
 <li><code>00028_create_namespace_domains.rb</code> - Creates namespace_domains</li>
 </ol>
+<p>A migration and the record that it ran are one transaction: one that fails leaves nothing behind. It therefore cannot use <code>CREATE INDEX CONCURRENTLY</code> or <code>VACUUM</code>. <a href="../../guides/extensions/#assertions"><code>assert</code></a> states what must be true before a migration runs.</p>
+<p>Tables of an application or another gem do not belong here: see <a href="../../guides/extensions/">Extensions</a>.</p>
 <p>Each file defines a subclass of <code>HTM::Migration</code> (<code>lib/htm/migration.rb</code>) with <code>up</code> and <code>down</code> methods that use Sequel's schema DSL (<code>create_table</code>, <code>alter_table</code>, <code>add_index</code>) and <code>run</code> for raw SQL. A new migration takes the next number (<code>00029_...rb</code>).</p>
 <p>To check which migrations have run:
 <div class="language-bash highlight"><pre><span></span><code><span id="__span-22-1"><a id="__codelineno-22-1" name="__codelineno-22-1" href="#__codelineno-22-1"></a>htm<span class="w"> </span>db<span class="w"> </span>status
