@@ -233,6 +233,20 @@ class HTM
   #
   class DatabaseError < Error; end
 
+  # Raised when a migration is refused. Its changes are rolled back and it is
+  # not recorded as applied.
+  #
+  # Common causes:
+  # - An extension's migration created a table without the extension's prefix,
+  #   or changed one of HTM's tables
+  # - One of the migration's assertions was not true
+  # - The file does not define exactly one HTM::Migration
+  # - Two migration files have the same number
+  #
+  # @see HTM::Database.register_extension
+  #
+  class MigrationError < DatabaseError; end
+
   # Raised when a database query exceeds the configured timeout
   #
   # Default timeout is 30 seconds. Configure with database.statement_timeout

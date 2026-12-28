@@ -200,6 +200,7 @@ nav:
           - Entity Profiles: guides/profiles.md
           - Write Gate and Hygiene: guides/write-gate.md
           - Namespaces and Sessions: guides/namespaces.md
+          - Extensions: guides/extensions.md
           - Telemetry: guides/telemetry.md
           - Search Strategies: guides/search-strategies.md
           - Robot Teams: guides/robot-teams.md

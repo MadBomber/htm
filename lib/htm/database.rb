@@ -2,6 +2,9 @@
 
 require 'pg'
 require 'uri'
+require_relative 'migration'
+require_relative 'database/extension'
+require_relative 'database/drift'
 
 class HTM
   # Database setup and configuration for HTM
@@ -10,7 +13,8 @@ class HTM
   # The class methods are the entry points (the htm command line, the MCP server);
   # the work is done by the modules nested here: Connection (connection
   # configs), Migrations, SchemaFile (db/schema.sql), Report (db info) and
-  # Teardown (dropping the schema).
+  # Teardown (dropping the schema), and in lib/htm/database/: Extension (tables
+  # another gem keeps here), Catalog (what a schema holds) and Drift.
   class Database
     # Every table created by db/migrate; keep in sync with db/schema.sql
     TABLES = %w[
@@ -20,6 +24,9 @@ class HTM
       schema_migrations
     ].freeze
 
+    # Every trigger function created by db/migrate; dropping a table does not drop them
+    FUNCTIONS = %w[nodes_event_time profile_entries_node_purged].freeze
+
     # What setup does once the schema is up, by its dump_schema: value
     AFTER_SETUP = {
       true => lambda { |db_url|
@@ -28,7 +35,18 @@ class HTM
       }
     }.freeze
 
+    extend ExtensionMethods
+
     class << self
+      # Compare the live schema with db/schema.sql. Tables of registered
+      # extensions are left out; any other table HTM does not know is reported.
+      # Nothing is changed, but the database user must be allowed to create a
+      # schema (it is rolled back).
+      #
+      # @return [Array<Catalog::Change>] what differs, each with a readable to_s; empty without drift
+      #
+      def drift = Drift.changes(HTM.db, File.read(SchemaFile::PATH), extensions)
+
       # Set up the HTM database schema: run the migrations, then load the models
       #
       # @param db_url [String] Database connection URL (uses ENV['HTM_DATABASE__URL'] if not provided)
@@ -61,23 +79,33 @@ class HTM
       #
       def migration_status
         connect_for_migrations
-        Migrations.print_status(Migrations.available, Migrations.applied_versions)
+        Migrations.sets.each do |set|
+          Migrations.print_status(Migrations.available(set), Migrations.applied_versions(set), set.name)
+        end
       end
 
-      # Drop all HTM tables (respects RAILS_ENV)
+      # Drop all tables of the registered extensions and of HTM (respects RAILS_ENV)
+      #
+      # HTM's tables go with CASCADE, which takes the foreign keys of an
+      # extension's tables but not the tables: their rows would then point at
+      # whatever memory gets the id next. So it refuses when the database has
+      # an extension this process has not registered.
       #
       # @param db_url [String] Database connection URL (uses default_config if not provided)
+      # @param unregistered [Symbol] :drop to drop the tables of unregistered extensions too
       # @return [void]
+      # @raise [HTM::DatabaseError] when there are any, unless told to drop them; nothing is dropped
       #
-      def drop(db_url = nil)
+      def drop(db_url = nil, unregistered: :refuse)
         config = config_for!(db_url)
         puts "Environment: #{HTM.env}"
         puts "Database: #{config[:dbname]}"
 
-        conn = PG.connect(config)
-        puts "Dropping HTM tables..."
-        Teardown.drop_all(conn)
-        conn.close
+        Connection.open(config) do |conn|
+          others = extensions.unregistered!(conn, :drop, unregistered)
+          puts "Dropping HTM tables..."
+          Teardown.drop_all(conn, [*extensions, *others])
+        end
         puts "All HTM tables dropped"
       end
 
@@ -101,12 +129,19 @@ class HTM
 
       # Dump current database schema to db/schema.sql (respects RAILS_ENV)
       #
-      # Uses pg_dump to create a clean SQL schema file without data
+      # Uses pg_dump to create a clean SQL schema file without data and
+      # without the tables of extensions
       #
       # @param db_url [String] Database connection URL (uses default_config if not provided)
+      # @param unregistered [Symbol] :leave_out to leave out the tables of unregistered extensions too
       # @return [void]
+      # @raise [HTM::DatabaseError] when there are any, unless told to leave them out; nothing is written
       #
-      def dump_schema(db_url = nil) = SchemaFile.dump(config_for!(db_url))
+      def dump_schema(db_url = nil, unregistered: :refuse)
+        config = config_for!(db_url)
+        others = Connection.open(config) { extensions.unregistered!(it, :leave_out, unregistered) }
+        SchemaFile.dump(config, [*extensions, *others])
+      end
 
       # Load schema from db/schema.sql (respects RAILS_ENV)
       #
@@ -124,11 +159,9 @@ class HTM
       #
       def info(db_url = nil)
         config = config_for!(db_url)
-        conn = PG.connect(config)
         rule = "=" * 80
         puts "\nHTM Database Information (#{HTM.env})", rule
-        Report.print_all(conn, config)
-        conn.close
+        Connection.open(config) { Report.print_all(it, config) }
         puts rule
       end
 
@@ -191,6 +224,18 @@ class HTM
     # password:, sslmode: }) from a URL, the environment or HTM::Config
     module Connection
       module_function
+
+      # Yields a connection to the database +config+ names, closed afterwards
+      #
+      # @param config [Hash] PG-style connection config
+      # @yieldparam conn [PG::Connection]
+      # @return [Object] the block's value
+      def open(config)
+        conn = PG.connect(config)
+        yield conn
+      ensure
+        conn&.close
+      end
 
       # Parse database connection URL
       #
@@ -262,82 +307,159 @@ class HTM
       end
     end
 
-    # The Sequel migrations in db/migrate/ and the schema_migrations table
-    # that records which have run
+    # Runs HTM's Sequel migrations (db/migrate/, recorded in
+    # schema_migrations), then those of each registered extension. Each
+    # migration and its record are one transaction.
     module Migrations
       DIR = File.expand_path('../../db/migrate', __dir__)
 
+      # HTM's own migrations; has what the migrator asks of an Extension
+      Core = Data.define(:name, :dir, :versions_table) do
+        # HTM's migrations may change anything
+        def guard(_db, _migration) = yield
+      end
+
+      CORE = Core.new('HTM', DIR, :schema_migrations)
+
+      # Key of the advisory lock held while migrating ("HTM"); it is per database
+      LOCK_KEY = 0x48544d
+
+      # Seconds between two tries for the lock
+      LOCK_WAIT = 0.2
+
       module_function
 
-      # Run every migration in DIR not yet recorded in schema_migrations
+      # @return [Array<Core, Extension>] HTM's migrations, then each registered extension's
+      def sets = [CORE, *Database.extensions]
+
+      # Run every migration not yet recorded, HTM's first. One process at a
+      # time: another waits, and then finds nothing pending.
       #
       # @return [void]
       #
       def run_all
-        unless Dir.exist?(DIR)
-          puts "No migrations directory found at #{DIR}"
-          return
-        end
-
         db = HTM.db
-        ensure_table(db)
-        files = Dir.glob("#{DIR}/*.rb")
-        puts "Found #{files.length} migration files"
-        files.each { run_file(it, db) }
+        locked(db) { sets.each { run_set(it, db) } }
         puts "All migrations completed"
       end
 
-      # Create schema_migrations unless it exists
-      def ensure_table(db)
-        return if db.table_exists?(:schema_migrations)
-
-        db.create_table(:schema_migrations) { String :version, primary_key: true, null: false }
-      end
-
-      # Run one migration file unless schema_migrations records it
-      def run_file(file, db)
-        version = File.basename(file).split('_').first
-        name = File.basename(file, '.rb')
-        migrations = db[:schema_migrations]
-
-        if migrations.where(version: version).any?
-          puts "  [x] #{name} (already migrated)"
-        else
-          puts "  --> Running #{name}..."
-          require file
-          Object.const_get(name.split('_')[1..].map(&:capitalize).join).new(db).up
-          migrations.insert(version: version)
-          puts "      Completed"
+      # Run the block while no other process migrates the database. The lock
+      # belongs to the connection, which the block's queries use too; it ends
+      # with the connection if the process dies.
+      #
+      # @return [Object] the block's value
+      def locked(db)
+        db.synchronize do
+          wait_for_lock(db)
+          begin
+            yield
+          ensure
+            db.get(Sequel.function(:pg_advisory_unlock, LOCK_KEY))
+          end
         end
       end
 
-      # @return [Array<Hash>] { version:, name: } of every migration file, by version
-      def available
-        migrations = Dir.glob(File.join(DIR, '*.rb')).map do |file|
+      # Tries again and again, because a wait inside PostgreSQL would end at statement_timeout
+      def wait_for_lock(db)
+        0.step do |tries|
+          break if db.get(Sequel.function(:pg_try_advisory_lock, LOCK_KEY))
+
+          puts "Another process is migrating; waiting for it to finish..." if tries.zero?
+          sleep LOCK_WAIT
+        end
+      end
+
+      # Run every migration of +set+ not yet recorded in its versions table
+      def run_set(set, db)
+        ensure_table(set.versions_table, db)
+        files = files(set)
+        puts "#{set.name}: found #{files.length} migration files"
+        files.each { run_file(it, set, db) }
+      end
+
+      # @return [Array<String>] the migration files of +set+, in the order they run
+      # @raise [HTM::MigrationError] when two have the same number: the second would count as applied
+      def files(set)
+        files  = Dir.glob(File.join(set.dir, '*.rb'))
+        shared = files.map { File.basename(it) }.group_by(&:to_i).values.find { it.size > 1 }
+        raise MigrationError, "#{set.name} has several migrations with one number: #{shared.join(' and ')}" if shared
+
+        files
+      end
+
+      # Create the versions table +table+ unless it exists
+      def ensure_table(table, db)
+        return if db.table_exists?(table)
+
+        db.create_table(table) { String :version, primary_key: true, null: false }
+      end
+
+      # Run one migration file of +set+ unless its versions table records it
+      def run_file(file, set, db)
+        name = File.basename(file, '.rb')
+        version = name.split('_').first
+        versions = db[set.versions_table]
+        return puts("  [x] #{name} (already migrated)") if versions.where(version:).any?
+
+        puts "  --> Running #{name}..."
+        db.transaction(rollback: :reraise) do
+          set.guard(db, name) { apply(migration_class(file).new(db), name) }
+          versions.insert(version:)
+        end
+        puts "      Completed"
+      end
+
+      # Run +migration+ if what it asserts is true
+      #
+      # @raise [HTM::MigrationError] with the messages of the assertions that failed
+      def apply(migration, name)
+        failed = migration.failed_assertions
+        raise MigrationError, "#{name} was not run: #{failed.join('; ')}" if failed.any?
+
+        migration.up
+      end
+
+      # The migration class +file+ defines. The file is loaded into a module of
+      # its own, so migrations of the same name do not meet.
+      #
+      # @raise [HTM::MigrationError] unless the file defines exactly one
+      def migration_class(file)
+        space = Module.new
+        load(file, space)
+        classes = space.constants.map { space.const_get(it) }.grep(Class).select { it < HTM::Migration }
+        return classes.first if classes.one?
+
+        raise MigrationError, "#{file} must define one subclass of HTM::Migration, outside any module; it defines #{classes.size}"
+      end
+
+      # @return [Array<Hash>] { version:, name: } of every migration file of +set+, by version
+      def available(set = CORE)
+        migrations = files(set).map do |file|
           { version: File.basename(file).split('_').first.to_i, name: File.basename(file, '.rb') }
         end
         migrations.sort_by { |migration| migration[:version] }
       end
 
-      # @return [Array<Integer>] versions recorded in schema_migrations ([] before it exists)
-      def applied_versions
-        HTM.db[:schema_migrations].select_map(:version).map(&:to_i)
+      # @return [Array<Integer>] versions recorded in the versions table of +set+ ([] before it exists)
+      def applied_versions(set = CORE)
+        HTM.db[set.versions_table].select_map(:version).map(&:to_i)
       rescue Sequel::DatabaseError
         []
       end
 
-      # Print each available migration, marked when applied, and a summary
-      def print_status(available, applied)
+      # Print each available migration of +owner+, marked when applied, and a summary
+      def print_status(available, applied, owner = CORE.name)
         rule = "=" * 100
-        puts "\nMigration Status", rule
-        puts "No migration files found in db/migrate/" if available.empty?
+        puts "\n#{owner} Migration Status", rule
+        puts "No migration files found" if available.empty?
         available.each { |migration| puts "#{applied.include?(migration[:version]) ? '[x]' : '[ ]'} #{migration[:name]}" }
         applied_count = applied.length
         puts "\nSummary: #{applied_count} applied, #{available.length - applied_count} pending", rule
       end
     end
 
-    # db/schema.sql: written with pg_dump, loaded with psql
+    # db/schema.sql: written with pg_dump, loaded with psql. It is HTM's
+    # schema; tables of registered extensions are left out.
     module SchemaFile
       PATH = File.expand_path('../../db/schema.sql', __dir__)
 
@@ -362,17 +484,24 @@ class HTM
       # Dump the schema of the database +config+ names to PATH
       #
       # @param config [Hash] PG-style connection config
+      # @param left_out [Enumerable<Extension>] whose tables are not written
       # @return [void]
       #
-      def dump(config)
+      def dump(config, left_out = Database.extensions)
         puts "Dumping schema to #{PATH}..."
-        require 'open3'
-        stdout, stderr, status = Open3.capture3(password_env(config), *dump_command(config))
-        fail_with("Error dumping schema:", stderr) unless status.success?
-
-        File.write(PATH, clean(stdout))
+        File.write(PATH, read(config, left_out))
         puts "Schema dumped successfully to #{PATH}"
         puts "  Size: #{File.size(PATH)} bytes"
+      end
+
+      # @param config [Hash] PG-style connection config
+      # @return [String] the schema of the database +config+ names, as dump writes it
+      def read(config, left_out = Database.extensions)
+        require 'open3'
+        stdout, stderr, status = Open3.capture3(password_env(config), *dump_command(config), *exclusions(left_out))
+        fail_with("Error dumping schema:", stderr) unless status.success?
+
+        clean(stdout)
       end
 
       # Load PATH into the database +config+ names
@@ -397,6 +526,9 @@ class HTM
          '--exclude-schema=_timescaledb_*', '--exclude-schema=information_schema', '--exclude-schema=pg_catalog',
          *connection_args(config)]
       end
+
+      # @return [Array<String>] the pg_dump options that leave out the tables of +extensions+
+      def exclusions(extensions) = extensions.map { "--exclude-table=#{Catalog::SCHEMA}.#{it.prefix}*" }
 
       # @return [Array<String>] the psql command line loading PATH; it stops
       #   at the first failing statement and exits non-zero
@@ -438,6 +570,7 @@ class HTM
         print_pg_version(conn)
         print_extensions_list(conn)
         print_table_counts(conn)
+        Database.extensions.each { print_extension_tables(conn, it) }
         print_db_size(conn, config[:dbname])
       end
 
@@ -465,8 +598,20 @@ class HTM
 
       def print_table_counts(conn)
         puts "\nHTM Tables:"
-        TABLES.each do |table|
-          count = conn.exec("SELECT COUNT(*) FROM #{table}").first['count']
+        print_counts(conn, TABLES)
+      end
+
+      # The tables of a registered extension, under its name
+      def print_extension_tables(conn, extension)
+        puts "\n#{extension.name} Tables:"
+        tables = Catalog.relations(conn, extension.prefix).filter_map { |kind, name| name if kind == 'table' }
+        puts "  not created" if tables.empty?
+        print_counts(conn, tables)
+      end
+
+      def print_counts(conn, tables)
+        tables.each do |table|
+          count = conn.exec("SELECT COUNT(*) FROM #{PG::Connection.quote_ident(table)}").first['count']
           puts "  #{table}: #{count} rows"
         rescue PG::UndefinedTable
           puts "  #{table}: not created"
@@ -479,14 +624,25 @@ class HTM
       end
     end
 
-    # Dropping HTM's tables, functions and views
+    # Dropping the tables of the registered extensions and of HTM
     module Teardown
       module_function
 
-      # Drop every HTM table, reporting each step; a step that fails is
-      # reported and skipped
-      def drop_all(conn)
+      # Drop every table of +extensions+, then every HTM table and function,
+      # so the migrations can run again. Each step is reported; one that fails
+      # is reported and skipped.
+      def drop_all(conn, extensions = Database.extensions)
+        extensions.each { drop_extension(conn, it) }
         TABLES.each { drop_step(conn, ["DROP TABLE IF EXISTS #{it} CASCADE"], "Dropped #{it}", "dropping #{it}") }
+        FUNCTIONS.each { drop_step(conn, ["DROP FUNCTION IF EXISTS #{it}() CASCADE"], "Dropped #{it}()", "dropping #{it}()") }
+      end
+
+      # Drop every table, view and sequence of +extension+, its versions table included
+      def drop_extension(conn, extension)
+        Catalog.relations(conn, extension.prefix).each do |kind, name|
+          statement = "DROP #{kind.upcase} IF EXISTS #{PG::Connection.quote_ident(name)} CASCADE"
+          drop_step(conn, [statement], "Dropped #{name}", "dropping #{name}")
+        end
       end
 
       # Run +statements+, then report +done+; on a PG error report "Error +what+"

@@ -683,6 +683,10 @@ The schema is managed through Sequel migrations in `db/migrate/`, run in order b
 24. `00025_add_trigram_search_index.rb` - Adds the GiST trigram index and the index of long memories for fuzzy matching, and statistics on the content's length
 25. `00028_create_namespace_domains.rb` - Creates namespace_domains
 
+A migration and the record that it ran are one transaction: one that fails leaves nothing behind. It therefore cannot use `CREATE INDEX CONCURRENTLY` or `VACUUM`. [`assert`](../guides/extensions.md#assertions) states what must be true before a migration runs.
+
+Tables of an application or another gem do not belong here: see [Extensions](../guides/extensions.md).
+
 Each file defines a subclass of `HTM::Migration` (`lib/htm/migration.rb`) with `up` and `down` methods that use Sequel's schema DSL (`create_table`, `alter_table`, `add_index`) and `run` for raw SQL. A new migration takes the next number (`00029_...rb`).
 
 To check which migrations have run:
