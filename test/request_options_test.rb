@@ -102,7 +102,7 @@ class RequestOptionsTest < Minitest::Test
                                                                         entity_type: 'Person, work of art', min_confidence: '0.5'))
 
     assert_equal %i[time_axis as_of include_history status min_confidence entity_match entity_type rerank now namespace session
-                    explain raw],
+                    tags tag_match sources offset explain raw],
                  checked.keys
     assert_equal [false, false], checked.values_at(:explain, :raw)
     assert_equal [false, :all, %w[person work_of_art]], checked.values_at(:include_history, :entity_match, :entity_type)

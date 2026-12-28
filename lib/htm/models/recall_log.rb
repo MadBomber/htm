@@ -20,7 +20,8 @@ class HTM
 
       def validate
         super
-        validates_presence %i[query strategy]
+        validates_not_null :query # empty for a recall by its filters alone
+        validates_presence :strategy
       end
 
       dataset_module do

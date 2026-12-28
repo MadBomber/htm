@@ -274,7 +274,7 @@ htm.recall(
 )
 ```
 
-Metadata filtering uses PostgreSQL's JSONB containment operator (`@>`), which means the node's metadata must contain all the key-value pairs you specify.
+The node's metadata must match every key you specify. An Array means one of its values; see [Filtering by Metadata](recalling-memories.md#filtering-by-metadata).
 
 ## Naming Entities
 

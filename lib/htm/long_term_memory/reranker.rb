@@ -131,6 +131,7 @@ class HTM
   end
 end
 
+require_relative 'reranked_page'
 require_relative 'reranker/fused_order'
 require_relative 'reranker/adjustment'
 require_relative 'reranker/facts'

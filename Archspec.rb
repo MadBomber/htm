@@ -74,9 +74,11 @@ component :models, in: "lib/htm/models/**/*.rb"
 
 component :domain, in: %w[
   lib/htm/event_time.rb
+  lib/htm/clock_zone.rb
   lib/htm/epistemics.rb
   lib/htm/search_filters.rb
   lib/htm/entity_scope.rb
+  lib/htm/tag_scope.rb
   lib/htm/entity_lookup.rb
   lib/htm/profile.rb
   lib/htm/profile/**/*.rb
@@ -143,6 +145,7 @@ component :facade, in: %w[
   lib/htm/entity_memory.rb
   lib/htm/profile_memory.rb
   lib/htm/hygiene_memory.rb
+  lib/htm/facet_memory.rb
   lib/htm/file_memory.rb
   lib/htm/knowledge_memory.rb
   lib/htm/node_view.rb

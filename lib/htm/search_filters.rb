@@ -5,11 +5,11 @@ require_relative 'namespace'
 class HTM
   # SearchFilters' fields (the class is below)
   SearchFilters = Data.define(:timeframe, :metadata, :time_axis, :as_of, :statuses, :min_confidence, :entity_scope,
-                              :now, :not_after, :session)
+                              :now, :not_after, :session, :tag_scope)
 
-  # The filters every search applies, beyond its query: a timeframe, a
-  # metadata containment, which time axis the timeframe reads, and a point
-  # in time the memories must have been valid at.
+  # The filters every search applies, beyond its query: a timeframe,
+  # metadata values (see HTM::SqlBuilder.metadata_condition), which time axis
+  # the timeframe reads, and a point in time the memories must have been valid at.
   #
   # Time axes:
   # - :event (default) - when the memory happened. A node matches a range
@@ -34,6 +34,9 @@ class HTM
   # into): a name, an alias, an id or an Entity each stand for the entity and
   # everything merged into it, and a name nobody knows matches no node.
   #
+  # tags and tag_match keep only nodes under those tags (see HTM::TagScope,
+  # which build resolves them into).
+  #
   # session keeps only nodes remembered in that session, or in one of several.
   #
   # Every search is also limited to the namespaces read at the moment the
@@ -50,14 +53,25 @@ class HTM
     # build's options and their defaults
     DEFAULTS = { timeframe: nil, metadata: {}.freeze, time_axis: :event, as_of: nil, statuses: nil,
                  min_confidence: nil, entity: nil, entities: nil, entity_match: :any, entity_type: nil,
-                 now: nil, not_after: nil, session: nil }.freeze
+                 now: nil, not_after: nil, session: nil, tags: nil, tag_match: :any }.freeze
 
     # The options build resolves into entity_scope
     ENTITY_OPTIONS = %i[entity entities entity_match entity_type].freeze
 
+    # The options build resolves into tag_scope
+    TAG_OPTIONS = %i[tags tag_match].freeze
+
+    # What #without can leave out besides one metadata key
+    RELAXED = {
+      tags: ->(_filters) { { tag_scope: HTM::TagScope::NONE } },
+      time: ->(_filters) { { timeframe: nil } },
+      entities: ->(filters) { { entity_scope: filters.entity_scope.without_entities } },
+      entity_type: ->(filters) { { entity_scope: filters.entity_scope.of_types([]) } }
+    }.freeze
+
     # @param options [Hash] any of:
     # @param timeframe [nil, Range, Array<Range>] normalized time range(s)
-    # @param metadata [Hash, nil] metadata the node must contain
+    # @param metadata [Hash, nil] metadata the node must have; an Array value means one of its values
     # @param time_axis [Symbol, String] :event or :recorded
     # @param as_of [Time, nil] moment the node's state must have been valid
     # @param statuses [Array<String>, nil] epistemic statuses to keep (nil keeps all)
@@ -69,14 +83,17 @@ class HTM
     # @param now [Time, nil] moment relevance scoring measures ages from
     # @param not_after [Time, nil] latest time, on the time axis, a node may have
     # @param session [String, Array<String>, nil] session(s) the node was remembered in
+    # @param tags [Array<String>, nil] tags the node must be under
+    # @param tag_match [Symbol] :any (default) or :all of the tags
     # @return [SearchFilters]
     # @raise [ArgumentError] for an unknown time axis
-    # @raise [HTM::ValidationError] for an unknown entity_match or a malformed entity_type
+    # @raise [HTM::ValidationError] for an unknown entity_match or tag_match, or a malformed entity_type
     def self.build(**options)
       given = DEFAULTS.merge(options)
-      new(**given.except(*ENTITY_OPTIONS), metadata: given[:metadata] || {},
-                                           time_axis: HTM::EventTime.axis!(given[:time_axis]), statuses: given[:statuses]&.map(&:to_s),
-                                           entity_scope: HTM::EntityScope.build(**given.slice(*ENTITY_OPTIONS)))
+      new(**given.except(*ENTITY_OPTIONS, *TAG_OPTIONS),
+          metadata: given[:metadata] || {}, time_axis: HTM::EventTime.axis!(given[:time_axis]), statuses: given[:statuses]&.map(&:to_s),
+          entity_scope: HTM::EntityScope.build(**given.slice(*ENTITY_OPTIONS)),
+          tag_scope: HTM::TagScope.build(**given.slice(*TAG_OPTIONS)))
     end
 
     # SQL conditions to AND into a WHERE clause
@@ -92,7 +109,7 @@ class HTM
         status_condition(table_alias),
         confidence_condition(table_alias),
         session_condition(table_alias),
-        *entity_scope.conditions(column(table_alias || 'nodes', 'id')),
+        *[entity_scope, tag_scope].flat_map { it.conditions(column(table_alias || 'nodes', 'id')) },
         HTM::Namespace.sql(table_alias)
       ].compact
     end
@@ -107,8 +124,21 @@ class HTM
     #   not_after to the microsecond (the cache reads a Time to the second)
     def cache_key
       [timeframe, metadata, time_axis, as_of, statuses, min_confidence, entity_scope.cache_key, now&.iso8601(6), not_after&.iso8601(6),
-       session]
+       session, tag_scope.cache_key]
     end
+
+    # These filters with one of them off
+    #
+    # @param filter [Symbol] :tags, :time (the timeframe), :entities or :entity_type
+    # @return [SearchFilters]
+    # @raise [KeyError] for any other
+    def without(filter) = with(**RELAXED.fetch(filter).call(self))
+
+    # These filters without what they ask of one metadata key
+    #
+    # @param key [String, Symbol]
+    # @return [SearchFilters]
+    def without_metadata(key) = with(metadata: metadata.reject { |name, _| name.to_s == key.to_s })
 
     # A dataset of nodes narrowed by these filters
     #
