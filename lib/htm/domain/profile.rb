@@ -23,11 +23,23 @@ class HTM
         errors = Checks.errors(data)
         raise HTM::DomainError, "Invalid domain profile #{source}: #{errors.join('; ')}" if errors.any?
 
-        types, predicates, authorities = data.values_at('entity_types', 'predicates', 'authorities').map { Array(it) }
         new(name: data['name'], description: data['description'], describe_in_prompt: data.fetch('describe_in_prompt', true),
-            entity_types: types.map { TypeDef.from(it) }, predicates: predicates.map { PredicateDef.from(it) },
-            tag_vocabulary: TagSource.from(data['tag_vocabulary']), authorities: authorities.map { AuthoritySource.from(it) },
-            frontmatter: FrontmatterRule.all(data['frontmatter']), annotator: AnnotatorSource.from(data['annotator']))
+            **definitions(data), **sources(data))
+      end
+
+      # @param data [Hash] a checked profile file
+      # @return [Hash] what the profile defines itself
+      def self.definitions(data)
+        types, predicates = data.values_at('entity_types', 'predicates').map { Array(it) }
+        { entity_types: types.map { TypeDef.from(it) }, predicates: predicates.map { PredicateDef.from(it) } }
+      end
+
+      # @param data [Hash] a checked profile file
+      # @return [Hash] where tags, entities and annotations are taken from
+      def self.sources(data)
+        { tag_vocabulary: TagSource.from(data['tag_vocabulary']),
+          authorities: Array(data['authorities']).map { AuthoritySource.from(it) },
+          frontmatter: FrontmatterRule.all(data['frontmatter']), annotator: AnnotatorSource.from(data['annotator']) }
       end
 
       # @param type [String] an entity type

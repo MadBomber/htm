@@ -7,7 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- **A step that failed for good leaves a record** (#192). `HTM::StepFailures` lists them (`list`, `node_ids`), runs them again (`run_again`, `enqueue`) and lists the nodes a step has neither stamped nor failed on (`missing`), on every job backend and in `RememberWorkflow`. A step that is done on a node is not recorded as failed on it; a failed rebuild of entities is, and runs again as a rebuild.
+- **`job.permanent_failures: :fail`** (#192) raises a permanent failure to the ActiveJob or Sidekiq queue, without a retry, so the queue shows a failed job. The default, `:log`, ends the job normally, as before.
+- **A proposition that cannot be stored is noted** on its source's stamp (`metadata.enrichment.propositions.left_out`), not only in the log.
+
 ### Upgrading from 0.3.0
+- **Run `htm db migrate` before using the new code.** Migration `00027` adds the `step_failures` table, which storing a stamp now writes to.
 - **Run `htm db migrate`, then `VACUUM nodes`** (in `psql`, as the table's owner). Migration `00024` drops two indexes and sets a fillfactor; the vacuum removes the copies that earlier recalls left in the vector index. `REINDEX INDEX CONCURRENTLY idx_nodes_embedding` is optional: it makes the index smaller, but the vacuum alone restores the search results. The migration does neither.
 
 ### Changed
@@ -128,6 +134,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - `purge_deleted` deletes the forgotten memories of one namespace. `HTM.namespaces` lists them all.
   - `HTM.with_namespace(name) { ... }` sets it for code that uses the models or the robot teams; `HTM.namespaces` counts the memories of each. `HTM::RobotGroup.new` and Sinatra's `init_htm` take `namespace:`.
 - **Sessions** (#141): `HTM.new(session:)` or `remember(session:)` records the conversation a memory comes from, `recall(session:)` searches one or several, and `htm.session_nodes(id)` returns its memories in order.
+- **A domain per namespace** (#194, **run `htm db migrate`**, migration `00028`): `HTM::Domain.assign("down-syndrome", %w[biomedical])` gives one namespace its own domain profiles, so a biomedical and a general collection can share a database and a process. See `docs/guides/domains.md#a-domain-for-each-namespace`.
+  - Entity types, tag vocabulary, authorities, front matter rules and annotators follow the namespace, in background jobs too. `HTM::Domain.for(name)`, `.assigned`, `.unassign(name)` and `domain.namespaces` in the configuration go with it. A namespace without its own domain uses `domain.profiles`, as before.
+  - `HTM::Domain.assign` returns what the namespace holds from under another domain (`HTM::Domain.drift(name)` at any time). Nothing stored is changed.
+  - The stamps `metadata.enrichment.tags` and `.entities` are now `{ "at": time, "domain": [profiles] }` instead of a time alone. `HTM::EnrichmentStamp.under_other_domain(kind)` finds memories read under other profiles.
+  - **Deprecated:** `HTM.config.active_domain`. It still works, and like its replacement `HTM::Domain.active` it answers for the current namespace.
+  - With `tag.mode` `controlled` or `mixed`, a namespace whose domain has no vocabulary is tagged as in `free`.
 
 ## [0.3.0] - 2026-12-15
 

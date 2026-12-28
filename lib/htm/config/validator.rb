@@ -14,6 +14,7 @@ class HTM
       ].freeze
 
       SUPPORTED_JOB_BACKENDS = %i[active_job sidekiq inline thread fiber].freeze
+      SUPPORTED_PERMANENT_FAILURES = %i[log fail].freeze
       SUPPORTED_WEEK_STARTS = %i[sunday monday].freeze
       SUPPORTED_ENTITY_RESOLUTIONS = %i[exact fuzzy auto].freeze
       SUPPORTED_PROPOSITION_TAG_MODES = %i[each batch inherit].freeze
@@ -55,7 +56,7 @@ class HTM
 
       def validate_config
         validate_providers
-        validate_job_backend
+        validate_job_settings
         validate_general_settings
         validate_relevance_weights
         validate_entity_resolution
@@ -101,9 +102,18 @@ class HTM
         validate_choice(name, value, SUPPORTED_PROVIDERS) unless value.nil?
       end
 
+      def validate_job_settings
+        validate_job_backend
+        validate_permanent_failures
+      end
+
       def validate_job_backend
         backend = job_backend
         validate_choice('job.backend', backend, SUPPORTED_JOB_BACKENDS) if backend
+      end
+
+      def validate_permanent_failures
+        validate_choice('job.permanent_failures', job_permanent_failures, SUPPORTED_PERMANENT_FAILURES)
       end
 
       def validate_namespace
@@ -118,18 +128,30 @@ class HTM
         validate_choice('entity.resolution', entity_resolution, SUPPORTED_ENTITY_RESOLUTIONS)
       end
 
-      # Reads the active domain profiles, so a mistake is reported here and not in a background job
+      # Reads the profiles of every configured domain, so a mistake is reported here and not in a background job
       #
       # @raise [HTM::DomainError] for an unknown or invalid profile
-      def validate_domain = active_domain
+      # @raise [HTM::ValidationError] for an invalid namespace
+      def validate_domain
+        domain_namespaces.each_key { HTM::Namespace.name!(it) }
+        configured_domains
+      end
 
-      # A tag mode that needs a vocabulary, with no active profile that names one, would tag nothing
+      # @return [Array<HTM::Domain::Active>] of domain.profiles, then of each entry of domain.namespaces
+      def configured_domains
+        [domain_profiles, *domain_namespaces.values].map { HTM::Domain.merged(it, path: domain_path) }
+      end
+
+      # A tag mode that needs a vocabulary does nothing when no configured domain has one. A namespace
+      # whose domain has none is tagged freely (HTM::TagVocabulary.enabled?).
       def validate_tag_mode
         mode = tag_mode
         validate_choice('tag.mode', mode, SUPPORTED_TAG_MODES)
         return if mode == :free
 
-        raise_validation_error("tag.mode #{mode} needs an active domain profile with a tag_vocabulary") if active_domain.tag_sources.empty?
+        if configured_domains.all? { it.tag_sources.empty? }
+          raise_validation_error("tag.mode #{mode} needs an active domain profile with a tag_vocabulary (see domain.profiles)")
+        end
         limit = tag_candidate_limit
         raise_validation_error("tag.candidate_limit must be a positive whole number (got #{limit})") unless limit.positive?
       end

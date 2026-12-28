@@ -12,8 +12,28 @@ class EnrichmentStampTest < Minitest::Test
   def test_mark_writes_the_time_under_the_kind
     memory = node('Stamped')
 
-    assert_equal 1, Stamp.mark(memory.id, :entities, now: Time.utc(2026, 3, 4, 5, 6, 7))
-    assert_equal({ 'entities' => '2026-03-04T05:06:07.000000Z' }, memory.refresh.metadata['enrichment'])
+    assert_equal 1, Stamp.mark(memory.id, :propositions, now: Time.utc(2026, 3, 4, 5, 6, 7))
+    assert_equal({ 'propositions' => '2026-03-04T05:06:07.000000Z' }, memory.refresh.metadata['enrichment'])
+  end
+
+  def test_mark_records_the_domain_of_a_step_that_depends_on_it
+    memory = node('Stamped')
+    Stamp.mark(memory.id, :entities, now: Time.utc(2026, 3, 4, 5, 6, 7))
+
+    assert_equal({ 'entities' => { 'at' => '2026-03-04T05:06:07.000000Z', 'domain' => ['general'] } }, memory.refresh.metadata['enrichment'])
+    assert_nil Stamp.domain_details(:embedding)
+  end
+
+  def test_under_other_domain_tells_the_nodes_examined_with_other_profiles
+    old, other, current, bare = Array.new(4) { node("Examined #{it}") }.map(&:id)
+    Stamp.mark(old, :tags, details: { 'by' => 'an earlier version' })
+    Stamp.mark(other, :tags, details: { 'domain' => ['biomedical'] })
+    Stamp.mark(current, :tags)
+    mine = HTM::Models::Node.where(id: [old, other, current, bare])
+
+    assert_equal [other], mine.where(Stamp.under_other_domain(:tags)).select_map(:id)
+    HTM.config.domain.namespaces = { 'default' => ['biomedical'] }
+    assert_equal [old, current], mine.where(Stamp.under_other_domain(:tags)).select_order_map(:id)
   end
 
   def test_mark_keeps_the_other_metadata_and_the_other_stamps
@@ -33,7 +53,7 @@ class EnrichmentStampTest < Minitest::Test
 
     Stamp.mark(memory.id, :entities, now: Time.utc(2026, 1, 2))
 
-    assert_equal '2026-01-02T00:00:00.000000Z', memory.refresh.metadata['enrichment']['entities']
+    assert_equal '2026-01-02T00:00:00.000000Z', memory.refresh.metadata['enrichment']['entities']['at']
   end
 
   def test_mark_leaves_updated_at_alone

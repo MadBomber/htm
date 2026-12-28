@@ -20,7 +20,8 @@ class HTM
     TABLES = %w[
       nodes node_tags node_relationships node_links tags robots robot_nodes
       file_sources entities entity_aliases node_entities recall_logs profile_entries
-      vocabulary_terms authority_records entity_identifiers schema_migrations
+      vocabulary_terms authority_records entity_identifiers step_failures namespace_domains
+      schema_migrations
     ].freeze
 
     # Every trigger function created by db/migrate; dropping a table does not drop them

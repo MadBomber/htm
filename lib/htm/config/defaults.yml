@@ -333,12 +333,17 @@ defaults:
   # profiles: names of the active profiles (a comma-separated String in
   #   HTM_DOMAIN__PROFILES). general is bundled and holds the five types
   #   person, organization, location, product and event.
+  # namespaces: profiles for one namespace, in place of these:
+  #     namespaces:
+  #       down-syndrome: [biomedical]
+  #   HTM::Domain.assign does the same at run time and takes precedence.
   # path: a directory with profiles of your own (NAME.yml), searched before
   #   the bundled ones.
   # ---------------------------------------------------------------------------
   domain:
     profiles:
       - general
+    namespaces: {}
     path: ~
 
   # ---------------------------------------------------------------------------
@@ -638,6 +643,9 @@ defaults:
   # ---------------------------------------------------------------------------
   job:
     backend: :fiber
+    # What the sidekiq and active_job queues see of a permanent failure:
+    # :log (the job ends normally) or :fail (not retried, recorded as failed)
+    permanent_failures: :log
 
   # ---------------------------------------------------------------------------
   # Robot Teams (robot_lab) - background memory maintenance

@@ -299,11 +299,12 @@ HTM_PROPOSITION__BATCH_EMBEDDINGS=false
 
 ### Domain Profiles
 
-Access: `HTM.config.domain_profiles`, `HTM.config.domain_path`
+Access: `HTM.config.domain_profiles`, `HTM.config.domain_namespaces`, `HTM.config.domain_path`
 
 ```yaml
 domain:
   profiles: [general]       # Active domain profiles, merged; the entity types come from them
+  namespaces: {}            # Profiles for one namespace: { down-syndrome: [biomedical] }
   path: ~                   # A directory with profiles of your own (NAME.yml)
 ```
 
@@ -398,6 +399,13 @@ HTM_JOB__BACKEND=sidekiq
 | `active_job` | Rails ActiveJob | Rails apps |
 
 `sidekiq` and `active_job` retry a job that failed for a temporary reason. See [When a job fails](adding-memories.md#when-a-job-fails).
+
+```yaml
+job:
+  permanent_failures: :log  # :log (the job ends normally) or :fail (the queue records a failed job)
+```
+
+Either way the failure is [recorded on the node](adding-memories.md#failed-steps).
 
 ### Event Time Configuration
 

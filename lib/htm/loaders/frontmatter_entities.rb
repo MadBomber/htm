@@ -55,7 +55,7 @@ class HTM
           config = HTM.config
           return [] unless config.extract_entities
 
-          config.active_domain.frontmatter.select { config.entity_types.include?(it.entities) }
+          HTM::Domain.active.frontmatter.select { config.entity_types.include?(it.entities) }
         end
 
         # @param found [Array<Hash>] mentions

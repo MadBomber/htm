@@ -24,6 +24,17 @@ class HTM
       # @return [Array<String>]
       def self.list(value) = (value.is_a?(String) ? value.split(/[\s,]+/) : Array(value)).map(&:to_s).reject(&:empty?)
 
+      # domain.namespaces as namespace => profile names
+      #
+      # @param value [#to_h, nil] each value: see .list
+      # @return [Hash{String => Array<String>}]
+      # @raise [HTM::DomainError] when it is not a mapping
+      def self.profiles_by_namespace(value)
+        value.to_h.to_h { |namespace, profiles| [namespace.to_s, list(profiles)] }
+      rescue NoMethodError, TypeError, ArgumentError
+        raise HTM::DomainError, "domain.namespaces must map a namespace to its profiles (got #{value.inspect})"
+      end
+
       # search.disabled_sources as source names
       #
       # @param value [Array, String, nil] see .list
@@ -84,6 +95,7 @@ class HTM
         entity_rarity_weighting: %i[entity rarity_weighting],
         domain_profiles: [:domain, :profiles, method(:list)],
         domain_path: %i[domain path],
+        domain_namespaces: [:domain, :namespaces, method(:profiles_by_namespace)],
         search_disabled_sources: [:search, :disabled_sources, method(:source_list)],
         rerank_enabled: %i[rerank enabled],
         rerank_candidates: [:rerank, :candidates, TO_I],
@@ -119,6 +131,7 @@ class HTM
         relationship_seed_min_similarity: [:relationships, :seed_min_similarity, TO_F],
         relationship_max_neighbors_per_seed: [:relationships, :max_neighbors_per_seed, TO_I],
         job_backend: [:job, :backend, TO_SYM],
+        job_permanent_failures: [:job, :permanent_failures, TO_SYM],
         service_name: %i[service name]
       }.freeze
 
@@ -166,17 +179,18 @@ class HTM
       # @return [String] entity.model, else the tag model
       def entity_model = entity.model || tag_model
 
-      # @return [HTM::Domain::Active] the profiles of domain.profiles, merged
+      # @deprecated Use HTM::Domain.active
+      # @return [HTM::Domain::Active] the profiles of the current namespace, merged
       # @raise [HTM::DomainError] for an unknown or invalid profile
-      def active_domain = HTM::Domain.merged(domain_profiles, path: domain_path)
+      def active_domain = HTM::Domain.active(self)
 
-      # The entity types to extract: those of the active domain profiles
+      # The entity types to extract in the current namespace: those of its domain
       # (entity.types, when it is set, takes their place), then entity.custom_types
       #
       # @return [Array<String>]
       def entity_types
         own  = entity.types
-        base = own.nil? ? active_domain.type_names : Readers.type_list(own)
+        base = own.nil? ? HTM::Domain.active(self).type_names : Readers.type_list(own)
         (base + Readers.type_list(entity.custom_types)).uniq
       end
 

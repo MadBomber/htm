@@ -2,6 +2,7 @@
 
 require_relative 'node_lookup'
 require_relative 'node_scope'
+require_relative '../step_failures'
 
 class HTM
   module Jobs
@@ -47,6 +48,9 @@ class HTM
 
       # Edge origins, in the order that settles a tie between equal scores
       ORIGINS = %w[embedding_similarity entity_cooccurrence].freeze
+
+      # The step a failure is recorded under (HTM::StepFailures)
+      STEP = :relationships
 
       # Jaccard similarity of the canonical entities two active nodes
       # mention, for every node sharing an entity with the node bound twice,
@@ -95,17 +99,7 @@ class HTM
       # @raise [StandardError] whatever fails (see HTM::Jobs::Failure)
       #
       def self.perform(node_id:)
-        in_scope_of(node_id) do
-          find_node(node_id) or return
-
-          start_time = Process.clock_gettime(Process::CLOCK_MONOTONIC)
-          count = relate(node_id)
-          if count.zero?
-            HTM.logger.info "GenerateRelationshipsJob: No similar or entity-sharing neighbors for node #{node_id}"
-          else
-            HTM.logger.info "GenerateRelationshipsJob: Upserted #{count} edges for node #{node_id} (#{elapsed_ms(start_time)}ms)"
-          end
-        end
+        in_scope_of(node_id) { relate_node(node_id).tap { HTM::StepFailures.succeeded(node_id, STEP) } }
       end
 
       # Compute and upsert the edges of a node
@@ -147,6 +141,19 @@ class HTM
         end
 
         private
+
+        # .relate an active node and log what was done
+        def relate_node(node_id)
+          find_node(node_id) or return
+
+          start_time = Process.clock_gettime(Process::CLOCK_MONOTONIC)
+          count = relate(node_id)
+          if count.zero?
+            HTM.logger.info "GenerateRelationshipsJob: No similar or entity-sharing neighbors for node #{node_id}"
+          else
+            HTM.logger.info "GenerateRelationshipsJob: Upserted #{count} edges for node #{node_id} (#{elapsed_ms(start_time)}ms)"
+          end
+        end
 
         # Candidate neighbors [{target_id:, weight:, origin:}] by weight desc,
         # from similar embeddings and shared entities (see .combine)

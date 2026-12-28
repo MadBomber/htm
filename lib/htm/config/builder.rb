@@ -390,7 +390,7 @@ class HTM
       # @return [String]
       def build_entity_type_list
         types     = entity_types
-        described = active_domain.described_types.select { types.include?(it.name) }
+        described = HTM::Domain.active(self).described_types.select { types.include?(it.name) }
         names     = types.join(', ')
         return names if described.empty?
 

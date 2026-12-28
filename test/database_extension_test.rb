@@ -268,6 +268,7 @@ class DatabaseExtensionTest < Minitest::Test
   end
 
   def test_the_schema_dump_leaves_the_extension_out
+    skip "pg_dump is older than the server" if pg_dump_version < @db.server_version / 10_000
     migrate
     without = dump
     register(:xyzzy, "00001_create_authors" => CREATE_AUTHORS)
@@ -348,6 +349,9 @@ class DatabaseExtensionTest < Minitest::Test
     config = Database::Connection.from_htm_config(HTM.config.database_config).merge(dbname: NAME)
     on_scratch { Database::SchemaFile.read(config) }
   end
+
+  # pg_dump refuses a server of a later major version
+  def pg_dump_version = `pg_dump --version`[/\d+/].to_i
 
   def versions(name) = @db[:"#{name}_schema_migrations"].select_order_map(:version)
 

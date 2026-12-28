@@ -133,6 +133,19 @@ class JobRetryTest < Minitest::Test
     end
   end
 
+  def test_sidekiq_kills_a_permanent_failure_and_records_the_one_it_gives_up_on
+    with_recording_sidekiq do |settings|
+      recorded = []
+      args = { 'args' => [JOB, { 'node_id' => 7 }], 'retry_count' => Runner::RETRIES }
+      HTM::StepFailures.stub(:record_job, ->(*given, **options) { recorded << [given.take(2), options] }) do
+        settings[:exhausted].call(args, open_circuit)
+      end
+
+      assert_equal :kill, settings[:retry_in].call(0, HTM::Jobs::PermanentFailure.new('x'))
+      assert_equal [[[HTM::Jobs::FailingTestJob, { node_id: 7 }], { attempts: Runner::RETRIES + 1 }]], recorded
+    end
+  end
+
   private
 
   def open_circuit = HTM::CircuitBreakerOpenError.new('open')
@@ -157,6 +170,7 @@ class JobRetryTest < Minitest::Test
       define_singleton_method(:included) do |job|
         job.define_singleton_method(:sidekiq_options) { |options| settings[:options] = options }
         job.define_singleton_method(:sidekiq_retry_in) { |&block| settings[:retry_in] = block }
+        job.define_singleton_method(:sidekiq_retries_exhausted) { |&block| settings[:exhausted] = block }
       end
     end
     Dir.mktmpdir do |dir|
