@@ -316,6 +316,7 @@ class HTM
   #   stored as several memories (e.g. "document_id"). Each result is then the best matching memory of
   #   another document, so limit and offset count documents, as #count(distinct:) does. Memories without
   #   the key are left out, and so are propositions, which do not take over their source's metadata.
+  #   When several namespaces are read, the key has to be unique across them. Not with include_history.
   # @param observe [Boolean] false only looks: working memory, access counts, this robot's activity and
   #   the recall log stay as they are
   # @return [Array<String>, Array<Hash>] Content strings (raw: false) or full node hashes (raw: true);

@@ -7,7 +7,9 @@ class HTM
   #
   # A value is compared as a whole and with its JSON type: 5 and "5" are two
   # documents, and so are two different lists. A node without the key, or with
-  # null for it, belongs to no document.
+  # null for it, belongs to no document. The namespace is not part of it: when
+  # several are read, one value in two of them is one document, so the key has
+  # to be unique across the namespaces read.
   #
   # @!attribute name [String] a top-level key of nodes.metadata
   DocumentKey = Data.define(:name) do

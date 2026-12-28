@@ -177,15 +177,44 @@ class DistinctDocumentsTest < Minitest::Test
     end
   end
 
+  # 14 documents of 1 to 40 pieces, so that small windows are too small and
+  # pages are cut in the middle of them
   def test_no_document_is_on_two_pages_of_any_strategy
     embed_queries
-    [{ strategy: :fulltext }, { strategy: :vector }, { strategy: :hybrid, sources: %i[fulltext vector] },
-     { strategy: :hybrid, sources: %i[fulltext vector], rerank: false }].each do |options|
-      found = pages('amyloid', distinct: KEY, **options)
+    many = library_of_pieces
 
-      assert_equal found.uniq, found, options.inspect
-      assert_equal found, documents(@htm.recall('amyloid', distinct: KEY, limit: 10, raw: true, observe: false, **options)), options.inspect
+    [[nil, {}], ['quartz', {}], ['quartz', { strategy: :vector }], ['quartz', { strategy: :hybrid, sources: %i[fulltext vector] }],
+     ['quartz', { strategy: :hybrid, sources: %i[fulltext vector], rerank: false }]].each do |topic, options|
+      options = { distinct: KEY, metadata: { shelf: 'many' }, **options }
+      found   = pages(topic, size: 3, **options)
+
+      assert_equal many.sort, found.sort, [topic, options].inspect
+      assert_equal found, documents(@htm.recall(topic, limit: 100, raw: true, observe: false, **options)), [topic, options].inspect
     end
+  end
+
+  def test_the_windows_of_that_library_do_grow
+    embed_queries
+    library_of_pieces
+    options = { distinct: KEY, metadata: { shelf: 'many' }, observe: false, limit: 3 }
+
+    [[nil, {}], ['quartz', { strategy: :vector }]].each do |topic, more|
+      assert_operator statements { @htm.recall(topic, **options, **more) }.grep(/seen_documents/).size, :>, 1, topic.inspect
+    end
+  end
+
+  # Fuzzy matches of over 2,000 characters are found apart from the others, all at once
+  def test_fuzzy_pages_show_every_document_once_with_long_memories_among_them
+    pieces  = Array.new(25) { |i| ["Quartzite #{i}", 'short'] }
+    pieces += [['Quartzite among some words', 'middle'], ["Lorem ipsum dolor sit #{'quart ' * 400}", 'long']]
+    insert(pieces.map { |text, document| [text, document, 0.5] })
+    options = { distinct: KEY, metadata: { shelf: 'many' } }
+    rows    = @htm.recall('quartzitt', limit: 10, raw: true, observe: false, **options)
+
+    assert_equal ['trigram'], rows.map { it['match_type'] }.uniq
+    assert_equal %w[short middle long], documents(rows)
+    assert_operator rows.last['content'].length, :>, 2000
+    assert_equal %w[short middle long], pages('quartzitt', **options)
   end
 
   def test_a_page_is_filled_past_a_document_of_many_pieces
@@ -199,10 +228,30 @@ class DistinctDocumentsTest < Minitest::Test
   end
 
   def test_a_fuzzy_match_does_not_repeat_a_document
-    found = @htm.recall('amyloid', distinct: KEY, limit: 20, raw: true, observe: false)
+    insert([['Quartz is found here', 'one', 0.5], ['Quartzite', 'one', 0.5], ['Quartzite things', 'two', 0.5], ['Quartzite again', 'two', 0.5]])
+    found = @htm.recall('quartz', distinct: KEY, metadata: { shelf: 'many' }, raw: true, observe: false)
 
-    assert_equal(3, found.count { it['match_type'] == 'tsvector' })
-    assert_equal documents(found).uniq, documents(found)
+    assert_equal 1, @htm.count('quartz found', distinct: KEY)
+    assert_equal({ 'one' => 'tsvector', 'two' => 'trigram' }, documents(found).zip(found.map { it['match_type'] }).to_h)
+    assert_equal 2, found.size
+  end
+
+  def test_earlier_states_cannot_be_asked_for_with_documents
+    error = assert_raises(HTM::ValidationError) { @htm.recall('amyloid', distinct: KEY, include_history: true) }
+
+    assert_match(/include_history/, error.message)
+  end
+
+  # The key has to be unique across the namespaces read
+  def test_one_value_in_two_namespaces_is_one_document
+    other = HTM.new(robot_name: 'narrower', namespace: "#{@namespace}-other")
+    insert([['Amyloid elsewhere', 'plaques', 0.5], ['Amyloid of its own', 'elsewhere', 0.5]], namespace: other.namespace)
+    both = { namespace: [@namespace, other.namespace], distinct: KEY }
+
+    assert_equal [3, 2, 4], [@htm.count('amyloid', distinct: KEY), other.count('amyloid', distinct: KEY), @htm.count('amyloid', **both)]
+    assert_equal 1, @htm.facets('amyloid', by: { metadata: KEY }, **both).dig(:metadata, KEY, 'plaques')
+    assert_equal(%w[tsvector] * 4, @htm.recall('amyloid', limit: 4, raw: true, observe: false, **both).map { it['match_type'] })
+    assert_equal 1, @htm.facets('amyloid', ids: true, **both)[:ids].count('plaques')
   end
 
   def test_with_relevance_scores_one_piece_of_each_document
@@ -278,10 +327,31 @@ class DistinctDocumentsTest < Minitest::Test
       page  = ranked_page(limit: 3, offset: 1)
       rows  = with_spread(1) { page.rows { |count, skipped| ranked_nodes(count, skipped).tap { asked << [count, skipped] } } }
 
-      assert_equal [[4, 0], [16, 0]], asked
+      assert_equal [[4, 0], [8, 0]], asked, 'the first four are of three documents'
       assert_equal @ids.values_at(:seven_b, :insulin_b, :plaques_c), ids_of(rows)
-      assert_equal %w[id occurred_at], rows.first.keys
+      assert_equal HTM::LongTermMemory::RankedPage::NODE_COLUMNS, rows.first.keys
     end
+  end
+
+  def test_the_next_window_follows_the_nodes_seen_for_each_document
+    page = ranked_page(limit: 25, offset: 75)
+
+    assert_equal 2500, page.wider(1000, nodes: 1000, documents: 60)
+    assert_equal 2000, page.wider(1000, nodes: 1000, documents: 99), 'at least twice the last'
+    assert_equal 10_000, page.wider(1000, nodes: 1000, documents: 1), 'not everything for one long document'
+    assert_equal 14_000, page.wider(1000, nodes: 7000, documents: 90), 'and past the nodes the search gave'
+  end
+
+  # Many words of few documents ask for fuzzy matches, and few of many do not
+  def test_fuzzy_matches_are_looked_for_when_the_words_are_of_too_few_documents
+    library_of_pieces
+    insert([['Quartzite', 'fuzzy', 0.5]])
+    options = { distinct: KEY, metadata: { shelf: 'many' }, raw: true, observe: false }
+
+    assert_equal 'fuzzy', documents(@htm.recall('quartz', limit: 15, **options)).last
+    assert_equal(['tsvector'], @htm.recall('quartz', limit: 14, **options).map { it['match_type'] }.uniq)
+    assert_equal ['fuzzy'], documents(@htm.recall('quartz', limit: 1, offset: 14, **options))
+    assert_empty @htm.recall('quartz', limit: 1, offset: 15, **options)
   end
 
   def test_a_page_past_the_end_is_empty
@@ -289,7 +359,7 @@ class DistinctDocumentsTest < Minitest::Test
   end
 
   def test_without_distinct_a_page_is_what_the_search_gives
-    page = HTM::LongTermMemory::RankedPage.new(filters: HTM::SearchFilters.none, order: %w[id], limit: 2, offset: 1)
+    page = HTM::LongTermMemory::RankedPage.for(filters: HTM::SearchFilters.none, order: %w[id], scores: [], limit: 2, offset: 1)
 
     HTM.with_namespace(@namespace) do
       assert_equal @ids.values_at(:seven_b, :seven_a), ids_of(page.rows { |count, skipped| ranked_nodes(count, skipped) })
@@ -302,14 +372,14 @@ class DistinctDocumentsTest < Minitest::Test
 
   # Newest stored first
   def ranked_page(**)
-    HTM::LongTermMemory::RankedPage.new(filters: HTM::SearchFilters.build(distinct: KEY), order: %w[id], **)
+    HTM::LongTermMemory::RankedPage.for(filters: HTM::SearchFilters.build(distinct: KEY), order: %w[id], scores: [], **)
   end
 
   def ranked_nodes(count, skipped)
     HTM::Models::Node.where(id: @ids.values_at(*PIECES.keys)).naked.select(:id, :occurred_at).order(Sequel.desc(:id)).limit(count, skipped)
   end
 
-  def with_spread(spread, &) = stub_const(HTM::LongTermMemory::RankedPage, :SPREAD, spread, &)
+  def with_spread(spread, &) = stub_const(HTM::LongTermMemory::DocumentPage, :SPREAD, spread, &)
 
   # The options of a document with those of one piece on top
   def piece_options(document, own)
@@ -330,9 +400,43 @@ class DistinctDocumentsTest < Minitest::Test
 
   def listed(topic, **) = @htm.facets(topic, distinct: KEY, ids: true, **)[:ids]
 
-  # Documents on every page of one, up to an empty one
-  def pages(topic, **)
-    (0..).lazy.map { documents(@htm.recall(topic, limit: 1, offset: it, raw: true, observe: false, **)) }.take_while(&:any?).to_a.flatten
+  # The documents of a library with 250 pieces that hold the word quartz more
+  # or less often, all near it. The documents are of 1, 4, 7 ... 40 pieces, the
+  # longest best.
+  def library_of_pieces
+    sizes = Array.new(14) { |i| ["volume-#{i}", (i * 3) + 1] }
+    insert(sizes.flat_map { |name, size| Array.new(size) { |i| ["#{'quartz ' * (size + (i % 3))}of #{name} #{i}", name, 0.01 * (41 - size + (i % 3))] } })
+    sizes.map(&:first)
+  end
+
+  # Stores pieces without running any job
+  #
+  # pieces: [text, document, how far the embedding is from that of a query without amyloid]
+  def insert(pieces, namespace: @namespace)
+    HTM.db[:nodes].multi_insert(pieces.each_with_index.map do |(text, document, away), i|
+      { content: text, content_hash: HTM::Models::Node.generate_content_hash(text), token_count: 5, namespace:,
+        occurred_at: Time.utc(2025, 1, 1) + (text.length * 86_400) + i, embedding_dimension: 8,
+        metadata: Sequel.pg_jsonb({ KEY => document, 'shelf' => 'many' }),
+        embedding: Sequel.lit("'{1:#{away},2:0.1,3:1}/2000'::sparsevec") }
+    end)
+    HTM::QueryCache.expire_searches
+  end
+
+  # The SQL statements the block sends
+  def statements
+    lines  = []
+    logger = Logger.new(IO::NULL)
+    logger.define_singleton_method(:info) { |message| lines << message }
+    HTM.db.loggers << logger
+    yield
+    lines
+  ensure
+    HTM.db.loggers.delete(logger)
+  end
+
+  # Documents on every page, up to an empty one
+  def pages(topic, size: 1, **)
+    (0..).lazy.map { documents(@htm.recall(topic, limit: size, offset: it * size, raw: true, observe: false, **)) }.take_while(&:any?).to_a.flatten
   end
 
   def each_count(answer)

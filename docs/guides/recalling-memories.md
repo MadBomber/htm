@@ -660,7 +660,8 @@ htm.facets("amyloid", by: { metadata: "journal" }, ids: true, **matching)
 - **`ids: true` gives the values of the key** instead of memory ids, best match first, up to 1,000. The order is that of `recall`. With `:hybrid` it can differ, because all matches are ranked, not only the candidates, and nothing is reranked; and with `:vector` where the index is approximate.
 - **Memories without the key are left out**, as are those with `null` for it. `distinct:` is therefore a filter, and a `recall` without a topic needs no other.
 - A value is compared as a whole and with its type: `7` and `"7"` are two documents, and so are two different lists.
-- `include_history: true` still adds earlier states after a match, and these are not counted.
+- **When several namespaces are read, the key must be unique across them.** `namespace: ["a", "b"]` takes the same value in both for one document, in counts and pages alike. If two namespaces can use the same value, put the namespace into it.
+- `include_history: true` cannot be combined with `distinct:` and raises `HTM::ValidationError`: the earlier states would come on top of `limit` and repeat a document.
 
 [Propositions](propositions.md#propositions-and-metadata) do not take over their source's metadata, so they belong to no document and are left out too.
 

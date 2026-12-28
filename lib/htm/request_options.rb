@@ -131,10 +131,12 @@ class HTM
       validate_topic_and_page!
     end
 
-    # @raise [ValidationError] for timeframe: :auto without a topic, or a page of results scored with_relevance
+    # @raise [ValidationError] for timeframe: :auto without a topic, a page of results scored with_relevance, or
+    #   earlier states beside documents: they would be more results than the limit, of documents already listed
     def validate_topic_and_page!
       raise ValidationError, 'timeframe: :auto reads the topic, so it needs one' if timeframe == :auto && topic.nil?
       raise ValidationError, 'offset does not work with with_relevance' if with_relevance && offset.positive?
+      raise ValidationError, 'include_history does not work with distinct' if include_history && distinct
     end
 
     # @param text [String, nil]

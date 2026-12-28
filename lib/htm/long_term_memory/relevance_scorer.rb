@@ -124,7 +124,8 @@ class HTM
           LIMIT ? OFFSET ?
         SQL
 
-        page = RankedPage.new(filters:, order: [time_column, 'id'], limit: options.fetch(:limit), offset: options.fetch(:offset, 0))
+        page = RankedPage.for(filters:, order: [time_column, 'id'], scores: [],
+                              limit: options.fetch(:limit), offset: options.fetch(:offset, 0))
         page.rows { |count, skipped| HTM.db.fetch(sql, Sequel.lit(filters.and_sql), count, skipped) }
       end
 

@@ -73,7 +73,7 @@ class HTM
         sql = "#{HTM::SqlBuilder.vector_search_sql(['?'])} OFFSET ?"
 
         conditions = Sequel.lit(filters.conditions.join(' AND '))
-        RankedPage.new(filters:, order: %w[similarity id], limit:, offset:).rows do |count, skipped|
+        RankedPage.for(filters:, order: %w[similarity id], scores: %w[similarity], limit:, offset:).rows do |count, skipped|
           HTM.db.fetch(sql, embedding_str, conditions, embedding_str, count, skipped)
         end
       end

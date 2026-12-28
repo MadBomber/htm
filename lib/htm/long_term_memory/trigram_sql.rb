@@ -35,26 +35,29 @@ class HTM
         # The trigram_matches CTE: id and text_rank (the similarity) of at
         # least the +limit+ best matches, unordered. It reads the ids of a CTE
         # named tsvector_matches, leaves those out, and is empty when they
-        # already fill the limit, since they rank above any fuzzy match.
+        # are enough for the caller, since they rank above any fuzzy match.
         #
         # @param query_literal [String] SQL-escaped query string
         # @param limit [Integer] how many of the best matches the caller keeps
         # @param additional_sql [String] extra WHERE conditions ("AND ...", no table alias);
         #   HTM::SearchFilters#and_sql, which holds the one on the namespace
+        # @param short [String] SQL condition: the tsvector matches are not enough; by default,
+        #   that they do not fill the limit
         # @return [String]
         #
-        def cte(query_literal:, limit:, additional_sql:)
+        def cte(query_literal:, limit:, additional_sql:, short: "(SELECT count(*) FROM tsvector_matches) < #{limit}")
+          parts = { query_literal:, short:, additional_sql: }
           <<~SQL.chomp
             trigram_matches AS (
               SELECT id, text_rank
               FROM (
                 SELECT id, similarity(content, #{query_literal}) as text_rank
                 FROM (
-                  (#{candidates("<= #{INDEXED_LENGTH}", query_literal:, limit:, additional_sql:)}
+                  (#{candidates("<= #{INDEXED_LENGTH}", **parts)}
                   ORDER BY content <-> #{query_literal}, id DESC
                   LIMIT #{limit})
                   UNION ALL
-                  (#{candidates("> #{INDEXED_LENGTH}", query_literal:, limit:, additional_sql:)})
+                  (#{candidates("> #{INDEXED_LENGTH}", **parts)})
                 ) nearest
                 WHERE distance <= #{DISTANCE_CUTOFF}
                 OFFSET 0 -- computes each similarity once
@@ -69,13 +72,13 @@ class HTM
         # @param length_condition [String] comparison of the content's length
         # @return [String] SELECT of the nodes the fuzzy match looks at, with their distance
         #
-        def candidates(length_condition, query_literal:, limit:, additional_sql:)
+        def candidates(length_condition, query_literal:, short:, additional_sql:)
           <<~SQL.chomp
             SELECT id, content, content <-> #{query_literal} as distance
             FROM nodes
             WHERE deleted_at IS NULL
             AND char_length(content) #{length_condition}
-            AND (SELECT count(*) FROM tsvector_matches) < #{limit}
+            AND #{short}
             AND id <> ALL (ARRAY(SELECT id FROM tsvector_matches))
             #{additional_sql}
           SQL
