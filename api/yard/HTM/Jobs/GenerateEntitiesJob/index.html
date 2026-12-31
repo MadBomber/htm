@@ -7548,8 +7548,7 @@ with status extracted, is extracted like any other. A node that gained
 mentions gets its relationship edges recomputed (GenerateRelationshipsJob), as
 it does after tagging.</p>
 <p>Every extraction that succeeds, whether it finds mentions or none, stamps the
-node (HTM::EnrichmentStamp, metadata.enrichment.entities), so <code>htm enrich
-process_entities</code> does not ask about it again. A failed extraction or an open
+node (HTM::EnrichmentStamp, metadata.enrichment.entities), so <code>htm enrich process_entities</code> does not ask about it again. A failed extraction or an open
 circuit leaves no stamp.</p>
 <ul>
 <li><strong><code>@see</code></strong> <code>ADR-016:</code> Async Embedding and Tag Generation</li>

@@ -7483,11 +7483,11 @@
 <p>Off by default. While recall_log.enabled is set, every HTM#recall writes one
 row: the query, the options that narrowed it, the robot, and the ids of the
 nodes returned with their scores. No memory content is copied.</p>
-<div class="language-text highlight"><pre><span></span><code>HTM.configure { |config| config.recall_log.enabled = true }
-htm.recall("pgvector index limits", strategy: :hybrid)
-HTM::RecallLog.recent(limit: 5)   # the last recalls, newest first
-HTM::RecallLog.for_node(42)       # the recalls that returned node 42
-</code></pre></div>
+<div class="language-text highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>HTM.configure { |config| config.recall_log.enabled = true }
+</span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>htm.recall("pgvector index limits", strategy: :hybrid)
+</span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>HTM::RecallLog.recent(limit: 5)   # the last recalls, newest first
+</span><span id="__span-0-4"><a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a>HTM::RecallLog.for_node(42)       # the recalls that returned node 42
+</span></code></pre></div>
 <p>With the setting off, .record returns at once: no write and no query. A write
 that fails is logged as a warning and never raised, so a recall cannot fail
 because of its log.</p>

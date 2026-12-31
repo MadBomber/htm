@@ -7583,11 +7583,11 @@
 <p>Background job to compute and upsert weighted edges between nodes.</p>
 <p>Runs after GenerateEmbeddingJob and after GenerateEntitiesJob, so the node's
 embedding or entities are already present. An edge has two possible sources:</p>
-<div class="language-text highlight"><pre><span></span><code>embedding: cosine similarity of the two nodes' embeddings, for the
-           node's relationships.max_neighbors nearest neighbors that
-           reach relationships.min_similarity
-entities:  |entities(A) ∩ entities(B)| / |entities(A) ∪ entities(B)|
-</code></pre></div>
+<div class="language-text highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>embedding: cosine similarity of the two nodes' embeddings, for the
+</span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>           node's relationships.max_neighbors nearest neighbors that
+</span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>           reach relationships.min_similarity
+</span><span id="__span-0-4"><a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a>entities:  |entities(A) ∩ entities(B)| / |entities(A) ∪ entities(B)|
+</span></code></pre></div>
 <p>Tags are not a source: a tag shared by half of memory relates nothing, and the
 specific tags are rarely shared at all.</p>
 <p>A proposition and its source, and two propositions of one source, are never

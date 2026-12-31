@@ -7404,17 +7404,17 @@
 </table>
 <p>Why a search returned a row: the 'explain' hash of recall(explain: true)</p>
 <p>Each explained row gains</p>
-<div class="language-text highlight"><pre><span></span><code>'explain' =&gt; {
-  'strategy'    =&gt; 'hybrid',            # the search that ran: 'hybrid', 'vector' or 'fulltext'
-  'searches'    =&gt; {                    # one entry for each search that found the node
-    'fulltext' =&gt; { 'rank' =&gt; 3, 'score' =&gt; 1.06, 'score_name' =&gt; 'text_rank', 'rrf_term' =&gt; 0.0159 },
-    'tags'     =&gt; { 'rank' =&gt; 1, 'score' =&gt; 2, 'score_name' =&gt; 'tag_match_count',
-                    'matched_tags' =&gt; ['database:postgresql'], 'rrf_term' =&gt; 0.0164 }
-  },
-  'rrf_score'   =&gt; 0.0323,              # the fused score; nil when one search ran alone
-  'adjustments' =&gt; []                   # what changed the order after the search, in the order applied
-}
-</code></pre></div>
+<div class="language-text highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>'explain' =&gt; {
+</span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>  'strategy'    =&gt; 'hybrid',            # the search that ran: 'hybrid', 'vector' or 'fulltext'
+</span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>  'searches'    =&gt; {                    # one entry for each search that found the node
+</span><span id="__span-0-4"><a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a>    'fulltext' =&gt; { 'rank' =&gt; 3, 'score' =&gt; 1.06, 'score_name' =&gt; 'text_rank', 'rrf_term' =&gt; 0.0159 },
+</span><span id="__span-0-5"><a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a>    'tags'     =&gt; { 'rank' =&gt; 1, 'score' =&gt; 2, 'score_name' =&gt; 'tag_match_count',
+</span><span id="__span-0-6"><a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a>                    'matched_tags' =&gt; ['database:postgresql'], 'rrf_term' =&gt; 0.0164 }
+</span><span id="__span-0-7"><a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a>  },
+</span><span id="__span-0-8"><a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a>  'rrf_score'   =&gt; 0.0323,              # the fused score; nil when one search ran alone
+</span><span id="__span-0-9"><a id="__codelineno-0-9" name="__codelineno-0-9" href="#__codelineno-0-9"></a>  'adjustments' =&gt; []                   # what changed the order after the search, in the order applied
+</span><span id="__span-0-10"><a id="__codelineno-0-10" name="__codelineno-0-10" href="#__codelineno-0-10"></a>}
+</span></code></pre></div>
 <p>'rank' is the node's 1-based rank in that search and 'score' the raw score the
 search ranked it on, named by 'score_name'. A score that is a list (the tags a
 node matched) counts as its size and is kept under its own name. 'rrf_term' is

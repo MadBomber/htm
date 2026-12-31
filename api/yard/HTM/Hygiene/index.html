@@ -7428,8 +7428,8 @@
 already in memory with HTM::WriteGate and lists the ones it would have kept
 out. Read-only: nothing here changes a node.</p>
 <p>A candidate is a plain Hash:</p>
-<div class="language-text highlight"><pre><span></span><code>{ node_id:, score:, reasons:, secrets:, action:, preview: }
-</code></pre></div>
+<div class="language-text highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>{ node_id:, score:, reasons:, secrets:, action:, preview: }
+</span></code></pre></div>
 <p>action is :remove for noise and :review for a node that holds a secret. A node
 with a secret is for a person: removing it would hide the fact that a
 credential needs rotating. Its preview is nil, so the secret is never repeated

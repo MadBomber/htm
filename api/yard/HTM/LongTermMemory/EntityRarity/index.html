@@ -7343,8 +7343,8 @@ as much as one mentioned in three nodes. With it each named entity has a
 weight that falls as its mention count rises, and a node is ranked by the sum
 of the weights of the named entities it mentions.</p>
 <p>The weight is a smoothed inverse document frequency:</p>
-<div class="language-text highlight"><pre><span></span><code>weight = ln(1 + total / mentions)
-</code></pre></div>
+<div class="language-text highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>weight = ln(1 + total / mentions)
+</span></code></pre></div>
 <ul>
 <li>total: the active nodes in memory</li>
 <li>mentions: the active nodes mentioning the entity's family (the entity and
