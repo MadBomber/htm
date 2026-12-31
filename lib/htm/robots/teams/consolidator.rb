@@ -28,7 +28,7 @@ class HTM
 
         def pending(limit)
           Robots::Neighbors.unreviewed_with_nearest(unreviewed_sql, limit: limit, neighbors: 1)
-                           .map { { node_id: it[:node_id], other_id: it[:neighbor_id], distance: it[:distance] } }
+                           .map { %i[node_id other_id distance].zip(it.values_at(:node_id, :neighbor_id, :distance)).to_h }
         end
 
         def brief(pair)

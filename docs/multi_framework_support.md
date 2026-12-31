@@ -62,7 +62,7 @@ class MyApp < Sinatra::Base
 end
 ```
 
-**Example:** [`examples/08_sinatra_app/app.rb`](https://github.com/madbomber/htm/blob/main/examples/08_sinatra_app/app.rb)
+**Example:** [`examples/08_sinatra_app/app.rb`](https://github.com/madbomber/htm/blob/85ec0fc5/examples/08_sinatra_app/app.rb) (in the repository's history; the app is no longer part of it)
 
 ---
 
@@ -94,7 +94,7 @@ Rails auto-configuration happens via `HTM::Railtie`:
 - Uses ActiveJob for background jobs: each runs as `HTM::Jobs::ActiveJobRunner` on the `htm` queue, carrying the HTM job's class name and arguments
 - Inline jobs in test environment
 - Verifies the database connection and extensions at boot in development
-- HTM's maintenance commands available through the `htm` executable (`bundle exec htm db setup`)
+- HTM's maintenance commands available through the `htm` executable of the `htm-cli` gem (add it to your Gemfile, then `bundle exec htm db setup`)
 
 ---
 
@@ -123,6 +123,8 @@ node_id = htm.remember("text")  # ~1-3 seconds
 node_id = htm.remember("text")  # ~15ms
 # Embedding and tags generated in background (~1 second)
 ```
+
+These two backends run a job again when a model or the database was unavailable; the others log the failure. See [When a job fails](guides/adding-memories.md#when-a-job-fails).
 
 ---
 
@@ -242,7 +244,7 @@ bundle exec ruby app.rb
 - Automatic configuration via Railtie
 - ActiveJob integration
 - Rails logger integration
-- HTM's maintenance commands available through the `htm` executable (see the [Command Line reference](https://madbomber.github.io/htm-cli/))
+- HTM's maintenance commands available through the `htm` executable of the `htm-cli` gem (see the [Command Line reference](https://madbomber.github.io/htm-cli/))
 - Test environment auto-configured
 
 **Setup:**
@@ -305,7 +307,7 @@ HTM is thread-safe for concurrent web requests:
 - Each HTM instance is independent
 - Connection pool sized appropriately (`database.pool_size`, shared by every HTM instance in the process)
 - Concurrent node creation is safe
-- Shared memory across robots (by design)
+- Shared memory across robots (by design). To keep users or customers apart, give each a [namespace](guides/namespaces.md): `HTM.new(namespace: "customer-#{customer.id}", session: conversation.id)`, or `init_htm(namespace:, session:)` in Sinatra
 
 **Example: Concurrent Requests**
 ```ruby
@@ -385,8 +387,8 @@ redis-cli ping
 # config/application.rb
 config.active_job.queue_adapter = :sidekiq
 
-# Start Sidekiq
-bundle exec sidekiq
+# Start Sidekiq (HTM jobs use the htm queue)
+bundle exec sidekiq -q default -q htm
 ```
 
 ### Slow CLI Performance
@@ -494,11 +496,11 @@ register_htm  # Uses Sidekiq when it is loaded
 
 ## Examples
 
-See working examples in the repository:
+See working examples in the repository (the Sinatra and Rails apps are in its history, no longer in the current tree):
 
 - **CLI:** [`examples/07_cli_app/htm_cli.rb`](https://github.com/madbomber/htm/blob/main/examples/07_cli_app/htm_cli.rb)
-- **Sinatra:** [`examples/08_sinatra_app/app.rb`](https://github.com/madbomber/htm/blob/main/examples/08_sinatra_app/app.rb)
-- **Rails:** [`examples/12_rails_app/`](https://github.com/madbomber/htm/tree/main/examples/12_rails_app) (full Rails app)
+- **Sinatra:** [`examples/08_sinatra_app/app.rb`](https://github.com/madbomber/htm/blob/85ec0fc5/examples/08_sinatra_app/app.rb)
+- **Rails:** [`examples/12_rails_app/`](https://github.com/madbomber/htm/tree/85ec0fc5/examples/12_rails_app) (full Rails app)
 
 ---
 

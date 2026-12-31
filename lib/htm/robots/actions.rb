@@ -23,7 +23,9 @@ class HTM
           raise ArgumentError, 'cannot merge a tag into itself' if from == into
           raise ArgumentError, "cannot merge #{from} into its own descendant #{into}" if into.start_with?("#{from}:")
           raise ArgumentError, "invalid tag name: #{into}" unless into.match?(HTM::Models::Tag::TAG_FORMAT)
-          raise ArgumentError, "unknown tag: #{from}" if subtree_tags.empty?
+          tags = subtree_tags
+          raise ArgumentError, "unknown tag: #{from}" if tags.empty?
+          raise ArgumentError, "#{from} is or holds a term of a tag vocabulary and cannot be retired" if tags.any?(&:vocabulary_term_id)
         end
 
         # Tag +from+ and its descendants
@@ -185,7 +187,7 @@ class HTM
       # @return [Integer] rows updated
       #
       def merge_metadata(node_id, values)
-        HTM.db[:nodes].where(id: node_id)
+        HTM.db[:nodes].where(id: node_id).where(HTM::Namespace.condition(:nodes))
            .update(metadata: Sequel.lit("COALESCE(metadata, '{}'::jsonb) || ?::jsonb", JSON.generate(values)))
       end
 
@@ -284,7 +286,7 @@ class HTM
       end
 
       # Columns a version node copies from the node it records
-      VERSION_COLUMNS = %i[content content_hash token_count embedding embedding_dimension metadata
+      VERSION_COLUMNS = %i[namespace session_id content content_hash token_count embedding embedding_dimension metadata
                            occurred_at occurred_until valid_from time_source epistemic_status confidence
                            created_at updated_at].freeze
 
@@ -330,11 +332,13 @@ class HTM
       end
 
       # Gives +keep+ its new wording, inferred at +confidence+: the embedding
-      # of the old wording goes, and so does the stamp saying entity
-      # extraction examined it (HTM::EnrichmentStamp)
+      # of the old wording goes, and so do the stamps saying its entities,
+      # tags and propositions were extracted (HTM::EnrichmentStamp)
       def reword(keep, content, content_hash, confidence:)
         keep.update(content:, content_hash:, embedding: nil, embedding_dimension: nil, epistemic_status: 'inferred', confidence:)
-        HTM::EnrichmentStamp.clear(keep.id, HTM::Jobs::GenerateEntitiesJob::STAMP)
+        [HTM::Jobs::GenerateEntitiesJob, HTM::Jobs::GenerateTagsJob, HTM::Jobs::GeneratePropositionsJob].each do |job|
+          HTM::EnrichmentStamp.clear(keep.id, job::STAMP)
+        end
       end
 
       # @raise [ArgumentError] when a node other than +keep_id+ already holds +content_hash+

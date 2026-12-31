@@ -22,7 +22,7 @@ Key features:
 
 ```ruby
 class HTM
-  attr_reader :robot_id, :robot_name, :working_memory, :long_term_memory
+  attr_reader :robot_id, :robot_name, :working_memory, :long_term_memory, :namespace, :session
 end
 ```
 
@@ -38,7 +38,9 @@ HTM.new(
   robot_name: nil,
   db_config: nil,
   db_cache_size: 1000,
-  db_cache_ttl: 300
+  db_cache_ttl: 300,
+  namespace: nil,
+  session: nil
 )
 ```
 
@@ -51,6 +53,8 @@ HTM.new(
 | `db_config` | Hash, nil | `HTM::Database.default_config` | Database configuration handed to `LongTermMemory` (see note) |
 | `db_cache_size` | Integer | `1000` | Query cache size (0 to disable) |
 | `db_cache_ttl` | Integer | `300` | Cache TTL in seconds |
+| `namespace` | String, nil | `HTM.config.namespace` | Where everything this instance remembers goes and everything it reads comes from. See [Namespaces and Sessions](../guides/namespaces.md) |
+| `session` | String, nil | `nil` | The conversation this instance belongs to: the default for `remember(session:)`. It limits nothing that is read |
 
 The database connection is process-wide: the first `HTM.new` opens it from the HTM configuration (`HTM_DATABASE__URL` or the `database.*` settings), and `db_config` does not change which database is used. The connection pool is shared by every HTM instance in the process. Size it and set its timeouts with `database.pool_size`, `database.timeout` and `database.statement_timeout` (see [Configuration](../guides/configuration.md#database-configuration)).
 
@@ -127,6 +131,19 @@ htm.long_term_memory.stats  # => {...}
 
 ---
 
+### `namespace` and `session` {: #namespace }
+
+The [namespace](../guides/namespaces.md) the instance reads and writes, and the session it puts on what it remembers (`nil` when none was given).
+
+```ruby
+htm.namespace  # => "customer-42"
+htm.session    # => "conversation-7"
+```
+
+**Read-only**
+
+---
+
 ## Public Methods
 
 ### `remember(content, tags:, metadata:, occurred_at:, ...)` {: #remember }
@@ -137,7 +154,8 @@ Remember new information by storing it in long-term memory.
 remember(content, tags: [], metadata: {},
          occurred_at: nil, occurred_until: nil, valid_from: nil, valid_until: nil,
          supersedes: nil, reason: nil, transition: nil,
-         status: :asserted, confidence: nil, evidence: nil)
+         status: :asserted, confidence: nil, evidence: nil, entities: [],
+         gate: :all, session: @session)
 ```
 
 #### Parameters
@@ -157,7 +175,9 @@ remember(content, tags: [], metadata: {},
 | `status` | Symbol, String | `:asserted` | How it is known: `:asserted`, `:extracted`, `:inferred` or `:hypothesis` (applies to a new node only). See [Epistemic Status](../guides/epistemic-status.md) |
 | `confidence` | Float | `nil` | Confidence in it, 0 to 1 (unrated when nil; applies to a new node only) |
 | `evidence` | Integer, Array\<Integer\> | `nil` | Nodes it rests on; each is linked `derived_from` in the same transaction (also when the content was already stored) |
+| `entities` | Array\<Hash\> | `[]` | Entities the content is known to mention, each `{ name:, type: }` (and `surface_text:` when the content writes it another way). They are linked at once, whatever `entity.enabled` says. See [Entities](../guides/entities.md) |
 | `gate` | Symbol | `:all` | What the write gate examines when `write_gate.mode` is `warn` or `strict`: `:all`, `:secrets` or `:none`. In `strict` mode flagged content raises `HTM::RejectedError` and nothing is stored. See [Write Gate and Hygiene](../guides/write-gate.md) |
+| `session` | String, nil | the instance's | The session the memory belongs to (`nil` for none). Content already stored keeps the session it has. See [Sessions](../guides/namespaces.md#sessions) |
 
 #### Returns
 
@@ -165,7 +185,9 @@ remember(content, tags: [], metadata: {},
 
 #### Raises
 
-- `HTM::ValidationError` - `content` is nil, blank or over 1,000,000 bytes; `tags` is not an Array or holds a malformed tag; `metadata` is invalid; a time cannot be parsed or a span ends before it starts; a `supersedes` id is not an active node; `transition` or `status` is not a known kind; `confidence` is outside 0 to 1; or an `evidence` id is unknown
+- `HTM::ValidationError` - `content` is nil, blank or over 1,000,000 bytes; `tags` is not an Array or holds a malformed tag; `metadata` is invalid; a time cannot be parsed or a span ends before it starts; a `supersedes` id is not an active node; `transition` or `status` is not a known kind; `confidence` is outside 0 to 1; an `evidence` id is unknown; or `entities` is not a list of `{ name:, type: }`
+- `HTM::RejectedError` - the write gate refused the content (`write_gate.mode` `strict`)
+- `HTM::EntityError` - a blank entity name or a type that is not configured
 
 #### Side Effects
 
@@ -249,7 +271,21 @@ recall(
   include_history: false,
   status: nil,
   min_confidence: nil,
-  explain: false
+  entity: nil,
+  entities: nil,
+  entity_match: :any,
+  entity_type: nil,
+  explain: false,
+  rerank: nil,
+  now: nil,
+  namespace: nil,
+  session: nil,
+  tags: [],
+  tag_match: :any,
+  sources: nil,
+  observe: true,
+  offset: 0,
+  distinct: nil
 )
 ```
 
@@ -257,25 +293,39 @@ recall(
 
 | Parameter | Type | Default | Description |
 |-----------|------|---------|-------------|
-| `topic` | String | *required* | Topic to search for |
+| `topic` | String, nil | *required* | Topic to search for. `nil` or blank with at least one filter lists what the filters keep, latest first, and asks no model. Without a filter a blank String finds nothing, and `nil` is an error |
 | `timeframe` | nil, Range, Array\<Range\>, Date, DateTime, Time, String, `:auto` | `nil` | Time filter on event time (no filter when nil); see below |
 | `limit` | Integer | `20` | Maximum number of nodes to retrieve |
 | `strategy` | Symbol | `:fulltext` | Search strategy (`:vector`, `:fulltext`, `:hybrid`) |
 | `with_relevance` | Boolean | `false` | Score results with `LongTermMemory#search_with_relevance` (adds `relevance` and `tags`); uses vector candidates for `:vector`/`:hybrid`, full-text candidates for `:fulltext` |
 | `query_tags` | Array\<String\> | `[]` | Tags that raise the tag score (only with `with_relevance: true`) |
-| `metadata` | Hash | `{}` | Filter results by metadata (uses JSONB `@>` containment) |
+| `metadata` | Hash | `{}` | Only memories whose metadata has every key with the value given. An Array means one of its values. A stored list matches by any value it holds. See [Filtering by Metadata](../guides/recalling-memories.md#filtering-by-metadata) |
 | `raw` | Boolean | `false` | Return full node hashes instead of content strings |
 | `time_axis` | Symbol | `:event` | What `timeframe` reads: `:event` (when it happened; spans overlapping the range match) or `:recorded` (`created_at`) |
-| `as_of` | Time, Date, String | `nil` | Only memories whose state was true at this moment (`valid_from`/`valid_until`) |
+| `as_of` | Time, Date, String | `nil` | Only memories whose state was true at this moment (`valid_from`/`valid_until`). It does not move the clock; see `now` |
 | `include_history` | Boolean | `false` | Follow each result with the earlier states it replaced. Raw rows gain `status` and `history_note`; strings are prefixed with the note, e.g. `"(superseded by #41 on 2026-03-03: moved) Alice lives in Paris"`. Earlier states do not join working memory, and the result can be longer than `limit` |
 | `status` | Symbol, String, Array | `nil` | Only memories with these epistemic statuses (an array or a comma-separated string). Raw rows always carry `epistemic_status`, `confidence`, `evidence` and `conflicts` |
 | `min_confidence` | Float | `nil` | Only memories at least this confident; an unrated memory counts as 1.0 |
+| `now` | Time, Date, String | `nil` | The moment the question is asked (the current time when nil). Relative time phrases, and a memory's age under `with_relevance`, are measured from it; without an explicit `timeframe`, memories from after it are left out. See [Asking as of Another Moment](../guides/recalling-memories.md#asking-as-of-another-moment) |
+| `entity` | String, Integer, `HTM::Models::Entity` | `nil` | Only memories that mention this entity (name, alias, id or record). A name memory does not know matches nothing |
+| `entities` | Array | `nil` | Only memories that mention these entities |
+| `entity_match` | Symbol | `:any` | `:any` of the entities, or `:all` of them |
+| `entity_type` | String, Symbol, Array | `nil` | Only memories that mention an entity of the type(s); also the types an entity name is looked up in |
 | `explain` | Boolean | `false` | Add an `explain` hash to each result: its rank and raw score in each search that found it, its RRF score (hybrid) and any later adjustment. Returns full node hashes, as `raw: true` does. See [Explaining Results](../guides/recalling-memories.md#explaining-results) |
+| `rerank` | Boolean | `nil` | `:hybrid` only: `false` keeps the fused order, `true` [reranks](../guides/search-strategies.md#reranking) the fused candidates, `nil` does what `rerank.enabled` says (on by default). `true` with another strategy or with `with_relevance: true` raises `HTM::ValidationError` |
+| `namespace` | String, Array\<String\>, `:all` | `nil` | Read this namespace, these, or every one, instead of the instance's own. Raw rows then have a `namespace`. See [Reading several](../guides/namespaces.md#reading-several) |
+| `session` | String, Array\<String\> | `nil` | Only memories remembered in this session, or these |
+| `tags` | Array\<String\> | `[]` | Only memories with these tags, or with a tag under one of them. `query_tags` only raises a score; this is a filter |
+| `tag_match` | Symbol | `:any` | `:any` of the tags, or `:all` of them |
+| `sources` | Array\<Symbol\> | `nil` | `:hybrid` only: the searches to fuse, from `:fulltext`, `:tags`, `:vector`, `:entities`, `:relationships`, in place of what `search.disabled_sources` leaves. Without `:tags` no model reads the topic; without `:vector` it is not embedded |
+| `observe` | Boolean | `true` | `false` only looks: working memory, access counts, the robot's activity and the recall log stay as they are |
+| `offset` | Integer | `0` | Results to skip, for the next page: `offset: 40, limit: 20` is the third. Not with `with_relevance`. See [Paging](../guides/recalling-memories.md#paging) |
+| `distinct` | String, Symbol | `nil` | A top-level metadata key that tells documents apart which are stored as several memories, such as `"document_id"`. Each result is the best memory of another document, so `limit` and `offset` count documents. Memories without the key are left out. Across several namespaces the key must be unique. Not with `include_history`. See [Documents Stored in Pieces](../guides/recalling-memories.md#documents-stored-in-pieces) |
 
 #### Timeframe Formats
 
 - `nil` - no time filter (default)
-- `Range` of Times - `(Time.now - 7*24*3600)..Time.now`
+- `Range` of Times - `(Time.now - 7*24*3600)..Time.now`; a `Date` at its end covers that whole day
 - `Array<Range>` - several windows, OR'd together
 - `Date`, `DateTime`, `Time` - the whole day containing it
 - `:auto` - extract the time expression from `topic` and search for the rest ("what did we discuss last week about PostgreSQL")
@@ -286,6 +336,7 @@ recall(
     - `"last 30 days"`, `"past 24 hours"`, `"in the last two weeks"`, `"last few days"`, `"past week"`, `"last hour"` (a window ending now)
     - `"recently"` (the last 3 days to now)
     - `"since March 1, 2026"` (from then to now), `"March 3, 2025"` (that day)
+    - `"the last week of August 2023"`, `"the first Monday of May"`, `"the second half of last year"`, `"the last quarter of 2025"` (a [part of a named period](../guides/recalling-memories.md#parts-of-a-named-period))
     - `"3 days ago"`, `"an hour ago"`, `"2 weeks ago"`, `"a month ago"` (the whole day, clock hour, week from `week_start`, or calendar month it falls in)
 
 A blank string means no time filter. Any other string HTM does not recognize (`"all time"`, `"2026-02-30"`) raises `HTM::ValidationError`.
@@ -296,16 +347,16 @@ A blank string means no time filter. Any other string HTM does not recognize (`"
 |----------|-------------|----------|
 | `:vector` | Semantic similarity using embeddings | Find conceptually related content |
 | `:fulltext` | PostgreSQL full-text search | Find exact terms and phrases |
-| `:hybrid` | Vector + fulltext + tag matching | Best accuracy with tag boosting |
+| `:hybrid` | Vector + fulltext + tag + entity matching | Best accuracy with tag boosting |
 
 #### Hybrid Search
 
 When using the `:hybrid` strategy:
 
-1. Tags are extracted from the query by the tag LLM and matched against stored tags
-2. Fulltext, tag and vector (nearest neighbour) candidates are gathered independently from all nodes
+1. Tags are extracted from the query by the tag LLM and matched against stored tags, and entities the query names are looked up
+2. Fulltext, tag, vector (nearest neighbour) and entity candidates are gathered independently from all nodes
 3. The rankings are merged with Reciprocal Rank Fusion: `rrf_score = Σ 1/(60 + rank)`
-4. Results are sorted by `rrf_score`; a node found by several searches ranks higher
+4. A node found by several searches gets a higher `rrf_score`; [reranking](../guides/search-strategies.md#reranking) then settles near-ties, unless `rerank: false`
 
 See [`LongTermMemory#search_hybrid`](long-term-memory.md#search_hybrid).
 
@@ -338,6 +389,8 @@ When `raw: true`, each hash has String keys:
 
 #### Side Effects
 
+None with `observe: false`. Otherwise:
+
 - Adds recalled nodes to working memory (earlier states from `include_history` are not added)
 - Evicts existing nodes if working memory is full
 - Increments `access_count` and sets `last_accessed` on the returned nodes
@@ -346,7 +399,7 @@ When `raw: true`, each hash has String keys:
 
 #### Raises
 
-- `HTM::ValidationError` - an invalid option value (strategy, timeframe type, limit, `query_tags`, metadata, `time_axis`, `as_of`, `status`, `min_confidence`, `explain`)
+- `HTM::ValidationError` - an invalid option value (strategy, timeframe type, limit, `query_tags`, metadata, `time_axis`, `as_of`, `now`, `status`, `min_confidence`, `entity_match`, `entity_type`, `explain`, `rerank`, `namespace`, `session`, `tags`, `tag_match`, `sources`, `observe`, `offset`, `distinct`), `distinct` together with `include_history`, or a `nil` topic without a filter
 - `ArgumentError` - an unknown option
 
 #### Examples
@@ -403,7 +456,7 @@ memories = htm.recall(
   "user preferences",
   metadata: { category: "preference" }
 )
-# => Returns only nodes with metadata containing { category: "preference" }
+# => Returns only nodes whose metadata has category "preference"
 
 # Combine metadata with other filters
 memories = htm.recall(
@@ -440,19 +493,91 @@ HTM::RecallLog.for_node(1905, limit: 20)         # the recalls that returned nod
 
 `limit` defaults to 20 and is capped at 1000. `HTM::NodeView.recall_log_entries(entries)` gives the entries with ISO8601 times. See [The Recall Log](../guides/recalling-memories.md#the-recall-log).
 
-### `timeline(subject, strategy:, limit:, max_depth:)` {: #timeline }
+### `count(topic = nil, **matching)` {: #count }
 
-The history of a memory: every state it went through and each change between them, oldest first.
+How many memories a search matches in all, as an Integer: the `total` of [`facets`](#facets), with the same options.
 
 ```ruby
-timeline(subject, strategy: :fulltext, limit: 5, max_depth: 25)
+htm.count("amyloid", tags: ["mesh:diseases"])   # => 159
+htm.count                                       # => 32784, everything in the namespace
+htm.count("amyloid", distinct: "document_id")    # => 57 documents, however many memories each is stored in
+```
+
+---
+
+### `facets(topic = nil, by:, except:, ids:, **matching)` {: #facets }
+
+Counts the memories a search matches, in all and by value. The counts are over every match, not over the rows a recall returns. See [Counting and Narrowing](../guides/recalling-memories.md#counting-and-narrowing).
+
+```ruby
+facets(topic = nil, by: {}, except: [], ids: false, **matching)
 ```
 
 #### Parameters
 
 | Parameter | Type | Default | Description |
 |-----------|------|---------|-------------|
-| `subject` | Integer, String | *required* | A node id (any state in the history, retired or not), or a query whose top matches seed the histories |
+| `topic` | String, nil | `nil` | What to search for; nil or blank counts what the filters keep, and without filters everything |
+| `by` | Hash | `{}` | What to count by; see below |
+| `except` | Symbol, Array\<Symbol\> | `[]` | Facets counted as if the filter on the same thing were off, so the values not chosen keep their counts |
+| `ids` | Boolean | `false` | List the ids of the matches, latest first, at most 1,000; with `distinct` the values of that key, best match first |
+| `distinct` | String, Symbol | `nil` | Count documents: the total and every facet count are numbers of different values of this top-level metadata key. Memories without it are left out. Across several namespaces the key must be unique. See [Documents Stored in Pieces](../guides/recalling-memories.md#documents-stored-in-pieces) |
+| `min_similarity` | Float | `0.7` | How close a vector match has to be. `recall` has no such limit and also lists memories further away |
+| other options | | | Those of [`recall`](#recall) that decide what matches: `strategy`, `sources`, `timeframe`, `time_axis`, `as_of`, `now`, `metadata`, `tags`, `tag_match`, `entity`, `entities`, `entity_match`, `entity_type`, `status`, `min_confidence`, `namespace`, `session` |
+
+| Key of `by` | Value | Counts |
+|-------------|-------|--------|
+| `tags` | `true` or `{ under:, depth:, limit: }` | The stored tags, or those below `under`. With `depth`, the paths exactly that many levels below it. A memory counts for its tag and all above it |
+| `metadata` | a key, a list of keys, or `{ key => { limit: } }` | The values of each key, with their JSON type. A stored list counts for each of its values |
+| `entity_type` | `true` | The types of the entities mentioned; with an `entity_type:` filter only those it names |
+| `entities` | `true` or `{ type:, limit: }` | The entities mentioned, by name; with an `entity_type:` filter only those of its types. `type` lists the names an entity of that type has |
+| `time` | `:year`, `:month`, `:day` or `{ by:, zone:, limit: }` | The periods, on `time_axis`; with a `timeframe:` only those it reaches. A span counts in each period it touches. The default `zone` is Ruby's, in which `timeframe:` is read too; an unknown name is an error |
+
+`limit` is the number of values, the most frequent ones: 20 by default and at most 1,000. `time` lists every period up to that maximum.
+
+#### Returns
+
+```ruby
+{
+  total: 159,
+  total_is: :exact,        # or :capped: the vector search left close memories out, so the total is a minimum
+  capped: [],              # facets whose counts are minimums for that reason, e.g. [:tags, :time]
+  ids: [812, 790],         # only with ids: true; with distinct: ["doc-12", "doc-7"]
+  tags: { "mesh:diseases:dementia" => 41 },
+  metadata: { "journal" => { "Cell Rep" => 12 }, "year" => { 2024 => 31 } },
+  entity_type: { "gene" => 88 },
+  entities: { "APP" => 70 },
+  time: { 2024 => 31, 2025 => 44 }   # "2024-03" by month, "2024-03-05" by day
+}
+```
+
+Only the facets asked for are present. `total_is` and `capped` can differ: a facet in `except` counts a larger set of matches than the total. A vector search is reported as capped when more than 1,000 memories are close enough, or when its index scan gave up while everything it had seen was close enough. The HNSW index is approximate, so even an `:exact` vector count can miss a few memories.
+
+#### Side Effects
+
+None. It writes nothing, and the tag model never reads the topic. `strategy: :vector` and `:hybrid` embed the topic, unless `sources` leaves out `:vector`.
+
+#### Raises
+
+- `HTM::ValidationError` - an invalid option value
+- `ArgumentError` - an option that does not decide what matches, such as `limit`
+
+---
+
+### `timeline(subject, entity:, strategy:, limit:, max_depth:)` {: #timeline }
+
+The history of a memory: every state it went through and each change between them, oldest first.
+
+```ruby
+timeline(subject = nil, entity: nil, strategy: :fulltext, limit: 5, max_depth: 25)
+```
+
+#### Parameters
+
+| Parameter | Type | Default | Description |
+|-----------|------|---------|-------------|
+| `subject` | Integer, String | `nil` | A node id (any state in the history, retired or not), or a query whose top matches seed the histories |
+| `entity` | String, Integer, `HTM::Models::Entity` | `nil` | An entity whose memories' histories to return; used in place of `subject` |
 | `strategy` | Symbol | `:fulltext` | Search strategy for a query |
 | `limit` | Integer | `5` | Matches to seed from |
 | `max_depth` | Integer | `25` | Links to follow at most |
@@ -461,7 +586,7 @@ timeline(subject, strategy: :fulltext, limit: 5, max_depth: 25)
 
 `Array<Hash>`: one `{ node_ids:, entries: }` per distinct history. Entries are sorted by time:
 
-- `{ type: 'state', node_id:, content:, status:, at:, valid_from:, valid_until:, occurred_at:, recorded_at:, deleted_at: }`
+- `{ type: 'state', node_id:, content:, status:, epistemic_status:, confidence:, at:, valid_from:, valid_until:, occurred_at:, recorded_at:, deleted_at: }`
 - `{ type: 'transition', kind:, transition:, at:, node_id:, replaces:, reason:, robot_id: }`
 
 #### Raises
@@ -506,6 +631,16 @@ confirm(node_id, evidence:, reason: nil, confidence: nil)
 
 - `HTM::ValidationError` - no evidence, the node as its own evidence, an unknown evidence id, or a bad confidence
 - `HTM::NotFoundError` - the node is not active
+
+---
+
+### `session_nodes(id)` {: #session_nodes }
+
+The active memories of one session, in the order they were remembered, as `HTM::Models::Node` records. Propositions extracted from them are left out. Raises `HTM::ValidationError` for a blank id.
+
+```ruby
+htm.session_nodes(conversation.id).map(&:content)
+```
 
 ---
 
@@ -574,9 +709,10 @@ forget(node_id, soft: true, confirm: nil)
 
 #### Side Effects
 
-- Soft delete: sets `deleted_at` on the node and its `robot_nodes` and `node_tags` rows
-- Permanent delete: removes the node; `robot_nodes`, `node_tags`, `node_links` and `node_relationships` rows go with it (CASCADE)
-- Removes the node from working memory and clears the query cache
+- Soft delete: sets `deleted_at` on the node and its `robot_nodes` and `node_tags` rows. A node that is already soft-deleted is left as it is
+- Permanent delete: removes the node, also when it was soft-deleted before; `robot_nodes`, `node_tags`, `node_links` and `node_relationships` rows go with it (CASCADE)
+- Does the same to the [propositions](../guides/propositions.md#forgetting-a-memory) extracted from the node, except those another active memory yields too and those also remembered directly
+- Removes all of them from this robot's working memory and clears cached searches
 - Updates robot activity timestamp
 
 #### Examples
@@ -605,7 +741,7 @@ forget_content(content_substring, soft: true, confirm: nil)
 
 #### Returns
 
-- `Array<Integer>` - IDs of the nodes forgotten (`[]` when none match)
+- `Array<Integer>` - IDs of the matching nodes, all forgotten (`[]` when none match). Propositions forgotten with a match are listed only when they match too; restoring each listed ID brings everything back
 
 #### Raises
 
@@ -620,7 +756,7 @@ htm.forget_content("test data", soft: false, confirm: :confirmed)
 
 ### `restore(node_id)` {: #restore }
 
-Restore a soft-deleted node: clears `deleted_at` on it, on the propositions soft-deleted with it, and on their `robot_nodes` and `node_tags`.
+Restore a soft-deleted node: clears `deleted_at` on it, on the propositions soft-deleted with it, and on their `robot_nodes` and `node_tags`. A proposition that was forgotten at another time stays deleted, and so does one whose content an active node holds now.
 
 ```ruby
 restore(node_id)
@@ -641,7 +777,7 @@ restore(node_id)
 
 ### `purge_deleted(older_than:, confirm:)` {: #purge_deleted }
 
-Permanently delete nodes soft-deleted before a time.
+Permanently delete the nodes of the instance's namespace soft-deleted before a time. Propositions forgotten with a memory have the same `deleted_at`, so they are purged with it.
 
 ```ruby
 purge_deleted(older_than:, confirm: nil)
@@ -819,6 +955,8 @@ unload_file(file_path)
 #### Side Effects
 
 - Soft-deletes all nodes from the file (sets `deleted_at`), plus their `node_tags` and `robot_nodes`
+- Soft-deletes the propositions extracted from them, by the same rule as [`forget`](#forget)
+- Removes all of them from this robot's working memory
 - Destroys the FileSource record
 
 #### Examples
@@ -1027,7 +1165,8 @@ end
 | `HTM.reset_configuration!` | `nil` | Drop the configuration; the next `HTM.config` rebuilds it |
 | `HTM.env` | String | Current environment (`HTM_ENV` > `RAILS_ENV` > `RACK_ENV` > `development`) |
 | `HTM.test?`, `HTM.development?`, `HTM.production?` | Boolean | Environment checks |
-| `HTM.embed(text)` | Array\<Float\> | Embedding from the configured provider, via `EmbeddingService.generate` |
+| `HTM.embed(text, role: :document)` | Array\<Float\> | Embedding from the configured provider, via `EmbeddingService.generate`; `role: :query` for text searched for |
+| `HTM.embed_query(text)` | Array\<Float\> | `HTM.embed(text, role: :query)`, what the searches call |
 | `HTM.extract_tags(text, existing_ontology: [])` | Array\<String\> | Tags from the configured tag provider, via `TagService.extract` |
 | `HTM.extract_propositions(text, preceding_context: nil, observed_on: nil, speaker: nil, existing: nil)` | Array\<String\> | Atomic propositions, via `PropositionService.extract`; the keywords are the optional [context](../guides/propositions.md#context-for-the-extractor) of the text |
 | `HTM.count_tokens(text)` | Integer | Token count from the configured counter; raises `HTM::ValidationError` if counting fails |

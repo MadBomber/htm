@@ -157,8 +157,9 @@ class HTM
       return if text.empty?
       return Time.parse(text) if text.match?(/\A\d{4}-\d{2}-\d{2}/)
 
-      span = chronic(text, now:) or raise ArgumentError, "#{name}: cannot read #{text.inspect} as a time"
-      span.begin
+      phrase = TimeframeExtractor::PeriodPhrase.find(text)
+      start  = phrase ? part_start(phrase, now) : chronic(text, now:)&.begin
+      start or raise ArgumentError, "#{name}: cannot read #{text.inspect} as a time"
     end
 
     # The event time +content+ states, read relative to +reference+ (when the
@@ -169,12 +170,30 @@ class HTM
     # @return [Time, nil] nil when the text states no past time
     def infer(content, reference: Time.now)
       text = content.to_s
-      expression = PATTERNS.filter_map { |pattern| text.match(pattern) }.min_by { it.begin(0) }
+      phrase = TimeframeExtractor::PeriodPhrase.find(text)
+      start  = part_start(phrase, reference) if phrase
+      expression = [*expressions(text, phrase), *(phrase if start)].min_by { it.begin(0) }
       return unless expression
 
-      time = expression_time(expression[0], reference)
+      time = expression.equal?(phrase) ? start : expression_time(expression[0], reference)
       time if time && time <= reference
     end
+
+    # The time expressions in +text+, without the words of a part of a period
+    # ("last week" in "the last week of August 2023"), which are not one alone
+    #
+    # @param text [String]
+    # @param phrase [TimeframeExtractor::PeriodPhrase, nil] the part of a period it names
+    # @return [Array<MatchData>] the first match of each pattern
+    def expressions(text, phrase)
+      found = PATTERNS.filter_map { |pattern| text.match(pattern) }
+      phrase ? found.reject { phrase.part_words?(it.begin(0)) } : found
+    end
+
+    # @param phrase [TimeframeExtractor::PeriodPhrase]
+    # @param now [Time] what a period without a year is relative to
+    # @return [Time, nil] when that part began; nil when its dates are not clear
+    def part_start(phrase, now) = phrase.range(now:, week_start: HTM.config.week_start.to_sym)&.begin
 
     # @return [Time, nil] start of the period +expression+ names
     def expression_time(expression, reference)

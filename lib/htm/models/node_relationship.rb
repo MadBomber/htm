@@ -1,5 +1,7 @@
 # frozen_string_literal: true
 
+require_relative 'namespaced'
+
 class HTM
   module Models
     # NodeRelationship model - weighted directed edge between two nodes
@@ -17,6 +19,8 @@ class HTM
     # that score (see HTM::Jobs::GenerateRelationshipsJob).
     #
     class NodeRelationship < Sequel::Model(:node_relationships)
+      extend Namespaced::ClassMethods
+
       REL_TYPES = %w[related_to supports contradicts derived_from].freeze
       ORIGINS   = %w[embedding_similarity entity_cooccurrence explicit].freeze
 
@@ -61,6 +65,9 @@ class HTM
           where(source_id: source_id, target_id: target_id)
         end
       end
+
+      # A row is in the namespace of its node
+      keep_to_namespace_of :nodes, :source_id
 
       # Hooks
       def before_create

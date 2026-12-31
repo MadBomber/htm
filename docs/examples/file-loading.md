@@ -152,6 +152,7 @@ export HTM_CHUNKING__CHUNK_OVERLAP=50
 Environment: examples
 Database: htm_examples
 Job Backend: inline
+Models: config (HTM's configuration)
 
 1. Configuring HTM...
    Embeddings: lms (text-embedding-nomic-embed-text-v1.5)

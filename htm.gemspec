@@ -59,7 +59,7 @@ Gem::Specification.new do |spec|
   spec.add_dependency "sequel", ">= 5.0"
   spec.add_dependency "sequel_pg"
   spec.add_dependency "tiktoken_ruby"
-  spec.add_dependency "ruby_llm", ">= 2.2.3", "< 3"
+  spec.add_dependency "ruby_llm", ">= 2.2.3", "< 2.3"
   # Local and CLI-backed LLM providers (registered with RubyLLM on load)
   spec.add_dependency "ruby_llm-providers-lms", ">= 0.2.1"          # LM Studio (default provider)
   spec.add_dependency "ruby_llm-providers-apfel", ">= 0.2.1"        # Apple Foundation Models via apfel
@@ -72,7 +72,6 @@ Gem::Specification.new do |spec|
   spec.add_dependency "myway_config", ">= 0.1.2"
   spec.add_dependency "simple_flow"
   spec.add_dependency "async", "~> 2.0"
-  spec.add_dependency "activesupport"  # For inflections (singularize/pluralize)
   spec.add_dependency "logger"  # No longer a default gem as of Ruby 4.0
 
   # Optional runtime dependencies for different job backends

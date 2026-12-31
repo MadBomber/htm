@@ -1,5 +1,7 @@
 # frozen_string_literal: true
 
+require_relative 'namespaced'
+
 class HTM
   module Models
     # EntityAlias: another spelling of an entity ("Dr. Chen" for "Alice
@@ -7,9 +9,14 @@ class HTM
     # moves: when that entity is merged, its aliases resolve to the entity
     # standing for it (see Entity.lookup).
     class EntityAlias < Sequel::Model(:entity_aliases)
+      extend Namespaced::ClassMethods
+
       many_to_one :entity, class: 'HTM::Models::Entity', key: :entity_id
 
       plugin :validation_helpers
+
+      # A row is in the namespace of its entity
+      keep_to_namespace_of :entities, :entity_id
 
       def validate
         super

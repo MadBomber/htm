@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require 'sequel'
+require_relative 'vector_session'
 
 # Key connection checkout by fiber, not thread: jobs on the default :fiber
 # backend run concurrently in one thread, and fibers sharing a connection
@@ -27,7 +28,7 @@ class HTM
     # The model files in lib/htm/models, in the order they are required
     MODEL_FILES = %w[
       robot node robot_node tag node_tag node_relationship node_link file_source
-      entity entity_alias node_entity recall_log profile_entry
+      entity entity_alias node_entity recall_log profile_entry vocabulary_term authority_record entity_identifier
     ].freeze
 
     # Statement timeout (ms) when database.statement_timeout is not set
@@ -36,12 +37,18 @@ class HTM
     # Wait (ms) for a free pooled connection when database.timeout is not set
     DEFAULT_POOL_TIMEOUT = 5_000
 
+    # Held while connecting. Two threads or fibers that found no connection at
+    # the same moment would each open one, and the models could then use another
+    # one than HTM.db: what they write would be outside of its transactions.
+    CONNECTING = Mutex.new
+
     class << self
       # Database connection instance
       # @return [Sequel::Database, nil]
       attr_reader :db
 
-      # Establish database connection from HTM::Config
+      # Establish database connection from HTM::Config. Safe to call from
+      # several threads or fibers at once: one connects, the others wait.
       #
       # @param load_models [Boolean, nil] false to skip loading the models
       #   after connecting (when running migrations on a fresh database);
@@ -49,11 +56,7 @@ class HTM
       # @return [Sequel::Database] The database connection
       #
       def establish_connection!(load_models: nil)
-        return @db if @db
-
-        @db = connect(load_database_config)
-        send(MODEL_LOADING.fetch(load_models, :load_models_if_ready))
-        @db
+        @db || CONNECTING.synchronize { @db || open_connection(load_models) }
       end
 
       # Check if models can be loaded (tables exist)
@@ -191,16 +194,26 @@ class HTM
 
       private
 
+      # @param load_models [Boolean, nil] as for .establish_connection!
+      # @return [Sequel::Database]
+      def open_connection(load_models)
+        @db = connect(load_database_config)
+        send(MODEL_LOADING.fetch(load_models, :load_models_if_ready))
+        @db
+      end
+
       # Open a connection pool with HTM's extensions and session settings
       #
       # @param config [Hash] Database configuration
       # @return [Sequel::Database]
       #
       def connect(config)
+        ef_search = config.fetch(:hnsw_ef_search, HTM::VectorSession::DEFAULT_EF_SEARCH)
         db = Sequel.connect(build_connection_string(config), {
           max_connections: config[:pool] || 5,
           pool_timeout: pool_timeout(config),
           connect_sqls: session_sqls(config),
+          after_connect: ->(conn) { HTM::VectorSession.prepare(conn, ef_search:) },
           preconnect: :concurrently,
           single_threaded: false
         })
@@ -225,7 +238,10 @@ class HTM
       end
 
       def load_models_if_ready
-        require_models if models_loadable?
+        return unless models_loadable?
+
+        require_models
+        HTM::Domain.report_problems
       end
 
       def leave_models_unloaded = nil

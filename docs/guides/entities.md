@@ -43,9 +43,9 @@ Everything else in this guide works with extraction off: you can link entities y
 
 ## Entity types
 
-The default types are `person`, `organization`, `location`, `product` and `event`. Dates and times are not entities; [event time](event-time.md) handles those. Money, quantities and percentages are not extracted either.
+The default types are `person`, `organization`, `location`, `product` and `event`. They come from the `general` [domain profile](domains.md); a profile for your own field brings its types with descriptions the extractor is shown. Dates and times are not entities; [event time](event-time.md) handles those. Money, quantities and percentages are not extracted either.
 
-Add your own types with `custom_types`:
+Add single types without a profile with `custom_types`:
 
 ```ruby
 HTM.configure { |config| config.entity.custom_types = %w[project repository] }
@@ -73,7 +73,7 @@ A node the job has examined is stamped with the time in `metadata.enrichment.ent
 
 Names are compared in Unicode NFC, with runs of whitespace (no-break spaces included) read as one space. A name in a script written without spaces between words (Han, Hiragana, Katakana, Thai, Lao, Khmer, Myanmar) is found inside running text. Lookups by name lower-case both sides in PostgreSQL, so "İstanbul" finds itself.
 
-A failure is logged and leaves the node without mentions and without the stamp. It never fails `remember`. `HTM::EntityService` is guarded by a circuit breaker like the other LLM services.
+A failure is logged and leaves the node without mentions and without the stamp. It never fails `remember`, and the `:sidekiq` and `:active_job` backends [retry it](adding-memories.md#when-a-job-fails) when it is temporary. A second run of the job for a stamped node asks nothing; `htm entities rebuild` does. `HTM::EntityService` is guarded by a circuit breaker like the other LLM services.
 
 To see what the extractor finds without storing anything:
 
@@ -91,21 +91,66 @@ Each mention has the text as written (`text`) and the full name the extractor ga
 
 1. **Exact name**: an entity of the same type with that name.
 2. **Merged name or alias**: the name of an entity that was merged into another, or a recorded alias. Both lead to the canonical entity.
-3. **Fuzzy** (`resolution: fuzzy` or `auto`): entities of the same type whose name or alias has pg_trgm similarity of at least `entity.fuzzy_threshold` (default 0.8). It is used only when exactly one entity qualifies.
-4. **Disambiguation** (`resolution: auto` only): when several entities qualify, the disambiguator (an LLM by default) is shown the mention, the node's content and the candidates. If it names one of them, that entity is used.
-5. **New entity**: in every other case, including "not sure", an error, or an open circuit.
+3. **Authority** (only when a [domain profile](domains.md) lists one for the type): the entity with the identifier or the approved name that a published authority gives the name. See [Entity authorities](#entity-authorities).
+4. **Fuzzy** (`resolution: fuzzy` or `auto`): entities of the same type whose name or alias has pg_trgm similarity of at least `entity.fuzzy_threshold` (default 0.8). It is used only when exactly one entity qualifies.
+5. **Disambiguation** (`resolution: auto` only): when several entities qualify, the disambiguator (an LLM by default) is shown the mention, the node's content and the candidates. If it names one of them, that entity is used.
+6. **New entity**: in every other case, including "not sure", an error, or an open circuit.
 
 | `entity.resolution` | Steps used |
 |---------------------|------------|
-| `exact` (default) | 1, 2, 5 |
-| `fuzzy` | 1, 2, 3, 5 |
-| `auto` | 1, 2, 3, 4, 5 |
+| `exact` (default) | 1, 2, 3, 6 |
+| `fuzzy` | 1, 2, 3, 4, 6 |
+| `auto` | 1, 2, 3, 4, 5, 6 |
 
 An ambiguous name is never merged silently. It becomes a new entity, and the [`entity_curator` team](#robot-teams) can merge it later.
 
 The default is `exact` because a fuzzy pick is written into the mention and cannot be told apart afterwards, while a merge can be undone.
 
 When a mention resolves to an entity under a different spelling, the spelling is recorded as an alias. That is how "Dr. Chen" starts answering for "Alice Chen": the extractor returned `canonical_name: "Alice Chen"` for the text "Dr. Chen".
+
+### Entity authorities
+
+Spelling cannot tell that `HMG14` and `HMGN1` are one gene, or that `GATA1` and `GATA2` are two. Fields with this problem publish authority files: one record per real thing, with an identifier, an approved name and synonyms. HTM can ask one:
+
+```ruby
+HTM::DomainImport.run(:tsv, "hgnc_complete_set.txt", as: :authority, name: "hgnc",
+                      id: "hgnc_id", label: "symbol", synonyms: %w[alias_symbol prev_symbol], type: "gene")
+```
+
+```yaml
+# config/domains/genetics.yml
+entity_types:
+  - name: gene
+  - name: disease
+authorities:
+  - hgnc
+  - name: mesh
+    case_sensitive: false
+```
+
+With that profile active, a mention of `HMG14` becomes the entity `HMGN1` with the identifier `HGNC:4984`, and so does a mention of `HMGN1`.
+
+- **Only for the profile's types.** An authority is asked about the entity types of the profiles that list it, and only its records of the mention's type count.
+- **Case counts by default**, because `CAT` is a gene and a cat is not. Set `case_sensitive: false` for an authority whose names are ordinary words; punctuation is then ignored too.
+- **An approved name comes before a synonym.** A name that several records share, as approved name or as synonym, is ambiguous: the mention gets an entity of its own, as any ambiguous name does.
+- **Similar names are not looked at** for a mention an authority knows, whatever `entity.resolution` says.
+- **Several authorities** may know the mention. The entity takes its name from the first in the profile's list, and an identifier from each.
+- An entity that existed before the authority was loaded gets its identifier the next time it is mentioned under a name the authority knows.
+- The record's synonyms become aliases, except those another record of the authority has too.
+
+Files that name their own entities, or that an annotation service knows, are described in [Document Annotations](annotations.md).
+
+An identifier works wherever a name does:
+
+```ruby
+htm.entity("HGNC:4984")
+htm.recall("what does it bind", entity: "HGNC:4984")
+HTM::Models::EntityIdentifier.by_entity([id])   # => { 201 => { "hgnc" => ["HGNC:4984"] } }
+```
+
+`HTM::Authority.stored` lists the loaded authorities and `HTM::Authority.remove(name)` deletes one; entities keep what they learned. The files and formats are described in [Published Standards](standards.md).
+
+The [`entity_curator` team](#robot-teams) merges two entities with the same identifier without asking an LLM, and never considers two entities to which one authority gives different identifiers.
 
 ## Aliases and merges
 
@@ -328,7 +373,7 @@ report[:nodes].first
 
 `nodes` lists the active memories, oldest event first, each with the spellings it uses (`mentioned_as`). `counts[:deleted_nodes]` is the number of soft-deleted memories that still mention the entity. They are still stored until they are purged.
 
-`forget_entity` soft-deletes every active memory that mentions the entity, and every entry of its [profile](profiles.md), in one transaction:
+`forget_entity` soft-deletes every active memory that mentions the entity, the [propositions extracted from them](propositions.md#forgetting-a-memory), and every entry of its [profile](profiles.md), in one transaction. It returns the ids of the memories that mention it; restoring those brings the propositions back too:
 
 ```ruby
 ids = htm.forget_entity("Alice Chen", confirm: :confirmed)
@@ -381,7 +426,7 @@ A memory without mentions is handled exactly as it was before entities existed.
 HTM::Models::NodeRelationship.by_origin("entity_cooccurrence").count
 ```
 
-The job runs after tagging, as before, and after a memory gains mentions.
+The job runs after a memory's embedding is stored, and after a memory gains mentions.
 
 ## Your own extractor and disambiguator
 
@@ -452,8 +497,8 @@ entity:
   provider: ~             # defaults to tag.provider
   model: ~                # defaults to tag.model
   timeout: 180            # seconds
-  types: [person, organization, location, product, event]
-  custom_types: ~         # appended to types
+  types: ~                # none: the types of the active domain profiles
+  custom_types: ~         # appended to those
   min_confidence: 0.5     # rated mentions below this are dropped; unrated ones are kept
   resolution: exact       # exact, fuzzy or auto
   fuzzy_threshold: 0.8    # pg_trgm similarity for fuzzy and auto
@@ -469,7 +514,7 @@ robots:
 
 Every setting has an environment variable: `HTM_ENTITY__ENABLED`, `HTM_ENTITY__PROVIDER`, `HTM_ENTITY__MODEL`, `HTM_ENTITY__TIMEOUT`, `HTM_ENTITY__TYPES` and `HTM_ENTITY__CUSTOM_TYPES` (comma-separated), `HTM_ENTITY__MIN_CONFIDENCE`, `HTM_ENTITY__RESOLUTION`, `HTM_ENTITY__FUZZY_THRESHOLD`, `HTM_ENTITY__CONTEXT_LIMIT`, `HTM_ENTITY__MAX_NAME_LENGTH`, `HTM_ENTITY__FRONTMATTER_PEOPLE` (comma-separated), `HTM_ENTITY__RARITY_WEIGHTING` and `HTM_ROBOTS__ENTITY_CURATOR__MIN_SIMILARITY`.
 
-In Ruby, read the effective values from `HTM.config`: `extract_entities`, `entity_provider`, `entity_model`, `entity_types` (types plus custom types), `entity_min_confidence`, `entity_resolution`, `entity_fuzzy_threshold`, `entity_context_limit`, `entity_max_name_length`, `entity_frontmatter_people` and `entity_rarity_weighting`.
+In Ruby, read the effective values from `HTM.config`: `extract_entities`, `entity_provider`, `entity_model`, `entity_types` (the active profiles' types or `types`, plus custom types), `entity_min_confidence`, `entity_resolution`, `entity_fuzzy_threshold`, `entity_context_limit`, `entity_max_name_length`, `entity_frontmatter_people` and `entity_rarity_weighting`.
 
 ## Telemetry
 
@@ -575,7 +620,7 @@ The `htm://entities` resource lists the 50 most mentioned entities, `htm://stati
 - **Fuzzy resolution misses one-letter typos in short names** at the default `entity.fuzzy_threshold` of 0.8 (such a pair scores about 0.75).
 - **The other teams do not look again after a merge.** The consolidator and the contradiction detector clear a pair of memories whose entities differ. If those entities ("Alice Chen", "A. Chen") are merged later, the pair is not reviewed again.
 - **Edges are not withdrawn.** A pair of memories that no longer shares an entity keeps its last relationship edge, as with tags.
-- **`remove_entity` does not reach propositions.** Remove the mention from each proposition that should lose it.
+- **`remove_entity` can leave the mention on a proposition.** A proposition with another source that still mentions the entity keeps it. Remove it from that proposition yourself if it should go.
 
 Not built: entity embeddings (matching is by name, alias and trigram similarity only), typed relations between entities ("works at", "located in"), entity priority in working memory, and LLM-written entity summaries. `related_entities` reports co-occurrence, not a typed relation.
 

@@ -193,8 +193,14 @@ nav:
           - Memory Timelines: guides/timeline.md
           - Epistemic Status: guides/epistemic-status.md
           - Named Entities: guides/entities.md
+          - Domain Profiles: guides/domains.md
+          - Published Standards: guides/standards.md
+          - Document Annotations: guides/annotations.md
+          - Biomedical Profile: guides/biomedical.md
           - Entity Profiles: guides/profiles.md
           - Write Gate and Hygiene: guides/write-gate.md
+          - Namespaces and Sessions: guides/namespaces.md
+          - Extensions: guides/extensions.md
           - Telemetry: guides/telemetry.md
           - Search Strategies: guides/search-strategies.md
           - Robot Teams: guides/robot-teams.md
@@ -362,6 +368,7 @@ nav:
               - Node Entities: database/node_entities.md
               - Entity Aliases: database/entity_aliases.md
           - System:
+              - Namespace Domains: database/namespace_domains.md
               - Schema Migrations: database/schema_migrations.md
       - Multi-Framework Support: multi_framework_support.md
       - Setup Local Database: setup_local_database.md

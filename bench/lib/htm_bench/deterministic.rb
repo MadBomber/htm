@@ -25,6 +25,10 @@ class HTM
           terms = LexicalEmbedding.terms(text)
           @keywords.filter_map { |tag, keywords| tag if keywords.any? { (it - terms).empty? } }
         end
+
+        # @param texts [Array<String>]
+        # @return [Array<Array<String>>] the tags of each text
+        def batch(texts, _ontology = []) = texts.map { call(it) }
       end
 
       # Entity mentions from a name list: an entity is mentioned when the

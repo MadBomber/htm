@@ -37,9 +37,13 @@ For detailed table definitions, columns, indexes, and constraints, see the auto-
 | [robots](../database/robots.md) | Registry of all LLM robots using the HTM system | Stores robot metadata and activity tracking |
 | [nodes](../database/nodes.md) | Core memory storage for conversation messages and context | Vector embeddings, full-text search, deduplication |
 | [tags](../database/tags.md) | Unique hierarchical tag names for categorization | Colon-separated namespaces (e.g., `ai:llm:embeddings`) |
+| `step_failures` | Enrichment steps that failed for good | One row per node and step with the error and the number of tries; removed by a later success; see [Failed steps](../guides/adding-memories.md#failed-steps) |
 | [file_sources](../database/file_sources.md) | Source file metadata for loaded documents | Path, mtime, frontmatter, sync tracking |
 | [entities](../database/entities.md) | Named entities: one row per real-world person, organization, place, product or event | Canonical name and type; `merged_into_id` for reversible merges; see [Named Entities](#named-entities) |
 | profile_entries | Entity profiles: short, capped lists of durable statements about one entity | Kind, one-line content, source node ids (`bigint[]`), writing robot; soft delete; see [Profile Entries](#profile-entries) |
+| `vocabulary_terms` | Terms of imported tag vocabularies (MeSH, SKOS thesauri) | Identifier, label, tag path and synonyms; empty until one is imported; see [Vocabulary Terms](#vocabulary-terms) |
+| `authority_records` | Records of imported entity authorities (HGNC, MeSH) | Identifier, approved name and synonyms; empty until one is imported; see [Entity Authorities](#entity-authorities) |
+| `entity_identifiers` | Identifiers of entities in those authorities | One row per entity and identifier; see [Entity Authorities](#entity-authorities) |
 
 ### Join Tables
 
@@ -57,11 +61,20 @@ For detailed table definitions, columns, indexes, and constraints, see the auto-
 | Table | Description | Details |
 |-------|-------------|---------|
 | [schema_migrations](../database/schema_migrations.md) | Migration tracking for `HTM::Database` | One `version` row per applied `db/migrate/` file |
+| [namespace_domains](../database/namespace_domains.md) | The [domain profiles](#namespaces-and-sessions) assigned to a namespace | One row per namespace that was given its own; empty until `HTM::Domain.assign` is used |
 | `recall_logs` | The optional [recall log](#recall-log): one row per recall | Query, filters, robot and the returned node ids with their scores; written only while `recall_log.enabled` is set |
 
 For the complete as-built schema (every table, column, index, foreign key and trigger, plus a data element index of every column), see the [Database Tables Overview](../database/INDEX.md).
 
 ## Key Concepts
+
+### Namespaces and Sessions
+
+`nodes`, `tags`, `entities`, `file_sources`, `robots` and `recall_logs` each have a `namespace` (text, not null, default `default`). A row is read and changed only from its own namespace; see the [Namespaces guide](../guides/namespaces.md) and ADR-023. Tables that join two of these have no column of their own: a row belongs to the namespace of its node or entity, and its model is limited through that. `vocabulary_terms` and `authority_records` are shared. `namespace_domains` (migration `00028`) says which domain profiles a namespace uses, one row per namespace: `namespace` (text, primary key), `profiles` (text[], not null, in order of precedence), `created_at` and `updated_at`. It is written by `HTM::Domain.assign`, and a namespace without a row uses the configured profiles; see the [Domain Profiles guide](../guides/domains.md#a-domain-for-each-namespace). The unique indexes on content, tag names, entity names and file paths begin with `namespace`, and serve lookups by it. `idx_robots_namespace_name` and `idx_recall_logs_namespace` do for the other two.
+
+`nodes.session_id` (text, nullable) is the conversation a node was remembered in. `idx_nodes_session` (partial, on `namespace, session_id, created_at, id`) serves `session_nodes` and `recall(session:)`. Migration `00023` added both columns.
+
+Statements in the library go through `HTM::Namespace.fetch` with `IN_NAMESPACE(alias)` where a table is read; the models are limited by `HTM::Models::Namespaced`. `HTM.db[:nodes]` is not limited, so use it only for ids that came from a limited query.
 
 ### Event Time
 
@@ -86,7 +99,7 @@ For the complete as-built schema (every table, column, index, foreign key and tr
 | `confirms` | evidence → node | The evidence upgraded the node to `asserted`; `prior_status` keeps what it was |
 | `contradicts` | node → node | An unresolved conflict recorded by the contradiction detector; both stay active |
 
-The node foreign keys cascade, so a purged node takes its links with it; `robot_id` is set to NULL when its robot is deleted. CHECK constraints limit `kind` and `transition` to the values above and forbid self-links. The unique `(from_node_id, to_node_id, kind)` index keeps one row per relationship. `process` records what wrote a link (`caller`, `proposition_job`, `consolidator`, `archivist`, `contradiction_detector`, `dedup`). The first three kinds are the history links that `HTM::Timeline` walks with a depth-bounded recursive CTE. Migration `00013` backfilled them from the `metadata` keys they replace (`supersedes`, `superseded_by`, `superseded_reason`, `merged_into`, `archived_into`, `digest_of`, `source_node_id`).
+The node foreign keys cascade, so a purged node takes its links with it (first, what it was `merged_into` takes over its `proposition_job` links, so `forget` still finds the propositions); `robot_id` is set to NULL when its robot is deleted. CHECK constraints limit `kind` and `transition` to the values above and forbid self-links. The unique `(from_node_id, to_node_id, kind)` index keeps one row per relationship. `process` records what wrote a link (`caller`, `proposition_job`, `consolidator`, `archivist`, `contradiction_detector`, `dedup`). The first three kinds are the history links that `HTM::Timeline` walks with a depth-bounded recursive CTE. Migration `00013` backfilled them from the `metadata` keys they replace (`supersedes`, `superseded_by`, `superseded_reason`, `merged_into`, `archived_into`, `digest_of`, `source_node_id`).
 
 ### Recall Log
 
@@ -133,8 +146,8 @@ Three tables record who and what each node is about (migration `00015`; see the 
 | `created_at`, `updated_at` | timestamptz | Not null, default now |
 | `deleted_at` | timestamptz | Soft delete timestamp |
 
-- `idx_entities_type_name_unique`: unique on `(entity_type, lower(name))` where `deleted_at IS NULL AND merged_into_id IS NULL`. One canonical name per type among the entities that stand for themselves; a merged entity keeps its name.
-- `idx_entities_type_lower_name` on `(entity_type, lower(name))` finds merged names too.
+- `idx_entities_type_name_unique`: unique on `(namespace, entity_type, lower(name))` where `deleted_at IS NULL AND merged_into_id IS NULL`. One canonical name per namespace and type among the entities that stand for themselves; a merged entity keeps its name.
+- `idx_entities_type_lower_name` on `(namespace, entity_type, lower(name))` finds merged names too.
 - `idx_entities_name_trgm`: GIN `gin_trgm_ops` on `name`, for fuzzy resolution and the entity curator.
 - `idx_entities_merged_into`: partial, on `merged_into_id` where it is set.
 - `chk_entities_not_merged_into_self` forbids `merged_into_id = id`.
@@ -163,7 +176,7 @@ Three tables record who and what each node is about (migration `00015`; see the 
 - **Aliases stay on the entity they were learned for.** A merged entity's name and aliases resolve to its canonical entity through `Entity.lookup`.
 - **A mention resolved through a merged entity is written on the merged entity's row**, not the canonical one, and so is a spelling learned for it. Clearing `merged_into_id` therefore returns everything that belongs to the merged entity, including what arrived during the merge.
 - **Merges stay within one `entity_type`.** `Entity#merge_into!` raises `HTM::EntityError` for entities of different types.
-- **Extraction stamps the node, not the mention.** A node the entity job has examined carries the time in `nodes.metadata.enrichment.entities`, whether or not it mentioned anything.
+- **Extraction stamps the node, not the mention.** A node the entity job has examined carries the time in `nodes.metadata.enrichment.entities`, whether or not it mentioned anything. The tag and proposition jobs write `enrichment.tags` and `enrichment.propositions` the same way, also when they found nothing. `nodes.metadata.enrichment.embedding` is written when an embedding is stored on a node: `{ at, model, prefix }`, what the vector was made with (`HTM::EmbeddingProfile`).
 - **Readers join active nodes.** Mentions and aliases have no `deleted_at`. A soft-deleted node keeps its mentions, and every reader filters on `nodes.deleted_at IS NULL`, so the mentions return with the node on restore. A purged node takes its mentions with it (cascade).
 - **Nothing is counted or dated.** There is no `mention_count`, `first_seen_at` or `last_seen_at` column; they are computed from the mentions on active nodes.
 
@@ -205,12 +218,66 @@ HTM::Models::Entity.most_mentioned(type: :person, limit: 10)   # each with menti
 
 **Ruby model:** `HTM::Models::ProfileEntry`; the domain is `HTM::Profile`.
 
+### Vocabulary Terms
+
+**`vocabulary_terms`** (migration `00020`; see the [Published Standards guide](../guides/standards.md)) holds one term of one imported vocabulary per row.
+
+| Column | Type | Description |
+|--------|------|-------------|
+| `id` | bigint | Primary key |
+| `vocabulary` | text | The name it was imported under, e.g. `mesh` (not null) |
+| `external_id` | text | The publisher's identifier, e.g. `D004314` (not null; unique per vocabulary) |
+| `label` | text | The name as published (not null) |
+| `path` | text | The one tag name of the term (not null) |
+| `extra_paths` | text[] | Tag names of its other positions in the taxonomy (not null, default `{}`) |
+| `synonyms` | text[] | Other names as published (not null, default `{}`) |
+| `names` | text[] | Label and synonyms in lowercase without punctuation, for comparing with a text (not null, default `{}`) |
+| `created_at`, `updated_at` | timestamptz | Not null, default now. An import that changes nothing leaves `updated_at` alone |
+
+- `idx_vocabulary_terms_external_id`: unique on `(vocabulary, external_id)`, the key an import finds a term by.
+- `idx_vocabulary_terms_path` on `(vocabulary, path)`; `idx_vocabulary_terms_names`: GIN on `names`; `idx_vocabulary_terms_label_text`: GIN full-text on `label`. Both have `fastupdate` off, so that looking terms up is fast right after an import.
+
+`tags.vocabulary_term_id` (FK → vocabulary_terms.id, ON DELETE SET NULL) is the term a tag stands for, and `NULL` for a free tag.
+
+**Ruby model:** `HTM::Models::VocabularyTerm`; the domain is `HTM::Vocabulary`.
+
+### Entity Authorities
+
+Migration `00021`; see [Entity authorities](../guides/entities.md#entity-authorities).
+
+**`authority_records`** holds one record of one imported authority per row.
+
+| Column | Type | Description |
+|--------|------|-------------|
+| `id` | bigint | Primary key |
+| `authority` | text | The name it was imported under, e.g. `hgnc` (not null) |
+| `external_id` | text | The identifier with its prefix, e.g. `HGNC:4984` (not null; unique per authority) |
+| `entity_type` | text | The entity type it is a record of (not null) |
+| `name` | text | The approved name (not null) |
+| `names` | text[] | The approved name, then the synonyms, as published (not null, GIN) |
+| `folded` | text[] | The same in lowercase without punctuation (not null, GIN) |
+| `created_at`, `updated_at` | timestamptz | Not null, default now |
+
+**`entity_identifiers`** holds what an entity is called in an authority.
+
+| Column | Type | Description |
+|--------|------|-------------|
+| `id` | bigint | Primary key |
+| `entity_id` | bigint | FK → entities.id (ON DELETE CASCADE). A merged entity keeps its own identifiers |
+| `authority` | text | Not null |
+| `external_id` | text | Not null |
+| `created_at` | timestamptz | Not null, default now |
+
+`(entity_id, authority, external_id)` is unique. Two entities may carry one identifier until the entity curator merges them, so `(external_id, authority)` is indexed but not unique.
+
+**Ruby models:** `HTM::Models::AuthorityRecord`, `HTM::Models::EntityIdentifier`; the domain is `HTM::Authority` and `HTM::AuthorityMatch`.
+
 ### Content Deduplication
 
 Content deduplication is enforced via SHA-256 hashing in the `nodes` table:
 
 1. When `remember()` is called, a SHA-256 hash of the content is computed
-2. If an active node with the same `content_hash` exists, it is reused and its `restated_count` goes up by one; otherwise a plainly forgotten one is restored. Nodes retired by a history link stay retired, so `idx_nodes_content_hash_unique` is unique only among active nodes (`WHERE deleted_at IS NULL`)
+2. If an active node with the same `content_hash` exists in the namespace, it is reused and its `restated_count` goes up by one; otherwise a plainly forgotten one is restored. Nodes retired by a history link stay retired, so `idx_nodes_content_hash_unique` is unique only among active nodes (`WHERE deleted_at IS NULL`)
 3. A new `robot_nodes` association is created (or updated if it already exists)
 4. This ensures identical memories are stored once but can be "remembered" by multiple robots
 
@@ -273,6 +340,7 @@ The `file_sources` table tracks loaded documents for re-sync support:
 | `mtime` | timestamptz | File modification time for change detection |
 | `file_size` | integer | File size in bytes |
 | `frontmatter` | jsonb | Parsed YAML frontmatter metadata |
+| `annotations` | jsonb | What annotation services answered about the document, by annotator (NULL until one is asked; see [Document Annotations](../guides/annotations.md)) |
 | `last_synced_at` | timestamptz | When file was last synced |
 | `created_at` | timestamptz | When source was first loaded |
 | `updated_at` | timestamptz | When source was last updated |
@@ -306,7 +374,7 @@ The `node_relationships` table stores weighted directed edges between nodes. Edg
 | `updated_at` | timestamptz | When edge weight was last refreshed |
 
 **Design principles:**
-- Both directions stored explicitly (A→B and B→A) so traversal only needs `WHERE source_id IN (seeds)` — no OR across columns
+- Both directions stored explicitly (A→B and B→A) so traversal only needs `WHERE source_id IN (seeds)` — no OR across columns. An edge written another way may be stored once, so hybrid search's [relationship walk](../guides/search-strategies.md#the-relationship-walk) reads both columns, each from its own index (`idx_node_relationships_source_id`, `idx_node_relationships_target_id`), and counts a pair once
 - Unique constraint on `(source_id, target_id, rel_type)` — re-running the job refreshes weights via upsert
 - Self-loops rejected by a DB CHECK constraint
 - A node is linked to its `relationships.max_neighbors` (10) nearest neighbors by embedding whose cosine similarity reaches `relationships.min_similarity` (0.7); a proposition is not linked to its source or to its sibling propositions
@@ -529,10 +597,12 @@ ORDER BY robot_count DESC;
 - **m=16**: Number of bi-directional links per node (higher = better recall, more memory)
 - **ef_construction=64**: Size of dynamic candidate list during index construction (higher = better quality, slower build)
 
-For queries, you can adjust `ef_search` (defaults to 40):
-```sql
-SET hnsw.ef_search = 100;  -- Better recall, slower queries
-```
+The index is approximate, and it drops deleted and filtered rows only after it has picked its candidates. HTM therefore sets two pgvector options on every pooled connection (`HTM::VectorSession`):
+
+- **hnsw.ef_search** = `database.hnsw_ef_search` (default 200; pgvector's own default is 40): how many candidates a search looks at. Higher finds more of the true nearest rows and is slower.
+- **hnsw.iterative_scan** = `strict_order`: keep scanning until the limit is met, or `hnsw.max_scan_tuples` rows (pgvector's default: 20,000) have been visited. Without it a filtered search can return fewer rows than its limit. pgvector before 0.8 does not have this option; HTM logs one warning and goes on.
+
+A write to an indexed column of `nodes` adds a copy of the row's vector to the index until the next vacuum, and hundreds of copies of one row can hide other rows from a search. Access tracking runs on every recall, so `access_count` and `last_accessed` are not indexed and `nodes` has a fillfactor of 85: PostgreSQL can then update them in place. Leave autovacuum on for `nodes`; after a large batch of deletes or updates, run `VACUUM nodes`.
 
 ### Full-Text Search Performance
 
@@ -546,17 +616,24 @@ WHERE to_tsvector('english', content) @@ to_tsquery('english', 'memory & retriev
 
 ### Fuzzy Matching Performance
 
-The `idx_nodes_content_trgm` index enables similarity search and pattern matching:
+Two trigram indexes on `content` serve different queries:
 
 ```sql
--- Similarity search
-SELECT * FROM nodes
-WHERE content % 'semantic retreval';  -- Handles typos
+-- idx_nodes_content_trgm_gist (GiST): the memories most similar to a text, nearest first.
+-- Both conditions are needed: the index is partial.
+SELECT id, similarity(content, 'semantic retreval') FROM nodes
+WHERE deleted_at IS NULL AND char_length(content) <= 2000
+ORDER BY content <-> 'semantic retreval'  -- Handles typos
+LIMIT 20;
 
--- Pattern matching
+-- idx_nodes_content_trgm (GIN): pattern matching, as forget_content does
 SELECT * FROM nodes
-WHERE content ILIKE '%memry%';  -- Uses trigram index
+WHERE content ILIKE '%memory%';
 ```
+
+PostgreSQL uses a trigram index for the operators (`<->`, `%`, `ILIKE`), never for the `similarity()` function in a `WHERE` clause.
+
+A GiST entry must fit in 8191 bytes, and a text with more than about 2,700 distinct trigrams does not. The index therefore holds memories of up to 2,000 characters; `idx_nodes_long_content` lists the longer ones, which full-text and hybrid search compare one by one. The statistics object `stat_nodes_content_length` tells the planner how many there are.
 
 ### Index Maintenance
 
@@ -564,7 +641,7 @@ Monitor and maintain indexes for optimal performance:
 
 ```sql
 -- Check index usage
-SELECT schemaname, tablename, indexname, idx_scan, idx_tup_read, idx_tup_fetch
+SELECT schemaname, relname, indexrelname, idx_scan, idx_tup_read, idx_tup_fetch
 FROM pg_stat_user_indexes
 WHERE schemaname = 'public'
 ORDER BY idx_scan DESC;
@@ -597,8 +674,20 @@ The schema is managed through Sequel migrations in `db/migrate/`, run in order b
 15. `00015_create_entities.rb` - Creates entities, entity_aliases and node_entities
 16. `00016_link_most_specific_tags.rb` - Keeps only each node's most specific tag links and deletes the tag-based edges
 17. `00017_create_recall_logs.rb` - Creates recall_logs
+18. `00018_add_restated_count_to_nodes.rb` - Adds `nodes.restated_count` and backfills it from `robot_nodes.remember_count`
+19. `00019_create_profile_entries.rb` - Creates profile_entries and the `profile_entries_node_purged` trigger
+20. `00020_create_vocabulary_terms.rb` - Creates vocabulary_terms and `tags.vocabulary_term_id`
+21. `00021_create_entity_authorities.rb` - Creates authority_records and entity_identifiers
+22. `00022_add_annotations_to_file_sources.rb` - Adds `file_sources.annotations`
+23. `00024_make_access_tracking_cheap.rb` - Drops the indexes on `nodes.access_count` and `nodes.last_accessed` and sets a fillfactor of 85
+24. `00025_add_trigram_search_index.rb` - Adds the GiST trigram index and the index of long memories for fuzzy matching, and statistics on the content's length
+25. `00028_create_namespace_domains.rb` - Creates namespace_domains
 
-Each file defines a subclass of `HTM::Migration` (`lib/htm/migration.rb`) with `up` and `down` methods that use Sequel's schema DSL (`create_table`, `alter_table`, `add_index`) and `run` for raw SQL. A new migration takes the next number (`00018_...rb`).
+A migration and the record that it ran are one transaction: one that fails leaves nothing behind. It therefore cannot use `CREATE INDEX CONCURRENTLY` or `VACUUM`. [`assert`](../guides/extensions.md#assertions) states what must be true before a migration runs.
+
+Tables of an application or another gem do not belong here: see [Extensions](../guides/extensions.md).
+
+Each file defines a subclass of `HTM::Migration` (`lib/htm/migration.rb`) with `up` and `down` methods that use Sequel's schema DSL (`create_table`, `alter_table`, `add_index`) and `run` for raw SQL. A new migration takes the next number (`00029_...rb`).
 
 To check which migrations have run:
 ```bash
@@ -672,7 +761,7 @@ SELECT content ILIKE '%pattern%' FROM nodes;          -- Pattern matching (uses 
 2. **Full-text search**: Best for keyword matching ("documents containing Y")
 3. **Fuzzy search**: Best for typo tolerance and pattern matching
 4. **Hybrid search**: Merge the vector and full-text rankings with Reciprocal Rank Fusion
-5. **Graph traversal**: Follow `node_relationships` edges via CTE for association-based retrieval
+5. **Graph traversal**: Follow `node_relationships` edges from the best vector matches (`relationships.recall_enabled`, off by default)
 
 ### Performance Tuning
 

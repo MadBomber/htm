@@ -1,0 +1,21 @@
+#!/usr/bin/env ruby
+# frozen_string_literal: true
+
+# Compares two runs question by question: the evidence turns that fell out of
+# the first k results, and those that entered them.
+#
+#   bench/bin/diff RUN_A RUN_B                      # (asgard bench diff RUN_A RUN_B)
+#   bench/bin/diff --k 10 --fail-on-worse previous latest
+#
+# Exits 0; 1 with --fail-on-worse when a question lost an evidence turn; 2 when
+# the runs cannot be compared.
+
+$LOAD_PATH.unshift(File.expand_path("../../lib", __dir__))
+require_relative "../lib/htm_bench"
+
+begin
+  exit HTM::Bench::CommandLine.diff(ARGV)
+rescue ArgumentError, OptionParser::ParseError, Errno::ENOENT => e
+  $stderr.write("bench: #{e.message}\n")
+  exit 2
+end

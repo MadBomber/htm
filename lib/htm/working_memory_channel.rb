@@ -1,5 +1,8 @@
 # frozen_string_literal: true
 
+require 'digest'
+require_relative 'namespace'
+
 class HTM
   # Provides real-time synchronization of working memory changes across multiple
   # robots using PostgreSQL LISTEN/NOTIFY pub/sub mechanism.
@@ -78,15 +81,34 @@ class HTM
 
         @mutex.synchronize do
           @received += 1
-          @callbacks.each { it.call(*args) }
+          @callbacks.each { call(it, args) }
         end
       rescue JSON::ParserError => e
         HTM.logger.error "Invalid notification payload: #{e.message}"
+      end
+
+      private
+
+      # Calls one callback. Its failure is logged: it must not stop the
+      # listener or keep the other callbacks from being called.
+      def call(callback, args)
+        callback.call(*args)
+      rescue StandardError => e
+        HTM.logger.error "Working memory change #{args.first} not applied: #{e.class}: #{e.message}"
       end
     end
 
     # Thread-local key the listener thread checks to know it should stop
     STOP_KEY = :htm_wm_stop_requested
+
+    # @param namespace [String]
+    # @return [String] what the channel names of a namespace start with
+    #
+    def self.prefix(namespace)
+      return "#{CHANNEL_PREFIX}_" if namespace == HTM::Namespace::DEFAULT
+
+      "#{CHANNEL_PREFIX}_#{Digest::SHA256.hexdigest(namespace)[0, 16]}_"
+    end
 
     # Creates a new working memory channel for a robot group.
     #
@@ -95,6 +117,8 @@ class HTM
     #
     # @param group_name [String] Name of the robot group (used to create unique channel)
     # @param db_config [Hash] PostgreSQL connection configuration hash
+    # @param namespace [String] The group's namespace. Groups of one name in two namespaces get
+    #   two channels: outside 'default' the name starts with a digest of the namespace.
     # @option db_config [String] :host Database host
     # @option db_config [Integer] :port Database port
     # @option db_config [String] :dbname Database name
@@ -106,12 +130,13 @@ class HTM
     #   db_config = { host: 'localhost', port: 5432, dbname: 'htm_dev', user: 'postgres' }
     #   channel = HTM::WorkingMemoryChannel.new('customer-support', db_config)
     #
-    def initialize(group_name, db_config)
-      @channel = "#{CHANNEL_PREFIX}_#{group_name.gsub(/[^a-z0-9_]/i, '_')}"
+    def initialize(group_name, db_config, namespace: HTM::Namespace::DEFAULT)
+      prefix   = self.class.prefix(namespace)
+      @channel = "#{prefix}#{group_name.gsub(/[^a-z0-9_]/i, '_')}"
       if @channel.bytesize > MAX_CHANNEL_BYTES
         raise ArgumentError,
               "Robot group name is too long (#{group_name.length} characters); " \
-              "the maximum is #{MAX_GROUP_NAME_LENGTH} so the PostgreSQL channel name fits in #{MAX_CHANNEL_BYTES} bytes"
+              "the maximum is #{MAX_CHANNEL_BYTES - prefix.length} so the PostgreSQL channel name fits in #{MAX_CHANNEL_BYTES} bytes"
       end
       @db_config     = db_config
       @subscribers   = Subscribers.new
@@ -264,8 +289,20 @@ class HTM
 
     private
 
+    # Listens until asked to stop. A lost connection is closed and, after a
+    # second, replaced.
     def listen_loop
-      conn = PG.connect(@db_config)
+      with_connection { listen_on(it) }
+    rescue PG::Error => e
+      unless stop_requested?
+        HTM.logger.error "WorkingMemoryChannel error: #{e.message}"
+        sleep 1
+        retry
+      end
+    end
+
+    # Passes each notification that arrives on +conn+ to the subscribers
+    def listen_on(conn)
       conn.exec("LISTEN #{conn.escape_identifier(@channel)}")
 
       until stop_requested?
@@ -274,14 +311,6 @@ class HTM
           @subscribers.dispatch(payload)
         end
       end
-    rescue PG::Error => e
-      unless stop_requested?
-        HTM.logger.error "WorkingMemoryChannel error: #{e.message}"
-        sleep 1
-        retry
-      end
-    ensure
-      conn&.close
     end
 
     # Whether {#stop_listening} has asked the current listener thread to stop

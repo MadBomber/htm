@@ -92,7 +92,7 @@ Token counting is separate (`HTM.count_tokens`, Tiktoken). Tag and proposition e
 
 ### Memory Addition Flow
 
-This diagram shows the complete flow of adding a new memory node to HTM. The node is saved first; `GenerateEmbeddingJob`, `GenerateTagsJob` and (when enabled) `GeneratePropositionsJob` then enrich it through the configured job backend, and `GenerateEmbeddingJob` enqueues `GenerateRelationshipsJob`.
+This diagram shows the complete flow of adding a new memory node to HTM. The node is saved first; `GenerateEmbeddingJob`, `GenerateTagsJob` and (when enabled) `GeneratePropositionsJob` and `GenerateEntitiesJob` then enrich it through the configured job backend, and `GenerateEmbeddingJob` enqueues `GenerateRelationshipsJob`.
 
 ![Memory Addition Flow](../assets/images/htm-memory-addition-flow.svg)
 
@@ -143,7 +143,7 @@ The main table storing all memory nodes with embeddings, metadata, event time an
 |--------|------|-------------|
 | `id` | BIGSERIAL | Primary key |
 | `content` | TEXT | Content of the memory |
-| `content_hash` | VARCHAR(64) | SHA-256 of the content; unique among active nodes (deduplication) |
+| `content_hash` | VARCHAR(64) | SHA-256 of the content; unique among the active nodes of a namespace (deduplication) |
 | `token_count` | INTEGER | Number of tokens in the content |
 | `embedding` | sparsevec(2000) | Embedding for semantic search (no padding) |
 | `embedding_dimension` | INTEGER | Real dimension of the embedding |
@@ -164,10 +164,11 @@ The main table storing all memory nodes with embeddings, metadata, event time an
 
 - HNSW index on `embedding` (`sparsevec_cosine_ops`; at most 1,000 non-zero values per vector)
 - GIN index on `to_tsvector('english', content)` for full-text search
-- GIN trigram index on `content` for fuzzy matching
+- GiST trigram index on `content` for fuzzy matching (memories of up to 2,000 characters)
+- GIN trigram index on `content` for `ILIKE`
 - GIN index on `metadata` for `@>` containment queries
 - Unique index on `content_hash` where `deleted_at IS NULL`
-- B-tree indexes on `created_at`, `updated_at`, `last_accessed`, `access_count`, `occurred_at`, `valid_until`, `epistemic_status`, `source_id`, `deleted_at`
+- B-tree indexes on `created_at`, `updated_at`, `occurred_at`, `valid_until`, `epistemic_status`, `source_id`, `deleted_at`
 
 #### robots
 
@@ -229,6 +230,10 @@ Typed history and provenance links, walked by `HTM::Timeline`.
 
 Source files loaded into memory: `file_path` (unique), `file_hash`, `mtime`, `file_size`, `frontmatter` (JSONB), `last_synced_at`. Chunk nodes point here through `nodes.source_id`.
 
+#### Other tables
+
+`entities`, `entity_aliases` and `node_entities` (named entities and the nodes that mention them), `profile_entries` (entity profiles) and `recall_logs` (the optional recall log).
+
 ## Technology Stack
 
 ### Core Technologies
@@ -248,16 +253,16 @@ Main runtime dependencies (see `htm.gemspec` for the full list):
 gem 'pg', '>= 1.5.0'                 # PostgreSQL client
 gem 'sequel', '>= 5.0'               # ORM, migrations, connection pool
 gem 'sequel_pg'                      # Faster Sequel on PostgreSQL
-gem 'ruby_llm', '>= 2.2.3', '< 3'    # Multi-provider LLM client
+gem 'ruby_llm', '>= 2.2.3', '< 2.3'  # Multi-provider LLM client
 gem 'ruby_llm-providers-lms'         # LM Studio (default provider); also -apfel, -claude_code, -codex, -copilot
 gem 'tiktoken_ruby'                  # Token counting
 gem 'async', '~> 2.0'                # Fiber job backend
 gem 'robot_lab', '>= 0.6.2'          # Background robot teams
-gem 'fast-mcp'                       # MCP server
-gem 'thor', '~> 1.3'                 # The htm command line
 gem 'myway_config', '>= 0.1.2'       # Layered configuration
 gem 'chronic'                        # Natural-language times
 ```
+
+The `htm` command line and the MCP server, with their `thor` and `fast-mcp` dependencies, are in the separate `htm-cli` gem.
 
 ### Embedding Providers
 

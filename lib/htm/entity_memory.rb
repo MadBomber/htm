@@ -211,8 +211,9 @@ class HTM
       Facts.summary(found)
     end
 
-    # Forget an entity: soft-delete every active node that mentions it, and
-    # every entry of its profile. HTM#restore brings a node back, and its
+    # Forget an entity: soft-delete every active node that mentions it, with
+    # the propositions extracted from those (as HTM#forget does), and every
+    # entry of its profile. HTM#restore brings a node back, and its
     # mentions with it; #profile_restore brings a profile entry back. The
     # entity's own row (name and aliases) stays, with nothing active
     # mentioning it.
@@ -229,8 +230,9 @@ class HTM
     #
     def forget_entity(name, confirm: nil)
       HTM::Confirmation.new(confirm).require!("forget_entity requires confirm: :confirmed")
-      node_ids = Facts.forget(HTM::EntityLookup.find!(name))
-      node_ids.each { @working_memory.remove(it) }
+      forgotten = Facts.forget(HTM::EntityLookup.find!(name))
+      node_ids  = forgotten.named
+      @working_memory.remove_all(forgotten.all)
       entities_changed
       HTM.logger.info "Forgot #{node_ids.size} nodes mentioning entity #{name.inspect}"
       node_ids
@@ -265,7 +267,7 @@ class HTM
     # @raise [EntityError] for a blank name or a type that is not configured
     def known_entities(entities)
       InputValidator.array!(entities, "entities")
-      entities.map { Facts.resolver(it) }
+      HTM::Domain::Assignments.keep { entities.map { Facts.resolver(it) } }
     end
 
     # Enriches remember's node (the host's #enrich, given +enrichment+) with
@@ -276,16 +278,15 @@ class HTM
     # @param result [Hash] LongTermMemory#add's row
     # @param known [Array<HTM::EntityResolver>] see #known_entities
     def enrich_knowing(result, known, **enrichment)
-      linking_known(result[:node_id], known) { enrich(result, **enrichment) }
+      work = -> { enrich(result, **enrichment) }
+      known.empty? ? work.call : linking_known(result[:node_id], known, &work)
     end
 
     # Links the known entities to node +node_id+, runs the block, then
     # passes the links on to the node's propositions
     def linking_known(node_id, known)
-      return yield if known.empty?
-
       node = HTM::EntityResolver.node_for(node_id)
-      known.each { it.link_to(node) }
+      HTM::Domain::Assignments.keep { known.each { it.link_to(node) } }
       yield
       HTM::EntityPropagation.to_propositions(node)
       @long_term_memory.clear_cache!
@@ -303,13 +304,13 @@ class HTM
       # number of such nodes; every entity counts as its canonical entity
       RELATED_SQL = <<~SQL
         WITH RECURSIVE roots(id, root_id) AS (
-          SELECT id, id FROM entities WHERE merged_into_id IS NULL AND deleted_at IS NULL
+          SELECT id, id FROM entities WHERE merged_into_id IS NULL AND deleted_at IS NULL AND IN_NAMESPACE(entities)
           UNION ALL
           SELECT e.id, r.root_id FROM entities e JOIN roots r ON e.merged_into_id = r.id WHERE e.deleted_at IS NULL
         )
         SELECT e.id, e.name, e.entity_type AS type, COUNT(DISTINCT n.id) AS weight
         FROM node_entities mine
-        JOIN nodes n ON n.id = mine.node_id AND n.deleted_at IS NULL
+        JOIN nodes n ON n.id = mine.node_id AND n.deleted_at IS NULL AND IN_NAMESPACE(n)
         JOIN node_entities other ON other.node_id = n.id
         JOIN roots r ON r.id = other.entity_id
         JOIN entities e ON e.id = r.root_id
@@ -323,7 +324,7 @@ class HTM
       # to it, and those entities' own aliases, by entity
       OTHER_NAMES_SQL = <<~SQL
         WITH RECURSIVE family(id, root_id) AS (
-          SELECT id, id FROM entities WHERE id IN ?
+          SELECT id, id FROM entities WHERE id IN ? AND IN_NAMESPACE(entities)
           UNION ALL
           SELECT e.id, f.root_id FROM entities e JOIN family f ON e.merged_into_id = f.id WHERE e.deleted_at IS NULL
         )
@@ -436,14 +437,14 @@ class HTM
         # of its profile, in one transaction
         #
         # @param entity [HTM::Models::Entity] a canonical entity
-        # @return [Array<Integer>] the ids of the nodes
+        # @return [HTM::Forgetting::Forgotten] the ids of the nodes, and of
+        #   the propositions that went with them
         def forget(entity)
-          nodes = entity.nodes.all
           HTM.db.transaction do
-            nodes.each(&:soft_delete!)
+            forgotten = HTM::Forgetting.soft(entity.nodes.all.map(&:id))
             HTM::Profile::Writer.clear(entity)
+            forgotten
           end
-          nodes.map(&:id)
         end
 
         # @param entity [HTM::Models::Entity] a canonical entity
@@ -471,7 +472,7 @@ class HTM
           return {} if entities.empty?
 
           own = entities.to_h { [it.id, it.name] }
-          HTM.db.fetch(OTHER_NAMES_SQL, own.keys).all.group_by { it[:root_id] }.to_h do |id, rows|
+          HTM::Namespace.fetch(OTHER_NAMES_SQL, own.keys).all.group_by { it[:root_id] }.to_h do |id, rows|
             [id, distinct_names(rows.map { it[:name] }, except: own[id])]
           end
         end
@@ -485,7 +486,7 @@ class HTM
         # @param limit [Integer]
         # @return [Array<Hash>] { id:, name:, type:, weight: }, heaviest first
         def related(entity, limit:)
-          HTM.db.fetch(RELATED_SQL, family: entity.family_ids, id: entity.id, limit: limit.to_i).all
+          HTM::Namespace.fetch(RELATED_SQL, family: entity.family_ids, id: entity.id, limit: limit.to_i).all
         end
 
         # The search filters for a list of an entity's nodes

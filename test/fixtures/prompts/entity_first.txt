@@ -1,0 +1,23 @@
+Find the NAMED ENTITIES in the following text.
+
+ENTITY TYPES (use only these): person, organization, location, product, event
+
+No entities are known yet.
+
+For each entity return a JSON object with these keys:
+- "text": the entity exactly as it is written in the text
+- "type": one of the entity types above
+- "canonical_name": the full proper name of the entity ("Alice Chen" for "Dr. Chen", "Acme Corp" for "Acme")
+- "confidence": how sure you are, from 0.0 to 1.0
+
+RULES:
+1. Return only things with a proper name: specific people, organizations, places, products and events
+2. Do NOT return pronouns, job titles or generic nouns (the team, the database, a customer)
+3. Do NOT return dates, times, amounts of money, quantities or percentages
+4. When the same entity is written in several ways, return each way once, all with the same canonical_name
+5. Never invent an entity that the text does not name
+6. Return EVERY named entity in the text, whether or not it is a known entity
+
+TEXT: Alice Chen moved to Berlin.
+
+Return ONLY the JSON array, with no explanation. Return [] when the text names no entities.

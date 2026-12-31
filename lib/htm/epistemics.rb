@@ -103,8 +103,8 @@ class HTM
       end
     end
 
-    # Recall rows with each node's epistemic_status, confidence, evidence
-    # and conflicts added
+    # Recall rows with each node's namespace, epistemic_status, confidence,
+    # evidence and conflicts added
     #
     # @param rows [Array<Hash>] rows with an 'id' (string keys)
     # @return [Array<Hash>]
@@ -116,18 +116,21 @@ class HTM
       evidence  = evidence(ids)
       conflicts = conflicts(ids)
       rows.zip(ids).map do |row, id|
-        status, confidence = known[id]
-        row.merge('epistemic_status' => status, 'confidence' => confidence,
+        status, confidence, namespace = known[id]
+        row.merge('namespace' => namespace, 'epistemic_status' => status, 'confidence' => confidence,
                   'evidence' => evidence.fetch(id, []), 'conflicts' => conflicts.fetch(id, []))
       end
     end
 
-    # @return [Hash{Integer => Array}] [epistemic_status, confidence] of each of +ids+
+    # @return [Hash{Integer => Array}] [epistemic_status, confidence, namespace] of each of +ids+
     def known_as(ids)
       HTM::Models::Node.with_deleted.with_ids(ids)
-                       .select_map([HTM::Models::Node::ID, :epistemic_status, :confidence])
-                       .to_h { |id, status, confidence| [id, [status, confidence]] }
+                       .select_map([HTM::Models::Node::ID, :epistemic_status, :confidence, :namespace])
+                       .to_h { |id, *known| [id, known] }
     end
+
+    # The node columns a label is made from, besides the id
+    LABEL_COLUMNS = %i[epistemic_status confidence occurred_at time_source source_id].freeze
 
     # Context labels for +ids+, e.g. "[stated 2026-11-21]" or
     # "[inferred from #88, 2026-11-22, confidence 0.60]". A date read from
@@ -139,7 +142,7 @@ class HTM
       ids = Array(ids).map(&:to_i)
       return {} if ids.empty?
 
-      nodes    = HTM::Models::Node.with_deleted.with_ids(ids).all
+      nodes    = HTM::Models::Node.with_deleted.with_ids(ids).select(HTM::Models::Node::ID, *LABEL_COLUMNS).all
       evidence = evidence(ids)
       files    = HTM::Models::FileSource.where(id: nodes.filter_map(&:source_id)).select_map(%i[id file_path]).to_h
       nodes.to_h do |node|

@@ -193,7 +193,7 @@ class RecallLogTest < Minitest::Test
 
     assert_equal(rows.map { { 'id' => it['id'], 'score' => it['rrf_score'] } }, Log.recent.first[:results])
     assert_includes rows.map { it['id'] }, @first
-    assert_equal %i[id robot_id query strategy filters results node_ids result_count created_at], logged.keys
+    assert_equal %i[id robot_id query strategy filters results node_ids result_count created_at namespace], logged.keys
     refute_includes logged.values.join(' '), @marker
     refute_includes logged.values_at(:filters, :results, :node_ids).join(' '), @content
   end

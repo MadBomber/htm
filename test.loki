@@ -106,28 +106,30 @@ class Tasks
   def test_files = Dir.glob("test/**/*_test.rb")
 
   # Brings the databases of workers 2..+processes+ in line with htm_test:
-  # creates and sets up one that is missing, migrates one whose newest
-  # migration is older. Prints nothing (a gate's board may be drawing).
+  # creates and sets up one that is missing, migrates one that
+  # has not run the same migrations. Prints nothing (a gate's board may be drawing).
   #
   # @return [Array<Array(String, String)>] [database, "created" or "migrated"] for each one changed
   # @raise [RuntimeError] when an htm db command fails
   def prepare_worker_databases(processes)
     service = ENV["HTM_SERVICE__NAME"] || "htm"
-    current = migration_version("#{service}_test")
+    current = migration_versions("#{service}_test")
     (2..processes).filter_map do |worker|
-      name    = "#{service}#{worker}_test"
-      version = migration_version(name)
-      next if version && version == current
+      name     = "#{service}#{worker}_test"
+      versions = migration_versions(name)
+      next if versions && versions == current
 
-      steps = version ? %w[migrate] : %w[create setup]
+      steps = versions ? %w[migrate] : %w[create setup]
       steps.each { htm_db!(it, worker_env(service, worker)) }
-      [name, version ? "migrated" : "created"]
+      [name, versions ? "migrated" : "created"]
     end
   end
 
-  # The newest applied migration in database +name+; nil when it does not exist
-  def migration_version(name)
-    output, status = Open3.capture2e("psql", "-X", "-Atq", "-d", name, "-c", "SELECT max(version) FROM schema_migrations")
+  # The applied migrations of database +name+, in order. All of them, since a
+  # migration can arrive after one with a higher number; nil when it does not exist
+  def migration_versions(name)
+    output, status = Open3.capture2e("psql", "-X", "-Atq", "-d", name, "-c",
+                                     "SELECT string_agg(version, ',' ORDER BY version) FROM schema_migrations")
     status.success? ? output.strip : nil
   end
 

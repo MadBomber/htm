@@ -1,0 +1,14 @@
+{"PubTator3": [{"id": "12345", "pmid": 12345, "passages": [
+  {"infons": {"type": "title"}, "offset": 0, "text": "HMGN1 and heart defects in an invented study", "annotations": [
+    {"id": "1", "text": "HMGN1", "locations": [{"offset": 0, "length": 5}],
+     "infons": {"identifier": "3150", "type": "Gene", "database": "ncbi_gene", "name": "HMGN1"}},
+    {"id": "2", "text": "heart defects", "locations": [{"offset": 10, "length": 13}],
+     "infons": {"identifier": "MESH:D006330", "type": "Disease", "database": "ncbi_mesh", "name": "Heart Defects Congenital"}}]},
+  {"infons": {"type": "abstract"}, "offset": 45, "text": "Trisomy 21, or Down syndrome, was invented for 12 people.", "annotations": [
+    {"id": "3", "text": "Trisomy 21", "infons": {"identifier": "MESH:D004314", "type": "Disease", "database": "ncbi_mesh", "name": "Down Syndrome"}},
+    {"id": "4", "text": "Down syndrome", "infons": {"identifier": "MESH:D004314", "type": "Disease", "database": "ncbi_mesh", "name": "Down Syndrome"}},
+    {"id": "5", "text": "Down syndrome", "infons": {"identifier": "MESH:D004314", "type": "Disease", "database": "ncbi_mesh", "name": "Down Syndrome"}},
+    {"id": "6", "text": "necroptosis", "infons": {"identifier": null, "type": "Disease"}},
+    {"id": "7", "text": "people", "infons": {"identifier": "9606", "type": "Species", "database": "ncbi_taxonomy", "name": "9606"}},
+    {"id": "8", "text": "HMGN1/GATA1", "infons": {"identifier": "3150;2623", "type": "Gene", "database": "ncbi_gene", "name": "HMGN1"}}]}
+]}]}

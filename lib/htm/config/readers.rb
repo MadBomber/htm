@@ -24,6 +24,17 @@ class HTM
       # @return [Array<String>]
       def self.list(value) = (value.is_a?(String) ? value.split(/[\s,]+/) : Array(value)).map(&:to_s).reject(&:empty?)
 
+      # domain.namespaces as namespace => profile names
+      #
+      # @param value [#to_h, nil] each value: see .list
+      # @return [Hash{String => Array<String>}]
+      # @raise [HTM::DomainError] when it is not a mapping
+      def self.profiles_by_namespace(value)
+        value.to_h.to_h { |namespace, profiles| [namespace.to_s, list(profiles)] }
+      rescue NoMethodError, TypeError, ArgumentError
+        raise HTM::DomainError, "domain.namespaces must map a namespace to its profiles (got #{value.inspect})"
+      end
+
       # search.disabled_sources as source names
       #
       # @param value [Array, String, nil] see .list
@@ -62,12 +73,17 @@ class HTM
         tag_model: %i[tag model],
         tag_timeout: [:tag, :timeout, TO_I],
         max_tag_depth: [:tag, :max_depth, TO_I],
+        tag_max_sample_share: [:tag, :max_sample_share, TO_F],
+        tag_mode: [:tag, :mode, TO_SYM],
+        tag_candidate_limit: [:tag, :candidate_limit, TO_I],
         proposition_provider: [:proposition, :provider, TO_SYM],
         proposition_model: %i[proposition model],
         proposition_timeout: [:proposition, :timeout, TO_I],
         extract_propositions: %i[proposition enabled],
         proposition_context_limit: [:proposition, :context_limit, TO_I],
         proposition_existing_limit: [:proposition, :existing_limit, TO_I],
+        proposition_tag_mode: [:proposition, :tag_mode, TO_SYM],
+        proposition_batch_embeddings: %i[proposition batch_embeddings],
         entity_timeout: [:entity, :timeout, TO_I],
         extract_entities: %i[entity enabled],
         entity_min_confidence: [:entity, :min_confidence, TO_F],
@@ -77,7 +93,17 @@ class HTM
         entity_max_name_length: [:entity, :max_name_length, TO_I],
         entity_frontmatter_people: [:entity, :frontmatter_people, method(:list)],
         entity_rarity_weighting: %i[entity rarity_weighting],
+        domain_profiles: [:domain, :profiles, method(:list)],
+        domain_path: %i[domain path],
+        domain_namespaces: [:domain, :namespaces, method(:profiles_by_namespace)],
         search_disabled_sources: [:search, :disabled_sources, method(:source_list)],
+        rerank_enabled: %i[rerank enabled],
+        rerank_candidates: [:rerank, :candidates, TO_I],
+        rerank_max_adjustment: [:rerank, :max_adjustment, TO_F],
+        rerank_recency_weight: [:rerank, :recency_weight, TO_F],
+        rerank_restated_weight: [:rerank, :restated_weight, TO_F],
+        rerank_confidence_weight: [:rerank, :confidence_weight, TO_F],
+        rerank_diversity: [:rerank, :diversity, TO_F],
         chunk_size: [:chunking, :chunk_size, TO_I],
         chunk_overlap: [:chunking, :chunk_overlap, TO_I],
         infer_event_time: %i[event_time infer],
@@ -100,7 +126,12 @@ class HTM
         relevance_recency_half_life_hours: [:relevance, :recency_half_life_hours, TO_F],
         relationship_max_neighbors: [:relationships, :max_neighbors, TO_I],
         relationship_min_similarity: [:relationships, :min_similarity, TO_F],
+        relationship_recall_enabled: %i[relationships recall_enabled],
+        relationship_seed_limit: [:relationships, :seed_limit, TO_I],
+        relationship_seed_min_similarity: [:relationships, :seed_min_similarity, TO_F],
+        relationship_max_neighbors_per_seed: [:relationships, :max_neighbors_per_seed, TO_I],
         job_backend: [:job, :backend, TO_SYM],
+        job_permanent_failures: [:job, :permanent_failures, TO_SYM],
         service_name: %i[service name]
       }.freeze
 
@@ -148,8 +179,20 @@ class HTM
       # @return [String] entity.model, else the tag model
       def entity_model = entity.model || tag_model
 
-      # @return [Array<String>] the entity types to extract: entity.types then entity.custom_types
-      def entity_types = (Readers.type_list(entity.types) + Readers.type_list(entity.custom_types)).uniq
+      # @deprecated Use HTM::Domain.active
+      # @return [HTM::Domain::Active] the profiles of the current namespace, merged
+      # @raise [HTM::DomainError] for an unknown or invalid profile
+      def active_domain = HTM::Domain.active(self)
+
+      # The entity types to extract in the current namespace: those of its domain
+      # (entity.types, when it is set, takes their place), then entity.custom_types
+      #
+      # @return [Array<String>]
+      def entity_types
+        own  = entity.types
+        base = own.nil? ? HTM::Domain.active(self).type_names : Readers.type_list(own)
+        (base + Readers.type_list(entity.custom_types)).uniq
+      end
 
       PROVIDER_READERS.each do |reader, (provider, key, default)|
         define_method(reader) do

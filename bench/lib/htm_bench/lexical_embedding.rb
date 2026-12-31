@@ -38,8 +38,13 @@ class HTM
           normalize(vector)
         end
 
-        # @return [Proc] what HTM.configure's embedding_generator takes
-        def generator(dimensions: DIMENSIONS) = ->(text) { embed(text, dimensions:) }
+        # @return [Proc] what HTM.configure's embedding_generator takes; like
+        #   the default generator it also answers `batch`, for several texts
+        def generator(dimensions: DIMENSIONS)
+          single = ->(text) { embed(text, dimensions:) }
+          single.define_singleton_method(:batch) { |texts| texts.map(&single) }
+          single
+        end
 
         # @param text [String]
         # @return [Array<String>] its words, lowercase, stemmed, without stopwords

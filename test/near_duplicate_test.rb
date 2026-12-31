@@ -7,6 +7,7 @@ require 'minitest/mock'
 # HTM::NearDuplicate (write-time merge of near duplicates) and
 # HTM::NodeMerge (the fold it shares with the consolidator)
 class NearDuplicateTest < Minitest::Test
+  include ExactNeighbors
   include EntityTestSupport
 
   WORDING = HTM::NearDuplicate::Wording

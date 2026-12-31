@@ -97,15 +97,15 @@ bundle install
 
 # Configure database (see setup guide)
 export HTM_DATABASE__URL="postgresql://$(whoami)@localhost:5432/htm_development"
-bundle exec bin/htm db create
-bundle exec bin/htm db setup
+bundle exec htm db create
+bundle exec htm db setup
 
 # Verify setup
-bundle exec bin/htm db verify
+bundle exec htm db verify
 
 # Create the test database
-HTM_ENV=test bundle exec bin/htm db create
-HTM_ENV=test bundle exec bin/htm db setup
+HTM_ENV=test bundle exec htm db create
+HTM_ENV=test bundle exec htm db setup
 ```
 
 ### 2. Run the Tests
@@ -281,7 +281,7 @@ HTM is built with modern Ruby tools:
 
 ### Core Technologies
 
-- **Ruby 4.0+**: The repository pins `4.1.0-preview1` in `.ruby-version`
+- **Ruby 4.0+**: The repository pins `4.1.0` in `.ruby-version`
 - **PostgreSQL 17**: Robust relational database with pgvector and pg_trgm
 - **pgvector**: Vector similarity search
 - **Sequel**: ORM and migrations (`HTM::SequelConfig`, `HTM::Models::*`)

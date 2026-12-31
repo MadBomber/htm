@@ -119,6 +119,13 @@ class TagServiceTest < Minitest::Test
     assert_empty tags
   end
 
+  def test_parse_tags_reads_none_as_no_tags
+    ["NONE", "none", "None.", "`NONE`\n", ["NONE"], ["", "none"]].each do |reply|
+      assert_empty HTM::TagService.parse_tags(reply), reply.inspect
+    end
+    assert_equal ["family:parenting", "none:left"], HTM::TagService.parse_tags("NONE\nfamily:parenting\nnone:left")
+  end
+
   def test_extract_with_existing_ontology
     existing = ["database:postgresql", "database:mysql"]
     tags = HTM::TagService.extract("PostgreSQL query optimization", existing_ontology: existing)
@@ -188,91 +195,10 @@ class TagServiceTest < Minitest::Test
     assert_equal %w[database ruby], result
   end
 
-  # Tests for singularization
-  def test_singularize_tag_levels_converts_plurals
-    result = HTM::TagService.singularize_tag_levels("users:frameworks:models")
+  def test_validate_and_filter_tags_keeps_the_words_as_they_are
+    tags = %w[health:arthritis health:lupus web:frameworks web:alchemycms law:civil-rights user:preference]
 
-    assert_equal "user:framework:model", result
-  end
-
-  def test_singularize_tag_levels_preserves_singular
-    result = HTM::TagService.singularize_tag_levels("user:framework:model")
-
-    assert_equal "user:framework:model", result
-  end
-
-  def test_singularize_tag_levels_handles_single_level
-    assert_equal "database", HTM::TagService.singularize_tag_levels("databases")
-    assert_equal "user", HTM::TagService.singularize_tag_levels("users")
-  end
-
-  def test_singularize_tag_levels_mixed
-    result = HTM::TagService.singularize_tag_levels("api:endpoints:user")
-
-    assert_equal "api:endpoint:user", result
-  end
-
-  def test_singularize_tag_levels_preserves_proper_nouns
-    # Rails, MkDocs, etc. should NOT be singularized
-    assert_equal "programming:ruby:rails", HTM::TagService.singularize_tag_levels("programming:ruby:rails")
-    assert_equal "documentation:mkdocs", HTM::TagService.singularize_tag_levels("documentation:mkdocs")
-    assert_equal "devops:kubernetes", HTM::TagService.singularize_tag_levels("devops:kubernetes")
-  end
-
-  def test_singularize_tag_levels_preserves_ics_words
-    # Words ending in -ics are usually singular (analytics, robotics, etc.)
-    assert_equal "ai:robotics", HTM::TagService.singularize_tag_levels("ai:robotics")
-    assert_equal "data:analytics", HTM::TagService.singularize_tag_levels("data:analytics")
-    assert_equal "religion:ethics", HTM::TagService.singularize_tag_levels("religion:ethics")
-  end
-
-  def test_singularize_tag_levels_preserves_sis_words
-    # Words ending in -sis are singular medical and scientific terms
-    assert_equal "medicine:necropsis", HTM::TagService.singularize_tag_levels("medicine:necropsis")
-    assert_equal "hematology:dyserythropoiesis", HTM::TagService.singularize_tag_levels("hematology:dyserythropoiesis")
-    assert_equal "medicine:diagnosis", HTM::TagService.singularize_tag_levels("medicine:diagnosis")
-    assert_equal "biology:cell-mitosis", HTM::TagService.singularize_tag_levels("biology:cell-mitosis")
-  end
-
-  def test_singularize_tag_levels_preserves_ous_words
-    # Words ending in -ous are adjectives, not plurals
-    assert_equal "victory:victorious", HTM::TagService.singularize_tag_levels("victory:victorious")
-    assert_equal "state:precious", HTM::TagService.singularize_tag_levels("state:precious")
-  end
-
-  def test_validate_and_filter_normalizes_plurals
-    result = HTM::TagService.validate_and_filter_tags(["users:preferences", "frameworks:components"])
-
-    # rails is a proper noun and should be preserved
-    assert_equal ["user:preference", "framework:component"], result
-  end
-
-  def test_names_written_with_inner_capitals_in_the_content_stay_plural
-    content = "AlchemyCMS sites can call ActiveAgents and active_jobs from Rails."
-    tags = %w[web:cms:alchemycms ai:activeagents ruby:active-jobs web:frameworks]
-
-    assert_equal %w[web:cms:alchemycms ai:activeagents ruby:active-jobs web:framework],
-                 HTM::TagService.validate_and_filter_tags(tags, content: content)
-  end
-
-  def test_proper_plurals_collects_camel_case_acronym_and_snake_case_names
-    names = HTM::TagService.proper_plurals("AlchemyCMS, ActiveAgents, DNS, active_jobs, Users and frameworks")
-
-    assert_equal %w[activeagents activejobs alchemycms dns], names.sort
-  end
-
-  def test_suffixes_that_are_never_plural_endings_are_kept
-    assert_equal "web:alchemycms", HTM::TagService.singularize_tag_levels("web:alchemycms")
-    assert_equal "js:nextjs", HTM::TagService.singularize_tag_levels("js:nextjs")
-    assert_equal "cloud:saas", HTM::TagService.singularize_tag_levels("cloud:saas")
-  end
-
-  def test_fixed_plural_phrases_and_operating_systems_are_kept
-    assert_equal "law:civil-rights", HTM::TagService.singularize_tag_levels("law:civil-rights")
-    assert_equal "os:chromeos", HTM::TagService.singularize_tag_levels("os:chromeos")
-    assert_equal "ml:mlops", HTM::TagService.singularize_tag_levels("ml:mlops")
-    assert_equal "media:video", HTM::TagService.singularize_tag_levels("media:videos")
-    assert_equal "biology:organism", HTM::TagService.singularize_tag_levels("biology:organisms")
+    assert_equal tags, HTM::TagService.validate_and_filter_tags(tags)
   end
 
   # Tests for parse_hierarchy
@@ -394,15 +320,5 @@ class TagServiceTest < Minitest::Test
     assert_nil HTM::TagService.hierarchy_problem(%w[ai llm])
     assert_equal "Self-containment detected (root == leaf)", HTM::TagService.hierarchy_problem(%w[ai llm ai])
     assert_equal "Duplicate segment in hierarchy", HTM::TagService.hierarchy_problem(%w[ai llm llm])
-  end
-
-  def test_plural_candidate_skips_names_and_singular_endings
-    assert HTM::TagService.plural_candidate?("users")
-    refute HTM::TagService.plural_candidate?("analytics")
-    refute HTM::TagService.plural_candidate?("diagnosis")
-    refute HTM::TagService.plural_candidate?("nextjs")
-    refute HTM::TagService.plural_candidate?("us")
-    refute HTM::TagService.plural_candidate?("user")
-    refute HTM::TagService.plural_candidate?("active-jobs", keep: ["activejobs"])
   end
 end

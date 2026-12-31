@@ -31,7 +31,7 @@ How each file is read:
 
 - Every file (the XDG user config, the project config or an `HTM_CONF` file, and a `--config` file) applies its `defaults:` section with the current environment's section (`development:`, `test:`, ...) merged over it; a file with neither a `defaults:` nor an environment section is read as flat settings.
 - `HTM_CONF` replaces `./config/htm.yml`; it does not stack on top of it.
-- `./config/htm.local.yml` is listed among the sources the script prints, but HTM does not load it at present (anyway_config reads local files only when its `use_local_files` setting is on), so the example's `config/htm.local.yml` does not show up in the trace.
+- `./config/htm.local.yml` is listed among the sources the script prints, but HTM loads it, on top of `./config/htm.yml`, only when anyway_config's `use_local_files` setting is on. That is the case when `RAILS_ENV`, `RACK_ENV` or `ANYWAY_ENV` is `development`; otherwise the example's `config/htm.local.yml` does not show up in the trace.
 
 ## Running the Example
 
@@ -49,7 +49,7 @@ HTM_ENV=production ruby show_config.rb
 # Override with environment variable
 HTM_EMBEDDING__MODEL=text-embedding-mxbai-embed-large-v1 ruby show_config.rb
 
-# Use custom config file (its values must sit under an environment section)
+# Use custom config file
 HTM_CONF=./custom_config.yml ruby show_config.rb
 
 # Combine multiple overrides

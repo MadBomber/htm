@@ -133,10 +133,10 @@ class ConfigurationTest < Minitest::Test
   end
 
   def test_bundled_defaults_follow_htm_env
-    saved = %w[HTM_ENV HTM_DATABASE__URL HTM_DATABASE__NAME].to_h { [it, ENV.fetch(it, nil)] }
-    ENV.delete('HTM_DATABASE__URL')
-    ENV.delete('HTM_DATABASE__NAME')
+    saved = %w[HTM_ENV HTM_SERVICE__NAME HTM_DATABASE__URL HTM_DATABASE__NAME HTM_DATABASE__USER].to_h { [it, ENV.fetch(it, nil)] }
+    saved.each_key { ENV.delete(it) }
     ENV['HTM_ENV'] = 'test'
+    ENV['HTM_DATABASE__USER'] = 'robot' # the name is derived once any database setting is given
 
     config = with_xdg_config('') { HTM::Config.new }
 

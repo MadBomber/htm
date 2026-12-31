@@ -27,23 +27,23 @@
   <text x="250" y="310" fill="#B0B0B0" font-size="11">Test suite</text>
   <text x="90" y="335" fill="#FF9800" font-size="12">├── test_helper.rb</text>
   <text x="300" y="335" fill="#B0B0B0" font-size="10">Test configuration</text>
-  <text x="90" y="360" fill="#FF9800" font-size="12">├── htm_test.rb</text>
-  <text x="300" y="360" fill="#B0B0B0" font-size="10">Unit tests</text>
+  <text x="90" y="360" fill="#FF9800" font-size="12">├── working_memory_test.rb</text>
+  <text x="300" y="360" fill="#B0B0B0" font-size="10">Working memory tests</text>
   <text x="90" y="385" fill="#FF9800" font-size="12">├── embedding_service_test.rb</text>
   <text x="300" y="385" fill="#B0B0B0" font-size="10">Embedding tests</text>
   <text x="90" y="410" fill="#FF9800" font-size="12">└── integration_test.rb</text>
   <text x="300" y="410" fill="#B0B0B0" font-size="10">Integration tests</text>
 
-  <!-- sql/ -->
-  <text x="70" y="445" fill="#2196F3" font-size="13" font-weight="bold">├── sql/</text>
-  <text x="250" y="445" fill="#B0B0B0" font-size="11">Database schemas</text>
+  <!-- db/ -->
+  <text x="70" y="445" fill="#2196F3" font-size="13" font-weight="bold">├── db/</text>
+  <text x="250" y="445" fill="#B0B0B0" font-size="11">Migrations and schema</text>
   <text x="90" y="470" fill="#FF9800" font-size="12">└── schema.sql</text>
   <text x="300" y="470" fill="#B0B0B0" font-size="10">PostgreSQL schema</text>
 
   <!-- examples/ -->
   <text x="70" y="505" fill="#2196F3" font-size="13" font-weight="bold">├── examples/</text>
   <text x="250" y="505" fill="#B0B0B0" font-size="11">Usage examples</text>
-  <text x="90" y="530" fill="#FF9800" font-size="12">└── basic_usage.rb</text>
+  <text x="90" y="530" fill="#FF9800" font-size="12">└── 01_basic_usage.rb</text>
   <text x="300" y="530" fill="#B0B0B0" font-size="10">Basic usage demonstration</text>
 
   <!-- docs/ -->

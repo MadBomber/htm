@@ -1,0 +1,73 @@
+# The general domain profile: active unless domain.profiles names others.
+#
+# Its five entity types are the ones HTM has always extracted; its ten
+# predicates are the vocabulary of ADR-021 (typed entity relations), which is
+# not built yet, so nothing is extracted for them. The descriptions are for
+# people: describe_in_prompt is off because these types need no explanation.
+name: general
+description: People, organizations, places, products and events, and how they are related
+describe_in_prompt: false
+
+entity_types:
+  - name: person
+    description: A named human being
+    same_as: schema:Person
+  - name: organization
+    description: A company, institution, agency, team or other named group
+    same_as: schema:Organization
+  - name: location
+    description: A named place, such as a country, city, region or building
+    same_as: schema:Place
+  - name: product
+    description: A named thing somebody makes or offers, software and services included
+    same_as: schema:Product
+  - name: event
+    description: A named occurrence, such as a conference, a project launch or a war
+    same_as: schema:Event
+
+predicates:
+  - name: works_for
+    subject: [person]
+    object: [organization]
+    description: The person is employed by or works for the organization
+    same_as: schema:worksFor
+  - name: member_of
+    subject: [person, organization]
+    object: [organization]
+    description: The subject belongs to the organization without being employed by it
+    same_as: schema:memberOf
+  - name: part_of
+    subject: [organization, location, product, event]
+    object: [organization, location, product, event]
+    description: The subject is a component, division or section of the object
+    same_as: schema:isPartOf
+  - name: located_in
+    subject: [organization, location, event]
+    object: [location]
+    description: The subject is in, or takes place in, the location
+    same_as: schema:location
+  - name: founded
+    subject: [person, organization]
+    object: [organization]
+    description: The subject established the organization
+  - name: created
+    subject: [person, organization]
+    object: [product]
+    description: The subject made, designed or wrote the product
+  - name: owns
+    subject: [person, organization]
+    object: [organization, location, product]
+    description: The object belongs to the subject
+    same_as: schema:owns
+  - name: participated_in
+    subject: [person, organization]
+    object: [event]
+    description: The subject took part in the event
+  - name: acquired
+    subject: [organization]
+    object: [organization, product]
+    description: The organization bought or took over the object
+  - name: succeeded
+    subject: [person, organization, product, event]
+    object: [person, organization, product, event]
+    description: The subject came after and replaced the object

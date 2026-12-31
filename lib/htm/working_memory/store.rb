@@ -88,10 +88,13 @@ class HTM
 
       # Keys in eviction order, up to the first one that frees needed_tokens
       def eviction_keys(needed_tokens, now)
-        ranked = @entries.sort_by { |_key, entry| entry.eviction_rank(now) }
-        counts = ranked.map { it.last.token_count }
-        ranked.first(WorkingMemory.count_to_reach(counts, needed_tokens)).map(&:first)
+        ranked = sorted_pairs { it.eviction_rank(now) }
+        ranked.first(WorkingMemory.count_to_reach(token_counts(ranked), needed_tokens)).map(&:first)
       end
+
+      # @param pairs [Array<Array>] [key, entry] pairs
+      # @return [Array<Integer>] the token count of each entry
+      def token_counts(pairs) = pairs.map { it.last.token_count }
     end
   end
 end

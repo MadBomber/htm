@@ -13,7 +13,7 @@ module HTMLokiFiles
 
   def self.load!
     @load ||= begin
-      %w[test.loki examples.loki doc.loki bench.loki].each { import File.join(Asgard.glob_escape(ROOT), it) }
+      %w[test.loki examples.loki doc.loki bench.loki ci.loki].each { import File.join(Asgard.glob_escape(ROOT), it) }
       true
     end
   end
@@ -32,9 +32,9 @@ class LokiTasksTest < Minitest::Test
 
   def test_each_group_has_the_converted_tasks
     expected = {
-      ExamplesCommands => %w[setup reset basic timeframe_demo all status],
+      ExamplesCommands => %w[setup reset basic timeframe_demo pubmed pubmed_graph pubmed_atlas all status],
       DocCommands => %w[db yard yard_server yard_stats fix_anchors clean all],
-      BenchCommands => %w[setup run_bench report check]
+      BenchCommands => %w[setup run_bench report diff check]
     }
 
     expected.each do |klass, commands|
@@ -95,8 +95,31 @@ class LokiTasksTest < Minitest::Test
                    'HTM_SERVICE__NAME' => 'htm3' }, vars)
   end
 
-  def test_migration_version_is_nil_for_a_missing_database
-    assert_nil Tasks.new.send(:migration_version, 'htm_no_such_database_test')
+  def test_migration_versions_is_nil_for_a_missing_database
+    assert_nil Tasks.new.send(:migration_versions, 'htm_no_such_database_test')
+  end
+
+  def test_a_worker_database_missing_an_earlier_migration_is_migrated
+    tasks    = Tasks.new
+    applied  = { 'htm_test' => '00019,00020,00024', 'htm2_test' => '00019,00024', 'htm3_test' => '00019,00020,00024' }
+    commands = []
+
+    ENV.stub(:[], ->(name) { name == 'HTM_SERVICE__NAME' ? 'htm' : ENV.fetch(name, nil) }) do
+      tasks.stub(:migration_versions, ->(name) { applied[name] }) do
+        tasks.stub(:htm_db!, ->(command, env) { commands << [command, env['HTM_SERVICE__NAME']] }) do
+          assert_equal [%w[htm2_test migrated]], tasks.send(:prepare_worker_databases, 3)
+        end
+      end
+    end
+
+    assert_equal [%w[migrate htm2]], commands
+  end
+
+  def test_a_required_gate_that_was_skipped_or_is_absent_is_missing
+    results = Tasks::REQUIRED_GATES.to_h { [it, :pass] }.merge(reek_check: :warn, fasterer_check: :skip)
+
+    assert_empty Tasks.new.send(:missing_gates, results)
+    assert_equal %i[flay_check typos_check], Tasks.new.send(:missing_gates, results.except(:flay_check).merge(typos_check: :skip))
   end
 
   def test_env_prefix_escapes_values

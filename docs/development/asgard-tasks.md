@@ -7,7 +7,7 @@ HTM's operational commands (`db`, `enrich`, `files`, `robots`, `tags`) are not a
 | File | Tasks |
 |------|-------|
 | `test.loki` | `test`, `test_verbose`, `test_check`, `test_dbs`, `stats` |
-| `bench.loki` | `bench setup`, `bench fetch`, `bench run`, `bench report`, `bench pool`, `bench check` |
+| `bench.loki` | `bench setup`, `bench fetch`, `bench run`, `bench report`, `bench diff`, `bench pool`, `bench check` |
 | `examples.loki` | `examples ...` |
 | `doc.loki` | HTM's additions to the shared `doc` group |
 | `htm_cli.loki` | No tasks: makes htm-cli loadable by the two above |
@@ -34,8 +34,8 @@ Options go after the task name; positional arguments are plain words (`asgard do
 The test database is created and set up with the `htm` CLI:
 
 ```bash
-HTM_ENV=test bundle exec bin/htm db create
-HTM_ENV=test bundle exec bin/htm db setup
+HTM_ENV=test bundle exec htm db create
+HTM_ENV=test bundle exec htm db setup
 ```
 
 ---
@@ -58,7 +58,7 @@ asgard test test/tag_service_test.rb -n /parent/
 asgard test_dbs
 ```
 
-`test_check` runs one process per worker (`PARALLEL_TEST_PROCESSORS`, else the CPU count capped at 8). Worker 1 uses `htm_test`; worker N uses `htmN_test`, because `test/test_helper.rb` sets its service name to `htmN` so the `{service}_{environment}` naming rule holds. Before each run `test_check` creates a missing worker database and migrates one whose schema is behind `htm_test`'s; `test_dbs` does the same on demand.
+`test_check` runs one process per worker (`PARALLEL_TEST_PROCESSORS`, else the CPU count capped at 8). Worker 1 uses `htm_test`; worker N uses `htmN_test`, because `test/test_helper.rb` sets its service name to `htmN` so the `{service}_{environment}` naming rule holds. Set `HTM_SERVICE__NAME` to run on another set of databases (`acme_test`, `acmeN_test`), for example in a second worktree. Before each run `test_check` creates a missing worker database and migrates one whose schema is behind `htm_test`'s; `test_dbs` does the same on demand.
 
 ## Benchmark (`bench.loki`)
 
@@ -70,6 +70,7 @@ The [recall benchmark](benchmark.md) always runs against `<service>_bench` (`htm
 | `bench fetch` | Download LoCoMo to `bench/data/` and verify it (CC BY-NC 4.0: non-commercial use only) |
 | `bench run [OPTIONS]` | Run the benchmark once (`bench/bin/run`); the options are those of `bench/bin/run --help` |
 | `bench report [RUN] [RUN]` | Print the latest run's report, a given run's, or two runs side by side |
+| `bench diff [--k N] [--fail-on-worse] RUN RUN` | List the questions whose evidence fell out of the first N results (default 5), or entered them, from the first run to the second |
 | `bench pool [--label TEXT] RUN RUN ...` | Pool runs over different conversations, made with the same settings, into one result |
 | `bench check` | Run the baseline and fail when it falls below `bench/thresholds.json` |
 
@@ -86,9 +87,8 @@ asgard bench check
 
 | Task | What it does |
 |------|--------------|
-| `quality` | Run every `*_check` gate in parallel: `rubocop_check`, `reek_check` (against `.quality/reek_baseline.txt`), `flay_check`, `flog_check`, `scrap_check`, `typos_check`, `bundler_audit_check`, `fasterer_check`, `erb_lint_check`, `archspec_check`, `exhale_check`, `jscpd_check` and `test_check` |
+| `quality` | Run every `*_check` gate in parallel: `rubocop_check`, `reek_check` (fails on any smell `.reek.yml` does not accept), `flay_check`, `flog_check`, `scrap_check`, `typos_check`, `bundler_audit_check`, `fasterer_check`, `erb_lint_check`, `archspec_check`, `exhale_check`, `jscpd_check` and `test_check` |
 | `rubocop_fix` / `typos_fix` | Auto-correct RuboCop offenses / spelling |
-| `reek_baseline` | Regenerate `.quality/reek_baseline.txt` |
 | `build` | `quality`, then build `pkg/htm-VERSION.gem` |
 | `install` | `build`, then install the gem locally |
 | `release` | From the release branch only: `build`, tag, push and `gem push` |
@@ -105,6 +105,9 @@ Every examples task uses the `htm_examples` database.
 | `examples` / `examples basic` | Run `examples/01_basic_usage.rb` |
 | `examples timeframe_demo` | Run `examples/05_timeframe_demo.rb` |
 | `examples entities_demo` | Run `examples/13_entities_demo.rb` |
+| `examples pubmed [OPTIONS]` | Run `examples/14_pubmed_rss/pubmed_rss.rb` against `htm_pubmed` (`--limit N`, `--query-only`, `--reset`) |
+| `examples pubmed_atlas` | Explore `htm_pubmed` in the browser: `examples/15_pubmed_graph/app.rb` (`--port N`) |
+| `examples pubmed_graph` | Draw `htm_pubmed` as a force-directed graph, in `examples/15_pubmed_graph/pubmed_graph.html` |
 | `examples all` | Run every standalone example |
 | `examples status` | Connection and table counts of `htm_examples` |
 

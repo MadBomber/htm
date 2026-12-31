@@ -11,6 +11,9 @@ class HTM
     # - Bulk access tracking, and the restated count of repeated content
     #
     module NodeOperations
+      # Fiber storage key: set while searches leave no trace (see #unobserved)
+      UNOBSERVED = :htm_unobserved
+
       # Add a node to long-term memory (with deduplication)
       #
       # If an active node holds the same content (by content_hash), links the
@@ -29,33 +32,63 @@ class HTM
       # @param epistemic_status [String] how the content is known (HTM::Epistemics::STATUSES);
       #   ignored when the content is already stored
       # @param confidence [Float, nil] confidence from 0 to 1; ignored when already stored
+      # @param session_id [String, nil] session the content was remembered in; content already
+      #   stored keeps the session it has
       # @return [Hash] { node_id:, is_new:, robot_node: }
       # @raise [ArgumentError] If metadata is not a Hash
       #
       def add(content:, robot_id:, token_count: 0, embedding: nil, metadata: {}, event_time: {},
-              epistemic_status: 'asserted', confidence: nil)
+              epistemic_status: 'asserted', confidence: nil, session_id: nil)
         raise ArgumentError, "metadata must be a Hash, got #{metadata.class}" unless metadata.is_a?(Hash)
 
         content_hash = HTM::Models::Node.generate_content_hash(content)
 
-        # Wrap in transaction to ensure data consistency
-        HTM.db.transaction do
-          existing_node = reusable_node(content_hash)
-          attributes = { content:, content_hash:, token_count:, metadata:, epistemic_status:, confidence:, **event_time }
-          node = existing_node ? reuse_node(existing_node) : store_new_node(attributes, embedding)
+        # One transaction, so that all of it is stored or nothing, and one
+        # caller at a time for the same content
+        with_reusable_node(content_hash) do |existing_node|
+          attributes = { content:, content_hash:, token_count:, metadata:, epistemic_status:, confidence:, session_id:, **event_time }
+          node = existing_node ? reuse_node(existing_node, session_id) : store_new_node(attributes, embedding)
 
           { node_id: node.id, is_new: existing_node.nil?, robot_node: link_robot_to_node(robot_id:, node:) }
         end
       end
 
+      # Yields the stored node to reuse for a text (see #reusable_node) while
+      # no other caller stores that text.
+      #
+      # Restoring a forgotten node needs the merge lock, which comes before
+      # the lock on the text (HTM::NodeMerge.lock_shared). Only the search
+      # tells whether it is needed, so when it is, the text is let go and
+      # the search made again with both locks.
+      #
+      # @param content_hash [String]
+      # @param before [Proc, nil] takes the merge lock first, on the second try
+      # @yieldparam node [HTM::Models::Node, nil]
+      # @return [Object] the block's value
+      #
+      def with_reusable_node(content_hash, before: nil, &)
+        HTM.db.transaction(savepoint: true) do
+          before&.call
+          HTM::CreationLock.hold(:node, content_hash) do
+            node = reusable_node(content_hash)
+            # rolling back to the savepoint releases the text
+            raise Sequel::Rollback if node&.deleted? && !before
+
+            return yield(node)
+          end
+        end
+        with_reusable_node(content_hash, before: HTM::NodeMerge.method(:lock_shared), &)
+      end
+
       # The active node holding this content, else the newest plainly
-      # forgotten one (not retired by a history link)
+      # forgotten one (not retired by a history link). The active one is
+      # locked, so it cannot be forgotten before the repeat is counted.
       #
       # @param content_hash [String]
       # @return [HTM::Models::Node, nil]
       #
       def reusable_node(content_hash)
-        HTM::Models::Node.first(content_hash:) ||
+        HTM::Models::Node.where(content_hash:).for_update.first ||
           HTM::Models::Node.deleted.unretired.where(content_hash:).order(Sequel.desc(:deleted_at)).first
       end
 
@@ -116,18 +149,31 @@ class HTM
         HTM::Models::Node.where(id: node_id).update(last_accessed: Sequel.lit('NOW()'))
       end
 
-      # Delete a node
+      # Permanently delete a node, active or soft-deleted, and the
+      # propositions extracted from it that nothing else supports
       #
       # @param node_id [Integer] Node database ID
       # @return [void]
       #
       def delete(node_id)
-        node = HTM::Models::Node.first(id: node_id)
-        node&.delete
-
-        # Selectively invalidate search-related cache entries only
-        @cache&.invalidate_methods!(:search, :fulltext, :hybrid)
+        forget_permanently([node_id])
+        nil
       end
+
+      # Soft-delete nodes and the propositions extracted from them that
+      # nothing else supports (see HTM::Forgetting), and drop cached results
+      #
+      # @param node_ids [Array<Integer>]
+      # @return [HTM::Forgetting::Forgotten] the ids removed
+      #
+      def forget(node_ids) = HTM::Forgetting.soft(node_ids).tap { clear_cache! }
+
+      # .forget for good: deletes the rows, soft-deleted ones included
+      #
+      # @param node_ids [Array<Integer>]
+      # @return [HTM::Forgetting::Forgotten] the ids removed
+      #
+      def forget_permanently(node_ids) = HTM::Forgetting.permanent(node_ids).tap { invalidate_search_cache }
 
       # Check if a node exists
       #
@@ -153,6 +199,23 @@ class HTM
         HTM::Models::RobotNode
           .where(robot_id: robot_id, node_id: node_ids)
           .update(working_memory: false)
+      end
+
+      # Mark nodes a robot recalled as in its working memory
+      #
+      # Nodes the robot has no link to stay unlinked, and links already
+      # marked are left as they are.
+      #
+      # @param robot_id [Integer] Robot ID that recalled the nodes
+      # @param node_ids [Array<Integer>] Node IDs now in its working memory
+      # @return [void]
+      #
+      def mark_recalled(robot_id:, node_ids:)
+        return if node_ids.empty?
+
+        HTM::Models::RobotNode
+          .where(robot_id:, node_id: node_ids, working_memory: false)
+          .update(working_memory: true, updated_at: Time.now)
       end
 
       # Track access for multiple nodes (bulk operation)
@@ -182,10 +245,29 @@ class HTM
       # rows returned are counted. The rows carry the counts read before
       # this access.
       #
+      # Inside #unobserved nothing is recorded.
+      #
       # @param rows [Array<Hash>] search result rows with an 'id' key
       # @return [Array<Hash>] the rows
       #
-      def accessed(rows) = rows.tap { track_access(rows.map { it['id'] }) }
+      def accessed(rows)
+        track_access(rows.map { it['id'] }) unless Fiber[UNOBSERVED]
+        rows
+      end
+
+      # Run searches that leave no trace: the rows they return are not
+      # counted as accessed (HTM#recall(observe: false))
+      #
+      # @yield the searches
+      # @return [Object] what the block returns
+      #
+      def unobserved
+        previous = Fiber[UNOBSERVED]
+        Fiber[UNOBSERVED] = true
+        yield
+      ensure
+        Fiber[UNOBSERVED] = previous
+      end
 
       private
 
@@ -195,8 +277,9 @@ class HTM
       # @param node [HTM::Models::Node] Node with the same content hash
       # @return [HTM::Models::Node] the node
       #
-      def reuse_node(node)
+      def reuse_node(node, session_id = nil)
         restore_forgotten_node(node) if node.deleted?
+        node.session_id ||= session_id
         node.restate!
       end
 
@@ -238,7 +321,7 @@ class HTM
       # @return [void]
       #
       def invalidate_search_cache
-        @cache&.invalidate_methods!(:search, :fulltext, :hybrid)
+        @cache&.invalidate_methods!(*HTM::QueryCache::SEARCHES)
       end
     end
   end

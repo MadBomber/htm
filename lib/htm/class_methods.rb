@@ -5,6 +5,8 @@
 # configured on it.
 class HTM
   class << self
+    extend Forwardable
+
     # Get current configuration (singleton)
     #
     # @return [HTM::Config]
@@ -49,6 +51,20 @@ class HTM
       Config.env
     end
 
+    # @!method with_namespace(name)
+    #   Run the block in a namespace, for code that uses the models or the
+    #   background teams directly. An HTM instance keeps to its own.
+    #   @param name [String]
+    #   @return [Object] what the block returns
+    #   @raise [HTM::ValidationError] for an invalid name
+    #   @example Run the maintenance teams over every namespace
+    #     HTM.namespaces.each_key { |name| HTM.with_namespace(name) { HTM::Robots.supervisor.cycle } }
+    def_delegator 'HTM::Namespace', :enter, :with_namespace
+
+    # @!method namespaces
+    #   @return [Hash{String => Integer}] every namespace in use and its number of active nodes
+    def_delegator 'HTM::Namespace', :counts, :namespaces
+
     # Check if running in test environment
     #
     # @return [Boolean]
@@ -76,12 +92,22 @@ class HTM
     # Generate embedding using EmbeddingService
     #
     # @param text [String] Text to embed
+    # @param role [Symbol] :document (default) for text that is stored or
+    #   compared with stored text, :query for text searched for; it decides the
+    #   prefix a model may need (embedding.document_prefix, embedding.query_prefix)
     # @return [Array<Float>] Embedding vector as returned by the provider
     #
-    def embed(text)
-      result = HTM::EmbeddingService.generate(text)
+    def embed(text, role: :document)
+      result = HTM::EmbeddingService.generate(text, role:)
       result[:embedding]
     end
+
+    # Embedding of a text to search for, comparable with the stored embeddings
+    #
+    # @param text [String] The query
+    # @return [Array<Float>] Embedding vector as returned by the provider
+    #
+    def embed_query(text) = embed(text, role: :query)
 
     # Extract tags using TagService
     #

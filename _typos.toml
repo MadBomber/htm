@@ -7,7 +7,7 @@ extend-exclude = ["db/schema.sql"]
 # Deliberate misspellings used to demonstrate fuzzy (pg_trgm) matching
 postgrsql = "postgrsql"
 retreval = "retreval"
-# "as a service" suffix (saas, paas) that the tag singularizer leaves alone
+# "as a service" suffix (saas, paas) in tag names
 aas = "aas"
 # Accepted spelling
 unparseable = "unparseable"
@@ -15,3 +15,9 @@ unparseable = "unparseable"
 rebuil = "rebuil"
 # Ordinal suffix ("2nd") in the date patterns of lib/htm/event_time.rb
 nd = "nd"
+# Word stems in the patterns of examples/15_pubmed_graph, and the "hsa" of human microRNA names
+exclud = "exclud"
+stimulat = "stimulat"
+memor = "memor"
+regist = "regist"
+hsa = "hsa"

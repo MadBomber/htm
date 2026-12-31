@@ -34,14 +34,14 @@ class ChunkSyncTest < Minitest::Test
     text = "chunk sync stamp #{SecureRandom.hex(6)}"
     node = HTM::Models::Node.create(content: text, token_count: 3, source_id: source.id, chunk_position: 0, metadata: { 'cursor' => 0, 'kept' => 1 })
     sync = ChunkSync.new(nil, source)
-    HTM::EnrichmentStamp.mark(node.id, :entities)
+    %i[entities tags propositions].each { HTM::EnrichmentStamp.mark(node.id, it) }
 
     counts = sync.call([{ text: 'x' * 0, cursor: 0 }, { text:, cursor: 40 }])
 
     metadata = node.refresh.metadata
     assert_equal 1, counts[:chunks_updated]
     assert_equal [40, 1, 1], [metadata['cursor'], metadata['kept'], node.chunk_position]
-    refute_nil metadata.dig('enrichment', 'entities'), 'a stamp written after the sync read the node survives'
+    assert_equal %w[entities propositions tags], metadata['enrichment'].keys.sort, 'a stamp written after the sync read the node survives'
   ensure
     HTM::Models::Node.dataset.unfiltered.where(id: node.id).delete if node
     source&.delete

@@ -74,6 +74,11 @@ class PropositionPromptTest < Minitest::Test
      'Extract what a document says', 'extract nothing from it', 'absolute dates'].each { assert_includes template, it }
   end
 
+  def test_both_default_prompts_ask_for_none_when_there_are_no_facts
+    assert_includes @config.build_proposition_system_prompt, "output exactly NONE"
+    assert_includes @config.proposition.user_prompt_template, "return exactly NONE"
+  end
+
   def test_proposition_limits_have_conservative_defaults
     assert_equal 1000, @config.proposition_context_limit
     assert_equal 0, @config.proposition_existing_limit
@@ -163,6 +168,18 @@ class PropositionPromptTest < Minitest::Test
 
     with_chat(asked, '') { assert_empty @config.build_default_proposition_extractor.call('Billing runs on Stripe.') }
     assert_includes asked.first, 'OBSERVED ON: (unknown)'
+  end
+
+  def test_default_extractor_drops_the_remarks_around_the_list
+    reply = "Here are the facts:\n- Billing runs on Stripe.\nLet me know if you need more."
+
+    with_chat([], reply) do
+      assert_equal ["Billing runs on Stripe."], @config.build_default_proposition_extractor.call("Billing runs on Stripe.")
+    end
+  end
+
+  def test_default_extractor_reads_none_as_no_propositions
+    with_chat([], "NONE") { assert_empty @config.build_default_proposition_extractor.call("Hi! How are you?") }
   end
 
   private

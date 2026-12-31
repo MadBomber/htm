@@ -21,6 +21,24 @@ class EventTimeTest < Minitest::Test
     assert_nil HTM::EventTime.infer('PostgreSQL supports pgvector', reference: NOW)
   end
 
+  # "last week" is only part of the phrase
+  def test_infer_reads_a_part_of_a_named_period
+    {
+      'We moved in the last week of August 2023.'     => Time.utc(2023, 8, 25),
+      'We met last Friday of March 2025, not in 2024' => Time.utc(2025, 3, 28),
+      'The second week of March 2025 was quiet'       => Time.utc(2025, 3, 1),
+      'last weekend of January 2026 we went skiing'   => Time.utc(2026, 1, 1),
+      'yesterday we planned the last week of May'     => Time.utc(2026, 6, 14),
+      'It was the last week of work'                  => Time.utc(2026, 6, 7)
+    }.each { |text, time| assert_equal time, day(HTM::EventTime.infer(text, reference: NOW)), text }
+    assert_nil HTM::EventTime.infer('the last day of the month is busy', reference: NOW)
+  end
+
+  def test_coerce_reads_a_part_of_a_named_period_or_refuses_it
+    assert_equal Time.utc(2023, 8, 25), HTM::EventTime.coerce('the last week of August 2023', now: NOW)
+    assert_raises(ArgumentError) { HTM::EventTime.coerce('the second week of March 2025', now: NOW) }
+  end
+
   def test_coerce_accepts_times_dates_and_strings
     assert_equal Time.utc(2025, 1, 2), HTM::EventTime.coerce(Time.utc(2025, 1, 2))
     assert_equal Time.local(2025, 1, 2), HTM::EventTime.coerce(Date.new(2025, 1, 2))

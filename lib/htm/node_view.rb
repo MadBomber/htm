@@ -262,10 +262,11 @@ class HTM
 
     # Keyword options for HTM#recall (raw rows); +filters+ are the optional
     # timeframe:, metadata:, query_tags:, with_relevance:, time_axis: (event
-    # or recorded), as_of: (ISO8601 or natural language), include_history:,
+    # or recorded), as_of: and now: (ISO8601 or natural language), include_history:,
     # status: (epistemic statuses), min_confidence:, explain: (true to get each
     # row's 'explain' hash) and the entity filters entity:, entities:,
-    # entity_match: and entity_type:
+    # entity_match: and entity_type:, namespace: (a name, a list or :all), session:, and what
+    # narrows a recall (see narrowing_options)
     def recall_options(limit:, strategy:, **filters)
       {
         limit:, strategy: strategy.to_s.to_sym, raw: true,
@@ -273,7 +274,20 @@ class HTM
         query_tags: filters.fetch(:query_tags, nil) || [], with_relevance: filters[:with_relevance] == true,
         time_axis: filters.fetch(:time_axis, nil) || :event, as_of: filters[:as_of],
         include_history: filters[:include_history] == true, status: filters[:status],
-        min_confidence: filters[:min_confidence], explain: filters[:explain] == true, **entity_options(filters)
+        min_confidence: filters[:min_confidence], explain: filters[:explain] == true, rerank: filters[:rerank],
+        now: filters[:now], namespace: filters[:namespace], session: filters[:session], **entity_options(filters),
+        **narrowing_options(filters)
+      }
+    end
+
+    # What narrows and pages a recall, among +filters+: tags: and tag_match: (any or all),
+    # sources: (the searches a hybrid recall fuses; nil for the configured ones), observe:
+    # (false to look without touching working memory, access counts or the recall log),
+    # offset: and distinct: (the metadata key that tells documents apart)
+    def narrowing_options(filters)
+      {
+        tags: filters[:tags] || [], tag_match: filters[:tag_match] || :any, sources: filters[:sources],
+        observe: filters[:observe] != false, offset: filters[:offset] || 0, distinct: filters[:distinct]
       }
     end
 
@@ -286,8 +300,14 @@ class HTM
     # Raw recall rows as result entries with tags, entities, metadata and how
     # each is known (epistemic_status, confidence, evidence); rows whose node
     # is gone are dropped. Earlier states from include_history keep their
-    # status and history note.
+    # status and history note. Rows of a recall that read other namespaces name
+    # theirs, and are looked up there.
     def recall_entries(rows)
+      named = rows.filter_map { it['namespace'] }.uniq
+      HTM::Namespace.reading(named.empty? ? nil : named) { recall_entries_here(rows) }
+    end
+
+    def recall_entries_here(rows)
       ids   = rows.map { it['id'] }
       nodes = HTM::Models::Node.with_deleted.where(id: ids).eager(:tags).all.to_h { [it.id, it] }
       entities = entities_by_node(ids)
@@ -304,6 +324,7 @@ class HTM
       {
         id:               node.id,
         content:          row['content'],
+        namespace:        row['namespace'],
         tags:             tag_names(node),
         entities:,
         metadata:         metadata_of(node),
@@ -350,7 +371,7 @@ class HTM
         tags:          { total: HTM::Models::Tag.count },
         robots:        { total: HTM::Models::Robot.count },
         files:         { total: HTM::Models::FileSource.count, chunks: nodes.exclude(source_id: nil).count },
-        relationships: { total: HTM::Models::NodeRelationship.count }
+        relationships: { total: HTM::Models::NodeRelationship.where(source_id: nodes.with_deleted.select(:id)).count }
       }
     end
 

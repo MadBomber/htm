@@ -7,6 +7,164 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- **`examples/16_narrowing_demo.rb`** (`asgard examples narrowing_demo`) walks through `count`, `facets`, `except:`, pages with `offset:` and `observe: false`, `distinct:` and a recall by its filters alone, with the full-text strategy and no model.
+
+## [0.4.0] - 2026-12-30
+
+### Added
+- `HTM::NodeView.recall_options` passes what narrows and pages a recall (`tags`, `tag_match`, `sources`, `observe`, `offset`, `distinct`), for htm-cli's `htm recall` and MCP `recall` tool; `HTM::NodeView.narrowing_options` gives those alone.
+- **A step that failed for good leaves a record** (#192). `HTM::StepFailures` lists them (`list`, `node_ids`), runs them again (`run_again`, `enqueue`) and lists the nodes a step has neither stamped nor failed on (`missing`), on every job backend and in `RememberWorkflow`. A step that is done on a node is not recorded as failed on it; a failed rebuild of entities is, and runs again as a rebuild.
+- **`job.permanent_failures: :fail`** (#192) raises a permanent failure to the ActiveJob or Sidekiq queue, without a retry, so the queue shows a failed job. The default, `:log`, ends the job normally, as before.
+- **A proposition that cannot be stored is noted** on its source's stamp (`metadata.enrichment.propositions.left_out`), not only in the log.
+
+### Upgrading from 0.3.0
+- **Run `htm db migrate` before using the new code.** Migration `00027` adds the `step_failures` table, which storing a stamp now writes to.
+- **Run `htm db migrate`, then `VACUUM nodes`** (in `psql`, as the table's owner). Migration `00024` drops two indexes and sets a fillfactor; the vacuum removes the copies that earlier recalls left in the vector index. `REINDEX INDEX CONCURRENTLY idx_nodes_embedding` is optional: it makes the index smaller, but the vacuum alone restores the search results. The migration does neither.
+
+### Changed
+- **Developed and tested on Ruby 4.1.0**: `.ruby-version` and the CI matrix name the release in place of `4.1.0-preview1`. Ruby 4.0 or later is still what the gem requires.
+- **`recall` with a `nil` topic and no filter raises `HTM::ValidationError`** (#193). A blank String without a filter finds nothing and asks no model, whatever the strategy. With a filter, both list what it keeps.
+- **`recall(metadata:)`: an Array now means one of its values** (#193), and a single value also matches a stored list that holds it. `metadata: { journal: ["A", "B"] }` used to match only a stored list holding both; write `[["A", "B"]]` for that. An empty Array is refused.
+- **Extracted tags are no longer made singular.** The code cut the "s" off words that are not plurals (`arthritis` became `arthriti`). The prompt still asks the model for singular forms, and the `tag_curator` robot merges plurals that slip through. Tags already stored are not changed. Removed: `TagService.singularize_tag_levels`, `.singularize_level`, `.plural_candidate?` and `.proper_plurals`, their word lists, the `content:` argument of `.validate_and_filter_tags`, and the `activesupport` dependency.
+- **`ruby_llm` must be below 2.3.** The `claude_code` provider built into ruby_llm 2.3.0 cannot find Claude Code's login on macOS (crmne/ruby_llm#2115), and it takes the place of the one in `ruby_llm-providers-claude_code`. The limit goes once a release has the fix.
+- **Benchmark enrichment model.** `--enrichment configured` extracts tags, propositions and entities with `claude_code/claude-haiku-5-5`, set by the harness so a user config file cannot change it, instead of whatever HTM is configured with. `--enrichment-model PROVIDER/MODEL` names another. The embedding is unchanged.
+- **Embedding task prefixes** (#152). HTM now tells an embedding model whether it reads a stored memory or a query. The default model, `nomic-embed-text`, gets the `search_document: ` and `search_query: ` prefixes it was trained with. **Upgrading: run `htm db rebuild_embeddings` once if your memories were embedded with nomic.** Vectors made without the prefix are not comparable with new ones; until the rebuild, HTM logs a warning. Setting both prefixes to `""` keeps the old behaviour. Other models and custom `embedding_generator`s are sent what they were before.
+- **Tags name what a text is about, not what kind of text it is** (#154). The tag prompt rules out tags such as `communication:conversation:small-talk`, has non-technical example domains, and asks for 0 to 5 tags instead of 2 to 5. A text with no subject ("Hi! How are you?") gets the answer `NONE` and no tags. Existing tags are not changed; a prompt set in your own config file is still used as it is.
+- **Duplicated code removed; Exhale reports none.** The examples print with heredocs instead of runs of `puts` (their output is unchanged), `HTM::Models::SoftDeletion` holds the soft delete that five models each had a copy of, and `TagService` and `EmbeddingService` report failures through `CircuitBreaker::Guarded#failing_as`, as `EntityService` does. A failure is now logged as `TagService: Tag extraction failed: ...` and `EmbeddingService: Embedding generation failed: ...`, the text of the error that is raised.
+- **The propositions of one memory are embedded with one request** (#156) instead of one each, by the new `GenerateEmbeddingsBatchJob`. A request that fails is repeated one text at a time. An `embedding_generator` of your own is still called once per text unless it has a `batch` method. `proposition.batch_embeddings: false` restores one job per proposition.
+- **The benchmark asks each question with `recall(now:)`** (#155) and no longer resolves time phrases itself. `asgard bench run --timeframe auto` lets recall find the phrase in the question's text.
+- **The benchmark reads exact nearest neighbours** (#155). PostgreSQL used the approximate HNSW index for some questions and not others, depending on when autovacuum ran, so two runs of the same code could rank questions differently.
+- **`entity.types` is empty by default** (#125): the entity types come from the active domain profiles. A configuration that sets it still replaces the types. Read `HTM.config.entity_types` for the effective list, as before.
+- **Hybrid recall reranks its results** (#140). `recall(strategy: :hybrid)` now settles near-ties by recency, restatement and confidence, and returns a proposition and the memory it came from as one result. `recall(rerank: false)` or `rerank.enabled: false` gives the previous order.
+- **Recall and robot groups send far fewer statements.** `recall` marks the memories it returns in working memory with one `UPDATE` instead of two queries each: a recall of 100 sends 4 statements instead of 106. A robot group flags a shared memory for all its members at once, so syncing 100 memories to a robot takes 2 statements instead of 501 and about 3 ms instead of 55. `assemble_context` no longer reads the embedding and text of every memory to label it: about 20 ms instead of 57 with 1,000 memories. Full-text recall skips its fuzzy matching, which compares every memory, when the word matches already fill the limit; the results are the same.
+- **All robots share one memory within a namespace** (#141), no longer always within the database. With nothing configured there is one namespace, `default`, and nothing changes. The unique indexes on content, tags, entity names and file paths include the namespace: SQL of your own with `ON CONFLICT (name)` on `tags`, for example, needs `(namespace, name)`.
+- **Hybrid and full-text recall find fuzzy matches through an index** (#182) instead of comparing the query with every memory. With 12,000 synthetic memories hybrid recall went from 427-1,155 ms to 143-200 ms, and full-text recall from 306-1,000 ms to 12-41 ms when it needs fuzzy matches. The same memories are returned; in full-text recall, equal scores now come newest first instead of in no fixed order.
+  - Migration `00025` adds the indexes. It takes about half a second and 11 MB for 12,000 memories, blocks writes to `nodes` while it runs, and makes storing a memory about 0.2 ms slower.
+  - Memories longer than 2,000 characters do not fit in the index and are still compared one by one. A query that shares no three-letter sequence with most memories takes as long as before.
+
+### Fixed
+- **A migration that fails leaves nothing behind** (#191). It and its record in `schema_migrations` are now one transaction. A migration that failed halfway used to leave its tables, and the next run stopped with "already exists".
+- **Two processes can migrate one database at the same time** (#191). The second waits for the first and then finds nothing pending; it used to stop with "already exists".
+- **Two migration files with the same number raise an error** (#191). The second was reported as already migrated and never ran.
+- **`HTM::Database.drop` drops HTM's trigger functions too.** It left them behind, so `htm db reset` stopped with `function "nodes_event_time" already exists`.
+- **Cached searches cannot be mixed up by their text** (#193). The cache key joined values with commas, so a filter value with a comma in it could share the key, and the cached result, of another search.
+- **A timeframe of two Dates includes its last day** (#193). `Date.new(2024, 1, 1)..Date.new(2024, 12, 31)` ended at midnight at the start of December 31.
+- **HTM opens its database only once when threads come together.** Two threads or fibers that needed it at the same moment, such as the first two requests to a web app, could each open a connection pool. The models could then use another one than `HTM.db`, and what they wrote was outside of its transactions.
+- **`asgard` works in a clone of this repository alone** (#172). Every command stopped with `undefined local variable or method 'gem_version'` unless the shared `dev` tasks were there too. The tasks they provide, such as `quality`, still need them.
+- **The parallel test suite honours `HTM_SERVICE__NAME`.** `asgard test_check` created worker databases under the configured service name, but the workers connected as `htmN`, so with any other service name database tests were skipped or failed. Two worktrees can now run the quality gate at the same time.
+- **A test seed can be run twice on one database** (#157). The hybrid search tests create tags the way the library does, so a soft-deleted tag from an earlier run is restored rather than inserted again.
+- **An example that cannot use its database now shows the real error**, such as a table missing because migrations have not been applied, and names `asgard examples setup` as the fix. It used to say only that the database was not available.
+- **"Nothing to extract" is no longer stored as a proposition** (#153). When a model's reply holds a list, only the list items are kept, so preambles and closing remarks are dropped. Both proposition prompts ask for `NONE` when there are no facts, and a line that reports there was nothing to extract is rejected. The guide shows how to find such propositions stored earlier.
+- **A proposition that begins with a decimal number keeps it.** "3.5 million people ..." used to be stored as "5 million people ...", because `3.` was taken for a list number.
+- **Documentation checked against the code.** The API pages list every option of `remember`, `recall`, `timeline` and `search_with_relevance`. Provider keys are given as the `HTM_PROVIDERS__*` variables HTM reads, not as plain `OPENAI_API_KEY` and the like. The `:fiber` job backend is described as it works: jobs run in the background only inside an `Async` reactor. Hybrid search is shown with its entity source, the five tables added since 0.1.0 are listed, and sample output, dead links, ADR statuses and the tool count (74) are corrected.
+- **Vector searches return as many memories as asked for, and more of the nearest ones.** Three causes, all in the HNSW index, which vector and hybrid recall, near-duplicate detection, relationships and the robot teams use:
+  - Deleted and filtered rows were taken out after the index had picked its candidates, so on pgvector before 1.0 a filtered search could return a few rows or none. Every pooled connection now sets `hnsw.iterative_scan = strict_order`.
+  - Each recall updated two indexed columns, `access_count` and `last_accessed`, which added a copy of every returned memory to the index. Hundreds of recalls of the same memories between two vacuums hid other memories. Migration `00024` drops those two indexes, which also makes recording a recall much faster.
+  - pgvector looks at 40 candidates by default, which missed about one in ten of the nearest memories at 12,000. The new setting `database.hnsw_ef_search` (1 to 1000) defaults to 200.
+- **Hybrid search ranks memories at equal distances the same way every time** (#159). When several were equally far from the query at the vector candidate cutoff, which of them were kept depended on the order of the rows in the table, which every recall changes. The newest are now kept.
+- **"The last week of August 2023" is no longer read as last week.** Recall (`timeframe: :auto` and timeframe strings) and the event time read from a memory's text or given as `occurred_at:` now resolve the first or last days, weeks, weekends, months, quarters or halves of a named month, quarter or year, and a numbered day, weekday, weekend, month or quarter of it. Where the dates are not clear ("the second week of November", "last week before January 23") `:auto` sets no timeframe, and a timeframe string or `occurred_at:` raises an error instead of using a wrong range. "Last week" and "last week of work" are read as before.
+- **A memory from the future no longer outranks one from this moment.** Without `now:`, relevance scoring gave a memory with a future `occurred_at` a recency score above 1, which grew the further ahead it was. Its age now counts as zero. This changes the default ranking of memories of planned events.
+- **Storing the same thing from several threads or processes no longer fails.** Remembering the same content, or using the same new tag, at the same moment raised `Sequel::UniqueConstraintViolation` for all but one caller, and creating `HTM` instances with the same new robot name could store that robot several times. Robots duplicated earlier are not merged.
+- **A cached search no longer hides what was stored since.** An invalidation now reaches every `HTM` instance in the process, a finished background job invalidates cached searches (a memory stored just before a vector recall could stay unfindable until the cache expired), and a search that was running during an invalidation is not used afterwards. The cache also no longer keeps the keys of entries it has dropped.
+- **An error while applying a robot group's change no longer ends the process.** It is logged, and the listener goes on. A listener that loses its connection closes it before opening another.
+- **Sidekiq and ActiveJob retry a failed job** (#181). Every job caught its own errors, so a short model outage left memories without embeddings, tags, entities or propositions, and the queue reported the jobs as done. See `docs/guides/adding-memories.md#when-a-job-fails`.
+  - A temporary failure (a failed model call, an open circuit breaker, a database that is lost, full or contended) is retried 5 times. The first wait is longer than `circuit_breaker.reset_timeout`, and it doubles each time. A permanent one, an unusable model reply included, is logged and not retried. `HTM::Jobs::Failure` holds the rule.
+  - A job's `perform` now raises its error. `remember` still never does, and the `:inline`, `:thread` and `:fiber` backends still log and go on. `htm tags rebuild` now counts the nodes it could not tag.
+  - A second run repeats no model call whose answer is known. `metadata.enrichment.tags` and `metadata.enrichment.propositions` record that a node was answered, also when there was nothing to store. The propositions of a memory are stored in one transaction, and a retried batch handles only its unfinished nodes.
+  - A failed run of a job is one line in HTM's log, naming the job and the nodes, besides what the model service and its circuit breaker log about the call.
+- **A Sidekiq or ActiveJob worker that never created an `HTM` instance can run jobs.** It failed with `uninitialized constant HTM::Models`, because only `HTM.new` or a database call loaded the models.
+- **`forget` also forgets the propositions extracted from the memory** (#183). They used to stay recallable, after a soft or a permanent delete, `forget_content` and `forget_entity`. `restore` brings back exactly those that went with the memory. See `docs/guides/propositions.md#forgetting-a-memory`.
+  - A proposition stays while another active memory yields it, or when it was also remembered directly. Unloading or re-syncing a file now follows this rule too; it used to delete the propositions of a removed chunk whatever else supported them.
+  - A propositions job still running when its memory is forgotten stores nothing more.
+  - Propositions leave working memory with their source, also in `unload_file`.
+  - Propositions of memories forgotten before this version are not touched. `htm.forget(id, soft: false, confirm: :confirmed)` on such a memory removes them.
+- **`forget(id, soft: false)` deletes a memory that is already soft-deleted.** It returned `true` and deleted nothing. Forgetting a soft-deleted memory again no longer raises `Sequel::NoExistingObject`.
+- **Full-text and vector search accept a metadata filter whose value contains a question mark.** They raised `Sequel::Error` (mismatched number of placeholders).
+
+### Added
+- **Extensions: tables of your own in HTM's database** (#191). `HTM::Database.register_extension :xyzzy, migrations: DIR` lets a gem or an application keep tables named `xyzzy_*` beside HTM's, with foreign keys to `nodes`. `setup` and `migrate` run its migrations after HTM's and record them in `xyzzy_schema_migrations`; `drop`, `info`, `migration_status` and `dump_schema` know its tables. See `docs/guides/extensions.md`.
+  - An extension's migration that creates, changes or drops anything outside its prefix is rolled back, and the `HTM::MigrationError` names what it changed.
+  - `drop` (so also `htm db reset`) and `dump_schema` refuse when the database has tables of an extension the process has not registered. `drop(unregistered: :drop)` and `dump_schema(unregistered: :leave_out)` go on.
+  - `assert("message") { ... }` in any `HTM::Migration` states what must be true before it runs.
+  - `HTM::Database.drift` lists how the live schema differs from `db/schema.sql`.
+- **Documents stored as several memories are found and counted as one** (#199). `recall`, `count` and `facets` take `distinct: "document_id"`, or any other top-level metadata key. See "Documents Stored in Pieces" in `docs/guides/recalling-memories.md`.
+  - `recall` returns the best memory of each document, so `limit` and `offset` page through documents.
+  - The total and every facet count are numbers of documents, and `facets(ids: true)` lists the values of the key, best match first.
+  - Memories without the key are left out. So are propositions, which do not take over the metadata of their source; the guide to propositions now says so.
+- **Recall that can narrow** (#193), for a search page with filters and counts. See `docs/guides/recalling-memories.md`.
+  - `recall(tags:, tag_match:)` keeps the memories with a tag or one under it, with every strategy.
+  - `recall(nil, tags: ...)`: without a topic, recall lists what the filters keep, latest first, and asks no model.
+  - `htm.count` gives the number of matches, and `htm.facets` also counts them by tag, metadata value, entity type, entity and period. They count every match and write nothing. `total_is` and `capped` say which numbers are minimums. On 32,784 memories they took between 11 and 302 ms.
+  - `recall(sources:)` chooses the hybrid searches for one call, and `recall(observe: false)` leaves no trace of the recall.
+  - `recall(offset:)` gives the next page of a list. The guide says what paging means for vector and hybrid searches.
+- **PubMed RSS example.** `asgard examples pubmed` (`examples/14_pubmed_rss/`) remembers the articles of a PubMed search's RSS feed in a database of its own, `htm_pubmed`, and asks memory about them. With MeSH imported, it tags them with the MeSH headings of their PubMed records. It comes with a `pubmed` environment in the bundled defaults and a `qwen` model setup for the examples.
+- **PubMed graph example.** `asgard examples pubmed_graph` (`examples/15_pubmed_graph/pubmed_graph.rb`) writes one HTML page that draws everything in `htm_pubmed` as a force-directed graph, with the articles grouped by topic, search, filters and the text of each memory.
+- **PubMed Atlas example.** `asgard examples pubmed_atlas` (`examples/15_pubmed_graph/app.rb`) starts a local Sinatra application over `htm_pubmed`: the graph, a knowledge graph of its entities, linked Vega charts, search with HTM's three strategies side by side, robots (robot_lab) that answer questions with citations, and the robot teams' waiting cases as proposals. It has its own `Gemfile`; HTM's dependencies do not change.
+- **CI runs the tests and quality gates on every pull request** (#172), and compares recall between two versions on request (Actions, Benchmark). `asgard gates` runs the same gates locally.
+- **Example model setups.** `examples/00_common.rb` lets every example run with HTM's configured models (`config`, the default), all-LM Studio models (`lms`) or Claude Code for tags, propositions and entities (`claude_code`), chosen with `--models NAME` or `EXAMPLES_MODELS`. `examples/00_cc_setup.rb` checks that the `claude` CLI is installed and logged in and that each claude_code model answers.
+- **Benchmark progress.** A benchmark run prints how many turns and questions are done and about how long the rest takes, at most every 30 seconds, and `run.log` gets one line per stored turn. It used to print nothing while it stored a conversation, which takes hours with real models.
+- **`asgard bench run --tier2`** answers with `claude_code/claude-sonnet-5-5` and judges with `claude_code/claude-opus-5-5`; `--answer-model` or `--judge-model` replaces either one.
+- **`embedding.document_prefix` and `embedding.query_prefix`** (#152, `HTM_EMBEDDING__DOCUMENT_PREFIX`, `HTM_EMBEDDING__QUERY_PREFIX`) set the prefixes for models such as E5 and BGE. See `docs/guides/configuration.md#task-prefixes`.
+  - `HTM.embed` and `HTM::EmbeddingService.generate` take `role:` (`:document` by default, or `:query`), and `HTM.embed_query` is new. An `embedding_service` given to a search is asked for `embed_query` when it has it, else `embed` as before.
+  - Each stored embedding records its model and prefix in `metadata.enrichment.embedding`. `HTM::EmbeddingProfile.stale` is the dataset of memories to embed again, and the first vector search of a process logs one warning when it finds any among the oldest.
+- **`tag.max_sample_share`** (`HTM_TAG__MAX_SAMPLE_SHARE`, default 0.2, #154). A tag on more than this share of the newest 1,000 memories, and on at least 10 of them, is no longer shown to the model as an existing tag to reuse. `1.0` turns the limit off.
+- **Tag spread in the benchmark report** (#154): distinct tags, tag links per node and the share of nodes carrying the most common tag, for one run and side by side for two.
+- **`proposition.tag_mode`** (`HTM_PROPOSITION__TAG_MODE`, #156): `each` (default) tags every proposition with its own LLM call, `batch` tags all propositions of a memory with one call, and `inherit` gives them the memory's tags without a call. A batch reply that does not answer for every proposition exactly once is dropped and the propositions are tagged one at a time. See `docs/guides/propositions.md`.
+- `HTM::EmbeddingService.generate_batch` (it takes `role:` and sends the task prefixes, as `generate` does) and `HTM::TagService.extract_batch`, and `batches?` on both (#156).
+- **Enrichment calls in the benchmark report** (#156): calls, calls per turn and seconds per call for embeddings, tags, propositions and entities, and `--proposition-tags MODE` to compare the tag modes.
+- **Relationship walk in hybrid search** (#138, `relationships.recall_enabled`, off by default): a fifth search source that starts from the best vector matches and follows the `node_relationships` edges one hop, in both directions, ranking the memories it reaches by the summed weight of the edges. See `docs/guides/search-strategies.md#the-relationship-walk`.
+  - Bounded by `relationships.seed_limit` (5), `relationships.seed_min_similarity` (0.6) and `relationships.max_neighbors_per_seed` (5). It obeys the recall's filters, `search.disabled_sources` (`relationships`) and `explain: true`; raw hybrid rows gain `relationship_rank` and `relationship_weight`.
+  - Off because no benchmark run had better overall numbers with it, and most had clearly worse ones (`docs/development/benchmark.md`). `asgard bench run --relationships on` measures it.
+- **`recall(now:)`** (#155) asks a question as if it were another moment. Relative time phrases (`timeframe: "last week"`, `:auto`) are measured from it, in its zone; without an explicit timeframe, memories from after it are left out; and `with_relevance` counts a memory's age back from it. It is independent of `as_of:`. Without it nothing changes. See `docs/guides/recalling-memories.md`.
+  - `HTM::Timeframe.normalize`, `HTM::TimeframeExtractor.extract` and `.parse` take `now:`; `HTM::SearchFilters.build` takes `now:` and `not_after:`; `HTM::NodeView.recall_options` passes `now`.
+- **`asgard bench diff RUN RUN`** (#159) lists the evidence turns that fell out of the first k results, or entered them, from one benchmark run to another, with their ranks and the counts per question kind. It refuses runs over different questions, evidence or data. `--fail-on-worse` exits 1 when any question got worse. See `docs/development/benchmark.md`.
+- **Domain profiles** (#125): a YAML file naming the entity types of one field and the predicates that may relate them. See `docs/guides/domains.md` and ADR-022.
+  - `domain.profiles` (`HTM_DOMAIN__PROFILES`) lists the active profiles, which are merged; `domain.path` is a directory with your own. The default is the bundled `general` profile, which holds the same five entity types as before, so entity types and prompts are unchanged.
+  - `HTM::Domain` answers `entity_types`, `predicates`, `predicate(name)` and `allows?(subject_type, predicate, object_type)`, checks a file with `HTM::Domain.validate(file)` and lists what can be activated with `HTM::Domain.library`. An unknown or invalid profile raises `HTM::DomainError` (an `HTM::ConfigurationError`) when the configuration loads.
+  - The entity prompt explains the types of a profile that describes them (`entity.described_types`).
+  - `general` also holds ADR-021's ten predicates. Relations are not extracted yet.
+- **Importers for published standards** (#128): MeSH, OBO, SKOS (as N-Triples), delimited text, LinkML, schema.org and the UMLS Semantic Network, with the standard library only. See `docs/guides/standards.md`.
+  - `HTM::DomainImport.run(:mesh, "desc2026.gz", as: :vocabulary, name: "mesh")` loads a taxonomy into the new `vocabulary_terms` table (**run `htm db migrate`**, migration `00020`). Importing the same file again changes nothing.
+  - `HTM::Domain.draft_profile(:linkml, "biolink-model.yaml", name: "biomedical")` returns a published schema as a draft domain profile to cut down by hand.
+  - `HTM::Domain.read_standard` returns the records of a file without storing them, and `HTM::Domain.register_importer` adds a format.
+- **Reranking of hybrid results** (#140, `recall(rerank:)`, `rerank.*`). See `docs/guides/search-strategies.md#reranking`.
+  - Recency, restatement and confidence adjust the fused relevance within one shared bound, `rerank.max_adjustment` (0.1): a memory more than 10% more relevant than another is never overtaken by them.
+  - `rerank.diversity` (0, off) marks a memory down for being close to one already chosen.
+  - `config.reranker`, unset by default, is a callable that scores the candidates against the query, such as a cross-encoder. If it fails, the fused relevance is used.
+  - Raw rows gain `rerank_relevance`, `rerank_factor` and `rerank_score`, and `explain: true` lists the stage. `asgard bench run --rerank off` and `--diversity X` measure it.
+- **Tags from a published vocabulary** (#126). `tag.mode` (`HTM_TAG__MODE`) is `free` (the default, unchanged), `controlled` (only terms of the vocabulary the active domain profiles name) or `mixed`. See `docs/guides/tags.md`.
+  - PostgreSQL shortlists at most `tag.candidate_limit` (25) terms that a text may be about, and the tag extractor chooses among them. Without a candidate, `controlled` mode makes no LLM call.
+  - `tag_vocabulary` in a profile is a name, or a mapping of `name`, `max_depth` and `stop`.
+  - One concept is one tag; its memories are also found under the term's other places in the taxonomy.
+  - `HTM::Models::Tag.usage` reports how many of the tags in use are on only one memory.
+  - The tag curator does not merge two vocabulary tags or retire one.
+- **Entity authorities** (#127): mentions can be looked up in a published list of real things, such as HGNC for genes. See `docs/guides/entities.md`.
+  - `HTM::DomainImport.run(:tsv, file, as: :authority, name: "hgnc", ...)` loads one into `authority_records` (**run `htm db migrate`**, migration `00021`), and a domain profile lists it under `authorities`.
+  - The resolver asks it after exact names and aliases and before fuzzy matching. The entity gets the approved name, the identifier and the unambiguous synonyms, so `HMG14` and `HMGN1` are one entity and `GATA1` and `GATA2` stay two.
+  - `htm.entity("HGNC:4984")` and `recall(entity: "HGNC:4984")` find an entity by its identifier.
+  - The entity curator merges entities with one identifier without an LLM call and never pairs entities with different identifiers of one authority.
+- **Document annotations** (#129): files that arrive with subject headings or annotated entities need no LLM call for them. Off until a domain profile asks for it. See `docs/guides/annotations.md`.
+  - A profile's `frontmatter` turns keys into tags of an imported vocabulary or into entities.
+  - `annotator: pubtator` looks a paper up by the PMID or PMCID in its frontmatter, once per file (**run `htm db migrate`**, migration `00022`). Only that identifier is sent. An unknown paper or a failed request falls back to the extractor.
+  - `HTM::Annotators.register` adds another service.
+  - The jobs of a new file chunk are queued after the chunk is linked to its file; until now a job could run before that. `remember` yields the node id at that point.
+- **`biomedical` domain profile** (#130): nine entity types and ten predicates from the Biolink Model, with MeSH tags and the MeSH, HGNC and Gene Ontology authorities once they are imported. See `docs/guides/biomedical.md`.
+  - The `pubtator` profile, active only when named, turns on the PubTator lookup and nothing else.
+  - `bench/bin/domain` loads files under one configuration and reports tags, entities, possible relations and extractor calls.
+- **Namespaces** (#141, **run `htm db migrate`**, migration `00023`): `HTM.new(namespace: "customer-42")` keeps the memories, tags, entities, profiles, files, robots and recall log of one customer apart from all others in the same database. See `docs/guides/namespaces.md` and ADR-023.
+  - `namespace` (`HTM_NAMESPACE`, `default`) is used when `HTM.new` is given none; existing rows are in `default`.
+  - `recall(namespace:)` reads another namespace, several, or `:all`. No other call does, and ids of another namespace are refused.
+  - `purge_deleted` deletes the forgotten memories of one namespace. `HTM.namespaces` lists them all.
+  - `HTM.with_namespace(name) { ... }` sets it for code that uses the models or the robot teams; `HTM.namespaces` counts the memories of each. `HTM::RobotGroup.new` and Sinatra's `init_htm` take `namespace:`.
+- **Sessions** (#141): `HTM.new(session:)` or `remember(session:)` records the conversation a memory comes from, `recall(session:)` searches one or several, and `htm.session_nodes(id)` returns its memories in order.
+- **A domain per namespace** (#194, **run `htm db migrate`**, migration `00028`): `HTM::Domain.assign("down-syndrome", %w[biomedical])` gives one namespace its own domain profiles, so a biomedical and a general collection can share a database and a process. See `docs/guides/domains.md#a-domain-for-each-namespace`.
+  - Entity types, tag vocabulary, authorities, front matter rules and annotators follow the namespace, in background jobs too. `HTM::Domain.for(name)`, `.assigned`, `.unassign(name)` and `domain.namespaces` in the configuration go with it. A namespace without its own domain uses `domain.profiles`, as before.
+  - `HTM::Domain.assign` returns what the namespace holds from under another domain (`HTM::Domain.drift(name)` at any time). Nothing stored is changed.
+  - The stamps `metadata.enrichment.tags` and `.entities` are now `{ "at": time, "domain": [profiles] }` instead of a time alone. `HTM::EnrichmentStamp.under_other_domain(kind)` finds memories read under other profiles.
+  - **Deprecated:** `HTM.config.active_domain`. It still works, and like its replacement `HTM::Domain.active` it answers for the current namespace.
+  - With `tag.mode` `controlled` or `mixed`, a namespace whose domain has no vocabulary is tagged as in `free`.
+
 ## [0.3.0] - 2026-12-15
 
 What HTM stores and how it recalls it are both easier to see and to control. A write gate keeps noise and secrets out of memory, restatements are counted and near duplicates can be merged when they are written, propositions are extracted with their context and speaker, and an entity can have a short profile that heads every context. `recall(explain: true)` shows why each result came back, an optional recall log keeps what was asked, and hybrid search weighs rare entities above common ones. A recall benchmark on LoCoMo measures the result. The two gems release together: htm-cli 0.3.x runs against htm 0.3.x, and it has the commands and MCP tools for all of this.
@@ -1058,7 +1216,14 @@ HTM.config.embedding.model
 - Working memory size is user-configurable
 - See ADRs for detailed architectural decisions and rationale
 
-[Unreleased]: https://github.com/madbomber/htm/compare/v0.0.19...HEAD
+[Unreleased]: https://github.com/madbomber/htm/compare/v0.4.0...HEAD
+[0.4.0]: https://github.com/madbomber/htm/compare/v0.3.0...v0.4.0
+[0.3.0]: https://github.com/madbomber/htm/compare/v0.2.0...v0.3.0
+[0.2.0]: https://github.com/madbomber/htm/compare/v0.1.1...v0.2.0
+[0.1.1]: https://github.com/madbomber/htm/compare/v0.1.0...v0.1.1
+[0.1.0]: https://github.com/madbomber/htm/compare/v0.0.32...v0.1.0
+[0.0.32]: https://github.com/madbomber/htm/compare/v0.0.20...v0.0.32
+[0.0.20]: https://github.com/madbomber/htm/compare/v0.0.19...v0.0.20
 [0.0.19]: https://github.com/madbomber/htm/compare/v0.0.18...v0.0.19
 [0.0.18]: https://github.com/madbomber/htm/compare/v0.0.17...v0.0.18
 [0.0.17]: https://github.com/madbomber/htm/compare/v0.0.15...v0.0.17

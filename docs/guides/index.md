@@ -42,8 +42,14 @@ Dive deeper into HTM's powerful capabilities.
 - [**Memory Timelines**](timeline.md) - How a memory changed over time
 - [**Epistemic Status**](epistemic-status.md) - How a memory is known, and how confidently
 - [**Named Entities**](entities.md) - Who and what a memory is about
+- [**Domain Profiles**](domains.md) - The entity types and predicates of your field
+- [**Published Standards**](standards.md) - Load a tag vocabulary or draft a profile from MeSH, SKOS, OBO, LinkML or schema.org files
+- [**Document Annotations**](annotations.md) - Use the subject headings and entities a file already has
+- [**The Biomedical Profile**](biomedical.md) - Genes, diseases and drugs, with MeSH, HGNC and PubTator
 - [**Entity Profiles**](profiles.md) - Durable statements about a person or thing, placed ahead of memories in every context
 - [**Write Gate and Hygiene**](write-gate.md) - Keeping noise and secrets out of memory, and finding what got in
+- [**Extensions**](extensions.md) - Keeping tables of your own in HTM's database, with their own migrations
+- [**Namespaces and Sessions**](namespaces.md) - Keeping the memories of customers apart, and grouping those of one conversation
 - [**Robot Teams**](robot-teams.md) - Background memory maintenance
 - [**Telemetry**](telemetry.md) - OpenTelemetry metrics
 - [**Configuration**](configuration.md) - Configuration files, environment variables and providers

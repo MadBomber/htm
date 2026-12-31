@@ -81,7 +81,7 @@ class HTM
     # @param stamped_only [Boolean] only the nodes that carry a write gate stamp
     # @return [Sequel::Dataset] active nodes, the columns an assessment needs
     def nodes(stamped_only: false)
-      dataset = HTM.db[:nodes].where(deleted_at: nil).select(*COLUMNS)
+      dataset = HTM.db[:nodes].where(deleted_at: nil).where(HTM::Namespace.condition(:nodes)).select(*COLUMNS)
       stamped_only ? dataset.where(Sequel.lit('jsonb_exists(metadata, ?)', HTM::WriteGate::STAMP_KEY)) : dataset
     end
 

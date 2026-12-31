@@ -1,0 +1,8 @@
+Virus|isa|Organism|D|
+Organism|isa|Physical Object|D|
+Entity|isa||D|
+Clinical Drug|treats|Sign or Symptom|D|
+Clinical Drug|treats|Disease or Syndrome|D|
+Medical Device|treats|Disease or Syndrome|D|
+Virus|causes|Disease or Syndrome|D|
+treats|isa|affects|D|

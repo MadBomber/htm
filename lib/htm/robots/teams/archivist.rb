@@ -71,12 +71,13 @@ class HTM
         def cold_groups
           db = HTM.db
           cutoff = Time.now - (setting(:cold_after_days).to_f * 86_400)
-          rows = db.fetch(<<~SQL, cutoff, setting(:max_access_count).to_i, setting(:max_restated_count).to_i).all
+          rows = HTM::Namespace.fetch(<<~SQL, cutoff, setting(:max_access_count).to_i, setting(:max_restated_count).to_i).all
             SELECT n.id AS node_id, t.name AS tag
             FROM nodes n
             JOIN node_tags nt ON nt.node_id = n.id AND nt.deleted_at IS NULL
             JOIN tags t ON t.id = nt.tag_id AND t.deleted_at IS NULL
             WHERE n.deleted_at IS NULL
+              AND IN_NAMESPACE(n)
               AND n.last_accessed < ?
               AND n.access_count <= ?
               AND n.restated_count <= ?

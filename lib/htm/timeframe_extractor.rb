@@ -12,6 +12,7 @@ class HTM
   # - Standard time expressions via Chronic gem ("yesterday", "last week", etc.)
   # - "few" keyword mapped to FEW constant (e.g., "few days ago" → "3 days ago")
   # - "recent/recently" without units defaults to FEW days
+  # - Parts of a named period ("the last week of August 2023"); see PeriodPhrase
   #
   # @example Basic usage
   #   result = TimeframeExtractor.extract("what did we discuss last week about PostgreSQL")
@@ -25,6 +26,10 @@ class HTM
   # @example With "recently"
   #   result = TimeframeExtractor.extract("what did we recently discuss")
   #   result[:timeframe] # => Range from 3 days ago to now
+  #
+  # @example As if asked at another moment
+  #   TimeframeExtractor.extract("what changed yesterday", now: Time.utc(2026, 2, 14))
+  #   # timeframe: 2026-02-13 00:00:00 UTC..2026-02-13 23:59:59 UTC
   #
   class TimeframeExtractor
     # The numeric value for "few" and "recently" without units
@@ -121,18 +126,56 @@ class HTM
       # Extract timeframe from a query string
       #
       # @param query [String] The query to parse
+      # @param now [Time] the moment relative expressions are measured from;
+      #   the timeframe is in its zone
       # @return [Result] Struct with :query (cleaned), :timeframe, :original_expression
       #
-      def extract(query)
+      def extract(query, now: Time.now)
         return Result.new(query: query, timeframe: nil, original_expression: nil) if query.nil? || query.strip.empty?
 
-        # Try each pattern against the ORIGINAL query
+        # "the last week of August 2023" is not last week: whether or not its
+        # dates are clear, the patterns below would misread it
+        phrase = PeriodPhrase.find(query)
+        phrase ? extract_period_part(phrase, now) : extract_pattern(query, now)
+      end
+
+      # Check if query contains a temporal expression
+      #
+      # @param query [String] The query to check
+      # @return [Boolean]
+      #
+      def temporal?(query)
+        return false if query.nil? || query.strip.empty?
+
+        !PeriodPhrase.find(query).nil? || Patterns::TEMPORAL.any? { |pattern| query.match?(pattern) }
+      end
+
+      # Parse a whole string as one temporal expression ("last 30 days",
+      # "3 days ago", "March 3, 2025"), without looking for it inside a query
+      #
+      # @param expression [String]
+      # @param now [Time] the moment it is measured from
+      # @return [Range, Time, nil] nil when the string is not a time expression
+      def parse(expression, now: Time.now)
+        text = expression.strip
+        phrase = PeriodPhrase.find(text)
+        phrase ? extract_period_part(phrase, now).timeframe : parse_expression(text, now)
+      end
+
+      private
+
+      # Try each pattern, in order, against the ORIGINAL query
+      #
+      # @param query [String]
+      # @param now [Time]
+      # @return [Result] without a timeframe when no pattern finds one
+      def extract_pattern(query, now)
         Patterns::TEMPORAL.each do |pattern|
           match = query.match(pattern)
           next unless match
 
           original_expression = match[0].strip
-          timeframe = parse_expression(original_expression)
+          timeframe = parse_expression(original_expression, now)
           next unless timeframe
 
           # Remove the matched expression from query
@@ -149,25 +192,25 @@ class HTM
         Result.new(query: query, timeframe: nil, original_expression: nil)
       end
 
-      # Check if query contains a temporal expression
+      # Extract a part of a named period ("the last week of August 2023",
+      # "since the first Monday of May")
       #
-      # @param query [String] The query to check
-      # @return [Boolean]
-      #
-      def temporal?(query)
-        return false if query.nil? || query.strip.empty?
+      # @param phrase [PeriodPhrase] found in the query
+      # @param now [Time]
+      # @return [Result] without a timeframe when the dates are not clear
+      def extract_period_part(phrase, now)
+        query = phrase.text
+        range = phrase.range(now:, week_start: fetch_week_start) if phrase.alone?
+        since = phrase.pre_match[/\bsince\s+\z/i]
+        range = through(range.begin, now) if range && since
+        return Result.new(query:, timeframe: nil, original_expression: nil) unless range
 
-        Patterns::TEMPORAL.any? { |pattern| query.match?(pattern) }
+        expression = "#{since}#{phrase}"
+        Result.new(query: clean_query(query, expression), timeframe: range, original_expression: expression)
       end
 
-      # Parse a whole string as one temporal expression ("last 30 days",
-      # "3 days ago", "March 3, 2025"), without looking for it inside a query
-      #
-      # @param expression [String]
-      # @return [Range, Time, nil] nil when the string is not a time expression
-      def parse(expression) = parse_expression(expression.strip)
-
-      private
+      # @return [Range<Time>, nil] from +start+ to +now+; nil when it is still to come
+      def through(start, now) = (start..now if start <= now)
 
       # Normalize "few" and "a few" to the FEW constant value
       #
@@ -186,22 +229,24 @@ class HTM
       # Parse a temporal expression into a timeframe
       #
       # @param expression [String] The temporal expression
+      # @param now [Time] the moment it is measured from
       # @return [Time, Range, nil] Parsed timeframe
       #
-      def parse_expression(expression)
-        return parse_recent if expression.match?(/\b(?:recently|recent)\b/i)
-        return Weekend.ago(2) if expression.match?(/\bweekend\s+before\s+last\b/i)
-        return Weekend.ago(1) if expression.match?(/\blast\s+weekend\b/i)
-        return Weekend.this if expression.match?(/\bthis\s+weekend\b/i)
+      def parse_expression(expression, now)
+        return parse_recent(now) if expression.match?(/\b(?:recently|recent)\b/i)
+        return Weekend.ago(2, now) if expression.match?(/\bweekend\s+before\s+last\b/i)
+        return Weekend.ago(1, now) if expression.match?(/\blast\s+weekend\b/i)
+        return Weekend.this(now) if expression.match?(/\bthis\s+weekend\b/i)
 
         if (match = expression.match(/\b(\d+|one|two|three|four|five|six|seven|eight|nine|ten|few|a\s+few|several)\s+weekends?\s+ago\b/i))
-          return Weekend.ago(parse_number(match[1]))
+          return Weekend.ago(parse_number(match[1]), now)
         end
 
-        return parse_this_week if expression.match?(/\Athis\s+week\z/i)
+        return parse_this_week(now) if expression.match?(/\Athis\s+week\z/i)
 
         normalized = normalize_few_keywords(expression)
-        UnitSpan.parse(normalized, week_start: fetch_week_start) || chronic_parse_expression(normalized.gsub(/\bin\s+the\s+/i, ''))
+        UnitSpan.parse(normalized, week_start: fetch_week_start, now:) ||
+          chronic_parse_expression(normalized.gsub(/\bin\s+the\s+/i, ''), now)
       end
 
       # Parse a number from string (numeric or written word)
@@ -221,35 +266,35 @@ class HTM
       # "since monday") run from their start through now. Chronic's span
       # ends where the next period begins and searches include a range's
       # end, so the range stops a second earlier ("yesterday" ends 23:59:59).
-      def chronic_parse_expression(expr)
-        options = { week_start: fetch_week_start, context: :past }
+      def chronic_parse_expression(expr, now)
+        options = { week_start: fetch_week_start, context: :past, now: Zone.wall_clock(now) }
         result  = Chronic.parse(expr, guess: false, **options)
 
         if result.is_a?(Range)
-          range_end = expr.match?(Patterns::THROUGH_NOW) ? Time.now : result.end - 1
-          return result.begin..range_end
+          range_end = expr.match?(Patterns::THROUGH_NOW) ? now : Zone.restore(now, result.end) - 1
+          return Zone.restore(now, result.begin)..range_end
         end
 
-        Chronic.parse(expr, **options)
+        moment = Chronic.parse(expr, **options)
+        Zone.restore(now, moment) if moment
       end
 
       # Chronic ignores week_start for "this week" in past context and, on the
       # first day of the week, returns the week that just ended.
-      def parse_this_week
-        now        = Time.now
+      def parse_this_week(now)
         start_wday = fetch_week_start == :monday ? 1 : 0
         start_date = Date.new(now.year, now.month, now.day) - ((now.wday - start_wday) % 7)
-        Time.new(start_date.year, start_date.month, start_date.day)..now
+        Zone.midnight(now, start_date)..now
       end
 
       def fetch_week_start = HTM.configuration.week_start
 
       # Parse "recently" to a range from FEW days ago to now
       #
+      # @param now [Time]
       # @return [Range] Time range
       #
-      def parse_recent
-        now = Time.now
+      def parse_recent(now)
         seconds = FEW * UNIT_SECONDS['day']
         (now - seconds)..now
       end
@@ -274,5 +319,7 @@ class HTM
   end
 end
 
+require_relative 'timeframe_extractor/zone'
 require_relative 'timeframe_extractor/unit_span'
 require_relative 'timeframe_extractor/weekend'
+require_relative 'timeframe_extractor/period_phrase'

@@ -1,0 +1,169 @@
+{
+  "@context": {
+    "rdf": "http://www.w3.org/1999/02/22-rdf-syntax-ns#",
+    "rdfs": "http://www.w3.org/2000/01/rdf-schema#",
+    "schema": "https://schema.org/"
+  },
+  "@graph": [
+    {
+      "@id": "schema:DataType",
+      "@type": "rdfs:Class",
+      "rdfs:label": "DataType",
+      "rdfs:comment": "The basic data types such as Integers, Strings, etc.",
+      "rdfs:subClassOf": {
+        "@id": "rdfs:Class"
+      }
+    },
+    {
+      "@id": "schema:Date",
+      "@type": [
+        "rdfs:Class",
+        "schema:DataType"
+      ],
+      "rdfs:label": "Date",
+      "rdfs:comment": "A date value in [ISO 8601 date format](http://en.wikipedia.org/wiki/ISO_8601)."
+    },
+    {
+      "@id": "schema:Event",
+      "@type": "rdfs:Class",
+      "rdfs:label": "Event",
+      "rdfs:comment": "An event happening at a certain time and location, such as a concert, lecture, or festival. Ticketing information may be added via the [[offers]] property. Repeated events may be structured as separate Event objects.",
+      "rdfs:subClassOf": {
+        "@id": "schema:Thing"
+      }
+    },
+    {
+      "@id": "schema:Organization",
+      "@type": "rdfs:Class",
+      "rdfs:label": "Organization",
+      "rdfs:comment": "An organization such as a school, NGO, corporation, club, etc.",
+      "rdfs:subClassOf": {
+        "@id": "schema:Thing"
+      }
+    },
+    {
+      "@id": "schema:Person",
+      "@type": "rdfs:Class",
+      "rdfs:label": "Person",
+      "rdfs:comment": "A person (alive, dead, undead, or fictional).",
+      "rdfs:subClassOf": {
+        "@id": "schema:Thing"
+      }
+    },
+    {
+      "@id": "schema:Place",
+      "@type": "rdfs:Class",
+      "rdfs:label": "Place",
+      "rdfs:comment": "Entities that have a somewhat fixed, physical extension.",
+      "rdfs:subClassOf": {
+        "@id": "schema:Thing"
+      }
+    },
+    {
+      "@id": "schema:PostalAddress",
+      "@type": "rdfs:Class",
+      "rdfs:label": "PostalAddress",
+      "rdfs:comment": "The mailing address.",
+      "rdfs:subClassOf": {
+        "@id": "schema:ContactPoint"
+      }
+    },
+    {
+      "@id": "schema:Text",
+      "@type": [
+        "rdfs:Class",
+        "schema:DataType"
+      ],
+      "rdfs:label": "Text",
+      "rdfs:comment": "Data type: Text."
+    },
+    {
+      "@id": "schema:Thing",
+      "@type": "rdfs:Class",
+      "rdfs:label": "Thing",
+      "rdfs:comment": "The most generic type of item."
+    },
+    {
+      "@id": "schema:URL",
+      "@type": "rdfs:Class",
+      "rdfs:label": "URL",
+      "rdfs:comment": "Data type: URL.",
+      "rdfs:subClassOf": {
+        "@id": "schema:Text"
+      }
+    },
+    {
+      "@id": "schema:alumniOf",
+      "@type": "rdf:Property",
+      "rdfs:label": "alumniOf",
+      "rdfs:comment": "An organization that the person is an alumni of.",
+      "schema:domainIncludes": [
+        {
+          "@id": "schema:Person"
+        }
+      ],
+      "schema:rangeIncludes": [
+        {
+          "@id": "schema:Organization"
+        }
+      ]
+    },
+    {
+      "@id": "schema:birthDate",
+      "@type": "rdf:Property",
+      "rdfs:label": "birthDate",
+      "rdfs:comment": "Date of birth.",
+      "schema:domainIncludes": [
+        {
+          "@id": "schema:Person"
+        }
+      ],
+      "schema:rangeIncludes": [
+        {
+          "@id": "schema:Date"
+        }
+      ]
+    },
+    {
+      "@id": "schema:location",
+      "@type": "rdf:Property",
+      "rdfs:label": "location",
+      "rdfs:comment": "The location of, for example, where an event is happening, where an organization is located, or where an action takes place.",
+      "schema:domainIncludes": [
+        {
+          "@id": "schema:Event"
+        },
+        {
+          "@id": "schema:Organization"
+        }
+      ],
+      "schema:rangeIncludes": [
+        {
+          "@id": "schema:Place"
+        },
+        {
+          "@id": "schema:PostalAddress"
+        },
+        {
+          "@id": "schema:Text"
+        }
+      ]
+    },
+    {
+      "@id": "schema:worksFor",
+      "@type": "rdf:Property",
+      "rdfs:label": "worksFor",
+      "rdfs:comment": "Organizations that the person works for.",
+      "schema:domainIncludes": [
+        {
+          "@id": "schema:Person"
+        }
+      ],
+      "schema:rangeIncludes": [
+        {
+          "@id": "schema:Organization"
+        }
+      ]
+    }
+  ]
+}

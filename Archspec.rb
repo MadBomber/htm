@@ -44,11 +44,16 @@ component :foundation, in: %w[
   lib/htm/circuit_breaker.rb
   lib/htm/telemetry.rb
   lib/htm/query_cache.rb
+  lib/htm/namespace.rb
   lib/htm/sql_builder.rb
   lib/htm/timeframe.rb
   lib/htm/timeframe_extractor.rb
   lib/htm/timeframe_extractor/**/*.rb
   lib/htm/entity_text.rb
+  lib/htm/domain.rb
+  lib/htm/domain/**/*.rb
+  lib/htm/proposition_reply.rb
+  lib/htm/tag_batch.rb
   lib/htm/enrichment_stamp.rb
   lib/htm/write_gate.rb
   lib/htm/write_gate/**/*.rb
@@ -58,7 +63,10 @@ component :configuration, in: %w[lib/htm/config.rb lib/htm/config/**/*.rb]
 
 component :database, in: %w[
   lib/htm/database.rb
+  lib/htm/database/**/*.rb
   lib/htm/sequel_config.rb
+  lib/htm/vector_session.rb
+  lib/htm/creation_lock.rb
   lib/htm/migration.rb
 ]
 
@@ -66,18 +74,30 @@ component :models, in: "lib/htm/models/**/*.rb"
 
 component :domain, in: %w[
   lib/htm/event_time.rb
+  lib/htm/clock_zone.rb
   lib/htm/epistemics.rb
   lib/htm/search_filters.rb
+  lib/htm/document_key.rb
   lib/htm/entity_scope.rb
+  lib/htm/tag_scope.rb
   lib/htm/entity_lookup.rb
   lib/htm/profile.rb
   lib/htm/profile/**/*.rb
   lib/htm/timeline.rb
   lib/htm/tag_tree.rb
+  lib/htm/tag_usage.rb
   lib/htm/hygiene.rb
   lib/htm/node_merge.rb
+  lib/htm/forgetting.rb
   lib/htm/entity_agreement.rb
   lib/htm/recall_log.rb
+  lib/htm/bulk_upsert.rb
+  lib/htm/vocabulary.rb
+  lib/htm/authority.rb
+  lib/htm/authority_match.rb
+  lib/htm/tag_vocabulary.rb
+  lib/htm/domain_import.rb
+  lib/htm/embedding_profile.rb
 ]
 
 component :services, in: %w[
@@ -89,6 +109,11 @@ component :services, in: %w[
   lib/htm/entity_disambiguator.rb
   lib/htm/entity_resolver.rb
   lib/htm/entity_propagation.rb
+  lib/htm/tag_propagation.rb
+  lib/htm/annotators.rb
+  lib/htm/annotators/**/*.rb
+  lib/htm/document_annotations.rb
+  lib/htm/heading_tags.rb
 ]
 
 component :long_term_memory, in: %w[lib/htm/long_term_memory.rb lib/htm/long_term_memory/**/*.rb]
@@ -99,7 +124,13 @@ component :working_memory, in: %w[
   lib/htm/working_memory_channel.rb
 ]
 
-component :jobs, in: %w[lib/htm/jobs/**/*.rb lib/htm/job_adapter.rb lib/htm/node_enrichment.rb lib/htm/near_duplicate.rb]
+component :jobs, in: %w[
+  lib/htm/jobs/**/*.rb
+  lib/htm/job_adapter.rb
+  lib/htm/node_enrichment.rb
+  lib/htm/near_duplicate.rb
+  lib/htm/step_failures.rb
+]
 
 component :enrichment_jobs, in: "lib/htm/jobs/generate_*_job.rb"
 
@@ -115,6 +146,7 @@ component :facade, in: %w[
   lib/htm/entity_memory.rb
   lib/htm/profile_memory.rb
   lib/htm/hygiene_memory.rb
+  lib/htm/facet_memory.rb
   lib/htm/file_memory.rb
   lib/htm/knowledge_memory.rb
   lib/htm/node_view.rb

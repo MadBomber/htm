@@ -66,7 +66,7 @@ class HTM
               FROM (
                 #{mention_counts_sql}
               ) m
-              CROSS JOIN (SELECT count(*) as total FROM nodes WHERE deleted_at IS NULL) corpus
+              CROSS JOIN (SELECT count(*) as total FROM nodes WHERE deleted_at IS NULL AND #{HTM::Namespace.sql('nodes')}) corpus
             )
           SQL
         end
@@ -75,7 +75,7 @@ class HTM
         #   named entity, by the definition HTM::Models::Entity uses
         #
         def mention_counts_sql
-          format(HTM::Models::Entity::MENTIONS_SQL, members: 'entity_named AS r(id, root_id)', columns: '')
+          HTM::Namespace.expand(format(HTM::Models::Entity::MENTIONS_SQL, members: 'entity_named AS r(id, root_id)', columns: ''))
         end
 
         # The nodes mentioning the named entities, the heaviest first, so the

@@ -22,11 +22,13 @@ $LOAD_PATH.unshift File.expand_path("../lib", __dir__)
 ENV['HTM_ENV'] = 'test'
 
 # parallel_tests: worker N (TEST_ENV_NUMBER "2", "3", ...; the first is "")
-# gets its own database, htmN_test, through its own service name, so the
-# {service}_{environment} naming rule still holds
+# gets its own database, <service>N_test (htm2_test by default), through its
+# own service name, so the {service}_{environment} naming rule still holds.
+# test.loki's worker_env names the databases the same way when it creates them.
 if (worker = ENV.fetch('TEST_ENV_NUMBER', '')) && !worker.empty?
-  ENV['HTM_SERVICE__NAME'] = "htm#{worker}"
-  ENV['HTM_DATABASE__URL'] = ENV['HTM_DATABASE__URL']&.sub(%r{/htm_test\b}, "/htm#{worker}_test")
+  service = ENV.fetch('HTM_SERVICE__NAME', 'htm')
+  ENV['HTM_SERVICE__NAME'] = "#{service}#{worker}"
+  ENV['HTM_DATABASE__URL'] = ENV['HTM_DATABASE__URL']&.sub(%r{/#{Regexp.escape(service)}_test\b}, "/#{service}#{worker}_test")
 end
 
 # Safety check: Refuse to run tests against non-test databases
@@ -196,6 +198,9 @@ def configure_htm_with_mocks(dimensions: 768)
   mock_service
 end
 
+# The method as its class wrote it, with its parameters (see HTM::Namespace::Bound)
+def defined_method(target, name) = HTM::Namespace::Bound.original(target, name)
+
 # Runs the block with HTM::PropositionService.extract_attributed (what
 # GeneratePropositionsJob calls) returning the given propositions, so no
 # extractor is called
@@ -247,9 +252,42 @@ end
 
 # Helper method for tests that require database
 # Use in setup: `skip_without_database` (returns early if DB not available)
-def skip_without_database
+#
+# With REQUIRE_TEST_DATABASE=true, as in CI, the test fails instead: a run that
+# skipped every database test would otherwise pass.
+def skip_without_database(env = ENV)
   return if database_available?
-  skip "Database not configured or unavailable. Set HTM_DATABASE__URL or ensure defaults.yml database settings are correct."
+
+  message = "Database not configured or unavailable. Set HTM_DATABASE__URL or ensure defaults.yml database settings are correct."
+  env['REQUIRE_TEST_DATABASE'] == 'true' ? flunk(message) : skip(message)
+end
+
+# For tests of hnsw.iterative_scan, which pgvector has since 0.8. HTM works
+# without it, but a filtered vector search can then return too few rows.
+def skip_without_iterative_scan
+  skip_without_database
+  known = HTM.db.synchronize { HTM::VectorSession.load_library(it) && HTM::VectorSession.known(it) }
+  skip "This pgvector has no hnsw.iterative_scan (before 0.8)" unless known.include?('hnsw.iterative_scan')
+end
+
+# Include in tests of what is done with a node's nearest neighbors. It makes
+# PostgreSQL compare every row instead of taking the HNSW index, which is
+# approximate: rows that other tests deleted stay in it until a vacuum, and the
+# tests' vectors, at right angles to all others, are easily missed.
+# vector_session_test.rb tests searches that take the index.
+module ExactNeighbors
+  SETTINGS = { enable_indexscan: "off", enable_seqscan: "on", enable_sort: "on" }.freeze
+
+  def run
+    return super unless database_available?
+
+    HTM.db.synchronize do |conn|
+      SETTINGS.each { |name, value| conn.exec("SET #{name} = #{value}") }
+      super
+    ensure
+      SETTINGS.each_key { conn.exec("RESET #{it}") }
+    end
+  end
 end
 
 # Setup default test configuration

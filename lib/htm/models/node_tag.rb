@@ -1,9 +1,15 @@
 # frozen_string_literal: true
 
+require_relative 'namespaced'
+require_relative 'soft_deletion'
+
 class HTM
   module Models
     # NodeTag model - join table for many-to-many relationship between nodes and tags
     class NodeTag < Sequel::Model(:node_tags)
+      extend Namespaced::ClassMethods
+      include SoftDeletion
+
       # Associations
       many_to_one :node, class: 'HTM::Models::Node', key: :node_id
       many_to_one :tag, class: 'HTM::Models::Tag', key: :tag_id
@@ -47,6 +53,9 @@ class HTM
         end
       end
 
+      # A row is in the namespace of its node
+      keep_to_namespace_of :nodes, :node_id
+
       # Apply default scope for active records
       set_dataset(dataset.where(Sequel[:node_tags][:deleted_at] => nil))
 
@@ -60,12 +69,17 @@ class HTM
       # @return [NodeTag] the active link
       #
       def self.link(node_id:, tag_id:)
-        node_tag = with_deleted.first(node_id: node_id, tag_id: tag_id)
-        return create(node_id: node_id, tag_id: tag_id) unless node_tag
-
+        ids = { node_id:, tag_id: }
+        node_tag = with_deleted.first(ids) ||
+                   HTM::CreationLock.hold(:node_tag, node_id, tag_id) { linked(ids) }
         node_tag.restore! if node_tag.deleted?
         node_tag
       end
+
+      # @param ids [Hash] node_id: and tag_id:
+      # @return [NodeTag] the row with these ids, soft-deleted or not, or a new one
+      #
+      def self.linked(ids) = with_deleted.first(ids) || create(ids)
 
       # Link a node to the most specific of +names+, creating the tags that
       # do not exist yet
@@ -86,34 +100,6 @@ class HTM
       def before_create
         self.created_at ||= Time.now
         super
-      end
-
-      # Soft delete - mark as deleted without removing from database
-      #
-      # @return [Boolean] true if soft deleted successfully
-      #
-      def soft_delete!
-        update(deleted_at: Time.now)
-        true
-      end
-
-      # Restore a soft-deleted entry
-      #
-      # @return [Boolean] true if restored successfully
-      #
-      def restore!
-        # Use unfiltered dataset to bypass the default scope that excludes deleted records
-        self.class.dataset.unfiltered.where(id: id).update(deleted_at: nil)
-        self.deleted_at = nil
-        true
-      end
-
-      # Check if entry is soft-deleted
-      #
-      # @return [Boolean] true if deleted_at is set
-      #
-      def deleted?
-        !deleted_at.nil?
       end
     end
   end

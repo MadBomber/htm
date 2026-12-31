@@ -334,7 +334,7 @@ class JobAdapterTest < Minitest::Test
       HTM::JobAdapter::Job.new(job_class:, params: {}).run('Inline')
     end
 
-    assert_includes output.string, 'Inline job BrokenJob failed: ArgumentError - boom'
+    assert_includes output.string, 'BrokenJob: Failed for {}: ArgumentError - boom; Inline jobs are not retried'
   end
 
   # Fiber jobs run concurrently in one thread; each needs its own connection

@@ -64,7 +64,7 @@ class RobotGroupCollaboratorsTest < Minitest::Test
   # ========================================
 
   def test_transfer_options
-    keywords = HTM::RobotGroup.instance_method(:transfer_working_memory).parameters.select { it.first == :key }
+    keywords = defined_method(HTM::RobotGroup, :transfer_working_memory).parameters.select { it.first == :key }
 
     assert_equal [%i[key clear_source]], keywords
     refute HTM::RobotGroup::TransferOptions.new(clear_source: false).clear_source

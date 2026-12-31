@@ -1,0 +1,921 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:,">
+<title>PubMed memory graph</title>
+<style>
+  :root {
+    color-scheme: dark;
+    --page: #0b0b0b; --panel: #191919; --ink: #efefef; --ink-2: #9c9c9c; --line: #303030;
+    --article: #338ced; --entity: #e76624; --tag: #00a888; --proposition: #8a8a8a; --robot: #efefef;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; height: 100vh; overflow: hidden; background: var(--page); color: var(--ink);
+         font: 13px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+  #labels { cursor: grab; touch-action: none; }
+  #labels.over { cursor: pointer; }
+  #labels.drag { cursor: grabbing; }
+  aside { position: absolute; top: 12px; max-height: calc(100vh - 24px); overflow-y: auto; padding: 14px;
+          background: var(--panel); border: 1px solid var(--line); border-radius: 8px; }
+  #controls { left: 12px; width: 250px; }
+  #detail { right: 12px; width: 340px; }
+  [hidden] { display: none !important; }
+  h1 { font-size: 15px; margin: 0; }
+  h2 { font-size: 12px; font-weight: 600; color: var(--ink-2); margin: 16px 0 4px; }
+  p { margin: 6px 0; }
+  .quiet { color: var(--ink-2); }
+  .row { display: flex; align-items: center; gap: 8px; padding: 3px 0; cursor: pointer; }
+  .row input { margin: 0; accent-color: #6e6e6e; }
+  .row span { flex: 1; }
+  .row b { font-weight: 400; color: var(--ink-2); font-variant-numeric: tabular-nums; }
+  svg.key { width: 14px; height: 14px; flex: none; }
+  input[type=search] { width: 100%; padding: 6px 8px; background: var(--page); color: var(--ink);
+                       border: 1px solid #474747; border-radius: 5px; font: inherit; }
+  input[type=range] { width: 100%; accent-color: #9c9c9c; }
+  button { font: inherit; color: var(--ink); background: #262626; border: 1px solid #474747; border-radius: 5px;
+           padding: 4px 10px; cursor: pointer; }
+  button:hover { background: #333; }
+  :focus-visible { outline: 2px solid var(--article); outline-offset: 1px; }
+  .buttons { display: flex; gap: 6px; margin-top: 14px; }
+  ul { list-style: none; margin: 4px 0; padding: 0; }
+  #results { max-height: 240px; overflow-y: auto; }
+  #clusters { max-height: 190px; overflow-y: auto; }
+  #clusters span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  li button span { flex: 1; }
+  li button b { font-weight: 400; color: var(--ink-2); font-variant-numeric: tabular-nums; }
+  li button[aria-pressed=true] { background: #333; }
+  li button { display: flex; gap: 7px; width: 100%; text-align: left; background: none; border: 0; padding: 4px; }
+  li button svg { margin-top: 2px; }
+  li button span { overflow-wrap: anywhere; min-width: 0; }
+  #detail h1 { overflow-wrap: anywhere; padding-right: 24px; }
+  #close { position: absolute; top: 10px; right: 10px; padding: 0 7px; }
+  #text { white-space: pre-line; }
+  a { color: #84b9f3; }
+  #tip { position: absolute; pointer-events: none; max-width: 340px; padding: 7px 10px; background: #262626;
+         border: 1px solid #474747; border-radius: 6px; }
+</style>
+</head>
+<body>
+<canvas id="graph"></canvas>
+<canvas id="labels" aria-label="Force-directed graph. Search for a point to read it and its connections as text."></canvas>
+
+<aside id="controls">
+  <h1>PubMed memory graph</h1>
+  <div class="quiet" id="source"></div>
+  <h2><label for="search">Search</label></h2>
+  <input type="search" id="search" placeholder="Title, entity, tag…" autocomplete="off">
+  <ul id="results"></ul>
+  <div class="buttons">
+    <button id="fit">Fit</button>
+    <button id="pause">Pause</button>
+    <button id="heat">Shake up</button>
+  </div>
+  <h2>Topics</h2>
+  <label class="row"><input type="checkbox" id="grouped" checked><span>Group by topic</span></label>
+  <ul id="clusters"></ul>
+  <h2>Points</h2>
+  <div id="kinds"></div>
+  <h2>Lines</h2>
+  <div id="layers"></div>
+  <h2><label for="threshold">Similar text, at least <span id="threshold-value"></span></label></h2>
+  <input type="range" id="threshold" step="0.01">
+  <h2><label for="thickness">Line thickness <span id="thickness-value"></span></label></h2>
+  <input type="range" id="thickness" min="0.25" max="6" step="0.25" value="1">
+</aside>
+
+<aside id="detail" hidden>
+  <button id="close" aria-label="Close">×</button>
+  <h1 id="name"></h1>
+  <p class="quiet" id="meta"></p>
+  <p id="link"></p>
+  <p id="text"></p>
+  <div id="connections"></div>
+</aside>
+<div id="tip" hidden></div>
+
+<script type="application/json" id="data">__GRAPH_DATA__</script>
+<script>
+'use strict';
+const data = JSON.parse(document.getElementById('data').textContent);
+const $ = id => document.getElementById(id);
+const points = data.points, N = points.length;
+
+// ── What there is to draw ──────────────────────────────────────────────────
+// shape: 0 circle, 1 square, 2 diamond, 3 ring
+const KINDS = {
+  article:     { title: 'Articles',     one: 'Article',     color: '#338ced', shape: 0, size: 9,   grow: 0,    charge: 420 },
+  proposition: { title: 'Propositions', one: 'Proposition', color: '#8a8a8a', shape: 0, size: 2.2, grow: 0,    charge: 22 },
+  entity:      { title: 'Entities',     one: 'Entity',      color: '#e76624', shape: 2, size: 3.5, grow: 0.55, charge: 40 },
+  tag:         { title: 'Tags',         one: 'Tag',         color: '#00a888', shape: 1, size: 3,   grow: 0.4,  charge: 40 },
+  robot:       { title: 'Robots',       one: 'Robot',       color: '#efefef', shape: 3, size: 14,  grow: 0,    charge: 100 }
+};
+// pull: strength of the spring; rest: its length
+const LAYERS = {
+  derived:  { title: 'Derived from',  color: '#8a8a8a', alpha: 0.40, pull: 0.70,  rest: 24 },
+  mentions: { title: 'Mentions',      color: '#e76624', alpha: 0.16, pull: 0.35,  rest: 45 },
+  tagged:   { title: 'Tagged',        color: '#00a888', alpha: 0.07, pull: 0.20,  rest: 60 },
+  shared:   { title: 'Same entities', color: '#9887ef', alpha: 0.12, pull: 0.03,  rest: 90 },
+  similar:  { title: 'Similar text',  color: '#338ced', alpha: 0.035, pull: 0.03,  rest: 60 },
+  robot:    { title: 'Remembered by', color: '#efefef', alpha: 0.025, pull: 0.001, rest: 200 }
+};
+for (const [name, layer] of Object.entries(LAYERS)) {
+  layer.name = name;
+  layer.ends = Uint32Array.from(data.layers[name]);
+  layer.count = layer.ends.length / 2; // lines in use: fewer for "similar" with a higher threshold
+  layer.on = true;
+  layer.degree = new Uint32Array(N);
+  for (const end of layer.ends) layer.degree[end]++;
+}
+for (const kind of Object.values(KINDS)) { kind.on = true; kind.total = 0; }
+
+const kindOf = points.map(p => KINDS[p.kind]);
+const links = new Uint32Array(N);          // lines of a point, all layers
+const radius = new Float32Array(N), charge = new Float32Array(N), shown = new Uint8Array(N).fill(1);
+for (let i = 0; i < N; i++) {
+  const kind = kindOf[i];
+  kind.total++;
+  for (const layer of Object.values(LAYERS)) links[i] += layer.degree[i];
+  radius[i] = kind.size + kind.grow * Math.sqrt(links[i]);
+  charge[i] = kind.charge;
+}
+
+// ── Topics ─────────────────────────────────────────────────────────────────
+// member: cluster of each point, or -1. A cluster has a middle and a radius
+// while the layout runs, and an outline and a label when it is drawn.
+const member = Int32Array.from(data.membership);
+const clusters = data.clusters.map(({ name, articles }) => ({ name, articles, points: [], x: 0, y: 0, r: 0, size: 0, label: null }));
+member.forEach((c, i) => { if (c >= 0) clusters[c].points.push(i); });
+let grouped = clusters.length > 0;
+
+// ── Start: topics on a spiral, their articles on a spiral in each, and
+//    everything else near a point it belongs to
+const x = new Float32Array(N), y = new Float32Array(N), vx = new Float32Array(N), vy = new Float32Array(N);
+function place() {
+  const set = new Uint8Array(N);
+  const spiral = (n, gap) => [gap * Math.sqrt(n + 0.5) * Math.cos(n * 2.39996), gap * Math.sqrt(n + 0.5) * Math.sin(n * 2.39996)];
+  const placed = new Map(); // articles of each topic so far
+  points.forEach((p, i) => {
+    if (p.kind !== 'article') return;
+    const n = placed.get(member[i]) || 0, [cx, cy] = spiral(Math.max(member[i], 0), 520), [dx, dy] = spiral(n, 75);
+    x[i] = cx + dx; y[i] = cy + dy; set[i] = 1;
+    placed.set(member[i], n + 1);
+  });
+  for (const layer of ['derived', 'mentions', 'tagged']) {
+    const ends = LAYERS[layer].ends;
+    for (let e = 0; e < ends.length; e += 2) {
+      let from = ends[e], to = ends[e + 1];
+      if (set[from] === set[to]) continue;
+      if (set[to]) [from, to] = [to, from];
+      const a = to * 2.39996;
+      x[to] = x[from] + 25 * Math.cos(a); y[to] = y[from] + 25 * Math.sin(a); set[to] = 1;
+    }
+  }
+  for (let i = 0; i < N; i++) if (!set[i]) { x[i] = 10 * Math.cos(i); y[i] = 10 * Math.sin(i); }
+}
+place();
+
+// ── Forces ─────────────────────────────────────────────────────────────────
+// Repulsion uses a Barnes-Hut quadtree: a far cell counts as one point.
+let cap = Math.max(1024, N * 6);
+const newTree = () => ({ child: new Int32Array(cap * 4), body: new Int32Array(cap), mass: new Float32Array(cap),
+                         mx: new Float32Array(cap), my: new Float32Array(cap) });
+let tree = newTree(), cells = 0, rootSize = 0;
+const EMPTY = -1, INNER = -2, FULL = -3, MAX_DEPTH = 22;
+
+function newCell() {
+  if (cells === cap) {
+    const old = tree;
+    cap *= 2;
+    tree = newTree();
+    for (const key in old) tree[key].set(old[key]);
+  }
+  const c = cells++;
+  tree.child.fill(0, c * 4, c * 4 + 4); // 0 is the root, so it means "none"
+  tree.body[c] = EMPTY; tree.mass[c] = tree.mx[c] = tree.my[c] = 0;
+  return c;
+}
+
+function plant() {
+  let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+  for (let i = 0; i < N; i++) if (shown[i]) {
+    x0 = Math.min(x0, x[i]); x1 = Math.max(x1, x[i]); y0 = Math.min(y0, y[i]); y1 = Math.max(y1, y[i]);
+  }
+  rootSize = Math.max(x1 - x0, y1 - y0, 1) * 1.001;
+  cells = 0;
+  newCell();
+  for (let i = 0; i < N; i++) if (shown[i]) insert(i, x0, y0, rootSize);
+}
+
+function childFor(c, i, cx, cy) {
+  const slot = c * 4 + (x[i] >= cx ? 1 : 0) + (y[i] >= cy ? 2 : 0);
+  if (!tree.child[slot]) { const made = newCell(); tree.child[slot] = made; }
+  return tree.child[slot];
+}
+
+function weigh(c, i) {
+  tree.mass[c] += charge[i]; tree.mx[c] += charge[i] * x[i]; tree.my[c] += charge[i] * y[i];
+}
+
+function insert(i, left, top, size) {
+  let c = 0;
+  for (let depth = 0; ; depth++) {
+    const other = tree.body[c];
+    weigh(c, i);
+    if (other === EMPTY) { tree.body[c] = i; return; }
+    if (other === FULL || depth === MAX_DEPTH) { tree.body[c] = FULL; return; }
+    size /= 2;
+    const cx = left + size, cy = top + size;
+    if (other !== INNER) { // a leaf with one point: move that point down
+      tree.body[c] = INNER;
+      const down = childFor(c, other, cx, cy);
+      weigh(down, other);
+      tree.body[down] = other;
+    }
+    c = childFor(c, i, cx, cy);
+    if (x[i] >= cx) left = cx;
+    if (y[i] >= cy) top = cy;
+  }
+}
+
+const stack = new Int32Array(4 * (MAX_DEPTH + 2)), sizes = new Float64Array(4 * (MAX_DEPTH + 2));
+function repel(i, alpha) {
+  let top = 1;
+  stack[0] = 0; sizes[0] = rootSize;
+  while (top) {
+    const c = stack[--top], size = sizes[top], body = tree.body[c];
+    if (body === i) continue;
+    const m = tree.mass[c], dx = tree.mx[c] / m - x[i], dy = tree.my[c] / m - y[i];
+    const d2 = Math.max(dx * dx + dy * dy, 30);
+    if (body === INNER && size * size > 0.8 * d2) {
+      for (let k = 0; k < 4; k++) {
+        const next = tree.child[c * 4 + k];
+        if (next) { stack[top] = next; sizes[top++] = size / 2; }
+      }
+      continue;
+    }
+    const f = alpha * m / d2;
+    vx[i] -= dx * f; vy[i] -= dy * f;
+  }
+}
+
+function spring(layer, alpha) {
+  const { ends, degree, rest } = layer;
+  for (let e = 0, last = layer.count * 2; e < last; e += 2) {
+    const s = ends[e], t = ends[e + 1];
+    if (!shown[s] || !shown[t]) continue;
+    // a line that leaves a topic hardly pulls, or they would end up in one heap
+    const pull = grouped && member[s] !== member[t] ? layer.pull * 0.03 : layer.pull;
+    const dx = x[t] - x[s], dy = y[t] - y[s], d = Math.sqrt(dx * dx + dy * dy) || 1;
+    const f = alpha * pull * (d - rest) / d / Math.sqrt(Math.min(degree[s], degree[t]));
+    const share = degree[s] / (degree[s] + degree[t]); // the better connected end moves less
+    vx[t] -= dx * f * share;       vy[t] -= dy * f * share;
+    vx[s] += dx * f * (1 - share); vy[s] += dy * f * (1 - share);
+  }
+}
+
+function measure(cluster) {
+  let sx = 0, sy = 0, n = 0, spread = 0;
+  for (const i of cluster.points) if (shown[i]) { sx += x[i]; sy += y[i]; n++; }
+  cluster.size = n;
+  if (!n) return;
+  cluster.x = sx / n; cluster.y = sy / n;
+  for (const i of cluster.points) if (shown[i]) spread += (x[i] - cluster.x) ** 2 + (y[i] - cluster.y) ** 2;
+  cluster.r = 1.5 * Math.sqrt(spread / n);
+}
+
+// Pulls each topic's points to its middle, and overlapping topics apart
+function gather(alpha) {
+  clusters.forEach(measure);
+  const live = clusters.filter(c => c.size);
+  for (const c of live) { c.px = c.py = 0; }
+  live.forEach((a, k) => {
+    for (const b of live.slice(k + 1)) {
+      const dx = b.x - a.x || 1, dy = b.y - a.y, d = Math.hypot(dx, dy), over = a.r + b.r + 90 - d;
+      if (over <= 0) continue;
+      const push = 0.5 * alpha * over / d, share = b.size / (a.size + b.size); // the smaller one moves more
+      a.px -= dx * push * share;       a.py -= dy * push * share;
+      b.px += dx * push * (1 - share); b.py += dy * push * (1 - share);
+    }
+  });
+  for (const c of live) for (const i of c.points) {
+    vx[i] += (c.x - x[i]) * 0.09 * alpha + c.px;
+    vy[i] += (c.y - y[i]) * 0.09 * alpha + c.py;
+  }
+}
+
+let heat = 1, running = true, held = -1;
+function tick() {
+  heat += (0 - heat) * 0.012;
+  for (const layer of Object.values(LAYERS)) if (layer.on) spring(layer, heat);
+  if (grouped) gather(heat);
+  plant();
+  for (let i = 0; i < N; i++) {
+    if (!shown[i]) continue;
+    repel(i, heat);
+    const home = kindOf[i] === KINDS.robot ? 0.6 : 0.02; // a robot has a line to every memory, so it stays in the middle
+    vx[i] = (vx[i] - x[i] * home * heat) * 0.6;
+    vy[i] = (vy[i] - y[i] * home * heat) * 0.6;
+    const speed = Math.hypot(vx[i], vy[i]);
+    if (speed > 60) { vx[i] *= 60 / speed; vy[i] *= 60 / speed; }
+    if (i === held) { vx[i] = vy[i] = 0; continue; }
+    x[i] += vx[i]; y[i] += vy[i];
+  }
+}
+const reheat = to => { heat = Math.max(heat, to); };
+
+// ── WebGL: the points and the lines ────────────────────────────────────────
+const gl = $('graph').getContext('webgl2', { antialias: true, premultipliedAlpha: true });
+if (!gl) {
+  document.body.textContent = 'This page needs a browser with WebGL 2.';
+  throw new Error('no WebGL 2');
+}
+function program(vertex, fragment) {
+  const made = gl.createProgram();
+  for (const [type, source] of [[gl.VERTEX_SHADER, vertex], [gl.FRAGMENT_SHADER, fragment]]) {
+    const shader = gl.createShader(type);
+    gl.shaderSource(shader, '#version 300 es\nprecision highp float;\n' + source);
+    gl.compileShader(shader);
+    if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(shader));
+    gl.attachShader(made, shader);
+  }
+  ['at', 'state', 'look', 'tint'].forEach((name, place) => gl.bindAttribLocation(made, place, name));
+  gl.linkProgram(made);
+  if (!gl.getProgramParameter(made, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(made));
+  return { made, at: name => gl.getUniformLocation(made, name) };
+}
+// view: pixels for each unit, and the pan, in clip space. state: 0 plain, 1 dimmed, 2 not shown
+// A line is a rectangle, as WebGL draws its own lines one pixel wide. It finds
+// its two points in a texture: x, y and state of each point.
+const ACROSS = 1024; // points in a row of the texture
+const lineProgram = program(`
+  in uvec2 ends; uniform vec4 view; uniform vec2 screen; uniform float width; uniform highp sampler2D places;
+  uniform float dimmed; flat out float line; flat out float faint;
+  vec4 place(uint i) { return texelFetch(places, ivec2(i % ${ACROSS}u, i / ${ACROSS}u), 0); }
+  void main() {
+    line = float(gl_InstanceID % 4096);
+    vec4 s = place(ends.x), t = place(ends.y);
+    faint = max(s.z, t.z) > .5 ? dimmed : 1.;
+    if (s.z > 1.5 || t.z > 1.5) { gl_Position = vec4(9, 9, 9, 1); return; }
+    vec2 from = s.xy * view.xy + view.zw, to = t.xy * view.xy + view.zw, along = (to - from) * screen;
+    vec2 side = length(along) > 0. ? normalize(vec2(-along.y, along.x)) : vec2(0);
+    float edge = (gl_VertexID & 1) == 0 ? -1. : 1.;
+    gl_Position = vec4((gl_VertexID < 2 ? from : to) + side * edge * width / screen, 0, 1);
+  }`, `
+uniform vec4 color; flat in float line; flat in float faint; out vec4 paint;
+// Fainter than this, 8 bits a colour are too few and the hue changes. Such a
+// line keeps this alpha and loses some of its pixels instead.
+const float FAINTEST = .028;
+float chance(vec3 seed) { seed = fract(seed * .1031); seed += dot(seed, seed.zyx + 31.32); return fract((seed.x + seed.y) * seed.z); }
+void main() {
+  float wanted = color.a * faint, a = max(wanted, FAINTEST);
+    if (wanted < a && chance(vec3(gl_FragCoord.xy, line)) > wanted / a) discard;
+  paint = vec4(color.rgb * a, a);
+}`);
+const pointProgram = program(`
+  in vec2 at; in float state; in vec2 look; in vec3 tint; uniform vec4 view; uniform float zoom;
+  out vec3 color; out float alpha; out float px; flat out int shape;
+  void main() {
+    px = max(look.x * zoom, 2.) + 2.;
+    gl_PointSize = state > 1.5 ? 0. : px;
+    gl_Position = state > 1.5 ? vec4(9, 9, 9, 1) : vec4(at * view.xy + view.zw, 0, 1);
+    alpha = state > .5 ? .12 : 1.; color = tint; shape = int(look.y);
+  }`, `
+  in vec3 color; in float alpha; in float px; flat in int shape; out vec4 paint;
+  void main() {
+    vec2 p = abs(gl_PointCoord - .5) * px;
+    float r = px * .5 - 1., d;
+    if (shape == 1) d = max(p.x, p.y) - r * .86;
+    else if (shape == 2) d = (p.x + p.y - r) * .7071;
+    else if (shape == 3) d = abs(length(p) - r * .75) - r * .22;
+    else d = length(p) - r;
+    float cover = clamp(.5 - d, 0., 1.);
+    float edge = r > 5. && shape != 3 ? smoothstep(-1.5, -.5, d) : 0.; // a dark rim keeps neighbours apart
+    float a = cover * alpha;
+    if (a < .01) discard;
+    paint = vec4(mix(color, vec3(.043), edge) * a, a);
+  }`);
+const rgb = hex => [1, 3, 5].map(at => parseInt(hex.slice(at, at + 2), 16) / 255);
+
+const at = new Float32Array(N * 2), state = new Float32Array(N);
+function attribute(place, size, values, usage) {
+  const buffer = gl.createBuffer();
+  gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
+  gl.bufferData(gl.ARRAY_BUFFER, values, usage);
+  gl.enableVertexAttribArray(place);
+  gl.vertexAttribPointer(place, size, gl.FLOAT, false, 0, 0);
+  return buffer;
+}
+const atBuffer = attribute(0, 2, at, gl.DYNAMIC_DRAW);
+const stateBuffer = attribute(1, 1, state, gl.DYNAMIC_DRAW);
+attribute(2, 2, Float32Array.from({ length: N * 2 }, (_, i) => i % 2 ? kindOf[i >> 1].shape : radius[i >> 1] * 2), gl.STATIC_DRAW);
+attribute(3, 3, Float32Array.from(kindOf.flatMap(kind => rgb(kind.color))), gl.STATIC_DRAW);
+for (const layer of Object.values(LAYERS)) {
+  layer.rgb = rgb(layer.color);
+  layer.vao = gl.createVertexArray();
+  gl.bindVertexArray(layer.vao);
+  gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
+  gl.bufferData(gl.ARRAY_BUFFER, layer.ends, gl.STATIC_DRAW);
+  const place = gl.getAttribLocation(lineProgram.made, 'ends');
+  gl.enableVertexAttribArray(place);
+  gl.vertexAttribIPointer(place, 2, gl.UNSIGNED_INT, 0, 0);
+  gl.vertexAttribDivisor(place, 1);
+}
+gl.bindVertexArray(null);
+const places = new Float32Array(ACROSS * Math.ceil(N / ACROSS) * 4);
+gl.bindTexture(gl.TEXTURE_2D, gl.createTexture());
+for (const name of [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER]) gl.texParameteri(gl.TEXTURE_2D, name, gl.NEAREST);
+gl.enable(gl.BLEND);
+gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+
+// ── View ───────────────────────────────────────────────────────────────────
+const overlay = $('labels'), ink = overlay.getContext('2d');
+let W = 0, H = 0, dpr = 1, scale = 0.3, panX = 0, panY = 0, follow = true, dirty = true;
+// Points shrink less than distances do, so that they can be seen from far away
+const magnify = () => scale < 1 ? scale ** 0.6 : scale;
+const reach = i => radius[i] * magnify(); // radius on the screen
+const toScreen = i => [x[i] * scale + panX, y[i] * scale + panY];
+
+function resize() {
+  dpr = window.devicePixelRatio || 1;
+  W = innerWidth; H = innerHeight;
+  for (const canvas of [$('graph'), overlay]) { canvas.width = W * dpr; canvas.height = H * dpr; }
+  gl.viewport(0, 0, W * dpr, H * dpr);
+  dirty = true;
+}
+
+// Left and right edge of the space beside the panels
+function free() {
+  return [W > 700 ? 275 : 10, W - ($('detail').hidden || W < 1000 ? 10 : 365)];
+}
+
+// Fits the middle 98% of the points, or of the chosen topic's, into the space beside the panels
+function fit() {
+  const xs = [], ys = [];
+  for (let i = 0; i < N; i++) if (shown[i] && (chosen < 0 || member[i] === chosen)) { xs.push(x[i]); ys.push(y[i]); }
+  if (!xs.length) return;
+  const low = Math.floor(xs.length * 0.01), high = xs.length - 1 - low;
+  xs.sort((a, b) => a - b); ys.sort((a, b) => a - b);
+  const [left, right] = free();
+  scale = 0.92 * Math.min((right - left) / (xs[high] - xs[low] + 40), H / (ys[high] - ys[low] + 40));
+  scale = Math.min(Math.max(scale, 0.02), 3);
+  panX = (left + right) / 2 - scale * (xs[low] + xs[high]) / 2;
+  panY = H / 2 - scale * (ys[low] + ys[high]) / 2;
+  dirty = true;
+}
+
+function zoomAt(px, py, factor) {
+  const next = Math.min(Math.max(scale * factor, 0.02), 20);
+  panX = px - (px - panX) * next / scale;
+  panY = py - (py - panY) * next / scale;
+  scale = next; follow = false; dirty = true;
+}
+
+// ── Selection ──────────────────────────────────────────────────────────────
+let thickness = 1; // of a line, in pixels
+let selected = -1, hovered = -1;
+let chosen = -1; // a cluster; a point and a cluster are not selected at the same time
+// Every shown neighbour of a point: [{ layer, other }]
+function neighbours(i) {
+  const found = [];
+  for (const layer of Object.values(LAYERS)) {
+    if (!layer.on || !layer.degree[i]) continue;
+    for (let e = 0, last = layer.count * 2; e < last; e += 2) {
+      const other = layer.ends[e] === i ? layer.ends[e + 1] : layer.ends[e + 1] === i ? layer.ends[e] : -1;
+      if (other >= 0 && shown[other]) found.push({ layer, other });
+    }
+  }
+  return found;
+}
+let near = [], nearHover = [];
+
+function restate() {
+  near = selected < 0 ? [] : neighbours(selected);
+  nearHover = hovered < 0 ? [] : neighbours(hovered);
+  for (let i = 0; i < N; i++) state[i] = !shown[i] ? 2 : selected >= 0 || (chosen >= 0 && member[i] !== chosen) ? 1 : 0;
+  if (selected >= 0) { state[selected] = 0; for (const { other } of near) state[other] = 0; }
+  gl.bindBuffer(gl.ARRAY_BUFFER, stateBuffer);
+  gl.bufferSubData(gl.ARRAY_BUFFER, 0, state);
+  dirty = true;
+}
+
+// ── Drawing ────────────────────────────────────────────────────────────────
+function draw() {
+  for (let i = 0; i < N; i++) {
+    at[i * 2] = places[i * 4] = x[i];
+    at[i * 2 + 1] = places[i * 4 + 1] = y[i];
+    places[i * 4 + 2] = state[i];
+  }
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA32F, ACROSS, places.length / 4 / ACROSS, 0, gl.RGBA, gl.FLOAT, places);
+  gl.bindBuffer(gl.ARRAY_BUFFER, atBuffer);
+  gl.bufferSubData(gl.ARRAY_BUFFER, 0, at);
+  gl.clearColor(0.043, 0.043, 0.043, 1);
+  gl.clear(gl.COLOR_BUFFER_BIT);
+  const view = [2 * scale / W, -2 * scale / H, 2 * panX / W - 1, 1 - 2 * panY / H];
+
+  gl.useProgram(lineProgram.made);
+  gl.uniform4fv(lineProgram.at('view'), view);
+  gl.uniform2f(lineProgram.at('screen'), W * dpr, H * dpr);
+  // Below one pixel a line gets fainter instead of thinner
+  gl.uniform1f(lineProgram.at('width'), Math.max(thickness * dpr, 1));
+  gl.uniform1f(lineProgram.at('dimmed'), chosen >= 0 ? 0.1 : 1);
+  const strength = Math.min(thickness * dpr, 1) * Math.min(Math.max(Math.sqrt(scale / 0.3), 0.6), 3) * (selected >= 0 ? 0.25 : 1);
+  for (const layer of Object.values(LAYERS).reverse()) {
+    if (!layer.on || !layer.count) continue;
+    gl.uniform4f(lineProgram.at('color'), ...layer.rgb, Math.min(layer.alpha * strength, 0.8));
+    gl.bindVertexArray(layer.vao);
+    gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, layer.count);
+  }
+  gl.bindVertexArray(null);
+  gl.useProgram(pointProgram.made);
+  gl.uniform4fv(pointProgram.at('view'), view);
+  gl.uniform1f(pointProgram.at('zoom'), magnify() * dpr);
+  gl.drawArrays(gl.POINTS, 0, N);
+
+  ink.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ink.clearRect(0, 0, W, H);
+  if (grouped) outlines();
+  if (selected >= 0) spokes(selected, near);
+  if (hovered >= 0 && hovered !== selected) spokes(hovered, nearHover);
+  drawLabels();
+}
+
+// Corners of the smallest convex shape around [x, y] places
+function hull(places) {
+  places.sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+  const half = list => {
+    const kept = [];
+    for (const p of list) {
+      while (kept.length > 1) {
+        const [a, b] = kept.slice(-2);
+        if ((b[0] - a[0]) * (p[1] - a[1]) - (b[1] - a[1]) * (p[0] - a[0]) > 0) break;
+        kept.pop();
+      }
+      kept.push(p);
+    }
+    return kept.slice(0, -1);
+  };
+  return places.length < 3 ? places : half(places).concat(half(places.reverse()));
+}
+
+function outlines() {
+  clusters.forEach((cluster, c) => {
+    measure(cluster);
+    cluster.label = null;
+    if (!cluster.size) return;
+    // a few far-off points would make the outline cover other topics
+    const inside = cluster.points.filter(i => shown[i] && Math.hypot(x[i] - cluster.x, y[i] - cluster.y) <= cluster.r * 1.35);
+    const corners = hull(inside.map(toScreen));
+    if (!corners.length) return;
+    const quiet = selected >= 0 || (chosen >= 0 && chosen !== c);
+    ink.beginPath();
+    corners.forEach(([px, py]) => ink.lineTo(px, py));
+    ink.closePath();
+    ink.lineJoin = 'round';
+    ink.fillStyle = `rgba(239,239,239,${quiet ? 0.015 : 0.045})`;
+    ink.strokeStyle = `rgba(239,239,239,${c === chosen ? 0.8 : quiet ? 0.1 : 0.32})`;
+    ink.lineWidth = c === chosen ? 2 : 1;
+    ink.fill();
+    ink.stroke();
+    const heights = corners.map(p => p[1]), sides = corners.map(p => p[0]);
+    cluster.label = { px: (Math.min(...sides) + Math.max(...sides)) / 2, above: Math.min(...heights) - 11, below: Math.max(...heights) + 12, quiet };
+  });
+}
+
+// The names of the topics, two terms at most. Larger topics go first;
+// a name that would cover another goes below its outline.
+function drawTopics(boxes) {
+  ink.font = '600 13px system-ui, -apple-system, "Segoe UI", sans-serif';
+  ink.textAlign = 'center';
+  for (const cluster of clusters) {
+    const at = cluster.label;
+    if (!at) continue;
+    const text = shorten(cluster.name.split(', ').slice(0, 2).join(', '), 44), half = ink.measureText(text).width / 2;
+    if (at.quiet) continue;
+    const free = [at.above, at.below].find(py => !boxes.some(b => at.px - half < b[2] + 6 && at.px + half > b[0] - 6 && Math.abs(py - b[1]) < 17));
+    if (free === undefined) continue;
+    at.box = [at.px - half, free, at.px + half];
+    boxes.push(at.box);
+    ink.strokeText(text, at.px, free);
+    ink.fillStyle = '#ffffff';
+    ink.fillText(text, at.px, free);
+  }
+  ink.textAlign = 'left';
+}
+
+function spokes(i, list) {
+  const [cx, cy] = toScreen(i);
+  ink.lineWidth = thickness;
+  ink.globalAlpha = list.length > 400 ? 0.15 : 0.6;
+  for (const layer of Object.values(LAYERS)) {
+    ink.strokeStyle = layer.color;
+    ink.beginPath();
+    for (const { layer: its, other } of list) if (its === layer) { ink.moveTo(cx, cy); ink.lineTo(...toScreen(other)); }
+    ink.stroke();
+  }
+  ink.globalAlpha = 1;
+  ink.strokeStyle = '#efefef';
+  ink.lineWidth = 2;
+  ink.beginPath();
+  ink.arc(cx, cy, reach(i) + 4, 0, 7);
+  ink.stroke();
+}
+
+const shorten = (text, max) => text.length > max ? text.slice(0, max - 1).trimEnd() + '…' : text;
+const caption = p => shorten(p.kind === 'tag' ? p.label.split(':').pop() : p.label, 38);
+// Who gets a label first: the robots, then the best connected entities, tags and articles
+const RANK = { robot: 1e6, entity: 3, tag: 1, article: 1, proposition: 0.05 };
+const byRank = points.map((_, i) => i).sort((a, b) => links[b] * RANK[points[b].kind] - links[a] * RANK[points[a].kind]);
+const widths = new Map();
+
+function drawLabels() {
+  const boxes = [], most = selected >= 0 ? 40 : grouped && scale < 0.35 ? 0 : Math.min(18 + 40 * scale, 90);
+  ink.font = '12px system-ui, -apple-system, "Segoe UI", sans-serif';
+  ink.textBaseline = 'middle';
+  ink.lineJoin = 'round';
+  ink.lineWidth = 3;
+  ink.strokeStyle = 'rgba(11,11,11,.85)';
+  if (grouped) drawTopics(boxes);
+  ink.font = '12px system-ui, -apple-system, "Segoe UI", sans-serif';
+  const topics = boxes.length;
+  const label = i => {
+    if (!shown[i] || state[i] === 1) return;
+    const small = points[i].kind === 'proposition' && scale < 2.5;
+    if (small && i !== selected) return;
+    const [px, py] = toScreen(i);
+    if (px < -20 || py < 0 || px > W || py > H) return;
+    const text = caption(points[i]);
+    if (!widths.has(i)) widths.set(i, ink.measureText(text).width);
+    const left = px + reach(i) + 5, right = left + widths.get(i);
+    if (boxes.some(b => left < b[2] + 6 && right > b[0] - 6 && Math.abs(py - b[1]) < 17)) return;
+    boxes.push([left, py, right]);
+    ink.strokeText(text, left, py);
+    ink.fillStyle = '#efefef';
+    ink.fillText(text, left, py);
+  };
+  if (selected >= 0) label(selected);
+  for (const i of byRank) { if (boxes.length - topics >= most) break; label(i); }
+}
+
+// ── Panels ─────────────────────────────────────────────────────────────────
+function element(tag, text, className) {
+  const made = document.createElement(tag);
+  if (text != null) made.textContent = text;
+  if (className) made.className = className;
+  return made;
+}
+const SHAPES = ['<circle cx="7" cy="7" r="5"/>', '<rect x="2.5" y="2.5" width="9" height="9"/>', '<path d="M7 1l6 6-6 6-6-6z"/>',
+                '<circle cx="7" cy="7" r="4.5" fill="none" stroke-width="2.5"/>'];
+function key(color, inside) {
+  const holder = element('span');
+  holder.innerHTML = `<svg class="key" viewBox="0 0 14 14" fill="${color}" stroke="${color}" stroke-width="0" aria-hidden="true">${inside}</svg>`;
+  return holder.firstChild;
+}
+const kindKey = kind => key(kind.color, SHAPES[kind.shape]);
+const layerKey = layer => key(layer.color, '<path d="M0 7h14" stroke-width="2"/>');
+
+function toggle(parent, thing, count, mark, changed) {
+  const row = element('label', null, 'row'), box = element('input');
+  box.type = 'checkbox';
+  box.checked = thing.on;
+  box.addEventListener('change', () => { thing.on = box.checked; changed(); });
+  const number = element('b', count.toLocaleString());
+  row.append(box, mark, element('span', thing.title), number);
+  parent.append(row);
+  return number;
+}
+function changed() {
+  for (let i = 0; i < N; i++) shown[i] = kindOf[i].on ? 1 : 0;
+  if (selected >= 0 && !shown[selected]) selected = -1;
+  hovered = -1;
+  $('tip').hidden = true;
+  restate();
+  showDetail();
+  reheat(0.4);
+}
+
+$('source').textContent = `${data.database}: ${N.toLocaleString()} points, ` +
+  `${Object.values(LAYERS).reduce((sum, layer) => sum + layer.count, 0).toLocaleString()} lines`;
+for (const kind of Object.values(KINDS)) toggle($('kinds'), kind, kind.total, kindKey(kind), changed);
+for (const layer of Object.values(LAYERS)) layer.number = toggle($('layers'), layer, layer.count, layerKey(layer), changed);
+
+const slider = $('threshold'), weights = data.weights;
+slider.max = 1;
+slider.min = slider.value = weights.length ? Math.floor(weights[weights.length - 1] * 100) / 100 : 0;
+slider.disabled = !weights.length;
+function threshold() {
+  const least = Number(slider.value);
+  $('threshold-value').textContent = least.toFixed(2);
+  let low = 0, high = weights.length; // weights are in descending order
+  while (low < high) { const mid = (low + high) >> 1; if (weights[mid] >= least) low = mid + 1; else high = mid; }
+  LAYERS.similar.count = low;
+  LAYERS.similar.number.textContent = low.toLocaleString();
+}
+threshold();
+slider.addEventListener('input', () => { threshold(); changed(); });
+
+function thicken() {
+  thickness = Number($('thickness').value);
+  $('thickness-value').textContent = `${thickness} px`;
+  dirty = true;
+}
+thicken();
+$('thickness').addEventListener('input', thicken);
+
+function pointButton(i) {
+  const item = element('li'), button = element('button');
+  button.append(kindKey(kindOf[i]), element('span', shorten(points[i].label, 160)));
+  button.addEventListener('click', () => { select(i); centre(i); });
+  item.append(button);
+  return item;
+}
+
+const LISTED = 50;
+function showDetail() {
+  const panel = $('detail');
+  panel.hidden = selected < 0 && chosen < 0;
+  if (chosen >= 0) return showCluster();
+  if (selected < 0) return;
+  const p = points[selected];
+  $('name').textContent = p.label;
+  const facts = [KINDS[p.kind].one];
+  if (p.type) facts.push(p.type.replaceAll('_', ' '));
+  if (p.journal) facts.push(p.journal);
+  if (p.date) facts.push(p.date);
+  if (p.pmid) facts.push('PMID ' + p.pmid);
+  if (p.aliases && p.aliases.length) facts.push('also: ' + p.aliases.join(', '));
+  if (p.authors && p.authors.length) facts.push(shorten([].concat(p.authors).join(', '), 200));
+  $('meta').textContent = facts.join(' · ');
+  $('link').replaceChildren();
+  if (/^https:\/\//.test(p.url || '')) {
+    const link = element('a', 'Open in PubMed');
+    link.href = p.url; link.target = '_blank'; link.rel = 'noopener';
+    $('link').append(link);
+  }
+  if (member[selected] >= 0) {
+    const c = member[selected], button = element('button', 'Topic: ' + clusters[c].name);
+    button.addEventListener('click', () => choose(c));
+    $('link').append($('link').firstChild ? element('br') : '', button);
+  }
+  $('text').textContent = p.text || '';
+  $('connections').replaceChildren();
+  for (const layer of Object.values(LAYERS)) {
+    const others = near.filter(n => n.layer === layer).map(n => n.other);
+    if (!others.length) continue;
+    const list = element('ul');
+    // the similar layer is in order of weight already
+    if (layer.name !== 'similar') others.sort((a, b) => links[b] - links[a]);
+    others.slice(0, LISTED).forEach(i => list.append(pointButton(i)));
+    const more = others.length > LISTED ? `, ${LISTED} listed` : '';
+    $('connections').append(element('h2', `${layer.title} (${others.length.toLocaleString()}${more})`), list);
+  }
+  panel.scrollTop = 0;
+}
+function select(i) { selected = i; chosen = -1; showChosen(); restate(); showDetail(); }
+
+function choose(c) {
+  chosen = c === chosen ? -1 : c;
+  selected = -1;
+  if (chosen >= 0 && !grouped) setGrouped(true);
+  showChosen(); restate(); showDetail();
+  follow = heat > 0.02;
+  fit();
+}
+const clusterButtons = clusters.map((cluster, c) => {
+  const item = element('li'), button = element('button');
+  button.append(element('span', cluster.name), element('b', cluster.articles));
+  button.title = `${cluster.name}: ${cluster.articles} articles`;
+  button.addEventListener('click', () => choose(c));
+  item.append(button);
+  $('clusters').append(item);
+  return button;
+});
+function showChosen() { clusterButtons.forEach((button, c) => button.setAttribute('aria-pressed', c === chosen)); }
+function setGrouped(on) {
+  grouped = $('grouped').checked = on;
+  if (!on && chosen >= 0) { chosen = -1; showChosen(); restate(); showDetail(); }
+  heat = 1; follow = true;
+  setRunning(true);
+}
+$('grouped').addEventListener('change', () => setGrouped($('grouped').checked));
+$('grouped').disabled = !clusters.length;
+showChosen();
+
+function showCluster() {
+  const { name, articles, points: all } = clusters[chosen];
+  $('name').textContent = name;
+  $('meta').textContent = `Topic of ${articles} articles, named after the terms that set it apart`;
+  $('text').textContent = '';
+  $('link').replaceChildren();
+  $('connections').replaceChildren();
+  for (const [kind, { title }] of Object.entries(KINDS)) {
+    if (kind === 'proposition') continue;
+    const found = all.filter(i => shown[i] && points[i].kind === kind).sort((a, b) => links[b] - links[a]);
+    if (!found.length) continue;
+    const list = element('ul');
+    found.slice(0, LISTED).forEach(i => list.append(pointButton(i)));
+    $('connections').append(element('h2', `${title} (${found.length}${found.length > LISTED ? `, ${LISTED} listed` : ''})`), list);
+  }
+  $('detail').scrollTop = 0;
+}
+function centre(i) {
+  follow = false;
+  scale = Math.max(scale, 0.9);
+  const [left, right] = free();
+  panX = (left + right) / 2 - x[i] * scale; panY = H / 2 - y[i] * scale;
+  dirty = true;
+}
+
+$('search').addEventListener('input', () => {
+  const wanted = $('search').value.trim().toLowerCase();
+  const found = wanted.length < 2 ? [] : byRank.filter(i => shown[i] &&
+    [points[i].label, ...(points[i].aliases || [])].some(text => text.toLowerCase().includes(wanted)));
+  $('results').replaceChildren(...found.slice(0, 8).map(pointButton));
+  if (wanted.length > 1) $('results').append(element('li', found.length > 8 ? `${found.length} found, 8 listed` : `${found.length} found`, 'quiet'));
+});
+$('close').addEventListener('click', () => select(-1));
+$('fit').addEventListener('click', () => { follow = true; fit(); });
+$('heat').addEventListener('click', () => { heat = 1; follow = true; setRunning(true); });
+function setRunning(on) { running = on; $('pause').textContent = on ? 'Pause' : 'Resume'; }
+$('pause').addEventListener('click', () => setRunning(!running));
+addEventListener('keydown', event => { if (event.key === 'Escape') select(-1); });
+
+// ── Pointer ────────────────────────────────────────────────────────────────
+function pointAt(px, py) {
+  let best = -1, least = Infinity;
+  for (let i = 0; i < N; i++) {
+    if (!shown[i]) continue;
+    const near = Math.max(reach(i), 3) + 4, d = Math.hypot(x[i] * scale + panX - px, y[i] * scale + panY - py);
+    if (d < near && d / near < least) { best = i; least = d / near; }
+  }
+  return best;
+}
+function hover(i, px, py) {
+  if (i !== hovered) { hovered = i; restate(); }
+  overlay.classList.toggle('over', i >= 0 || topicAt(px, py) >= 0);
+  const tip = $('tip');
+  tip.hidden = i < 0;
+  if (i < 0) return;
+  const p = points[i];
+  tip.replaceChildren(element('div', shorten(p.label, 220)),
+    element('div', `${KINDS[p.kind].one}${p.type ? ', ' + p.type.replaceAll('_', ' ') : ''} · ${nearHover.length.toLocaleString()} lines`, 'quiet'));
+  tip.style.left = Math.min(px + 14, W - tip.offsetWidth - 8) + 'px';
+  tip.style.top = Math.min(py + 14, H - tip.offsetHeight - 8) + 'px';
+}
+const topicAt = (px, py) => !grouped ? -1 : clusters.findIndex(({ label }) =>
+  label && label.box && px >= label.box[0] && px <= label.box[2] && Math.abs(py - label.box[1]) < 10);
+let press = null;
+overlay.addEventListener('pointerdown', event => {
+  if (event.button) return;
+  overlay.setPointerCapture(event.pointerId);
+  press = { px: event.clientX, py: event.clientY, point: pointAt(event.clientX, event.clientY), moved: false };
+});
+overlay.addEventListener('pointermove', event => {
+  const { clientX: px, clientY: py } = event;
+  if (!press) return hover(pointAt(px, py), px, py);
+  if (!press.moved && Math.hypot(px - press.px, py - press.py) < 4) return;
+  if (!press.moved) { press.moved = true; follow = false; hover(-1); overlay.classList.add('drag'); }
+  if (press.point >= 0) {
+    held = press.point;
+    x[held] = (px - panX) / scale; y[held] = (py - panY) / scale;
+    reheat(0.25);
+  } else {
+    panX += px - press.px; panY += py - press.py;
+    press.px = px; press.py = py;
+  }
+  dirty = true;
+});
+function release(event) {
+  if (press && !press.moved && event.type === 'pointerup') {
+    const c = press.point < 0 ? topicAt(event.clientX, event.clientY) : -1;
+    if (c >= 0) choose(c); else select(press.point);
+  }
+  press = null; held = -1;
+  overlay.classList.remove('drag');
+}
+overlay.addEventListener('pointerup', release);
+overlay.addEventListener('pointercancel', release);
+overlay.addEventListener('pointerleave', () => { if (!press) hover(-1); });
+overlay.addEventListener('wheel', event => {
+  event.preventDefault();
+  zoomAt(event.clientX, event.clientY, Math.exp(-event.deltaY * (event.ctrlKey ? 0.01 : 0.0015)));
+}, { passive: false });
+overlay.addEventListener('dblclick', event => zoomAt(event.clientX, event.clientY, 1.8));
+
+// ── Go ─────────────────────────────────────────────────────────────────────
+addEventListener('resize', () => { resize(); if (follow) fit(); });
+resize();
+restate();
+// With reduced motion the layout is worked out before it is shown
+for (let n = matchMedia('(prefers-reduced-motion: reduce)').matches ? 300 : 20; n; n--) tick();
+fit();
+(function frame() {
+  if (running && heat > 0.004) { tick(); if (follow) fit(); dirty = true; }
+  if (dirty) { dirty = false; draw(); }
+  requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>

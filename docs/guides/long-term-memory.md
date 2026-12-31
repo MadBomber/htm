@@ -29,12 +29,13 @@ The primary storage for memories:
 |--------|------|---------|
 | `id` | bigint | Primary key |
 | `content` | text | The memory |
-| `content_hash` | varchar(64) | SHA-256 of the content; unique among active nodes |
+| `content_hash` | varchar(64) | SHA-256 of the content; unique among the active nodes of a namespace |
 | `token_count` | integer | Tokens in the content |
 | `embedding` | sparsevec(2000) | Embedding; only non-zero values are stored |
 | `embedding_dimension` | integer | The model's real dimension |
 | `metadata` | jsonb | Arbitrary key-value data (GIN index) |
 | `access_count`, `last_accessed` | integer, timestamptz | Recall statistics |
+| `restated_count` | integer | How often it was stated (starts at 1) |
 | `created_at`, `updated_at` | timestamptz | When HTM stored/changed the row |
 | `occurred_at`, `occurred_until` | timestamptz | When it happened (`occurred_at` is never null) |
 | `valid_from`, `valid_until` | timestamptz | When the stated state was true |
@@ -43,7 +44,7 @@ The primary storage for memories:
 | `source_id`, `chunk_position` | bigint, integer | File source and position for loaded file chunks |
 | `deleted_at` | timestamptz | Soft delete (null = active) |
 
-Main indexes: `idx_nodes_embedding` (HNSW, `sparsevec_cosine_ops`), `idx_nodes_content_gin` (full-text), `idx_nodes_content_trgm` (trigram), `idx_nodes_metadata` (GIN), `idx_nodes_content_hash_unique` (partial, active nodes) and B-tree indexes on `created_at`, `occurred_at`, `valid_until` and `deleted_at`.
+Main indexes: `idx_nodes_embedding` (HNSW, `sparsevec_cosine_ops`), `idx_nodes_content_gin` (full-text), `idx_nodes_content_trgm_gist` (fuzzy matching), `idx_nodes_content_trgm` (`ILIKE`), `idx_nodes_metadata` (GIN), `idx_nodes_content_hash_unique` (partial, active nodes) and B-tree indexes on `created_at`, `occurred_at`, `valid_until` and `deleted_at`.
 
 ### Relationship Tables
 
@@ -312,6 +313,7 @@ HTM.db.run("REINDEX INDEX idx_nodes_embedding")
 # Reindex full-text and trigram indexes
 HTM.db.run("REINDEX INDEX idx_nodes_content_gin")
 HTM.db.run("REINDEX INDEX idx_nodes_content_trgm")
+HTM.db.run("REINDEX INDEX idx_nodes_content_trgm_gist")
 ```
 
 ### Cleanup Old Soft-Deleted Nodes
@@ -323,7 +325,9 @@ Periodically purge soft-deleted nodes to reclaim storage:
 htm.purge_deleted(older_than: Time.now - (90 * 24 * 60 * 60), confirm: :confirmed)
 ```
 
-From the shell, `htm purge` does the same, and `htm db purge_all` also removes orphaned tags and links. Purged nodes cannot be restored; superseded, merged and archived states are soft-deleted too, so purging them also removes those states from their [timelines](timeline.md).
+The propositions forgotten with a memory are purged with it (see [Forgetting a Memory](propositions.md#forgetting-a-memory)).
+
+From the shell, `htm purge` does the same, and `htm db purge_all` also removes orphaned tags and links. Each covers one [namespace](namespaces.md#deleting-one). Purged nodes cannot be restored; superseded, merged and archived states are soft-deleted too, so purging them also removes those states from their [timelines](timeline.md).
 
 ## Performance Optimization
 
@@ -400,11 +404,9 @@ end
 # HNSW on sparsevec indexes at most 1,000 non-zero values, so embedding
 # models with more than 1,000 dimensions are rejected.
 
-# For queries, you can adjust ef_search (per connection; higher = more accurate but slower)
-HTM.db.synchronize do |conn|
-  conn.exec("SET hnsw.ef_search = 100")
-  # run vector searches on this connection...
-end
+# For queries, set ef_search before connecting (1 to 1000, default 200;
+# higher = more accurate but slower). It applies to every pooled connection.
+HTM.configure { |config| config.database.hnsw_ef_search = 400 }
 ```
 
 The pool applies `database.statement_timeout` to every connection; raise it for long maintenance queries in the [configuration](configuration.md).

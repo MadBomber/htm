@@ -13,6 +13,8 @@
 
     TimescaleDB is not used (see ADR-001's note), embeddings are `sparsevec(2000)`, and `recall(timeframe:)` filters on event time (`occurred_at`/`occurred_until`, ADR-017) unless `time_axis: :recorded` is given. `recall` defaults to `strategy: :fulltext`.
 
+    Hybrid search reranks its fused candidates before the limit (issue #140). Recency, restatement and confidence share **one** bound instead of having one each, because separate bounds multiply: a memory more than 10% more relevant than another is never overtaken by them. See [Reranking](../../guides/search-strategies.md#reranking).
+
 !!! info "Architecture Update (October 2025)"
     Following the reversal of ADR-011, query embeddings are now generated client-side in Ruby using `EmbeddingService` before being passed to SQL for vector similarity search. This provides a reliable, cross-platform solution.
 

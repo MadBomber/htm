@@ -1,13 +1,17 @@
 # frozen_string_literal: true
 
+require 'forwardable'
 require_relative "htm/version"
 require_relative "htm/errors"
 require_relative "htm/config"
+require_relative "htm/namespace"
 require_relative "htm/event_time"
 require_relative "htm/epistemics"
+require_relative "htm/tag_scope"
 require_relative "htm/search_filters"
 require_relative "htm/circuit_breaker"
 require_relative "htm/sequel_config"
+require_relative "htm/creation_lock"
 require_relative "htm/database"
 require_relative "htm/long_term_memory"
 require_relative "htm/working_memory"
@@ -20,10 +24,13 @@ require_relative "htm/entity_service"
 require_relative "htm/entity_resolver"
 require_relative "htm/entity_propagation"
 require_relative "htm/enrichment_stamp"
+require_relative "htm/embedding_profile"
 require_relative "htm/entity_agreement"
 require_relative "htm/node_merge"
+require_relative "htm/forgetting"
 require_relative "htm/write_gate"
 require_relative "htm/entity_lookup"
+require_relative "htm/clock_zone"
 require_relative "htm/entity_scope"
 require_relative "htm/profile"
 require_relative "htm/timeframe_extractor"
@@ -31,6 +38,8 @@ require_relative "htm/timeframe"
 require_relative "htm/job_adapter"
 require_relative "htm/jobs/generate_embedding_job"
 require_relative "htm/jobs/generate_tags_job"
+require_relative "htm/jobs/generate_embeddings_batch_job"
+require_relative "htm/jobs/generate_tags_batch_job"
 require_relative "htm/jobs/generate_propositions_job"
 require_relative "htm/jobs/generate_entities_job"
 require_relative "htm/jobs/generate_relationships_job"
@@ -49,13 +58,18 @@ require_relative "htm/file_memory"
 require_relative "htm/knowledge_memory"
 require_relative "htm/entity_memory"
 require_relative "htm/profile_memory"
+require_relative "htm/facet_memory"
 require_relative "htm/hygiene"
 require_relative "htm/hygiene_memory"
 require_relative "htm/class_methods"
 require_relative "htm/startup_prompt"
 require_relative "htm/tag_tree"
+require_relative "htm/tag_usage"
 require_relative "htm/timeline"
 require_relative "htm/recall_log"
+require_relative "htm/domain_import"
+require_relative "htm/authority_match"
+require_relative "htm/tag_vocabulary"
 
 require "pg"
 require "securerandom"
@@ -90,13 +104,23 @@ require_relative "htm/railtie" if defined?(Rails::Railtie)
 #   context = htm.working_memory.assemble_context(strategy: :balanced)
 #
 class HTM
+  extend Forwardable
   include FileMemory
   include KnowledgeMemory
   include EntityMemory
   include ProfileMemory
+  include FacetMemory
   include HygieneMemory
 
-  attr_reader :robot_id, :robot_name, :working_memory, :long_term_memory
+  attr_reader :robot_id, :working_memory, :long_term_memory
+
+  # @!attribute [r] robot_name
+  #   @return [String]
+  # @!attribute [r] namespace
+  #   @return [String] where this instance remembers and recalls
+  # @!attribute [r] session
+  #   @return [String, nil] the session what it remembers belongs to
+  def_delegators :@settings, :robot_name, :namespace, :session
 
   # Validation constants
   MAX_KEY_LENGTH = 255
@@ -115,25 +139,34 @@ class HTM
   # @param db_config [Hash, nil] Database configuration (uses ENV['HTM_DATABASE__URL'] if nil)
   # @param db_cache_size [Integer] Number of database query results to cache (0 disables)
   # @param db_cache_ttl [Integer] Database cache TTL in seconds
+  # @param namespace [String, nil] The namespace everything this instance remembers goes to
+  #   and everything it reads comes from (default: the current one, normally
+  #   HTM.config.namespace). See HTM::Namespace for the names allowed.
+  # @param session [String, nil] The conversation or run this instance belongs to: the
+  #   default for remember(session:). It limits nothing that is read.
+  # @raise [ValidationError] for a namespace or session that is not a valid name
+  # @raise [DomainError] when the domain of the namespace cannot be used
   #
   # The connection pool and its session settings are shared by every HTM
   # instance in the process; set them with database.pool_size,
-  # database.timeout and database.statement_timeout (HTM.configure or
+  # database.timeout, database.statement_timeout and
+  # database.hnsw_ef_search (HTM.configure or
   # HTM_DATABASE__* env vars).
   #
   def initialize(working_memory_size: 128_000, robot_name: nil, db_config: nil,
-                 db_cache_size: 1000, db_cache_ttl: 300)
-    settings = HTM::Settings.new(working_memory_size:, robot_name:, db_config:, db_cache_size:, db_cache_ttl:)
+                 db_cache_size: 1000, db_cache_ttl: 300, namespace: nil, session: nil)
+    @settings = HTM::Settings.new(working_memory_size:, robot_name:, db_config:, db_cache_size:, db_cache_ttl:,
+                                  namespace:, session:).checked
 
     # Establish Sequel connection if not already connected
     HTM::SequelConfig.establish_connection! unless HTM::SequelConfig.db
+    HTM::Domain.for(@settings.namespace) # a domain that cannot be used is reported here, not in a job
 
-    @robot_name       = settings.robot_name_or_generated
-    @working_memory   = HTM::WorkingMemory.new(max_tokens: settings.working_memory_size)
-    @long_term_memory = settings.build_long_term_memory
+    @working_memory   = HTM::WorkingMemory.new(max_tokens: working_memory_size, namespace: self.namespace)
+    @long_term_memory = @settings.build_long_term_memory
 
     # Register this robot in the database and get its integer ID
-    @robot_id = @long_term_memory.register_robot(@robot_name)
+    @robot_id = @long_term_memory.register_robot(robot_name)
   end
 
   # Remember new information
@@ -169,6 +202,8 @@ class HTM
   #   entities the caller did not list, and a repeated link changes nothing.
   # @param gate [Symbol] What the write gate examines when write_gate.mode is warn or strict:
   #   :all (default), :secrets (secrets only, as for a file chunk) or :none
+  # @param session [String, nil] The session the memory belongs to (default: the one HTM.new was
+  #   given; nil for none). Content that is already stored keeps the session it has.
   # @return [Integer] Database ID of the memory node
   # @raise [RejectedError] in write_gate.mode strict, when the content is noise or holds a
   #   secret; nothing is stored, sent to a provider or enqueued (see HTM::WriteGate)
@@ -200,25 +235,31 @@ class HTM
   # @example Name the entities the content is about
   #   htm.remember("Kickoff with Globex", entities: [{ name: "Globex", type: :organization }])
   #
+  # @yieldparam node_id [Integer] the stored node, before the jobs that enrich it are queued
+  #
   def remember(content, tags: [], metadata: {}, occurred_at: nil, occurred_until: nil, valid_from: nil, valid_until: nil,
                supersedes: nil, reason: nil, transition: nil, status: :asserted, confidence: nil, evidence: nil, entities: [],
-               gate: :all)
+               gate: :all, session: self.session)
     content = InputValidator.remember_content!(content)
     InputValidator.tags!(tags)
     InputValidator.metadata!(metadata)
     times = InputValidator.event_times!(occurred_at:, occurred_until:, valid_from:, valid_until:)
     metadata = HTM::WriteGate.stamped(metadata, HTM::WriteGate.screen(content, scope: gate))
     known = known_entities(entities)
-    result = store_node(content, metadata:, event_time: HTM::EventTime.for_content(content, **times),
+    result = store_node(content, session: InputValidator.session!(session), metadata:,
+                                 event_time: HTM::EventTime.for_content(content, **times),
                                  knowledge: knowledge(status, confidence, evidence),
                                  change: supersede_change(supersedes, reason:, transition:))
+    yield result[:node_id] if block_given?
     enrich_knowing(result, known, tags:, token_count: result[:token_count])
     remembered(content, result)
   end
 
   # Recall memories from a timeframe and topic
   #
-  # @param topic [String] Topic to search for (required)
+  # @param topic [String, nil] Topic to search for. Without one (nil or blank) the filters
+  #   alone decide: the memories that pass them, newest first on the time_axis, whatever the
+  #   strategy, with no embedding and no model call. At least one filter is then required.
   # @param timeframe [nil, Range, Array<Range>, Date, DateTime, Time, String, Symbol] Time filter
   #   - nil: No time filter (search all memories)
   #   - Range: Time range (e.g., 7.days.ago..Time.now)
@@ -232,7 +273,8 @@ class HTM
   # @param with_relevance [Boolean] Include dynamic relevance scores (default: false)
   # @param query_tags [Array<String>] Tags to boost relevance (default: [])
   # @param raw [Boolean] Return full node hashes (true) or just content strings (false) (default: false)
-  # @param metadata [Hash] Filter by metadata fields using JSONB containment (default: {})
+  # @param metadata [Hash] Only memories with these metadata values (default: {}). Every key
+  #   must match; an Array means one of its values, and a stored list matches when it holds the value.
   # @param time_axis [Symbol] Which time the timeframe reads: :event (default; when the
   #   memory happened, matching any overlap with its span) or :recorded (when HTM stored it)
   # @param as_of [Time, Date, String, nil] Only memories whose state was true at that moment
@@ -251,9 +293,35 @@ class HTM
   # @param explain [Boolean] Add 'explain' to each result: its rank and raw score in each search
   #   that found it, its RRF score (hybrid) and any later adjustment. Returns full node hashes,
   #   as raw: true does. See HTM::LongTermMemory::SearchExplanation for the hash.
+  # @param rerank [Boolean, nil] Hybrid only: false returns the fused order as it is, true reranks
+  #   the fused candidates; nil (default) does what rerank.enabled says (see HTM::LongTermMemory::Reranker)
+  # @param now [Time, Date, String, nil] The moment the question is asked (default: the current time).
+  #   Relative time phrases ("last week", timeframe: :auto) and, with with_relevance, a memory's age
+  #   are measured from it, in its zone. Without an explicit timeframe, memories from after it (on the
+  #   time_axis) are left out. It is independent of as_of, which asks what was true at a moment and
+  #   does not move the clock.
+  # @param namespace [String, Array<String>, :all, nil] Read this namespace instead of the instance's
+  #   own, or several, or every one (nil: its own). Raw results then name each memory's 'namespace'.
+  #   What is found joins working memory; nothing is written to another namespace but the count of
+  #   the access.
+  # @param session [String, Array<String>, nil] Only memories remembered in this session (or these)
+  # @param tags [Array<String>] Only memories under these tags: that carry the tag or one below it
+  # @param tag_match [Symbol] :any (default) of the tags, or :all of them
+  # @param sources [Array<Symbol>, nil] Hybrid only: the searches fused for this call, of :fulltext, :tags,
+  #   :vector, :entities and :relationships (nil: all but search.disabled_sources). Without :tags no
+  #   model is asked about the topic; without :vector it is not embedded either.
+  # @param offset [Integer] Results to skip, for the next page of a list: offset: 40, limit: 20 is the third.
+  #   Not with with_relevance, whose scores depend on the candidates compared.
+  # @param distinct [String, Symbol, nil] A top-level metadata key that tells documents apart which are
+  #   stored as several memories (e.g. "document_id"). Each result is then the best matching memory of
+  #   another document, so limit and offset count documents, as #count(distinct:) does. Memories without
+  #   the key are left out, and so are propositions, which do not take over their source's metadata.
+  #   When several namespaces are read, the key has to be unique across them. Not with include_history.
+  # @param observe [Boolean] false only looks: working memory, access counts, this robot's activity and
+  #   the recall log stay as they are
   # @return [Array<String>, Array<Hash>] Content strings (raw: false) or full node hashes (raw: true);
   #   raw hashes include 'epistemic_status', 'confidence', 'evidence' and 'conflicts'
-  # @raise [ValidationError] for an invalid option value
+  # @raise [ValidationError] for an invalid option value, or a nil topic without a filter
   #
   # While recall_log.enabled is set (it is off by default), each recall is also written to the
   # recall log: the query, its options, this robot and the returned node ids with their scores,
@@ -271,6 +339,10 @@ class HTM
   # @example Auto-extract timeframe from query
   #   memories = htm.recall("what did we discuss last week about PostgreSQL", timeframe: :auto)
   #   # Extracts "last week" as timeframe, searches for "what did we discuss about PostgreSQL"
+  #
+  # @example As if asked at another moment
+  #   htm.recall("what changed in the deploy pipeline last week", timeframe: :auto, now: Time.utc(2026, 2, 18))
+  #   # Searches 2026-02-08 to 2026-02-14 (UTC), whatever today is
   #
   # @example Multiple time windows
   #   memories = htm.recall("meetings", timeframe: [last_monday, last_friday])
@@ -293,6 +365,22 @@ class HTM
   #   htm.recall("contracts", entities: ["Globex", "Acme Corp"], entity_match: :all)
   #   htm.recall("outages", entity_type: :service, timeframe: "last month")
   #
+  # @example Also what every customer may know
+  #   htm.recall("refund policy", namespace: ["customer-42", "shared"])
+  #
+  # @example Only this conversation
+  #   htm.recall("the address", session: conversation.id)
+  #
+  # @example Narrowed by tags and metadata, with and without words
+  #   htm.recall("amyloid", tags: ["mesh:diseases"], metadata: { journal: ["Cell Rep", "Pediatrics"], kind: "review" })
+  #   htm.recall(nil, tags: ["mesh:chemicals"], timeframe: "2024-01-01..2024-12-31", limit: 25)
+  #
+  # @example Documents stored in pieces, each shown with its best passage
+  #   htm.recall("amyloid", distinct: "document_id", limit: 25, offset: 25, raw: true)
+  #
+  # @example Hybrid without the model that reads the question
+  #   htm.recall("amyloid", strategy: :hybrid, sources: %i[fulltext vector entities], observe: false)
+  #
   # @example Why each memory was returned
   #   htm.recall("pgvector index limits", strategy: :hybrid, explain: true).first['explain']
   #   # => { 'strategy' => 'hybrid', 'rrf_score' => 0.0325, 'adjustments' => [],
@@ -302,20 +390,14 @@ class HTM
   def recall(topic, timeframe: nil, limit: 20, strategy: :fulltext, with_relevance: false,
              query_tags: [], raw: false, metadata: {}, time_axis: :event, as_of: nil, include_history: false,
              status: nil, min_confidence: nil, entity: nil, entities: nil, entity_match: :any, entity_type: nil,
-             explain: false)
+             explain: false, rerank: nil, now: nil, namespace: nil, session: nil, tags: [], tag_match: :any,
+             sources: nil, observe: true, offset: 0, distinct: nil)
     query = HTM::RecallQuery.build(topic, timeframe:, limit:, strategy:, with_relevance:,
                                           query_tags:, raw:, metadata:, time_axis:, as_of:, include_history:,
                                           status:, min_confidence:, entity:, entities:, entity_match:, entity_type:,
-                                          explain:)
-    nodes = query.search(@long_term_memory)
-
-    # Add to working memory (evict if needed); earlier states never go there
-    nodes.each { add_to_working_memory(it) }
-
-    update_robot_activity
-    found = query.annotate(query.with_history(nodes))
-    query.log(found, robot_id: @robot_id)
-    query.present(found)
+                                          explain:, rerank:, now:, namespace:, session:, tags:, tag_match:, sources:, observe:, offset:,
+                                          distinct:)
+    query.present(recalled(query))
   end
 
   # Forget a memory node (soft delete by default, permanent delete requires confirmation)
@@ -323,6 +405,11 @@ class HTM
   # By default, performs a soft delete (sets deleted_at timestamp). The node
   # remains in the database but is excluded from queries. Use soft: false
   # with confirm: :confirmed for permanent deletion.
+  #
+  # The propositions extracted from the memory are forgotten with it, and
+  # #restore brings them back. One stays when another active memory yields it
+  # too, or when it was also remembered directly. A digest or a rewritten
+  # memory that restates the fact is a memory of its own and stays.
   #
   # @param node_id [Integer] ID of the node to delete
   # @param soft [Boolean] If true (default), soft delete; if false, permanent delete
@@ -343,12 +430,8 @@ class HTM
     InputValidator.positive_integer!(node_id, "node_id")
     deletion = HTM::Deletion.build(soft:, confirm:)
 
-    discard(find_node!(node_id), deletion)
-
-    # Remove from working memory either way
-    @working_memory.remove(node_id)
-
-    update_robot_activity
+    find_node!(node_id)
+    discard([node_id], deletion)
     true
   end
 
@@ -360,7 +443,9 @@ class HTM
   # @param content_substring [String] Substring to search for in node content
   # @param soft [Boolean] If true (default), soft delete; if false, permanent delete
   # @param confirm [Symbol] Must be :confirmed to proceed with permanent deletion
-  # @return [Array<Integer>] Array of node IDs that were deleted
+  # @return [Array<Integer>] IDs of the matching nodes, all deleted. The
+  #   propositions forgotten with them (see #forget) are not listed unless
+  #   they match too; restoring their source brings those back.
   # @raise [ArgumentError] if content_substring is blank
   # @raise [ArgumentError] if permanent deletion requested without confirmation
   #
@@ -385,13 +470,14 @@ class HTM
       return []
     end
 
-    node_ids.each { forget(it, **deletion.to_h) }
+    forgotten = discard(node_ids, deletion).named
 
-    HTM.logger.info "Forgot #{node_ids.length} nodes containing: #{content_substring}"
-    node_ids
+    HTM.logger.info "Forgot #{forgotten.length} nodes containing: #{content_substring}"
+    forgotten
   end
 
-  # Restore a soft-deleted memory node
+  # Restore a soft-deleted memory node, and the propositions that were
+  # forgotten with it (not any that was forgotten at another time)
   #
   # @param node_id [Integer] ID of the soft-deleted node to restore
   # @return [Boolean] true if restored
@@ -417,7 +503,7 @@ class HTM
     true
   end
 
-  # Permanently delete all soft-deleted nodes older than specified time
+  # Permanently delete all soft-deleted nodes of this namespace older than specified time
   #
   # @param older_than [Time, ActiveSupport::Duration] Purge nodes soft-deleted before this time
   # @param confirm [Symbol] Must be :confirmed to proceed
@@ -476,11 +562,11 @@ class HTM
     enrichment = HTM::NodeEnrichment.new(node_id, robot_id: @robot_id)
 
     if result[:is_new]
-      HTM.logger.info "Node #{node_id} created for robot #{@robot_name} (#{token_count} tokens)"
+      HTM.logger.info "Node #{node_id} created for robot #{robot_name} (#{token_count} tokens)"
       enrichment.enrich_new(tags:)
     else
       remember_count = result[:robot_node].remember_count
-      HTM.logger.info "Node #{node_id} already exists, linked to robot #{@robot_name} (remember_count: #{remember_count})"
+      HTM.logger.info "Node #{node_id} already exists, linked to robot #{robot_name} (remember_count: #{remember_count})"
       enrichment.add_manual_tags(tags)
     end
   end
@@ -502,14 +588,9 @@ class HTM
 
   # Adds a node row returned by a recall search to working memory
   def add_to_working_memory(row)
-    node_id = row['id']
-    entry   = HTM::WorkingMemory::Entry.recalled(row)
-
+    entry = HTM::WorkingMemory::Entry.recalled(row)
     make_room_for(entry.token_count)
-    @working_memory.add_entry(node_id, entry)
-
-    # Mark node as in working memory in the robot_nodes join table
-    HTM::Models::RobotNode.first(robot_id: @robot_id, node_id: node_id)&.update(working_memory: true)
+    @working_memory.add_entry(row['id'], entry)
   end
 
   # Evicts from working memory until token_count fits, marking the evicted
@@ -526,18 +607,23 @@ class HTM
     HTM::Models::Node.with_deleted.first(id: node_id) or raise HTM::NotFoundError, "Node not found: #{node_id}"
   end
 
-  # Soft or permanently deletes a node as the deletion says
-  def discard(node, deletion)
-    node_id = node.id
-    if deletion.permanent?
-      # Permanent delete (also invalidates cache internally)
-      @long_term_memory.delete(node_id)
-      HTM.logger.info "Node #{node_id} permanently deleted"
-    else
-      # Soft delete - mark as deleted but keep in database
-      node.soft_delete!
-      @long_term_memory.clear_cache!  # Invalidate cache since node is no longer visible
-      HTM.logger.info "Node #{node_id} soft deleted"
-    end
+  # Soft or permanently deletes nodes, and the propositions that go with
+  # them, as the deletion says; takes them out of working memory and marks
+  # the robot active
+  #
+  # @param node_ids [Array<Integer>]
+  # @param deletion [Deletion]
+  # @return [HTM::Forgetting::Forgotten]
+  def discard(node_ids, deletion)
+    operation, how = deletion.permanent? ? %i[forget_permanently permanently] : %i[forget soft]
+    forgotten = @long_term_memory.public_send(operation, node_ids)
+    @working_memory.remove_all(node_ids | forgotten.all)
+    HTM.logger.info "Nodes #{node_ids.join(', ')} #{how} deleted, with #{forgotten.propositions.size} propositions"
+    update_robot_activity
+    forgotten
   end
+
+  # Every public method works in the instance's namespace, the ones of the included modules too
+  HTM::Namespace::Bound.wrap(self, public_instance_methods - Object.public_instance_methods -
+                                    %i[robot_id robot_name working_memory long_term_memory namespace session])
 end

@@ -156,7 +156,7 @@ export HTM_PROVIDERS__AZURE__ENDPOINT="https://....openai.azure.com/"
 
 ## Integration with HTM Operations
 
-When you call `htm.remember()`, HTM's embedding and tag jobs call your configured generators (`HTM.embed` and `HTM.extract_tags`):
+When you call `htm.remember()`, HTM's embedding and tag jobs call your configured generators (as `HTM.embed` and `HTM.extract_tags` do). A custom `embedding_generator` gets the bare text, without a [task prefix](../guides/configuration.md#task-prefixes), unless you set one:
 
 ```ruby
 HTM.configure do |config|

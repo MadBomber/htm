@@ -64,7 +64,7 @@ status = group.status
 #   passive: ['support-standby'],
 #   total_members: 2,
 #   working_memory_nodes: 3,
-#   working_memory_tokens: 52,
+#   working_memory_tokens: 43,
 #   max_tokens: 8000,
 #   token_utilization: 0.01,
 #   in_sync: true
@@ -205,6 +205,7 @@ group = HTM::RobotGroup.new(
 
 # On primary failure
 group.failover!
+group.remove('primary')  # failover! only promotes
 ```
 
 ## Cleanup

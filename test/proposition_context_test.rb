@@ -4,6 +4,8 @@ require_relative 'test_helper'
 require 'securerandom'
 
 class PropositionContextTest < Minitest::Test
+  include ExactNeighbors
+
   Context = HTM::PropositionContext
 
   def setup

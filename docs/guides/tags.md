@@ -19,8 +19,8 @@ htm = HTM.new(robot_name: "Tag Demo")
 
 # Tags are auto-extracted from content
 htm.remember("PostgreSQL supports JSON and vector search via pgvector.")
-# Auto-tags: ["database:postgresql", "database:postgresql:json",
-#             "database:postgresql:pgvector", "search:vector"]
+# Auto-tags: ["database:postgresql:json", "database:postgresql:pgvector",
+#             "search:vector"]
 
 # Or specify tags manually
 htm.remember(
@@ -54,7 +54,7 @@ category:subcategory:topic
 ### Naming Conventions
 
 - **Lowercase**: Only `a-z`, `0-9` and hyphens in each level (`HTM::TagService::TAG_FORMAT`)
-- **Singular nouns**: `database` not `databases`; extracted tags are singularized, except names the content spells as names (AlchemyCMS) and known exceptions
+- **Singular nouns**: `database` not `databases`. The prompt asks the model for singular forms; HTM stores what it answers. The [tag curator](robot-teams.md) merges the plurals that slip through
 - **Hierarchical**: Most general → most specific
 - **Depth**: At most `tag.max_depth` levels (default 4, `HTM_TAG__MAX_DEPTH`)
 - **No repeats**: A level may not appear twice, and the root may not equal the leaf
@@ -78,9 +78,23 @@ htm.remember("Ruby on Rails uses ActiveRecord for database access.")
 #             "web:framework:rails"]
 ```
 
+### Subject, Not Form
+
+The prompt asks what a text is **about**: people's activities, places, projects, objects, topics. It rules out tags for the **kind** of text (conversation, message, question, greeting, small talk), because a tag that fits every turn of a chat says nothing about any of them.
+
+```ruby
+htm.remember("Took the kids camping at Lake Tahoe last weekend, Max caught his first fish.")
+# Wanted:     ["family:parenting", "travel:camping"]
+# Ruled out:  ["communication:conversation:small-talk"]
+```
+
+The model may return up to five tags, or none: for a text with no subject ("Hi! How are you?") the prompt asks for the word `NONE`, and the node gets no extracted tags. `HTM::TagService` reads `NONE`, in any case, as no tags, from a custom extractor too.
+
+Tags already stored are not changed. `htm tags rebuild` extracts them again with the current prompt.
+
 ### Ontology Awareness
 
-The tag extractor receives existing tags to maintain consistency:
+The tag extractor receives up to 20 existing tags to maintain consistency:
 
 ```ruby
 # First memory creates initial tags
@@ -91,6 +105,12 @@ htm.remember("PostgreSQL is a relational database.")
 htm.remember("MySQL is also a relational database.")
 # Tags: ["database:mysql", "database:relational"]  # Reuses existing structure
 ```
+
+**Over-used tags are not offered.** A tag that a large part of the memories carries would be reused for the next one, and the next. So a tag linked to more than `tag.max_sample_share` of the memories (default 0.2, `HTM_TAG__MAX_SAMPLE_SHARE`) is left out of the list the model is shown. The tag stays on its nodes, and the model may still choose it by itself.
+
+- The share is measured over the newest 1,000 active memories, propositions included, so the check costs the same in a large database as in a small one.
+- A tag on fewer than 10 of them is always offered: in a store of a few memories every tag is on a large share.
+- In a store about one subject the main tag of that subject passes the limit too. Raise the share there, or set it to `1.0` to turn the limit off.
 
 ### Custom Tag Extractor
 
@@ -106,7 +126,63 @@ HTM.configure do |config|
 end
 ```
 
-The result still passes through `HTM::TagService`, which validates and singularizes each tag.
+The result still passes through `HTM::TagService`, which validates each tag.
+
+An extractor that also has a `batch(texts, existing_ontology)` method can tag the propositions of a memory with one call; see [Embeddings and Tags of Propositions](propositions.md#embeddings-and-tags-of-propositions).
+
+## Tagging from a Published Vocabulary
+
+By default the model makes up each tag, one memory at a time, and in a specialist collection many tags end up on a single memory. Where a field has a curated subject taxonomy, such as MeSH in medicine, HTM can choose tags from it instead.
+
+1. Load the vocabulary: `HTM::DomainImport.run(:mesh, "desc2026.gz", as: :vocabulary, name: "mesh")` (see [Published Standards](standards.md)).
+2. Name it in a [domain profile](domains.md) with `tag_vocabulary` and activate the profile.
+3. Set `tag.mode`.
+
+```yaml
+# config/domains/medicine.yml
+name: medicine
+tag_vocabulary:
+  name: mesh
+  max_depth: 8                      # offer no term below this level (default: no limit)
+  stop: [Humans, Male, Female, Animals, D051379]   # never offer these, by label or identifier
+```
+
+```ruby
+HTM.configure do |config|
+  config.domain.path     = "config/domains"
+  config.domain.profiles = %w[medicine general]
+  config.tag.mode        = :controlled
+end
+```
+
+| `tag.mode` | Where tags come from |
+|------------|----------------------|
+| `free` (default) | The model makes them up, in the style of the existing tags |
+| `controlled` | Only terms of the active profiles' vocabularies |
+| `mixed` | A vocabulary term where one fits, else a tag as in `free` |
+
+`tag_vocabulary: mesh` is enough when no limits are needed. `controlled` and `mixed` without a profile that names a vocabulary are a configuration error. When [namespaces have different domains](domains.md#a-domain-for-each-namespace), one configured domain with a vocabulary is enough, and a namespace whose domain has none is tagged as in `free`. Vocabularies assigned only at run time are not known when the configuration loads: set `tag.mode` in `HTM.configure` then, not in a file.
+
+**How a tag is chosen.** A vocabulary is far too large for a prompt, so PostgreSQL first finds the terms the text may be about: those with a label or synonym in the text, the longest first, then those whose label's words are all in it in any form and order. The model then chooses among at most `tag.candidate_limit` (25) of them. "Trisomy 21" in a text therefore leads to the Down Syndrome tag.
+
+- With no candidate, `controlled` mode gives no tags and makes no LLM call; `mixed` mode does what `free` does.
+- In `controlled` mode an answer outside the candidates is dropped, so no extracted tag is outside the vocabulary.
+- A vocabulary tag is used as published: `tag.max_depth` does not apply to it.
+- Tags you add yourself are always your choice, in every mode.
+- A custom `config.tag_extractor` is called as before; its second argument is then the candidates' tag names.
+
+**One concept, one tag.** MeSH files Down Syndrome in four places. HTM uses one of them as the tag and keeps the others beside it, so the memories are found under any of them, for instance `nodes_by_topic("diseases:nervous-system-diseases")`. This applies to topic and tag searches, `Tag.with_prefix` and recall while `tag.mode` is `controlled` or `mixed`. When a new edition moves a term, importing it renames the tag.
+
+The [tag curator](robot-teams.md) does not merge two vocabulary tags, and never retires one.
+
+**Does it help?** Compare the share of tags that are on only one memory, before and after:
+
+```ruby
+HTM::Models::Tag.usage
+# => { tags: 400, used_once: 230, from_vocabulary: 0, used_once_share: 0.575 }
+```
+
+Changing the mode does not retag what is stored; `htm tags rebuild` does.
 
 ## Manual Tag Operations
 
@@ -127,7 +203,7 @@ A node is linked only to the tags it was given, never to their ancestors: adding
 ```ruby
 # Get tags for a node
 tags = htm.long_term_memory.node_topics(node_id)
-# => ["database", "database:postgresql", "search", "search:vector"]
+# => ["database:postgresql", "search:vector"]
 
 # Find nodes by tag (via Sequel)
 nodes = HTM::Models::Node
@@ -177,18 +253,18 @@ HTM::Models::Tag.tree
 
 Output:
 ```
-database
-├── postgresql
-│   ├── extensions
-│   │   └── pgvector
-│   └── json
-├── mysql
-└── redis
-programming
-├── ruby
-│   ├── rails
-│   └── gems
-└── python
++-- database
+|   +-- mysql
+|   +-- postgresql
+|   |   +-- extensions
+|   |   |   +-- pgvector
+|   |   +-- json
+|   +-- redis
++-- programming
+    +-- python
+    +-- ruby
+        +-- gems
+        +-- rails
 ```
 
 ### Mermaid Flowchart
@@ -251,7 +327,6 @@ htm tags pairs --min-shared 2   # tags used together
 # Maintenance
 htm tags rebuild                # regenerate all tags via the LLM (asks first)
 htm tags cleanup                # soft delete orphaned tags (asks first)
-htm tags restore_plurals        # list plural names the old normalizer trimmed; --apply renames
 ```
 
 See the [CLI guide](https://madbomber.github.io/htm-cli/) for every option.
@@ -297,10 +372,12 @@ CREATE TABLE tags (
   id bigint NOT NULL,          -- primary key
   name text NOT NULL,
   created_at timestamp with time zone DEFAULT CURRENT_TIMESTAMP,
-  deleted_at timestamp with time zone
+  deleted_at timestamp with time zone,
+  vocabulary_term_id bigint,   -- the vocabulary term it was made from
+  namespace text NOT NULL DEFAULT 'default'
 );
 
-CREATE UNIQUE INDEX idx_tags_name_unique ON tags USING btree (name);
+CREATE UNIQUE INDEX idx_tags_name_unique ON tags USING btree (namespace, name);
 CREATE INDEX idx_tags_name_pattern ON tags USING btree (name text_pattern_ops);
 CREATE INDEX idx_tags_name_trgm ON tags USING gin (name gin_trgm_ops);
 ```

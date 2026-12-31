@@ -26,7 +26,7 @@ We encourage (but don't strictly require) test-driven development:
 
 ## Test Suite Overview
 
-HTM uses **Minitest** as its testing framework. Every `test/**/*_test.rb` file belongs to the suite: the top level of `test/` plus `test/admin/`, `test/loaders/`, `test/models/`, `test/robots/` and `test/examples/`. `test/data/` holds input files the tests read.
+HTM uses **Minitest** as its testing framework. Every `test/**/*_test.rb` file belongs to the suite: the top level of `test/` plus `test/bench/`, `test/loaders/`, `test/models/`, `test/robots/` and `test/examples/`. `test/data/` holds input files the tests read.
 
 ### Unit Tests
 
@@ -71,18 +71,18 @@ asgard test_check
 
 `asgard test` sets `HTM_ENV=test` and `HTM_DATABASE__URL=postgresql://$USER@localhost:5432/htm_test` (warning if it overrides a URL that names another database) and runs the files with `bundle exec ruby -Ilib:test`. Minitest prints its standard summary, `N runs, N assertions, 0 failures, 0 errors, N skips`.
 
-`asgard test_check` runs the suite with `parallel_tests`, one process per worker (`PARALLEL_TEST_PROCESSORS`, else the CPU count capped at 8). Worker 1 uses `htm_test`; worker N uses `htmN_test` (the test helper sets `HTM_SERVICE__NAME=htmN` from `TEST_ENV_NUMBER`). `test_check` creates or migrates the worker databases before it runs; `asgard test_dbs` does that on its own.
+`asgard test_check` runs the suite with `parallel_tests`, one process per worker (`PARALLEL_TEST_PROCESSORS`, else the CPU count capped at 8). Worker 1 uses `htm_test`; worker N uses `htmN_test` (the test helper sets `HTM_SERVICE__NAME=htmN` from `TEST_ENV_NUMBER`). With `HTM_SERVICE__NAME` set, its name takes the place of `htm` (`acme_test`, `acmeN_test`), so two checkouts can run the suite at the same time, each on its own databases. `test_check` creates or migrates the worker databases before it runs; `asgard test_dbs` does that on its own.
 
 ### Test Database
 
 Create the test database once:
 
 ```bash
-HTM_ENV=test bundle exec bin/htm db create
-HTM_ENV=test bundle exec bin/htm db setup
+HTM_ENV=test bundle exec htm db create
+HTM_ENV=test bundle exec htm db setup
 
 # Start it over
-HTM_ENV=test bundle exec bin/htm db reset
+HTM_ENV=test bundle exec htm db reset
 ```
 
 `test/test_helper.rb` sets `HTM_ENV=test` before loading HTM and aborts when `HTM_DATABASE__URL` names a database without `_test` in it, so the suite cannot touch a development or production database.
@@ -407,7 +407,7 @@ end
 
 ### Coverage
 
-`test/test_helper.rb` starts SimpleCov with branch coverage, filtering out `test/` and `vendor/` and grouping the report by area (Core, Long-term, Models, Jobs, Loaders, MCP, Config). Every run writes the report:
+`test/test_helper.rb` starts SimpleCov with branch coverage, filtering out `test/` and `vendor/` and grouping the report by area (Core, Long-term, Models, Jobs, Loaders, Config). Every run writes the report:
 
 ```bash
 asgard test
@@ -418,7 +418,18 @@ No minimum is enforced; aim to keep coverage where it is or raise it.
 
 ## Continuous Integration
 
-The only GitHub workflow, `.github/workflows/deploy-github-pages.yml`, publishes the documentation site. Tests and the other gates run locally: `asgard quality` runs every `*_check` gate in parallel (RuboCop, Reek, Flay, Flog, SCRAP, Typos, Bundler Audit, Fasterer, ERBLint, ArchSpec, exhale, jscpd and `test_check`), and `asgard build` runs `quality` before it builds the gem.
+`.github/workflows/tests.yml` runs on every pull request and on pushes to `main` and `develop`. It needs no model server and no secrets.
+
+| Job | What it runs |
+|-----|--------------|
+| Tests | The whole suite in 4 processes, on the oldest Ruby HTM supports and the one in `.ruby-version`, with pgvector 0.7 and 0.8 on PostgreSQL 17 and 1.0 on 18. `REQUIRE_TEST_DATABASE=true` makes database tests fail, not skip, when they cannot connect |
+| Quality gates | `asgard gates`: every gate of `asgard quality` except the tests. It fails when a gate fails, and when RuboCop, Reek, Flog, Flay, ArchSpec, Bundler Audit or Typos was skipped |
+
+The gates come from the shared tasks in [MadBomber/dev](https://github.com/MadBomber/dev), which CI checks out next to HTM; `.github/ci/repo_dev.loki` stands in for the project's own `repo_dev.loki`. No lockfile is committed, so CI installs the newest gems the Gemfile allows: a release of one of them can fail a pull request that did not cause it.
+
+`.github/workflows/benchmark.yml` compares recall on two versions of the code; see [Recall Benchmark](benchmark.md#in-ci). `deploy-github-pages.yml` publishes this site.
+
+Locally, `asgard quality` runs every `*_check` gate in parallel (RuboCop, Reek, Flay, Flog, SCRAP, Typos, Bundler Audit, Fasterer, ERBLint, ArchSpec, exhale, jscpd and `test_check`), and `asgard build` runs `quality` before it builds the gem.
 
 ### Requirements
 

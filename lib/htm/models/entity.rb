@@ -1,5 +1,8 @@
 # frozen_string_literal: true
 
+require_relative 'soft_deletion'
+require_relative 'namespaced'
+
 class HTM
   module Models
     # Entity: one real-world thing memory knows by name (a person, an
@@ -29,7 +32,7 @@ class HTM
       # themselves and everything merged into them, transitively)
       FAMILY_SQL = <<~SQL
         WITH RECURSIVE family(id) AS (
-          SELECT id FROM entities WHERE id IN ? AND deleted_at IS NULL
+          SELECT id FROM entities WHERE id IN ? AND deleted_at IS NULL AND IN_NAMESPACE(entities)
           UNION
           SELECT e.id FROM entities e JOIN family f ON e.merged_into_id = f.id WHERE e.deleted_at IS NULL
         )
@@ -45,7 +48,7 @@ class HTM
         SELECT r.root_id, COUNT(DISTINCT n.id) AS mention_count%<columns>s
         FROM %<members>s
         JOIN node_entities ne ON ne.entity_id = r.id
-        JOIN nodes n ON n.id = ne.node_id AND n.deleted_at IS NULL
+        JOIN nodes n ON n.id = ne.node_id AND n.deleted_at IS NULL AND IN_NAMESPACE(n)
         GROUP BY r.root_id
       SQL
 
@@ -53,7 +56,7 @@ class HTM
       # its family; %<filter>s narrows the canonical entities
       STATS_SQL = <<~SQL.freeze
         WITH RECURSIVE roots(id, root_id) AS (
-          SELECT id, id FROM entities WHERE merged_into_id IS NULL AND deleted_at IS NULL %<filter>s
+          SELECT id, id FROM entities WHERE merged_into_id IS NULL AND deleted_at IS NULL AND IN_NAMESPACE(entities) %<filter>s
           UNION ALL
           SELECT e.id, r.root_id FROM entities e JOIN roots r ON e.merged_into_id = r.id WHERE e.deleted_at IS NULL
         )
@@ -70,7 +73,7 @@ class HTM
       # Entities of one type whose name or alias is similar to a name
       SIMILAR_SQL = <<~SQL
         SELECT e.id FROM entities e
-        WHERE e.entity_type = :type AND e.deleted_at IS NULL
+        WHERE e.entity_type = :type AND e.deleted_at IS NULL AND IN_NAMESPACE(e)
           AND (similarity(e.name, :name) >= :threshold
                OR EXISTS (SELECT 1 FROM entity_aliases a
                           WHERE a.entity_id = e.id AND similarity(a.alias, :name) >= :threshold))
@@ -81,13 +84,13 @@ class HTM
         # Ids of the canonical entities whose family an active node mentions
         MENTIONED_SQL = <<~SQL
           WITH RECURSIVE roots(id, root_id) AS (
-            SELECT id, id FROM entities WHERE merged_into_id IS NULL AND deleted_at IS NULL
+            SELECT id, id FROM entities WHERE merged_into_id IS NULL AND deleted_at IS NULL AND IN_NAMESPACE(entities)
             UNION ALL
             SELECT e.id, r.root_id FROM entities e JOIN roots r ON e.merged_into_id = r.id WHERE e.deleted_at IS NULL
           )
           SELECT r.root_id FROM roots r
           JOIN node_entities ne ON ne.entity_id = r.id
-          JOIN nodes n ON n.id = ne.node_id AND n.deleted_at IS NULL
+          JOIN nodes n ON n.id = ne.node_id AND n.deleted_at IS NULL AND IN_NAMESPACE(n)
         SQL
 
         def active = where(Sequel[:entities][:deleted_at] => nil)
@@ -103,7 +106,7 @@ class HTM
 
         # Canonical entities that no active node mentions, under their own
         # name or that of anything merged into them
-        def unmentioned = canonical.exclude(ID => db.fetch(MENTIONED_SQL))
+        def unmentioned = canonical.exclude(ID => HTM::Namespace.fetch(MENTIONED_SQL))
 
         # Entities with any of the given ids
         def with_ids(ids) = where(ID => ids)
@@ -115,6 +118,9 @@ class HTM
 
         # Entities with +name+ as an alias, whatever the case
         def with_alias(name) = where(ID => HTM::Models::EntityAlias.spelled(name).select(:entity_id))
+
+        # Entities with an identifier in a published authority ("HGNC:4984")
+        def with_identifier(external_id) = where(ID => HTM::Models::EntityIdentifier.where(external_id:).select(:entity_id))
 
         # Entities whose name or an alias resembles +text+ (pg_trgm), most
         # similar name first. Merged entities are included; call #canonical
@@ -133,7 +139,7 @@ class HTM
 
         # Canonical entities that an active node mentions, under their own
         # name or that of anything merged into them
-        def mentioned = where(ID => db.fetch(MENTIONED_SQL))
+        def mentioned = where(ID => HTM::Namespace.fetch(MENTIONED_SQL))
 
         def deleted = unfiltered.exclude(Sequel[:entities][:deleted_at] => nil)
 
@@ -144,6 +150,9 @@ class HTM
       module Merging
         # Longest merged_into_id chain #canonical follows
         MAX_CHAIN = 50
+
+        # @return [Array] what lists of entities are ordered by: the name without case, then the id
+        def name_order = [name.downcase, id]
 
         # The entity that stands for this one: the end of its merged_into_id
         # chain (itself when it is not merged)
@@ -186,7 +195,8 @@ class HTM
           model.db.transaction do
             aimed = other.canonical.id
             model.lock_for_merge([id, other_id, aimed].uniq)
-            target = model.with_deleted.first(id: other_id).canonical
+            locked = model.with_deleted.first(id: other_id) or raise HTM::EntityError, "Entity #{other_id} is in another namespace"
+            target = locked.canonical
             refuse_merge!(target, aimed)
             update(merged_into_id: target.id)
             target
@@ -250,29 +260,6 @@ class HTM
         def mentions = HTM::Models::NodeEntity.for_entities(self).on_active_nodes
       end
 
-      # Soft deletion of an entity
-      module SoftDeletion
-        # Soft delete: the entity leaves every lookup, its mentions stay stored
-        #
-        # @return [Boolean] true
-        def soft_delete!
-          update(deleted_at: Time.now)
-          true
-        end
-
-        # Restore a soft-deleted entity
-        #
-        # @return [Boolean] true
-        def restore!
-          self.class.with_deleted.where(id:).update(deleted_at: nil)
-          self.deleted_at = nil
-          true
-        end
-
-        # @return [Boolean] whether the entity is soft-deleted
-        def deleted? = !deleted_at.nil?
-      end
-
       # Class methods about merged families: the row a name matches, a
       # family's ids and names, and locking rows for a merge
       module Families
@@ -296,6 +283,25 @@ class HTM
           nil
         end
 
+        # The entities standing for the rows with +ids+
+        #
+        # @param ids [Array<Integer>, Sequel::Dataset]
+        # @return [Array<Entity>] canonical, distinct
+        def standing_with_ids(ids) = standing_for(with_ids(ids).all)
+
+        # The entities +text+ names: those of the first lookup tier with any,
+        # else those with that identifier ("HGNC:4984")
+        #
+        # @param text [String]
+        # @param type [String, Symbol, nil] restrict to one entity type
+        # @return [Array<Entity>, nil] canonical, distinct; nil when it names none
+        def standing_named(text, type: nil)
+          scope = type ? of_type(type) : dataset
+          tiers = lookup_tiers(scope, text)
+          tiers << scope.with_identifier(text) if text.include?(':')
+          tiers.lazy.map { standing_for(it.all) }.find(&:any?)
+        end
+
         # Which of the +rows+ a name matched owns it, given the one entity
         # they stand for: that entity when it is among them, else the oldest
         # row merged into it
@@ -307,6 +313,7 @@ class HTM
           standing_id = standing.id
           rows.find { it.id == standing_id } || rows.select { it.canonical.id == standing_id }.min_by(&:id)
         end
+        private :owner
 
         # Lock entity rows for a merge (FOR UPDATE, in id order, so two
         # merges never wait on each other in a circle)
@@ -323,7 +330,7 @@ class HTM
           ids = Array(ids).map(&:to_i).uniq
           return [] if ids.empty?
 
-          db.fetch(FAMILY_SQL, ids).select_map(:id)
+          HTM::Namespace.fetch(FAMILY_SQL, ids).select_map(:id)
         end
 
         # Every name the given entities answer to: their names and aliases,
@@ -337,11 +344,13 @@ class HTM
         end
       end
 
+      include Namespaced
       include Merging
       include SoftDeletion
       include Mentions
 
       one_to_many :entity_aliases, class: 'HTM::Models::EntityAlias', key: :entity_id
+      one_to_many :entity_identifiers, class: 'HTM::Models::EntityIdentifier', key: :entity_id
       one_to_many :node_entities, class: 'HTM::Models::NodeEntity', key: :entity_id
       many_to_one :merged_into, class: 'HTM::Models::Entity', key: :merged_into_id
 
@@ -355,6 +364,7 @@ class HTM
       end
 
       dataset_module Scopes
+      keep_to_namespace
       extend Families
 
       # Default scope: entities that are not soft-deleted
@@ -402,9 +412,9 @@ class HTM
         # @param min_similarity [Float] 0.0-1.0
         # @return [Array<Entity>] distinct, ordered by id
         def similar_to(name, type:, min_similarity:)
-          ids = db.fetch(SIMILAR_SQL, name: HTM::EntityText.normalize_name(name), type: HTM::EntityText.normalize_type(type),
+          ids = HTM::Namespace.fetch(SIMILAR_SQL, name: HTM::EntityText.normalize_name(name), type: HTM::EntityText.normalize_type(type),
                                       threshold: min_similarity.to_f).select_map(:id)
-          standing_for(with_ids(ids).all).sort_by(&:id)
+          standing_with_ids(ids).sort_by(&:id)
         end
 
         # Entity ids for anything that names entities
@@ -425,7 +435,7 @@ class HTM
         def most_mentioned(type: nil, limit: 20)
           types  = HTM::EntityScope.types!(type)
           filter = types.empty? ? '' : "AND entity_type IN (#{types.map { db.literal(it) }.join(', ')})"
-          with_sql(format(STATS_SQL, filter:), limit.to_i).all
+          with_sql(HTM::Namespace.expand(format(STATS_SQL, filter:)), limit.to_i).all
         end
 
         # Names of the canonical entities active nodes mention, by type,
@@ -481,6 +491,9 @@ class HTM
       #
       # @return [Array<String>]
       def names = [name, *aliases]
+
+      in_own_namespace :canonical, :family_ids, :merge_into!, :unmerge!, :nodes, :mention_count, :first_seen_at, :last_seen_at,
+                       :mentions, :learn_alias, :restore!
     end
   end
 end

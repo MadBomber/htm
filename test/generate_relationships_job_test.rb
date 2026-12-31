@@ -7,6 +7,8 @@ require 'securerandom'
 # HTM::Jobs::GenerateRelationshipsJob: edges to a node's nearest neighbors by
 # embedding. (Edges from shared entities: entity_relationships_test.rb.)
 class GenerateRelationshipsJobTest < Minitest::Test
+  include ExactNeighbors
+
   JOB = HTM::Jobs::GenerateRelationshipsJob
 
   # Test embeddings live in dimensions no other test's embedding uses, so
@@ -242,6 +244,8 @@ end
 
 # What starts GenerateRelationshipsJob, and `htm db rebuild_relationships`
 class RelationshipTriggersTest < Minitest::Test
+  include ExactNeighbors
+
   JOB = HTM::Jobs::GenerateRelationshipsJob
 
   def setup
@@ -266,10 +270,14 @@ class RelationshipTriggersTest < Minitest::Test
     refute_nil node.reload.embedding
   end
 
-  def test_the_embedding_job_queues_nothing_for_a_node_already_embedded
+  # The run that stored the embedding may have ended before it queued the job
+  def test_the_embedding_job_queues_the_relationships_of_a_node_already_embedded
     node = create_node("Embedded", [1.0, 0.0])
+    jobs = HTM::EmbeddingService.stub(:generate, ->(*) { flunk 'it has an embedding' }) do
+      enqueued { HTM::Jobs::GenerateEmbeddingJob.perform(node_id: node.id) }
+    end
 
-    assert_empty(enqueued { HTM::Jobs::GenerateEmbeddingJob.perform(node_id: node.id) })
+    assert_equal [[JOB, { node_id: node.id }]], jobs
   end
 
   def test_the_tags_job_does_not_queue_the_relationships_job

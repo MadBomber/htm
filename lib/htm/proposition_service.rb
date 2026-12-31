@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require_relative 'errors'
+require_relative 'proposition_reply'
 
 class HTM
   # Proposition Service - Extracts atomic factual propositions from text
@@ -176,14 +177,7 @@ class HTM
         # Already an array, return as-is
         raw_propositions.map(&:to_s).map(&:strip).reject(&:empty?)
       when String
-        # String response - split by newlines, remove list markers
-        raw_propositions
-          .split("\n")
-          .map(&:strip)
-          .map { |line| line.sub(/^[-*•]\s*/, '') } # Remove bullet points
-          .map { |line| line.sub(/^\d+\.\s*/, '') } # Remove numbered lists
-          .map(&:strip)
-          .reject(&:empty?)
+        HTM::PropositionReply.lines(raw_propositions)
       else
         raise HTM::PropositionError, "Proposition response must be Array or String, got #{raw_propositions.class}"
       end
@@ -232,7 +226,8 @@ class HTM
     REJECTION_LOGS = {
       too_long: [:warn, ->(text) { "Proposition too long, skipping: #{text[0..50]}..." }],
       few_words: [:debug, ->(text) { "Proposition too short (#{text.split.size} words), skipping: #{text}" }],
-      meta_response: [:warn, ->(text) { "Filtered meta-response: #{text[0..50]}..." }]
+      meta_response: [:warn, ->(text) { "Filtered meta-response: #{text[0..50]}..." }],
+      non_answer: [:debug, ->(text) { "Nothing was extracted, skipping: #{text[0..50]}" }]
     }.freeze
 
     # Validate and filter propositions
@@ -261,7 +256,7 @@ class HTM
     #
     # @param proposition [String] Proposition to check
     # @return [Symbol, nil] :too_short, :too_long, :no_words, :few_words,
-    #   :meta_response, or nil when the proposition is valid
+    #   :non_answer, :meta_response, or nil when the proposition is valid
     #
     def self.rejection_reason(proposition)
       length = proposition.length
@@ -269,6 +264,7 @@ class HTM
       return :too_long if length > max_length
       return :no_words unless proposition.match?(/[a-zA-Z]{3,}/)
       return :few_words if proposition.split.size < min_words
+      return :non_answer if HTM::PropositionReply.non_answer?(proposition)
 
       :meta_response if meta_response?(proposition)
     end

@@ -2,7 +2,10 @@
 
 require 'async'
 require 'async/barrier'
+require_relative 'query_cache'
 require_relative 'jobs/runner'
+require_relative 'jobs/failure'
+require_relative 'step_failures'
 
 class HTM
   # Job adapter for pluggable background job backends
@@ -33,15 +36,22 @@ class HTM
       # @return [String] the job class name
       def name = job_class.name
 
-      # Run the job now, logging (not raising) any failure
+      # Run the job now, logging and recording (HTM::StepFailures), not
+      # raising, any failure: these backends have no queue that could run it
+      # again. Searches cached
+      # before it do not have what it stored, so they are not used again.
       #
       # @param label [String] how the job was run, for the log ("Inline", "Fiber", ...)
-      # @return [Object] the job's result
+      # @return [Object, nil] the job's result; nil when it failed
       #
       def run(label)
         job_class.perform(**params)
       rescue StandardError => e
-        HTM.logger.error "#{label} job #{name} failed: #{e.class.name} - #{e.message}"
+        HTM::Jobs::Failure.log(job_class, params, e, note: "#{label} jobs are not retried")
+        HTM::StepFailures.record_job(job_class, params, e)
+        nil
+      ensure
+        HTM::QueryCache.expire_searches
       end
     end
 
@@ -100,6 +110,11 @@ class HTM
           raise HTM::Error, "Unknown job backend: #{backend}. Supported backends: :active_job, :sidekiq, :inline, :thread, :fiber"
         end
         send(method_name, job)
+      rescue HTM::Jobs::PermanentFailure => e
+        # An adapter that runs the job as it is enqueued (ActiveJob's :inline)
+        # hands its failure, logged and recorded by now, to the enqueuer,
+        # which has other jobs to enqueue
+        HTM.logger.warn "#{job.name}: failed for good as it was enqueued: #{e.message}"
       end
 
       # Enqueue job using ActiveJob (Rails)

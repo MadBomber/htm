@@ -57,7 +57,7 @@ The demo will:
 | `htm_search_latency_milliseconds` | Histogram | strategy | Search operation time |
 | `htm_cache_operations_total` | Counter | operation | Cache hit/miss counts |
 
-These are the Prometheus names of HTM's OpenTelemetry metrics `htm.jobs`, `htm.embedding.latency`, `htm.tag.latency`, `htm.search.latency` and `htm.cache.operations`.
+These are the Prometheus names of HTM's OpenTelemetry metrics `htm.jobs`, `htm.embedding.latency`, `htm.tag.latency`, `htm.search.latency` and `htm.cache.operations`. HTM also defines `htm.entity.latency`, which the demo leaves out.
 
 ## Enabling Telemetry in Your App
 
@@ -104,11 +104,12 @@ The demo includes a pre-configured Grafana dashboard:
 
 ### Dashboard Panels
 
-- **Job Success Rate**: Percentage of successful jobs
-- **Embedding Latency**: P50, P95, P99 latencies
-- **Tag Latency**: Tag extraction performance
-- **Search Performance**: Query latency by strategy
+- **Total Successful Jobs** and **Total Failed Jobs**: Job counts by outcome
 - **Cache Hit Rate**: Cache effectiveness
+- **LLM Job Latency (p95)**: Embedding and tag generation time
+- **Search Latency by Strategy (p95)**: Vector, full-text and hybrid search
+- **Jobs per Minute by Type**: Embedding and tag throughput
+- **Cache Operations per Minute**: Hits and misses
 
 ## Architecture
 
@@ -178,7 +179,7 @@ Checking Ruby dependencies...
   [OK] webrick gem
 
 Loading HTM...
-  [OK] HTM 0.1.0
+  [OK] HTM 0.3.0
   [OK] Environment: examples
   [OK] Database: htm_examples
 

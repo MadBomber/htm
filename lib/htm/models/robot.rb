@@ -1,5 +1,7 @@
 # frozen_string_literal: true
 
+require_relative 'namespaced'
+
 class HTM
   module Models
     # Robot model - represents an LLM agent using the HTM system
@@ -19,6 +21,8 @@ class HTM
                    join_table: :robot_nodes, left_key: :robot_id, right_key: :node_id
 
       # Plugins
+      include Namespaced
+
       plugin :validation_helpers
       plugin :timestamps, update_on_create: true
 
@@ -39,6 +43,8 @@ class HTM
         end
       end
 
+      keep_to_namespace
+
       # Hooks
       def before_create
         self.created_at ||= Time.now
@@ -53,7 +59,8 @@ class HTM
       # @return [Robot] The found or created robot
       #
       def self.find_or_create_by_name(robot_name)
-        find_or_create(name: robot_name)
+        first(name: robot_name) ||
+          HTM::CreationLock.hold(:robot, robot_name) { find_or_create(name: robot_name) }
       end
 
       # Instance methods
@@ -86,7 +93,7 @@ class HTM
           .order(Sequel.desc(:last_remembered_at))
           .limit(limit)
           .all
-          .map { { node: it.node, **it.values.slice(*REMEMBER_METADATA_COLUMNS) } }
+          .map { it.with_node(REMEMBER_METADATA_COLUMNS) }
       end
 
       # Get a summary of this robot's memory state

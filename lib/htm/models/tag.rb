@@ -1,12 +1,17 @@
 # frozen_string_literal: true
 
 require_relative '../tag_tree'
+require_relative 'soft_deletion'
+require_relative 'namespaced'
 
 class HTM
   module Models
     # Tag model - represents unique tag names
     # Tags have a many-to-many relationship with nodes through node_tags
     class Tag < Sequel::Model(:tags)
+      include Namespaced
+      include SoftDeletion
+
       # Associations
       one_to_many :node_tags, class: 'HTM::Models::NodeTag', key: :tag_id
       many_to_many :nodes, class: 'HTM::Models::Node',
@@ -31,7 +36,7 @@ class HTM
         end
 
         def with_prefix(prefix)
-          where(Sequel.like(:name, "#{HTM::SqlBuilder.sanitize_like_pattern(prefix)}%"))
+          where(HTM::Models::Tag.prefix_condition(prefix))
         end
 
         def hierarchical
@@ -73,10 +78,11 @@ class HTM
         validates_presence :name
         validates_format TAG_FORMAT, :name,
                          message: "must be lowercase with hyphens, using colons for hierarchy (e.g., 'database:postgresql:performance')"
-        validates_unique :name, message: "already exists"
+        validates_unique(:name, message: "already exists") { it.in_namespace(namespace) }
       end
 
       dataset_module Scopes
+      keep_to_namespace
 
       # Apply default scope for active records
       set_dataset(dataset.where(Sequel[:tags][:deleted_at] => nil))
@@ -107,6 +113,34 @@ class HTM
         dataset.with_prefix(prefix)
       end
 
+      # Condition: a tag's name starts with +prefix+, or, with a tag
+      # vocabulary, another position of its term does
+      #
+      # @param prefix [String]
+      # @return [Sequel::SQL::Expression] on the tags table
+      #
+      def self.prefix_condition(prefix)
+        pattern = "#{HTM::SqlBuilder.sanitize_like_pattern(prefix)}%"
+        named   = Sequel.like(Sequel[:tags][:name], pattern)
+        HTM::TagVocabulary.enabled? ? named | Sequel.lit(HTM::TagVocabulary.elsewhere_sql('tags', 'extra.path LIKE ?'), pattern) : named
+      end
+
+      # How the tags in use group the memories. A tag on one memory groups nothing.
+      #
+      # @return [Hash] tags: in use, used_once: on exactly one active node, used_once_share: (0.0-1.0),
+      #   from_vocabulary: made from a vocabulary term
+      #
+      def self.usage
+        row = HTM::Namespace.fetch(<<~SQL).first
+          SELECT count(*) AS tags, count(*) FILTER (WHERE used = 1) AS used_once, count(vocabulary_term_id) AS from_vocabulary
+          FROM (SELECT tags.id, tags.vocabulary_term_id, count(*) AS used
+                FROM tags JOIN node_tags ON node_tags.tag_id = tags.id JOIN nodes ON nodes.id = node_tags.node_id
+                WHERE IN_NAMESPACE(tags) AND tags.deleted_at IS NULL AND node_tags.deleted_at IS NULL AND nodes.deleted_at IS NULL
+                GROUP BY tags.id) counted
+        SQL
+        { **row, used_once_share: row[:used_once].fdiv([row[:tags], 1].max).round(3) }
+      end
+
       # Get the most frequently used tags
       #
       # @param limit [Integer] Maximum number of tags to return (default: 10)
@@ -132,16 +166,15 @@ class HTM
       # @return [Tag] The found, restored or created tag
       #
       def self.find_or_create_by_name(name)
-        tag = first(name: name)
-        return tag if tag
+        first(name:) || HTM::CreationLock.hold(:tag, name) { restore_or_create(name) }
+      end
 
-        deleted_tag = with_deleted.first(name: name)
-        if deleted_tag
-          deleted_tag.restore!
-          return deleted_tag
-        end
-
-        create(name: name)
+      # @param name [String] Tag name
+      # @return [Tag] the tag with this name, restored if it was soft-deleted, or a new one
+      #
+      def self.restore_or_create(name)
+        tag = with_deleted.first(name:)
+        tag ? tag.tap(&:restore!) : create(name:)
       end
 
       # Expand a hierarchical tag name into all ancestor paths
@@ -287,33 +320,7 @@ class HTM
         node_tags_dataset.count
       end
 
-      # Soft delete - mark tag as deleted without removing from database
-      #
-      # @return [Boolean] true if soft deleted successfully
-      #
-      def soft_delete!
-        update(deleted_at: Time.now)
-        true
-      end
-
-      # Restore a soft-deleted tag
-      #
-      # @return [Boolean] true if restored successfully
-      #
-      def restore!
-        # Use unfiltered dataset to bypass the default scope that excludes deleted records
-        self.class.dataset.unfiltered.where(id: id).update(deleted_at: nil)
-        self.deleted_at = nil
-        true
-      end
-
-      # Check if tag is soft-deleted
-      #
-      # @return [Boolean] true if deleted_at is set
-      #
-      def deleted?
-        !deleted_at.nil?
-      end
+      in_own_namespace :restore!
     end
   end
 end

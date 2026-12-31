@@ -1,5 +1,7 @@
 # frozen_string_literal: true
 
+require_relative 'namespaced'
+
 class HTM
   module Models
     # NodeLink: how one node replaced, absorbed or derives from another.
@@ -20,6 +22,8 @@ class HTM
     # soft-deleted nodes); the others are not. process names what made the
     # link (see PROCESSES).
     class NodeLink < Sequel::Model(:node_links)
+      extend Namespaced::ClassMethods
+
       KINDS         = %w[supersedes merged_into archived_into derived_from refers_to confirms contradicts].freeze
       HISTORY_KINDS = %w[supersedes merged_into archived_into].freeze
       PROCESSES     = %w[caller proposition_job archivist consolidator contradiction_detector dedup].freeze
@@ -53,6 +57,9 @@ class HTM
         # one definition of "this node is a proposition of another node"
         def proposition_ids = of_kind(:derived_from).where(process: 'proposition_job').select(:from_node_id)
       end
+
+      # A row is in the namespace of its node
+      keep_to_namespace_of :nodes, :from_node_id
 
       # SQL condition: the nodes +a_sql+ and +b_sql+ are not a proposition and
       # its source, nor two propositions of one source

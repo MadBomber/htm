@@ -59,7 +59,7 @@ class HTM
         # Binds: :team, :statuses, :limit.
         PENDING_SQL = <<~SQL
           WITH RECURSIVE roots(id, root_id) AS (
-            SELECT id, id FROM entities WHERE merged_into_id IS NULL AND deleted_at IS NULL
+            SELECT id, id FROM entities WHERE merged_into_id IS NULL AND deleted_at IS NULL AND IN_NAMESPACE(entities)
             UNION ALL
             SELECT e.id, r.root_id FROM entities e JOIN roots r ON e.merged_into_id = r.id WHERE e.deleted_at IS NULL
           ),
@@ -73,7 +73,7 @@ class HTM
           FROM profiles pr
           JOIN roots r ON r.root_id = pr.root_id
           JOIN node_entities ne ON ne.entity_id = r.id
-          JOIN nodes n ON n.id = ne.node_id AND n.deleted_at IS NULL
+          JOIN nodes n ON n.id = ne.node_id AND n.deleted_at IS NULL AND IN_NAMESPACE(n)
           WHERE n.created_at > pr.since
             AND n.epistemic_status IN :statuses
             AND NOT EXISTS (
@@ -93,8 +93,8 @@ class HTM
 
         # @return [Array<Hash>] :node_id and :entity_id (a canonical entity), oldest memory first
         def pending(limit)
-          HTM.db.fetch(PENDING_SQL, team: slug, statuses: Actions::DIRECT_STATUSES, limit: limit.to_i)
-             .all.map { it.slice(:node_id, :entity_id) }
+          HTM::Namespace.fetch(PENDING_SQL, team: slug, statuses: Actions::DIRECT_STATUSES, limit: limit.to_i)
+                        .all.map { it.slice(:node_id, :entity_id) }
         end
 
         # The memory and the entity of the case a robot was briefed on: what

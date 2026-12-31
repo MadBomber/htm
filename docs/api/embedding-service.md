@@ -28,7 +28,7 @@ The chat-only providers (`:anthropic`, `:apfel`, `:claude_code`, `:codex`, `:cop
 
 ```ruby
 class HTM::EmbeddingService
-  def self.generate(text)              # => Hash
+  def self.generate(text, role: :document) # => Hash
   def self.validate_embedding!(embedding)
   def self.truncate_embedding(embedding) # => Array<Float>
   def self.format_for_storage(embedding) # => String
@@ -65,12 +65,12 @@ The model's own output size decides the dimension; `embedding.dimensions` record
 
 ## Class Methods
 
-### `generate(text)` {: #generate }
+### `generate(text, role: :document)` {: #generate }
 
 Generate, validate and format an embedding for text.
 
 ```ruby
-HTM::EmbeddingService.generate(text) → Hash
+HTM::EmbeddingService.generate(text, role: :document) → Hash
 ```
 
 #### Parameters
@@ -78,6 +78,7 @@ HTM::EmbeddingService.generate(text) → Hash
 | Parameter | Type | Description |
 |-----------|------|-------------|
 | `text` | String | Text to embed |
+| `role` | Symbol | `:document` (default) for text that is stored or compared with stored text, `:query` for text searched for. It decides the [task prefix](../guides/configuration.md#task-prefixes) put before the text |
 
 #### Returns
 
@@ -117,6 +118,16 @@ end
 ```
 
 ---
+
+### `generate_batch(texts, role: :document)` {: #generate_batch }
+
+Embeds several texts and returns one Hash per text, in order, each as `generate` returns it. Every text gets the [task prefix](../guides/configuration.md#task-prefixes) of `role`, as in `generate`. When the generator answers `batch` (the default one does), this is one request and one call for the circuit breaker; otherwise `generate` is called for each text.
+
+Raises `HTM::EmbeddingError` when the request fails, or when a vector is missing or invalid; no result of the batch is returned then.
+
+### `batches?` {: #batches }
+
+Returns true when the configured `embedding_generator` answers `batch`.
 
 ### `validate_embedding!(embedding)` {: #validate_embedding }
 
@@ -208,7 +219,7 @@ OpenAI's embedding models cannot be used for HTM embeddings:
 `generate` raises `HTM::EmbeddingError` for them, and `GenerateEmbeddingJob` leaves the node without an embedding. HTM does not ask the provider for shortened embeddings. OpenAI chat models still work for tag and proposition extraction:
 
 ```bash
-export OPENAI_API_KEY="sk-..."
+export HTM_PROVIDERS__OPENAI__API_KEY="sk-..."
 ```
 
 ```ruby
@@ -224,7 +235,7 @@ end
 
 **Gemini:**
 ```bash
-export GEMINI_API_KEY="..."
+export HTM_PROVIDERS__GEMINI__API_KEY="..."
 ```
 ```ruby
 HTM.configure do |config|
@@ -237,20 +248,20 @@ Use a model with at most 1,000 dimensions with any provider.
 
 **Azure OpenAI:**
 ```bash
-export AZURE_OPENAI_API_KEY="..."
-export AZURE_OPENAI_ENDPOINT="https://your-resource.openai.azure.com"
+export HTM_PROVIDERS__AZURE__API_KEY="..."
+export HTM_PROVIDERS__AZURE__ENDPOINT="https://your-resource.openai.azure.com"
 ```
 
 **AWS Bedrock:**
 ```bash
-export AWS_ACCESS_KEY_ID="..."
-export AWS_SECRET_ACCESS_KEY="..."
-export AWS_REGION="us-east-1"
+export HTM_PROVIDERS__BEDROCK__ACCESS_KEY="..."
+export HTM_PROVIDERS__BEDROCK__SECRET_KEY="..."
+export HTM_PROVIDERS__BEDROCK__REGION="us-east-1"
 ```
 
 **DeepSeek:**
 ```bash
-export DEEPSEEK_API_KEY="..."
+export HTM_PROVIDERS__DEEPSEEK__API_KEY="..."
 ```
 
 See the [RubyLLM documentation](https://rubyllm.com/) for complete provider configuration.
@@ -273,9 +284,9 @@ lms server start
 
 ```ruby
 # Error: API key not set
-# Solution: Set environment variable
-ENV['OPENAI_API_KEY'] = 'sk-...'     # For OpenAI
-ENV['GEMINI_API_KEY'] = '...'        # For Gemini
+# Solution: Set the environment variable before HTM reads its configuration
+ENV['HTM_PROVIDERS__OPENAI__API_KEY'] = 'sk-...'     # For OpenAI
+ENV['HTM_PROVIDERS__GEMINI__API_KEY'] = '...'        # For Gemini
 ```
 
 **Model not found (LM Studio):**
@@ -310,6 +321,14 @@ Indicative figures:
 - Model size (larger models = slower)
 - System load (CPU/GPU utilization)
 - First request to LM Studio includes JIT model loading
+
+Sending several texts in one request (`generate_batch`) saves the overhead of the separate requests. Measured with LM Studio and `text-embedding-nomic-embed-text-v1.5` on an M2 Max, one sentence per text, median of five:
+
+| Texts | One request | One request per text |
+|-------|-------------|----------------------|
+| 3 | 31 ms | 38 ms |
+| 10 | 82 ms | 101 ms |
+| 30 | 228 ms | 371 ms |
 
 ### Optimization Tips
 
@@ -363,7 +382,7 @@ results = htm.recall(
 )
 
 # Internally:
-# 1. HTM.embed("database performance") -> EmbeddingService.generate
+# 1. HTM.embed_query("database performance") -> EmbeddingService.generate(text, role: :query)
 # 2. SQL vector search using the embedding
 # 3. Return similar nodes
 ```
@@ -411,6 +430,8 @@ HTM.configure do |config|
   config.embedding_generator = ->(text) { MyEmbedder.embed(text) } # must return Array<Numeric>
 end
 ```
+
+A generator that also has a `batch(texts)` method, returning one vector per text in order, is given the propositions of a memory together. One without it gets a call per text.
 
 ---
 

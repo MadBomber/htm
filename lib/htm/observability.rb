@@ -145,16 +145,7 @@ class HTM
       # @param query_type [Symbol] Type of query (:vector, :fulltext, :hybrid)
       #
       def record_query_timing(duration_ms, query_type: :unknown)
-        @metrics_mutex.synchronize do
-          @query_timings << {
-            duration_ms: duration_ms,
-            query_type: query_type,
-            recorded_at: Time.now
-          }
-
-          # Keep only recent samples
-          @query_timings.shift if @query_timings.size > @max_timing_samples
-        end
+        record_timing(@query_timings, duration_ms, query_type:)
       end
 
       # Record embedding generation timing
@@ -162,13 +153,7 @@ class HTM
       # @param duration_ms [Float] Generation duration in milliseconds
       #
       def record_embedding_timing(duration_ms)
-        @metrics_mutex.synchronize do
-          @embedding_timings << {
-            duration_ms: duration_ms,
-            recorded_at: Time.now
-          }
-          @embedding_timings.shift if @embedding_timings.size > @max_timing_samples
-        end
+        record_timing(@embedding_timings, duration_ms)
       end
 
       # Record tag extraction timing
@@ -176,13 +161,7 @@ class HTM
       # @param duration_ms [Float] Extraction duration in milliseconds
       #
       def record_tag_timing(duration_ms)
-        @metrics_mutex.synchronize do
-          @tag_extraction_timings << {
-            duration_ms: duration_ms,
-            recorded_at: Time.now
-          }
-          @tag_extraction_timings.shift if @tag_extraction_timings.size > @max_timing_samples
-        end
+        record_timing(@tag_extraction_timings, duration_ms)
       end
 
       # Get query timing statistics
@@ -253,6 +232,21 @@ class HTM
       end
 
       private
+
+      # Add a sample to a list of timings, dropping the oldest one when the
+      # list is over its limit
+      #
+      # @param timings [Array<Hash>] the list to add to
+      # @param duration_ms [Float] Duration in milliseconds
+      # @param details [Hash] what else to keep with the sample, e.g. query_type:
+      # @return [void]
+      #
+      def record_timing(timings, duration_ms, **details)
+        @metrics_mutex.synchronize do
+          timings << { duration_ms:, **details, recorded_at: Time.now }
+          timings.shift if timings.size > @max_timing_samples
+        end
+      end
 
       # Each *_health check returns [checks, issues]: a Hash of check name =>
       # passed, and the Array of problems found

@@ -1,0 +1,1596 @@
+<?xml version="1.0"?>
+<!DOCTYPE DescriptorRecordSet SYSTEM "https://www.nlm.nih.gov/databases/dtd/nlmdescriptorrecordset_20260101.dtd">
+<DescriptorRecordSet LanguageCode = "eng">
+<DescriptorRecord DescriptorClass = "1">
+  <DescriptorUI>D000013</DescriptorUI>
+  <DescriptorName>
+   <String>Congenital Abnormalities</String>
+  </DescriptorName>
+  <TreeNumberList>
+   <TreeNumber>C16.131</TreeNumber>
+  </TreeNumberList>
+  <ConceptList>
+   <Concept PreferredConceptYN="Y">
+    <ConceptUI>M0000013</ConceptUI>
+    <ConceptName>
+     <String>Congenital Abnormalities</String>
+    </ConceptName>
+    <TermList>
+     <Term  ConceptPreferredTermYN="Y"  IsPermutedTermYN="N"  LexicalTag="NON"  RecordPreferredTermYN="Y">
+      <TermUI>T000029</TermUI>
+      <String>Congenital Abnormalities</String>
+     </Term>
+     <Term  ConceptPreferredTermYN="N"  IsPermutedTermYN="Y"  LexicalTag="NON"  RecordPreferredTermYN="N">
+      <TermUI>T000029</TermUI>
+      <String>Abnormality, Congenital</String>
+     </Term>
+     <Term  ConceptPreferredTermYN="N"  IsPermutedTermYN="Y"  LexicalTag="NON"  RecordPreferredTermYN="N">
+      <TermUI>T000029</TermUI>
+      <String>Congenital Abnormality</String>
+     </Term>
+     <Term  ConceptPreferredTermYN="N"  IsPermutedTermYN="N"  LexicalTag="NON"  RecordPreferredTermYN="N">
+      <TermUI>T000028</TermUI>
+      <String>Abnormalities, Congenital</String>
+     </Term>
+     <Term  ConceptPreferredTermYN="N"  IsPermutedTermYN="N"  LexicalTag="NON"  RecordPreferredTermYN="N">
+      <TermUI>T000027</TermUI>
+      <String>Birth Defects</String>
+     </Term>
+     <Term  ConceptPreferredTermYN="N"  IsPermutedTermYN="Y"  LexicalTag="NON"  RecordPreferredTermYN="N">
+      <TermUI>T000027</TermUI>
+      <String>Birth Defect</String>
+     </Term>
+     <Term  ConceptPreferredTermYN="N"  IsPermutedTermYN="Y"  LexicalTag="NON"  RecordPreferredTermYN="N">
+      <TermUI>T000027</TermUI>
+      <String>Defect, Birth</String>
+     </Term>
+     <Term  ConceptPreferredTermYN="N"  IsPermutedTermYN="N"  LexicalTag="NON"  RecordPreferredTermYN="N">
+      <TermUI>T000031</TermUI>
+      <String>Congenital Defects</String>
+     </Term>
+     <Term  ConceptPreferredTermYN="N"  IsPermutedTermYN="Y"  LexicalTag="NON"  RecordPreferredTermYN="N">
+      <TermUI>T000031</TermUI>
+      <String>Congenital Defect</String>
+     </Term>
+     <Term  ConceptPreferredTermYN="N"  IsPermutedTermYN="Y"  LexicalTag="NON"  RecordPreferredTermYN="N">
+      <TermUI>T000031</TermUI>
+      <String>Defect, Congenital</String>
+     </Term>
+     <Term  ConceptPreferredTermYN="N"  IsPermutedTermYN="N"  LexicalTag="NON"  RecordPreferredTermYN="N">
+      <TermUI>T000030</TermUI>
+      <String>Defects, Congenital</String>
+     </Term>
+     <Term  ConceptPreferredTermYN="N"  IsPermutedTermYN="N"  LexicalTag="NON"  RecordPreferredTermYN="N">
+      <TermUI>T000032</TermUI>
+      <String>Deformities</String>
+     </Term>
+     <Term  ConceptPreferredTermYN="N"  IsPermutedTermYN="Y"  LexicalTag="NON"  RecordPreferredTermYN="N">
+      <TermUI>T000032</TermUI>
+      <String>Deformity</String>
+     </Term>
+    </TermList>
+   </Concept>
+   <Concept PreferredConceptYN="N">
+    <ConceptUI>M000677225</ConceptUI>
+    <ConceptName>
+     <String>Fetal Anomalies</String>
+    </ConceptName>
+    <TermList>
+     <Term  ConceptPreferredTermYN="Y"  IsPermutedTermYN="N"  LexicalTag="NON"  RecordPreferredTermYN="N">
+      <TermUI>T000999311</TermUI>
+      <String>Fetal Anomalies</String>
+     </Term>
+     <Term  ConceptPreferredTermYN="N"  IsPermutedTermYN="Y"  LexicalTag="NON"  RecordPreferredTermYN="N">
+      <TermUI>T000999311</TermUI>
+      <String>Anomaly, Fetal</String>
+     </Term>
+     <Term  ConceptPreferredTermYN="N"  IsPermutedTermYN="Y"  LexicalTag="NON"  RecordPreferredTermYN="N">
+      <TermUI>T000999311</TermUI>
+      <String>Fetal Anomaly</String>
+     </Term>
+    </TermList>
+   </Concept>
+   <Concept PreferredConceptYN="N">
+    <ConceptUI>M000677226</ConceptUI>
+    <ConceptName>
+     <String>Fetal Malformations</String>
+    </ConceptName>
+    <TermList>
+     <Term  ConceptPreferredTermYN="Y"  IsPermutedTermYN="N"  LexicalTag="NON"  RecordPreferredTermYN="N">
+      <TermUI>T000999312</TermUI>
+      <String>Fetal Malformations</String>
+     </Term>
+     <Term  ConceptPreferredTermYN="N"  IsPermutedTermYN="Y"  LexicalTag="NON"  RecordPreferredTermYN="N">
+      <TermUI>T000999312</TermUI>
+      <String>Fetal Malformation</String>
+     </Term>
+     <Term  ConceptPreferredTermYN="N"  IsPermutedTermYN="Y"  LexicalTag="NON"  RecordPreferredTermYN="N">
+      <TermUI>T000999312</TermUI>
+      <String>Malformation, Fetal</String>
+     </Term>
+    </TermList>
+   </Concept>
+  </ConceptList>
+ </DescriptorRecord>
+<DescriptorRecord DescriptorClass = "1">
+  <DescriptorUI>D000015</DescriptorUI>
+  <DescriptorName>
+   <String>Abnormalities, Multiple</String>
+  </DescriptorName>
+  <TreeNumberList>
+   <TreeNumber>C16.131.077</TreeNumber>
+  </TreeNumberList>
+  <ConceptList>
+   <Concept PreferredConceptYN="Y">
+    <ConceptUI>M0000015</ConceptUI>
+    <ConceptName>
+     <String>Abnormalities, Multiple</String>
+    </ConceptName>
+    <TermList>
+     <Term  ConceptPreferredTermYN="Y"  IsPermutedTermYN="N"  LexicalTag="NON"  RecordPreferredTermYN="Y">
+      <TermUI>T000036</TermUI>
+      <String>Abnormalities, Multiple</String>
+     </Term>
+     <Term  ConceptPreferredTermYN="N"  IsPermutedTermYN="N"  LexicalTag="NON"  RecordPreferredTermYN="N">
+      <TermUI>T000035</TermUI>
+      <String>Multiple Abnormalities</String>
+     </Term>
+    </TermList>
+   </Concept>
+  </ConceptList>
+ </DescriptorRecord>
+<DescriptorRecord DescriptorClass = "1">
+  <DescriptorUI>D000079302</DescriptorUI>
+  <DescriptorName>
+   <String>Necroptosis</String>
+  </DescriptorName>
+  <TreeNumberList>
+   <TreeNumber>G04.146.954.500</TreeNumber>
+  </TreeNumberList>
+  <ConceptList>
+   <Concept PreferredConceptYN="Y">
+    <ConceptUI>M000644214</ConceptUI>
+    <ConceptName>
+     <String>Necroptosis</String>
+    </ConceptName>
+    <TermList>
+     <Term  ConceptPreferredTermYN="Y"  IsPermutedTermYN="N"  LexicalTag="NON"  RecordPreferredTermYN="Y">
+      <TermUI>T000945719</TermUI>
+      <String>Necroptosis</String>
+     </Term>
+    </TermList>
+   </Concept>
+  </ConceptList>
+ </DescriptorRecord>
+<DescriptorRecord DescriptorClass = "1">
+  <DescriptorUI>D002318</DescriptorUI>
+  <DescriptorName>
+   <String>Cardiovascular Diseases</String>
+  </DescriptorName>
+  <TreeNumberList>
+   <TreeNumber>C14</TreeNumber>
+  </TreeNumberList>
+  <ConceptList>
+   <Concept PreferredConceptYN="Y">
+    <ConceptUI>M0003473</ConceptUI>
+    <ConceptName>
+     <String>Cardiovascular Diseases</String>
+    </ConceptName>
+    <TermList>
+     <Term  ConceptPreferredTermYN="Y"  IsPermutedTermYN="N"  LexicalTag="NON"  RecordPreferredTermYN="Y">
+      <TermUI>T006662</TermUI>
+      <String>Cardiovascular Diseases</String>
+     </Term>
+     <Term  ConceptPreferredTermYN="N"  IsPermutedTermYN="Y"  LexicalTag="NON"  RecordPreferredTermYN="N">
+      <TermUI>T006662</TermUI>
+      <String>Cardiovascular Disease</String>
+     </Term>
+     <Term  ConceptPreferredTermYN="N"  IsPermutedTermYN="Y"  LexicalTag="NON"  RecordPreferredTermYN="N">
+      <TermUI>T006662</TermUI>
+      <String>Disease, Cardiovascular</String>
+     </Term>
+    </TermList>
+   </Concept>
+   <Concept PreferredConceptYN="N">
+    <ConceptUI>M000756090</ConceptUI>
+    <ConceptName>
+     <String>Cardiac Events</String>
+    </ConceptName>
+    <TermList>
+     <Term  ConceptPreferredTermYN="Y"  IsPermutedTermYN="N"  LexicalTag="NON"  RecordPreferredTermYN="N">
+      <TermUI>T001119583</TermUI>
+      <String>Cardiac Events</String>
+     </Term>
+     <Term  ConceptPreferredTermYN="N"  IsPermutedTermYN="Y"  LexicalTag="NON"  RecordPreferredTermYN="N">
+      <TermUI>T001119583</TermUI>
+      <String>Cardiac Event</String>
+     </Term>
+     <Term  ConceptPreferredTermYN="N"  IsPermutedTermYN="Y"  LexicalTag="NON"  RecordPreferredTermYN="N">
+      <TermUI>T001119583</TermUI>
+      <String>Event, Cardiac</String>
+     </Term>
+     <Term  ConceptPreferredTermYN="N"  IsPermutedTermYN="N"  LexicalTag="NON"  RecordPreferredTermYN="N">
+      <TermUI>T001119581</TermUI>
+      <String>Adverse Cardiac Event</String>
+     </Term>
+     <Term  ConceptPreferredTermYN="N"  IsPermutedTermYN="Y"  LexicalTag="NON"  RecordPreferredTermYN="N">
+      <TermUI>T001119581</TermUI>
+      <String>Adverse Cardiac Events</String>
+     </Term>
+     <Term  ConceptPreferredTermYN="N"  IsPermutedTermYN="Y"  LexicalTag="NON"  RecordPreferredTermYN="N">
+      <TermUI>T001119581</TermUI>
+      <String>Cardiac Event, Adverse</String>
+     </Term>
+     <Term  ConceptPreferredTermYN="N"  IsPermutedTermYN="Y"  LexicalTag="NON"  RecordPreferredTermYN="N">
+      <TermUI>T001119581</TermUI>
+      <String>Cardiac Events, Adverse</String>
+     </Term>
+    </TermList>
+   </Concept>
+   <Concept PreferredConceptYN="N">
+    <ConceptUI>M000756091</ConceptUI>
+    <ConceptName>
+     <String>Major Adverse Cardiac Events</String>
+    </ConceptName>
+    <TermList>
+     <Term  ConceptPreferredTermYN="Y"  IsPermutedTermYN="N"  LexicalTag="NON"  RecordPreferredTermYN="N">
+      <TermUI>T001119584</TermUI>
+      <String>Major Adverse Cardiac Events</String>
+     </Term>
+    </TermList>
+   </Concept>
+  </ConceptList>
+ </DescriptorRecord>
+<DescriptorRecord DescriptorClass = "1">
+  <DescriptorUI>D004314</DescriptorUI>
+  <DescriptorName>
+   <String>Down Syndrome</String>
+  </DescriptorName>
+  <TreeNumberList>
+   <TreeNumber>C10.597.606.360.220</TreeNumber>
+   <TreeNumber>C16.131.077.327</TreeNumber>
+   <TreeNumber>C16.131.260.260</TreeNumber>
+   <TreeNumber>C16.320.180.260</TreeNumber>
+  </TreeNumberList>
+  <ConceptList>
+   <Concept PreferredConceptYN="Y">
+    <ConceptUI>M0006778</ConceptUI>
+    <ConceptName>
+     <String>Down Syndrome</String>
+    </ConceptName>
+    <TermList>
+     <Term  ConceptPreferredTermYN="Y"  IsPermutedTermYN="N"  LexicalTag="EPO"  RecordPreferredTermYN="Y">
+      <TermUI>T013181</TermUI>
+      <String>Down Syndrome</String>
+     </Term>
+     <Term  ConceptPreferredTermYN="N"  IsPermutedTermYN="Y"  LexicalTag="EPO"  RecordPreferredTermYN="N">
+      <TermUI>T013181</TermUI>
+      <String>Syndrome, Down</String>
+     </Term>
+     <Term  ConceptPreferredTermYN="N"  IsPermutedTermYN="N"  LexicalTag="EPO"  RecordPreferredTermYN="N">
+      <TermUI>T013180</TermUI>
+      <String>Down's Syndrome</String>
+     </Term>
+     <Term  ConceptPreferredTermYN="N"  IsPermutedTermYN="Y"  LexicalTag="EPO"  RecordPreferredTermYN="N">
+      <TermUI>T013180</TermUI>
+      <String>Downs Syndrome</String>
+     </Term>
+     <Term  ConceptPreferredTermYN="N"  IsPermutedTermYN="Y"  LexicalTag="EPO"  RecordPreferredTermYN="N">
+      <TermUI>T013180</TermUI>
+      <String>Syndrome, Down's</String>
+     </Term>
+     <Term  ConceptPreferredTermYN="N"  IsPermutedTermYN="N"  LexicalTag="NON"  RecordPreferredTermYN="N">
+      <TermUI>T013182</TermUI>
+      <String>Mongolism</String>
+     </Term>
+     <Term  ConceptPreferredTermYN="N"  IsPermutedTermYN="N"  LexicalTag="NON"  RecordPreferredTermYN="N">
+      <TermUI>T013183</TermUI>
+      <String>Trisomy 21</String>
+     </Term>
+     <Term  ConceptPreferredTermYN="N"  IsPermutedTermYN="N"  LexicalTag="NON"  RecordPreferredTermYN="N">
+      <TermUI>T841304</TermUI>
+      <String>Trisomy G</String>
+     </Term>
+     <Term  ConceptPreferredTermYN="N"  IsPermutedTermYN="N"  LexicalTag="NON"  RecordPreferredTermYN="N">
+      <TermUI>T845649</TermUI>
+      <String>47,XX,+21</String>
+     </Term>
+     <Term  ConceptPreferredTermYN="N"  IsPermutedTermYN="N"  LexicalTag="NON"  RecordPreferredTermYN="N">
+      <TermUI>T845650</TermUI>
+      <String>47,XY,+21</String>
+     </Term>
+    </TermList>
+   </Concept>
+   <Concept PreferredConceptYN="N">
+    <ConceptUI>M0335726</ConceptUI>
+    <ConceptName>
+     <String>Down Syndrome, Partial Trisomy 21</String>
+    </ConceptName>
+    <TermList>
+     <Term  ConceptPreferredTermYN="Y"  IsPermutedTermYN="N"  LexicalTag="NON"  RecordPreferredTermYN="N">
+      <TermUI>T369577</TermUI>
+      <String>Down Syndrome, Partial Trisomy 21</String>
+     </Term>
+     <Term  ConceptPreferredTermYN="N"  IsPermutedTermYN="N"  LexicalTag="NON"  RecordPreferredTermYN="N">
+      <TermUI>T369578</TermUI>
+      <String>Partial Trisomy 21 Down Syndrome</String>
+     </Term>
+    </TermList>
+   </Concept>
+   <Concept PreferredConceptYN="N">
+    <ConceptUI>M0335727</ConceptUI>
+    <ConceptName>
+     <String>Trisomy 21, Meiotic Nondisjunction</String>
+    </ConceptName>
+    <TermList>
+     <Term  ConceptPreferredTermYN="Y"  IsPermutedTermYN="N"  LexicalTag="NON"  RecordPreferredTermYN="N">
+      <TermUI>T369579</TermUI>
+      <String>Trisomy 21, Meiotic Nondisjunction</String>
+     </Term>
+    </TermList>
+   </Concept>
+   <Concept PreferredConceptYN="N">
+    <ConceptUI>M0335728</ConceptUI>
+    <ConceptName>
+     <String>Trisomy 21, Mitotic Nondisjunction</String>
+    </ConceptName>
+    <TermList>
+     <Term  ConceptPreferredTermYN="Y"  IsPermutedTermYN="N"  LexicalTag="NON"  RecordPreferredTermYN="N">
+      <TermUI>T369580</TermUI>
+      <String>Trisomy 21, Mitotic Nondisjunction</String>
+     </Term>
+    </TermList>
+   </Concept>
+  </ConceptList>
+ </DescriptorRecord>
+<DescriptorRecord DescriptorClass = "3">
+  <DescriptorUI>D005260</DescriptorUI>
+  <DescriptorName>
+   <String>Female</String>
+  </DescriptorName>
+  <ConceptList>
+   <Concept PreferredConceptYN="Y">
+    <ConceptUI>M0008308</ConceptUI>
+    <ConceptName>
+     <String>Female</String>
+    </ConceptName>
+    <TermList>
+     <Term  ConceptPreferredTermYN="Y"  IsPermutedTermYN="N"  LexicalTag="NON"  RecordPreferredTermYN="Y">
+      <TermUI>T016102</TermUI>
+      <String>Female</String>
+     </Term>
+     <Term  ConceptPreferredTermYN="N"  IsPermutedTermYN="N"  LexicalTag="NON"  RecordPreferredTermYN="N">
+      <TermUI>T043611</TermUI>
+      <String>Females</String>
+     </Term>
+    </TermList>
+   </Concept>
+  </ConceptList>
+ </DescriptorRecord>
+<DescriptorRecord DescriptorClass = "1">
+  <DescriptorUI>D006330</DescriptorUI>
+  <DescriptorName>
+   <String>Heart Defects, Congenital</String>
+  </DescriptorName>
+  <TreeNumberList>
+   <TreeNumber>C14.240.400</TreeNumber>
+   <TreeNumber>C14.280.400</TreeNumber>
+   <TreeNumber>C16.131.240.400</TreeNumber>
+  </TreeNumberList>
+  <ConceptList>
+   <Concept PreferredConceptYN="Y">
+    <ConceptUI>M0009950</ConceptUI>
+    <ConceptName>
+     <String>Heart Defects, Congenital</String>
+    </ConceptName>
+    <TermList>
+     <Term  ConceptPreferredTermYN="Y"  IsPermutedTermYN="N"  LexicalTag="NON"  RecordPreferredTermYN="Y">
+      <TermUI>T019182</TermUI>
+      <String>Heart Defects, Congenital</String>
+     </Term>
+     <Term  ConceptPreferredTermYN="N"  IsPermutedTermYN="Y"  LexicalTag="NON"  RecordPreferredTermYN="N">
+      <TermUI>T019182</TermUI>
+      <String>Defect, Congenital Heart</String>
+     </Term>
+     <Term  ConceptPreferredTermYN="N"  IsPermutedTermYN="N"  LexicalTag="NON"  RecordPreferredTermYN="N">
+      <TermUI>T019176</TermUI>
+      <String>Abnormality, Heart</String>
+     </Term>
+     <Term  ConceptPreferredTermYN="N"  IsPermutedTermYN="Y"  LexicalTag="NON"  RecordPreferredTermYN="N">
+      <TermUI>T019176</TermUI>
+      <String>Heart Abnormality</String>
+     </Term>
+     <Term  ConceptPreferredTermYN="N"  IsPermutedTermYN="N"  LexicalTag="NON"  RecordPreferredTermYN="N">
+      <TermUI>T019178</TermUI>
+      <String>Congenital Heart Defect</String>
+     </Term>
+     <Term  ConceptPreferredTermYN="N"  IsPermutedTermYN="N"  LexicalTag="NON"  RecordPreferredTermYN="N">
+      <TermUI>T019179</TermUI>
+      <String>Congenital Heart Defects</String>
+     </Term>
+     <Term  ConceptPreferredTermYN="N"  IsPermutedTermYN="N"  LexicalTag="NON"  RecordPreferredTermYN="N">
+      <TermUI>T019180</TermUI>
+      <String>Defects, Congenital Heart</String>
+     </Term>
+     <Term  ConceptPreferredTermYN="N"  IsPermutedTermYN="N"  LexicalTag="NON"  RecordPreferredTermYN="N">
+      <TermUI>T019177</TermUI>
+      <String>Heart Abnormalities</String>
+     </Term>
+     <Term  ConceptPreferredTermYN="N"  IsPermutedTermYN="N"  LexicalTag="NON"  RecordPreferredTermYN="N">
+      <TermUI>T019181</TermUI>
+      <String>Heart Defect, Congenital</String>
+     </Term>
+     <Term  ConceptPreferredTermYN="N"  IsPermutedTermYN="N"  LexicalTag="NON"  RecordPreferredTermYN="N">
+      <TermUI>T001005121</TermUI>
+      <String>Congenital Heart Disease</String>
+     </Term>
+     <Term  ConceptPreferredTermYN="N"  IsPermutedTermYN="Y"  LexicalTag="NON"  RecordPreferredTermYN="N">
+      <TermUI>T001005121</TermUI>
+      <String>Congenital Heart Diseases</String>
+     </Term>
+     <Term  ConceptPreferredTermYN="N"  IsPermutedTermYN="Y"  LexicalTag="NON"  RecordPreferredTermYN="N">
+      <TermUI>T001005121</TermUI>
+      <String>Disease, Congenital Heart</String>
+     </Term>
+     <Term  ConceptPreferredTermYN="N"  IsPermutedTermYN="Y"  LexicalTag="NON"  RecordPreferredTermYN="N">
+      <TermUI>T001005121</TermUI>
+      <String>Heart Disease, Congenital</String>
+     </Term>
+     <Term  ConceptPreferredTermYN="N"  IsPermutedTermYN="N"  LexicalTag="NON"  RecordPreferredTermYN="N">
+      <TermUI>T811604</TermUI>
+      <String>Heart, Malformation Of</String>
+     </Term>
+     <Term  ConceptPreferredTermYN="N"  IsPermutedTermYN="Y"  LexicalTag="NON"  RecordPreferredTermYN="N">
+      <TermUI>T811604</TermUI>
+      <String>Malformation Of Heart</String>
+     </Term>
+     <Term  ConceptPreferredTermYN="N"  IsPermutedTermYN="Y"  LexicalTag="NON"  RecordPreferredTermYN="N">
+      <TermUI>T811604</TermUI>
+      <String>Malformation Of Hearts</String>
+     </Term>
+    </TermList>
+   </Concept>
+  </ConceptList>
+ </DescriptorRecord>
+<DescriptorRecord DescriptorClass = "1">
+  <DescriptorUI>D006331</DescriptorUI>
+  <DescriptorName>
+   <String>Heart Diseases</String>
+  </DescriptorName>
+  <TreeNumberList>
+   <TreeNumber>C14.280</TreeNumber>
+  </TreeNumberList>
+  <ConceptList>
+   <Concept PreferredConceptYN="Y">
+    <ConceptUI>M0009951</ConceptUI>
+    <ConceptName>
+     <String>Heart Diseases</String>
+    </ConceptName>
+    <TermList>
+     <Term  ConceptPreferredTermYN="Y"  IsPermutedTermYN="N"  LexicalTag="NON"  RecordPreferredTermYN="Y">
+      <TermUI>T019184</TermUI>
+      <String>Heart Diseases</String>
+     </Term>
+     <Term  ConceptPreferredTermYN="N"  IsPermutedTermYN="Y"  LexicalTag="NON"  RecordPreferredTermYN="N">
+      <TermUI>T019184</TermUI>
+      <String>Heart Disease</String>
+     </Term>
+     <Term  ConceptPreferredTermYN="N"  IsPermutedTermYN="N"  LexicalTag="NON"  RecordPreferredTermYN="N">
+      <TermUI>T000956609</TermUI>
+      <String>Cardiac Disorders</String>
+     </Term>
+     <Term  ConceptPreferredTermYN="N"  IsPermutedTermYN="Y"  LexicalTag="NON"  RecordPreferredTermYN="N">
+      <TermUI>T000956609</TermUI>
+      <String>Cardiac Disorder</String>
+     </Term>
+     <Term  ConceptPreferredTermYN="N"  IsPermutedTermYN="N"  LexicalTag="NON"  RecordPreferredTermYN="N">
+      <TermUI>T000956611</TermUI>
+      <String>Heart Disorders</String>
+     </Term>
+     <Term  ConceptPreferredTermYN="N"  IsPermutedTermYN="Y"  LexicalTag="NON"  RecordPreferredTermYN="N">
+      <TermUI>T000956611</TermUI>
+      <String>Heart Disorder</String>
+     </Term>
+     <Term  ConceptPreferredTermYN="N"  IsPermutedTermYN="N"  LexicalTag="NON"  RecordPreferredTermYN="N">
+      <TermUI>T019183</TermUI>
+      <String>Cardiac Diseases</String>
+     </Term>
+     <Term  ConceptPreferredTermYN="N"  IsPermutedTermYN="Y"  LexicalTag="NON"  RecordPreferredTermYN="N">
+      <TermUI>T019183</TermUI>
+      <String>Cardiac Disease</String>
+     </Term>
+    </TermList>
+   </Concept>
+  </ConceptList>
+ </DescriptorRecord>
+<DescriptorRecord DescriptorClass = "1">
+  <DescriptorUI>D006367</DescriptorUI>
+  <DescriptorName>
+   <String>HeLa Cells</String>
+  </DescriptorName>
+  <TreeNumberList>
+   <TreeNumber>A11.251.210.190.400</TreeNumber>
+   <TreeNumber>A11.251.860.180.400</TreeNumber>
+   <TreeNumber>A11.436.340</TreeNumber>
+  </TreeNumberList>
+  <ConceptList>
+   <Concept PreferredConceptYN="Y">
+    <ConceptUI>M0009998</ConceptUI>
+    <ConceptName>
+     <String>HeLa Cells</String>
+    </ConceptName>
+    <TermList>
+     <Term  ConceptPreferredTermYN="Y"  IsPermutedTermYN="N"  LexicalTag="NON"  RecordPreferredTermYN="Y">
+      <TermUI>T791982</TermUI>
+      <String>HeLa Cells</String>
+     </Term>
+     <Term  ConceptPreferredTermYN="N"  IsPermutedTermYN="Y"  LexicalTag="NON"  RecordPreferredTermYN="N">
+      <TermUI>T791982</TermUI>
+      <String>Cell, HeLa</String>
+     </Term>
+     <Term  ConceptPreferredTermYN="N"  IsPermutedTermYN="Y"  LexicalTag="NON"  RecordPreferredTermYN="N">
+      <TermUI>T791982</TermUI>
+      <String>Cells, HeLa</String>
+     </Term>
+     <Term  ConceptPreferredTermYN="N"  IsPermutedTermYN="Y"  LexicalTag="NON"  RecordPreferredTermYN="N">
+      <TermUI>T791982</TermUI>
+      <String>HeLa Cell</String>
+     </Term>
+    </TermList>
+   </Concept>
+  </ConceptList>
+ </DescriptorRecord>
+<DescriptorRecord DescriptorClass = "1">
+  <DescriptorUI>D006801</DescriptorUI>
+  <DescriptorName>
+   <String>Humans</String>
+  </DescriptorName>
+  <TreeNumberList>
+   <TreeNumber>B01.050.150.900.649.313.988.400.112.400.400</TreeNumber>
+  </TreeNumberList>
+  <ConceptList>
+   <Concept PreferredConceptYN="Y">
+    <ConceptUI>M0010638</ConceptUI>
+    <ConceptName>
+     <String>Humans</String>
+    </ConceptName>
+    <TermList>
+     <Term  ConceptPreferredTermYN="Y"  IsPermutedTermYN="N"  LexicalTag="NON"  RecordPreferredTermYN="Y">
+      <TermUI>T552135</TermUI>
+      <String>Humans</String>
+     </Term>
+     <Term  ConceptPreferredTermYN="N"  IsPermutedTermYN="N"  LexicalTag="NON"  RecordPreferredTermYN="N">
+      <TermUI>T571412</TermUI>
+      <String>Man, Modern</String>
+     </Term>
+     <Term  ConceptPreferredTermYN="N"  IsPermutedTermYN="Y"  LexicalTag="NON"  RecordPreferredTermYN="N">
+      <TermUI>T571412</TermUI>
+      <String>Modern Man</String>
+     </Term>
+     <Term  ConceptPreferredTermYN="N"  IsPermutedTermYN="N"  LexicalTag="NON"  RecordPreferredTermYN="N">
+      <TermUI>T020552</TermUI>
+      <String>Human</String>
+     </Term>
+     <Term  ConceptPreferredTermYN="N"  IsPermutedTermYN="N"  LexicalTag="NON"  RecordPreferredTermYN="N">
+      <TermUI>T044399</TermUI>
+      <String>Man (Taxonomy)</String>
+     </Term>
+     <Term  ConceptPreferredTermYN="N"  IsPermutedTermYN="N"  LexicalTag="NON"  RecordPreferredTermYN="N">
+      <TermUI>T044400</TermUI>
+      <String>Homo sapiens</String>
+     </Term>
+    </TermList>
+   </Concept>
+  </ConceptList>
+ </DescriptorRecord>
+<DescriptorRecord DescriptorClass = "1">
+  <DescriptorUI>D008607</DescriptorUI>
+  <DescriptorName>
+   <String>Intellectual Disability</String>
+  </DescriptorName>
+  <TreeNumberList>
+   <TreeNumber>C10.597.606.360</TreeNumber>
+   <TreeNumber>C23.888.592.604.646</TreeNumber>
+   <TreeNumber>F01.700.687</TreeNumber>
+   <TreeNumber>F03.625.539</TreeNumber>
+  </TreeNumberList>
+  <ConceptList>
+   <Concept PreferredConceptYN="Y">
+    <ConceptUI>M0013414</ConceptUI>
+    <ConceptName>
+     <String>Intellectual Disability</String>
+    </ConceptName>
+    <TermList>
+     <Term  ConceptPreferredTermYN="Y"  IsPermutedTermYN="N"  LexicalTag="NON"  RecordPreferredTermYN="Y">
+      <TermUI>T784120</TermUI>
+      <String>Intellectual Disability</String>
+     </Term>
+     <Term  ConceptPreferredTermYN="N"  IsPermutedTermYN="Y"  LexicalTag="NON"  RecordPreferredTermYN="N">
+      <TermUI>T784120</TermUI>
+      <String>Disabilities, Intellectual</String>
+     </Term>
+     <Term  ConceptPreferredTermYN="N"  IsPermutedTermYN="Y"  LexicalTag="NON"  RecordPreferredTermYN="N">
+      <TermUI>T784120</TermUI>
+      <String>Intellectual Disabilities</String>
+     </Term>
+     <Term  ConceptPreferredTermYN="N"  IsPermutedTermYN="N"  LexicalTag="NON"  RecordPreferredTermYN="N">
+      <TermUI>T750007</TermUI>
+      <String>Disability, Intellectual</String>
+     </Term>
+     <Term  ConceptPreferredTermYN="N"  IsPermutedTermYN="N"  LexicalTag="NON"  RecordPreferredTermYN="N">
+      <TermUI>T855638</TermUI>
+      <String>Intellectual Development Disorder</String>
+     </Term>
+     <Term  ConceptPreferredTermYN="N"  IsPermutedTermYN="Y"  LexicalTag="NON"  RecordPreferredTermYN="N">
+      <TermUI>T855638</TermUI>
+      <String>Development Disorder, Intellectual</String>
+     </Term>
+     <Term  ConceptPreferredTermYN="N"  IsPermutedTermYN="Y"  LexicalTag="NON"  RecordPreferredTermYN="N">
+      <TermUI>T855638</TermUI>
+      <String>Development Disorders, Intellectual</String>
+     </Term>
+     <Term  ConceptPreferredTermYN="N"  IsPermutedTermYN="Y"  LexicalTag="NON"  RecordPreferredTermYN="N">
+      <TermUI>T855638</TermUI>
+      <String>Disorder, Intellectual Development</String>
+     </Term>
+     <Term  ConceptPreferredTermYN="N"  IsPermutedTermYN="Y"  LexicalTag="NON"  RecordPreferredTermYN="N">
+      <TermUI>T855638</TermUI>
+      <String>Disorders, Intellectual Development</String>
+     </Term>
+     <Term  ConceptPreferredTermYN="N"  IsPermutedTermYN="Y"  LexicalTag="NON"  RecordPreferredTermYN="N">
+      <TermUI>T855638</TermUI>
+      <String>Intellectual Development Disorders</String>
+     </Term>
+     <Term  ConceptPreferredTermYN="N"  IsPermutedTermYN="N"  LexicalTag="NON"  RecordPreferredTermYN="N">
+      <TermUI>T025608</TermUI>
+      <String>Mental Retardation</String>
+     </Term>
+     <Term  ConceptPreferredTermYN="N"  IsPermutedTermYN="N"  LexicalTag="NON"  RecordPreferredTermYN="N">
+      <TermUI>T372691</TermUI>
+      <String>Retardation, Mental</String>
+     </Term>
+    </TermList>
+   </Concept>
+   <Concept PreferredConceptYN="N">
+    <ConceptUI>M0013413</ConceptUI>
+    <ConceptName>
+     <String>Idiocy</String>
+    </ConceptName>
+    <TermList>
+     <Term  ConceptPreferredTermYN="Y"  IsPermutedTermYN="N"  LexicalTag="NON"  RecordPreferredTermYN="N">
+      <TermUI>T025605</TermUI>
+      <String>Idiocy</String>
+     </Term>
+    </TermList>
+   </Concept>
+   <Concept PreferredConceptYN="N">
+    <ConceptUI>M0013415</ConceptUI>
+    <ConceptName>
+     <String>Mental Retardation, Psychosocial</String>
+    </ConceptName>
+    <TermList>
+     <Term  ConceptPreferredTermYN="Y"  IsPermutedTermYN="N"  LexicalTag="NON"  RecordPreferredTermYN="N">
+      <TermUI>T025609</TermUI>
+      <String>Mental Retardation, Psychosocial</String>
+     </Term>
+     <Term  ConceptPreferredTermYN="N"  IsPermutedTermYN="Y"  LexicalTag="NON"  RecordPreferredTermYN="N">
+      <TermUI>T025609</TermUI>
+      <String>Mental Retardations, Psychosocial</String>
+     </Term>
+     <Term  ConceptPreferredTermYN="N"  IsPermutedTermYN="Y"  LexicalTag="NON"  RecordPreferredTermYN="N">
+      <TermUI>T025609</TermUI>
+      <String>Psychosocial Mental Retardation</String>
+     </Term>
+     <Term  ConceptPreferredTermYN="N"  IsPermutedTermYN="Y"  LexicalTag="NON"  RecordPreferredTermYN="N">
+      <TermUI>T025609</TermUI>
+      <String>Psychosocial Mental Retardations</String>
+     </Term>
+     <Term  ConceptPreferredTermYN="N"  IsPermutedTermYN="Y"  LexicalTag="NON"  RecordPreferredTermYN="N">
+      <TermUI>T025609</TermUI>
+      <String>Retardation, Psychosocial Mental</String>
+     </Term>
+     <Term  ConceptPreferredTermYN="N"  IsPermutedTermYN="Y"  LexicalTag="NON"  RecordPreferredTermYN="N">
+      <TermUI>T025609</TermUI>
+      <String>Retardations, Psychosocial Mental</String>
+     </Term>
+    </TermList>
+   </Concept>
+   <Concept PreferredConceptYN="N">
+    <ConceptUI>M0337434</ConceptUI>
+    <ConceptName>
+     <String>Deficiency, Mental</String>
+    </ConceptName>
+    <TermList>
+     <Term  ConceptPreferredTermYN="Y"  IsPermutedTermYN="N"  LexicalTag="NON"  RecordPreferredTermYN="N">
+      <TermUI>T025606</TermUI>
+      <String>Deficiency, Mental</String>
+     </Term>
+     <Term  ConceptPreferredTermYN="N"  IsPermutedTermYN="Y"  LexicalTag="NON"  RecordPreferredTermYN="N">
+      <TermUI>T025606</TermUI>
+      <String>Deficiencies, Mental</String>
+     </Term>
+     <Term  ConceptPreferredTermYN="N"  IsPermutedTermYN="Y"  LexicalTag="NON"  RecordPreferredTermYN="N">
+      <TermUI>T025606</TermUI>
+      <String>Mental Deficiencies</String>
+     </Term>
+     <Term  ConceptPreferredTermYN="N"  IsPermutedTermYN="N"  LexicalTag="NON"  RecordPreferredTermYN="N">
+      <TermUI>T025607</TermUI>
+      <String>Mental Deficiency</String>
+     </Term>
+    </TermList>
+   </Concept>
+  </ConceptList>
+ </DescriptorRecord>
+<DescriptorRecord DescriptorClass = "1">
+  <DescriptorUI>D009358</DescriptorUI>
+  <DescriptorName>
+   <String>Congenital, Hereditary, and Neonatal Diseases and Abnormalities</String>
+  </DescriptorName>
+  <TreeNumberList>
+   <TreeNumber>C16</TreeNumber>
+  </TreeNumberList>
+  <ConceptList>
+   <Concept PreferredConceptYN="Y">
+    <ConceptUI>M0014570</ConceptUI>
+    <ConceptName>
+     <String>Congenital, Hereditary, and Neonatal Diseases and Abnormalities</String>
+    </ConceptName>
+    <TermList>
+     <Term  ConceptPreferredTermYN="Y"  IsPermutedTermYN="N"  LexicalTag="NON"  RecordPreferredTermYN="Y">
+      <TermUI>T431011</TermUI>
+      <String>Congenital, Hereditary, and Neonatal Diseases and Abnormalities</String>
+     </Term>
+    </TermList>
+   </Concept>
+   <Concept PreferredConceptYN="N">
+    <ConceptUI>M0014571</ConceptUI>
+    <ConceptName>
+     <String>Congenital Disorders</String>
+    </ConceptName>
+    <TermList>
+     <Term  ConceptPreferredTermYN="Y"  IsPermutedTermYN="N"  LexicalTag="NON"  RecordPreferredTermYN="N">
+      <TermUI>T027888</TermUI>
+      <String>Congenital Disorders</String>
+     </Term>
+     <Term  ConceptPreferredTermYN="N"  IsPermutedTermYN="Y"  LexicalTag="NON"  RecordPreferredTermYN="N">
+      <TermUI>T027888</TermUI>
+      <String>Congenital Disorder</String>
+     </Term>
+     <Term  ConceptPreferredTermYN="N"  IsPermutedTermYN="Y"  LexicalTag="NON"  RecordPreferredTermYN="N">
+      <TermUI>T027888</TermUI>
+      <String>Disorder, Congenital</String>
+     </Term>
+     <Term  ConceptPreferredTermYN="N"  IsPermutedTermYN="N"  LexicalTag="NON"  RecordPreferredTermYN="N">
+      <TermUI>T027889</TermUI>
+      <String>Disorders, Congenital</String>
+     </Term>
+    </TermList>
+   </Concept>
+   <Concept PreferredConceptYN="N">
+    <ConceptUI>M0374592</ConceptUI>
+    <ConceptName>
+     <String>Neonatal Diseases and Abnormalities</String>
+    </ConceptName>
+    <TermList>
+     <Term  ConceptPreferredTermYN="Y"  IsPermutedTermYN="N"  LexicalTag="NON"  RecordPreferredTermYN="N">
+      <TermUI>T027887</TermUI>
+      <String>Neonatal Diseases and Abnormalities</String>
+     </Term>
+    </TermList>
+   </Concept>
+  </ConceptList>
+ </DescriptorRecord>
+<DescriptorRecord DescriptorClass = "1">
+  <DescriptorUI>D009422</DescriptorUI>
+  <DescriptorName>
+   <String>Nervous System Diseases</String>
+  </DescriptorName>
+  <TreeNumberList>
+   <TreeNumber>C10</TreeNumber>
+  </TreeNumberList>
+  <ConceptList>
+   <Concept PreferredConceptYN="Y">
+    <ConceptUI>M0014667</ConceptUI>
+    <ConceptName>
+     <String>Nervous System Diseases</String>
+    </ConceptName>
+    <TermList>
+     <Term  ConceptPreferredTermYN="Y"  IsPermutedTermYN="N"  LexicalTag="NON"  RecordPreferredTermYN="Y">
+      <TermUI>T028092</TermUI>
+      <String>Nervous System Diseases</String>
+     </Term>
+     <Term  ConceptPreferredTermYN="N"  IsPermutedTermYN="Y"  LexicalTag="NON"  RecordPreferredTermYN="N">
+      <TermUI>T028092</TermUI>
+      <String>Disease, Nervous System</String>
+     </Term>
+     <Term  ConceptPreferredTermYN="N"  IsPermutedTermYN="Y"  LexicalTag="NON"  RecordPreferredTermYN="N">
+      <TermUI>T028092</TermUI>
+      <String>Diseases, Nervous System</String>
+     </Term>
+     <Term  ConceptPreferredTermYN="N"  IsPermutedTermYN="Y"  LexicalTag="NON"  RecordPreferredTermYN="N">
+      <TermUI>T028092</TermUI>
+      <String>Nervous System Disease</String>
+     </Term>
+     <Term  ConceptPreferredTermYN="N"  IsPermutedTermYN="N"  LexicalTag="NON"  RecordPreferredTermYN="N">
+      <TermUI>T372292</TermUI>
+      <String>Nervous System Disorders</String>
+     </Term>
+     <Term  ConceptPreferredTermYN="N"  IsPermutedTermYN="Y"  LexicalTag="NON"  RecordPreferredTermYN="N">
+      <TermUI>T372292</TermUI>
+      <String>Disorder, Nervous System</String>
+     </Term>
+     <Term  ConceptPreferredTermYN="N"  IsPermutedTermYN="Y"  LexicalTag="NON"  RecordPreferredTermYN="N">
+      <TermUI>T372292</TermUI>
+      <String>Disorders, Nervous System</String>
+     </Term>
+     <Term  ConceptPreferredTermYN="N"  IsPermutedTermYN="Y"  LexicalTag="NON"  RecordPreferredTermYN="N">
+      <TermUI>T372292</TermUI>
+      <String>Nervous System Disorder</String>
+     </Term>
+     <Term  ConceptPreferredTermYN="N"  IsPermutedTermYN="N"  LexicalTag="NON"  RecordPreferredTermYN="N">
+      <TermUI>T372291</TermUI>
+      <String>Neurologic Disorders</String>
+     </Term>
+     <Term  ConceptPreferredTermYN="N"  IsPermutedTermYN="Y"  LexicalTag="NON"  RecordPreferredTermYN="N">
+      <TermUI>T372291</TermUI>
+      <String>Disorder, Neurologic</String>
+     </Term>
+     <Term  ConceptPreferredTermYN="N"  IsPermutedTermYN="Y"  LexicalTag="NON"  RecordPreferredTermYN="N">
+      <TermUI>T372291</TermUI>
+      <String>Disorders, Neurologic</String>
+     </Term>
+     <Term  ConceptPreferredTermYN="N"  IsPermutedTermYN="Y"  LexicalTag="NON"  RecordPreferredTermYN="N">
+      <TermUI>T372291</TermUI>
+      <String>Neurologic Disorder</String>
+     </Term>
+     <Term  ConceptPreferredTermYN="N"  IsPermutedTermYN="N"  LexicalTag="NON"  RecordPreferredTermYN="N">
+      <TermUI>T372293</TermUI>
+      <String>Neurological Disorders</String>
+     </Term>
+     <Term  ConceptPreferredTermYN="N"  IsPermutedTermYN="Y"  LexicalTag="NON"  RecordPreferredTermYN="N">
+      <TermUI>T372293</TermUI>
+      <String>Disorder, Neurological</String>
+     </Term>
+     <Term  ConceptPreferredTermYN="N"  IsPermutedTermYN="Y"  LexicalTag="NON"  RecordPreferredTermYN="N">
+      <TermUI>T372293</TermUI>
+      <String>Disorders, Neurological</String>
+     </Term>
+     <Term  ConceptPreferredTermYN="N"  IsPermutedTermYN="Y"  LexicalTag="NON"  RecordPreferredTermYN="N">
+      <TermUI>T372293</TermUI>
+      <String>Neurological Disorder</String>
+     </Term>
+    </TermList>
+   </Concept>
+  </ConceptList>
+ </DescriptorRecord>
+<DescriptorRecord DescriptorClass = "1">
+  <DescriptorUI>D009461</DescriptorUI>
+  <DescriptorName>
+   <String>Neurologic Manifestations</String>
+  </DescriptorName>
+  <TreeNumberList>
+   <TreeNumber>C10.597</TreeNumber>
+   <TreeNumber>C23.888.592</TreeNumber>
+  </TreeNumberList>
+  <ConceptList>
+   <Concept PreferredConceptYN="Y">
+    <ConceptUI>M0014716</ConceptUI>
+    <ConceptName>
+     <String>Neurologic Manifestations</String>
+    </ConceptName>
+    <TermList>
+     <Term  ConceptPreferredTermYN="Y"  IsPermutedTermYN="N"  LexicalTag="NON"  RecordPreferredTermYN="Y">
+      <TermUI>T028194</TermUI>
+      <String>Neurologic Manifestations</String>
+     </Term>
+     <Term  ConceptPreferredTermYN="N"  IsPermutedTermYN="Y"  LexicalTag="NON"  RecordPreferredTermYN="N">
+      <TermUI>T028194</TermUI>
+      <String>Manifestation, Neurologic</String>
+     </Term>
+     <Term  ConceptPreferredTermYN="N"  IsPermutedTermYN="N"  LexicalTag="NON"  RecordPreferredTermYN="N">
+      <TermUI>T028192</TermUI>
+      <String>Manifestations, Neurologic</String>
+     </Term>
+     <Term  ConceptPreferredTermYN="N"  IsPermutedTermYN="N"  LexicalTag="NON"  RecordPreferredTermYN="N">
+      <TermUI>T028195</TermUI>
+      <String>Manifestations, Neurological</String>
+     </Term>
+     <Term  ConceptPreferredTermYN="N"  IsPermutedTermYN="Y"  LexicalTag="NON"  RecordPreferredTermYN="N">
+      <TermUI>T028195</TermUI>
+      <String>Manifestation, Neurological</String>
+     </Term>
+     <Term  ConceptPreferredTermYN="N"  IsPermutedTermYN="Y"  LexicalTag="NON"  RecordPreferredTermYN="N">
+      <TermUI>T028195</TermUI>
+      <String>Neurological Manifestation</String>
+     </Term>
+     <Term  ConceptPreferredTermYN="N"  IsPermutedTermYN="N"  LexicalTag="NON"  RecordPreferredTermYN="N">
+      <TermUI>T028193</TermUI>
+      <String>Neurologic Manifestation</String>
+     </Term>
+     <Term  ConceptPreferredTermYN="N"  IsPermutedTermYN="N"  LexicalTag="NON"  RecordPreferredTermYN="N">
+      <TermUI>T372306</TermUI>
+      <String>Neurologic Signs and Symptoms</String>
+     </Term>
+     <Term  ConceptPreferredTermYN="N"  IsPermutedTermYN="N"  LexicalTag="NON"  RecordPreferredTermYN="N">
+      <TermUI>T028196</TermUI>
+      <String>Neurological Manifestations</String>
+     </Term>
+    </TermList>
+   </Concept>
+   <Concept PreferredConceptYN="N">
+    <ConceptUI>M0337172</ConceptUI>
+    <ConceptName>
+     <String>Neurologic Deficits</String>
+    </ConceptName>
+    <TermList>
+     <Term  ConceptPreferredTermYN="Y"  IsPermutedTermYN="N"  LexicalTag="NON"  RecordPreferredTermYN="N">
+      <TermUI>T372305</TermUI>
+      <String>Neurologic Deficits</String>
+     </Term>
+     <Term  ConceptPreferredTermYN="N"  IsPermutedTermYN="Y"  LexicalTag="NON"  RecordPreferredTermYN="N">
+      <TermUI>T372305</TermUI>
+      <String>Deficit, Neurologic</String>
+     </Term>
+     <Term  ConceptPreferredTermYN="N"  IsPermutedTermYN="Y"  LexicalTag="NON"  RecordPreferredTermYN="N">
+      <TermUI>T372305</TermUI>
+      <String>Deficits, Neurologic</String>
+     </Term>
+     <Term  ConceptPreferredTermYN="N"  IsPermutedTermYN="Y"  LexicalTag="NON"  RecordPreferredTermYN="N">
+      <TermUI>T372305</TermUI>
+      <String>Neurologic Deficit</String>
+     </Term>
+    </TermList>
+   </Concept>
+   <Concept PreferredConceptYN="N">
+    <ConceptUI>M0337174</ConceptUI>
+    <ConceptName>
+     <String>Focal Neurologic Deficits</String>
+    </ConceptName>
+    <TermList>
+     <Term  ConceptPreferredTermYN="Y"  IsPermutedTermYN="N"  LexicalTag="NON"  RecordPreferredTermYN="N">
+      <TermUI>T372307</TermUI>
+      <String>Focal Neurologic Deficits</String>
+     </Term>
+     <Term  ConceptPreferredTermYN="N"  IsPermutedTermYN="Y"  LexicalTag="NON"  RecordPreferredTermYN="N">
+      <TermUI>T372307</TermUI>
+      <String>Deficit, Focal Neurologic</String>
+     </Term>
+     <Term  ConceptPreferredTermYN="N"  IsPermutedTermYN="Y"  LexicalTag="NON"  RecordPreferredTermYN="N">
+      <TermUI>T372307</TermUI>
+      <String>Deficits, Focal Neurologic</String>
+     </Term>
+     <Term  ConceptPreferredTermYN="N"  IsPermutedTermYN="Y"  LexicalTag="NON"  RecordPreferredTermYN="N">
+      <TermUI>T372307</TermUI>
+      <String>Focal Neurologic Deficit</String>
+     </Term>
+     <Term  ConceptPreferredTermYN="N"  IsPermutedTermYN="Y"  LexicalTag="NON"  RecordPreferredTermYN="N">
+      <TermUI>T372307</TermUI>
+      <String>Neurologic Deficit, Focal</String>
+     </Term>
+     <Term  ConceptPreferredTermYN="N"  IsPermutedTermYN="Y"  LexicalTag="NON"  RecordPreferredTermYN="N">
+      <TermUI>T372307</TermUI>
+      <String>Neurologic Deficits, Focal</String>
+     </Term>
+    </TermList>
+   </Concept>
+   <Concept PreferredConceptYN="N">
+    <ConceptUI>M0337175</ConceptUI>
+    <ConceptName>
+     <String>Neurologic Dysfunction</String>
+    </ConceptName>
+    <TermList>
+     <Term  ConceptPreferredTermYN="Y"  IsPermutedTermYN="N"  LexicalTag="NON"  RecordPreferredTermYN="N">
+      <TermUI>T372308</TermUI>
+      <String>Neurologic Dysfunction</String>
+     </Term>
+     <Term  ConceptPreferredTermYN="N"  IsPermutedTermYN="Y"  LexicalTag="NON"  RecordPreferredTermYN="N">
+      <TermUI>T372308</TermUI>
+      <String>Dysfunction, Neurologic</String>
+     </Term>
+     <Term  ConceptPreferredTermYN="N"  IsPermutedTermYN="Y"  LexicalTag="NON"  RecordPreferredTermYN="N">
+      <TermUI>T372308</TermUI>
+      <String>Dysfunctions, Neurologic</String>
+     </Term>
+     <Term  ConceptPreferredTermYN="N"  IsPermutedTermYN="Y"  LexicalTag="NON"  RecordPreferredTermYN="N">
+      <TermUI>T372308</TermUI>
+      <String>Neurologic Dysfunctions</String>
+     </Term>
+    </TermList>
+   </Concept>
+   <Concept PreferredConceptYN="N">
+    <ConceptUI>M0337176</ConceptUI>
+    <ConceptName>
+     <String>Neurologic Findings</String>
+    </ConceptName>
+    <TermList>
+     <Term  ConceptPreferredTermYN="Y"  IsPermutedTermYN="N"  LexicalTag="NON"  RecordPreferredTermYN="N">
+      <TermUI>T372309</TermUI>
+      <String>Neurologic Findings</String>
+     </Term>
+     <Term  ConceptPreferredTermYN="N"  IsPermutedTermYN="Y"  LexicalTag="NON"  RecordPreferredTermYN="N">
+      <TermUI>T372309</TermUI>
+      <String>Finding, Neurologic</String>
+     </Term>
+     <Term  ConceptPreferredTermYN="N"  IsPermutedTermYN="Y"  LexicalTag="NON"  RecordPreferredTermYN="N">
+      <TermUI>T372309</TermUI>
+      <String>Findings, Neurologic</String>
+     </Term>
+     <Term  ConceptPreferredTermYN="N"  IsPermutedTermYN="Y"  LexicalTag="NON"  RecordPreferredTermYN="N">
+      <TermUI>T372309</TermUI>
+      <String>Neurologic Finding</String>
+     </Term>
+    </TermList>
+   </Concept>
+   <Concept PreferredConceptYN="N">
+    <ConceptUI>M0337177</ConceptUI>
+    <ConceptName>
+     <String>Neurologic Signs</String>
+    </ConceptName>
+    <TermList>
+     <Term  ConceptPreferredTermYN="Y"  IsPermutedTermYN="N"  LexicalTag="NON"  RecordPreferredTermYN="N">
+      <TermUI>T372310</TermUI>
+      <String>Neurologic Signs</String>
+     </Term>
+     <Term  ConceptPreferredTermYN="N"  IsPermutedTermYN="Y"  LexicalTag="NON"  RecordPreferredTermYN="N">
+      <TermUI>T372310</TermUI>
+      <String>Neurologic Sign</String>
+     </Term>
+     <Term  ConceptPreferredTermYN="N"  IsPermutedTermYN="Y"  LexicalTag="NON"  RecordPreferredTermYN="N">
+      <TermUI>T372310</TermUI>
+      <String>Sign, Neurologic</String>
+     </Term>
+     <Term  ConceptPreferredTermYN="N"  IsPermutedTermYN="Y"  LexicalTag="NON"  RecordPreferredTermYN="N">
+      <TermUI>T372310</TermUI>
+      <String>Signs, Neurologic</String>
+     </Term>
+    </TermList>
+   </Concept>
+   <Concept PreferredConceptYN="N">
+    <ConceptUI>M0337178</ConceptUI>
+    <ConceptName>
+     <String>Neurologic Symptoms</String>
+    </ConceptName>
+    <TermList>
+     <Term  ConceptPreferredTermYN="Y"  IsPermutedTermYN="N"  LexicalTag="NON"  RecordPreferredTermYN="N">
+      <TermUI>T372311</TermUI>
+      <String>Neurologic Symptoms</String>
+     </Term>
+     <Term  ConceptPreferredTermYN="N"  IsPermutedTermYN="Y"  LexicalTag="NON"  RecordPreferredTermYN="N">
+      <TermUI>T372311</TermUI>
+      <String>Neurologic Symptom</String>
+     </Term>
+     <Term  ConceptPreferredTermYN="N"  IsPermutedTermYN="Y"  LexicalTag="NON"  RecordPreferredTermYN="N">
+      <TermUI>T372311</TermUI>
+      <String>Symptom, Neurologic</String>
+     </Term>
+     <Term  ConceptPreferredTermYN="N"  IsPermutedTermYN="Y"  LexicalTag="NON"  RecordPreferredTermYN="N">
+      <TermUI>T372311</TermUI>
+      <String>Symptoms, Neurologic</String>
+     </Term>
+    </TermList>
+   </Concept>
+  </ConceptList>
+ </DescriptorRecord>
+<DescriptorRecord DescriptorClass = "1">
+  <DescriptorUI>D011289</DescriptorUI>
+  <DescriptorName>
+   <String>Preleukemia</String>
+  </DescriptorName>
+  <TreeNumberList>
+   <TreeNumber>C04.834.770</TreeNumber>
+   <TreeNumber>C15.378.800</TreeNumber>
+  </TreeNumberList>
+  <ConceptList>
+   <Concept PreferredConceptYN="Y">
+    <ConceptUI>M0017531</ConceptUI>
+    <ConceptName>
+     <String>Preleukemia</String>
+    </ConceptName>
+    <TermList>
+     <Term  ConceptPreferredTermYN="Y"  IsPermutedTermYN="N"  LexicalTag="NON"  RecordPreferredTermYN="Y">
+      <TermUI>T033279</TermUI>
+      <String>Preleukemia</String>
+     </Term>
+     <Term  ConceptPreferredTermYN="N"  IsPermutedTermYN="Y"  LexicalTag="NON"  RecordPreferredTermYN="N">
+      <TermUI>T033279</TermUI>
+      <String>Preleukemias</String>
+     </Term>
+    </TermList>
+   </Concept>
+  </ConceptList>
+ </DescriptorRecord>
+<DescriptorRecord DescriptorClass = "1">
+  <DescriptorUI>D018376</DescriptorUI>
+  <DescriptorName>
+   <String>Cardiovascular Abnormalities</String>
+  </DescriptorName>
+  <TreeNumberList>
+   <TreeNumber>C14.240</TreeNumber>
+   <TreeNumber>C16.131.240</TreeNumber>
+  </TreeNumberList>
+  <ConceptList>
+   <Concept PreferredConceptYN="Y">
+    <ConceptUI>M0027602</ConceptUI>
+    <ConceptName>
+     <String>Cardiovascular Abnormalities</String>
+    </ConceptName>
+    <TermList>
+     <Term  ConceptPreferredTermYN="Y"  IsPermutedTermYN="N"  LexicalTag="NON"  RecordPreferredTermYN="Y">
+      <TermUI>T054792</TermUI>
+      <String>Cardiovascular Abnormalities</String>
+     </Term>
+     <Term  ConceptPreferredTermYN="N"  IsPermutedTermYN="N"  LexicalTag="NON"  RecordPreferredTermYN="N">
+      <TermUI>T054791</TermUI>
+      <String>Abnormalities, Cardiovascular</String>
+     </Term>
+     <Term  ConceptPreferredTermYN="N"  IsPermutedTermYN="Y"  LexicalTag="NON"  RecordPreferredTermYN="N">
+      <TermUI>T054791</TermUI>
+      <String>Abnormality, Cardiovascular</String>
+     </Term>
+     <Term  ConceptPreferredTermYN="N"  IsPermutedTermYN="Y"  LexicalTag="NON"  RecordPreferredTermYN="N">
+      <TermUI>T054791</TermUI>
+      <String>Cardiovascular Abnormality</String>
+     </Term>
+    </TermList>
+   </Concept>
+  </ConceptList>
+ </DescriptorRecord>
+<DescriptorRecord DescriptorClass = "1">
+  <DescriptorUI>D019954</DescriptorUI>
+  <DescriptorName>
+   <String>Neurobehavioral Manifestations</String>
+  </DescriptorName>
+  <TreeNumberList>
+   <TreeNumber>C10.597.606</TreeNumber>
+   <TreeNumber>C23.888.592.604</TreeNumber>
+   <TreeNumber>F01.700</TreeNumber>
+  </TreeNumberList>
+  <ConceptList>
+   <Concept PreferredConceptYN="Y">
+    <ConceptUI>M0333801</ConceptUI>
+    <ConceptName>
+     <String>Neurobehavioral Manifestations</String>
+    </ConceptName>
+    <TermList>
+     <Term  ConceptPreferredTermYN="Y"  IsPermutedTermYN="N"  LexicalTag="NON"  RecordPreferredTermYN="Y">
+      <TermUI>T365790</TermUI>
+      <String>Neurobehavioral Manifestations</String>
+     </Term>
+     <Term  ConceptPreferredTermYN="N"  IsPermutedTermYN="Y"  LexicalTag="NON"  RecordPreferredTermYN="N">
+      <TermUI>T365790</TermUI>
+      <String>Manifestation, Neurobehavioral</String>
+     </Term>
+     <Term  ConceptPreferredTermYN="N"  IsPermutedTermYN="Y"  LexicalTag="NON"  RecordPreferredTermYN="N">
+      <TermUI>T365790</TermUI>
+      <String>Manifestations, Neurobehavioral</String>
+     </Term>
+     <Term  ConceptPreferredTermYN="N"  IsPermutedTermYN="Y"  LexicalTag="NON"  RecordPreferredTermYN="N">
+      <TermUI>T365790</TermUI>
+      <String>Neurobehavioral Manifestation</String>
+     </Term>
+     <Term  ConceptPreferredTermYN="N"  IsPermutedTermYN="N"  LexicalTag="NON"  RecordPreferredTermYN="N">
+      <TermUI>T371911</TermUI>
+      <String>Cognitive Manifestations</String>
+     </Term>
+     <Term  ConceptPreferredTermYN="N"  IsPermutedTermYN="Y"  LexicalTag="NON"  RecordPreferredTermYN="N">
+      <TermUI>T371911</TermUI>
+      <String>Cognitive Manifestation</String>
+     </Term>
+     <Term  ConceptPreferredTermYN="N"  IsPermutedTermYN="Y"  LexicalTag="NON"  RecordPreferredTermYN="N">
+      <TermUI>T371911</TermUI>
+      <String>Manifestation, Cognitive</String>
+     </Term>
+     <Term  ConceptPreferredTermYN="N"  IsPermutedTermYN="Y"  LexicalTag="NON"  RecordPreferredTermYN="N">
+      <TermUI>T371911</TermUI>
+      <String>Manifestations, Cognitive</String>
+     </Term>
+     <Term  ConceptPreferredTermYN="N"  IsPermutedTermYN="N"  LexicalTag="NON"  RecordPreferredTermYN="N">
+      <TermUI>T371909</TermUI>
+      <String>Neurobehavioral Signs and Symptoms</String>
+     </Term>
+     <Term  ConceptPreferredTermYN="N"  IsPermutedTermYN="N"  LexicalTag="NON"  RecordPreferredTermYN="N">
+      <TermUI>T371910</TermUI>
+      <String>Signs and Symptoms, Neurobehavioral</String>
+     </Term>
+     <Term  ConceptPreferredTermYN="N"  IsPermutedTermYN="N"  LexicalTag="NON"  RecordPreferredTermYN="N">
+      <TermUI>T059482</TermUI>
+      <String>Cognitive Symptoms</String>
+     </Term>
+     <Term  ConceptPreferredTermYN="N"  IsPermutedTermYN="Y"  LexicalTag="NON"  RecordPreferredTermYN="N">
+      <TermUI>T059482</TermUI>
+      <String>Cognitive Symptom</String>
+     </Term>
+     <Term  ConceptPreferredTermYN="N"  IsPermutedTermYN="Y"  LexicalTag="NON"  RecordPreferredTermYN="N">
+      <TermUI>T059482</TermUI>
+      <String>Symptom, Cognitive</String>
+     </Term>
+     <Term  ConceptPreferredTermYN="N"  IsPermutedTermYN="Y"  LexicalTag="NON"  RecordPreferredTermYN="N">
+      <TermUI>T059482</TermUI>
+      <String>Symptoms, Cognitive</String>
+     </Term>
+    </TermList>
+   </Concept>
+  </ConceptList>
+ </DescriptorRecord>
+<DescriptorRecord DescriptorClass = "1">
+  <DescriptorUI>D025063</DescriptorUI>
+  <DescriptorName>
+   <String>Chromosome Disorders</String>
+  </DescriptorName>
+  <TreeNumberList>
+   <TreeNumber>C16.131.260</TreeNumber>
+   <TreeNumber>C16.320.180</TreeNumber>
+  </TreeNumberList>
+  <ConceptList>
+   <Concept PreferredConceptYN="Y">
+    <ConceptUI>M0373367</ConceptUI>
+    <ConceptName>
+     <String>Chromosome Disorders</String>
+    </ConceptName>
+    <TermList>
+     <Term  ConceptPreferredTermYN="Y"  IsPermutedTermYN="N"  LexicalTag="NON"  RecordPreferredTermYN="Y">
+      <TermUI>T429525</TermUI>
+      <String>Chromosome Disorders</String>
+     </Term>
+     <Term  ConceptPreferredTermYN="N"  IsPermutedTermYN="Y"  LexicalTag="NON"  RecordPreferredTermYN="N">
+      <TermUI>T429525</TermUI>
+      <String>Chromosome Disorder</String>
+     </Term>
+     <Term  ConceptPreferredTermYN="N"  IsPermutedTermYN="Y"  LexicalTag="NON"  RecordPreferredTermYN="N">
+      <TermUI>T429525</TermUI>
+      <String>Disorder, Chromosome</String>
+     </Term>
+     <Term  ConceptPreferredTermYN="N"  IsPermutedTermYN="Y"  LexicalTag="NON"  RecordPreferredTermYN="N">
+      <TermUI>T429525</TermUI>
+      <String>Disorders, Chromosome</String>
+     </Term>
+     <Term  ConceptPreferredTermYN="N"  IsPermutedTermYN="N"  LexicalTag="NON"  RecordPreferredTermYN="N">
+      <TermUI>T429524</TermUI>
+      <String>Chromosomal Disorders</String>
+     </Term>
+     <Term  ConceptPreferredTermYN="N"  IsPermutedTermYN="Y"  LexicalTag="NON"  RecordPreferredTermYN="N">
+      <TermUI>T429524</TermUI>
+      <String>Chromosomal Disorder</String>
+     </Term>
+     <Term  ConceptPreferredTermYN="N"  IsPermutedTermYN="Y"  LexicalTag="NON"  RecordPreferredTermYN="N">
+      <TermUI>T429524</TermUI>
+      <String>Disorder, Chromosomal</String>
+     </Term>
+     <Term  ConceptPreferredTermYN="N"  IsPermutedTermYN="Y"  LexicalTag="NON"  RecordPreferredTermYN="N">
+      <TermUI>T429524</TermUI>
+      <String>Disorders, Chromosomal</String>
+     </Term>
+     <Term  ConceptPreferredTermYN="N"  IsPermutedTermYN="N"  LexicalTag="NON"  RecordPreferredTermYN="N">
+      <TermUI>T429526</TermUI>
+      <String>Chromosome Abnormality Disorders</String>
+     </Term>
+     <Term  ConceptPreferredTermYN="N"  IsPermutedTermYN="Y"  LexicalTag="NON"  RecordPreferredTermYN="N">
+      <TermUI>T429526</TermUI>
+      <String>Chromosome Abnormality Disorder</String>
+     </Term>
+     <Term  ConceptPreferredTermYN="N"  IsPermutedTermYN="Y"  LexicalTag="NON"  RecordPreferredTermYN="N">
+      <TermUI>T429526</TermUI>
+      <String>Disorder, Chromosome Abnormality</String>
+     </Term>
+    </TermList>
+   </Concept>
+   <Concept PreferredConceptYN="N">
+    <ConceptUI>M0373510</ConceptUI>
+    <ConceptName>
+     <String>Autosomal Chromosome Disorders</String>
+    </ConceptName>
+    <TermList>
+     <Term  ConceptPreferredTermYN="Y"  IsPermutedTermYN="N"  LexicalTag="NON"  RecordPreferredTermYN="N">
+      <TermUI>T429687</TermUI>
+      <String>Autosomal Chromosome Disorders</String>
+     </Term>
+     <Term  ConceptPreferredTermYN="N"  IsPermutedTermYN="Y"  LexicalTag="NON"  RecordPreferredTermYN="N">
+      <TermUI>T429687</TermUI>
+      <String>Autosomal Chromosome Disorder</String>
+     </Term>
+     <Term  ConceptPreferredTermYN="N"  IsPermutedTermYN="Y"  LexicalTag="NON"  RecordPreferredTermYN="N">
+      <TermUI>T429687</TermUI>
+      <String>Chromosome Disorder, Autosomal</String>
+     </Term>
+     <Term  ConceptPreferredTermYN="N"  IsPermutedTermYN="Y"  LexicalTag="NON"  RecordPreferredTermYN="N">
+      <TermUI>T429687</TermUI>
+      <String>Chromosome Disorders, Autosomal</String>
+     </Term>
+    </TermList>
+   </Concept>
+  </ConceptList>
+ </DescriptorRecord>
+<DescriptorRecord DescriptorClass = "1">
+  <DescriptorUI>D030342</DescriptorUI>
+  <DescriptorName>
+   <String>Genetic Diseases, Inborn</String>
+  </DescriptorName>
+  <TreeNumberList>
+   <TreeNumber>C16.320</TreeNumber>
+  </TreeNumberList>
+  <ConceptList>
+   <Concept PreferredConceptYN="Y">
+    <ConceptUI>M0385531</ConceptUI>
+    <ConceptName>
+     <String>Genetic Diseases, Inborn</String>
+    </ConceptName>
+    <TermList>
+     <Term  ConceptPreferredTermYN="Y"  IsPermutedTermYN="N"  LexicalTag="NON"  RecordPreferredTermYN="Y">
+      <TermUI>T444712</TermUI>
+      <String>Genetic Diseases, Inborn</String>
+     </Term>
+     <Term  ConceptPreferredTermYN="N"  IsPermutedTermYN="Y"  LexicalTag="NON"  RecordPreferredTermYN="N">
+      <TermUI>T444712</TermUI>
+      <String>Disease, Inborn Genetic</String>
+     </Term>
+     <Term  ConceptPreferredTermYN="N"  IsPermutedTermYN="Y"  LexicalTag="NON"  RecordPreferredTermYN="N">
+      <TermUI>T444712</TermUI>
+      <String>Diseases, Inborn Genetic</String>
+     </Term>
+     <Term  ConceptPreferredTermYN="N"  IsPermutedTermYN="Y"  LexicalTag="NON"  RecordPreferredTermYN="N">
+      <TermUI>T444712</TermUI>
+      <String>Genetic Disease, Inborn</String>
+     </Term>
+     <Term  ConceptPreferredTermYN="N"  IsPermutedTermYN="Y"  LexicalTag="NON"  RecordPreferredTermYN="N">
+      <TermUI>T444712</TermUI>
+      <String>Inborn Genetic Disease</String>
+     </Term>
+     <Term  ConceptPreferredTermYN="N"  IsPermutedTermYN="N"  LexicalTag="NON"  RecordPreferredTermYN="N">
+      <TermUI>T446732</TermUI>
+      <String>Inborn Genetic Diseases</String>
+     </Term>
+    </TermList>
+   </Concept>
+   <Concept PreferredConceptYN="N">
+    <ConceptUI>M0010254</ConceptUI>
+    <ConceptName>
+     <String>Hereditary Diseases</String>
+    </ConceptName>
+    <TermList>
+     <Term  ConceptPreferredTermYN="Y"  IsPermutedTermYN="N"  LexicalTag="NON"  RecordPreferredTermYN="N">
+      <TermUI>T019716</TermUI>
+      <String>Hereditary Diseases</String>
+     </Term>
+     <Term  ConceptPreferredTermYN="N"  IsPermutedTermYN="N"  LexicalTag="NON"  RecordPreferredTermYN="N">
+      <TermUI>T000898783</TermUI>
+      <String>Genetic Disorders</String>
+     </Term>
+     <Term  ConceptPreferredTermYN="N"  IsPermutedTermYN="Y"  LexicalTag="NON"  RecordPreferredTermYN="N">
+      <TermUI>T000898783</TermUI>
+      <String>Disorder, Genetic</String>
+     </Term>
+     <Term  ConceptPreferredTermYN="N"  IsPermutedTermYN="Y"  LexicalTag="NON"  RecordPreferredTermYN="N">
+      <TermUI>T000898783</TermUI>
+      <String>Disorders, Genetic</String>
+     </Term>
+     <Term  ConceptPreferredTermYN="N"  IsPermutedTermYN="Y"  LexicalTag="NON"  RecordPreferredTermYN="N">
+      <TermUI>T000898783</TermUI>
+      <String>Genetic Disorder</String>
+     </Term>
+     <Term  ConceptPreferredTermYN="N"  IsPermutedTermYN="N"  LexicalTag="NON"  RecordPreferredTermYN="N">
+      <TermUI>T000898784</TermUI>
+      <String>Genetic Diseases</String>
+     </Term>
+     <Term  ConceptPreferredTermYN="N"  IsPermutedTermYN="Y"  LexicalTag="NON"  RecordPreferredTermYN="N">
+      <TermUI>T000898784</TermUI>
+      <String>Disease, Genetic</String>
+     </Term>
+     <Term  ConceptPreferredTermYN="N"  IsPermutedTermYN="Y"  LexicalTag="NON"  RecordPreferredTermYN="N">
+      <TermUI>T000898784</TermUI>
+      <String>Diseases, Genetic</String>
+     </Term>
+     <Term  ConceptPreferredTermYN="N"  IsPermutedTermYN="Y"  LexicalTag="NON"  RecordPreferredTermYN="N">
+      <TermUI>T000898784</TermUI>
+      <String>Genetic Disease</String>
+     </Term>
+     <Term  ConceptPreferredTermYN="N"  IsPermutedTermYN="N"  LexicalTag="NON"  RecordPreferredTermYN="N">
+      <TermUI>T019715</TermUI>
+      <String>Hereditary Disease</String>
+     </Term>
+     <Term  ConceptPreferredTermYN="N"  IsPermutedTermYN="Y"  LexicalTag="NON"  RecordPreferredTermYN="N">
+      <TermUI>T019715</TermUI>
+      <String>Disease, Hereditary</String>
+     </Term>
+     <Term  ConceptPreferredTermYN="N"  IsPermutedTermYN="Y"  LexicalTag="NON"  RecordPreferredTermYN="N">
+      <TermUI>T019715</TermUI>
+      <String>Diseases, Hereditary</String>
+     </Term>
+    </TermList>
+   </Concept>
+   <Concept PreferredConceptYN="N">
+    <ConceptUI>M0010256</ConceptUI>
+    <ConceptName>
+     <String>Single-Gene Defects</String>
+    </ConceptName>
+    <TermList>
+     <Term  ConceptPreferredTermYN="Y"  IsPermutedTermYN="N"  LexicalTag="NON"  RecordPreferredTermYN="N">
+      <TermUI>T019718</TermUI>
+      <String>Single-Gene Defects</String>
+     </Term>
+     <Term  ConceptPreferredTermYN="N"  IsPermutedTermYN="Y"  LexicalTag="NON"  RecordPreferredTermYN="N">
+      <TermUI>T019718</TermUI>
+      <String>Defect, Single-Gene</String>
+     </Term>
+     <Term  ConceptPreferredTermYN="N"  IsPermutedTermYN="Y"  LexicalTag="NON"  RecordPreferredTermYN="N">
+      <TermUI>T019718</TermUI>
+      <String>Defects, Single-Gene</String>
+     </Term>
+     <Term  ConceptPreferredTermYN="N"  IsPermutedTermYN="Y"  LexicalTag="NON"  RecordPreferredTermYN="N">
+      <TermUI>T019718</TermUI>
+      <String>Single-Gene Defect</String>
+     </Term>
+     <Term  ConceptPreferredTermYN="N"  IsPermutedTermYN="Y"  LexicalTag="NON"  RecordPreferredTermYN="N">
+      <TermUI>T019718</TermUI>
+      <String>Single Gene Defects</String>
+     </Term>
+    </TermList>
+   </Concept>
+  </ConceptList>
+ </DescriptorRecord>
+<DescriptorRecord DescriptorClass = "1">
+  <DescriptorUI>D045304</DescriptorUI>
+  <DescriptorName>
+   <String>Cytochromes c</String>
+  </DescriptorName>
+  <TreeNumberList>
+   <TreeNumber>D08.244.286.100</TreeNumber>
+   <TreeNumber>D12.776.422.220.286.100</TreeNumber>
+  </TreeNumberList>
+  <ConceptList>
+   <Concept PreferredConceptYN="Y">
+    <ConceptUI>M0447732</ConceptUI>
+    <ConceptName>
+     <String>Cytochromes c</String>
+    </ConceptName>
+    <TermList>
+     <Term  ConceptPreferredTermYN="Y"  IsPermutedTermYN="N"  LexicalTag="NON"  RecordPreferredTermYN="Y">
+      <TermUI>T537244</TermUI>
+      <String>Cytochromes c</String>
+     </Term>
+     <Term  ConceptPreferredTermYN="N"  IsPermutedTermYN="N"  LexicalTag="NON"  RecordPreferredTermYN="N">
+      <TermUI>T010386</TermUI>
+      <String>Cytochrome c</String>
+     </Term>
+     <Term  ConceptPreferredTermYN="N"  IsPermutedTermYN="N"  LexicalTag="NON"  RecordPreferredTermYN="N">
+      <TermUI>T010387</TermUI>
+      <String>Ferricytochrome c</String>
+     </Term>
+     <Term  ConceptPreferredTermYN="N"  IsPermutedTermYN="N"  LexicalTag="NON"  RecordPreferredTermYN="N">
+      <TermUI>T010388</TermUI>
+      <String>Ferrocytochrome c</String>
+     </Term>
+    </TermList>
+   </Concept>
+   <Concept PreferredConceptYN="N">
+    <ConceptUI>M0116739</ConceptUI>
+    <ConceptName>
+     <String>Apocytochrome C</String>
+    </ConceptName>
+    <TermList>
+     <Term  ConceptPreferredTermYN="Y"  IsPermutedTermYN="N"  LexicalTag="NON"  RecordPreferredTermYN="N">
+      <TermUI>T146743</TermUI>
+      <String>Apocytochrome C</String>
+     </Term>
+    </TermList>
+   </Concept>
+  </ConceptList>
+ </DescriptorRecord>
+<DescriptorRecord DescriptorClass = "1">
+  <DescriptorUI>D045305</DescriptorUI>
+  <DescriptorName>
+   <String>Cytochromes c'</String>
+  </DescriptorName>
+  <TreeNumberList>
+   <TreeNumber>D08.244.286.150</TreeNumber>
+   <TreeNumber>D12.776.422.220.286.150</TreeNumber>
+  </TreeNumberList>
+  <ConceptList>
+   <Concept PreferredConceptYN="Y">
+    <ConceptUI>M0005584</ConceptUI>
+    <ConceptName>
+     <String>Cytochromes c'</String>
+    </ConceptName>
+    <TermList>
+     <Term  ConceptPreferredTermYN="Y"  IsPermutedTermYN="N"  LexicalTag="NON"  RecordPreferredTermYN="Y">
+      <TermUI>T537258</TermUI>
+      <String>Cytochromes c'</String>
+     </Term>
+     <Term  ConceptPreferredTermYN="N"  IsPermutedTermYN="N"  LexicalTag="NON"  RecordPreferredTermYN="N">
+      <TermUI>T010389</TermUI>
+      <String>Cytochrome c'</String>
+     </Term>
+     <Term  ConceptPreferredTermYN="N"  IsPermutedTermYN="N"  LexicalTag="NON"  RecordPreferredTermYN="N">
+      <TermUI>T540655</TermUI>
+      <String>Cytochromes c Prime</String>
+     </Term>
+     <Term  ConceptPreferredTermYN="N"  IsPermutedTermYN="N"  LexicalTag="NON"  RecordPreferredTermYN="N">
+      <TermUI>T010390</TermUI>
+      <String>Ferricytochrome c'</String>
+     </Term>
+    </TermList>
+   </Concept>
+  </ConceptList>
+ </DescriptorRecord>
+<DescriptorRecord DescriptorClass = "1">
+  <DescriptorUI>D050982</DescriptorUI>
+  <DescriptorName>
+   <String>GATA1 Transcription Factor</String>
+  </DescriptorName>
+  <TreeNumberList>
+   <TreeNumber>D12.776.260.235.500</TreeNumber>
+   <TreeNumber>D12.776.260.257.100</TreeNumber>
+   <TreeNumber>D12.776.930.216.500</TreeNumber>
+   <TreeNumber>D12.776.930.314.100</TreeNumber>
+  </TreeNumberList>
+  <ConceptList>
+   <Concept PreferredConceptYN="Y">
+    <ConceptUI>M0166784</ConceptUI>
+    <ConceptName>
+     <String>GATA1 Transcription Factor</String>
+    </ConceptName>
+    <TermList>
+     <Term  ConceptPreferredTermYN="Y"  IsPermutedTermYN="N"  LexicalTag="ABX"  RecordPreferredTermYN="Y">
+      <TermUI>T626790</TermUI>
+      <String>GATA1 Transcription Factor</String>
+     </Term>
+     <Term  ConceptPreferredTermYN="N"  IsPermutedTermYN="Y"  LexicalTag="ABX"  RecordPreferredTermYN="N">
+      <TermUI>T626790</TermUI>
+      <String>Transcription Factor, GATA1</String>
+     </Term>
+     <Term  ConceptPreferredTermYN="N"  IsPermutedTermYN="N"  LexicalTag="ABX"  RecordPreferredTermYN="N">
+      <TermUI>T628749</TermUI>
+      <String>Transcription Factor GATA1</String>
+     </Term>
+     <Term  ConceptPreferredTermYN="N"  IsPermutedTermYN="Y"  LexicalTag="ABX"  RecordPreferredTermYN="N">
+      <TermUI>T628749</TermUI>
+      <String>Factor GATA1, Transcription</String>
+     </Term>
+     <Term  ConceptPreferredTermYN="N"  IsPermutedTermYN="Y"  LexicalTag="ABX"  RecordPreferredTermYN="N">
+      <TermUI>T628749</TermUI>
+      <String>GATA1, Transcription Factor</String>
+     </Term>
+     <Term  ConceptPreferredTermYN="N"  IsPermutedTermYN="N"  LexicalTag="ABX"  RecordPreferredTermYN="N">
+      <TermUI>T196784</TermUI>
+      <String>Eryf1 Erythroid-Specific Transcription Factor</String>
+     </Term>
+     <Term  ConceptPreferredTermYN="N"  IsPermutedTermYN="Y"  LexicalTag="ABX"  RecordPreferredTermYN="N">
+      <TermUI>T196784</TermUI>
+      <String>Eryf1 Erythroid Specific Transcription Factor</String>
+     </Term>
+     <Term  ConceptPreferredTermYN="N"  IsPermutedTermYN="N"  LexicalTag="ABX"  RecordPreferredTermYN="N">
+      <TermUI>T196793</TermUI>
+      <String>NF-E1 Erythroid-Specific Transcription Factor</String>
+     </Term>
+     <Term  ConceptPreferredTermYN="N"  IsPermutedTermYN="Y"  LexicalTag="ABX"  RecordPreferredTermYN="N">
+      <TermUI>T196793</TermUI>
+      <String>NF E1 Erythroid Specific Transcription Factor</String>
+     </Term>
+     <Term  ConceptPreferredTermYN="N"  IsPermutedTermYN="N"  LexicalTag="ABX"  RecordPreferredTermYN="N">
+      <TermUI>T196805</TermUI>
+      <String>Transcription Factor NFE-1</String>
+     </Term>
+     <Term  ConceptPreferredTermYN="N"  IsPermutedTermYN="Y"  LexicalTag="ABX"  RecordPreferredTermYN="N">
+      <TermUI>T196805</TermUI>
+      <String>NFE-1, Transcription Factor</String>
+     </Term>
+     <Term  ConceptPreferredTermYN="N"  IsPermutedTermYN="N"  LexicalTag="NON"  RecordPreferredTermYN="N">
+      <TermUI>T626751</TermUI>
+      <String>Erythroid Transcription Factor 1</String>
+     </Term>
+     <Term  ConceptPreferredTermYN="N"  IsPermutedTermYN="N"  LexicalTag="NON"  RecordPreferredTermYN="N">
+      <TermUI>T626752</TermUI>
+      <String>Globin Transcription Factor 1</String>
+     </Term>
+     <Term  ConceptPreferredTermYN="N"  IsPermutedTermYN="N"  LexicalTag="NON"  RecordPreferredTermYN="N">
+      <TermUI>T626756</TermUI>
+      <String>Nuclear Factor-Erythroid 1</String>
+     </Term>
+     <Term  ConceptPreferredTermYN="N"  IsPermutedTermYN="Y"  LexicalTag="NON"  RecordPreferredTermYN="N">
+      <TermUI>T626756</TermUI>
+      <String>Nuclear Factor Erythroid 1</String>
+     </Term>
+    </TermList>
+   </Concept>
+  </ConceptList>
+ </DescriptorRecord>
+</DescriptorRecordSet>

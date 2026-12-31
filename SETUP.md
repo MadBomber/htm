@@ -146,6 +146,7 @@ export HTM_PROVIDERS__LMS__URL="http://custom-host:1234/v1"
 | `HTM_DATABASE__PORT` | Database port (fallback) | `5432` |
 | `HTM_DATABASE__POOL_SIZE` | Connections in the process-wide pool | `10` |
 | `HTM_DATABASE__STATEMENT_TIMEOUT` | Query timeout in ms | `30000` |
+| `HTM_DATABASE__HNSW_EF_SEARCH` | Candidates a vector search looks at, 1 to 1000 | `200` |
 | `HTM_PROVIDERS__LMS__URL` | LM Studio server URL | `http://localhost:1234/v1` |
 | `HTM_ENV` | Environment (`development`, `test`, `production`); falls back to `RAILS_ENV`, `RACK_ENV`, then `development` | `development` |
 
@@ -197,6 +198,7 @@ HTM/
 │   ├── htm/
 │   │   ├── database.rb           # Database setup, migrations and schema
 │   │   ├── sequel_config.rb      # Sequel connection pool
+│   │   ├── vector_session.rb     # pgvector settings of each connection
 │   │   ├── long_term_memory.rb   # PostgreSQL-backed storage
 │   │   ├── working_memory.rb     # In-memory active context
 │   │   ├── embedding_service.rb  # RubyLLM embedding generation
@@ -205,7 +207,7 @@ HTM/
 │   │   ├── config.rb             # Multi-provider LLM configuration
 │   │   ├── config/defaults.yml   # Default configuration values
 │   │   ├── models/               # Sequel models (Node, Tag, Robot, ...)
-│   │   ├── jobs/                 # Background jobs (embeddings, tags, propositions, relationships)
+│   │   ├── jobs/                 # Background jobs (embeddings, tags, propositions, entities, relationships)
 │   │   └── version.rb            # Version constant
 ├── db/
 │   ├── migrate/                  # Sequel migrations
@@ -219,7 +221,6 @@ HTM/
 │   └── 01_basic_usage.rb         # Basic usage example
 ├── SETUP.md                      # This file
 ├── README.md                     # Project overview
-├── CLAUDE.md                     # AI assistant instructions
 ├── Gemfile
 ├── htm.gemspec
 ├── bin/console                  # IRB with the library loaded (helpers in bin/console_helpers.rb)

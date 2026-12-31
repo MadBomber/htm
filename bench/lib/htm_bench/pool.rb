@@ -28,8 +28,8 @@ class HTM
         # @param log [String] a run.log
         # @return [Array<Hash>] its question rows, Symbol-keyed as a run makes them
         def rows(log)
-          log.each_line.map { JSON.parse(it) }.select { it["event"] == "question" }
-             .map { it.except("at", "event").transform_keys(&:to_sym) }
+          questions = log.each_line.map { JSON.parse(it) }.select { it["event"] == "question" }
+          questions.map { it.except("at", "event").transform_keys(&:to_sym) }
         end
 
         # @param results [Array<Hash>] the runs' results

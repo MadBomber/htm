@@ -1,0 +1,11 @@
+# frozen_string_literal: true
+
+# Stands in for the HTM project's repo_dev.loki in CI, where only this
+# repository and https://github.com/MadBomber/dev are checked out, side by
+# side. tests.yml copies it to the directory above both, where .loki looks.
+
+import_up "dev/quality.loki"
+import_up "dev/git.loki"
+import_up "dev/iterm_tasks.loki"
+import_up "dev/doc_tasks.loki"
+import_up "dev/gem_tasks.loki"

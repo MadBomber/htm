@@ -38,10 +38,7 @@ module LmsSetup
   # @param config [HTM::Config]
   # @return [Hash{String => Array<Symbol>}] model key => roles
   def wanted_models(config)
-    ROLES.each_with_object(Hash.new { |hash, key| hash[key] = [] }) do |role, models|
-      provider, model = role_model(config, role)
-      models[model] << role if provider.to_s == 'lms' && model
-    end
+    ExampleModels.wanted(ROLES, provider: 'lms') { |role| role_model(config, role) }
   end
 
   # @return [Array(String, String)] provider and model of +role+; the
@@ -133,7 +130,7 @@ class LmsSetupRun
     return puts('Downloads: none needed') if missing.empty?
 
     puts "\nNot downloaded: #{missing.join(', ')}"
-    return puts('Skipped downloading; run with --yes, or answer y.') unless confirmed?('Download them now?')
+    return puts('Skipped downloading; run with --yes, or answer y.') unless ExampleModels.confirmed?('Download them now?', assume_yes: @assume_yes)
 
     missing.each do |model|
       @lms.run('lms', 'get', LmsSetup.download_name(model), '-y') or abort "Download failed: #{model}"
@@ -148,14 +145,6 @@ class LmsSetupRun
       puts "\nLoading #{model}..."
       @lms.run(*LmsSetup.load_command(model)) or abort "Could not load #{model}"
     end
-  end
-
-  def confirmed?(question)
-    return true if @assume_yes
-    return false unless $stdin.tty?
-
-    print "#{question} (y/N) "
-    %w[y yes].include?($stdin.gets.to_s.strip.downcase)
   end
 
   def print_summary

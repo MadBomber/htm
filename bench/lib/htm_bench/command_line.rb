@@ -5,7 +5,9 @@ require_relative "adapters"
 require_relative "answering"
 require_relative "dataset"
 require_relative "locomo"
+require_relative "paired"
 require_relative "pool"
+require_relative "progress"
 require_relative "report"
 require_relative "result"
 require_relative "runner"
@@ -14,7 +16,7 @@ require_relative "thresholds"
 
 class HTM
   module Bench
-    # What bench/bin/run and bench/bin/report do
+    # What the scripts in bench/bin do
     module CommandLine
       REPO_ROOT = File.expand_path("../../..", __dir__)
       SWITCH_VALUES = { "on" => true, "off" => false }.freeze
@@ -58,7 +60,7 @@ class HTM
         def help = parser({}, {}).help
 
         # One run: ingest, ask, write result.json and run.log, print the
-        # report; then, when asked, check or record the thresholds
+        # progress (see Progress) and the report; then, when asked, check or record the thresholds
         #
         # @param argv [Array<String>] see .help
         # @param out [IO] where the report goes
@@ -66,7 +68,7 @@ class HTM
         def run(argv, out: $stdout)
           options = parse(argv)
           Dataset.fetch(out:) if options.corpus.nil? && !Dataset.present?
-          result = execute(options, Adapters.load(options.adapter, options.source))
+          result = execute(options, Adapters.load(options.adapter, options.source), out:)
           out.write(Report.run(result), "\nResult: #{Store.new(results_dir(options)).write(result)}\n")
           finish(options, result, out)
         end
@@ -95,6 +97,23 @@ class HTM
           0
         end
 
+        # Prints what changed between two runs, question by question (see Paired)
+        #
+        # @param argv [Array<String>] "--k N", "--fail-on-worse", "--results-dir PATH", then the two runs
+        # @param out [IO]
+        # @return [Integer] the exit status: 0, or 1 when --fail-on-worse finds a question that got worse
+        # @raise [ArgumentError] unless two runs are named that can be compared
+        def diff(argv, out: $stdout)
+          values = { k: Paired::DEFAULT_K, fail_on_worse: false }
+          names = diff_parser(values).parse(argv)
+          raise ArgumentError, "diff takes two runs" unless names.size == 2
+
+          runs = names.map { Store.new(results_dir(values)).load_with_rows(it) }
+          comparison = Paired.compare(*runs, k: values[:k])
+          out.write(Paired::Text.report(*runs.map { it[:result] }, comparison))
+          values[:fail_on_worse] && comparison.worse.any? ? 1 : 0
+        end
+
         # Pools runs over different conversations into one result (see
         # Pool), written like a run's and reported
         #
@@ -112,7 +131,7 @@ class HTM
           end.parse(argv)
           raise ArgumentError, "pool takes at least two runs" if names.size < 2
 
-          store = Store.new(values[:results_dir] || Store::DEFAULT_DIRECTORY)
+          store = Store.new(results_dir(values))
           results = names.map { store.load(it) }
           logs = results.map { File.read(store.log_path(it.fetch("run_id"))) }
           result = Pool.result(results, logs, run_id: Result.run_id(now, values[:label]))
@@ -126,15 +145,17 @@ class HTM
         # @param options [Options]
         # @param corpora [Array<Corpus>]
         # @param now [Time]
+        # @param out [IO] where the progress goes
         # @return [Hash] the result (see Result.build)
-        def execute(options, corpora, now: Time.now)
+        def execute(options, corpora, now: Time.now, out: $stdout)
           run_id = Result.run_id(now, options.label)
           store = Store.new(results_dir(options))
           store.start(run_id)
           started = Time.now.utc
           answering = answering(options.settings)
           runs = File.open(store.log_path(run_id), "w") do |io|
-            log = RunLog.new(io)
+            listeners = [RunLog.new(io), Progress.new(out, corpora: corpora.size)]
+            log = ->(event) { listeners.each { it.call(event) } }
             corpora.map { Runner.new(corpus: it, settings: options.settings, log:, answering:).call }
           end
           Result.build(run_id:, corpora:, settings: options.settings, run: Runner.pool(runs), stamp: stamp(options, started))
@@ -157,7 +178,16 @@ class HTM
 
         private
 
-        def results_dir(options) = options.results_dir || Store::DEFAULT_DIRECTORY
+        def results_dir(options) = options.to_h[:results_dir] || Store::DEFAULT_DIRECTORY
+
+        def diff_parser(values)
+          OptionParser.new do |opts|
+            opts.banner = "Usage: bench/bin/diff [options] RUN_A RUN_B   (asgard bench diff ...)"
+            opts.on("--k N", Integer, "Compare the first N results (default #{Paired::DEFAULT_K})") { values[:k] = it }
+            opts.on("--fail-on-worse", "Exit 1 when a question lost an evidence turn") { values[:fail_on_worse] = true }
+            opts.on("--results-dir PATH", "Where the results are (default bench/results)") { values[:results_dir] = it }
+          end
+        end
 
         def finish(options, result, out)
           if options.record_thresholds
@@ -195,16 +225,30 @@ class HTM
             overrides[:disabled_sources] = [*overrides[:disabled_sources], *names].uniq
           end
           opts.on("--propositions on|off", SWITCH_VALUES, "Proposition extraction (default off)") { overrides[:propositions] = it }
+          opts.on("--proposition-tags MODE", PROPOSITION_TAGS, "each (default), batch or inherit: how propositions are tagged") do |mode|
+            overrides[:proposition_tags] = mode
+          end
           opts.on("--entities on|off", SWITCH_VALUES, "Entity extraction (default on)") { overrides[:entities] = it }
+          opts.on("--relationships on|off", SWITCH_VALUES, "The relationship walk (default off)") { overrides[:relationships] = it }
+          opts.on("--rerank on|off", SWITCH_VALUES, "The rerank stage (default on)") { overrides[:rerank] = it }
+          opts.on("--diversity X", Float, "rerank.diversity, 0 to 1 (default 0)") { overrides[:diversity] = it }
           opts.on("--embedding KIND", EMBEDDINGS, "lexical (default, no model) or configured") { overrides[:embedding] = it }
           opts.on("--enrichment KIND", ENRICHMENTS, "deterministic (default, no model) or configured") { overrides[:enrichment] = it }
-          opts.on("--timeframe MODE", TIMEFRAMES, "window (default: a question's time phrase) or bound") { overrides[:timeframe] = it }
+          opts.on("--enrichment-model PROVIDER/MODEL", "Tags, propositions and entities with --enrichment configured " \
+                                                       "(default #{DEFAULT_ENRICHMENT_MODEL})") { overrides[:enrichment_model] = it }
+          opts.on("--timeframe MODE", TIMEFRAMES, "window (default: the dataset's time phrase), auto (recall finds it) or bound") do |mode|
+            overrides[:timeframe] = mode
+          end
           opts.on("--limit N", Integer, "Results asked of recall (default 10)") { overrides[:limit] = it }
           opts.on("--cutoffs LIST", Array, "k values of recall@k (default 1,3,5,10)") { overrides[:cutoffs] = it.map { Integer(it) } }
         end
 
         def model_options(opts, overrides)
-          opts.separator "\nTier 2 (answers judged by a model; give both or neither):"
+          opts.separator "\nTier 2 (answers judged by a model; --tier2, or give both models):"
+          opts.on("--tier2", "Answer with #{DEFAULT_ANSWER_MODEL} and judge with #{DEFAULT_JUDGE_MODEL}") do
+            overrides[:answer_model] ||= DEFAULT_ANSWER_MODEL
+            overrides[:judge_model] ||= DEFAULT_JUDGE_MODEL
+          end
           opts.on("--answer-model PROVIDER/MODEL", "The model that answers from what recall returned") { overrides[:answer_model] = it }
           opts.on("--judge-model PROVIDER/MODEL", "The model that grades the answer") { overrides[:judge_model] = it }
         end

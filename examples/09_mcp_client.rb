@@ -258,42 +258,44 @@ class HTMMcpClient
 
 
   def print_banner
-    puts
-    puts '=' * 70
-    puts 'HTM MCP Client - AI Chat with Memory Tools'
-    puts '=' * 70
-    puts
-    puts "Robot: #{@robot_name}"
-    puts "Model: #{CHAT_MODEL} (via LM Studio)"
-    puts "MCP Server: #{MCP_SERVER_PATH}"
-    puts
-    puts 'Available tools:'
-    @tools.each do |tool|
-      puts "  • #{tool.name}"
-    end
-    puts
-    puts 'Example queries:'
-    puts '  "Remember that the API rate limit is 1000 requests per minute"'
-    puts '  "What do you know about databases?"'
-    puts '  "Show me the memory statistics"'
-    puts '  "List all tags"'
-    puts '  "Forget node 123"'
-    puts '  "Remember that we deployed v2 of billing last Tuesday"'
-    puts '  "What happened with billing last week?"'
-    puts '  "Where did Alice live a year ago?"  (as_of)'
-    puts '  "Show the timeline of node 42"'
-    puts
-    puts 'Commands:'
-    puts '  /tools     - List available MCP tools'
-    puts '  /resources - List available MCP resources'
-    puts '  /stats     - Show memory statistics'
-    puts '  /tags      - List all tags'
-    puts '  /clear     - Clear chat history'
-    puts '  /help      - Show this help'
-    puts '  /exit      - Quit'
-    puts
-    puts '=' * 70
-    puts
+    puts <<~BANNER
+
+      #{'=' * 70}
+      HTM MCP Client - AI Chat with Memory Tools
+      #{'=' * 70}
+
+      Robot: #{@robot_name}
+      Model: #{CHAT_MODEL} (via LM Studio)
+      MCP Server: #{MCP_SERVER_PATH}
+
+      Available tools:
+    BANNER
+    @tools.each { |tool| puts "  • #{tool.name}" }
+    puts <<~HELP
+
+      Example queries:
+        "Remember that the API rate limit is 1000 requests per minute"
+        "What do you know about databases?"
+        "Show me the memory statistics"
+        "List all tags"
+        "Forget node 123"
+        "Remember that we deployed v2 of billing last Tuesday"
+        "What happened with billing last week?"
+        "Where did Alice live a year ago?"  (as_of)
+        "Show the timeline of node 42"
+
+      Commands:
+        /tools     - List available MCP tools
+        /resources - List available MCP resources
+        /stats     - Show memory statistics
+        /tags      - List all tags
+        /clear     - Clear chat history
+        /help      - Show this help
+        /exit      - Quit
+
+      #{'=' * 70}
+
+    HELP
   end
 
 
@@ -380,84 +382,58 @@ class HTMMcpClient
 
 
   def show_stats
-    puts "\nMemory Statistics:"
-    puts '-' * 50
-
-    stats_tool = find_tool(@tools, 'stats')
-    unless stats_tool
-      puts '  stats tool not available'
-      puts
-      return
-    end
-
-    result = stats_tool.call
-
-    # RubyLLM::MCP::Result#text holds the tool's JSON text
-    response = JSON.parse(result.text)
-
-    if response['success']
+    show_tool_response('Memory Statistics', 'stats') do |response|
       robot = response['current_robot']
       stats = response['statistics']
 
-      puts
-      puts "Current Robot: #{robot['name']} (id=#{robot['id']})"
-      puts "  Working memory: #{robot['memory_summary']['in_working_memory']} nodes"
-      puts "  Total nodes: #{robot['memory_summary']['total_nodes']}"
-      puts "  With embeddings: #{robot['memory_summary']['with_embeddings']}"
-      puts
-      puts 'Global Statistics:'
-      puts "  Active nodes: #{stats['nodes']['active']}"
-      puts "  Deleted nodes: #{stats['nodes']['deleted']}"
-      puts "  Total tags: #{stats['tags']['total']}"
-      puts "  Total robots: #{stats['robots']['total']}"
-    else
-      puts "  Error: #{response['error']}"
+      puts <<~STATS
+
+        Current Robot: #{robot['name']} (id=#{robot['id']})
+          Working memory: #{robot['memory_summary']['in_working_memory']} nodes
+          Total nodes: #{robot['memory_summary']['total_nodes']}
+          With embeddings: #{robot['memory_summary']['with_embeddings']}
+
+        Global Statistics:
+          Active nodes: #{stats['nodes']['active']}
+          Deleted nodes: #{stats['nodes']['deleted']}
+          Total tags: #{stats['tags']['total']}
+          Total robots: #{stats['robots']['total']}
+      STATS
     end
-    puts
-  rescue JSON::ParserError => e
-    puts "  Error parsing response: #{e.message}"
-    puts "  Raw response: #{result.inspect[0..200]}"
-    puts
-  rescue StandardError => e
-    puts "  Error: #{e.message}"
-    puts
   end
 
 
   def show_tags
-    puts "\nTags:"
+    show_tool_response('Tags', 'list_tags') do |response|
+      tags = response['tags']
+      puts '  (no tags found)' if tags.empty?
+      tags.each { |tag| puts "  #{tag['name']} (#{tag['node_count']} nodes)" }
+    end
+  end
+
+
+  # Call an MCP tool that takes no arguments and print its reply
+  #
+  # @param title [String] heading to print
+  # @param tool_name [String] MCP tool name, e.g. 'stats'
+  # @yieldparam response [Hash] the parsed reply of a successful call
+  def show_tool_response(title, tool_name)
+    puts "\n#{title}:"
     puts '-' * 50
 
-    tags_tool = find_tool(@tools, 'list_tags')
-    unless tags_tool
-      puts '  list_tags tool not available'
-      puts
-      return
-    end
-
-    result = tags_tool.call
+    tool = find_tool(@tools, tool_name)
+    return puts("  #{tool_name} tool not available") unless tool
 
     # RubyLLM::MCP::Result#text holds the tool's JSON text
+    result = tool.call
     response = JSON.parse(result.text)
-
-    if response['success']
-      tags = response['tags']
-      if tags.empty?
-        puts '  (no tags found)'
-      else
-        tags.each do |tag|
-          puts "  #{tag['name']} (#{tag['node_count']} nodes)"
-        end
-      end
-    else
-      puts "  Error: #{response['error']}"
-    end
-    puts
+    response['success'] ? yield(response) : puts("  Error: #{response['error']}")
   rescue JSON::ParserError => e
     puts "  Error parsing response: #{e.message}"
-    puts
+    puts "  Raw response: #{result.inspect[0..200]}"
   rescue StandardError => e
     puts "  Error: #{e.message}"
+  ensure
     puts
   end
 

@@ -78,7 +78,8 @@ ruby examples/11_robot_groups/same_process.rb
 **Example output:**
 ```
 1. Configuring HTM...
-✓ HTM configured
+✓ Embeddings: lms (text-embedding-nomic-embed-text-v1.5)
+✓ Tags:       lms (google/gemma-3-4b)
 
 2. Creating robot group with primary + standby...
 ✓ Group created: customer-support-ha
@@ -92,11 +93,13 @@ ruby examples/11_robot_groups/same_process.rb
 
 4. Verifying working memory synchronization...
   Working memory nodes: 3
-  Token utilization: 12.5%
+  Token utilization: 1.0%
   In sync: ✓ Yes
 
 5. Simulating failover scenario...
   ⚠ Primary robot 'support-primary' has stopped responding!
+  ⚡ Failover: support-standby promoted to active
+  ✗ support-primary removed from the group
   Active robots now: support-standby
   Passive robots now: (none)
 
@@ -143,8 +146,8 @@ SCENARIO 4: Simulated Failover
   ⚠ robot-alpha terminated
 
   Remaining robots retain context:
-    robot-beta: 3 nodes, recalls 2
-    robot-gamma: 3 nodes, recalls 2
+    robot-beta: 5 nodes, recalls 3
+    robot-gamma: 5 nodes, recalls 3
 
   ✓ Failover successful
 ```
@@ -157,7 +160,7 @@ A standalone worker process used by `multi_process.rb`. You typically don't run 
 
 | Command | Request | Response |
 |---------|---------|----------|
-| ping | `{"cmd": "ping"}` | `{"status": "ok", "message": "pong"}` |
+| ping | `{"cmd": "ping"}` | `{"status": "ok", "message": "pong", "robot": "robot-alpha"}` |
 | remember | `{"cmd": "remember", "content": "..."}` | `{"status": "ok", "node_id": 123}` |
 | recall | `{"cmd": "recall", "query": "...", "limit": 5}` | `{"status": "ok", "count": 3}` |
 | status | `{"cmd": "status"}` | `{"status": "ok", "working_memory_nodes": 5, ...}` |
@@ -177,7 +180,8 @@ A standalone worker process used by `multi_process.rb`. You typically don't run 
 1. Active robot becomes unresponsive
 2. `group.failover!` promotes first passive robot to active
 3. Promoted robot has full context (warm standby)
-4. Service continues without context loss
+4. `group.remove(failed_name)` takes the failed robot out; until then it stays active and first in line for `recall`
+5. Service continues without context loss
 
 ### Real-time Synchronization
 
@@ -187,17 +191,17 @@ PostgreSQL LISTEN/NOTIFY enables sub-second sync:
 Robot A adds memory → PostgreSQL NOTIFY → Robot B receives → Updates local cache
 ```
 
-Events propagated:
+Events a channel carries (the group itself publishes `:added` and `:cleared`):
 - `:added` - New node added to working memory
 - `:evicted` - Node removed due to token limits
 - `:cleared` - Working memory cleared entirely
 
 ### Token Budget Management
 
-Each group has a `max_tokens` limit. When exceeded:
-1. Oldest/least-accessed nodes are evicted
-2. Eviction notifications sent to all robots
-3. All robots stay within budget
+Each member's working memory has the group's `max_tokens` limit. When the robot that remembers or recalls would exceed it:
+1. Its least frequently and least recently used nodes are evicted
+2. They stay in long-term memory, and in the other members' working memory (evictions are not broadcast)
+3. `group.sync_all` brings the members back in step
 
 ## Use Cases
 
@@ -230,7 +234,8 @@ group = HTM::RobotGroup.new(
 )
 
 # If primary fails
-group.failover!  # standby-1 becomes active instantly
+group.failover!          # standby-1 becomes active instantly
+group.remove('primary')  # failover! only promotes
 ```
 
 ### Load Balancing
@@ -267,7 +272,8 @@ group.recall(query, limit: 10, strategy: :hybrid)
 
 # Check status
 group.status
-# => { name:, active:, passive:, working_memory_nodes:, token_utilization:, in_sync: }
+# => { name:, active:, passive:, total_members:, working_memory_nodes:,
+#      working_memory_tokens:, max_tokens:, token_utilization:, in_sync: }
 
 # Failover
 group.failover!
@@ -320,7 +326,6 @@ channel.notify(:added, node_id: 123, robot_id: 456)
 
 1. Reduce `max_tokens` for the group
 2. Call `group.clear_working_memory` periodically
-3. Use more aggressive eviction strategies
 
 ### Slow synchronization
 
@@ -332,5 +337,5 @@ channel.notify(:added, node_id: 123, robot_id: 456)
 
 | Variable | Description |
 |----------|-------------|
-| `HTM_DATABASE__URL` | PostgreSQL connection URL (required) |
+| `HTM_DATABASE__URL` | PostgreSQL connection URL (set to `htm_examples` by helper) |
 | `HTM_ENV` | Environment name (set to `examples` by helper) |

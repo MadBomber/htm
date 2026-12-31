@@ -6,6 +6,8 @@ require 'securerandom'
 # nodes.embedding is a pgvector sparsevec: HTM::SqlBuilder writes and reads
 # the literal, and the Node model returns a dense Array.
 class SparseEmbeddingTest < Minitest::Test
+  include ExactNeighbors
+
   DIM = HTM::SqlBuilder::MAX_EMBEDDING_DIMENSION
 
   def teardown

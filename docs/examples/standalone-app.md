@@ -116,6 +116,7 @@ fulltext_memories.each { |content| puts "  - #{content[0..60]}..." }
 Environment: examples
 Database: htm_examples
 Job Backend: inline
+Models: config (HTM's configuration)
 Database configured: htm_examples
 
 Configuring HTM with RubyLLM...

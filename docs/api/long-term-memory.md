@@ -226,7 +226,7 @@ end
 
 ### `delete(node_id)` {: #delete }
 
-Delete a node permanently.
+Delete a node permanently, with the propositions extracted from it that nothing else supports.
 
 ```ruby
 delete(node_id)
@@ -240,13 +240,40 @@ delete(node_id)
 
 #### Side Effects
 
-- Deletes the active node with this ID from the database (does nothing for an unknown or soft-deleted ID)
+- Deletes the node with this ID, active or soft-deleted, from the database (does nothing for an unknown ID)
+- Deletes its [propositions](../guides/propositions.md#forgetting-a-memory) unless another active memory yields them or they were also remembered directly
 - Cascades to robot_nodes, node_tags, node_links and node_relationships
 - Invalidates cached search results
 
 #### Warning
 
 Deletion is **permanent** and cannot be undone. Use `HTM#forget` for proper confirmation flow.
+
+---
+
+### `forget(node_ids)`, `forget_permanently(node_ids)` {: #forget }
+
+Forget nodes and the propositions extracted from them that nothing else supports. `forget` soft-deletes them; `forget_permanently` deletes the rows, also those already soft-deleted, without asking for confirmation. `HTM#forget` and `HTM#forget_content` call them.
+
+```ruby
+forget(node_ids)
+forget_permanently(node_ids)
+```
+
+#### Parameters
+
+| Parameter | Type | Description |
+|-----------|------|-------------|
+| `node_ids` | Array\<Integer\> | Nodes to forget |
+
+#### Returns
+
+- `HTM::Forgetting::Forgotten` - `named` (the given nodes removed), `propositions` (those that went with them) and `all`
+
+#### Side Effects
+
+- Runs in one transaction, in about a dozen statements however many nodes and propositions there are
+- Clears cached results
 
 ---
 
@@ -260,7 +287,8 @@ search(
   limit:,
   embedding_service:,
   filters: HTM::SearchFilters.none,
-  explain: nil
+  explain: nil,
+  offset: 0
 )
 ```
 
@@ -271,7 +299,7 @@ search(
 | `query` | String | *required* | Search query text |
 | `limit` | Integer | *required* | Maximum results (clamped to 1..1000) |
 | `embedding_service` | Object | *required* | Responds to `embed(text)`; `HTM` itself works |
-| `filters` | HTM::SearchFilters | `HTM::SearchFilters.none` | Timeframe, metadata, time axis, `as_of`, statuses and minimum confidence (see [Search Filters](#search-filters)) |
+| `filters` | HTM::SearchFilters | `HTM::SearchFilters.none` | Timeframe, metadata, time axis, `as_of`, statuses, minimum confidence and entities (see [Search Filters](#search-filters)) |
 | `explain` | Boolean | `nil` | `true` adds `"explain"` to each node: its rank and similarity in this search (see [Explaining a Search](#explaining-a-search)) |
 
 #### Returns
@@ -315,14 +343,15 @@ end
 
 ### `search_fulltext(**params)` {: #search_fulltext }
 
-Full-text search using PostgreSQL's text search (`tsvector`), with trigram similarity (`pg_trgm`, threshold 0.1) as a fuzzy fallback for nodes the `tsvector` search misses.
+Full-text search using PostgreSQL's text search (`tsvector`), with trigram similarity (`pg_trgm`, threshold 0.1) as a fuzzy fallback for nodes the `tsvector` search misses, used when its matches do not fill `limit`. Equal scores come newest first.
 
 ```ruby
 search_fulltext(
   query:,
   limit:,
   filters: HTM::SearchFilters.none,
-  explain: nil
+  explain: nil,
+  offset: 0
 )
 ```
 
@@ -368,7 +397,7 @@ results = ltm.search_fulltext(
 
 ### `search_hybrid(**params)` {: #search_hybrid }
 
-Hybrid search: fulltext, tag and vector searches run independently over all active nodes, and their rankings are merged with Reciprocal Rank Fusion.
+Hybrid search: fulltext, tag, vector and entity searches run independently over all active nodes, and their rankings are merged with Reciprocal Rank Fusion.
 
 ```ruby
 search_hybrid(
@@ -377,7 +406,10 @@ search_hybrid(
   embedding_service:,
   candidate_limit: 100,
   filters: HTM::SearchFilters.none,
-  explain: nil
+  explain: nil,
+  reranker: HTM::LongTermMemory::Reranker::FusedOrder,
+  sources: nil,
+  offset: 0
 )
 ```
 
@@ -388,13 +420,15 @@ search_hybrid(
 | `query` | String | *required* | Search query |
 | `limit` | Integer | *required* | Maximum final results (clamped to 1..1000) |
 | `embedding_service` | Object | *required* | Responds to `embed(text)`; `HTM` itself works |
-| `candidate_limit` | Integer | `100` | Base candidates per search; fulltext, tag and vector each take `candidate_limit × 3` from all nodes before RRF fusion |
+| `candidate_limit` | Integer | `100` | Base candidates per search; fulltext, tag, vector and entity each take `candidate_limit × 3` from all nodes before RRF fusion |
 | `filters` | HTM::SearchFilters | `HTM::SearchFilters.none` | See [Search Filters](#search-filters) |
 | `explain` | Boolean | `nil` | `true` adds `"explain"` to each node: its rank and raw score in each search that found it, and its RRF score (see [Explaining a Search](#explaining-a-search)) |
+| `reranker` | Object | `Reranker::FusedOrder` | `HTM::LongTermMemory::Reranker.configured` [reranks](../guides/search-strategies.md#reranking) the fused candidates before the limit; the default keeps their order. `HTM#recall` passes the configured one unless told otherwise |
+| `sources` | Array\<Symbol\> | `nil` | The searches to fuse, in place of what `search.disabled_sources` leaves |
 
 #### Returns
 
-- `Array<Hash>` - Matching nodes sorted by `rrf_score` (highest first); access is tracked for each
+- `Array<Hash>` - Matching nodes sorted by `rrf_score` (highest first), or by `rerank_score` with a reranker; access is tracked for each
 
 #### Hash Structure
 
@@ -411,9 +445,11 @@ search_hybrid(
   "vector_rank" => 1,           # nil when that search did not find it
   "fulltext_rank" => 2,
   "tag_rank" => 1,
+  "entity_rank" => nil,
   "similarity" => 0.87,         # vector similarity (0.0 when not found by vector)
   "text_rank" => 1.06,          # fulltext score (0.0 when not found by fulltext)
   "matched_tags" => ["database:postgresql"],
+  "entity_matches" => 0,        # entities of the query the node mentions
   "tag_depth_score" => 1.0      # how many levels of the query's tags matched (0.0-1.0)
 }
 ```
@@ -478,17 +514,48 @@ Every search takes an `HTM::SearchFilters`, built with keyword options (all opti
 ```ruby
 HTM::SearchFilters.build(
   timeframe: nil,       # nil, Range or Array<Range> of Times (already normalized; see HTM::Timeframe.normalize)
-  metadata: {},         # JSONB containment (@>)
+  metadata: {},         # every key must match; an Array means one of its values
   time_axis: :event,    # :event (occurred_at/occurred_until span overlaps the range) or :recorded (created_at)
   as_of: nil,           # Time: COALESCE(valid_from, occurred_at) <= as_of and valid_until NULL or later
   statuses: nil,        # epistemic statuses to keep
-  min_confidence: nil   # an unrated node counts as 1.0
+  min_confidence: nil,  # an unrated node counts as 1.0
+  entity: nil,          # name, alias, id or HTM::Models::Entity the node must mention
+  entities: nil,        # several such entities
+  entity_match: :any,   # :any or :all of the entities
+  entity_type: nil,     # entity type(s) the node must mention
+  tags: [],             # tags the node must have, or have one under
+  tag_match: :any,      # :any or :all of the tags
+  distinct: nil,        # metadata key that tells documents apart: one node per document, documents counted
+  now: nil,             # Time: what search_with_relevance and search_by_tags measure ages from (nil: the current time)
+  not_after: nil        # Time: latest time, on the time axis, a node may have
 )
 
 HTM::SearchFilters.none  # keeps every active node
 ```
 
-`HTM#recall` builds one from its arguments.
+`filters.without(:tags)` (or `:entities`, `:entity_type`, `:time`) and `filters.without_metadata(key)` give a copy with one filter off.
+
+`HTM#recall` builds one from its arguments: `recall(now:)` sets `now`, and `not_after` too unless an explicit timeframe is given. Both are part of the query cache key, to the microsecond.
+
+---
+
+### `browse(filters:, limit: 20, offset: 0, explain: nil)` {: #browse }
+
+The nodes that pass the filters, latest first on their time axis, without a query. `limit` is at most 1,000. [`HTM#recall`](htm.md#recall) uses it when it has no topic.
+
+`offset`, here and in `search`, `search_fulltext` and `search_hybrid`, is the number of results to skip. See [Paging](../guides/recalling-memories.md#paging).
+
+---
+
+### `count_facets(matching, facets: [], except: [], ids: nil, embedding_service: HTM)` {: #count_facets }
+
+Counts the nodes a search matches, in all and by value, with one SQL statement. `matching` is an `HTM::LongTermMemory::Matching` (`query:`, `strategy:`, `sources:`, `min_similarity:`, `filters:`), and `facets` a list from `HTM::LongTermMemory::Facets`. [`HTM#facets`](htm.md#facets) builds both from its options and describes the answer. With `distinct` in the filters it counts documents.
+
+---
+
+### `unobserved { }` {: #unobserved }
+
+Runs the block's searches without recording access to the nodes they return. `recall(observe: false)` runs in it.
 
 ---
 
@@ -686,7 +753,8 @@ search_with_relevance(
   query_tags: [],
   limit: 20,
   embedding_service: nil,
-  filters: HTM::SearchFilters.none
+  filters: HTM::SearchFilters.none,
+  explain: nil
 )
 ```
 
@@ -698,7 +766,7 @@ relevance = (semantic × relevance_semantic_weight + tag × relevance_tag_weight
              restated × relevance_restated_weight) × 10   # clamped to 0..10
 ```
 
-with the weights and the recency half-life from `HTM.configuration`. The restated score is `log(restated_count) / log(32)`, capped at 1. Tag score is the hierarchical Jaccard similarity of `query_tags` and the node's tags. Returns the top `limit` nodes, each with `relevance` and `tags`, highest relevance first.
+with the weights and the recency half-life from `HTM.configuration`. Recency is measured from `filters.now`, else from the current time; a node from after that moment counts as brand-new. The restated score is `log(restated_count) / log(32)`, capped at 1. Tag score is the hierarchical Jaccard similarity of `query_tags` and the node's tags. Returns the top `limit` nodes, each with `relevance` and `tags`, highest relevance first.
 
 ---
 
@@ -854,7 +922,7 @@ Primary memory storage:
 
 - `id` - bigint identity primary key
 - `content` - TEXT (the memory content)
-- `content_hash` - VARCHAR(64) (SHA-256 for deduplication; unique among active nodes)
+- `content_hash` - VARCHAR(64) (SHA-256 for deduplication; unique among the active nodes of a namespace)
 - `access_count` - INTEGER (retrieval count)
 - `restated_count` - INTEGER (how often the memory was stated; starts at 1)
 - `token_count` - INTEGER
@@ -914,6 +982,9 @@ Cached search results are invalidated when:
 - A new node is added or a forgotten node is restored by `add`
 - A node is deleted
 - `clear_cache!` is called (by `HTM#forget`, `#restore`, `#purge_deleted`, ...)
+- A background job finishes, since it may have stored an embedding, tags or entities a search uses
+
+An invalidation reaches the caches of every `HTM` instance in the process, and the result of a search that was already running is not used again. Other processes are not told: a web process sees what a Sidekiq worker or another application stored once its own entries expire (`cache_ttl`, 5 minutes by default).
 
 ### Indexing
 
@@ -921,7 +992,7 @@ Automatic indexes:
 
 - `content_hash` - partial UNIQUE index (active nodes) for deduplication
 - `embedding` - HNSW index (`sparsevec_cosine_ops`) for vector search
-- `content` - GIN indexes for fulltext and trigram search
+- `content` - GIN indexes for fulltext search and `ILIKE`, GiST index for trigram search
 - `metadata` - GIN index
 - `created_at`, `occurred_at` - B-tree for time-range queries
 - `robot_nodes` and `node_tags` - Indexes on foreign keys

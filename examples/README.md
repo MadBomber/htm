@@ -50,7 +50,27 @@ asgard examples status
    `lms load` are never evicted. If you rely on on-demand loading instead,
    turn that setting off.
 
-3. **Ruby Dependencies**:
+3. **Model setup** (optional): `00_common.rb` decides which models the
+   examples use. Choose one with `--models NAME` on any example, with
+   `EXAMPLES_MODELS=NAME`, or by editing `ExampleModels::DEFAULT`:
+
+   | Setup | Embeddings | Tags, propositions, entities | Robot teams |
+   |---|---|---|---|
+   | `config` (default) | HTM's configuration | HTM's configuration | HTM's configuration |
+   | `lms` | LM Studio, nomic | LM Studio, `google/gemma-3-4b` | LM Studio, `openai/gpt-oss-20b` |
+   | `qwen` | LM Studio, nomic | LM Studio, `qwen4-35b-a3b-mlx` | LM Studio, `openai/gpt-oss-20b` |
+   | `claude_code` | LM Studio, nomic | Claude Code CLI, `claude-haiku-5-5` | LM Studio, `openai/gpt-oss-20b` |
+
+   The Claude Code provider cannot make embeddings or take RubyLLM tools,
+   so those roles stay in LM Studio. For the `claude_code` setup run both
+   setup scripts:
+   ```bash
+   ruby examples/00_cc_setup.rb  --models claude_code   # CLI installed and logged in; each model answers
+   ruby examples/00_lms_setup.rb --models claude_code   # the embedding and robot models
+   ruby examples/01_basic_usage.rb --models claude_code
+   ```
+
+4. **Ruby Dependencies**:
    ```bash
    bundle install
    ```
@@ -65,6 +85,8 @@ asgard examples all      # Run all standalone examples
 asgard examples status   # Show examples database status
 asgard examples timeframe_demo  # Run the timeframe demo
 asgard examples entities_demo   # Run the entities demo
+asgard examples narrowing_demo  # Run the narrowing demo
+asgard examples pubmed --limit 3  # Remember 3 articles of a PubMed RSS feed, in htm_pubmed
 asgard examples          # Same as asgard examples basic
 ```
 
@@ -94,6 +116,23 @@ Starts the LM Studio server, downloads the models HTM is configured to use and l
 ruby examples/00_lms_setup.rb          # asks before downloading
 ruby examples/00_lms_setup.rb --yes    # downloads without asking
 ```
+
+---
+
+### 00_cc_setup.rb
+
+**Claude Code setup for examples.**
+
+Checks that the `claude` CLI is installed and logged in, lists the HTM roles that use the `claude_code` provider in the chosen model setup, and asks each of their models for a one-word reply (it asks first; `--yes` skips the question). Embeddings still come from LM Studio, so run `00_lms_setup.rb` with the same `--models` as well.
+
+```bash
+ruby examples/00_cc_setup.rb --models claude_code          # asks before the test replies
+ruby examples/00_cc_setup.rb --models claude_code --yes    # tests without asking
+```
+
+### 00_common.rb
+
+**Model setups shared by every example.** `examples_helper.rb` loads it and applies the setup chosen with `--models NAME`, `EXAMPLES_MODELS=NAME` or `ExampleModels::DEFAULT` (`config`, `lms`, `qwen` or `claude_code`; see Prerequisites).
 
 ---
 
@@ -128,7 +167,7 @@ ruby show_config.rb
 ```
 
 **Features:**
-- Configuration priority order (defaults → XDG → project → local → env vars)
+- Configuration priority order (defaults → XDG → project or `HTM_CONF` file → env vars)
 - Source tracing showing origin of each config value
 - `HTM_CONF` environment variable for custom config file paths
 - Environment-specific configuration (`HTM_ENV`)
@@ -136,8 +175,11 @@ ruby show_config.rb
 
 **Usage examples:**
 ```bash
-# Basic - loads ./config/htm.local.yml automatically
+# Basic
 ruby show_config.rb
+
+# Also load ./config/htm.local.yml
+RACK_ENV=development ruby show_config.rb
 
 # Use custom config file
 HTM_CONF=./custom_config.yml ruby show_config.rb
@@ -169,7 +211,7 @@ ruby examples/03_custom_llm_configuration.rb
 - Custom lambdas for tag extraction
 - Service object integration pattern
 - Mixed configuration (custom embedding + default tags)
-- Provider settings (OpenAI, Anthropic, Gemini, etc.)
+- Provider settings for the default generators (LM Studio)
 
 ---
 
@@ -262,7 +304,7 @@ ruby examples/07_cli_app/htm_cli.rb
 - Synchronous job execution (`:inline` backend)
 - Real-time progress feedback
 - Tag extraction visibility during search
-- Hybrid search with scoring (similarity, tag_boost, combined)
+- Hybrid search
 - RubyLLM chat integration for context-aware responses
 - Response storage in long-term memory
 
@@ -284,7 +326,7 @@ The MCP server it starts (`htm mcp`) is part of the [htm-cli](https://github.com
 
 **Features:**
 - Prompts for robot name on startup (or uses `HTM_ROBOT_NAME` env var)
-- Calls the server's `SetRobotTool` (exposed as `HTMMCPSetRobotTool`) to establish robot identity
+- Calls the server's `SetRobotTool` (exposed as `set_robot`) to establish robot identity
 - Offers to restore previous session from working memory
 - Connects to MCP server automatically via STDIO transport
 - Interactive chat loop with tool calling
@@ -294,6 +336,8 @@ The MCP server it starts (`htm mcp`) is part of the [htm-cli](https://github.com
 **Commands:**
 - `/tools` - List available MCP tools
 - `/resources` - List available MCP resources
+- `/stats` - Show memory statistics
+- `/tags` - List all tags
 - `/clear` - Clear chat history
 - `/help` - Show help
 - `/exit` - Quit
@@ -303,13 +347,13 @@ The MCP server it starts (`htm mcp`) is part of the [htm-cli](https://github.com
 $ ruby examples/09_mcp_client.rb
 Connecting to HTM MCP server...
 [✓] Connected to HTM MCP server
-[✓] Found 23 tools:
-    - HTMMCPSetRobotTool: Set the robot identity for this session...
-    - HTMMCPGetRobotTool: Get information about the current robot...
-    - HTMMCPGetWorkingMemoryTool: Get all working memory contents...
+[✓] Found 74 tools:
+    - set_robot: Set the robot identity for this session...
+    - get_robot: Get information about the current robot...
+    - get_working_memory: Get all working memory contents...
     ...
 
-Enter your robot name (or press Enter for default): alice-assistant
+Enter your robot name (or press Enter for "Assistant"): alice-assistant
 [✓] Robot name: alice-assistant
 Setting robot identity on MCP server...
 [✓] Robot identity set: alice-assistant (id=5, nodes=12)
@@ -343,7 +387,7 @@ lms get openai/gpt-oss-20b  # Or another model that supports tool calling
 ```
 
 **Environment Variables:**
-- `HTM_DATABASE__URL` - PostgreSQL connection (required)
+- `HTM_DATABASE__URL` - Not needed: `examples_helper.rb` sets it to `htm_examples` and refuses a URL that does not name an examples database
 - `HTM_PROVIDERS__LMS__URL` - LM Studio server URL (default: http://localhost:1234/v1)
 - `CHAT_MODEL` - LM Studio model id to chat with (default: openai/gpt-oss-20b)
 - `HTM_ROBOT_NAME` - Robot name (optional, prompts if not set)
@@ -454,7 +498,76 @@ Its memories carry `metadata: { demo: "13_entities_demo" }`; each run deletes th
 
 The same features from the command line (`htm entities`, `htm recall --entity`, `htm timeline --entity`, merges, the entity curator) are a set of shell scripts in the [htm-cli](https://github.com/MadBomber/htm-cli) repository's `examples/` directory. They were `examples/ner_cli_script_examples` here until the `htm` command moved to that gem.
 
+### 14_pubmed_rss/
+
+**An RSS feed as memory: what a PubMed search finds.**
+
+Reads the RSS feed of a saved PubMed search ("down syndrome"), remembers each article's title and abstract, and asks memory about them.
+
+```bash
+asgard examples pubmed --limit 3     # store 3 new articles
+asgard examples pubmed               # up to 200, all the feed has
+asgard examples pubmed --query-only  # only the questions
+```
+
+**Features:**
+- A database of its own, `htm_pubmed`, created on the first run; `--reset` empties it
+- PMID, DOI, PMC id, journal, authors and link in each article's metadata; the publication date as its event time
+- Articles already stored are skipped, so a later run adds what is new. Ctrl-C deletes the half-finished article, and the next run goes on from there
+- The bundled `biomedical` domain profile: genes, diseases, chemicals and more as entities
+- The MeSH headings of each article's PubMed record as tags, asked for by PMID; an article PubMed has not indexed yet is asked about again in the next run. This needs MeSH in the database: with `HTM_ENV=pubmed` and `HTM_DATABASE__URL` set to `htm_pubmed`, run `htm domains import mesh desc2026.gz --as vocabulary --name mesh` ([download](https://nlmpubs.nlm.nih.gov/projects/mesh/MESH_FILES/xmlmesh/desc2026.gz)), again after `--reset`. Without it the step is skipped
+- Hybrid recall limited to the articles, the most mentioned entities, and what is mentioned with Down syndrome
+
+It uses the `qwen` model setup unless `--models` or `EXAMPLES_MODELS` names another; load its models with `ruby examples/00_lms_setup.rb --models qwen`. An article takes about a minute on an M2 Max, so the whole feed (174 articles in December 2026) takes about three hours. `asgard examples all` leaves this example out.
+
+### 15_pubmed_graph/
+
+**A memory database as a picture.**
+
+Draws everything in `htm_pubmed`, the database that `14_pubmed_rss` fills, as a force-directed graph. Run that one first.
+
+```bash
+asgard examples pubmed_graph
+open examples/15_pubmed_graph/pubmed_graph.html
+```
+
+**Features:**
+- Points: articles, their propositions, entities, tags and the robot. Lines: derived from, mentions, tagged, same entities, similar text and remembered by
+- Topics: articles that name the same entities, have the same tags or similar text are grouped, outlined and named, without a model. Click a topic to see only its points and read what is in it; turn off "Group by topic" for the plain layout
+- Search, switch each kind of point or line on and off, and set the line thickness and the least similarity to draw. Click a point to read it and go through its connections; drag to move it
+- One HTML file with the data in it: no server, no network and no model. It needs a browser with WebGL 2. It is a snapshot, so run it again after storing more articles; git ignores it
+
+**The Atlas**, in the same directory, is a web application over the same database: the graph, a knowledge graph, charts, search, robots that answer questions with citations, and the state of the memory. It has its own `Gemfile` and [README](15_pubmed_graph/README.md).
+
+```bash
+(cd examples/15_pubmed_graph && bundle install)   # once
+asgard examples pubmed_atlas                      # http://127.0.0.1:4715
+```
+
 ---
+
+### 16_narrowing_demo.rb
+
+**Narrowing a search: counts, facets, pages and documents.**
+
+Stores three short documents as several memories each, with tags and metadata, then does what a search page does, step by step.
+
+```bash
+ruby examples/16_narrowing_demo.rb
+```
+
+**Features:**
+- `htm.count`: how many memories a search matches, with or without a topic
+- `htm.facets`: how the matches spread over tags, metadata values and years
+- `except:`, which counts a facet as if its own filter were off, so the choices not taken keep their counts
+- A list as a metadata value, which means one of its values
+- Pages with `limit:` and `offset:`, and `observe: false`, which leaves working memory, access counts and the recall log alone
+- `distinct: "document_id"`: counting and listing documents stored as several memories
+- `recall(nil, tags:, tag_match: :all)`: what the filters keep, newest first
+
+Everything uses the full-text strategy, so the counts are exact and no model reads a query. The demo gives its memories their tags and turns tag extraction off for itself, so the counts are the same on every run; LM Studio is only asked for embeddings, which the demo does not need. Its memories live in the `narrowing-demo` namespace, and each run deletes the previous run's.
+
+The same from the command line (`htm count`, `htm facets`, `htm recall --tag --offset --distinct --no-observe`) is `examples/19_narrowing.sh` in the [htm-cli](https://github.com/MadBomber/htm-cli) repository.
 
 ## Directory Structure
 
@@ -462,15 +575,17 @@ The same features from the command line (`htm entities`, `htm recall --entity`, 
 examples/
 ├── README.md                           # This file
 ├── examples_helper.rb                  # Shared setup for all examples
+├── 00_common.rb                        # Model setups (--models)
 ├── 00_create_examples_db.rb            # Database setup
 ├── 00_lms_setup.rb                     # LM Studio server and models
+├── 00_cc_setup.rb                      # Claude Code CLI check
 ├── 01_basic_usage.rb                   # Core API demonstration
 ├── 02_config_file_example/
 │   ├── show_config.rb                  # Config source tracing demo
 │   ├── custom_config.yml               # Example for HTM_CONF
 │   ├── README.md                       # Configuration documentation
 │   └── config/
-│       └── htm.local.yml               # Auto-loaded local overrides
+│       └── htm.local.yml               # Local overrides (RACK_ENV=development)
 ├── 03_custom_llm_configuration.rb      # LLM integration patterns
 ├── 04_file_loader_usage.rb             # Document loading
 ├── 05_timeframe_demo.rb                # Time-based recall, event time, as_of
@@ -483,15 +598,27 @@ examples/
 ├── 09_mcp_client.rb                    # MCP client with chat interface
 ├── 10_telemetry/
 │   ├── demo.rb                         # Live Grafana metrics dashboard
+│   ├── Gemfile                         # The demo's own gems
 │   ├── README.md
 │   ├── SETUP_README.md
 │   └── grafana/dashboards/htm-metrics.json
 ├── 11_robot_groups/
+│   ├── README.md
 │   ├── same_process.rb                 # Single-process robot groups
 │   ├── multi_process.rb                # Multi-process coordination
 │   └── lib/
 │       └── robot_worker.rb             # Worker process for multi_process.rb
-└── 13_entities_demo.rb                 # Named entities: extraction, recall, merge, timeline
+├── 13_entities_demo.rb                 # Named entities: extraction, recall, merge, timeline
+├── 14_pubmed_rss/
+│   ├── pubmed_rss.rb                   # Remembers a PubMed search's RSS feed, in htm_pubmed
+│   ├── pubmed_feed.rb                  # Reads the feed
+│   └── pubmed_mesh.rb                  # Tags the articles with their MeSH headings
+├── 15_pubmed_graph/
+│   ├── pubmed_graph.rb                 # Draws htm_pubmed as a graph, in pubmed_graph.html
+│   ├── pubmed_clusters.rb              # Groups the articles by topic
+│   ├── pubmed_graph_template.html      # The page it fills in
+│   └── app.rb                          # The Atlas: the same database as a web application
+└── 16_narrowing_demo.rb                # Narrowing a search: count, facets, pages, documents
 ```
 
 ---
@@ -513,4 +640,8 @@ examples/
 | Production observability | `10_telemetry/` |
 | Multi-robot coordination | `11_robot_groups/` |
 | People, organizations and other named entities | `13_entities_demo.rb` |
+| Counting, facets and paging for a search page | `16_narrowing_demo.rb` |
+| Ingesting an RSS feed | `14_pubmed_rss/` |
+| Seeing a database as a graph | `15_pubmed_graph/` |
+| A web application over a memory, with robots | `15_pubmed_graph/app.rb` |
 | Named entities from the `htm` command line | `examples/` in the [htm-cli](https://github.com/MadBomber/htm-cli) repository |

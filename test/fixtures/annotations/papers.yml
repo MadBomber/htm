@@ -1,0 +1,13 @@
+name: papers
+description: Papers with subject headings and an annotator
+entity_types:
+  - name: gene
+  - name: disease
+tag_vocabulary:
+  name: mesh_test
+  stop: [Humans]
+frontmatter:
+  mesh_major: { tags: mesh_test, every_chunk: true }
+  mesh: { tags: mesh_test }
+  genes: { entities: gene }
+annotator: pubtator

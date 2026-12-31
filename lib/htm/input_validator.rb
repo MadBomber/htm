@@ -156,6 +156,72 @@ class HTM
       raise ValidationError, "transition must be one of: #{HTM::TRANSITIONS.join(', ')}"
     end
 
+    # @param value [Object] a session id
+    # @return [String, nil] it as a String; nil for nil
+    # @raise [ValidationError] if it is blank or longer than {MAX_KEY_LENGTH}
+    def self.session!(value)
+      return if value.nil?
+
+      text = value.to_s.strip
+      return text if text.length.between?(1, MAX_KEY_LENGTH)
+
+      raise ValidationError, "session must have 1 to #{MAX_KEY_LENGTH} characters (got #{value.inspect[0, 60]})"
+    end
+
+    # @param value [Object] session id(s) a recall is limited to
+    # @return [String, Array<String>, nil]
+    # @raise [ValidationError] for a blank session or an empty list
+    def self.sessions!(value)
+      return session!(value) unless value.is_a?(Array)
+      raise ValidationError, "session needs at least one session" if value.empty?
+
+      value.map { session!(it) or raise ValidationError, "session cannot be nil" }.uniq
+    end
+
+    # Most results a recall skips: more than a memory holds, and what PostgreSQL can count
+    MAX_OFFSET = 1_000_000_000
+
+    # @param value [Object] results to skip
+    # @return [Integer]
+    # @raise [ValidationError] unless it is an Integer from 0 to MAX_OFFSET
+    def self.offset!(value)
+      return value if value.is_a?(Integer) && value.between?(0, MAX_OFFSET)
+
+      raise ValidationError, "offset must be an Integer from 0 to #{MAX_OFFSET} (got #{value.inspect})"
+    end
+
+    # @param sources [Object] the searches a hybrid recall fuses
+    # @return [Array<Symbol>] them, each once
+    # @raise [ValidationError] for an empty list or an unknown search
+    def self.search_sources!(sources)
+      known = HTM::LongTermMemory::HybridSearch::RrfSql::SOURCES.keys
+      names = Array(sources).map { it.to_s.to_sym }.uniq
+      return names if names.any? && (names - known).empty?
+
+      raise ValidationError, "sources must be one or more of: #{known.join(', ')} (got #{sources.inspect})"
+    end
+
+    # @param key [Object] the metadata key whose values a search counts and lists once each
+    # @return [String, nil] it as a String; nil for nil
+    # @raise [ValidationError] unless it is a String or Symbol that is not blank
+    def self.distinct!(key)
+      return if key.nil?
+
+      name = key.to_s
+      return name if (key.is_a?(String) || key.is_a?(Symbol)) && !name.strip.empty?
+
+      raise ValidationError, "distinct must name a metadata key (got #{key.inspect})"
+    end
+
+    # @param metadata [Object] metadata values a search is limited to
+    # @raise [ValidationError] as metadata! does, and for a key with an empty Array: no value would do
+    def self.metadata_filter!(metadata)
+      metadata!(metadata)
+      empty = metadata.find { |_key, value| value == [] } or return
+
+      raise ValidationError, "metadata #{empty.first} needs at least one value"
+    end
+
     # @param metadata [Object] Metadata that must be a Hash with String or Symbol keys
     # @raise [ValidationError] if metadata is not a Hash or has another key type
     def self.metadata!(metadata)

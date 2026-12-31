@@ -34,7 +34,7 @@ class HTM
       # The connection hash (see #database_config) for a database URL
       #
       # @param uri [URI::Generic] a postgresql:// URL
-      # @param settings [Hash] pool:, timeout:, statement_timeout:, sslmode:
+      # @param settings [Hash] pool:, timeout:, statement_timeout:, hnsw_ef_search:, sslmode:
       # @return [Hash] nil values left out
       #
       def self.connection_config(uri, **settings)
@@ -98,6 +98,7 @@ class HTM
         # are always available even when only HTM_DATABASE__URL is set
         Database.connection_config(URI.parse(url), pool: database.pool_size.to_i, timeout: database.timeout.to_i,
                                                    statement_timeout: database.statement_timeout&.to_i,
+                                                   hnsw_ef_search: database.hnsw_ef_search&.to_i,
                                                    sslmode: database.sslmode)
       end
 

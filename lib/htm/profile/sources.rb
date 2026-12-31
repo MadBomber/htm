@@ -17,7 +17,7 @@ class HTM
       # directly or through further folded nodes, into an active node
       LIVE_SQL = <<~SQL
         WITH RECURSIVE chain(source_id, node_id, depth) AS (
-          SELECT id, id, 0 FROM nodes WHERE id IN :ids
+          SELECT id, id, 0 FROM nodes WHERE id IN :ids AND IN_NAMESPACE(nodes)
           UNION
           SELECT c.source_id, l.to_node_id, c.depth + 1
           FROM chain c
@@ -27,7 +27,7 @@ class HTM
         )
         SELECT DISTINCT c.source_id
         FROM chain c JOIN nodes n ON n.id = c.node_id
-        WHERE n.deleted_at IS NULL
+        WHERE n.deleted_at IS NULL AND IN_NAMESPACE(n)
         ORDER BY c.source_id
       SQL
 
@@ -39,7 +39,7 @@ class HTM
         ids = Array(ids).map(&:to_i).uniq
         return [] if ids.empty?
 
-        HTM.db.fetch(LIVE_SQL, ids:, max_chain: MAX_CHAIN).select_map(:source_id)
+        HTM::Namespace.fetch(LIVE_SQL, ids:, max_chain: MAX_CHAIN).select_map(:source_id)
       end
 
       # @param ids [Array<Integer>] node ids

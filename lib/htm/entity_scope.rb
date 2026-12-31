@@ -2,7 +2,13 @@
 
 class HTM
   # EntityScope's fields (the class is below)
-  EntityScope = Data.define(:groups, :types)
+  EntityScope = Data.define(:groups, :types, :refs, :match) do
+    # @param groups [Array<Array<Integer>>]
+    # @param types [Array<String>]
+    # @param refs [Array] what a caller asked for, when the groups were looked up
+    # @param match [Symbol] how the refs combine
+    def initialize(groups:, types:, refs: [].freeze, match: :any) = super
+  end
 
   # Which entities a search's nodes must mention: the entity part of
   # HTM::SearchFilters.
@@ -11,7 +17,9 @@ class HTM
   # when it mentions an entity from every list. Each list is a whole entity
   # family (the entity and everything merged into it), because a merge never
   # rewrites a mention. An empty list is an entity nobody knows: nothing
-  # passes. types asks for a mention of any entity of those types.
+  # passes. types asks for a mention of any entity of those types. refs and
+  # match are what the groups were looked up from: a name stands for the
+  # entities of the types asked for, so other types make other groups.
   #
   # @example
   #   scope = HTM::EntityScope.build(entities: ['Globex', 'Acme Corp'], entity_match: :all)
@@ -29,7 +37,7 @@ class HTM
     # Ids of the entities of the types %<types>s lists, with everything merged into them
     TYPE_IDS_SQL = <<~SQL.tr("\n", ' ').strip
       WITH RECURSIVE typed(id) AS (
-      SELECT id FROM entities WHERE entity_type IN (%<types>s) AND merged_into_id IS NULL AND deleted_at IS NULL
+      SELECT id FROM entities WHERE entity_type IN (%<types>s) AND merged_into_id IS NULL AND deleted_at IS NULL AND %<namespace>s
       UNION
       SELECT e.id FROM entities e JOIN typed t ON e.merged_into_id = t.id WHERE e.deleted_at IS NULL
       ) SELECT id FROM typed
@@ -53,17 +61,18 @@ class HTM
         return NONE if refs.empty? && types.empty?
 
         families = refs.map { family(it, types) }
-        new(groups: match == :all ? families : united(families), types:)
+        new(groups: match == :all ? families : united(families), types:, refs:, match:)
       end
 
       # @param value [Symbol, String, nil] :any or :all (nil is :any)
+      # @param name [String] argument name for the error message
       # @return [Symbol]
       # @raise [HTM::ValidationError] for anything else
-      def match!(value)
+      def match!(value, name = 'entity_match')
         match = (value || :any).to_s.strip.downcase.to_sym
         return match if MATCHES.include?(match)
 
-        raise HTM::ValidationError, "entity_match must be one of: #{MATCHES.join(', ')} (got #{value.inspect})"
+        raise HTM::ValidationError, "#{name} must be one of: #{MATCHES.join(', ')} (got #{value.inspect})"
       end
 
       # @param value [String, Symbol, Array, nil] entity type(s); a String may list several, comma-separated
@@ -92,8 +101,23 @@ class HTM
       def united(families) = families.empty? ? [] : [families.flatten.uniq.sort]
     end
 
+    # @param types [Array<String>]
+    # @return [EntityScope] what the same entities are when they are looked up among other types
+    def of_types(types) = self.class.build(entities: refs, entity_match: match, entity_type: types)
+
+    # @return [EntityScope] this scope asking for no entity, only for its types
+    def without_entities = self.class.build(entity_type: types)
+
+    # @return [Boolean] true when an entity was asked for by name, so that the types decide which it is
+    def named? = refs.any?(String) || refs.any?(Symbol)
+
     # @return [Boolean] true when the scope filters nothing
     def none? = groups.empty? && types.empty?
+
+    # @return [String] SQL for the ids of the current namespace's entities of these types
+    def type_ids
+      format(TYPE_IDS_SQL, types: types.map { HTM.db.literal(it) }.join(', '), namespace: HTM::Namespace.sql('entities'))
+    end
 
     # SQL conditions to AND into a WHERE clause
     #
@@ -102,11 +126,15 @@ class HTM
     # @return [Array<String>]
     def conditions(node_id)
       id_lists = groups.map { it.join(', ') }
-      id_lists << format(TYPE_IDS_SQL, types: types.map { HTM.db.literal(it) }.join(', ')) if types.any?
+      id_lists << type_ids if types.any?
       id_lists.map { it.empty? ? 'FALSE' : format(MENTION_SQL, node_id:, ids: it) }
     end
 
     # @return [Array] values identifying the scope in a cache key
     def cache_key = [groups, types]
+
+    # @return [Array] values identifying what the scope was looked up from: a
+    #   name and an id with the same groups differ once other types are asked for
+    def asked = [match, refs.map { it.is_a?(HTM::Models::Entity) ? it.id : it }]
   end
 end

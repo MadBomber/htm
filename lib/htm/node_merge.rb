@@ -31,10 +31,30 @@ class HTM
     # Waits for the merge lock and holds it until the surrounding
     # transaction ends. Taking it again in the same transaction is harmless.
     #
+    # Forgetting takes it too (HTM::Forgetting). It is one lock for all
+    # namespaces (HTM::Namespace); the lock on a text is one for each.
+    #
     # @return [void]
     #
     def lock
       HTM.db.get(Sequel.function(:pg_advisory_xact_lock, LOCK_KEY))
+      nil
+    end
+
+    # Takes the merge lock shared, for storing a proposition or restoring a
+    # node: these wait for a merge or a forget, and it for them, but not for
+    # one another. A transaction that holds it shared must not call .lock.
+    #
+    # Lock order: this lock comes before the creation lock of a node's text
+    # (HTM::CreationLock.hold(:node, ...)). Asked for the other way round, a
+    # job that holds this one and wants the text, a caller that holds the
+    # text and queues here, and a forget queued between them wait for each
+    # other, and PostgreSQL may cancel the forget.
+    #
+    # @return [void]
+    #
+    def lock_shared
+      HTM.db.get(Sequel.function(:pg_advisory_xact_lock_shared, LOCK_KEY))
       nil
     end
 
@@ -55,7 +75,8 @@ class HTM
       drops.map(&:id)
     end
 
-    # Moves +drop+ into +keep+, then soft-deletes it, linked merged_into +keep+
+    # Moves +drop+ into +keep+, then soft-deletes it, linked merged_into +keep+.
+    # What failed on +drop+ (HTM::StepFailures) is dropped: +keep+ stands for it.
     #
     # @param keep [HTM::Models::Node]
     # @param drop [HTM::Models::Node]
@@ -64,7 +85,9 @@ class HTM
     #
     def fold_node(keep, drop, **link)
       absorb_node(keep, drop)
-      HTM::Models::NodeLink.link(from: drop.id, to: keep.id, kind: 'merged_into', **link)
+      drop_id = drop.id
+      HTM::Models::NodeLink.link(from: drop_id, to: keep.id, kind: 'merged_into', **link)
+      HTM.db[:step_failures].where(node_id: drop_id).delete
       drop.soft_delete!
     end
 

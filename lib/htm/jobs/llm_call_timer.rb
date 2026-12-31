@@ -29,6 +29,21 @@ class HTM
       # @return [Integer] milliseconds since the timer started
       def elapsed_ms(at = self.class.now) = ((at - started_at) * 1000).round
 
+      # Run the block as the call being timed, recording how it ended
+      #
+      # @return [Object] the block's value
+      # @raise whatever the block raises, once it is recorded
+      #
+      def measure
+        yield.tap { success }
+      rescue HTM::CircuitBreakerOpenError
+        circuit_open
+        raise
+      rescue StandardError
+        error
+        raise
+      end
+
       # Record a successful call
       def success = finish('success')
 

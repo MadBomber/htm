@@ -10,7 +10,8 @@ The primary method for adding memories is `remember`:
 node_id = htm.remember(content, tags: [], metadata: {},
                        occurred_at: nil, occurred_until: nil, valid_from: nil, valid_until: nil,
                        supersedes: nil, reason: nil, transition: nil,
-                       status: :asserted, confidence: nil, evidence: nil)
+                       status: :asserted, confidence: nil, evidence: nil,
+                       entities: [], gate: :all)
 ```
 
 **Parameters:**
@@ -30,6 +31,8 @@ node_id = htm.remember(content, tags: [], metadata: {},
 | `evidence` | Integer, Array\<Integer\> | `nil` | Memories it rests on (linked `derived_from`) |
 | `reason` | String | `nil` | Why the superseded memories are wrong now |
 | `transition` | String, Symbol | `nil` | `removed`, `restored` or `changed` |
+| `entities` | Array\<Hash\> | `[]` | Entities the memory is about, each with `name:`, `type:` and optional `surface_text:`; see [Named Entities](entities.md#remembering-with-known-entities) |
+| `gate` | Symbol | `:all` | What the [write gate](write-gate.md) checks when it is on: `:all`, `:secrets` or `:none` |
 
 The method returns the database ID of the node: a new one, or the existing node when the same content is already stored. Times are ISO8601 or natural language; see [Event Time](event-time.md). To update a fact, remember the new statement with `supersedes:`. The old one stays in its [timeline](timeline.md). To record an inference or a guess, pass `status:`, `confidence:` and `evidence:`; see [Epistemic Status](epistemic-status.md).
 
@@ -61,6 +64,8 @@ Every node counts how often it was stated in `restated_count`. It starts at 1 an
 - the same content is remembered again (by any robot), or a forgotten node is restored that way;
 - the propositions job extracts a proposition already stored from another source (the proposition is linked `derived_from` that source too, so a re-run over the same source counts nothing). File chunks and their propositions are left out: a file's re-sync replaces them;
 - a near duplicate is merged into the node: the node takes the other's count.
+
+It goes down only for a proposition that outlives one of its sources: when that source is permanently deleted or purged, its statement is no longer counted.
 
 `restated_count` is separate from `access_count`, which counts how often a search returned the node. Relevance scoring weighs both (`relevance.restated_weight` and `relevance.access_weight`, 0.05 each; the restatement score is `log(count) / log(32)`, capped at 1), and the archivist leaves alone a memory stated more than `robots.archivist.max_restated_count` times.
 
@@ -183,7 +188,7 @@ tags: ["project:alpha", "project:beta"]
 
 ### Automatic Tag Extraction
 
-When a node is created, a background job (GenerateTagsJob) automatically extracts hierarchical tags from the content using the configured tag LLM, with the existing tags as context. This happens asynchronously. A node is linked only to its most specific tags: `database:redis` is not also linked to `database`, which is implied by the name and matched by prefix.
+When a node is created, a background job (GenerateTagsJob) automatically extracts hierarchical tags from the content using the configured tag LLM, with the existing tags as context. A node is linked only to its most specific tags: `database:redis` is not also linked to `database`, which is implied by the name and matched by prefix.
 
 ```ruby
 # Just provide content, tags are auto-extracted
@@ -269,7 +274,7 @@ htm.recall(
 )
 ```
 
-Metadata filtering uses PostgreSQL's JSONB containment operator (`@>`), which means the node's metadata must contain all the key-value pairs you specify.
+The node's metadata must match every key you specify. An Array means one of its values; see [Filtering by Metadata](recalling-memories.md#filtering-by-metadata).
 
 ## Naming Entities
 
@@ -372,14 +377,14 @@ htm.remember("PostgreSQL has EXPLAIN and also supports JSON and has good perform
 
 ## Async Processing
 
-Embedding generation and tag extraction happen asynchronously:
+Embedding generation and tag extraction are background jobs. With the default `:fiber` backend they run in the background only when `remember` is called inside an `Async` reactor; in a plain script `remember` returns after the jobs have finished. The `:thread`, `:sidekiq` and `:active_job` backends run them in the background anywhere:
 
 ### Workflow
 
 ```ruby
 # 1. Node created immediately (~15ms)
 node_id = htm.remember("Important fact about databases")
-# Returns immediately with node_id
+# Returns node_id (after the jobs below, with :fiber outside an Async reactor)
 
 # 2. Background jobs enqueue (async)
 # - GenerateEmbeddingJob runs (~100ms)
@@ -402,12 +407,78 @@ node_id = htm.remember("Important fact about databases")
 1. **`GenerateEmbeddingJob`** — generates a vector embedding for the node; on success, enqueues `GenerateRelationshipsJob`
 2. **`GenerateTagsJob`** — extracts hierarchical tags using an LLM
 3. **`GenerateRelationshipsJob`** — links the node to its nearest neighbors by embedding (cosine similarity) and upserts both directions (A→B and B→A) into `node_relationships`. Tags are not a source of edges.
-4. **`GeneratePropositionsJob`** — when `proposition.enabled` is true (the bundled default), breaks the content into atomic propositions stored as their own nodes; see [Propositions](propositions.md). Propositions themselves get no proposition job; file chunks do.
+4. **`GeneratePropositionsJob`** — when `proposition.enabled` is true (the bundled default), breaks the content into atomic propositions stored as their own nodes; see [Propositions](propositions.md). Propositions themselves get no proposition job; file chunks do. The propositions of one memory are embedded together by `GenerateEmbeddingsBatchJob`, and tagged as `proposition.tag_mode` says: by default one `GenerateTagsJob` each.
 5. **`GenerateEntitiesJob`** — when `entity.enabled` is true (off by default), finds the named entities the content mentions and links the node to them; see [Named Entities](entities.md). A proposition gets no extraction call: it inherits its source's entities. A node that gained mentions gets `GenerateRelationshipsJob` again, which also scores entity co-occurrence.
 
-The embedding and tag jobs are enqueued together and run independently. A failed job is logged and leaves the node without that enrichment; `htm enrich process_all` retries pending nodes.
+The embedding and tag jobs are enqueued together and run independently. A failed job is logged and leaves the node without that enrichment; see [When a job fails](#when-a-job-fails).
 
 A node is linked to at most `relationships.max_neighbors` (10) neighbors whose cosine similarity reaches `relationships.min_similarity` (0.7). A proposition is never linked this way to its source or to another proposition of the same source; `node_links` already records that. Entity edges below `MIN_WEIGHT_THRESHOLD` (0.1) are skipped, and at most `MAX_EDGES_PER_NODE` (50) are stored per node. `htm db rebuild_relationships` deletes these edges and computes them again without calling an LLM.
+
+### When a job fails
+
+`remember` never fails because of a job. Whether the job is run again depends on the backend:
+
+| Backend | A temporary failure | A permanent failure |
+|---------|---------------------|---------------------|
+| `:sidekiq` | Retried 5 times, then moved to Sidekiq's dead set | Logged, not retried; with `job.permanent_failures: :fail`, moved to the dead set at once |
+| `:active_job` | Retried 5 times, then raised to your queue adapter as a failed job | Logged, not retried; with `job.permanent_failures: :fail`, raised to your queue adapter at once |
+| `:inline`, `:thread`, `:fiber` | Logged, not retried | Logged, not retried |
+
+A failure that is not going to be retried is also [recorded on the node](#failed-steps), when the step is not done on it.
+
+**Temporary** failures may be gone later: a model call that failed (server down, timeout, HTTP 5xx, 429 or 400), an open circuit breaker, a lost, full or contended database, a network error.
+
+**Permanent** failures stay until somebody changes something: a deleted node, a validation error, a refused API key (401, 402, 403), an unknown model, a text too long for the model, a programming error. A reply that HTM cannot use, such as text where JSON was asked for, is permanent too. The provider was up and answered, so waiting does not help, and every new try is another full model call. An extractor of your own should therefore raise an error of any other class than `ArgumentError`, `TypeError`, `NameError` or `JSON::ParserError`, and not one of HTM's, when its service is down.
+
+**The wait.** The first retry comes after `circuit_breaker.reset_timeout` plus 5 seconds, so it finds the breaker ready to try again, and the wait doubles each time: with the default of 60 seconds about 1, 2, 4, 9 and 17 minutes, 34 in all. Up to a tenth is added at random, and Sidekiq adds a few seconds of its own. A worker process must have the same `circuit_breaker` settings as the rest of your application.
+
+**Running a job twice is safe.** Tags, propositions, entities and edges are not stored twice, and the model is not asked again for what is stored. A node records what was answered for it in `metadata.enrichment`, under `embedding`, `tags`, `propositions` and `entities`, also when the answer was that there is nothing to store. The propositions of a memory are stored all together or not at all. A batch job that is retried handles only the nodes that are not done yet.
+
+`GenerateTagsJob.perform(node_id:)`, called directly, tags a node afresh once its tags have been removed. To have a queue tag a node again, clear the record first: `HTM::EnrichmentStamp.clear(node_id, :tags)`.
+
+ActiveJob's `:inline` adapter cannot run a job later, so with it a failed job is logged and not retried.
+
+**After a longer outage**, or on a backend without retries, fill in what is missing with the `htm` command (`htm-cli` gem):
+
+```bash
+htm enrich stats         # how many memories have an embedding, tags and entities
+htm enrich failed        # memories over an hour old without an embedding or tags
+htm enrich process_all   # embeddings, tags, entities (when enabled) and propositions still missing
+```
+
+With Sidekiq you can also retry the jobs in its dead set.
+
+### Failed steps
+
+A step that failed for good leaves a record: the node, the step (`embedding`, `tags`, `propositions`, `entities` or `relationships`), the time, the error's class, the first line of its message and the number of tries. That is after a permanent failure on any backend, and after a temporary one once no retry is left (at once on `:inline`, `:thread` and `:fiber`). A node has at most one record per step. A later success of the step removes it, and so do merging the node into a duplicate and deleting it permanently. A forgotten node's records are not listed; they are back when it is restored, also when a job ran for it meanwhile. A batch job records each node it could not do with that node's own error; the nodes an outage kept it from trying get no record and are listed by `missing`.
+
+A record says that the step is not done. A node that has the step's stamp (or, for `embedding`, a vector) gets none, so a job that fails after another job did the step leaves nothing behind. So does a failure in what follows a step that is done, such as queueing the relationships of a new vector: it is logged, and the queue still retries it or records a failed job. The exception is a rebuild (`htm entities rebuild`, `GenerateEntitiesJob.rebuild`), which works on a done step: its failure is recorded, `run_again` rebuilds, and only a rebuild or a new extraction removes the record.
+
+`HTM::Workflows::RememberWorkflow` records its failed steps too.
+
+```ruby
+HTM::StepFailures.list(node_id: 42)      # => [#<data node_id=42, step=:tags, error_class="HTM::TagError", ...>]
+HTM::StepFailures.list(step: :tags, limit: 20)  # newest first
+HTM::StepFailures.node_ids(:tags)        # nodes the step failed on
+HTM::StepFailures.run_again(step: :tags) # enqueue them again (also node_id:)
+HTM::StepFailures.clear(42, :tags)       # drop a record without running the step
+```
+
+A record stays until the step succeeds, so it is still listed while the job run again waits in the queue.
+
+A job that was lost (a worker killed, a queue emptied) leaves neither a record nor a stamp. `missing` lists those, together with the nodes whose job has not run yet, so give it an age:
+
+```ruby
+HTM::StepFailures.missing(:embedding, created_before: Time.now - 3600).each do |node_id|
+  HTM::StepFailures.enqueue(node_id, :embedding)
+end
+```
+
+Choose the steps your settings run: with `entity.enabled` off, every node is missing `entities`. `missing` has no answer for `relationships`, which leaves no stamp; `htm db rebuild_relationships` rebuilds the edges.
+
+**Letting the queue see it.** To a job dashboard, a job that ends on a permanent failure has finished. Set `job.permanent_failures` to `:fail` (`HTM_JOB__PERMANENT_FAILURES=fail`) and the `:active_job` and `:sidekiq` backends raise `HTM::Jobs::PermanentFailure`, with the job's error as its cause, without retrying it. The queue then records a failed job that you can inspect and retry. The default is `:log`. ActiveJob's `:inline` adapter runs a job as it is enqueued, so there the error would reach the code that enqueued it: `HTM::JobAdapter` logs it and goes on, and no failed job is kept. Use an asynchronous adapter, such as Solid Queue, for `:fail` to show anything.
+
+**Limits.** A proposition that cannot be stored does not fail the step: the others are stored, and the source's stamp says what was left out, under `metadata.enrichment.propositions.left_out`. The number of tries is exact with ActiveJob; with Sidekiq, a permanent failure that follows temporary ones counts as one.
 
 ### Immediate vs Eventual Capabilities
 
@@ -473,7 +544,7 @@ Longer content takes more time to process:
 htm.remember("User name is Alice")
 
 # Long text: Slower (~15ms save, ~500ms embedding)
-htm.remember("..." * 1000)  # 1000 chars
+htm.remember("..." * 1000)  # 3000 chars
 ```
 
 For very long content (>1000 tokens), consider splitting into multiple memories.

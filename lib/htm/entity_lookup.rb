@@ -106,10 +106,10 @@ class HTM
     # the indexes do.
     LABELS_SQL = <<~SQL
       SELECT e.id, e.name AS label FROM entities e
-      WHERE e.deleted_at IS NULL AND lower(e.name) IN (SELECT lower(phrase) FROM unnest(:phrases) AS phrase)
+      WHERE e.deleted_at IS NULL AND IN_NAMESPACE(e) AND lower(e.name) IN (SELECT lower(phrase) FROM unnest(:phrases) AS phrase)
       UNION ALL
-      SELECT a.entity_id, a.alias FROM entity_aliases a
-      WHERE lower(a.alias) IN (SELECT lower(phrase) FROM unnest(:phrases) AS phrase)
+      SELECT a.entity_id, a.alias FROM entity_aliases a JOIN entities e ON e.id = a.entity_id
+      WHERE IN_NAMESPACE(e) AND lower(a.alias) IN (SELECT lower(phrase) FROM unnest(:phrases) AS phrase)
     SQL
 
     # Each node's entities, resolved through merges to the entity standing
@@ -124,7 +124,7 @@ class HTM
       )
       SELECT DISTINCT c.node_id, e.id, e.name, e.entity_type AS type
       FROM chain c JOIN entities e ON e.id = c.entity_id
-      WHERE e.merged_into_id IS NULL AND e.deleted_at IS NULL
+      WHERE e.merged_into_id IS NULL AND e.deleted_at IS NULL AND IN_NAMESPACE(e)
       ORDER BY c.node_id, e.name, e.id
     SQL
 
@@ -165,7 +165,7 @@ class HTM
         return [] if phrases.empty?
 
         ids = labels(phrases).filter_map { |id, label| id if Phrases.as_written?(text, label) }.uniq
-        ids.empty? ? [] : HTM::Models::Entity.standing_for(HTM::Models::Entity.with_ids(ids).all)
+        ids.empty? ? [] : HTM::Models::Entity.standing_with_ids(ids)
       end
 
       # The names and aliases equal to one of the phrases, case ignored
@@ -174,7 +174,7 @@ class HTM
       # @return [Array<Array(Integer, String)>] entity id and the name or alias, one pair per match
       #
       def labels(phrases)
-        HTM.db.fetch(LABELS_SQL, phrases: Sequel.pg_array(phrases, :text)).select_map(%i[id label])
+        HTM::Namespace.fetch(LABELS_SQL, phrases: Sequel.pg_array(phrases, :text)).select_map(%i[id label])
       end
 
       # The entities (canonical, as { id:, name:, type: }) each node mentions, in one query
@@ -186,7 +186,7 @@ class HTM
         ids = Array(node_ids).map(&:to_i).uniq
         return {} if ids.empty?
 
-        HTM.db.fetch(BY_NODE_SQL, ids).all.group_by { it[:node_id] }.transform_values { |rows| rows.map { it.except(:node_id) } }
+        HTM::Namespace.fetch(BY_NODE_SQL, ids).all.group_by { it[:node_id] }.transform_values { |rows| rows.map { it.except(:node_id) } }
       end
     end
 
@@ -207,7 +207,7 @@ class HTM
     def candidates
       model = HTM::Models::Entity
       case @ref
-      when model   then model.standing_for([@ref])
+      when model   then HTM::Namespace.current.include?(@ref.namespace) ? model.standing_for([@ref]) : []
       when Integer then by_id(@ref)
       else by_text(HTM::EntityText.normalize_name(@ref))
       end
@@ -237,17 +237,14 @@ class HTM
 
     private
 
-    def by_id(id) = HTM::Models::Entity.standing_for(HTM::Models::Entity.with_ids([id]).all)
+    def by_id(id) = HTM::Models::Entity.standing_with_ids([id])
 
-    # The entities named +text+ (the first lookup tier with any), else the
-    # entity whose id the text is
+    # The entities named +text+ (the first lookup tier with any), else those
+    # with that identifier ("HGNC:4984"), else the entity whose id the text is
     def by_text(text)
       return [] if text.empty?
 
-      model = HTM::Models::Entity
-      scope = @type ? model.of_type(@type) : model.dataset
-      named = model.lookup_tiers(scope, text).lazy.map { model.standing_for(it.all) }.find(&:any?)
-      named || (text.match?(/\A\d+\z/) ? by_id(text.to_i) : [])
+      HTM::Models::Entity.standing_named(text, type: @type) || text[/\A\d+\z/]&.then { by_id(it.to_i) } || []
     end
 
     # The lookup for free text (a topic, a query): only names, aliases and

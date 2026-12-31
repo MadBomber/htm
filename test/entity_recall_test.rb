@@ -7,6 +7,7 @@ require_relative 'entity_test_support'
 # entity_match: and entity_type: with every strategy, and hybrid search's
 # entity signal
 class EntityRecallTest < Minitest::Test
+  include ExactNeighbors
   include EntityTestSupport
 
   STRATEGIES = %i[fulltext vector hybrid].freeze

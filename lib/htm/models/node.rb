@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require 'digest'
+require_relative 'namespaced'
 
 class HTM
   module Models
@@ -39,6 +40,15 @@ class HTM
         # before it, and not invalidated by then
         def current_at(time)
           where(Sequel.lit(HTM::SearchFilters.build(as_of: time).conditions(table_alias: 'nodes').first))
+        end
+
+        # Nodes remembered in a session, in that order
+        #
+        # @param id [String]
+        # @return [Sequel::Dataset]
+        #
+        def in_session(id)
+          where(session_id: id).order(:created_at, ID)
         end
 
         # Oldest event first
@@ -228,9 +238,22 @@ class HTM
         end
       end
 
+      # Whoever stores a new embedding on a node (the embedding job, a
+      # rebuild), the node records what it was made with (HTM::EmbeddingProfile)
+      module EmbeddingRecord
+        def around_update
+          replaced = changed_columns.include?(:embedding) && !values[:embedding].nil?
+          super
+          HTM::EmbeddingProfile.record(id) if replaced
+        end
+      end
+
       # Soft deletion that cascades to the node's robot_nodes and node_tags
       module SoftDeletion
-        # Soft delete - mark node as deleted without removing from database
+        # Soft delete - mark node as deleted without removing from database.
+        # The propositions extracted from it stay: this is how a merge,
+        # supersede or archive retires a node. To forget a memory, use
+        # HTM#forget (HTM::Forgetting.soft).
         #
         # @return [Boolean] true if soft deleted successfully
         #
@@ -249,7 +272,8 @@ class HTM
         end
 
         # Restore a soft-deleted node, with its robot_nodes, node_tags and
-        # the propositions soft-deleted along with it (same deleted_at)
+        # the propositions soft-deleted along with it (same deleted_at). A
+        # proposition whose content an active node holds now stays deleted.
         #
         # @return [Boolean] true if restored successfully
         # @raise [HTM::ValidationError] when an active node already holds the same content
@@ -257,7 +281,8 @@ class HTM
         def restore!
           restorable!
           db.transaction do
-            ids = [id] + deleted_with_propositions
+            HTM::NodeMerge.lock_shared
+            ids = [id] + HTM::Forgetting.deleted_with(id)
             all = self.class.dataset.unfiltered
             all.where(id: ids).update(deleted_at: nil)
             HTM::Models::RobotNode.dataset.unfiltered.where(node_id: ids).update(deleted_at: nil)
@@ -282,15 +307,11 @@ class HTM
           clash = self.class.where(content_hash:).exclude(ID => id).get(ID)
           raise HTM::ValidationError, "Node #{clash} already holds this content; it cannot be restored alongside it" if clash
         end
-
-        # Ids of the propositions soft-deleted along with this node (same deleted_at)
-        def deleted_with_propositions
-          all = self.class.dataset.unfiltered
-          all.propositions.from_sources([id]).where(deleted_at: all.where(id:).select(:deleted_at)).select_map(:id)
-        end
       end
 
+      include Namespaced
       include VectorSimilarity
+      include EmbeddingRecord
       include SoftDeletion
 
       # Associations
@@ -322,11 +343,11 @@ class HTM
         super
         validates_presence %i[content content_hash]
         # content_hash is unique among active nodes only (the default dataset)
-        validates_unique :content_hash if deleted_at.nil?
+        validates_unique(:content_hash) { it.in_namespace(namespace) } if deleted_at.nil?
       end
 
       dataset_module Scopes
-
+      keep_to_namespace
       # Apply default scope for active records
       set_dataset(dataset.where(Sequel[:nodes][:deleted_at] => nil))
 
@@ -353,34 +374,27 @@ class HTM
 
       # Class methods
 
-      # Permanently delete all soft-deleted nodes older than the specified time
+      # Permanently delete all soft-deleted nodes of the current namespace
+      # older than the specified time (see HTM::Forgetting.purge)
       #
       # @param older_than [Time] Delete nodes soft-deleted before this time
       # @return [Integer] Number of nodes permanently deleted
       #
       def self.purge_deleted(older_than:)
-        dataset.unfiltered.where { deleted_at < older_than }.delete
+        HTM::Forgetting.purge(older_than)
       end
 
       # Soft delete file chunk nodes and the propositions extracted from
-      # them, with their robot_nodes and node_tags. Everything gets the same
-      # deleted_at, so Node#restore! on a chunk revives its propositions
+      # them, with their robot_nodes and node_tags, by the rule HTM#forget
+      # follows (HTM::Forgetting): a proposition that another live node
+      # yields, or that was remembered directly, stays. Everything gets the
+      # same deleted_at, so Node#restore! on a chunk revives its propositions
       #
       # @param ids [Array<Integer>] Chunk node ids
       # @return [Integer] Number of chunks soft-deleted
       #
       def self.soft_delete_chunks(ids)
-        return 0 if ids.empty?
-
-        db.transaction do
-          now = Time.now
-          proposition_ids = propositions.from_sources(ids).select_map(:id)
-          all_ids = ids + proposition_ids
-          HTM::Models::RobotNode.where(node_id: all_ids).update(deleted_at: now)
-          HTM::Models::NodeTag.where(node_id: all_ids).update(deleted_at: now)
-          where(id: proposition_ids).update(deleted_at: now)
-          where(id: ids).update(deleted_at: now)
-        end
+        HTM::Forgetting.soft(ids).named.size
       end
 
       # Stores +text+ as a proposition extracted from +source+: an extracted
@@ -395,7 +409,7 @@ class HTM
       # @return [Node] the new proposition node
       #
       def self.create_proposition(text, source:, robot_id:, speaker: nil)
-        node = create(content: text, token_count: HTM.count_tokens(text), epistemic_status: 'extracted',
+        node = create(content: text, token_count: HTM.count_tokens(text), epistemic_status: 'extracted', session_id: source.session_id,
                       **proposition_metadata(speaker), **HTM::EventTime.for_derived_text(text, source))
         node_id = node.id
         HTM::Models::NodeLink.link(from: node_id, to: source.id, kind: :derived_from, process: :proposition_job)
@@ -469,8 +483,7 @@ class HTM
       # @return [Array<HTM::Models::Entity>] distinct, ordered by name
       #
       def entities
-        model = HTM::Models::Entity
-        model.standing_for(model.with_ids(node_entities_dataset.select(:entity_id)).all).sort_by { [it.name.downcase, it.id] }
+        HTM::Models::Entity.standing_with_ids(node_entities_dataset.select(:entity_id)).sort_by(&:name_order)
       end
 
       # Check if node is a proposition (an atomic fact extracted from another node)
@@ -520,6 +533,8 @@ class HTM
         values.transform_keys(&:to_s)
       end
       alias attributes to_hash
+
+      in_own_namespace :soft_delete!, :restore!, :entities, :add_tags, :remove_tag, :nearest_neighbors
     end
   end
 end

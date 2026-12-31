@@ -1,0 +1,123 @@
+# The biomedical domain profile: what papers on genes, diseases and drugs name.
+#
+# Entity types and predicates are a subset of the Biolink Model (CC0), named to
+# match the types PubTator returns. The predicates take the subject and object
+# types Biolink declares, narrowed to the types here; Biolink declares none for
+# causes and part_of, so those two are this profile's choice.
+#
+# It works without any import. Load the files it names to get the most from it:
+# docs/guides/biomedical.md. It sends nothing to the outside; activate the
+# pubtator profile beside it for that.
+name: biomedical
+description: Genes, diseases, chemicals and what is said about them in biomedical papers
+
+entity_types:
+  - name: gene
+    description: A gene or its protein product, by symbol or name, e.g. HMGN1
+    same_as: [biolink:Gene, "umls:Gene or Genome"]
+  - name: disease
+    description: A disease, syndrome, symptom or abnormal finding in a patient, e.g. Down syndrome
+    same_as: [biolink:Disease, biolink:PhenotypicFeature, "umls:Disease or Syndrome"]
+  - name: chemical
+    description: A drug, metabolite, reagent or other substance, e.g. cytarabine
+    same_as: [biolink:ChemicalEntity, biolink:Drug, "umls:Chemical"]
+  - name: variant
+    description: A specific change in a DNA or protein sequence, e.g. p.Val600Glu
+    same_as: biolink:SequenceVariant
+  - name: species
+    description: An organism or group of organisms, by common or scientific name, e.g. Mus musculus
+    same_as: [biolink:OrganismTaxon, "umls:Organism"]
+  - name: cell_type
+    description: A kind of cell in the body, e.g. cardiomyocyte
+    same_as: [biolink:Cell, "umls:Cell"]
+  - name: cell_line
+    description: A named line of cultured cells, e.g. HEK293
+    same_as: biolink:CellLine
+  - name: anatomy
+    description: An organ, tissue or other part of the body, e.g. atrioventricular canal
+    same_as: [biolink:AnatomicalEntity, "umls:Anatomical Structure"]
+  - name: biological_process
+    description: A process or pathway in a cell or organism, e.g. apoptosis
+    same_as: [biolink:BiologicalProcess, biolink:Pathway, "umls:Biologic Function"]
+
+predicates:
+  - name: gene_associated_with_condition
+    subject: [gene]
+    object: [disease]
+    description: The gene is linked to the disease, without saying that it causes it
+    same_as: biolink:gene_associated_with_condition
+  - name: expressed_in
+    subject: [gene]
+    object: [anatomy, cell_type]
+    description: The gene is active in the tissue or cell
+    same_as: biolink:expressed_in
+  - name: regulates
+    subject: [gene, chemical]
+    object: [gene, biological_process]
+    description: The subject raises or lowers the activity of the object
+    same_as: biolink:regulates
+  - name: interacts_with
+    subject: [gene, chemical]
+    object: [gene, chemical]
+    description: The two act on or bind each other
+    same_as: biolink:interacts_with
+  - name: treats
+    subject: [chemical]
+    object: [disease]
+    description: The chemical is used against the disease or improves it
+    same_as: biolink:treats
+  - name: predisposes_to_condition
+    subject: [chemical]
+    object: [disease]
+    description: Exposure to the chemical makes the disease more likely
+    same_as: biolink:predisposes_to_condition
+  - name: biomarker_for
+    subject: [gene, chemical]
+    object: [disease]
+    description: Measuring the subject tells something about the disease
+    same_as: biolink:biomarker_for
+  - name: has_phenotype
+    subject: [disease]
+    object: [disease]
+    description: The disease shows the finding or symptom
+    same_as: biolink:has_phenotype
+  - name: causes
+    subject: [gene, variant, chemical]
+    object: [disease]
+    description: The subject brings about the disease
+    same_as: biolink:causes
+  - name: part_of
+    subject: [anatomy, biological_process]
+    object: [anatomy, biological_process]
+    description: The subject is a component or a step of the object
+    same_as: biolink:part_of
+
+# Used when tag.mode is controlled or mixed. The stop list holds headings that
+# indexers put on most papers and that group nothing.
+tag_vocabulary:
+  name: mesh
+  stop:
+    - Humans
+    - Animals
+    - Male
+    - Female
+    - Infant
+    - Child
+    - Adolescent
+    - Adult
+    - Middle Aged
+    - Aged
+
+# Gene symbols keep their case (CAT is a gene); names of diseases, chemicals
+# and processes are ordinary words
+authorities:
+  - hgnc
+  - name: mesh
+    case_sensitive: false
+  - name: go
+    case_sensitive: false
+
+# MeSH headings a paper's indexers chose, when the file's frontmatter has them
+frontmatter:
+  mesh_major: { tags: mesh, every_chunk: true }
+  mesh: { tags: mesh }

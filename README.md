@@ -59,7 +59,7 @@ HTM is a Ruby gem that provides durable, shared memory for LLM-powered applicati
 
 ### MCP Server — Connect Any AI Tool
 
-The [htm-cli](https://github.com/MadBomber/htm-cli) gem adds a Model Context Protocol server with 64 tools covering memory, tags, entities, files, robot teams and robot groups. Connect Claude Desktop, Claude Code, AIA, or any MCP-compatible client:
+The [htm-cli](https://github.com/MadBomber/htm-cli) gem adds a Model Context Protocol server with 74 tools covering memory, tags, entities, files, robot teams and robot groups. Connect Claude Desktop, Claude Code, AIA, or any MCP-compatible client:
 
 ```bash
 gem install htm-cli   # installs this gem too
@@ -107,7 +107,7 @@ claude_desktop.remember("User prefers dark mode and concise responses")
 
 # Later, Claude Code can recall it
 claude_code.recall("user preferences")
-# => "User prefers dark mode and concise responses"
+# => ["User prefers dark mode and concise responses"]
 ```
 
 Every tool builds on what came before. No more repeating yourself.
@@ -172,7 +172,7 @@ For MCP integration, database setup, and configuration options, see the [full do
 
 | Feature | Description |
 |---------|-------------|
-| **MCP Server** | 64 tools for AI assistant integration (the htm-cli gem) |
+| **MCP Server** | 74 tools for AI assistant integration (the htm-cli gem) |
 | **Hive Mind** | Shared memory across all robots |
 | **Vector Search** | Semantic retrieval with pgvector |
 | **Hybrid Search** | Combines vector + full-text matching |
@@ -184,7 +184,7 @@ For MCP integration, database setup, and configuration options, see the [full do
 | **Named Entities** | Optional LLM extraction of the people, organizations, places, products and events a memory names, resolved to one record each; recall, timelines and reports by entity |
 | **Write Gate** | Optional deterministic check that keeps terminal output, stack traces and secrets out of memory (`write_gate.mode`), with an audit for what is already stored |
 | **Auto-Tagging** | LLM extracts hierarchical tags automatically |
-| **Auto-Relationships** | Tag and entity co-occurrence edges computed after tagging and entity extraction |
+| **Auto-Relationships** | Weighted edges between nodes with similar embeddings or shared entities, computed in the background |
 | **Robot Groups** | High-availability with failover |
 | **Rails Integration** | Auto-configures via Railtie, uses ActiveJob |
 | **Telemetry** | Optional OpenTelemetry metrics |

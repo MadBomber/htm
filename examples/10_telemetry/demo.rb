@@ -28,6 +28,20 @@ ROBOT_NAME = "Telemetry Demo Robot"
 METRICS_PORT = 9394
 
 class TelemetryDemo
+  SAMPLE_CONTENTS = [
+    "PostgreSQL supports vector similarity search through the pgvector extension.",
+    "OpenTelemetry provides unified observability for distributed systems.",
+    "Ruby on Rails is a popular web application framework.",
+    "Machine learning models can be used for semantic search.",
+    "The HTM gem provides intelligent memory management for LLM applications.",
+    "Grafana is an open-source analytics and monitoring platform.",
+    "Prometheus is a systems monitoring and alerting toolkit.",
+    "Background job processing improves application responsiveness.",
+    "Hierarchical tags help organize information semantically.",
+    "Vector embeddings capture semantic meaning of text."
+  ].freeze
+  SAMPLE_QUERIES = %w[database observability ruby search memory monitoring metrics jobs tags vectors].freeze
+
   def initialize
     @metrics_server = nil
     @metrics_server_thread = nil
@@ -476,26 +490,12 @@ class TelemetryDemo
     end
   end
 
-  def sample_content(iteration)
-    contents = [
-      "PostgreSQL supports vector similarity search through the pgvector extension.",
-      "OpenTelemetry provides unified observability for distributed systems.",
-      "Ruby on Rails is a popular web application framework.",
-      "Machine learning models can be used for semantic search.",
-      "The HTM gem provides intelligent memory management for LLM applications.",
-      "Grafana is an open-source analytics and monitoring platform.",
-      "Prometheus is a systems monitoring and alerting toolkit.",
-      "Background job processing improves application responsiveness.",
-      "Hierarchical tags help organize information semantically.",
-      "Vector embeddings capture semantic meaning of text."
-    ]
-    contents[(iteration - 1) % contents.length]
-  end
+  def sample_content(iteration) = nth(SAMPLE_CONTENTS, iteration)
 
-  def sample_query(iteration)
-    queries = %w[database observability ruby search memory monitoring metrics jobs tags vectors]
-    queries[(iteration - 1) % queries.length]
-  end
+  def sample_query(iteration) = nth(SAMPLE_QUERIES, iteration)
+
+  # The item for an iteration (from 1), starting over after the last
+  def nth(items, iteration) = items[(iteration - 1) % items.length]
 end
 
 # Run the demo

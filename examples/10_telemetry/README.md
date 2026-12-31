@@ -14,7 +14,10 @@ brew install prometheus grafana
 cd examples/10_telemetry
 bundle install
 
-# 3. Run the demo
+# 3. Create the htm_examples database
+asgard examples setup
+
+# 4. Run the demo
 bundle exec ruby demo.rb
 ```
 
@@ -24,7 +27,7 @@ The demo will automatically:
 - Configure Prometheus to scrape the demo's metrics
 - Clean up any previous demo data (hard delete)
 - Open Grafana in your browser
-- Run HTM operations and export live metrics
+- Run HTM operations and export live metrics (search latency is measured; the job, embedding/tag latency and cache numbers are simulated)
 
 ## What You'll See
 
@@ -94,7 +97,7 @@ If you don't have a Prometheus datasource configured:
 
 ## Stopping Services
 
-The demo leaves Prometheus and Grafana running for convenience. To stop them:
+On Ctrl+C the demo asks whether to stop Prometheus and Grafana, and leaves them running unless you answer `y`. To stop them later:
 
 ```bash
 brew services stop prometheus grafana
@@ -141,6 +144,8 @@ examples/10_telemetry/
 ├── README.md                 # This file
 ├── SETUP_README.md           # Detailed setup instructions
 ├── demo.rb                   # Main demo script
+├── Gemfile                   # htm, prometheus-client, webrick
+├── Gemfile.lock
 └── grafana/
     └── dashboards/
         └── htm-metrics.json  # Import this into Grafana

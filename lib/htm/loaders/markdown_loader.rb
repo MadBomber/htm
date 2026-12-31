@@ -1,10 +1,12 @@
 # frozen_string_literal: true
 
+require 'forwardable'
 require 'yaml'
 require 'digest'
 
+require_relative '../namespace'
 require_relative 'chunk_sync'
-require_relative 'frontmatter_people'
+require_relative 'document_frontmatter'
 
 class HTM
   module Loaders
@@ -25,6 +27,8 @@ class HTM
     #   results = loader.load_directory('/path/to/docs', pattern: '**/*.md')
     #
     class MarkdownLoader
+      extend Forwardable
+
       FRONTMATTER_REGEX = /\A---\s*\n(.*?)\n---\s*\n/m
       MAX_FILE_SIZE = 10 * 1024 * 1024  # 10 MB maximum file size
 
@@ -104,6 +108,13 @@ class HTM
         end
       end
 
+      # Loading writes sources, nodes and entities: all in the namespace of the HTM instance
+      HTM::Namespace::Bound.wrap(self, %i[load_file load_directory])
+
+      # @!method namespace
+      #   @return [String]
+      def_delegator :@htm, :namespace
+
       private
 
       # Sync a file unless it is unchanged since its last sync
@@ -124,10 +135,10 @@ class HTM
         chunks = @chunker.chunk_with_metadata(body)
 
         path = document.path
-        source ||= HTM::Models::FileSource.create(file_path: path)
+        source = DocumentFrontmatter.store(source || HTM::Models::FileSource.new(file_path: path), frontmatter)
         result = ChunkSync.new(@htm, source, file_time: file_time(frontmatter, document)).call(chunks)
-        source.update(**document.source_attributes, frontmatter:, last_synced_at: Time.now)
-        FrontmatterPeople.link(@htm, source, frontmatter)
+        source.update(**document.source_attributes, last_synced_at: Time.now)
+        DocumentFrontmatter.link(@htm, source)
         result.merge(file_path: path, file_source_id: source.id, skipped: false)
       end
 

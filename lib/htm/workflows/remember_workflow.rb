@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require 'simple_flow'
+require_relative '../namespace'
 
 class HTM
   module Workflows
@@ -41,7 +42,7 @@ class HTM
 
         # Generate the embedding of a new node
         def generate_embedding
-          perform(HTM::Jobs::GenerateEmbeddingJob, 'Embedding generation', node_id:) if is_new
+          perform(HTM::Jobs::GenerateEmbeddingJob, node_id:) if is_new
         end
 
         # Link the manual tags, then extract tags for a new node; an existing
@@ -50,21 +51,21 @@ class HTM
           return add_tags_to_existing_node unless is_new
 
           HTM::Models::NodeTag.link_names(node_id:, names: tags)
-          perform(HTM::Jobs::GenerateTagsJob, 'Tag generation', node_id:)
+          perform(HTM::Jobs::GenerateTagsJob, node_id:)
         end
 
         # Extract propositions from a new node (a file chunk included), when enabled
         def generate_propositions
           return unless is_new && HTM.config.extract_propositions
 
-          perform(HTM::Jobs::GeneratePropositionsJob, 'Proposition extraction', node_id:, robot_id:)
+          perform(HTM::Jobs::GeneratePropositionsJob, node_id:, robot_id:)
         end
 
         # Find the entities a new node (a file chunk included) mentions, when enabled
         def generate_entities
           return unless is_new && HTM.config.extract_entities
 
-          perform(HTM::Jobs::GenerateEntitiesJob, 'Entity extraction', node_id:)
+          perform(HTM::Jobs::GenerateEntitiesJob, node_id:)
         end
 
         # Put the node in working memory (evicting if needed) and record activity
@@ -90,11 +91,15 @@ class HTM
           htm.long_term_memory.mark_evicted(robot_id:, node_ids: evicted_keys) if evicted_keys.any?
         end
 
-        # Run a job now, logging (not raising) its failure
-        def perform(job_class, label, **params)
+        # Run a job now, logging and recording (HTM::StepFailures), not
+        # raising, its failure
+        def perform(job_class, **params)
           job_class.perform(**params)
         rescue StandardError => e
-          HTM.logger.error "RememberWorkflow: #{label} failed: #{e.message}"
+          HTM::Jobs::Failure.log(job_class, params, e)
+          HTM::StepFailures.record_job(job_class, params, e)
+        ensure
+          HTM::QueryCache.expire_searches
         end
       end
 
@@ -194,6 +199,12 @@ class HTM
         @pipeline.execution_plan
       end
 
+      # Every step runs in the namespace of the HTM instance
+      HTM::Namespace::Bound.wrap(self, %i[call])
+
+      # @return [String]
+      def namespace = @htm.namespace
+
       private
 
       def build_pipeline
@@ -211,7 +222,7 @@ class HTM
       def store(content:, robot_id:, metadata:, status:, **)
         token_count = HTM.count_tokens(content)
         saved = @htm.long_term_memory.add(content:, token_count:, robot_id:, embedding: nil, metadata:,
-                                          epistemic_status: status)
+                                          epistemic_status: status, session_id: @htm.session)
         node_id, is_new, robot_node = saved.values_at(:node_id, :is_new, :robot_node)
         HTM.logger.info "RememberWorkflow: Node #{node_id} saved (new: #{is_new})"
         { node_id:, is_new:, token_count:, robot_node: }

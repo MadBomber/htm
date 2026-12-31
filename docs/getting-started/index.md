@@ -36,7 +36,7 @@ HTM provides intelligent memory management for LLM-based applications (robots) w
 Before installing HTM, ensure you have:
 
 - **Ruby 4.0+** - HTM uses modern Ruby features
-- **PostgreSQL 17** (recommended) - With pgvector and pg_trgm extensions
+- **PostgreSQL 17+** - With pgvector and pg_trgm extensions
 - **LM Studio** (or another supported provider) - For embedding generation and tag extraction (the default `:lms` provider)
 
 ## Next Steps

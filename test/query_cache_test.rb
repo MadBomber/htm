@@ -75,8 +75,8 @@ class QueryCacheTest < Minitest::Test
     assert_equal 'nil', normalize(nil)
     assert_equal 'Integer:1', normalize(1)
     assert_equal 'Float:1.5', normalize(1.5)
-    assert_equal 'String:a', normalize('a')
-    assert_equal 'Symbol:a', normalize(:a)
+    assert_equal 'String:"a"', normalize('a')
+    assert_equal 'Symbol::a', normalize(:a)
     assert_equal 'Bool:true', normalize(true)
     assert_equal 'Date:2026-01-02', normalize(Date.new(2026, 1, 2))
     assert_equal "Time:#{Time.at(5).to_i}", normalize(Time.at(5))
@@ -84,8 +84,15 @@ class QueryCacheTest < Minitest::Test
 
   def test_normalizes_containers_recursively
     assert_equal 'Range:Integer:1-Integer:3', normalize(1..3)
-    assert_equal 'Array:[String:a,nil]', normalize(['a', nil])
-    assert_equal 'Hash:{Symbol:a=>Integer:1,String:b=>Integer:2}', normalize({ 'b' => 2, a: 1 })
+    assert_equal 'Array:[String:"a",nil]', normalize(['a', nil])
+    assert_equal 'Hash:{Symbol::a=>Integer:1,String:"b"=>Integer:2}', normalize({ 'b' => 2, a: 1 })
+  end
+
+  def test_text_cannot_pass_for_the_structure_around_it
+    [[['A,String:B'], %w[A B]], [['A","B'], %w[A B]], [['A\\'], ['A\\\\']], [{ 'a=>1' => 2 }, { 'a' => '1=>2' }],
+     [{ a: '1,Symbol::b=>2' }, { a: '1', b: '2' }], [['nil'], [nil]], [:'a,b', %i[a b]], [1..2, 1...2]].each do |one, other|
+      refute_equal normalize(one), normalize(other), one.inspect
+    end
   end
 
   def test_unknown_objects_use_their_identity_not_to_s
@@ -93,5 +100,48 @@ class QueryCacheTest < Minitest::Test
     def object.to_s = 'same'
 
     assert_equal "Object##{object.object_id}", normalize(object)
+  end
+
+  def test_an_invalidation_reaches_the_other_caches_of_the_process
+    caches = Array.new(2) { HTM::QueryCache.new(size: 10, ttl: 60) }
+    caches.each do |cache|
+      cache.fetch(:search, 'q', 5) { :old }
+      cache.fetch(:tags, 'q', 5) { :old }
+    end
+
+    caches.first.invalidate_methods!(:search)
+
+    assert_equal(%i[new new], caches.map { |cache| cache.fetch(:search, 'q', 5) { :new } })
+    assert_equal(%i[old old], caches.map { |cache| cache.fetch(:tags, 'q', 5) { :new } })
+
+    caches.first.clear!
+
+    assert_equal :new, caches.last.fetch(:tags, 'q', 5) { :new }
+  end
+
+  def test_a_result_computed_before_an_invalidation_is_not_used_after_it
+    cache = HTM::QueryCache.new(size: 10, ttl: 60)
+    cache.fetch(:search, 'q', 5) { cache.invalidate_methods!(:search) and :stale }
+
+    assert_equal :fresh, cache.fetch(:search, 'q', 5) { :fresh }
+  end
+
+  def test_invalidation_counts_only_keys_still_cached
+    cache = HTM::QueryCache.new(size: 3, ttl: 60)
+    10.times { |i| cache.fetch(:search, i, 5) { i } }
+
+    assert_equal 3, cache.invalidate_methods!(:search)
+  end
+
+  def test_searches_cached_before_a_job_are_not_used_after_it
+    cache = HTM::QueryCache.new(size: 10, ttl: 60)
+    job   = Class.new { def self.perform = raise('stored something, then failed') }
+
+    %i[search fulltext hybrid].each do |method|
+      cache.fetch(method, 'q', 5) { :old }
+      HTM::JobAdapter::Job.new(job_class: job, params: {}).run('Test')
+
+      assert_equal :new, cache.fetch(method, 'q', 5) { :new }
+    end
   end
 end

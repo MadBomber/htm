@@ -10,11 +10,10 @@ HTM loads configuration from multiple sources, merged in order from lowest to hi
 |----------|--------|----------|-------------|
 | 1 | Bundled Defaults | `lib/htm/config/defaults.yml` | Ships with the gem, defines schema |
 | 2 | XDG User Config | `~/.config/htm/htm.yml` | User-wide settings |
-| 3 | Project Config | `./config/htm.yml` | Project-specific settings |
-| 4 | Local Overrides | `./config/htm.local.yml` | Local dev settings (gitignored) |
-| 5 | HTM_CONF File | Path in `HTM_CONF` env var | Custom config file path |
-| 6 | Environment Variables | `HTM_*` | Runtime overrides |
-| 7 | Code Block | `HTM.configure { }` | Programmatic configuration |
+| 3 | Project Config | `./config/htm.yml`, or the file named by `HTM_CONF` instead | Project-specific settings |
+| 4 | Local Overrides | `./config/htm.local.yml` | Local dev settings (gitignored); loaded only when anyway_config's `use_local_files` is on (see below) |
+| 5 | Environment Variables | `HTM_*` | Runtime overrides |
+| 6 | Code Block | `HTM.configure { }` | Programmatic configuration |
 
 Higher priority sources override values from lower priority sources.
 
@@ -85,19 +84,19 @@ production:
 
 ### 4. Local Overrides (`./config/htm.local.yml`)
 
-Developer-specific overrides, typically added to `.gitignore`:
+Developer-specific overrides, typically added to `.gitignore`. HTM loads this file only when anyway_config's `use_local_files` setting is on, which is the case when `RAILS_ENV`, `RACK_ENV` or `ANYWAY_ENV` is `development`:
 
 ```yaml
 # ./config/htm.local.yml
 database:
-  name: my_local_db
+  name: htm_development   # {service}_{environment}
 
 log_level: debug
 ```
 
 ## Using HTM_CONF for Custom Config Files
 
-The `HTM_CONF` environment variable lets you specify any YAML file path:
+The `HTM_CONF` environment variable lets you specify any YAML file path. The file replaces `./config/htm.yml`; it does not stack on top of it:
 
 ```bash
 # Relative path
@@ -106,7 +105,7 @@ HTM_CONF=./custom_config.yml ruby show_config.rb
 # Absolute path
 HTM_CONF=/etc/htm/production.yml ruby show_config.rb
 
-# A file for one environment (HTM_ENV must be development, test, production or examples)
+# A file for one environment (HTM_ENV must be development, test, production, examples or bench)
 HTM_CONF=./config/production.yml HTM_ENV=production ruby show_config.rb
 ```
 
@@ -192,8 +191,11 @@ HTM_ENV=test ruby show_config.rb
 ```bash
 cd examples/02_config_file_example
 
-# Basic usage - loads ./config/htm.local.yml automatically
+# Basic usage
 ruby show_config.rb
+
+# Also load ./config/htm.local.yml
+RACK_ENV=development ruby show_config.rb
 
 # Different environment
 HTM_ENV=production ruby show_config.rb
@@ -226,19 +228,23 @@ Config sources checked:
   - HTM_CONF override: (not set)
   - Environment variables: HTM_*
 
+Active XDG config: (none found)
+
 ------------------------------------------------------------
 Configuration with Sources:
 ------------------------------------------------------------
 
+
 database:
-  host: "localhost"  # from: htm.local.yml
-  port: 5432  # from: htm.local.yml
-  name: "htm_example"  # from: htm.local.yml
-  pool_size: 10  # from: bundled_defaults
+  url: nil  # from: bundled_defaults
+  host: "localhost"  # from: bundled_defaults
+  port: 5432  # from: bundled_defaults
+  name: nil  # from: bundled_defaults
+  ...
+
 embedding:
-  provider: "lms"  # from: htm.local.yml
-  model: "text-embedding-nomic-embed-text-v1.5"  # from: htm.local.yml
-  dimensions: 768  # from: bundled_defaults
+  provider: :lms  # from: bundled_defaults
+  model: "text-embedding-nomic-embed-text-v1.5"  # from: bundled_defaults
 ...
 ```
 
@@ -250,12 +256,12 @@ embedding:
 ├── show_config.rb         # Demo script with source tracing
 ├── custom_config.yml      # Example for HTM_CONF usage
 └── config/
-    └── htm.local.yml      # Auto-loaded local overrides
+    └── htm.local.yml      # Local overrides (loaded with RACK_ENV=development)
 ```
 
 ## See Also
 
 - [myway_config documentation](https://github.com/madbomber/myway_config)
 - [anyway_config documentation](https://github.com/palkan/anyway_config)
-- [HTM Configuration Guide](../../docs/configuration.md)
+- [HTM Configuration Guide](../../docs/guides/configuration.md)
 - [HTM README](../../README.md)

@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PubMed Atlas</title>
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
+<link rel="preload" href="/fonts/Archivo.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/css/tokens.css">
+<link rel="stylesheet" href="/css/shell.css">
+<script type="module" src="/js/main.js"></script>
+</head>
+<body>
+<a class="skip" href="#stage">Skip to the view</a>
+<nav id="rail" aria-label="Views"></nav>
+<header id="bar">
+  <button id="palette-open" class="search-open"><span>Find an article, entity, tag or topic</span><kbd>⌘K</kbd></button>
+  <div id="focus" aria-live="polite"></div>
+</header>
+<main id="stage" tabindex="-1"></main>
+<aside id="drawer" aria-label="Details" hidden></aside>
+<div id="toasts" role="status"></div>
+<noscript>The Atlas draws everything with JavaScript.</noscript>
+</body>
+</html>

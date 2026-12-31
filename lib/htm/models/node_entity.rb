@@ -1,5 +1,7 @@
 # frozen_string_literal: true
 
+require_relative 'namespaced'
+
 class HTM
   module Models
     # NodeEntity: a mention, one node naming one entity as one surface text.
@@ -8,6 +10,8 @@ class HTM
     # merge never rewrites it; readers cover an entity's whole family instead
     # (Entity#family_ids), which is what keeps merges reversible.
     class NodeEntity < Sequel::Model(:node_entities)
+      extend Namespaced::ClassMethods
+
       # What .link may record besides the mention's unique key
       DETAILS = %i[role start_offset end_offset confidence].freeze
 
@@ -36,6 +40,9 @@ class HTM
           where(node_id: HTM::Models::Node.select(HTM::Models::Node::ID))
         end
       end
+
+      # A row is in the namespace of its node
+      keep_to_namespace_of :nodes, :node_id
 
       # Record that a node mentions an entity as +surface_text+, or return
       # the mention already there. Idempotent on (node_id, entity_id,

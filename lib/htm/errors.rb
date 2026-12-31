@@ -100,6 +100,17 @@ class HTM
   #
   class ConfigurationError < Error; end
 
+  # Raised when a domain profile cannot be used
+  #
+  # Common causes:
+  # - domain.profiles names a profile that does not exist
+  # - The profile file is not plain YAML, or has an unknown key
+  # - A predicate names an entity type its profile does not define
+  #
+  # @see HTM::Domain
+  #
+  class DomainError < ConfigurationError; end
+
   # Raised when system resources are exhausted
   #
   # Common causes:
@@ -222,6 +233,20 @@ class HTM
   #
   class DatabaseError < Error; end
 
+  # Raised when a migration is refused. Its changes are rolled back and it is
+  # not recorded as applied.
+  #
+  # Common causes:
+  # - An extension's migration created a table without the extension's prefix,
+  #   or changed one of HTM's tables
+  # - One of the migration's assertions was not true
+  # - The file does not define exactly one HTM::Migration
+  # - Two migration files have the same number
+  #
+  # @see HTM::Database.register_extension
+  #
+  class MigrationError < DatabaseError; end
+
   # Raised when a database query exceeds the configured timeout
   #
   # Default timeout is 30 seconds. Configure with database.statement_timeout
@@ -258,12 +283,14 @@ class HTM
   # After a reset timeout (default: 60 seconds), the circuit transitions
   # to half-open and tests if the service has recovered.
   #
+  # HTM#remember does not raise it: its jobs log it, and the :sidekiq and
+  # :active_job backends run them again later.
+  #
   # @example Handling circuit breaker
   #   begin
-  #     htm.remember("new content")
+  #     HTM::EmbeddingService.generate("some text")
   #   rescue HTM::CircuitBreakerOpenError
-  #     # LLM service unavailable, but node is still saved
-  #     # Embeddings/tags will be generated later when service recovers
+  #     # The embedding service failed repeatedly; try again later
   #   end
   #
   # @see HTM::CircuitBreaker

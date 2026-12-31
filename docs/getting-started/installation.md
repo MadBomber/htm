@@ -91,7 +91,7 @@ sudo systemctl enable postgresql
 
 The database name must follow HTM's naming convention, `{service_name}_{environment}` (for example `htm_development`, `htm_test`, `htm_production`); HTM refuses to use a database with any other name. The environment comes from `HTM_ENV`, then `RAILS_ENV`, then `RACK_ENV`, and defaults to `development`.
 
-`htm db create` (Step 5) creates the database and enables the extensions for you. To do it by hand:
+`htm db create` (Step 5, from the `htm-cli` gem) creates the database and enables the extensions for you. To do it by hand:
 
 ```bash
 createdb htm_development
@@ -146,7 +146,7 @@ Expected output includes:
  vector  | 0.8.1
 ```
 
-Once the gem is installed, `htm db verify` also checks the connection and reports the pgvector version.
+Once the `htm-cli` gem is installed, `htm db verify` also checks the connection and reports the pgvector version.
 
 !!! warning "Missing Extensions"
     If extensions are missing, you may need to install them. On Debian/Ubuntu: `sudo apt-get install postgresql-17-pgvector`. On macOS: `brew install pgvector`.
@@ -259,6 +259,9 @@ Run the database setup to create HTM's tables and schema:
 ### Option A: Using the htm CLI (Recommended)
 
 ```bash
+# The htm command is in its own gem
+gem install htm-cli
+
 # Create the database (with pgvector and pg_trgm) if it doesn't exist
 htm db create
 
@@ -284,12 +287,15 @@ This enables the extensions and runs the Sequel migrations in `db/migrate/`, cre
 - **`tags`** and **`node_tags`**: Hierarchical categorization
 - **`robots`** and **`robot_nodes`**: Robot registry and which robot remembered what
 - **`node_relationships`**: Weighted edges between nodes with similar embeddings or shared entities
-- **`node_links`**: History links (`supersedes`, `merged_into`, `archived_into`, `derived_from`)
+- **`node_links`**: History links (`supersedes`, `merged_into`, `archived_into`, `derived_from`, `refers_to`, `confirms`, `contradicts`)
 - **`file_sources`**: Source file metadata for loaded documents
+- **`entities`**, **`entity_aliases`** and **`node_entities`**: Named entities, their other names and which nodes mention them
+- **`profile_entries`**: Entity profiles
+- **`recall_logs`**: The recall log (off by default)
 
 ### htm CLI Commands
 
-The gem installs an `htm` executable that starts the MCP server and manages HTM from the command line:
+The `htm-cli` gem (`gem install htm-cli`) installs an `htm` executable that starts the MCP server and manages HTM from the command line:
 
 | Command | Description |
 |---------|-------------|
