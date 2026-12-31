@@ -2,22 +2,24 @@
 <div align="center">
   <div style="background: linear-gradient(135deg, #90EE90 0%, #32CD32 100%); border: 4px solid #228B22; border-radius: 12px; padding: 20px; margin: 20px auto; max-width: 800px; box-shadow: 0 8px 16px rgba(34, 139, 34, 0.3);">
     <p style="color: #000; font-size: 27px; font-weight: bold; margin: 0; line-height: 1.6;">
-        <strong>Version 0.3.0: see what memory keeps, and why it recalls it.</strong>
+        <strong>Version 0.4.0: narrow a search, keep customers apart, and name things as your field does.</strong>
     </p>
     <p style="color: #000; font-size: 18px; margin: 12px 0 0; line-height: 1.6; text-align: left;">
-        <strong>Write gate.</strong> Keeps terminal output, stack traces and secrets out of memory
-        (<code>write_gate.mode</code> off, warn or strict); a hygiene audit finds what is already there.<br/>
-        <strong>Explained recall.</strong> <code>recall(explain: true)</code> shows which search found each result,
-        and an optional recall log keeps what was asked and what came back.<br/>
-        <strong>Entity profiles.</strong> A short list of durable statements about one entity, most often the user,
-        placed ahead of every context; the new <code>profile_keeper</code> robot team keeps it current.<br/>
-        <strong>Restatements and near duplicates.</strong> Saying something again counts, and near duplicates
-        can be merged when they are written.<br/>
-        <strong>Better propositions and ranking.</strong> Propositions are extracted with their context and
-        speaker, and hybrid search weighs rare entities above common ones.<br/>
-        Three migrations are needed, and the commands and MCP tools are in
-        <a href="https://github.com/MadBomber/htm-cli">htm-cli</a> 0.3.0. See the
-        <a href="CHANGELOG.md">CHANGELOG</a> for everything that changed and how to upgrade from 0.2.0.
+        <strong>Recall that can narrow.</strong> Filter by tags and by one of several metadata values,
+        <code>count</code> what matches, see how the matches spread with <code>facets</code>, page with
+        <code>offset:</code>, and count documents stored as several memories with <code>distinct:</code>.<br/>
+        <strong>Namespaces and sessions.</strong> One database keeps the memories of different customers
+        apart, and a session groups the memories of one conversation.<br/>
+        <strong>Domain profiles.</strong> The entity types of a field, tags from a published vocabulary
+        such as MeSH, and entity authorities such as HGNC; a namespace can have a domain of its own.<br/>
+        <strong>Steps that failed for good leave a record</strong> that can be listed and run again.<br/>
+        <strong>Extensions.</strong> A gem or an application can keep its own prefixed tables and
+        migrations in HTM's database.<br/>
+        <strong>Better recall.</strong> Reranked hybrid results, <code>recall(now:)</code>, embedding task
+        prefixes, and vector searches that return more of the nearest memories.<br/>
+        Eight migrations are needed, and the commands and MCP tools are in
+        <a href="https://github.com/MadBomber/htm-cli">htm-cli</a> 0.4.0. See the
+        <a href="CHANGELOG.md">CHANGELOG</a> for everything that changed and how to upgrade from 0.3.0.
     </p>
     <p style="color: #000; font-size: 18px; margin: 12px 0 0; line-height: 1.6;">
         <strong>Fiber-based job backend</strong> (<code>:fiber</code>) is the default.
@@ -59,7 +61,7 @@ HTM is a Ruby gem that provides durable, shared memory for LLM-powered applicati
 
 ### MCP Server — Connect Any AI Tool
 
-The [htm-cli](https://github.com/MadBomber/htm-cli) gem adds a Model Context Protocol server with 74 tools covering memory, tags, entities, files, robot teams and robot groups. Connect Claude Desktop, Claude Code, AIA, or any MCP-compatible client:
+The [htm-cli](https://github.com/MadBomber/htm-cli) gem adds a Model Context Protocol server with 81 tools covering memory, tags, entities, files, robot teams and robot groups. Connect Claude Desktop, Claude Code, AIA, or any MCP-compatible client:
 
 ```bash
 gem install htm-cli   # installs this gem too
@@ -172,7 +174,7 @@ For MCP integration, database setup, and configuration options, see the [full do
 
 | Feature | Description |
 |---------|-------------|
-| **MCP Server** | 74 tools for AI assistant integration (the htm-cli gem) |
+| **MCP Server** | 81 tools for AI assistant integration (the htm-cli gem) |
 | **Hive Mind** | Shared memory across all robots |
 | **Vector Search** | Semantic retrieval with pgvector |
 | **Hybrid Search** | Combines vector + full-text matching |
