@@ -48,8 +48,9 @@ class HTM
     def hygiene_clean(candidates, confirm: nil, threshold: HTM.config.write_gate_noise_threshold)
       plan = HTM::Hygiene.plan(HTM::Hygiene.node_ids(candidates), threshold:)
       confirmed = HTM::Confirmation.new(confirm).confirmed?
-      removed = confirmed ? plan[:remove].map { it[:node_id] }.each { forget(it) } : []
-      HTM.logger.info "Hygiene: removed #{removed.size} noise nodes; #{plan[:secrets].size} with a secret left for review" if confirmed
+      noise, secrets = plan.values_at(:remove, :secrets)
+      removed = confirmed ? noise.map { it[:node_id] }.each { forget(it) } : []
+      HTM.logger.info "Hygiene: removed #{removed.size} noise nodes; #{secrets.size} with a secret left for review" if confirmed
       { dry_run: !confirmed, **plan, removed: }
     end
   end

@@ -109,7 +109,7 @@ class HTM
     def without_entities = self.class.build(entity_type: types)
 
     # @return [Boolean] true when an entity was asked for by name, so that the types decide which it is
-    def named? = refs.any? { it.is_a?(String) || it.is_a?(Symbol) }
+    def named? = refs.any?(String) || refs.any?(Symbol)
 
     # @return [Boolean] true when the scope filters nothing
     def none? = groups.empty? && types.empty?

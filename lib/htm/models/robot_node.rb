@@ -29,6 +29,10 @@ class HTM
         validates_unique %i[robot_id node_id], message: 'already linked to this node'
       end
 
+      # @param columns [Array<Symbol>] columns of this row
+      # @return [Hash] the node, and the row's values in those columns
+      def with_node(columns) = { node:, **values.slice(*columns) }
+
       # Dataset methods (scopes)
       dataset_module do
         def active

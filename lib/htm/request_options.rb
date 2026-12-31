@@ -274,6 +274,11 @@ class HTM
     def complete(nodes) = in_scope { annotate(with_history(nodes)) }
 
     # @param nodes [Array<Hash>] Nodes found by {#search}
+    # @param robot_id [Integer] who asked, for the recall log
+    # @return [Array<Hash>] what {#complete} gives, after logging it (see {#log})
+    def complete_and_log(nodes, robot_id:) = complete(nodes).tap { log(it, robot_id:) }
+
+    # @param nodes [Array<Hash>] Nodes found by {#search}
     # @return [Array<Hash>] the nodes with epistemic_status, confidence,
     #   evidence and conflicts (raw results only; see HTM::Epistemics.annotate),
     #   and with their namespace when another one than the caller's was read
@@ -292,7 +297,7 @@ class HTM
     # @param nodes [Array<Hash>] Nodes found by {#search} (and {#with_history})
     # @return [Array<Hash>, Array<String>] The nodes when raw, otherwise their
     #   content, an earlier state prefixed with its history note
-    def present(nodes) = raw ? nodes : nodes.map { [it['history_note'], it['content']].compact.join(' ') }
+    def present(nodes) = raw ? nodes : nodes.map { it.values_at('history_note', 'content').compact.join(' ') }
 
     # Options the recall log does not keep as filters: the topic and the
     # strategy have columns of their own, raw and explain only shape the answer

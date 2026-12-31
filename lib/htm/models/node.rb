@@ -483,8 +483,7 @@ class HTM
       # @return [Array<HTM::Models::Entity>] distinct, ordered by name
       #
       def entities
-        model = HTM::Models::Entity
-        model.standing_for(model.with_ids(node_entities_dataset.select(:entity_id)).all).sort_by { [it.name.downcase, it.id] }
+        HTM::Models::Entity.standing_with_ids(node_entities_dataset.select(:entity_id)).sort_by(&:name_order)
       end
 
       # Check if node is a proposition (an atomic fact extracted from another node)

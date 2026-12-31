@@ -93,7 +93,7 @@ class HTM
           .order(Sequel.desc(:last_remembered_at))
           .limit(limit)
           .all
-          .map { { node: it.node, **it.values.slice(*REMEMBER_METADATA_COLUMNS) } }
+          .map { it.with_node(REMEMBER_METADATA_COLUMNS) }
       end
 
       # Get a summary of this robot's memory state

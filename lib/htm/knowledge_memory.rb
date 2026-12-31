@@ -203,7 +203,7 @@ class HTM
     def recalled(query)
       nodes = query.search(@long_term_memory)
       hold(nodes) if query.observe
-      query.complete(nodes).tap { query.log(it, robot_id: @robot_id) }
+      query.complete_and_log(nodes, robot_id: @robot_id)
     end
 
     # Puts recalled nodes in working memory and marks the robot active

@@ -77,8 +77,10 @@ class HTM
         return 'TRUE' if reads == ALL
 
         column = [table, 'namespace'].compact.join('.')
-        names  = reads.map { "'#{it.gsub("'", "''")}'" }
-        names.one? ? "#{column} = #{names.first}" : "#{column} IN (#{names.join(', ')})"
+        case reads.map { "'#{it.gsub("'", "''")}'" }
+        in [name] then "#{column} = #{name}"
+        in names then "#{column} IN (#{names.join(', ')})"
+        end
       end
     end
 

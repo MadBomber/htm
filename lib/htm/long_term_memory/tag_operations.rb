@@ -95,6 +95,11 @@ class HTM
           #
           def parent_paths(levels) = (1...levels.size).map { levels[0, it].join(':') }
 
+          # @param tags [Array<Array<String>>] Tags, each split into its levels
+          # @return [Array<String>] The distinct paths of their ancestors
+          #
+          def parent_paths_of(tags) = tags.flat_map { parent_paths(it) }.uniq
+
           # @param names [Array<String>] Tag names
           # @param priority [Integer] Priority column value
           # @return [Array(String, Array), nil] the tags named +names+
@@ -400,7 +405,7 @@ class HTM
 
         find_matching_tags_unified(
           exact_candidates: extracted_tags,
-          prefix_candidates: levels.flat_map { TagMatchSql.parent_paths(it) }.uniq,
+          prefix_candidates: TagMatchSql.parent_paths_of(levels),
           component_candidates: levels.flatten.uniq
         )
       end

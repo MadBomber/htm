@@ -278,14 +278,13 @@ class HTM
     # @param result [Hash] LongTermMemory#add's row
     # @param known [Array<HTM::EntityResolver>] see #known_entities
     def enrich_knowing(result, known, **enrichment)
-      linking_known(result[:node_id], known) { enrich(result, **enrichment) }
+      work = -> { enrich(result, **enrichment) }
+      known.empty? ? work.call : linking_known(result[:node_id], known, &work)
     end
 
     # Links the known entities to node +node_id+, runs the block, then
     # passes the links on to the node's propositions
     def linking_known(node_id, known)
-      return yield if known.empty?
-
       node = HTM::EntityResolver.node_for(node_id)
       HTM::Domain::Assignments.keep { known.each { it.link_to(node) } }
       yield

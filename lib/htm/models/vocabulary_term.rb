@@ -35,11 +35,10 @@ class HTM
         # @param stop [Array<String>] labels and identifiers
         # @return [Sequel::Dataset]
         def offered(name:, max_depth: nil, stop: [])
-          terms = of(name)
-          terms = terms.where(Sequel.lit("cardinality(string_to_array(path, ':')) <= ?", max_depth)) if max_depth
-          return terms if stop.empty?
-
-          terms.exclude(external_id: stop).exclude(Sequel.lit('names[1]') => stop.map { HTM::Domain::Slug.fold(it) })
+          depth  = max_depth ? Sequel.lit("cardinality(string_to_array(path, ':')) <= ?", max_depth) : true
+          terms  = of(name).where(depth)
+          folded = stop.map { HTM::Domain::Slug.fold(it) }
+          folded.empty? ? terms : terms.exclude(external_id: stop).exclude(Sequel.lit('names[1]') => folded)
         end
 
         # The term a heading names: by identifier, else by label, else by synonym

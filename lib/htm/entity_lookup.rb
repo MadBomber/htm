@@ -165,7 +165,7 @@ class HTM
         return [] if phrases.empty?
 
         ids = labels(phrases).filter_map { |id, label| id if Phrases.as_written?(text, label) }.uniq
-        ids.empty? ? [] : HTM::Models::Entity.standing_for(HTM::Models::Entity.with_ids(ids).all)
+        ids.empty? ? [] : HTM::Models::Entity.standing_with_ids(ids)
       end
 
       # The names and aliases equal to one of the phrases, case ignored
@@ -237,19 +237,14 @@ class HTM
 
     private
 
-    def by_id(id) = HTM::Models::Entity.standing_for(HTM::Models::Entity.with_ids([id]).all)
+    def by_id(id) = HTM::Models::Entity.standing_with_ids([id])
 
     # The entities named +text+ (the first lookup tier with any), else those
     # with that identifier ("HGNC:4984"), else the entity whose id the text is
     def by_text(text)
       return [] if text.empty?
 
-      model = HTM::Models::Entity
-      scope = @type ? model.of_type(@type) : model.dataset
-      tiers = model.lookup_tiers(scope, text)
-      tiers << scope.with_identifier(text) if text.include?(':')
-      named = tiers.lazy.map { model.standing_for(it.all) }.find(&:any?)
-      named || (text.match?(/\A\d+\z/) ? by_id(text.to_i) : [])
+      HTM::Models::Entity.standing_named(text, type: @type) || text[/\A\d+\z/]&.then { by_id(it.to_i) } || []
     end
 
     # The lookup for free text (a topic, a query): only names, aliases and

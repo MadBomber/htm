@@ -151,6 +151,9 @@ class HTM
         # Longest merged_into_id chain #canonical follows
         MAX_CHAIN = 50
 
+        # @return [Array] what lists of entities are ordered by: the name without case, then the id
+        def name_order = [name.downcase, id]
+
         # The entity that stands for this one: the end of its merged_into_id
         # chain (itself when it is not merged)
         #
@@ -280,6 +283,25 @@ class HTM
           nil
         end
 
+        # The entities standing for the rows with +ids+
+        #
+        # @param ids [Array<Integer>, Sequel::Dataset]
+        # @return [Array<Entity>] canonical, distinct
+        def standing_with_ids(ids) = standing_for(with_ids(ids).all)
+
+        # The entities +text+ names: those of the first lookup tier with any,
+        # else those with that identifier ("HGNC:4984")
+        #
+        # @param text [String]
+        # @param type [String, Symbol, nil] restrict to one entity type
+        # @return [Array<Entity>, nil] canonical, distinct; nil when it names none
+        def standing_named(text, type: nil)
+          scope = type ? of_type(type) : dataset
+          tiers = lookup_tiers(scope, text)
+          tiers << scope.with_identifier(text) if text.include?(':')
+          tiers.lazy.map { standing_for(it.all) }.find(&:any?)
+        end
+
         # Which of the +rows+ a name matched owns it, given the one entity
         # they stand for: that entity when it is among them, else the oldest
         # row merged into it
@@ -291,6 +313,7 @@ class HTM
           standing_id = standing.id
           rows.find { it.id == standing_id } || rows.select { it.canonical.id == standing_id }.min_by(&:id)
         end
+        private :owner
 
         # Lock entity rows for a merge (FOR UPDATE, in id order, so two
         # merges never wait on each other in a circle)
@@ -391,7 +414,7 @@ class HTM
         def similar_to(name, type:, min_similarity:)
           ids = HTM::Namespace.fetch(SIMILAR_SQL, name: HTM::EntityText.normalize_name(name), type: HTM::EntityText.normalize_type(type),
                                       threshold: min_similarity.to_f).select_map(:id)
-          standing_for(with_ids(ids).all).sort_by(&:id)
+          standing_with_ids(ids).sort_by(&:id)
         end
 
         # Entity ids for anything that names entities

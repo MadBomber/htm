@@ -158,7 +158,7 @@ class HTM
       # @return [Integer] number of chunks soft-deleted
       #
       def soft_delete_removed(matched)
-        removed = @existing_by_hash.values.reject { matched.include?(it.content_hash) || it.deleted_at }
+        removed = @existing_by_hash.reject { |content_hash, node| matched.include?(content_hash) || node.deleted_at }.values
         HTM::Models::Node.soft_delete_chunks(removed.map(&:id))
       end
 

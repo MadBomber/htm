@@ -260,12 +260,14 @@ class HTM
       # @return [void]
       #
       def normalize_signal(candidates, key)
-        values = candidates.filter_map { it[key]&.to_f }
-        return if values.empty?
+        min_val, max_val = signal_values(candidates, key).minmax
+        return unless min_val
 
-        min_val, max_val = values.minmax
         candidates.each { |candidate| rescale_signal(candidate, key, min_val, max_val) }
       end
+
+      # @return [Array<Float>] the values the candidates have for +key+
+      def signal_values(candidates, key) = candidates.filter_map { it[key]&.to_f }
 
       # Map +candidate+[+key+] from [min_val, max_val] to [0, 1]; 1.0 when the
       # range is empty. A missing or nil signal stays as it is.

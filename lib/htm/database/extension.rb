@@ -134,7 +134,7 @@ class HTM
       private
 
       def name_problem(name)
-        unless name.match?(NAME_FORMAT) && name.length <= MAX_NAME_LENGTH
+        unless NAME_FORMAT.match?(name) && name.length <= MAX_NAME_LENGTH
           return "a name is at most #{MAX_NAME_LENGTH} lowercase letters, digits and single underscores, starting with a letter"
         end
 

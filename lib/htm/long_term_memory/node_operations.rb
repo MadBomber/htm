@@ -250,7 +250,10 @@ class HTM
       # @param rows [Array<Hash>] search result rows with an 'id' key
       # @return [Array<Hash>] the rows
       #
-      def accessed(rows) = rows.tap { track_access(rows.map { it['id'] }) unless Fiber[UNOBSERVED] }
+      def accessed(rows)
+        track_access(rows.map { it['id'] }) unless Fiber[UNOBSERVED]
+        rows
+      end
 
       # Run searches that leave no trace: the rows they return are not
       # counted as accessed (HTM#recall(observe: false))

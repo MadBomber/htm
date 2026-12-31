@@ -32,6 +32,19 @@ class HTM
         # @param nodes [String] SQL aggregate counting the nodes of a value
         # @return [String] SQL aggregate counting what the total counts: those nodes, or their documents
         def count_sql(filters, nodes) = filters.distinct ? 'count(DISTINCT m.unit)' : nodes
+
+        # @return [Array] what tells this facet from another in a cache key
+        def cache_key = [self.class.name, to_h]
+
+        # @param rows [Array<Hash>] the facet's rows of a statement, each a value: as text and its count:
+        # @return [Hash{Object => Integer}] the counts by value, in the facet's order
+        def counted(rows) = arrange(rows.to_h { [read(it[:value]), it[:count]] })
+
+        # Puts the facet's counts into an answer, under its name
+        #
+        # @param answer [Hash] see HTM#facets
+        # @param values [Hash{Object => Integer}] see #counted
+        def put(answer, values) = answer[name] = values
       end
 
       # The order of the values in the answer
@@ -134,6 +147,9 @@ class HTM
 
         # (see Tags#relax)
         def relax(filters) = filters.without_metadata(key)
+
+        # (see Countable#put) Every key's counts are under :metadata, by key.
+        def put(answer, values) = (answer[name] ||= {})[key] = values
 
         # Equal values are counted before a list is taken apart: the memories
         # of one document share their metadata, and comparing whole lists once

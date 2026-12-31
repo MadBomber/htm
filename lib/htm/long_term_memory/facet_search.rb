@@ -50,6 +50,11 @@ class HTM
 
       # @param embedding_service [Object, nil] embeds the query, for a vector match
       # @return [MatchSql]
+      # @param embedding_service [Object, nil] embeds the query, for a vector match
+      # @param counting [Hash] facets:, except: and ids:, as FacetSearch#count_facets takes them
+      # @return [Statement] the statement that counts these matches
+      def statement(embedding_service, **counting) = FacetSearch::Statement.new(match: to_sql(embedding_service), filters:, **counting)
+
       def to_sql(embedding_service)
         used = searches
         MatchSql.new(min_similarity:, unfound: query?,
@@ -92,13 +97,15 @@ class HTM
       # @return [Hash] see HTM#facets
       def count_facets(matching, facets: [], except: [], ids: nil, embedding_service: HTM)
         rows = HTM::Telemetry.measure(HTM::Telemetry.search_latency, 'strategy' => 'facets') do
-          @cache.fetch(:facets, facets.map { [it.class.name, it.to_h] }, except, ids == true, *matching.cache_key) do
-            statement = Statement.new(match: matching.to_sql(embedding_service), filters: matching.filters, facets:, except:, ids:)
-            HTM.db.fetch(statement.to_sql).all
+          @cache.fetch(*facets_key(matching, facets, except, ids)) do
+            HTM.db.fetch(matching.statement(embedding_service, facets:, except:, ids:).to_sql).all
           end
         end
         Answer.new(facets:, rows:).to_h
       end
+
+      # The cache key of a count: the facets, what they leave out and the search
+      def facets_key(matching, facets, except, ids) = [:facets, facets.map(&:cache_key), except, ids == true, *matching.cache_key]
 
       # The one statement: rows of part, value and count. part is the
       # position of a facet, or one of the names in PARTS.
@@ -181,11 +188,7 @@ class HTM
 
         # @return [Hash] each facet's counts by its name, those of metadata by key within it
         def counts
-          facets.each_with_index.with_object({}) do |(facet, index), answer|
-            values = facet.arrange(rows_of(index.to_s).to_h { [facet.read(it[:value]), it[:count]] })
-            name   = facet.name
-            name == :metadata ? (answer[name] ||= {})[facet.key] = values : answer[name] = values
-          end
+          facets.each_with_index.with_object({}) { |(facet, index), answer| facet.put(answer, facet.counted(rows_of(index.to_s))) }
         end
 
         # @param part [String]

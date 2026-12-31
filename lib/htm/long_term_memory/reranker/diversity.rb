@@ -41,12 +41,19 @@ class HTM
         def choose(rows, count)
           closest = Hash.new(0.0)
           left = rows.to_h { [it['id'], it] }
-          Array.new([count, left.size].min) do
-            id, best = left.max_by { |candidate, row| penalized(row['rerank_score'], closest[candidate]) }
-            left.delete(id)
-            left.each_key { |other| closest[other] = [closest[other], similarity(id, other)].max }
-            best.merge('rerank_score' => penalized(best['rerank_score'], closest[id]))
-          end
+          Array.new([count, left.size].min) { take_best(left, closest) }
+        end
+
+        # Takes the best row out of +left+ and notes how close each row still there is to it
+        #
+        # @param left [Hash{Integer => Hash}] the rows not chosen yet, by id
+        # @param closest [Hash{Integer => Float}] each row's highest similarity to a chosen one
+        # @return [Hash] the row, 'rerank_score' after the penalty
+        def take_best(left, closest)
+          id, best = left.max_by { |candidate, row| penalized(row['rerank_score'], closest[candidate]) }
+          left.delete(id)
+          closest.update(left.keys.to_h { [it, [similarity(id, it), 0.0].max] }) { |_other, was, now| [was, now].max }
+          best.merge('rerank_score' => penalized(best['rerank_score'], closest[id]))
         end
 
         # @param score [Float]
