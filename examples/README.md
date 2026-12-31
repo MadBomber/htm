@@ -85,6 +85,7 @@ asgard examples all      # Run all standalone examples
 asgard examples status   # Show examples database status
 asgard examples timeframe_demo  # Run the timeframe demo
 asgard examples entities_demo   # Run the entities demo
+asgard examples narrowing_demo  # Run the narrowing demo
 asgard examples pubmed --limit 3  # Remember 3 articles of a PubMed RSS feed, in htm_pubmed
 asgard examples          # Same as asgard examples basic
 ```
@@ -545,6 +546,29 @@ asgard examples pubmed_atlas                      # http://127.0.0.1:4715
 
 ---
 
+### 16_narrowing_demo.rb
+
+**Narrowing a search: counts, facets, pages and documents.**
+
+Stores three short documents as several memories each, with tags and metadata, then does what a search page does, step by step.
+
+```bash
+ruby examples/16_narrowing_demo.rb
+```
+
+**Features:**
+- `htm.count`: how many memories a search matches, with or without a topic
+- `htm.facets`: how the matches spread over tags, metadata values and years
+- `except:`, which counts a facet as if its own filter were off, so the choices not taken keep their counts
+- A list as a metadata value, which means one of its values
+- Pages with `limit:` and `offset:`, and `observe: false`, which leaves working memory, access counts and the recall log alone
+- `distinct: "document_id"`: counting and listing documents stored as several memories
+- `recall(nil, tags:, tag_match: :all)`: what the filters keep, newest first
+
+Everything uses the full-text strategy, so the counts are exact and no model reads a query. The demo gives its memories their tags and turns tag extraction off for itself, so the counts are the same on every run; LM Studio is only asked for embeddings, which the demo does not need. Its memories live in the `narrowing-demo` namespace, and each run deletes the previous run's.
+
+The same from the command line (`htm count`, `htm facets`, `htm recall --tag --offset --distinct --no-observe`) is `examples/19_narrowing.sh` in the [htm-cli](https://github.com/MadBomber/htm-cli) repository.
+
 ## Directory Structure
 
 ```
@@ -589,11 +613,12 @@ examples/
 │   ├── pubmed_rss.rb                   # Remembers a PubMed search's RSS feed, in htm_pubmed
 │   ├── pubmed_feed.rb                  # Reads the feed
 │   └── pubmed_mesh.rb                  # Tags the articles with their MeSH headings
-└── 15_pubmed_graph/
-    ├── pubmed_graph.rb                 # Draws htm_pubmed as a graph, in pubmed_graph.html
-    ├── pubmed_clusters.rb              # Groups the articles by topic
-    ├── pubmed_graph_template.html      # The page it fills in
-    └── app.rb                          # The Atlas: the same database as a web application
+├── 15_pubmed_graph/
+│   ├── pubmed_graph.rb                 # Draws htm_pubmed as a graph, in pubmed_graph.html
+│   ├── pubmed_clusters.rb              # Groups the articles by topic
+│   ├── pubmed_graph_template.html      # The page it fills in
+│   └── app.rb                          # The Atlas: the same database as a web application
+└── 16_narrowing_demo.rb                # Narrowing a search: count, facets, pages, documents
 ```
 
 ---
@@ -615,6 +640,7 @@ examples/
 | Production observability | `10_telemetry/` |
 | Multi-robot coordination | `11_robot_groups/` |
 | People, organizations and other named entities | `13_entities_demo.rb` |
+| Counting, facets and paging for a search page | `16_narrowing_demo.rb` |
 | Ingesting an RSS feed | `14_pubmed_rss/` |
 | Seeing a database as a graph | `15_pubmed_graph/` |
 | A web application over a memory, with robots | `15_pubmed_graph/app.rb` |

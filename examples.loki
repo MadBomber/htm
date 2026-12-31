@@ -21,6 +21,7 @@ class ExamplesCommands < Tasks
     examples/04_file_loader_usage.rb
     examples/05_timeframe_demo.rb
     examples/13_entities_demo.rb
+    examples/16_narrowing_demo.rb
   ].freeze
 
   desc "setup", "Create the examples database and set up its schema"
@@ -46,6 +47,9 @@ class ExamplesCommands < Tasks
 
   desc "entities_demo", "Run examples/13_entities_demo.rb"
   def entities_demo = run_example("examples/13_entities_demo.rb")
+
+  desc "narrowing_demo", "Run examples/16_narrowing_demo.rb"
+  def narrowing_demo = run_example("examples/16_narrowing_demo.rb")
 
   desc "pubmed [OPTIONS]", "Run examples/14_pubmed_rss, in htm_pubmed (--limit N, --query-only, --reset)"
   def pubmed(*) = run_example("examples/14_pubmed_rss/pubmed_rss.rb", *, env: "pubmed")
