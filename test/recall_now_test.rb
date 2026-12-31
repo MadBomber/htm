@@ -120,6 +120,16 @@ class RecallNowTest < Minitest::Test
     assert_equal [NOW, nil, nil], [valid.as_of, valid.now, valid.not_after]
   end
 
+  def test_recall_options_pass_what_narrows_a_recall
+    given = HTM::NodeView.recall_options(limit: 5, strategy: 'hybrid', tags: %w[a:b], tag_match: 'all', sources: %w[fulltext],
+                                         observe: false, offset: 10, distinct: 'document_id')
+
+    assert_equal [%w[a:b], 'all', %w[fulltext], false, 10, 'document_id'],
+                 given.values_at(:tags, :tag_match, :sources, :observe, :offset, :distinct)
+    assert_equal [[], :any, nil, true, 0, nil],
+                 HTM::NodeView.recall_options(limit: 5, strategy: 'hybrid').values_at(:tags, :tag_match, :sources, :observe, :offset, :distinct)
+  end
+
   def test_recall_options_pass_now
     assert_equal '2026-02-14', HTM::NodeView.recall_options(limit: 5, strategy: 'hybrid', now: '2026-02-14')[:now]
     assert_nil HTM::NodeView.recall_options(limit: 5, strategy: 'hybrid')[:now]

@@ -45,7 +45,7 @@ HTM::Database.drop(unregistered: :drop)              # drops them as well
 HTM::Database.dump_schema(unregistered: :leave_out)  # leaves them out of the file
 ```
 
-`reset` in htm-cli has no such option: call `drop` as above, then `setup`.
+The `htm` command registers an extension when it is told which library does: `htm db drop --require my_app/htm_extension`, or `HTM_REQUIRE=my_app/htm_extension`. `htm db drift` is `HTM::Database.drift` at the terminal. `drop`, `reset` and `schema_dump` in htm-cli have no `unregistered:` option: register the extension, or call the methods as above.
 
 ## Writing a migration
 

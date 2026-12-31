@@ -265,7 +265,8 @@ class HTM
     # or recorded), as_of: and now: (ISO8601 or natural language), include_history:,
     # status: (epistemic statuses), min_confidence:, explain: (true to get each
     # row's 'explain' hash) and the entity filters entity:, entities:,
-    # entity_match: and entity_type:, namespace: (a name, a list or :all) and session:
+    # entity_match: and entity_type:, namespace: (a name, a list or :all), session:, and what
+    # narrows a recall (see narrowing_options)
     def recall_options(limit:, strategy:, **filters)
       {
         limit:, strategy: strategy.to_s.to_sym, raw: true,
@@ -274,7 +275,19 @@ class HTM
         time_axis: filters.fetch(:time_axis, nil) || :event, as_of: filters[:as_of],
         include_history: filters[:include_history] == true, status: filters[:status],
         min_confidence: filters[:min_confidence], explain: filters[:explain] == true, rerank: filters[:rerank],
-        now: filters[:now], namespace: filters[:namespace], session: filters[:session], **entity_options(filters)
+        now: filters[:now], namespace: filters[:namespace], session: filters[:session], **entity_options(filters),
+        **narrowing_options(filters)
+      }
+    end
+
+    # What narrows and pages a recall, among +filters+: tags: and tag_match: (any or all),
+    # sources: (the searches a hybrid recall fuses; nil for the configured ones), observe:
+    # (false to look without touching working memory, access counts or the recall log),
+    # offset: and distinct: (the metadata key that tells documents apart)
+    def narrowing_options(filters)
+      {
+        tags: filters[:tags] || [], tag_match: filters[:tag_match] || :any, sources: filters[:sources],
+        observe: filters[:observe] != false, offset: filters[:offset] || 0, distinct: filters[:distinct]
       }
     end
 
