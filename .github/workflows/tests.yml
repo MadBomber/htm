@@ -30,7 +30,7 @@ jobs:
           - ruby: "4.0"
             pgvector: 0.8.0-pg17
           # The Ruby HTM is developed with (.ruby-version), and the newest pgvector
-          - ruby: 4.1.0-preview1
+          - ruby: "4.1.0"
             pgvector: 1.0.0-pg18
 
     # No model and no secrets: the suite uses mock embeddings and extractors.

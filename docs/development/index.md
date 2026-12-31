@@ -281,7 +281,7 @@ HTM is built with modern Ruby tools:
 
 ### Core Technologies
 
-- **Ruby 4.0+**: The repository pins `4.1.0-preview1` in `.ruby-version`
+- **Ruby 4.0+**: The repository pins `4.1.0` in `.ruby-version`
 - **PostgreSQL 17**: Robust relational database with pgvector and pg_trgm
 - **pgvector**: Vector similarity search
 - **Sequel**: ORM and migrations (`HTM::SequelConfig`, `HTM::Models::*`)

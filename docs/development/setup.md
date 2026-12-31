@@ -22,7 +22,7 @@ Before you begin, ensure you have:
 
 - **macOS, Linux, or WSL2** (Windows Subsystem for Linux)
 - **Git** installed (`git --version`)
-- **Ruby 4.0 or higher** (we'll install this; the repository pins `4.1.0-preview1` in `.ruby-version`)
+- **Ruby 4.0 or higher** (we'll install this; the repository pins `4.1.0` in `.ruby-version`)
 - **Internet connection** (for downloading dependencies)
 
 ## Step 1: Clone the Repository
@@ -77,13 +77,13 @@ git fetch upstream
 
 ## Step 2: Install Ruby
 
-HTM requires Ruby 4.0 or higher (`required_ruby_version >= 4.0`); the repository's `.ruby-version` pins `4.1.0-preview1`. We recommend using **rbenv** for managing Ruby versions.
+HTM requires Ruby 4.0 or higher (`required_ruby_version >= 4.0`); the repository's `.ruby-version` pins `4.1.0`. We recommend using **rbenv** for managing Ruby versions.
 
 ### Check Current Ruby Version
 
 ```bash
 ruby --version
-# Example output: ruby 4.1.0preview1 ... [arm64-darwin25]
+# Example output: ruby 4.1.0 ... [arm64-darwin25]
 ```
 
 If you already have the version in `.ruby-version`, you can skip to Step 3.
@@ -125,7 +125,7 @@ rbenv install
 
 # Verify installation (rbenv selects it from .ruby-version)
 ruby --version
-# Should show: ruby 4.1.0preview1
+# Should show: ruby 4.1.0
 ```
 
 If `rbenv install` does not know the version, update ruby-build (`brew upgrade ruby-build`, or `git -C "$(rbenv root)"/plugins/ruby-build pull`).
