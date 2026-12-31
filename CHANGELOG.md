@@ -7,7 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-30
+
 ### Added
+- `HTM::NodeView.recall_options` passes what narrows and pages a recall (`tags`, `tag_match`, `sources`, `observe`, `offset`, `distinct`), for htm-cli's `htm recall` and MCP `recall` tool; `HTM::NodeView.narrowing_options` gives those alone.
 - **A step that failed for good leaves a record** (#192). `HTM::StepFailures` lists them (`list`, `node_ids`), runs them again (`run_again`, `enqueue`) and lists the nodes a step has neither stamped nor failed on (`missing`), on every job backend and in `RememberWorkflow`. A step that is done on a node is not recorded as failed on it; a failed rebuild of entities is, and runs again as a rebuild.
 - **`job.permanent_failures: :fail`** (#192) raises a permanent failure to the ActiveJob or Sidekiq queue, without a retry, so the queue shows a failed job. The default, `:log`, ends the job normally, as before.
 - **A proposition that cannot be stored is noted** on its source's stamp (`metadata.enrichment.propositions.left_out`), not only in the log.
@@ -17,6 +20,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Run `htm db migrate`, then `VACUUM nodes`** (in `psql`, as the table's owner). Migration `00024` drops two indexes and sets a fillfactor; the vacuum removes the copies that earlier recalls left in the vector index. `REINDEX INDEX CONCURRENTLY idx_nodes_embedding` is optional: it makes the index smaller, but the vacuum alone restores the search results. The migration does neither.
 
 ### Changed
+- **Developed and tested on Ruby 4.1.0**: `.ruby-version` and the CI matrix name the release in place of `4.1.0-preview1`. Ruby 4.0 or later is still what the gem requires.
 - **`recall` with a `nil` topic and no filter raises `HTM::ValidationError`** (#193). A blank String without a filter finds nothing and asks no model, whatever the strategy. With a filter, both list what it keeps.
 - **`recall(metadata:)`: an Array now means one of its values** (#193), and a single value also matches a stored list that holds it. `metadata: { journal: ["A", "B"] }` used to match only a stored list holding both; write `[["A", "B"]]` for that. An empty Array is refused.
 - **Extracted tags are no longer made singular.** The code cut the "s" off words that are not plurals (`arthritis` became `arthriti`). The prompt still asks the model for singular forms, and the `tag_curator` robot merges plurals that slip through. Tags already stored are not changed. Removed: `TagService.singularize_tag_levels`, `.singularize_level`, `.plural_candidate?` and `.proper_plurals`, their word lists, the `content:` argument of `.validate_and_filter_tags`, and the `activesupport` dependency.
@@ -1209,7 +1213,8 @@ HTM.config.embedding.model
 - Working memory size is user-configurable
 - See ADRs for detailed architectural decisions and rationale
 
-[Unreleased]: https://github.com/madbomber/htm/compare/v0.3.0...HEAD
+[Unreleased]: https://github.com/madbomber/htm/compare/v0.4.0...HEAD
+[0.4.0]: https://github.com/madbomber/htm/compare/v0.3.0...v0.4.0
 [0.3.0]: https://github.com/madbomber/htm/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/madbomber/htm/compare/v0.1.1...v0.2.0
 [0.1.1]: https://github.com/madbomber/htm/compare/v0.1.0...v0.1.1
