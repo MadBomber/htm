@@ -63,24 +63,38 @@ class HTM
         def sql(matches, filters)
           <<~SQL
             WITH named AS (
-              SELECT DISTINCT t.id AS tag_id, array_to_string(levels[1:depth], ':') AS path
-              FROM tags t
-              CROSS JOIN LATERAL unnest(#{HTM::TagVocabulary.positions_sql('t')}) AS position(name)
-              CROSS JOIN LATERAL string_to_array(position.name, ':') AS levels
-              CROSS JOIN LATERAL generate_series(#{depths}) AS depth
-              WHERE t.deleted_at IS NULL AND #{HTM::Namespace.sql('t')} AND starts_with(position.name, #{HTM.db.literal(prefix)})
+              #{named_sql}
             ),
             paths AS MATERIALIZED (
               SELECT tag_id, path, dense_rank() OVER (ORDER BY path COLLATE "C") AS path_id FROM named #{stored_only}
             ),
             counted AS (
-              SELECT p.path_id, #{count_sql(filters, 'count(DISTINCT nt.node_id)')} AS count
-              FROM #{matches} m
-              JOIN node_tags nt ON nt.node_id = m.id AND nt.deleted_at IS NULL
-              JOIN paths p ON p.tag_id = nt.tag_id
-              GROUP BY p.path_id ORDER BY count DESC, p.path_id LIMIT #{limit}
+              #{counted_sql(matches, filters)}
             )
             SELECT p.path AS value, c.count FROM counted c JOIN (SELECT DISTINCT path_id, path FROM paths) p USING (path_id)
+          SQL
+        end
+
+        # @return [String] every counted path with the tag that stands under it
+        def named_sql
+          <<~SQL.strip
+            SELECT DISTINCT t.id AS tag_id, array_to_string(levels[1:depth], ':') AS path
+            FROM tags t
+            CROSS JOIN LATERAL unnest(#{HTM::TagVocabulary.positions_sql('t')}) AS position(name)
+            CROSS JOIN LATERAL string_to_array(position.name, ':') AS levels
+            CROSS JOIN LATERAL generate_series(#{depths}) AS depth
+            WHERE t.deleted_at IS NULL AND #{HTM::Namespace.sql('t')} AND starts_with(position.name, #{HTM.db.literal(prefix)})
+          SQL
+        end
+
+        # @return [String] the most frequent paths among the matches, with their counts
+        def counted_sql(matches, filters)
+          <<~SQL.strip
+            SELECT p.path_id, #{count_sql(filters, 'count(DISTINCT nt.node_id)')} AS count
+            FROM #{matches} m
+            JOIN node_tags nt ON nt.node_id = m.id AND nt.deleted_at IS NULL
+            JOIN paths p ON p.tag_id = nt.tag_id
+            GROUP BY p.path_id ORDER BY count DESC, p.path_id LIMIT #{limit}
           SQL
         end
 
