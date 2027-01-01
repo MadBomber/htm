@@ -10311,8 +10311,10 @@
 </span><span id="__span-10-26"><a id="__codelineno-10-26" name="__codelineno-10-26" href="#__codelineno-10-26"></a><span class="w">  </span><span class="ss">sources</span><span class="p">:</span><span class="w"> </span><span class="kp">nil</span><span class="p">,</span>
 </span><span id="__span-10-27"><a id="__codelineno-10-27" name="__codelineno-10-27" href="#__codelineno-10-27"></a><span class="w">  </span><span class="ss">observe</span><span class="p">:</span><span class="w"> </span><span class="kp">true</span><span class="p">,</span>
 </span><span id="__span-10-28"><a id="__codelineno-10-28" name="__codelineno-10-28" href="#__codelineno-10-28"></a><span class="w">  </span><span class="ss">offset</span><span class="p">:</span><span class="w"> </span><span class="mi">0</span><span class="p">,</span>
-</span><span id="__span-10-29"><a id="__codelineno-10-29" name="__codelineno-10-29" href="#__codelineno-10-29"></a><span class="w">  </span><span class="ss">distinct</span><span class="p">:</span><span class="w"> </span><span class="kp">nil</span>
-</span><span id="__span-10-30"><a id="__codelineno-10-30" name="__codelineno-10-30" href="#__codelineno-10-30"></a><span class="p">)</span>
+</span><span id="__span-10-29"><a id="__codelineno-10-29" name="__codelineno-10-29" href="#__codelineno-10-29"></a><span class="w">  </span><span class="ss">distinct</span><span class="p">:</span><span class="w"> </span><span class="kp">nil</span><span class="p">,</span>
+</span><span id="__span-10-30"><a id="__codelineno-10-30" name="__codelineno-10-30" href="#__codelineno-10-30"></a><span class="w">  </span><span class="ss">embedding_service</span><span class="p">:</span><span class="w"> </span><span class="kp">nil</span><span class="p">,</span>
+</span><span id="__span-10-31"><a id="__codelineno-10-31" name="__codelineno-10-31" href="#__codelineno-10-31"></a><span class="w">  </span><span class="ss">node_ids</span><span class="p">:</span><span class="w"> </span><span class="kp">nil</span>
+</span><span id="__span-10-32"><a id="__codelineno-10-32" name="__codelineno-10-32" href="#__codelineno-10-32"></a><span class="p">)</span>
 </span></code></pre></div>
 <h4 id="parameters_2">Parameters<a class="headerlink" href="#parameters_2" title="Permanent link">&para;</a></h4>
 <table>
@@ -10456,6 +10458,12 @@
 <td>String, Array\&lt;String&gt;</td>
 <td><code>nil</code></td>
 <td>Only memories remembered in this session, or these</td>
+</tr>
+<tr>
+<td><code>node_ids</code></td>
+<td>Integer, Array\&lt;Integer&gt;</td>
+<td><code>nil</code></td>
+<td>Only these memories, at most 1,000,000. <code>nil</code> filters nothing; an empty list matches nothing. See <a href="../../guides/recalling-memories/#filtering-by-memory">Filtering by Memory</a></td>
 </tr>
 <tr>
 <td><code>tags</code></td>
@@ -10739,7 +10747,7 @@
 <td>other options</td>
 <td></td>
 <td></td>
-<td>Those of <a href="#recall"><code>recall</code></a> that decide what matches: <code>strategy</code>, <code>sources</code>, <code>timeframe</code>, <code>time_axis</code>, <code>as_of</code>, <code>now</code>, <code>metadata</code>, <code>tags</code>, <code>tag_match</code>, <code>entity</code>, <code>entities</code>, <code>entity_match</code>, <code>entity_type</code>, <code>status</code>, <code>min_confidence</code>, <code>namespace</code>, <code>session</code>. Also <code>embedding_service</code>, which embeds the topic in place of HTM</td>
+<td>Those of <a href="#recall"><code>recall</code></a> that decide what matches: <code>strategy</code>, <code>sources</code>, <code>timeframe</code>, <code>time_axis</code>, <code>as_of</code>, <code>now</code>, <code>metadata</code>, <code>tags</code>, <code>tag_match</code>, <code>entity</code>, <code>entities</code>, <code>entity_match</code>, <code>entity_type</code>, <code>status</code>, <code>min_confidence</code>, <code>namespace</code>, <code>session</code>, <code>node_ids</code>. Also <code>embedding_service</code>, which embeds the topic in place of HTM</td>
 </tr>
 </tbody>
 </table>
