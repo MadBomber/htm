@@ -309,6 +309,10 @@ class HTM
   #   What is found joins working memory; nothing is written to another namespace but the count of
   #   the access.
   # @param session [String, Array<String>, nil] Only memories remembered in this session (or these)
+  # @param node_ids [Array<Integer>, Integer, nil] Only these memories, such as those of documents chosen
+  #   before (at most 1,000,000). nil filters nothing, an empty list matches nothing, and an id that is unknown,
+  #   forgotten or in a namespace that is not read matches nothing. The earlier states that
+  #   include_history adds need not be among them. The recall log keeps how many there were, not which.
   # @param tags [Array<String>] Only memories under these tags: that carry the tag or one below it
   # @param tag_match [Symbol] :any (default) of the tags, or :all of them
   # @param sources [Array<Symbol>, nil] Hybrid only: the searches fused for this call, of :fulltext, :tags,
@@ -379,6 +383,9 @@ class HTM
   # @example Only this conversation
   #   htm.recall("the address", session: conversation.id)
   #
+  # @example Only memories chosen before, so that limit counts among them
+  #   htm.recall("amyloid", strategy: :hybrid, node_ids: [12, 15, 40], limit: 10)
+  #
   # @example Narrowed by tags and metadata, with and without words
   #   htm.recall("amyloid", tags: ["mesh:diseases"], metadata: { journal: ["Cell Rep", "Pediatrics"], kind: "review" })
   #   htm.recall(nil, tags: ["mesh:chemicals"], timeframe: "2024-01-01..2024-12-31", limit: 25)
@@ -399,12 +406,12 @@ class HTM
              query_tags: [], raw: false, metadata: {}, time_axis: :event, as_of: nil, include_history: false,
              status: nil, min_confidence: nil, entity: nil, entities: nil, entity_match: :any, entity_type: nil,
              explain: false, rerank: nil, now: nil, namespace: nil, session: nil, tags: [], tag_match: :any,
-             sources: nil, observe: true, offset: 0, distinct: nil, embedding_service: nil)
+             sources: nil, observe: true, offset: 0, distinct: nil, embedding_service: nil, node_ids: nil)
     query = HTM::RecallQuery.build(topic, timeframe:, limit:, strategy:, with_relevance:,
                                           query_tags:, raw:, metadata:, time_axis:, as_of:, include_history:,
                                           status:, min_confidence:, entity:, entities:, entity_match:, entity_type:,
                                           explain:, rerank:, now:, namespace:, session:, tags:, tag_match:, sources:, observe:, offset:,
-                                          distinct:, embedding_service:)
+                                          distinct:, embedding_service:, node_ids:)
     query.present(recalled(query))
   end
 

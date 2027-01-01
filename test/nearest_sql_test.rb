@@ -58,6 +58,19 @@ class NearestSqlTest < Minitest::Test
     with_blind_index { assert_equal @hidden, ids(search) }
   end
 
+  # A few chosen nodes beside many that are nearer
+  def test_recall_and_count_among_chosen_nodes
+    with_blind_index do
+      filters  = HTM::SearchFilters.build(node_ids: @hidden)
+      matching = HTM::LongTermMemory::Matching.new(query: 'q', strategy: :vector, filters:)
+      hybrid   = memory.search_hybrid(query: 'zzqx', limit: HIDDEN, embedding_service: FixedEmbedding.new, filters:, sources: %i[vector])
+
+      assert_equal @hidden, ids(search(filters:))
+      assert_equal @hidden, ids(hybrid)
+      assert_equal [HIDDEN, :exact], memory.count_facets(matching, embedding_service: FixedEmbedding.new).values_at(:total, :total_is)
+    end
+  end
+
   def test_vector_recall_by_pages
     with_blind_index { assert_equal @hidden[4, 4], ids(search(limit: 4, offset: 4)) }
   end

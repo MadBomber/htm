@@ -84,6 +84,7 @@ component :domain, in: %w[
   lib/htm/document_key.rb
   lib/htm/entity_scope.rb
   lib/htm/tag_scope.rb
+  lib/htm/node_scope.rb
   lib/htm/entity_lookup.rb
   lib/htm/profile.rb
   lib/htm/profile/**/*.rb
