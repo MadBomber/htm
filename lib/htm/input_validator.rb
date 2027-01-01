@@ -123,12 +123,14 @@ class HTM
       raise ValidationError, "#{name} must be a positive Integer" unless value.is_a?(Integer) && value.positive?
     end
 
-    # @param value [nil, Integer, String, Array] node id(s) HTM#remember(supersedes:) retires
+    # @param value [nil, Integer, String, Array] node id(s), such as those HTM#remember(supersedes:) retires
+    # @param name [String] the argument, for the error message
+    # @param max_size [Integer] most ids there may be
     # @return [Array<Integer>] the ids, de-duplicated
     # @raise [ValidationError] unless every id is a positive integer
-    def self.node_ids!(value, name)
+    def self.node_ids!(value, name, max_size: MAX_ARRAY_SIZE)
       ids = Array(value).map { it.is_a?(String) && it.strip.match?(/\A\d+\z/) ? it.to_i : it }
-      array!(ids, name)
+      array!(ids, name, max_size:)
       ids.each { positive_integer!(it, name) }
       ids.uniq
     end
@@ -177,6 +179,14 @@ class HTM
 
       value.map { session!(it) or raise ValidationError, "session cannot be nil" }.uniq
     end
+
+    # Most node ids a search can be limited to: a hybrid one takes about two seconds with as many
+    MAX_CHOSEN_NODES = 1_000_000
+
+    # @param value [Object] node id(s) a search is limited to
+    # @return [Array<Integer>, nil] them, each once; empty for an empty list, which no node matches; nil for nil
+    # @raise [ValidationError] unless every id is a positive integer, and for more than MAX_CHOSEN_NODES
+    def self.chosen_nodes!(value) = value.nil? ? nil : node_ids!(value, 'node_ids', max_size: MAX_CHOSEN_NODES)
 
     # Most results a recall skips: more than a memory holds, and what PostgreSQL can count
     MAX_OFFSET = 1_000_000_000

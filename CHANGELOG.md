@@ -17,6 +17,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 - **`embedding_service:` of `recall`, `facets` and `count`** (#206) embeds the topic in place of HTM, so that an application which has the vector already needs no second call of the model.
 - **`HTM::MetadataMatch`** (#207) joins conditions on different metadata keys by "or": `metadata: { room: ["hall", HTM::MetadataMatch.of(lacks: "room")] }`.
+- **`node_ids:` of `recall`, `facets` and `count`** (#208) keeps a search to memories chosen before, in the SQL of every search, so that `limit` and the counts are right. An empty list matches nothing.
 - **Reserved tags** (#202): tags an application owns, known by their prefix. `tag.reserved_prefixes` (`HTM_TAG__RESERVED_PREFIXES`) holds in every namespace, and `HTM.config.reserved_tag_prefixes`, a callable that is given the namespace, adds those of one. Models are not shown a reserved tag and cannot answer with one. The robot teams do not pair, merge or group by one, do not give one to a digest, do not show one in a brief and do not count one as a tag two memories share. `popular_tags` leaves them out as well. Nothing is reserved by default.
 - **`HTM::TagPropagation.withdraw`** (#202) takes tags off the propositions of a memory that has lost them.
 - **`HTM.config.prompt_text_filter`** (#205), a callable that every stored text, name and fact passes before it goes into a prompt or a robot team's brief. Unset by default.

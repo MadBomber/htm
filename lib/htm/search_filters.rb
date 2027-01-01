@@ -2,11 +2,12 @@
 
 require_relative 'document_key'
 require_relative 'namespace'
+require_relative 'node_scope'
 
 class HTM
   # SearchFilters' fields (the class is below)
   SearchFilters = Data.define(:timeframe, :metadata, :time_axis, :as_of, :statuses, :min_confidence, :entity_scope,
-                              :now, :not_after, :session, :tag_scope, :distinct)
+                              :now, :not_after, :session, :tag_scope, :distinct, :node_scope)
 
   # The filters every search applies, beyond its query: a timeframe,
   # metadata values (see HTM::SqlBuilder.metadata_condition), which time axis
@@ -40,6 +41,9 @@ class HTM
   #
   # session keeps only nodes remembered in that session, or in one of several.
   #
+  # node_ids keeps only those nodes, and none when the list is empty (see
+  # HTM::NodeScope, which build makes of them).
+  #
   # distinct names the metadata key that tells documents apart (see
   # HTM::DocumentKey). It keeps only the nodes that belong to one, and the
   # searches of HTM#recall, #count and #facets then give one node per
@@ -59,7 +63,8 @@ class HTM
     # build's options and their defaults
     DEFAULTS = { timeframe: nil, metadata: {}.freeze, time_axis: :event, as_of: nil, statuses: nil,
                  min_confidence: nil, entity: nil, entities: nil, entity_match: :any, entity_type: nil,
-                 now: nil, not_after: nil, session: nil, tags: nil, tag_match: :any, distinct: nil }.freeze
+                 now: nil, not_after: nil, session: nil, tags: nil, tag_match: :any, distinct: nil,
+                 node_ids: nil }.freeze
 
     # The options build resolves into entity_scope
     ENTITY_OPTIONS = %i[entity entities entity_match entity_type].freeze
@@ -92,14 +97,15 @@ class HTM
     # @param tags [Array<String>, nil] tags the node must be under
     # @param tag_match [Symbol] :any (default) or :all of the tags
     # @param distinct [String, Symbol, nil] metadata key that tells documents apart
+    # @param node_ids [Array<Integer>, nil] the only nodes to keep (nil keeps all, an empty list none)
     # @return [SearchFilters]
     # @raise [ArgumentError] for an unknown time axis
     # @raise [HTM::ValidationError] for an unknown entity_match or tag_match, or a malformed entity_type
     def self.build(**options)
       given = DEFAULTS.merge(options)
-      new(**given.except(*ENTITY_OPTIONS, *TAG_OPTIONS),
+      new(**given.except(*ENTITY_OPTIONS, *TAG_OPTIONS, :node_ids),
           metadata: given[:metadata] || {}, time_axis: HTM::EventTime.axis!(given[:time_axis]), statuses: given[:statuses]&.map(&:to_s),
-          distinct: HTM::DocumentKey.build(given[:distinct]),
+          distinct: HTM::DocumentKey.build(given[:distinct]), node_scope: HTM::NodeScope.build(given[:node_ids]),
           entity_scope: HTM::EntityScope.build(**given.slice(*ENTITY_OPTIONS)),
           tag_scope: HTM::TagScope.build(**given.slice(*TAG_OPTIONS)))
     end
@@ -118,7 +124,7 @@ class HTM
         confidence_condition(table_alias),
         session_condition(table_alias),
         distinct&.held_sql(table_alias),
-        *[entity_scope, tag_scope].flat_map { it.conditions(column(table_alias || 'nodes', 'id')) },
+        *[entity_scope, tag_scope, node_scope].flat_map { it.conditions(column(table_alias || 'nodes', 'id')) },
         HTM::Namespace.sql(table_alias)
       ].compact
     end
@@ -133,7 +139,7 @@ class HTM
     #   not_after to the microsecond (the cache reads a Time to the second)
     def cache_key
       [timeframe, metadata, time_axis, as_of, statuses, min_confidence, entity_scope.cache_key, now&.iso8601(6), not_after&.iso8601(6),
-       session, tag_scope.cache_key, distinct&.name]
+       session, tag_scope.cache_key, distinct&.name, node_scope.cache_key]
     end
 
     # These filters with one of them off

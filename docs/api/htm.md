@@ -285,7 +285,9 @@ recall(
   sources: nil,
   observe: true,
   offset: 0,
-  distinct: nil
+  distinct: nil,
+  embedding_service: nil,
+  node_ids: nil
 )
 ```
 
@@ -315,6 +317,7 @@ recall(
 | `rerank` | Boolean | `nil` | `:hybrid` only: `false` keeps the fused order, `true` [reranks](../guides/search-strategies.md#reranking) the fused candidates, `nil` does what `rerank.enabled` says (on by default). `true` with another strategy or with `with_relevance: true` raises `HTM::ValidationError` |
 | `namespace` | String, Array\<String\>, `:all` | `nil` | Read this namespace, these, or every one, instead of the instance's own. Raw rows then have a `namespace`. See [Reading several](../guides/namespaces.md#reading-several) |
 | `session` | String, Array\<String\> | `nil` | Only memories remembered in this session, or these |
+| `node_ids` | Integer, Array\<Integer\> | `nil` | Only these memories, at most 1,000,000. `nil` filters nothing; an empty list matches nothing. See [Filtering by Memory](../guides/recalling-memories.md#filtering-by-memory) |
 | `tags` | Array\<String\> | `[]` | Only memories with these tags, or with a tag under one of them. `query_tags` only raises a score; this is a filter |
 | `tag_match` | Symbol | `:any` | `:any` of the tags, or `:all` of them |
 | `sources` | Array\<Symbol\> | `nil` | `:hybrid` only: the searches to fuse, from `:fulltext`, `:tags`, `:vector`, `:entities`, `:relationships`, in place of what `search.disabled_sources` leaves. Without `:tags` no model reads the topic; without `:vector` it is not embedded |
@@ -524,7 +527,7 @@ facets(topic = nil, by: {}, except: [], ids: false, **matching)
 | `ids` | Boolean | `false` | List the ids of the matches, latest first, at most 1,000; with `distinct` the values of that key, best match first |
 | `distinct` | String, Symbol | `nil` | Count documents: the total and every facet count are numbers of different values of this top-level metadata key. Memories without it are left out. Across several namespaces the key must be unique. See [Documents Stored in Pieces](../guides/recalling-memories.md#documents-stored-in-pieces) |
 | `min_similarity` | Float | `0.7` | How close a vector match has to be. `recall` has no such limit and also lists memories further away |
-| other options | | | Those of [`recall`](#recall) that decide what matches: `strategy`, `sources`, `timeframe`, `time_axis`, `as_of`, `now`, `metadata`, `tags`, `tag_match`, `entity`, `entities`, `entity_match`, `entity_type`, `status`, `min_confidence`, `namespace`, `session`. Also `embedding_service`, which embeds the topic in place of HTM |
+| other options | | | Those of [`recall`](#recall) that decide what matches: `strategy`, `sources`, `timeframe`, `time_axis`, `as_of`, `now`, `metadata`, `tags`, `tag_match`, `entity`, `entities`, `entity_match`, `entity_type`, `status`, `min_confidence`, `namespace`, `session`, `node_ids`. Also `embedding_service`, which embeds the topic in place of HTM |
 
 | Key of `by` | Value | Counts |
 |-------------|-------|--------|

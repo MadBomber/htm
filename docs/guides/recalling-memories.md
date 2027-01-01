@@ -604,6 +604,25 @@ htm.recall("the address", session: conversation.id)
 htm.recall("refund policy", namespace: ["customer-42", "shared"])
 ```
 
+## Filtering by Memory
+
+`node_ids:` keeps a search to memories your application has already chosen, such as those of the documents that match another query. It works in `recall`, `count` and `facets`, with every strategy, and joins the other filters by "and":
+
+```ruby
+chosen = documents.flat_map(&:node_ids)
+htm.recall("amyloid", strategy: :hybrid, node_ids: chosen, limit: 10)
+htm.count("amyloid", node_ids: chosen)
+```
+
+This is not the same as leaving the others out of the result afterwards: by then they have taken places within `limit`.
+
+- `nil` filters nothing. An empty list matches nothing, so a choice that came out empty does not open the search to everything.
+- An id that is unknown, forgotten or in a namespace that is not read matches nothing.
+- A list can hold up to 1,000,000 ids, and a long one takes time: in a collection of 10,360 memories a hybrid search took 0.13 s with 21,000 ids, 0.28 s with 100,000 and 1.9 s with a million.
+- Propositions are memories with ids of their own. Name them too if they are to be found.
+- `include_history: true` adds the earlier states of what was found, also when they are not in the list.
+- The [recall log](#the-recall-log) keeps how many ids there were, not which.
+
 ## Counting and Narrowing
 
 `recall` returns at most `limit` memories. `count` says how many match in all, and `facets` how they spread over tags, metadata values, entities and time. Together they let someone narrow a search step by step:

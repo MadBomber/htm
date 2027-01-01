@@ -5,7 +5,7 @@ class HTM
   RecallQuery = Data.define(
     :topic, :timeframe, :limit, :strategy, :with_relevance, :query_tags, :raw, :metadata, :time_axis, :as_of,
     :include_history, :status, :min_confidence, :entity, :entities, :entity_match, :entity_type, :explain,
-    :rerank, :now, :namespace, :session, :tags, :tag_match, :sources, :observe, :offset, :distinct, :embedding_service
+    :rerank, :now, :namespace, :session, :tags, :tag_match, :sources, :observe, :offset, :distinct, :embedding_service, :node_ids
   )
 
   # A caller's confirmation of a destructive operation. Only the Symbol
@@ -74,11 +74,11 @@ class HTM
       metadata: {}.freeze, time_axis: :event, as_of: nil, include_history: false, status: nil, min_confidence: nil,
       entity: nil, entities: nil, entity_match: :any, entity_type: nil, explain: false, rerank: nil,
       now: nil, namespace: nil, session: nil, tags: [].freeze, tag_match: :any, sources: nil, observe: true, offset: 0,
-      distinct: nil, embedding_service: nil
+      distinct: nil, embedding_service: nil, node_ids: nil
     }.freeze
 
     # The options that leave memories out, whatever the topic
-    FILTERS = %i[timeframe metadata as_of status min_confidence entity entities entity_type session tags distinct].freeze
+    FILTERS = %i[timeframe metadata as_of status min_confidence entity entities entity_type session tags distinct node_ids].freeze
 
     # @param topic [String, nil] Topic to search for; nil or blank to let the filters alone decide
     # @param options [Hash] Keyword options given to HTM#recall (see DEFAULTS)
@@ -98,7 +98,7 @@ class HTM
     # @param given [Hash] every recall option (see DEFAULTS)
     # @return [Hash] time_axis:, as_of:, include_history:, status:, min_confidence:, entity_match:,
     #   entity_type:, rerank: (nil when not given), now: (a Time), tags:, tag_match:, sources:, offset:, distinct:,
-    #   embedding_service:, explain:, and raw: (true with explain: only a node hash can carry the explanation)
+    #   embedding_service:, node_ids:, explain:, and raw: (true with explain: only a node hash can carry the explanation)
     # @raise [ValidationError] for an invalid value
     def self.checked(given)
       explain = InputValidator.boolean!(given[:explain], 'explain')
@@ -109,13 +109,22 @@ class HTM
         entity_match: HTM::EntityScope.match!(given[:entity_match]), entity_type: HTM::EntityScope.types!(given[:entity_type]),
         rerank: given[:rerank]&.then { InputValidator.boolean!(it, 'rerank') },
         now: InputValidator.time!(given[:now], 'now')&.to_time,
-        namespace: HTM::Namespace.reads!(given[:namespace]), session: InputValidator.sessions!(given[:session]),
         tags: given[:tags] || [], tag_match: HTM::EntityScope.match!(given[:tag_match], 'tag_match'),
         sources: given[:sources]&.then { InputValidator.search_sources!(it) },
         offset: InputValidator.offset!(given[:offset]), distinct: InputValidator.distinct!(given[:distinct]),
         embedding_service: InputValidator.embedding_service!(given[:embedding_service]),
-        explain:, raw: explain || given[:raw]
+        **checked_scope(given), explain:, raw: explain || given[:raw]
       }
+    end
+
+    # The part of .checked that says among which memories to look
+    #
+    # @param given [Hash] every recall option (see DEFAULTS)
+    # @return [Hash] namespace:, session: and node_ids:
+    # @raise [ValidationError] for an invalid value
+    def self.checked_scope(given)
+      { namespace: HTM::Namespace.reads!(given[:namespace]), session: InputValidator.sessions!(given[:session]),
+        node_ids: InputValidator.chosen_nodes!(given[:node_ids]) }
     end
 
     # @raise [ValidationError] for an invalid option value
@@ -231,7 +240,7 @@ class HTM
     def scoped_filters
       normalized_timeframe, query = search_scope
       filters = SearchFilters.build(timeframe: normalized_timeframe, metadata:, time_axis:, as_of:, statuses: status,
-                                    min_confidence:, session:, tags:, tag_match:, distinct:,
+                                    min_confidence:, session:, tags:, tag_match:, distinct:, node_ids:,
                                     **clock_filters(normalized_timeframe), **entity_filters)
       [(query unless self.class.blank?(query)), filters]
     end
@@ -310,14 +319,18 @@ class HTM
     UNLOGGED = %i[topic strategy raw explain embedding_service].freeze
 
     # @return [Hash] the options that narrowed or reordered this recall: those
-    #   that were set (see .unset?)
-    def log_filters = to_h.except(*UNLOGGED).reject { |name, value| self.class.unset?(name, value) }
+    #   that were set (see .unset?). Of node_ids, which can be thousands, only the count.
+    def log_filters
+      set = to_h.except(*UNLOGGED).reject { |name, value| self.class.unset?(name, value) }
+      node_ids ? set.merge(node_ids: { count: node_ids.size }) : set
+    end
 
     # @param name [Symbol] a recall option
     # @param value [Object] its value in a query
     # @return [Boolean] true when the value is the option's default, nil or
-    #   empty (a filter normalized to "none", like entity_type: [])
-    def self.unset?(name, value) = value == DEFAULTS[name] || value.nil? || [[], {}].include?(value)
+    #   empty (a filter normalized to "none", like entity_type: []). An empty
+    #   node_ids is a filter: it keeps no memory.
+    def self.unset?(name, value) = value == DEFAULTS[name] || value.nil? || (name != :node_ids && [[], {}].include?(value))
 
     # Writes this recall to the recall log; nothing at all while the log is off
     # or when the recall only looks (observe: false)
