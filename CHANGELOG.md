@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+- **A search by meaning finds all the memories it was asked for, also when the vector index does not** (#201). The HNSW index can answer with fewer memories than there are and says nothing about it: after many rows with one vector were rolled back or updated, and in a small namespace beside a large one. Every search that reads it now counts what it got. When that is fewer than asked for, and there are more, the vectors are compared without the index, in the same statement. This covers vector and hybrid recall, `count` and `facets`, the merge of near-duplicates, the relationships job, `Node#nearest_neighbors` and the robot teams. A full answer costs nothing more. Not covered: an index that returns enough memories, but not the nearest ones.
+- **A robot team no longer marks a memory as reviewed because the index showed it no neighbors** (#201). Memories that were marked so before stay marked until they change.
+- **`facets` no longer calls a count `:exact` that the index cut short** (#201). `:capped` now has one meaning: more than 1,000 memories are close enough.
+
 ### Added
 - **`examples/16_narrowing_demo.rb`** (`asgard examples narrowing_demo`) walks through `count`, `facets`, `except:`, pages with `offset:` and `observe: false`, `distinct:` and a recall by its filters alone, with the full-text strategy and no model.
 

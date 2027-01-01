@@ -59,8 +59,8 @@ class HTM
     #   values that tell the documents apart, best match first
     # @param matching [Hash] options of #recall that decide what matches (MATCH_OPTIONS), and
     #   min_similarity: (0.0 to 1.0, default 0.7), what a vector match needs
-    # @return [Hash] total:, total_is: (:exact, or :capped when the vector search left close memories out:
-    #   it takes at most 1,000, and an index scan can give up earlier; the total is then a minimum),
+    # @return [Hash] total:, total_is: (:exact, or :capped when the vector search left close memories out,
+    #   of which it takes at most 1,000; the total is then a minimum),
     #   capped: (the names of the facets whose counts are minimums for that reason), ids: when asked
     #   for, and a Hash of value => count for each facet in by:
     # @raise [ValidationError] for an invalid option value

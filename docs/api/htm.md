@@ -551,7 +551,7 @@ facets(topic = nil, by: {}, except: [], ids: false, **matching)
 }
 ```
 
-Only the facets asked for are present. `total_is` and `capped` can differ: a facet in `except` counts a larger set of matches than the total. A vector search is reported as capped when more than 1,000 memories are close enough, or when its index scan gave up while everything it had seen was close enough. The HNSW index is approximate, so even an `:exact` vector count can miss a few memories.
+Only the facets asked for are present. `total_is` and `capped` can differ: a facet in `except` counts a larger set of matches than the total. A vector search is reported as capped when more than 1,000 memories are close enough. The HNSW index is approximate, so even an `:exact` vector count can miss a few memories.
 
 #### Side Effects
 

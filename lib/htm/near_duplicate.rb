@@ -236,19 +236,14 @@ class HTM
     # @return [Array<Hash>] :id and :distance of each; [] when the node is not eligible
     #
     def neighbors(node_id, max_distance:, limit: CANDIDATES)
-      HTM::Namespace.fetch(<<~SQL, limit.to_i, node_id.to_i, max_distance.to_f).all
+      others  = ['m.id <> n.id', eligible_sql('m'), same_kind_sql('n', 'm'),
+                 HTM::Models::NodeLink.unrelated_by_derivation_sql('n.id', 'm.id')]
+      nearest = HTM::NearestSql.new(from: 'nodes m', where: others.join(' AND '), columns: 'm.id',
+                                    distance: 'n.embedding <=> m.embedding', limit:)
+      HTM::Namespace.fetch(<<~SQL, node_id.to_i, max_distance.to_f).all
         SELECT nb.id, nb.distance
         FROM nodes n
-        JOIN LATERAL (
-          SELECT m.id, (n.embedding <=> m.embedding) AS distance
-          FROM nodes m
-          WHERE m.id <> n.id
-            AND #{eligible_sql('m')}
-            AND #{same_kind_sql('n', 'm')}
-            AND #{HTM::Models::NodeLink.unrelated_by_derivation_sql('n.id', 'm.id')}
-          ORDER BY n.embedding <=> m.embedding
-          LIMIT ?
-        ) nb ON true
+        JOIN LATERAL (#{nearest.to_sql}) nb ON true
         WHERE n.id = ?
           AND #{eligible_sql('n')}
           AND nb.distance <= ?

@@ -237,20 +237,24 @@ class HTM
         end
       end
 
-      # SQL for a nearest-neighbor query; binds the embedding twice, then the limit
+      # SQL for a nearest-neighbor query (see HTM::NearestSql)
       #
+      # @param embedding [String] the query's embedding (see .sanitize_embedding)
       # @param filters [Array<String>] extra conditions to AND into the WHERE clause
+      # @param limit [Integer] most rows
+      # @param offset [Integer] rows to skip before them
       # @return [String]
       #
-      def vector_search_sql(filters = [])
-        conditions = ["embedding IS NOT NULL", "deleted_at IS NULL", *filters]
+      def vector_search_sql(embedding, filters = [], limit:, offset: 0)
+        columns = 'id, content, access_count, restated_count, created_at, occurred_at, token_count'
+        where   = ['embedding IS NOT NULL', 'deleted_at IS NULL', *filters].join(' AND ')
+        nearest = HTM::NearestSql.new(from: 'nodes', where:, columns:, tiebreak: 'id DESC', limit: limit + offset,
+                                      distance: "embedding <=> #{HTM.db.literal(embedding)}::sparsevec")
         <<~SQL
-          SELECT id, content, access_count, restated_count, created_at, occurred_at, token_count,
-                 1 - (embedding <=> ?::sparsevec) as similarity
-          FROM nodes
-          WHERE #{conditions.join(' AND ')}
-          ORDER BY embedding <=> ?::sparsevec, id DESC
-          LIMIT ?
+          SELECT #{columns}, 1 - distance AS similarity
+          FROM (#{nearest.to_sql}) nearest
+          ORDER BY distance, id DESC
+          LIMIT #{Integer(limit)} OFFSET #{Integer(offset)}
         SQL
       end
 

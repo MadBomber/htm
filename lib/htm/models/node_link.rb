@@ -87,6 +87,21 @@ class HTM
         SQL
       end
 
+      # The active nodes of the namespace nearest to another one that are not
+      # related to it by derivation (see .unrelated_by_derivation_sql), for a
+      # LATERAL join and HTM::Namespace.fetch
+      #
+      # @param table [String] alias of what has the other node's id and embedding
+      # @param limit [Integer] most nodes
+      # @return [String] SELECT of id and distance (see HTM::NearestSql)
+      #
+      def self.nearest_unrelated_sql(table, limit:)
+        conditions = ['m.deleted_at IS NULL', 'IN_NAMESPACE(m)', 'm.embedding IS NOT NULL', "m.id <> #{table}.id",
+                      unrelated_by_derivation_sql("#{table}.id", 'm.id')]
+        HTM::NearestSql.new(from: 'nodes m', where: conditions.join(' AND '), columns: 'm.id',
+                            distance: "#{table}.embedding <=> m.embedding", limit:).to_sql
+      end
+
       # Records a link, or updates the reason, transition, robot, process
       # and prior status of the one already there
       #

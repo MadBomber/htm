@@ -176,29 +176,21 @@ class HTM
         #
         def embedding_candidates(node_id, neighbors)
           max_distance = 1.0 - HTM.configuration.relationship_min_similarity
-          HTM::Namespace.fetch(embedding_sql, neighbors, node_id, max_distance).all
+          HTM::Namespace.fetch(embedding_sql(neighbors), node_id, max_distance).all
         end
 
         # SQL for the node's nearest active neighbors by cosine distance,
-        # nearest first, as cosine similarity. Binds: neighbors to look at,
-        # the node id, the greatest distance allowed. Built on first use,
-        # because the models load with the database connection.
+        # nearest first, as cosine similarity. Binds: the node id, the
+        # greatest distance allowed.
         #
-        def embedding_sql
-          @embedding_sql ||= <<~SQL
+        # @param neighbors [Integer] most neighbors to look at
+        # @return [String]
+        #
+        def embedding_sql(neighbors)
+          <<~SQL
             SELECT nb.id AS target_id, GREATEST(0.0, LEAST(1.0, 1.0 - nb.distance)) AS weight
             FROM nodes n
-            CROSS JOIN LATERAL (
-              SELECT m.id, (n.embedding <=> m.embedding) AS distance
-              FROM nodes m
-              WHERE m.deleted_at IS NULL
-                AND IN_NAMESPACE(m)
-                AND m.embedding IS NOT NULL
-                AND m.id <> n.id
-                AND #{HTM::Models::NodeLink.unrelated_by_derivation_sql('n.id', 'm.id')}
-              ORDER BY n.embedding <=> m.embedding
-              LIMIT ?
-            ) nb
+            CROSS JOIN LATERAL (#{HTM::Models::NodeLink.nearest_unrelated_sql('n', limit: neighbors)}) nb
             WHERE n.id = ?
               AND n.embedding IS NOT NULL
               AND nb.distance <= ?
