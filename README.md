@@ -2,24 +2,21 @@
 <div align="center">
   <div style="background: linear-gradient(135deg, #90EE90 0%, #32CD32 100%); border: 4px solid #228B22; border-radius: 12px; padding: 20px; margin: 20px auto; max-width: 800px; box-shadow: 0 8px 16px rgba(34, 139, 34, 0.3);">
     <p style="color: #000; font-size: 27px; font-weight: bold; margin: 0; line-height: 1.6;">
-        <strong>Version 0.4.0: narrow a search, keep customers apart, and name things as your field does.</strong>
+        <strong>Version 0.4.1: more complete searches, and tags that stay yours.</strong>
     </p>
     <p style="color: #000; font-size: 18px; margin: 12px 0 0; line-height: 1.6; text-align: left;">
-        <strong>Recall that can narrow.</strong> Filter by tags and by one of several metadata values,
-        <code>count</code> what matches, see how the matches spread with <code>facets</code>, page with
-        <code>offset:</code>, and count documents stored as several memories with <code>distinct:</code>.<br/>
-        <strong>Namespaces and sessions.</strong> One database keeps the memories of different customers
-        apart, and a session groups the memories of one conversation.<br/>
-        <strong>Domain profiles.</strong> The entity types of a field, tags from a published vocabulary
-        such as MeSH, and entity authorities such as HGNC; a namespace can have a domain of its own.<br/>
-        <strong>Steps that failed for good leave a record</strong> that can be listed and run again.<br/>
-        <strong>Extensions.</strong> A gem or an application can keep its own prefixed tables and
-        migrations in HTM's database.<br/>
-        <strong>Better recall.</strong> Reranked hybrid results, <code>recall(now:)</code>, embedding task
-        prefixes, and vector searches that return more of the nearest memories.<br/>
-        Eight migrations are needed, and the commands and MCP tools are in
-        <a href="https://github.com/MadBomber/htm-cli">htm-cli</a> 0.4.0. See the
-        <a href="CHANGELOG.md">CHANGELOG</a> for everything that changed and how to upgrade from 0.3.0.
+        <strong>More complete searches by meaning.</strong> The vector index can return fewer memories than there
+        are. HTM notices, and then compares the vectors without it.<br/>
+        <strong>Reserved tags.</strong> Tags your application owns, such as those from somebody's notes, are
+        kept away from the models and the robot teams.<br/>
+        <strong>Filters and vectors.</strong> Join metadata keys by "or" with <code>HTM::MetadataMatch</code>,
+        and give <code>recall</code>, <code>count</code> and <code>facets</code> a vector you already have.<br/>
+        <strong>Stored text is not an instruction.</strong> Robot teams see it between marks, and a filter of
+        yours can change it before any model does.<br/>
+        No migration is needed after 0.4.0, which brought recall that can narrow, namespaces and sessions,
+        domain profiles and extensions. The commands and MCP tools are in
+        <a href="https://github.com/MadBomber/htm-cli">htm-cli</a> 0.4. See the
+        <a href="CHANGELOG.md">CHANGELOG</a> for everything that changed and how to upgrade.
     </p>
     <p style="color: #000; font-size: 18px; margin: 12px 0 0; line-height: 1.6;">
         <strong>Fiber-based job backend</strong> (<code>:fiber</code>) is the default.
