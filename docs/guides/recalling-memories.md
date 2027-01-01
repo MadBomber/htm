@@ -522,6 +522,15 @@ htm.recall("amyloid", metadata: { journal: ["Cell Rep", "Pediatrics"], kind: "re
 # => reviews from either journal
 ```
 
+The keys are joined by "and". `HTM::MetadataMatch` among the values of a key joins another key by "or":
+
+```ruby
+# written by Chen, or reviewed by Chen; and of 2026 in both cases
+htm.recall("amyloid", metadata: { author: ["Chen", HTM::MetadataMatch.of(reviewer: "Chen")], year: 2026 })
+```
+
+It takes several keys, which must then all match, and it belongs to the key it stands under: `facets` with `except: :metadata` leaves it out when it counts the values of that key.
+
 - The node's metadata must match every key you specify
 - The node's metadata can have additional fields (they're ignored)
 - Types count: `year: 2024` does not match a stored `"2024"`

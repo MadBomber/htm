@@ -217,9 +217,19 @@ class HTM
     # @raise [ValidationError] as metadata! does, and for a key with an empty Array: no value would do
     def self.metadata_filter!(metadata)
       metadata!(metadata)
-      empty = metadata.find { |_key, value| value == [] } or return
+      metadata.each do |key, value|
+        raise ValidationError, "metadata #{key} needs at least one value" if value == []
 
-      raise ValidationError, "metadata #{empty.first} needs at least one value"
+        Array(value).grep(HTM::MetadataMatch) { metadata_match!(key, it.wanted) }
+      end
+    end
+
+    # @param key [String, Symbol] the metadata key it is a value of
+    # @param wanted [Object] what a HTM::MetadataMatch asks
+    # @raise [ValidationError] if it asks nothing, or something a metadata filter cannot
+    def self.metadata_match!(key, wanted)
+      metadata_filter!(wanted)
+      raise ValidationError, "the MetadataMatch of metadata #{key} needs at least one key" if wanted.empty?
     end
 
     # @param metadata [Object] Metadata that must be a Hash with String or Symbol keys

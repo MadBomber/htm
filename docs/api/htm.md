@@ -299,7 +299,7 @@ recall(
 | `strategy` | Symbol | `:fulltext` | Search strategy (`:vector`, `:fulltext`, `:hybrid`) |
 | `with_relevance` | Boolean | `false` | Score results with `LongTermMemory#search_with_relevance` (adds `relevance` and `tags`); uses vector candidates for `:vector`/`:hybrid`, full-text candidates for `:fulltext` |
 | `query_tags` | Array\<String\> | `[]` | Tags that raise the tag score (only with `with_relevance: true`) |
-| `metadata` | Hash | `{}` | Only memories whose metadata has every key with the value given. An Array means one of its values. A stored list matches by any value it holds. See [Filtering by Metadata](../guides/recalling-memories.md#filtering-by-metadata) |
+| `metadata` | Hash | `{}` | Only memories whose metadata has every key with the value given. An Array means one of its values. A stored list matches by any value it holds. `HTM::MetadataMatch.of(other_key: value)` among the values joins another key by "or". See [Filtering by Metadata](../guides/recalling-memories.md#filtering-by-metadata) |
 | `raw` | Boolean | `false` | Return full node hashes instead of content strings |
 | `time_axis` | Symbol | `:event` | What `timeframe` reads: `:event` (when it happened; spans overlapping the range match) or `:recorded` (`created_at`) |
 | `as_of` | Time, Date, String | `nil` | Only memories whose state was true at this moment (`valid_from`/`valid_until`). It does not move the clock; see `now` |

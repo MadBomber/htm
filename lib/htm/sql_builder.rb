@@ -263,7 +263,8 @@ class HTM
       # Every key must match. A value matches a node whose own value equals it
       # or is a list holding it; an Array matches any one of its values. An
       # Array inside that Array is itself a value: a stored list holding all of
-      # its items. A Hash matches by JSONB containment.
+      # its items. A Hash matches by JSONB containment. A HTM::MetadataMatch
+      # matches what it asks of other keys.
       #
       # @example journal is A or B, and Smith is among the authors
       #   metadata_condition({ journal: %w[A B], author: 'Smith' })
@@ -286,10 +287,21 @@ class HTM
       # @return [String] SQL condition; FALSE for an empty Array
       #
       def one_of_condition(column, key, wanted)
-        documents = (wanted.is_a?(Array) ? wanted : [wanted]).flat_map { metadata_documents(key, it) }
-        return 'FALSE' if documents.empty?
+        conditions = (wanted.is_a?(Array) ? wanted : [wanted]).flat_map { value_conditions(column, key, it) }
+        return 'FALSE' if conditions.empty?
 
-        "(#{documents.map { "#{column} @> #{HTM.db.literal(it.to_json)}::jsonb" }.join(' OR ')})"
+        "(#{conditions.join(' OR ')})"
+      end
+
+      # @param column [String] Metadata column
+      # @param key [String, Symbol] Metadata key
+      # @param value [Object] One value, or a HTM::MetadataMatch
+      # @return [Array<String>] SQL conditions, any of which is a match
+      #
+      def value_conditions(column, key, value)
+        return [metadata_condition(value.wanted, column:)] if value.is_a?(HTM::MetadataMatch)
+
+        metadata_documents(key, value).map { "#{column} @> #{HTM.db.literal(it.to_json)}::jsonb" }
       end
 
       # @param key [String, Symbol] Metadata key

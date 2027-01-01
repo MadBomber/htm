@@ -2,6 +2,7 @@
 
 require 'lru_redux'
 require_relative 'namespace'
+require_relative 'metadata_match'
 
 class HTM
   # Thread-safe query result cache with TTL and statistics
@@ -255,6 +256,8 @@ class HTM
             "Namespace:#{normalize(arg.reads)}"
           when Hash
             "Hash:{#{normalize_pairs(arg).join(',')}}"
+          when HTM::MetadataMatch
+            "MetadataMatch:#{normalize(arg.wanted)}"
           else
             normalize_scalar(arg)
           end

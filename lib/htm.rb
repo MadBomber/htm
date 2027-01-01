@@ -5,6 +5,7 @@ require_relative "htm/version"
 require_relative "htm/errors"
 require_relative "htm/config"
 require_relative "htm/namespace"
+require_relative "htm/metadata_match"
 require_relative "htm/event_time"
 require_relative "htm/epistemics"
 require_relative "htm/tag_scope"
@@ -275,6 +276,7 @@ class HTM
   # @param raw [Boolean] Return full node hashes (true) or just content strings (false) (default: false)
   # @param metadata [Hash] Only memories with these metadata values (default: {}). Every key
   #   must match; an Array means one of its values, and a stored list matches when it holds the value.
+  #   HTM::MetadataMatch.of(other_key: value) among the values joins another key by "or".
   # @param time_axis [Symbol] Which time the timeframe reads: :event (default; when the
   #   memory happened, matching any overlap with its span) or :recorded (when HTM stored it)
   # @param as_of [Time, Date, String, nil] Only memories whose state was true at that moment
