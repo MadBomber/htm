@@ -21,14 +21,14 @@ class HTM
 
     class << self
       # Existing tags to show the tag extractor: the newest ones, without the
-      # over-used
+      # over-used and the reserved (HTM::ReservedTags)
       #
       # @param limit [Integer] most names returned
       # @param max_share [Float] see .overused_ids
       # @return [Array<String>] tag names, newest first
       #
       def sample_names(limit: 100, max_share: HTM.config.tag_max_sample_share)
-        tags = HTM::Models::Tag.order(Sequel.desc(:created_at)).limit(limit)
+        tags = HTM::Models::Tag.exclude(Sequel.lit(HTM::ReservedTags.sql('tags'))).order(Sequel.desc(:created_at)).limit(limit)
         tags = tags.exclude(id: overused_ids(max_share)) if limits?(max_share)
         tags.select_map(:name)
       end

@@ -37,6 +37,37 @@ class HTM
       links
     end
 
+    # Take tags off the propositions of a source that has lost them, or is
+    # about to: the counterpart of .to_propositions, which never removes any.
+    #
+    # A proposition keeps a tag that another of its sources has. The links are
+    # deleted for good, so the tags can come back with .to_propositions.
+    #
+    # @param source_id [Integer] id of a node with propositions
+    # @param names [Array<String>] the tags it lost
+    # @param except [Array<Integer>, Sequel::Dataset] ids of propositions to leave alone
+    # @return [Integer] links deleted
+    #
+    def self.withdraw(source_id, names, except: [])
+      db      = HTM.db
+      derived = db[:node_links].where(kind: 'derived_from')
+      nodes   = db[:nodes].where(HTM::Namespace.condition(:nodes)).where(epistemic_status: 'extracted', source_id: nil)
+                          .where(id: derived.where(to_node_id: source_id).select(:from_node_id)).exclude(id: except)
+
+      links = HTM::Models::NodeTag.with_deleted.where(node_id: nodes.select(:id), tag_id: HTM::Models::Tag.where(name: names).select(:id))
+      links.exclude(held_from_another(derived, source_id).exists).delete
+    end
+
+    # @param derived [Sequel::Dataset] derived_from links
+    # @param source_id [Integer]
+    # @return [Sequel::Dataset] rows for a link of node_tags whose tag another source of its node has
+    def self.held_from_another(derived, source_id)
+      link = Sequel[:node_tags]
+      derived.exclude(to_node_id: source_id).where(from_node_id: link[:node_id])
+             .join(link.as(:own), node_id: :to_node_id, deleted_at: nil, tag_id: link[:tag_id]).select(1)
+    end
+    private_class_method :held_from_another
+
     # Stamp the propositions of a tagged source as tagged, under the domain
     # the source was tagged under
     #

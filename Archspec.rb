@@ -48,6 +48,7 @@ component :foundation, in: %w[
   lib/htm/sql_builder.rb
   lib/htm/nearest_sql.rb
   lib/htm/metadata_match.rb
+  lib/htm/reserved_tags.rb
   lib/htm/timeframe.rb
   lib/htm/timeframe_extractor.rb
   lib/htm/timeframe_extractor/**/*.rb

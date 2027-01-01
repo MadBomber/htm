@@ -26,6 +26,17 @@ class HTM
           tags = subtree_tags
           raise ArgumentError, "unknown tag: #{from}" if tags.empty?
           raise ArgumentError, "#{from} is or holds a term of a tag vocabulary and cannot be retired" if tags.any?(&:vocabulary_term_id)
+
+          refuse_reserved!(tags.map(&:name))
+        end
+
+        # @param names [Array<String>] the tags that would move
+        # @raise [ArgumentError] when one is reserved, or would become so (HTM::ReservedTags)
+        def refuse_reserved!(names)
+          reserved = HTM::ReservedTags.here
+          taken    = [*names, into, *names.map { rename(it) }].find { reserved.include?(it) } or return
+
+          raise ArgumentError, "#{taken} is a reserved tag and cannot be merged"
         end
 
         # Tag +from+ and its descendants
@@ -257,8 +268,8 @@ class HTM
         raise ArgumentError, 'summary must not be empty' if summary.to_s.strip.empty?
       end
 
-      # Tag names every node carries
-      def shared_tags(nodes) = nodes.map(&:tag_names).reduce(:&).to_a
+      # Tag names every node carries, without the reserved: a digest is none of the application's documents
+      def shared_tags(nodes) = HTM::ReservedTags.here.without(nodes.map(&:tag_names).reduce(:&).to_a)
 
       # Relinks +old_tag+'s nodes to its new name and soft-deletes it;
       # returns links moved

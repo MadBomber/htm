@@ -24,7 +24,7 @@ class HTM
       def entry(node)
         "- id #{node.id} (#{knowledge_label(node)}, #{time_label(node)}, used #{node.access_count}x, " \
           "said #{node.restated_count}x, " \
-          "tags: #{node.tag_names.sort.join(', ')})\n  #{node.content.to_s.strip.gsub(/\s+/, ' ')[0, CONTENT_LENGTH]}"
+          "tags: #{HTM::ReservedTags.here.without(node.tag_names).sort.join(', ')})\n  #{node.content.to_s.strip.gsub(/\s+/, ' ')[0, CONTENT_LENGTH]}"
       end
 
       # How the node is known: "stated", "inferred, confidence 0.60", ...

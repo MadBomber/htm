@@ -20,11 +20,12 @@ class HTM
       # @param neighbors [Integer] neighbors per node
       # @return [Array<Hash>] :node_id, :neighbor_id, :distance, :shared_tags
       #   (how many tags, counting ancestors, the two have in common: nodes
-      #   tagged "a:b" and "a:c" share "a")
+      #   tagged "a:b" and "a:c" share "a"; reserved tags do not count)
       #
       def unreviewed_with_nearest(unreviewed, limit:, neighbors:)
         db = HTM.db
-        paths = HTM::Models::Tag.method(:paths_sql)
+        reserved = HTM::ReservedTags.sql('path_tags')
+        paths = ->(node_id) { HTM::Models::Tag.paths_sql(node_id, except: reserved) }
         HTM::Namespace.fetch(<<~SQL, limit.to_i).all
           WITH todo AS (
             SELECT n.id, n.embedding, n.metadata, n.updated_at

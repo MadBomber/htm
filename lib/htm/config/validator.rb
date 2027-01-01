@@ -32,6 +32,9 @@ class HTM
         embedding_generator tag_extractor proposition_extractor entity_extractor entity_disambiguator token_counter
       ].freeze
 
+      # Those that may be left unset
+      OPTIONAL_CALLABLES = %i[reranker reserved_tag_prefixes].freeze
+
       # The error for a value outside its allowed choices
       #
       # @param name [#to_s] setting name for the message
@@ -75,6 +78,7 @@ class HTM
       def validate_enrichment_settings
         validate_dedup
         validate_tag_sample_share
+        HTM::ReservedTags.build(tag_reserved_prefixes)
         validate_proposition_tag_mode
       end
 
@@ -223,9 +227,14 @@ class HTM
       end
 
       def validate_callables
-        name = CALLABLES.find { !Validator.implements?(public_send(it), :call) }
-        raise HTM::ValidationError, "#{name} must be callable" if name
-        raise HTM::ValidationError, 'reranker must be callable' unless reranker.nil? || Validator.implements?(reranker, :call)
+        [*CALLABLES, *OPTIONAL_CALLABLES].each { validate_callable(it) }
+      end
+
+      def validate_callable(name)
+        value = public_send(name)
+        return if Validator.implements?(value, :call) || (value.nil? && OPTIONAL_CALLABLES.include?(name))
+
+        raise HTM::ValidationError, "#{name} must be callable"
       end
 
       def validate_logger

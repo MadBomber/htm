@@ -96,6 +96,12 @@ defaults:
     # 10 memories is always shown. 1.0 turns the limit off.
     # Env: HTM_TAG__MAX_SAMPLE_SHARE
     max_sample_share: 0.2
+    # Tags the application owns: one of these, or any tag below one, is never
+    # shown to a model, taken from its answer, or touched by the robot teams.
+    # They hold in every namespace; HTM.config.reserved_tag_prefixes, a
+    # callable that is given the namespace, adds those of one.
+    # Env: HTM_TAG__RESERVED_PREFIXES (comma-separated)
+    reserved_prefixes: []
     mode: free
     candidate_limit: 25
 

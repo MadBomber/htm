@@ -216,6 +216,8 @@ tag:
   max_depth: 4              # Maximum tag hierarchy depth (not for vocabulary terms)
   max_sample_share: 0.2     # A tag on more than this share of memories is not shown to the
                             # model as one to reuse (1.0 = no limit); see the tags guide
+  reserved_prefixes: []     # Tags the application owns, which models and robot teams leave alone;
+                            # see the tags guide
   mode: free                # free, controlled or mixed: whether tags come from a vocabulary
   candidate_limit: 25       # Most vocabulary terms offered to the model for one memory
 
@@ -933,6 +935,7 @@ HTM.configure do |config|
   config.token_counter = ->(text) { text.split.size }                       # Integer
   config.reranker = ->(query, texts) { MyService.relevance(query, texts) }  # Array<Float>, 0 to 1, one per text; unset by default
   config.logger = Logger.new($stderr)
+  config.reserved_tag_prefixes = ->(namespace) { [] }                       # Array<String>; unset by default, see the tags guide
 end
 ```
 
