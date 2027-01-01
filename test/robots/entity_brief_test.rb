@@ -32,9 +32,10 @@ class RobotsEntityBriefTest < Minitest::Test
     alice = entity('Alice Chen')
     adam  = entity('Adam Chen')
 
-    lines = BRIEF.lines([adam.id, 0, alice.id]).lines(chomp: true)
+    first, *lines, last = BRIEF.lines([adam.id, 0, alice.id]).lines(chomp: true)
 
     assert_equal ["- id #{adam.id}: #{adam.name} (person; in 0 memories) e.g. ", '- id 0: (no longer there)'], lines.first(2)
     assert_match(/\A- id #{alice.id}: /, lines.last)
+    assert_equal [HTM::Material::OPEN, HTM::Material::CLOSE], [first, last]
   end
 end

@@ -37,8 +37,7 @@ class HTM
           <<~TEXT
             Are these two tags the same concept?
 
-            #{tag_line(pair[:a])}
-            #{tag_line(pair[:b])}
+            #{HTM::Material.mark(pair.values_at(:a, :b).map { tag_line(it) }.join("\n"))}
           TEXT
         end
 
@@ -70,7 +69,7 @@ class HTM
         def tag_line(name)
           tag     = HTM::Models::Tag.first(name: name)
           samples = tag ? tag.nodes_dataset.limit(2).select_map(:content) : []
-          example = samples.map { "\"#{it.to_s.gsub(/\s+/, ' ')[0, 160]}\"" }.join('; ')
+          example = samples.map { "\"#{NodeBrief.excerpt(it, 160)}\"" }.join('; ')
           "- #{name} (used by #{tag&.usage_count.to_i} memories) e.g. #{example}"
         end
       end

@@ -79,7 +79,8 @@ class HTM
 
         def execute(keep_id:, drop_ids:, content: nil)
           decide(:merge_nodes) do
-            Actions.merge_nodes(keep_id:, drop_ids: Tools.ids(drop_ids), content:, robot_id: team.htm.robot_id)
+            Actions.merge_nodes(keep_id:, drop_ids: Tools.ids(drop_ids), robot_id: team.htm.robot_id,
+                                content: HTM::Material.restored(content))
           end
         end
       end
@@ -128,7 +129,8 @@ class HTM
 
         def execute(node_ids:, summary:, confidence: nil)
           decide(:archive_nodes) do
-            Actions.archive_nodes(htm: team.htm, node_ids: Tools.ids(node_ids), summary:, confidence:)
+            Actions.archive_nodes(htm: team.htm, node_ids: Tools.ids(node_ids), confidence:,
+                                  summary: HTM::Material.restored(summary))
           end
         end
       end
@@ -160,7 +162,7 @@ class HTM
         def execute(entity_id:, alias_text:)
           decide(:alias_entity) do
             team.within_case!([entity_id])
-            Actions.alias_entity(entity_id:, alias_text:)
+            Actions.alias_entity(entity_id:, alias_text: HTM::Material.restored(alias_text))
           end
         end
       end
@@ -193,8 +195,8 @@ class HTM
         def execute(kind:, content:)
           decide(:add_profile_entry) do
             kase = team.case!
-            Actions.add_profile_entry(entity_id: kase[:entity_id], node_id: kase[:node_id], kind:, content:,
-                                      robot_id: team.htm.robot_id)
+            Actions.add_profile_entry(entity_id: kase[:entity_id], node_id: kase[:node_id], kind:,
+                                      content: HTM::Material.restored(content), robot_id: team.htm.robot_id)
           end
         end
       end
@@ -209,7 +211,8 @@ class HTM
         def execute(entry_id:, content:)
           decide(:edit_profile_entry) do
             kase = team.case!
-            Actions.edit_profile_entry(entity_id: kase[:entity_id], entry_id:, node_id: kase[:node_id], content:)
+            Actions.edit_profile_entry(entity_id: kase[:entity_id], entry_id:, node_id: kase[:node_id],
+                                       content: HTM::Material.restored(content))
           end
         end
       end

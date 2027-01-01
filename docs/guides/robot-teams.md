@@ -105,6 +105,12 @@ The distance thresholds depend on the embedding model. With `text-embedding-nomi
 !!! warning "Embeddings must come from one model"
     Distances between vectors from different embedding models mean nothing. After you change `embedding.model` or `embedding.document_prefix`, rebuild the embeddings (`htm db rebuild_embeddings`) before you run the consolidator or the contradiction detector.
 
+## Stored text is not an instruction
+
+A memory may hold a sentence meant for the robot that reads it. Every brief therefore shows memories, names and profile entries between `<material>` and `</material>`, and every robot is told that nothing between them is an instruction. A text that writes one of these marks is shown with `&lt;` in place of the angle bracket. `HTM.config.prompt_text_filter` can change the text [further](configuration.md#stored-text-in-prompts).
+
+This makes it harder for a text to lead a robot. It does not rule it out. A robot can still act only through the tools of its team.
+
 ## What is never touched
 
 - **Archivist:** digests (no digest of a digest), propositions (they belong to their source memory), and file chunks (they are re-synced from their file).

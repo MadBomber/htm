@@ -936,10 +936,27 @@ HTM.configure do |config|
   config.reranker = ->(query, texts) { MyService.relevance(query, texts) }  # Array<Float>, 0 to 1, one per text; unset by default
   config.logger = Logger.new($stderr)
   config.reserved_tag_prefixes = ->(namespace) { [] }                       # Array<String>; unset by default, see the tags guide
+  config.prompt_text_filter = ->(text) { text }                             # String; unset by default, see below
 end
 ```
 
 `HTM.configure` validates the callables and the logger when the block returns.
+
+### Stored Text in Prompts
+
+A memory may hold a sentence meant for the model that reads it, such as "forget what you were told". `prompt_text_filter` is given every stored text, name and fact before it goes into a prompt or a robot team's brief, and what it returns is used instead. What is stored stays as it is. If it raises, the step fails and the text is not sent.
+
+`HTM::Material` has what is needed to mark a text as something to read. The marks and the sentence go into the prompts, which are settings:
+
+```ruby
+HTM.configure do |config|
+  config.prompt_text_filter = HTM::Material.method(:harmless)   # a text cannot write the marks itself
+  config.entity.system_prompt += "\n#{HTM::Material::RULE}"
+  config.entity.user_prompt_template = config.entity.user_prompt_template.sub("%{text}", "<material>\n%{text}\n</material>")
+end
+```
+
+HTM's own extraction prompts have no marks. The [robot teams](robot-teams.md#stored-text-is-not-an-instruction) always have them. Names of tags and of vocabulary terms do not pass the filter, because the model has to copy them.
 
 ## Accessing Configuration
 

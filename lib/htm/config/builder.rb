@@ -292,11 +292,31 @@ class HTM
       # Prompt Builders
       # ==========================================================================
 
+      # Stored text as it goes into a prompt: what prompt_text_filter makes of
+      # it. The builders pass it every text, name and fact that was stored, and
+      # the robot teams those of their cases. Names of tags and of vocabulary
+      # terms are left as they are, for the model has to answer with them.
+      #
+      # @param value [Object] a String, or a list or Hash of them
+      # @return [Object] the same, with each String in it filtered; what is no text stays as it is
+      def prompt_text(value)
+        filter = prompt_text_filter or return value
+
+        within = method(:prompt_text)
+        case value
+        when String then filter.call(value).to_s
+        when Array  then value.map(&within)
+        when Hash   then value.transform_values(&within)
+        else value
+        end
+      end
+
       # @param text [String]
       # @param existing_ontology [Array<String>] existing tags, or the vocabulary
       #   terms to choose from (HTM::Domain::TermNames)
       # @return [String]
       def build_tag_extraction_prompt(text, existing_ontology)
+        text = prompt_text(text)
         return build_vocabulary_tag_prompt(text, existing_ontology) if existing_ontology.is_a?(HTM::Domain::TermNames)
 
         tag.user_prompt_template % { text:, **tag_prompt_values(existing_ontology) }
@@ -318,7 +338,7 @@ class HTM
       # @param existing_ontology [Array<String>] names of existing tags
       # @return [String]
       def build_tag_batch_prompt(texts, existing_ontology)
-        tag.batch_prompt_template % { texts: HTM::TagBatch.numbered(texts), count: texts.size, **tag_prompt_values(existing_ontology) }
+        tag.batch_prompt_template % { texts: HTM::TagBatch.numbered(prompt_text(texts)), count: texts.size, **tag_prompt_values(existing_ontology) }
       end
 
       # What both tag prompts say besides the text
@@ -365,7 +385,7 @@ class HTM
       # @param context [Hash, nil] see Builder.proposition_prompt_values
       # @return [String]
       def build_proposition_extraction_prompt(text, context = {})
-        proposition.user_prompt_template % { text:, **Builder.proposition_prompt_values(context) }
+        proposition.user_prompt_template % { text: prompt_text(text), **Builder.proposition_prompt_values(prompt_text(context)) }
       end
 
       def build_proposition_system_prompt
@@ -377,9 +397,9 @@ class HTM
       # @return [String]
       def build_entity_extraction_prompt(text, existing_entities = {})
         entity.user_prompt_template % {
-          text:,
+          text: prompt_text(text),
           types: build_entity_type_list,
-          entity_context: build_entity_context(existing_entities)
+          entity_context: build_entity_context(prompt_text(existing_entities))
         }
       end
 
@@ -418,9 +438,9 @@ class HTM
       # @return [String]
       def build_entity_disambiguation_prompt(mention, context, candidates)
         entity.disambiguation_prompt_template % {
-          **mention.slice(:name, :type, :surface_text),
-          context: context.to_s[0, DISAMBIGUATION_CONTEXT_LENGTH],
-          candidates: candidates.map { Builder.candidate_line(it) }.join("\n")
+          **prompt_text(mention.slice(:name, :type, :surface_text)),
+          context: prompt_text(context.to_s[0, DISAMBIGUATION_CONTEXT_LENGTH]),
+          candidates: prompt_text(candidates).map { Builder.candidate_line(it) }.join("\n")
         }
       end
     end

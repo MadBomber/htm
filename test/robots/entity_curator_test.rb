@@ -317,8 +317,10 @@ class RobotsEntityCuratorTest < Minitest::Test
     assert_equal <<~TEXT, brief
       Are these two person records the same real-world person? (name similarity 0.82)
 
+      <material>
       - id #{alice.id}: #{alice.name} (person; in 0 memories) e.g.#{' '}
       - id #{alike.id}: #{alike.name} (person; in 0 memories) e.g.#{' '}
+      </material>
     TEXT
   end
 

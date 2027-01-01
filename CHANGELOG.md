@@ -17,7 +17,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **`HTM::MetadataMatch`** (#207) joins conditions on different metadata keys by "or": `metadata: { room: ["hall", HTM::MetadataMatch.of(lacks: "room")] }`.
 - **Reserved tags** (#202): tags an application owns, known by their prefix. `tag.reserved_prefixes` (`HTM_TAG__RESERVED_PREFIXES`) holds in every namespace, and `HTM.config.reserved_tag_prefixes`, a callable that is given the namespace, adds those of one. Models are not shown a reserved tag and cannot answer with one. The robot teams do not pair, merge or group by one, do not give one to a digest, do not show one in a brief and do not count one as a tag two memories share. `popular_tags` leaves them out as well. Nothing is reserved by default.
 - **`HTM::TagPropagation.withdraw`** (#202) takes tags off the propositions of a memory that has lost them.
+- **`HTM.config.prompt_text_filter`** (#205), a callable that every stored text, name and fact passes before it goes into a prompt or a robot team's brief. Unset by default.
 - **`examples/16_narrowing_demo.rb`** (`asgard examples narrowing_demo`) walks through `count`, `facets`, `except:`, pages with `offset:` and `observe: false`, `distinct:` and a recall by its filters alone, with the full-text strategy and no model.
+
+### Changed
+- **The robot teams are shown stored text between `<material>` marks**, and are told that nothing in it is an instruction to them (#205). A text cannot write the closing mark itself (`HTM::Material`). This lessens what a memory can do to a robot; it does not end it. `NodeBrief.lines`, `EntityBrief.lines` and `ProfileBrief.lines` return the marks too. What this does to the teams' decisions has not been measured with real models.
 
 ## [0.4.0] - 2026-12-30
 

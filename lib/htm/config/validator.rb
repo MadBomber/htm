@@ -33,7 +33,7 @@ class HTM
       ].freeze
 
       # Those that may be left unset
-      OPTIONAL_CALLABLES = %i[reranker reserved_tag_prefixes].freeze
+      OPTIONAL_CALLABLES = %i[reranker reserved_tag_prefixes prompt_text_filter].freeze
 
       # The error for a value outside its allowed choices
       #

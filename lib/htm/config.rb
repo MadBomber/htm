@@ -115,7 +115,7 @@ class HTM
     # from config sources
     CALLABLE_SETTINGS = %i[
       embedding_generator tag_extractor proposition_extractor entity_extractor entity_disambiguator
-      reranker token_counter logger reserved_tag_prefixes
+      reranker token_counter logger reserved_tag_prefixes prompt_text_filter
     ].freeze
 
     on_load :coerce_nested_types, :reconcile_database_config, :validate_config, :setup_defaults

@@ -8,7 +8,7 @@ class HTM
     #
     # @example
     #   HTM::Robots::NodeBrief.lines([12, 15])
-    #   # => "- id 12 (stated, occurred 2026-03-01, used 2x, said 3x, tags: db)\n  We use pgvector\n..."
+    #   # => "<material>\n- id 12 (stated, occurred 2026-03-01, used 2x, said 3x, tags: db)\n  We use pgvector\n..."
     #
     module NodeBrief
       # Characters of content an entry shows
@@ -17,15 +17,22 @@ class HTM
       module_function
 
       # @param ids [Array<Integer>] the nodes, listed in id order
-      # @return [String] one entry per node
-      def lines(ids) = HTM::Models::Node.where(id: ids).order(:id).all.map { entry(it) }.join("\n")
+      # @return [String] one entry per node, between the marks of HTM::Material
+      def lines(ids) = HTM::Material.mark(HTM::Models::Node.where(id: ids).order(:id).all.map { entry(it) }.join("\n"))
 
       # "- id 12 (stated, occurred 2026-03-01, used 2x, said 3x, tags: a, b)\n  content"
       def entry(node)
         "- id #{node.id} (#{knowledge_label(node)}, #{time_label(node)}, used #{node.access_count}x, " \
           "said #{node.restated_count}x, " \
-          "tags: #{HTM::ReservedTags.here.without(node.tag_names).sort.join(', ')})\n  #{node.content.to_s.strip.gsub(/\s+/, ' ')[0, CONTENT_LENGTH]}"
+          "tags: #{HTM::ReservedTags.here.without(node.tag_names).sort.join(', ')})\n  #{excerpt(node.content, CONTENT_LENGTH)}"
       end
+
+      # The start of a stored text, on one line, as it goes into a prompt
+      #
+      # @param text [String, nil]
+      # @param length [Integer] most characters, before the filter
+      # @return [String]
+      def excerpt(text, length) = HTM.config.prompt_text(text.to_s.strip.gsub(/\s+/, ' ')[0, length])
 
       # How the node is known: "stated", "inferred, confidence 0.60", ...
       def knowledge_label(node)
