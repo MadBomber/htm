@@ -213,6 +213,15 @@ class HTM
       raise ValidationError, "distinct must name a metadata key (got #{key.inspect})"
     end
 
+    # @param service [Object, nil] what embeds a query in place of HTM
+    # @return [Object, nil] it
+    # @raise [ValidationError] unless it can embed a query
+    def self.embedding_service!(service)
+      return service if service.nil? || %i[embed_query embed].any? { HTM::Config::Validator.implements?(service, it) }
+
+      raise ValidationError, "embedding_service must respond to embed_query or embed (got #{service.class})"
+    end
+
     # @param metadata [Object] metadata values a search is limited to
     # @raise [ValidationError] as metadata! does, and for a key with an empty Array: no value would do
     def self.metadata_filter!(metadata)

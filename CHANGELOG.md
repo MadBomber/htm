@@ -13,6 +13,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **`facets` no longer calls a count `:exact` that the index cut short** (#201). `:capped` now has one meaning: more than 1,000 memories are close enough.
 
 ### Added
+- **`embedding_service:` of `recall`, `facets` and `count`** (#206) embeds the topic in place of HTM, so that an application which has the vector already needs no second call of the model.
 - **`HTM::MetadataMatch`** (#207) joins conditions on different metadata keys by "or": `metadata: { room: ["hall", HTM::MetadataMatch.of(lacks: "room")] }`.
 - **`examples/16_narrowing_demo.rb`** (`asgard examples narrowing_demo`) walks through `count`, `facets`, `except:`, pages with `offset:` and `observe: false`, `distinct:` and a recall by its filters alone, with the full-text strategy and no model.
 

@@ -650,6 +650,24 @@ htm.recall("amyloid", strategy: :hybrid, sources: [:fulltext, :vector, :entities
 htm.recall("amyloid", strategy: :hybrid, sources: [:fulltext, :entities], observe: false)            # no model at all
 ```
 
+### Giving a vector you already have
+
+`recall`, `count` and `facets` embed the topic when they search by meaning. With `embedding_service:` something of yours does it, for example a store of the vectors of earlier questions:
+
+```ruby
+class QuestionVectors
+  def initialize = @kept = {}
+
+  def embed_query(topic) = @kept[topic] ||= HTM.embed_query(topic)
+end
+
+vectors = QuestionVectors.new
+htm.recall("amyloid", strategy: :vector, embedding_service: vectors)
+htm.facets("amyloid", strategy: :vector, by: { time: :year }, embedding_service: vectors)   # asks no model
+```
+
+The vector must come from the configured embedding model, with its query prefix, as `HTM.embed_query` makes it. Results are cached by the topic and the configured model, not by the service.
+
 ## Documents Stored in Pieces
 
 An application may store one document as several memories, each with the same `document_id` (or any other top-level key) in its metadata. `distinct:` makes `recall`, `count` and `facets` speak of documents instead of memories:

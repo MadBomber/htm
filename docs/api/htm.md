@@ -319,6 +319,7 @@ recall(
 | `tag_match` | Symbol | `:any` | `:any` of the tags, or `:all` of them |
 | `sources` | Array\<Symbol\> | `nil` | `:hybrid` only: the searches to fuse, from `:fulltext`, `:tags`, `:vector`, `:entities`, `:relationships`, in place of what `search.disabled_sources` leaves. Without `:tags` no model reads the topic; without `:vector` it is not embedded |
 | `observe` | Boolean | `true` | `false` only looks: working memory, access counts, the robot's activity and the recall log stay as they are |
+| `embedding_service` | Object, nil | `nil` | Embeds the topic in place of HTM for `:vector` and `:hybrid`: its `embed_query(topic)` returns the vector. See [Giving a vector you already have](../guides/recalling-memories.md#giving-a-vector-you-already-have) |
 | `offset` | Integer | `0` | Results to skip, for the next page: `offset: 40, limit: 20` is the third. Not with `with_relevance`. See [Paging](../guides/recalling-memories.md#paging) |
 | `distinct` | String, Symbol | `nil` | A top-level metadata key that tells documents apart which are stored as several memories, such as `"document_id"`. Each result is the best memory of another document, so `limit` and `offset` count documents. Memories without the key are left out. Across several namespaces the key must be unique. Not with `include_history`. See [Documents Stored in Pieces](../guides/recalling-memories.md#documents-stored-in-pieces) |
 
@@ -399,7 +400,7 @@ None with `observe: false`. Otherwise:
 
 #### Raises
 
-- `HTM::ValidationError` - an invalid option value (strategy, timeframe type, limit, `query_tags`, metadata, `time_axis`, `as_of`, `now`, `status`, `min_confidence`, `entity_match`, `entity_type`, `explain`, `rerank`, `namespace`, `session`, `tags`, `tag_match`, `sources`, `observe`, `offset`, `distinct`), `distinct` together with `include_history`, or a `nil` topic without a filter
+- `HTM::ValidationError` - an invalid option value (strategy, timeframe type, limit, `query_tags`, metadata, `time_axis`, `as_of`, `now`, `status`, `min_confidence`, `entity_match`, `entity_type`, `explain`, `rerank`, `namespace`, `session`, `tags`, `tag_match`, `sources`, `observe`, `offset`, `distinct`, `embedding_service`), `distinct` together with `include_history`, or a `nil` topic without a filter
 - `ArgumentError` - an unknown option
 
 #### Examples
@@ -523,7 +524,7 @@ facets(topic = nil, by: {}, except: [], ids: false, **matching)
 | `ids` | Boolean | `false` | List the ids of the matches, latest first, at most 1,000; with `distinct` the values of that key, best match first |
 | `distinct` | String, Symbol | `nil` | Count documents: the total and every facet count are numbers of different values of this top-level metadata key. Memories without it are left out. Across several namespaces the key must be unique. See [Documents Stored in Pieces](../guides/recalling-memories.md#documents-stored-in-pieces) |
 | `min_similarity` | Float | `0.7` | How close a vector match has to be. `recall` has no such limit and also lists memories further away |
-| other options | | | Those of [`recall`](#recall) that decide what matches: `strategy`, `sources`, `timeframe`, `time_axis`, `as_of`, `now`, `metadata`, `tags`, `tag_match`, `entity`, `entities`, `entity_match`, `entity_type`, `status`, `min_confidence`, `namespace`, `session` |
+| other options | | | Those of [`recall`](#recall) that decide what matches: `strategy`, `sources`, `timeframe`, `time_axis`, `as_of`, `now`, `metadata`, `tags`, `tag_match`, `entity`, `entities`, `entity_match`, `entity_type`, `status`, `min_confidence`, `namespace`, `session`. Also `embedding_service`, which embeds the topic in place of HTM |
 
 | Key of `by` | Value | Counts |
 |-------------|-------|--------|
