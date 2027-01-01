@@ -10365,7 +10365,7 @@
 <td><code>metadata</code></td>
 <td>Hash</td>
 <td><code>{}</code></td>
-<td>Only memories whose metadata has every key with the value given. An Array means one of its values. A stored list matches by any value it holds. See <a href="../../guides/recalling-memories/#filtering-by-metadata">Filtering by Metadata</a></td>
+<td>Only memories whose metadata has every key with the value given. An Array means one of its values. A stored list matches by any value it holds. <code>HTM::MetadataMatch.of(other_key: value)</code> among the values joins another key by "or". See <a href="../../guides/recalling-memories/#filtering-by-metadata">Filtering by Metadata</a></td>
 </tr>
 <tr>
 <td><code>raw</code></td>
@@ -10482,6 +10482,12 @@
 <td><code>false</code> only looks: working memory, access counts, the robot's activity and the recall log stay as they are</td>
 </tr>
 <tr>
+<td><code>embedding_service</code></td>
+<td>Object, nil</td>
+<td><code>nil</code></td>
+<td>Embeds the topic in place of HTM for <code>:vector</code> and <code>:hybrid</code>: its <code>embed_query(topic)</code> returns the vector. See <a href="../../guides/recalling-memories/#giving-a-vector-you-already-have">Giving a vector you already have</a></td>
+</tr>
+<tr>
 <td><code>offset</code></td>
 <td>Integer</td>
 <td><code>0</code></td>
@@ -10586,7 +10592,7 @@
 </ul>
 <h4 id="raises_1">Raises<a class="headerlink" href="#raises_1" title="Permanent link">&para;</a></h4>
 <ul>
-<li><code>HTM::ValidationError</code> - an invalid option value (strategy, timeframe type, limit, <code>query_tags</code>, metadata, <code>time_axis</code>, <code>as_of</code>, <code>now</code>, <code>status</code>, <code>min_confidence</code>, <code>entity_match</code>, <code>entity_type</code>, <code>explain</code>, <code>rerank</code>, <code>namespace</code>, <code>session</code>, <code>tags</code>, <code>tag_match</code>, <code>sources</code>, <code>observe</code>, <code>offset</code>, <code>distinct</code>), <code>distinct</code> together with <code>include_history</code>, or a <code>nil</code> topic without a filter</li>
+<li><code>HTM::ValidationError</code> - an invalid option value (strategy, timeframe type, limit, <code>query_tags</code>, metadata, <code>time_axis</code>, <code>as_of</code>, <code>now</code>, <code>status</code>, <code>min_confidence</code>, <code>entity_match</code>, <code>entity_type</code>, <code>explain</code>, <code>rerank</code>, <code>namespace</code>, <code>session</code>, <code>tags</code>, <code>tag_match</code>, <code>sources</code>, <code>observe</code>, <code>offset</code>, <code>distinct</code>, <code>embedding_service</code>), <code>distinct</code> together with <code>include_history</code>, or a <code>nil</code> topic without a filter</li>
 <li><code>ArgumentError</code> - an unknown option</li>
 </ul>
 <h4 id="examples_2">Examples<a class="headerlink" href="#examples_2" title="Permanent link">&para;</a></h4>
@@ -10733,7 +10739,7 @@
 <td>other options</td>
 <td></td>
 <td></td>
-<td>Those of <a href="#recall"><code>recall</code></a> that decide what matches: <code>strategy</code>, <code>sources</code>, <code>timeframe</code>, <code>time_axis</code>, <code>as_of</code>, <code>now</code>, <code>metadata</code>, <code>tags</code>, <code>tag_match</code>, <code>entity</code>, <code>entities</code>, <code>entity_match</code>, <code>entity_type</code>, <code>status</code>, <code>min_confidence</code>, <code>namespace</code>, <code>session</code></td>
+<td>Those of <a href="#recall"><code>recall</code></a> that decide what matches: <code>strategy</code>, <code>sources</code>, <code>timeframe</code>, <code>time_axis</code>, <code>as_of</code>, <code>now</code>, <code>metadata</code>, <code>tags</code>, <code>tag_match</code>, <code>entity</code>, <code>entities</code>, <code>entity_match</code>, <code>entity_type</code>, <code>status</code>, <code>min_confidence</code>, <code>namespace</code>, <code>session</code>. Also <code>embedding_service</code>, which embeds the topic in place of HTM</td>
 </tr>
 </tbody>
 </table>
@@ -10787,7 +10793,7 @@
 </span><span id="__span-16-10"><a id="__codelineno-16-10" name="__codelineno-16-10" href="#__codelineno-16-10"></a><span class="w">  </span><span class="ss">time</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="mi">2024</span><span class="w"> </span><span class="o">=&gt;</span><span class="w"> </span><span class="mi">31</span><span class="p">,</span><span class="w"> </span><span class="mi">2025</span><span class="w"> </span><span class="o">=&gt;</span><span class="w"> </span><span class="mi">44</span><span class="w"> </span><span class="p">}</span><span class="w">   </span><span class="c1"># "2024-03" by month, "2024-03-05" by day</span>
 </span><span id="__span-16-11"><a id="__codelineno-16-11" name="__codelineno-16-11" href="#__codelineno-16-11"></a><span class="p">}</span>
 </span></code></pre></div>
-<p>Only the facets asked for are present. <code>total_is</code> and <code>capped</code> can differ: a facet in <code>except</code> counts a larger set of matches than the total. A vector search is reported as capped when more than 1,000 memories are close enough, or when its index scan gave up while everything it had seen was close enough. The HNSW index is approximate, so even an <code>:exact</code> vector count can miss a few memories.</p>
+<p>Only the facets asked for are present. <code>total_is</code> and <code>capped</code> can differ: a facet in <code>except</code> counts a larger set of matches than the total. A vector search is reported as capped when more than 1,000 memories are close enough. The HNSW index is approximate, so even an <code>:exact</code> vector count can miss a few memories.</p>
 <h4 id="side-effects_2">Side Effects<a class="headerlink" href="#side-effects_2" title="Permanent link">&para;</a></h4>
 <p>None. It writes nothing, and the tag model never reads the topic. <code>strategy: :vector</code> and <code>:hybrid</code> embed the topic, unless <code>sources</code> leaves out <code>:vector</code>.</p>
 <h4 id="raises_2">Raises<a class="headerlink" href="#raises_2" title="Permanent link">&para;</a></h4>
