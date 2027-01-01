@@ -10,7 +10,9 @@ class HTM
       # +neighbors+ nearest active nodes by cosine distance
       #
       # A node with no neighbor still appears once (neighbor_id nil), so the
-      # team can mark it reviewed. A proposition is never paired with the
+      # team can mark it reviewed: it is not looked at again until it changes,
+      # so none must mean that there is none, and not that the index of the
+      # vectors missed it (see HTM::NearestSql). A proposition is never paired with the
       # node it came from, nor with a sibling proposition of the same source.
       #
       # @param unreviewed [Sequel::SQL::Expression] condition on alias n
@@ -18,12 +20,13 @@ class HTM
       # @param neighbors [Integer] neighbors per node
       # @return [Array<Hash>] :node_id, :neighbor_id, :distance, :shared_tags
       #   (how many tags, counting ancestors, the two have in common: nodes
-      #   tagged "a:b" and "a:c" share "a")
+      #   tagged "a:b" and "a:c" share "a"; reserved tags do not count)
       #
       def unreviewed_with_nearest(unreviewed, limit:, neighbors:)
         db = HTM.db
-        paths = HTM::Models::Tag.method(:paths_sql)
-        HTM::Namespace.fetch(<<~SQL, limit.to_i, neighbors.to_i).all
+        reserved = HTM::ReservedTags.sql('path_tags')
+        paths = ->(node_id) { HTM::Models::Tag.paths_sql(node_id, except: reserved) }
+        HTM::Namespace.fetch(<<~SQL, limit.to_i).all
           WITH todo AS (
             SELECT n.id, n.embedding, n.metadata, n.updated_at
             FROM nodes n
@@ -41,17 +44,7 @@ class HTM
                     #{paths.call('nb.id')}
                   ) shared_paths) AS shared_tags
           FROM todo
-          LEFT JOIN LATERAL (
-            SELECT m.id, (todo.embedding <=> m.embedding) AS distance
-            FROM nodes m
-            WHERE m.deleted_at IS NULL
-              AND IN_NAMESPACE(m)
-              AND m.embedding IS NOT NULL
-              AND m.id <> todo.id
-              AND #{HTM::Models::NodeLink.unrelated_by_derivation_sql('todo.id', 'm.id')}
-            ORDER BY todo.embedding <=> m.embedding
-            LIMIT ?
-          ) nb ON true
+          LEFT JOIN LATERAL (#{HTM::Models::NodeLink.nearest_unrelated_sql('todo', limit: neighbors)}) nb ON true
           ORDER BY todo.updated_at DESC, nb.distance
         SQL
       end

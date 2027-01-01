@@ -602,6 +602,17 @@ The index is approximate, and it drops deleted and filtered rows only after it h
 - **hnsw.ef_search** = `database.hnsw_ef_search` (default 200; pgvector's own default is 40): how many candidates a search looks at. Higher finds more of the true nearest rows and is slower.
 - **hnsw.iterative_scan** = `strict_order`: keep scanning until the limit is met, or `hnsw.max_scan_tuples` rows (pgvector's default: 20,000) have been visited. Without it a filtered search can return fewer rows than its limit. pgvector before 0.8 does not have this option; HTM logs one warning and goes on.
 
+Neither option makes the index complete. It can still return fewer rows than there are:
+
+- **Torn**: rows that were rolled back or updated stay in the index until a vacuum. Hundreds of them with one vector can cut the rest off.
+- **Crowded**: it is one index over all namespaces. The memories of a small namespace can be hidden by more similar ones of a large one. Nothing is damaged then.
+
+HTM notices when it gets fewer rows than it asked for and than there are, and compares the vectors without the index (`HTM::NearestSql`). The result is complete, but the search takes longer. To mend a torn index, run `VACUUM nodes`. If that does not help, rebuild it:
+
+```sql
+REINDEX INDEX CONCURRENTLY idx_nodes_embedding;
+```
+
 A write to an indexed column of `nodes` adds a copy of the row's vector to the index until the next vacuum, and hundreds of copies of one row can hide other rows from a search. Access tracking runs on every recall, so `access_count` and `last_accessed` are not indexed and `nodes` has a fillfactor of 85: PostgreSQL can then update them in place. Leave autovacuum on for `nodes`; after a large batch of deletes or updates, run `VACUUM nodes`.
 
 ### Full-Text Search Performance

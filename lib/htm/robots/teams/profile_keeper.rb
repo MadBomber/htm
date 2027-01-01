@@ -109,7 +109,7 @@ class HTM
         def brief(kase)
           profile = HTM::Profile.of(HTM::EntityLookup.find!(kase[:entity_id]))
           <<~TEXT
-            Does this memory call for a change to the profile of #{profile.entity.name}?
+            Does this memory call for a change to the profile below?
 
             The memory:
             #{node_lines([kase[:node_id]])}

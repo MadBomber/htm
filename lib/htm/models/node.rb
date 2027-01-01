@@ -2,6 +2,7 @@
 
 require 'digest'
 require_relative 'namespaced'
+require_relative 'nearest_nodes'
 
 class HTM
   module Models
@@ -176,6 +177,19 @@ class HTM
             .exclude(column => nil)
             .order(Sequel.lit("#{column} #{operator} ?::sparsevec", vector_str))
         end
+
+        # The nearest neighbors, as many as were asked for or as there are
+        # (.nearest_neighbors with a limit can find fewer, see NearestNodes)
+        #
+        # @param column [Symbol] (see #nearest_neighbors)
+        # @param query_embedding [Array<Numeric>]
+        # @param limit [Integer] most nodes
+        # @param distance [String]
+        # @return [Array<Node>] nearest first
+        #
+        def nearest(column, query_embedding, limit:, distance: "cosine")
+          NearestNodes.new(neighbors: nearest_neighbors(column, query_embedding, distance:), limit:).all
+        end
       end
 
       # Vector similarity over a node's embedding
@@ -190,10 +204,7 @@ class HTM
           query_embedding = embedding
           return [] if query_embedding.nil? || query_embedding.empty?
 
-          self.class.exclude(id: id)
-              .nearest_neighbors(:embedding, query_embedding, distance: distance)
-              .limit(limit.to_i)
-              .all
+          self.class.exclude(id: id).nearest(:embedding, query_embedding, limit: limit.to_i, distance:)
         end
 
         # Accessor for neighbor_distance, the column both nearest_neighbors

@@ -6,6 +6,7 @@ require 'json'
 # Load standalone utility classes
 require_relative 'namespace'
 require_relative 'sql_builder'
+require_relative 'nearest_sql'
 require_relative 'query_cache'
 
 # Load modules

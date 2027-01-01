@@ -268,9 +268,10 @@ class HTM
           end
 
           # The nearest neighbours of the query embedding across all nodes,
-          # independent of the fulltext and tag candidates. It has the same
-          # ORDER BY distance / LIMIT shape as the :vector strategy, so on a
-          # large table PostgreSQL can answer it from the HNSW index. Equal
+          # independent of the fulltext and tag candidates. As in the :vector
+          # strategy, PostgreSQL can answer it from the HNSW index on a large
+          # table, and what that leaves out is found without it (NearestSql):
+          # here, before the other searches' nodes hide that some are missing. Equal
           # distances come newest first, so which of them the LIMIT keeps does
           # not depend on the order of the rows in the table.
           #
@@ -278,16 +279,13 @@ class HTM
           def vector_candidates_cte
             return unless embedding?
 
+            nearest = HTM::NearestSql.new(from: 'nodes', where: "deleted_at IS NULL AND embedding IS NOT NULL #{additional_sql}",
+                                          distance: "embedding <=> #{embedding_literal}::sparsevec", columns: 'id', tiebreak: 'id DESC',
+                                          limit: candidate_limit)
             <<~SQL.chomp
               vector_candidates AS (
-                SELECT id,
-                       1 - (embedding <=> #{embedding_literal}::sparsevec) as similarity
-                FROM nodes
-                WHERE deleted_at IS NULL
-                AND embedding IS NOT NULL
-                #{additional_sql}
-                ORDER BY embedding <=> #{embedding_literal}::sparsevec, id DESC
-                LIMIT #{candidate_limit}
+                SELECT id, 1 - distance as similarity
+                FROM (#{nearest.to_sql}) nearest
               )
             SQL
           end

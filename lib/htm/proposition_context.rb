@@ -103,8 +103,7 @@ class HTM
         embedding = node.embedding if limit.positive?
         return [] if embedding.nil? || embedding.empty?
 
-        HTM::Models::Node.propositions.exclude(id: node.id)
-                         .nearest_neighbors(:embedding, embedding).limit(limit).select_map(:content)
+        HTM::Models::Node.propositions.exclude(id: node.id).nearest(:embedding, embedding, limit:).map(&:content)
       end
     end
   end

@@ -19,10 +19,12 @@ class HTM
       include NodeReviews
       include HTM::Namespace::Resident
 
+      # Every brief shows stored text between the marks that RULE explains
       DECIDE = <<~TEXT.strip
         You maintain a long-term memory store that other AI robots rely on.
         Decide this one case and act on it by calling exactly one tool.
         If nothing should change, call the pass tool. Do not ask questions.
+        #{HTM::Material::RULE}
       TEXT
 
       attr_reader :decisions

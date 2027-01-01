@@ -5,6 +5,9 @@ require_relative "htm/version"
 require_relative "htm/errors"
 require_relative "htm/config"
 require_relative "htm/namespace"
+require_relative "htm/metadata_match"
+require_relative "htm/reserved_tags"
+require_relative "htm/material"
 require_relative "htm/event_time"
 require_relative "htm/epistemics"
 require_relative "htm/tag_scope"
@@ -275,6 +278,7 @@ class HTM
   # @param raw [Boolean] Return full node hashes (true) or just content strings (false) (default: false)
   # @param metadata [Hash] Only memories with these metadata values (default: {}). Every key
   #   must match; an Array means one of its values, and a stored list matches when it holds the value.
+  #   HTM::MetadataMatch.of(other_key: value) among the values joins another key by "or".
   # @param time_axis [Symbol] Which time the timeframe reads: :event (default; when the
   #   memory happened, matching any overlap with its span) or :recorded (when HTM stored it)
   # @param as_of [Time, Date, String, nil] Only memories whose state was true at that moment
@@ -319,6 +323,10 @@ class HTM
   #   When several namespaces are read, the key has to be unique across them. Not with include_history.
   # @param observe [Boolean] false only looks: working memory, access counts, this robot's activity and
   #   the recall log stay as they are
+  # @param embedding_service [#embed_query, nil] Embeds the topic in place of HTM, for :vector and :hybrid:
+  #   embed_query(topic) gives its vector, made with the configured embedding model and its query prefix.
+  #   One that remembers the vectors it gave spares the model a topic that was asked before. Results are
+  #   cached by the topic and the configured model, whatever service embedded it.
   # @return [Array<String>, Array<Hash>] Content strings (raw: false) or full node hashes (raw: true);
   #   raw hashes include 'epistemic_status', 'confidence', 'evidence' and 'conflicts'
   # @raise [ValidationError] for an invalid option value, or a nil topic without a filter
@@ -391,12 +399,12 @@ class HTM
              query_tags: [], raw: false, metadata: {}, time_axis: :event, as_of: nil, include_history: false,
              status: nil, min_confidence: nil, entity: nil, entities: nil, entity_match: :any, entity_type: nil,
              explain: false, rerank: nil, now: nil, namespace: nil, session: nil, tags: [], tag_match: :any,
-             sources: nil, observe: true, offset: 0, distinct: nil)
+             sources: nil, observe: true, offset: 0, distinct: nil, embedding_service: nil)
     query = HTM::RecallQuery.build(topic, timeframe:, limit:, strategy:, with_relevance:,
                                           query_tags:, raw:, metadata:, time_axis:, as_of:, include_history:,
                                           status:, min_confidence:, entity:, entities:, entity_match:, entity_type:,
                                           explain:, rerank:, now:, namespace:, session:, tags:, tag_match:, sources:, observe:, offset:,
-                                          distinct:)
+                                          distinct:, embedding_service:)
     query.present(recalled(query))
   end
 

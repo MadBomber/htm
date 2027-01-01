@@ -67,7 +67,8 @@ class HTM
 
         def mark_reviewed(group) = mark_nodes_reviewed(group[:node_ids])
 
-        # [{ tag:, node_ids: }] for the most specific tag grouping each cold node
+        # [{ tag:, node_ids: }] for the most specific tag grouping each cold node;
+        # a node with none but reserved tags is in no group
         def cold_groups
           db = HTM.db
           cutoff = Time.now - (setting(:cold_after_days).to_f * 86_400)
@@ -75,7 +76,7 @@ class HTM
             SELECT n.id AS node_id, t.name AS tag
             FROM nodes n
             JOIN node_tags nt ON nt.node_id = n.id AND nt.deleted_at IS NULL
-            JOIN tags t ON t.id = nt.tag_id AND t.deleted_at IS NULL
+            JOIN tags t ON t.id = nt.tag_id AND t.deleted_at IS NULL AND NOT #{HTM::ReservedTags.sql('t')}
             WHERE n.deleted_at IS NULL
               AND IN_NAMESPACE(n)
               AND n.last_accessed < ?

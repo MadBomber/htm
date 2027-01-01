@@ -288,7 +288,7 @@ class HTM
         {}
       end
 
-      # Get most popular tags
+      # Get most popular tags, without the reserved (HTM::ReservedTags)
       #
       # @param limit [Integer] Number of tags to return (capped at MAX_TAG_QUERY_LIMIT)
       # @param timeframe [Range, nil] Optional time range filter
@@ -454,6 +454,7 @@ class HTM
           .join(:node_tags, tag_id: :id)
           .join(:nodes, id: node_tags[:node_id])
           .where(HTM::Namespace.condition(:nodes))
+          .exclude(Sequel.lit(HTM::ReservedTags.sql('tags')))
           .group(tags[:id], tag_name)
           .select(tag_name, Sequel.function(:count, node_tags[:id]).as(:usage_count))
       end

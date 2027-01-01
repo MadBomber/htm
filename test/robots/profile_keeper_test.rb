@@ -89,9 +89,9 @@ class RobotsProfileKeeperTest < Minitest::Test
 
     text = keeper.brief(node_id: memory.id, entity_id: @maria.id)
 
-    assert_includes text, "Does this memory call for a change to the profile of #{@maria.name}?"
+    assert_includes text, 'Does this memory call for a change to the profile below?'
     assert_includes text, memory.content
-    assert_includes text, "Profile of #{@maria.name} (person): 1 of 40 entries, each at most 200 characters."
+    assert_includes text, "The profile has 1 of 40 entries, each at most 200 characters.\n<material>\nProfile of #{@maria.name} (person):\n"
     assert_includes text, "- entry #{@entry.id} [IDENTITY] Maria Okafor is a structural engineer (from memory #{@before.id})"
   end
 

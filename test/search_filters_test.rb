@@ -73,16 +73,16 @@ class SearchFiltersTest < Minitest::Test
   # SqlBuilder.vector_search_sql / VectorSearch#fetch_vector_rows
 
   def test_vector_search_sql_without_filters
-    sql = HTM::SqlBuilder.vector_search_sql
+    sql = HTM::SqlBuilder.vector_search_sql('{1:1}/3', limit: 5, offset: 2)
 
-    assert_includes sql, "WHERE embedding IS NOT NULL AND deleted_at IS NULL\n"
-    assert_equal 3, sql.count('?'), 'binds the embedding twice and the limit'
+    assert_includes sql, "WHERE (embedding IS NOT NULL AND deleted_at IS NULL) ORDER BY embedding <=> '{1:1}/3'::sparsevec, id DESC LIMIT 7"
+    assert_includes sql, "LIMIT 5 OFFSET 2\n"
   end
 
   def test_vector_search_sql_joins_the_filters_with_and
-    sql = HTM::SqlBuilder.vector_search_sql(['(x = 1)', '(y = 2)'])
+    sql = HTM::SqlBuilder.vector_search_sql('{1:1}/3', ['(x = 1)', '(y = 2)'], limit: 5)
 
-    assert_includes sql, "WHERE embedding IS NOT NULL AND deleted_at IS NULL AND (x = 1) AND (y = 2)\n"
+    assert_includes sql, "WHERE (embedding IS NOT NULL AND deleted_at IS NULL AND (x = 1) AND (y = 2)) ORDER BY"
   end
 
   def test_fetch_vector_rows_is_empty_when_the_embedding_service_returns_nothing

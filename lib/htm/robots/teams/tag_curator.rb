@@ -37,8 +37,7 @@ class HTM
           <<~TEXT
             Are these two tags the same concept?
 
-            #{tag_line(pair[:a])}
-            #{tag_line(pair[:b])}
+            #{HTM::Material.mark(pair.values_at(:a, :b).map { tag_line(it) }.join("\n"))}
           TEXT
         end
 
@@ -49,13 +48,16 @@ class HTM
 
         def mark_reviewed(pair) = @reviewed << self.class.pair_key(pair)
 
+        # Reserved tags begin alike, so thousands of them would be millions of pairs
         def similar_pairs(limit)
+          own = %w[a b].map { "NOT #{HTM::ReservedTags.sql(it)}" }.join(' AND ')
           HTM::Namespace.fetch(<<~SQL, setting(:min_similarity).to_f, limit).all
             SELECT a.name AS a, b.name AS b, similarity(a.name, b.name) AS similarity
             FROM tags a
             JOIN tags b ON a.id < b.id
             WHERE a.deleted_at IS NULL AND b.deleted_at IS NULL AND IN_NAMESPACE(a) AND IN_NAMESPACE(b)
               AND (a.vocabulary_term_id IS NULL OR b.vocabulary_term_id IS NULL)
+              AND #{own}
               AND similarity(a.name, b.name) >= ?
               AND b.name NOT LIKE a.name || ':%'
               AND a.name NOT LIKE b.name || ':%'
@@ -67,7 +69,7 @@ class HTM
         def tag_line(name)
           tag     = HTM::Models::Tag.first(name: name)
           samples = tag ? tag.nodes_dataset.limit(2).select_map(:content) : []
-          example = samples.map { "\"#{it.to_s.gsub(/\s+/, ' ')[0, 160]}\"" }.join('; ')
+          example = samples.map { "\"#{NodeBrief.excerpt(it, 160)}\"" }.join('; ')
           "- #{name} (used by #{tag&.usage_count.to_i} memories) e.g. #{example}"
         end
       end

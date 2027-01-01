@@ -9,8 +9,8 @@ class HTM
   # activity and the recall log stay as they are. No model reads the query;
   # strategy: :vector and :hybrid embed it, unless sources: leaves out :vector.
   module FacetMemory
-    # The options of HTM#recall that decide what matches
-    MATCH_OPTIONS = (RecallQuery::FILTERS + %i[strategy sources time_axis entity_match tag_match now namespace]).freeze
+    # The options of HTM#recall that decide what matches, and what embeds the topic
+    MATCH_OPTIONS = (RecallQuery::FILTERS + %i[strategy sources time_axis entity_match tag_match now namespace embedding_service]).freeze
 
     # How many memories a search matches in all
     #
@@ -58,9 +58,10 @@ class HTM
     # @param ids [Boolean] list the ids of the matches, latest first, at most 1,000; with distinct: the
     #   values that tell the documents apart, best match first
     # @param matching [Hash] options of #recall that decide what matches (MATCH_OPTIONS), and
-    #   min_similarity: (0.0 to 1.0, default 0.7), what a vector match needs
-    # @return [Hash] total:, total_is: (:exact, or :capped when the vector search left close memories out:
-    #   it takes at most 1,000, and an index scan can give up earlier; the total is then a minimum),
+    #   min_similarity: (0.0 to 1.0, default 0.7), what a vector match needs. Also embedding_service:, which
+    #   embeds the topic in place of HTM: one that has its vector already spares the call of the model
+    # @return [Hash] total:, total_is: (:exact, or :capped when the vector search left close memories out,
+    #   of which it takes at most 1,000; the total is then a minimum),
     #   capped: (the names of the facets whose counts are minimums for that reason), ids: when asked
     #   for, and a Hash of value => count for each facet in by:
     # @raise [ValidationError] for an invalid option value
@@ -110,6 +111,8 @@ class HTM
 
     # @param long_term_memory [HTM::LongTermMemory]
     # @return [Hash] see HTM#facets
-    def answer(long_term_memory) = query.in_scope { long_term_memory.count_facets(matching, **counting) }
+    def answer(long_term_memory)
+      query.in_scope { long_term_memory.count_facets(matching, embedding_service: query.embedding_service, **counting) }
+    end
   end
 end

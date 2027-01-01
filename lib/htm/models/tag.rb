@@ -221,13 +221,14 @@ class HTM
       # its ancestors, once ("a:b" and "a:c" give "a", "a:b", "a:c")
       #
       # @param node_id_sql [String] SQL expression of the node id
+      # @param except [String] SQL condition on path_tags: the tags to leave out
       # @return [String] a SELECT of one text column, path
       #
-      def self.paths_sql(node_id_sql)
+      def self.paths_sql(node_id_sql, except: 'FALSE')
         <<~SQL.chomp
           SELECT DISTINCT array_to_string(levels[1:depth], ':') AS path
           FROM node_tags path_links
-          JOIN tags path_tags ON path_tags.id = path_links.tag_id AND path_tags.deleted_at IS NULL
+          JOIN tags path_tags ON path_tags.id = path_links.tag_id AND path_tags.deleted_at IS NULL AND NOT #{except}
           CROSS JOIN LATERAL string_to_array(path_tags.name, ':') AS levels
           CROSS JOIN LATERAL generate_series(1, cardinality(levels)) AS depth
           WHERE path_links.node_id = #{node_id_sql} AND path_links.deleted_at IS NULL

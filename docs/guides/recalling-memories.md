@@ -522,6 +522,15 @@ htm.recall("amyloid", metadata: { journal: ["Cell Rep", "Pediatrics"], kind: "re
 # => reviews from either journal
 ```
 
+The keys are joined by "and". `HTM::MetadataMatch` among the values of a key joins another key by "or":
+
+```ruby
+# written by Chen, or reviewed by Chen; and of 2026 in both cases
+htm.recall("amyloid", metadata: { author: ["Chen", HTM::MetadataMatch.of(reviewer: "Chen")], year: 2026 })
+```
+
+It takes several keys, which must then all match, and it belongs to the key it stands under: `facets` with `except: :metadata` leaves it out when it counts the values of that key.
+
 - The node's metadata must match every key you specify
 - The node's metadata can have additional fields (they're ignored)
 - Types count: `year: 2024` does not match a stored `"2024"`
@@ -640,6 +649,24 @@ To show results without recording that they were recalled, pass `observe: false`
 htm.recall("amyloid", strategy: :hybrid, sources: [:fulltext, :vector, :entities], observe: false)   # one embedding, no tag extraction
 htm.recall("amyloid", strategy: :hybrid, sources: [:fulltext, :entities], observe: false)            # no model at all
 ```
+
+### Giving a vector you already have
+
+`recall`, `count` and `facets` embed the topic when they search by meaning. With `embedding_service:` something of yours does it, for example a store of the vectors of earlier questions:
+
+```ruby
+class QuestionVectors
+  def initialize = @kept = {}
+
+  def embed_query(topic) = @kept[topic] ||= HTM.embed_query(topic)
+end
+
+vectors = QuestionVectors.new
+htm.recall("amyloid", strategy: :vector, embedding_service: vectors)
+htm.facets("amyloid", strategy: :vector, by: { time: :year }, embedding_service: vectors)   # asks no model
+```
+
+The vector must come from the configured embedding model, with its query prefix, as `HTM.embed_query` makes it. Results are cached by the topic and the configured model, not by the service.
 
 ## Documents Stored in Pieces
 

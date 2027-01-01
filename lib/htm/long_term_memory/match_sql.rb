@@ -75,11 +75,15 @@ class HTM
       # @param extra [String] more columns (", expression AS name")
       # @return [String] SELECT of the active nodes that pass the filters and the conditions
       def found(filters, *conditions, extra: '')
-        where = ['n.deleted_at IS NULL', *filters.conditions(table_alias: 'n'), *conditions]
-        "SELECT #{columns(filters)}#{extra} FROM nodes n WHERE #{where.join(' AND ')}"
+        "SELECT #{columns(filters)}#{extra} FROM nodes n WHERE #{active(filters, *conditions)}"
       end
 
       private
+
+      # @param filters [HTM::SearchFilters]
+      # @param conditions [Array<String>]
+      # @return [String] SQL condition: an active node that passes the filters and the conditions
+      def active(filters, *conditions) = ['n.deleted_at IS NULL', *filters.conditions(table_alias: 'n'), *conditions].join(' AND ')
 
       # @param matches [String] SELECT of a table of matches
       # @param distinct [HTM::DocumentKey, nil]
@@ -114,22 +118,19 @@ class HTM
       end
 
       # @param filters [HTM::SearchFilters]
-      # @param extra [Hash] extra: (see #found)
       # @return [String] SELECT of the nodes a vector search can find
-      def embedded(filters, **extra) = found(filters, 'n.embedding IS NOT NULL', **extra)
+      def embedded(filters) = found(filters, 'n.embedding IS NOT NULL')
 
       # @param filters [HTM::SearchFilters]
-      # @return [String] SELECT of the nodes nearest to the query, with their distance. An index
-      #   scan can give up before the limit.
+      # @return [String] SELECT of the nodes nearest to the query, with their
+      #   distance: all there are, up to one more than CAP
       def scan(filters)
-        distance = "n.embedding <=> #{vector}::sparsevec"
-        rows     = embedded(filters, extra: ", #{distance} AS distance")
-        "#{rows} ORDER BY #{distance} LIMIT #{CAP + 1}"
+        HTM::NearestSql.new(from: 'nodes n', where: active(filters, 'n.embedding IS NOT NULL'), columns: columns(filters),
+                            distance: "n.embedding <=> #{vector}::sparsevec", limit: CAP + 1).to_sql
       end
 
       # Whether matches may be missing: every node seen is close enough, and
-      # there are others. Either more than CAP are close enough, or the scan
-      # gave up before it came to one that is not.
+      # there are others, because more than CAP are close enough.
       #
       # @param seen [String] name of the table of nodes scanned, with their distance
       # @param within [String] SQL condition: a node is close enough

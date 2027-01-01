@@ -145,9 +145,14 @@ class HTM
     # Validate and filter tags
     #
     # @param tags [Array<String>] Parsed tags
-    # @return [Array<String>] Valid tags only
+    # @return [Array<String>] Valid tags only, none of them reserved (HTM::ReservedTags)
     #
-    def self.validate_and_filter_tags(tags) = tags.filter_map { accepted_tag(it) }.uniq
+    def self.validate_and_filter_tags(tags)
+      valid   = tags.filter_map { accepted_tag(it) }.uniq
+      allowed = HTM::ReservedTags.here.without(valid)
+      (valid - allowed).each { HTM.logger.warn "TagService: Tag is reserved, skipping: #{it}" }
+      allowed
+    end
 
     # Return a tag if it is valid; otherwise log why and return nil
     #

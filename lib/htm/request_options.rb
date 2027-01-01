@@ -5,7 +5,7 @@ class HTM
   RecallQuery = Data.define(
     :topic, :timeframe, :limit, :strategy, :with_relevance, :query_tags, :raw, :metadata, :time_axis, :as_of,
     :include_history, :status, :min_confidence, :entity, :entities, :entity_match, :entity_type, :explain,
-    :rerank, :now, :namespace, :session, :tags, :tag_match, :sources, :observe, :offset, :distinct
+    :rerank, :now, :namespace, :session, :tags, :tag_match, :sources, :observe, :offset, :distinct, :embedding_service
   )
 
   # A caller's confirmation of a destructive operation. Only the Symbol
@@ -74,7 +74,7 @@ class HTM
       metadata: {}.freeze, time_axis: :event, as_of: nil, include_history: false, status: nil, min_confidence: nil,
       entity: nil, entities: nil, entity_match: :any, entity_type: nil, explain: false, rerank: nil,
       now: nil, namespace: nil, session: nil, tags: [].freeze, tag_match: :any, sources: nil, observe: true, offset: 0,
-      distinct: nil
+      distinct: nil, embedding_service: nil
     }.freeze
 
     # The options that leave memories out, whatever the topic
@@ -97,8 +97,8 @@ class HTM
     #
     # @param given [Hash] every recall option (see DEFAULTS)
     # @return [Hash] time_axis:, as_of:, include_history:, status:, min_confidence:, entity_match:,
-    #   entity_type:, rerank: (nil when not given), now: (a Time), tags:, tag_match:, sources:, offset:, distinct:, explain:,
-    #   and raw: (true with explain: only a node hash can carry the explanation)
+    #   entity_type:, rerank: (nil when not given), now: (a Time), tags:, tag_match:, sources:, offset:, distinct:,
+    #   embedding_service:, explain:, and raw: (true with explain: only a node hash can carry the explanation)
     # @raise [ValidationError] for an invalid value
     def self.checked(given)
       explain = InputValidator.boolean!(given[:explain], 'explain')
@@ -113,6 +113,7 @@ class HTM
         tags: given[:tags] || [], tag_match: HTM::EntityScope.match!(given[:tag_match], 'tag_match'),
         sources: given[:sources]&.then { InputValidator.search_sources!(it) },
         offset: InputValidator.offset!(given[:offset]), distinct: InputValidator.distinct!(given[:distinct]),
+        embedding_service: InputValidator.embedding_service!(given[:embedding_service]),
         explain:, raw: explain || given[:raw]
       }
     end
@@ -178,8 +179,12 @@ class HTM
     # @return [Boolean] true when hybrid search orders the results
     def fused? = strategy == :hybrid && !with_relevance
 
-    # @return [Module, nil] HTM for semantic strategies, otherwise nil
-    def embedding_service = semantic? ? HTM : nil
+    # @return [Object, nil] the option as it was given
+    alias given_embedding_service embedding_service
+
+    # @return [Object, nil] what embeds the topic for semantic strategies: the
+    #   caller's embedding_service, else HTM; otherwise nil
+    def embedding_service = semantic? ? given_embedding_service || HTM : nil
 
     # @return [Symbol] LongTermMemory method that runs this query
     def search_method
@@ -300,8 +305,9 @@ class HTM
     def present(nodes) = raw ? nodes : nodes.map { it.values_at('history_note', 'content').compact.join(' ') }
 
     # Options the recall log does not keep as filters: the topic and the
-    # strategy have columns of their own, raw and explain only shape the answer
-    UNLOGGED = %i[topic strategy raw explain].freeze
+    # strategy have columns of their own, raw and explain only shape the
+    # answer, and what embedded the topic does not change it
+    UNLOGGED = %i[topic strategy raw explain embedding_service].freeze
 
     # @return [Hash] the options that narrowed or reordered this recall: those
     #   that were set (see .unset?)

@@ -237,20 +237,24 @@ class HTM
         end
       end
 
-      # SQL for a nearest-neighbor query; binds the embedding twice, then the limit
+      # SQL for a nearest-neighbor query (see HTM::NearestSql)
       #
+      # @param embedding [String] the query's embedding (see .sanitize_embedding)
       # @param filters [Array<String>] extra conditions to AND into the WHERE clause
+      # @param limit [Integer] most rows
+      # @param offset [Integer] rows to skip before them
       # @return [String]
       #
-      def vector_search_sql(filters = [])
-        conditions = ["embedding IS NOT NULL", "deleted_at IS NULL", *filters]
+      def vector_search_sql(embedding, filters = [], limit:, offset: 0)
+        columns = 'id, content, access_count, restated_count, created_at, occurred_at, token_count'
+        where   = ['embedding IS NOT NULL', 'deleted_at IS NULL', *filters].join(' AND ')
+        nearest = HTM::NearestSql.new(from: 'nodes', where:, columns:, tiebreak: 'id DESC', limit: limit + offset,
+                                      distance: "embedding <=> #{HTM.db.literal(embedding)}::sparsevec")
         <<~SQL
-          SELECT id, content, access_count, restated_count, created_at, occurred_at, token_count,
-                 1 - (embedding <=> ?::sparsevec) as similarity
-          FROM nodes
-          WHERE #{conditions.join(' AND ')}
-          ORDER BY embedding <=> ?::sparsevec, id DESC
-          LIMIT ?
+          SELECT #{columns}, 1 - distance AS similarity
+          FROM (#{nearest.to_sql}) nearest
+          ORDER BY distance, id DESC
+          LIMIT #{Integer(limit)} OFFSET #{Integer(offset)}
         SQL
       end
 
@@ -259,7 +263,8 @@ class HTM
       # Every key must match. A value matches a node whose own value equals it
       # or is a list holding it; an Array matches any one of its values. An
       # Array inside that Array is itself a value: a stored list holding all of
-      # its items. A Hash matches by JSONB containment.
+      # its items. A Hash matches by JSONB containment. A HTM::MetadataMatch
+      # matches what it asks of other keys.
       #
       # @example journal is A or B, and Smith is among the authors
       #   metadata_condition({ journal: %w[A B], author: 'Smith' })
@@ -282,10 +287,21 @@ class HTM
       # @return [String] SQL condition; FALSE for an empty Array
       #
       def one_of_condition(column, key, wanted)
-        documents = (wanted.is_a?(Array) ? wanted : [wanted]).flat_map { metadata_documents(key, it) }
-        return 'FALSE' if documents.empty?
+        conditions = (wanted.is_a?(Array) ? wanted : [wanted]).flat_map { value_conditions(column, key, it) }
+        return 'FALSE' if conditions.empty?
 
-        "(#{documents.map { "#{column} @> #{HTM.db.literal(it.to_json)}::jsonb" }.join(' OR ')})"
+        "(#{conditions.join(' OR ')})"
+      end
+
+      # @param column [String] Metadata column
+      # @param key [String, Symbol] Metadata key
+      # @param value [Object] One value, or a HTM::MetadataMatch
+      # @return [Array<String>] SQL conditions, any of which is a match
+      #
+      def value_conditions(column, key, value)
+        return [metadata_condition(value.wanted, column:)] if value.is_a?(HTM::MetadataMatch)
+
+        metadata_documents(key, value).map { "#{column} @> #{HTM.db.literal(it.to_json)}::jsonb" }
       end
 
       # @param key [String, Symbol] Metadata key

@@ -112,6 +112,36 @@ htm.remember("MySQL is also a relational database.")
 - A tag on fewer than 10 of them is always offered: in a store of a few memories every tag is on a large share.
 - In a store about one subject the main tag of that subject passes the limit too. Raise the share there, or set it to `1.0` to turn the limit off.
 
+### Reserved Tags
+
+An application can have tags that do not come from a model, such as those somebody wrote into a note. Reserve their prefix, and HTM leaves them alone:
+
+```ruby
+HTM.configure do |config|
+  config.tag.reserved_prefixes = ["filed"]                    # in every namespace
+  config.reserved_tag_prefixes = lambda do |namespace|        # and in one of them
+    namespace == "notes" ? ["obsidian"] : []
+  end
+end
+```
+
+A tag is reserved when it is one of the prefixes or below one: `obsidian` and `obsidian:garden`, but not `obsidian-plugin`.
+
+- The tagging model is not shown reserved tags, and one in its answer is dropped.
+- The [robot teams](robot-teams.md) do not pair, merge or group by them, do not show them in a brief, and a digest does not take them over. `merge_tags` refuses a merge that would move a tag out of a reserved prefix or into one.
+- `popular_tags` leaves them out.
+- Your application adds and removes them like any other tag (`remember(tags:)`, `Node#add_tags`, `Node#remove_tag`), and searches find them.
+
+The callable runs often, several times for one tagging job, so it should be quick.
+
+[Propositions that inherit tags](propositions.md) keep them when their source loses them. To take them off as well:
+
+```ruby
+HTM::TagPropagation.withdraw(node_id, ["obsidian:garden"])
+```
+
+A proposition keeps a tag that another of its sources has.
+
 ### Custom Tag Extractor
 
 Provide your own tag extraction logic:
