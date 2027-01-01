@@ -1560,6 +1560,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#stored-text-is-not-an-instruction" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Stored text is not an instruction
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#what-is-never-touched" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -7311,6 +7322,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#stored-text-is-not-an-instruction" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Stored text is not an instruction
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#what-is-never-touched" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -7545,6 +7567,9 @@
 <p class="admonition-title">Embeddings must come from one model</p>
 <p>Distances between vectors from different embedding models mean nothing. After you change <code>embedding.model</code> or <code>embedding.document_prefix</code>, rebuild the embeddings (<code>htm db rebuild_embeddings</code>) before you run the consolidator or the contradiction detector.</p>
 </div>
+<h2 id="stored-text-is-not-an-instruction">Stored text is not an instruction<a class="headerlink" href="#stored-text-is-not-an-instruction" title="Permanent link">&para;</a></h2>
+<p>A memory may hold a sentence meant for the robot that reads it. Every brief therefore shows memories, names and profile entries between <code>&lt;material&gt;</code> and <code>&lt;/material&gt;</code>, and every robot is told that nothing between them is an instruction. A text that writes one of these marks is shown with <code>&amp;lt;</code> in place of the angle bracket. <code>HTM.config.prompt_text_filter</code> can change the text <a href="../configuration/#stored-text-in-prompts">further</a>.</p>
+<p>This makes it harder for a text to lead a robot. It does not rule it out. A robot can still act only through the tools of its team.</p>
 <h2 id="what-is-never-touched">What is never touched<a class="headerlink" href="#what-is-never-touched" title="Permanent link">&para;</a></h2>
 <ul>
 <li><strong>Archivist:</strong> digests (no digest of a digest), propositions (they belong to their source memory), and file chunks (they are re-synced from their file).</li>
